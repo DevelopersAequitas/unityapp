@@ -31,6 +31,83 @@ class PostModel {
     this.commentList = const [],
   });
 
+  /// Factory method to create PostModel from JSON
+  factory PostModel.fromJson(Map<String, dynamic> json) {
+    // Parse author information
+    final author = json['author'] as Map<String, dynamic>? ?? {};
+    final authorId = author['id']?.toString() ?? '';
+    final firstName = author['first_name']?.toString() ?? '';
+    final lastName = author['last_name']?.toString() ?? '';
+    final displayName = author['display_name']?.toString() ?? 
+                       (firstName.isNotEmpty || lastName.isNotEmpty
+                           ? '$firstName $lastName'.trim()
+                           : 'Unknown User');
+    final profilePhotoUrl = author['profile_photo_url']?.toString();
+
+    // Parse media
+    final mediaList = json['media'] as List<dynamic>? ?? [];
+    String? imageUrl;
+    String? videoUrl;
+    PostType postType = PostType.text;
+
+    if (mediaList.isNotEmpty) {
+      // Get first media item (or handle multiple images)
+      final firstMedia = mediaList[0] as Map<String, dynamic>;
+      final mediaType = firstMedia['type']?.toString() ?? 'image';
+      final mediaUrl = firstMedia['url']?.toString();
+
+      if (mediaType == 'image' && mediaUrl != null) {
+        imageUrl = mediaUrl;
+        postType = PostType.image;
+      } else if (mediaType == 'video' && mediaUrl != null) {
+        videoUrl = mediaUrl;
+        postType = PostType.video;
+      }
+    }
+
+    // Parse timestamp
+    DateTime timestamp;
+    try {
+      final createdAt = json['created_at']?.toString() ?? '';
+      timestamp = DateTime.parse(createdAt);
+    } catch (e) {
+      timestamp = DateTime.now();
+    }
+
+    // Parse content
+    final contentText = json['content_text']?.toString() ?? 
+                        json['content']?.toString() ?? 
+                        '';
+
+    // Parse counts
+    final likesCount = json['likes_count'] is int 
+        ? json['likes_count'] 
+        : (int.tryParse(json['likes_count']?.toString() ?? '0') ?? 0);
+    
+    final commentsCount = json['comments_count'] is int 
+        ? json['comments_count'] 
+        : (int.tryParse(json['comments_count']?.toString() ?? '0') ?? 0);
+
+    // Parse is_liked_by_me
+    final isLiked = json['is_liked_by_me'] == true;
+
+    return PostModel(
+      id: json['id']?.toString() ?? '',
+      userId: authorId,
+      userName: displayName,
+      userAvatar: profilePhotoUrl ?? 'assets/unity.png',
+      content: contentText,
+      timestamp: timestamp,
+      type: postType,
+      imageUrl: imageUrl,
+      videoUrl: videoUrl,
+      likes: likesCount,
+      comments: commentsCount,
+      isLiked: isLiked,
+      commentList: const [],
+    );
+  }
+
   PostModel copyWith({
     String? id,
     String? userId,

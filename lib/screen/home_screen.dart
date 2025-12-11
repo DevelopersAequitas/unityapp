@@ -3,6 +3,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity/bloc/auth/auth_bloc.dart';
 import 'package:unity/bloc/auth/auth_event.dart';
+import 'package:unity/bloc/post_feed/post_feed_bloc.dart';
+import 'package:unity/bloc/post_feed/post_feed_event.dart';
+import 'package:unity/bloc/post_feed/post_feed_state.dart';
 import 'package:unity/models/post_model.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/widgets/post_card.dart';
@@ -15,7 +18,6 @@ import 'package:unity/screen/my_connections_screen.dart';
 import 'package:unity/screen/profile_screen.dart';
 import 'package:unity/screen/coins_screen.dart';
 import 'package:unity/screen/login_screen.dart';
-import 'package:unity/screen/auth_guard.dart';
 import 'package:unity/screen/peer_meeting_form_screen.dart';
 import 'package:unity/screen/deal_form_screen.dart';
 import 'package:unity/screen/referral_passed_form_screen.dart';
@@ -38,19 +40,39 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  final List<PostModel> _posts = [];
   DateTime? _lastBackPressTime;
   int _currentIndex = 0;
-  bool _isLoading = true;
   UserProfile? _profile;
   bool _isLoadingProfile = true;
   final ProfileService _profileService = ProfileService();
+  final ScrollController _scrollController = ScrollController();
 
   @override
   void initState() {
     super.initState();
-    _loadPosts();
     _loadProfileData();
+    // Fetch posts using BLoC
+    context.read<PostFeedBloc>().add(const FetchPostsEvent());
+    
+    // Setup scroll listener for pagination
+    _scrollController.addListener(_onScroll);
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  void _onScroll() {
+    if (_scrollController.position.pixels >= 
+        _scrollController.position.maxScrollExtent * 0.8) {
+      // Load more when user scrolls to 80% of the list
+      final state = context.read<PostFeedBloc>().state;
+      if (state is PostFeedLoaded && state.hasMore && !state.isLoadingMore) {
+        context.read<PostFeedBloc>().add(const LoadMorePostsEvent());
+      }
+    }
   }
 
   Future<void> _loadProfileData() async {
@@ -82,8 +104,9 @@ class _HomeScreenState extends State<HomeScreen> {
             _profile = UserProfile(
               id: profileData['id']?.toString() ?? '1',
               fullName: profileData['display_name']?.toString() ?? 
-                       '${profileData['first_name'] ?? ''} ${profileData['last_name'] ?? ''}'.trim() ??
-                       'User',
+                       (profileData['first_name'] != null || profileData['last_name'] != null
+                           ? '${profileData['first_name'] ?? ''} ${profileData['last_name'] ?? ''}'.trim()
+                           : 'User'),
               username: profileData['username']?.toString() ?? '@user',
               bio: profileData['short_bio']?.toString() ?? 
                    profileData['bio']?.toString() ?? 
@@ -172,69 +195,6 @@ class _HomeScreenState extends State<HomeScreen> {
     return 'assets/unity.png';
   }
 
-  Future<void> _loadPosts() async {
-    // Simulate loading with shimmer effect
-    setState(() {
-      _isLoading = true;
-    });
-
-    // Simulate API call delay
-    await Future.delayed(const Duration(seconds: 2));
-
-    // Sample posts
-    setState(() {
-      _posts.addAll([
-        PostModel(
-          id: '1',
-          userId: 'sarah_day',
-          userName: 'Sarah Day',
-          userAvatar: 'https://i.pravatar.cc/150?img=1',
-          content:
-              'Just finished a hike at the national park this morning. The views were absolutely breathtaking! Highly recommend it for a weekend activity. ✨',
-          timestamp: DateTime.now().subtract(const Duration(hours: 2)),
-          type: PostType.image,
-          imageUrl: 'https://picsum.photos/800/800?random=1',
-          likes: 12,
-          comments: 5,
-          isLiked: true,
-        ),
-        PostModel(
-          id: '2',
-          userId: 'alex_ron',
-          userName: 'Alex Ron',
-          userAvatar: 'https://i.pravatar.cc/150?img=2',
-          content:
-              'Check out this great video about our community\'s latest project! Let me know what you think in the comments below.',
-          timestamp: DateTime.now().subtract(const Duration(hours: 5)),
-          type: PostType.video,
-          videoUrl: 'https://picsum.photos/800/800?random=2',
-          likes: 28,
-          comments: 11,
-          isLiked: false,
-        ),
-        PostModel(
-          id: '3',
-          userId: 'maya_chen',
-          userName: 'Maya Chen',
-          userAvatar: 'https://i.pravatar.cc/150?img=3',
-          content:
-              'Found this interesting article on urban gardening. Thought it would be relevant for our community garden initiative!',
-          timestamp: DateTime.now().subtract(const Duration(days: 1)),
-          type: PostType.link,
-          linkPreview: LinkPreview(
-            url: 'https://gardening.com',
-            title: '10 Tips for a Thriving Urban Garden',
-            siteName: 'GARDENING.COM',
-            imageUrl: 'https://picsum.photos/800/600?random=3',
-          ),
-          likes: 42,
-          comments: 15,
-          isLiked: false,
-        ),
-      ]);
-      _isLoading = false;
-    });
-  }
 
   Future<bool> _onWillPop() async {
     // If user is on any index other than the first (index 0), navigate to first index and warn
@@ -270,15 +230,8 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void _handleLike(PostModel post) {
-    setState(() {
-      final index = _posts.indexWhere((p) => p.id == post.id);
-      if (index != -1) {
-        _posts[index] = post.copyWith(
-          isLiked: !post.isLiked,
-          likes: post.isLiked ? post.likes - 1 : post.likes + 1,
-        );
-      }
-    });
+    // TODO: Implement like functionality with API
+    // For now, this is handled locally in PostCard
   }
 
   Future<void> _handleComment(PostModel post) async {
@@ -289,13 +242,10 @@ class _HomeScreenState extends State<HomeScreen> {
       builder: (context) => CommentBottomSheet(post: post),
     );
 
+    // TODO: Update post in BLoC state if needed
     if (updatedPost != null) {
-      setState(() {
-        final index = _posts.indexWhere((p) => p.id == post.id);
-        if (index != -1) {
-          _posts[index] = updatedPost;
-        }
-      });
+      // Refresh posts to get updated comment count
+      context.read<PostFeedBloc>().add(const RefreshPostsEvent());
     }
   }
 
@@ -638,7 +588,8 @@ class _HomeScreenState extends State<HomeScreen> {
           context,
           MaterialPageRoute(builder: (context) => const CreatePostScreen()),
         ).then((_) {
-          _loadPosts();
+          // Refresh posts after creating a new post
+          context.read<PostFeedBloc>().add(const RefreshPostsEvent());
         });
         break;
       case 3:
@@ -671,9 +622,7 @@ class _HomeScreenState extends State<HomeScreen> {
       child: Scaffold(
         backgroundColor: Colors.white,
         drawer: _buildDrawer(),
-        appBar: _isLoading
-            ? _buildShimmerAppBar()
-            : AppBar(
+        appBar: AppBar(
                 backgroundColor: Colors.blue.shade50,
                 elevation: 0,
                 leading: Builder(
@@ -727,30 +676,120 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 ],
               ),
-        body: RefreshIndicator(
-          onRefresh: () async {
-            _posts.clear();
-            await _loadPosts();
+        body: BlocConsumer<PostFeedBloc, PostFeedState>(
+          listener: (context, state) {
+            if (state is PostFeedError) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(state.message),
+                  backgroundColor: Colors.red,
+                ),
+              );
+            }
           },
-          child: _isLoading
-              ? _buildShimmerLoader()
-              : _posts.isEmpty
-                  ? const Center(
-                      child: Text('No posts yet.'),
-                    )
-                  : ListView.builder(
-                      padding: const EdgeInsets.only(bottom: 16),
-                      itemCount: _posts.length,
-                      itemBuilder: (context, index) {
-                        return PostCard(
-                          post: _posts[index],
-                          onLike: () => _handleLike(_posts[index]),
-                          onComment: () => _handleComment(_posts[index]),
-                          onShare: () => _handleShare(_posts[index]),
-                          onReport: () => _handleReport(_posts[index]),
-                        );
-                      },
+          builder: (context, state) {
+            if (state is PostFeedLoading) {
+              return _buildShimmerLoader();
+            } else if (state is PostFeedLoaded) {
+              if (state.posts.isEmpty) {
+                return RefreshIndicator(
+                  onRefresh: () async {
+                    context.read<PostFeedBloc>().add(const RefreshPostsEvent());
+                  },
+                  child: ListView(
+                    children: [
+                      SizedBox(
+                        height: MediaQuery.of(context).size.height * 0.7,
+                        child: const Center(
+                          child: Text(
+                            'No posts yet.',
+                            style: TextStyle(
+                              fontSize: 16,
+                              color: Colors.grey,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              }
+
+              return RefreshIndicator(
+                onRefresh: () async {
+                  context.read<PostFeedBloc>().add(const RefreshPostsEvent());
+                },
+                child: ListView.builder(
+                  controller: _scrollController,
+                  padding: const EdgeInsets.only(bottom: 16),
+                  itemCount: state.posts.length + (state.isLoadingMore ? 1 : 0),
+                  itemBuilder: (context, index) {
+                    if (index == state.posts.length) {
+                      // Loading indicator for pagination
+                      return const Padding(
+                        padding: EdgeInsets.all(16.0),
+                        child: Center(
+                          child: CircularProgressIndicator(),
+                        ),
+                      );
+                    }
+
+                    final post = state.posts[index];
+                    return PostCard(
+                      post: post,
+                      onLike: () => _handleLike(post),
+                      onComment: () => _handleComment(post),
+                      onShare: () => _handleShare(post),
+                      onReport: () => _handleReport(post),
+                    );
+                  },
+                ),
+              );
+            } else if (state is PostFeedError) {
+              return RefreshIndicator(
+                onRefresh: () async {
+                  context.read<PostFeedBloc>().add(const FetchPostsEvent());
+                },
+                child: ListView(
+                  children: [
+                    SizedBox(
+                      height: MediaQuery.of(context).size.height * 0.7,
+                      child: Center(
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            const Icon(
+                              Icons.error_outline,
+                              size: 64,
+                              color: Colors.grey,
+                            ),
+                            const SizedBox(height: 16),
+                            Text(
+                              state.message,
+                              style: const TextStyle(
+                                fontSize: 16,
+                                color: Colors.grey,
+                              ),
+                              textAlign: TextAlign.center,
+                            ),
+                            const SizedBox(height: 16),
+                            ElevatedButton(
+                              onPressed: () {
+                                context.read<PostFeedBloc>().add(const FetchPostsEvent());
+                              },
+                              child: const Text('Retry'),
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
+                  ],
+                ),
+              );
+            }
+
+            return _buildShimmerLoader();
+          },
         ),
         bottomNavigationBar: BottomNavBar(
           currentIndex: _currentIndex,
