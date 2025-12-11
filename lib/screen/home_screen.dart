@@ -1,0 +1,1355 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:unity/bloc/auth/auth_bloc.dart';
+import 'package:unity/bloc/auth/auth_event.dart';
+import 'package:unity/models/post_model.dart';
+import 'package:unity/theme/color/app_color.dart';
+import 'package:unity/widgets/post_card.dart';
+import 'package:unity/widgets/comment_bottom_sheet.dart';
+import 'package:unity/widgets/bottom_nav_bar.dart';
+import 'package:unity/widgets/shimmer_widget.dart';
+import 'package:unity/screen/feed_screen.dart';
+import 'package:unity/screen/create_post_screen.dart';
+import 'package:unity/screen/my_connections_screen.dart';
+import 'package:unity/screen/profile_screen.dart';
+import 'package:unity/screen/coins_screen.dart';
+import 'package:unity/screen/login_screen.dart';
+import 'package:unity/screen/auth_guard.dart';
+import 'package:unity/screen/peer_meeting_form_screen.dart';
+import 'package:unity/screen/deal_form_screen.dart';
+import 'package:unity/screen/referral_passed_form_screen.dart';
+import 'package:unity/screen/testimonial_form_screen.dart';
+import 'package:unity/screen/ask_form_screen.dart';
+import 'package:unity/screen/requirement_form_screen.dart';
+import 'package:unity/screen/events_list_screen.dart';
+import 'package:unity/services/profile_service.dart';
+import 'package:unity/models/profile_model.dart';
+
+/// HomeScreen - Protected screen that requires authentication
+/// 
+/// This screen is wrapped with AuthGuard to ensure only logged-in users can access it.
+/// If user is not logged in, they will be redirected to LoginScreen.
+class HomeScreen extends StatefulWidget {
+  const HomeScreen({super.key});
+
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  final List<PostModel> _posts = [];
+  DateTime? _lastBackPressTime;
+  int _currentIndex = 0;
+  bool _isLoading = true;
+  UserProfile? _profile;
+  bool _isLoadingProfile = true;
+  final ProfileService _profileService = ProfileService();
+
+  @override
+  void initState() {
+    super.initState();
+    _loadPosts();
+    _loadProfileData();
+  }
+
+  Future<void> _loadProfileData() async {
+    setState(() {
+      _isLoadingProfile = true;
+    });
+
+    try {
+      final result = await _profileService.getProfile();
+      
+      if (mounted) {
+        if (result['success'] == true) {
+          final data = result['data'];
+          
+          // Extract profile data from API response
+          Map<String, dynamic> profileData;
+          if (data is Map<String, dynamic>) {
+            if (data.containsKey('data') && data['data'] is Map) {
+              profileData = data['data'] as Map<String, dynamic>;
+            } else {
+              profileData = data;
+            }
+          } else {
+            profileData = {};
+          }
+
+          // Create UserProfile from API data
+          setState(() {
+            _profile = UserProfile(
+              id: profileData['id']?.toString() ?? '1',
+              fullName: profileData['display_name']?.toString() ?? 
+                       '${profileData['first_name'] ?? ''} ${profileData['last_name'] ?? ''}'.trim() ??
+                       'User',
+              username: profileData['username']?.toString() ?? '@user',
+              bio: profileData['short_bio']?.toString() ?? 
+                   profileData['bio']?.toString() ?? 
+                   profileData['about']?.toString() ?? 
+                   '',
+              avatar: _extractProfilePhotoUrl(profileData),
+              location: profileData['location']?.toString(),
+              website: profileData['website']?.toString(),
+              posts: profileData['posts'] is int ? profileData['posts'] : 
+                     (int.tryParse(profileData['posts']?.toString() ?? '0') ?? 0),
+              connections: profileData['connections'] is int ? profileData['connections'] : 
+                          (int.tryParse(profileData['connections']?.toString() ?? '0') ?? 0),
+              badges: profileData['badges'] is int ? profileData['badges'] : 
+                     (int.tryParse(profileData['badges']?.toString() ?? '0') ?? 0),
+              isOwnProfile: true,
+              firstName: profileData['first_name']?.toString(),
+              lastName: profileData['last_name']?.toString(),
+              companyName: profileData['company_name']?.toString(),
+              designation: profileData['designation']?.toString(),
+            );
+            _isLoadingProfile = false;
+          });
+        } else {
+          // If API call fails, use default profile
+          setState(() {
+            _profile = UserProfile(
+              id: '1',
+              fullName: 'User',
+              username: '@user',
+              bio: '',
+              avatar: 'assets/unity.png',
+              location: null,
+              website: null,
+              posts: 0,
+              connections: 0,
+              badges: 0,
+              isOwnProfile: true,
+            );
+            _isLoadingProfile = false;
+          });
+        }
+      }
+    } catch (e) {
+      // On error, use default profile
+      if (mounted) {
+        setState(() {
+          _profile = UserProfile(
+            id: '1',
+            fullName: 'User',
+            username: '@user',
+            bio: '',
+            avatar: 'assets/unity.png',
+            location: null,
+            website: null,
+            posts: 0,
+            connections: 0,
+            badges: 0,
+            isOwnProfile: true,
+          );
+          _isLoadingProfile = false;
+        });
+      }
+    }
+  }
+
+  /// Extract profile photo URL from API response
+  String _extractProfilePhotoUrl(Map<String, dynamic> profileData) {
+    // Try to get URL from nested profile_photo object
+    if (profileData['profile_photo'] is Map<String, dynamic>) {
+      final profilePhoto = profileData['profile_photo'] as Map<String, dynamic>;
+      final url = profilePhoto['url']?.toString();
+      if (url != null && url.isNotEmpty && url.startsWith('http')) {
+        return url;
+      }
+    }
+
+    // Try direct URL fields
+    final url = profileData['profile_photo_url']?.toString() ?? 
+                profileData['avatar_url']?.toString() ??
+                profileData['avatar']?.toString();
+    if (url != null && url.isNotEmpty && url.startsWith('http')) {
+      return url;
+    }
+
+    // Default fallback
+    return 'assets/unity.png';
+  }
+
+  Future<void> _loadPosts() async {
+    // Simulate loading with shimmer effect
+    setState(() {
+      _isLoading = true;
+    });
+
+    // Simulate API call delay
+    await Future.delayed(const Duration(seconds: 2));
+
+    // Sample posts
+    setState(() {
+      _posts.addAll([
+        PostModel(
+          id: '1',
+          userId: 'sarah_day',
+          userName: 'Sarah Day',
+          userAvatar: 'https://i.pravatar.cc/150?img=1',
+          content:
+              'Just finished a hike at the national park this morning. The views were absolutely breathtaking! Highly recommend it for a weekend activity. ✨',
+          timestamp: DateTime.now().subtract(const Duration(hours: 2)),
+          type: PostType.image,
+          imageUrl: 'https://picsum.photos/800/800?random=1',
+          likes: 12,
+          comments: 5,
+          isLiked: true,
+        ),
+        PostModel(
+          id: '2',
+          userId: 'alex_ron',
+          userName: 'Alex Ron',
+          userAvatar: 'https://i.pravatar.cc/150?img=2',
+          content:
+              'Check out this great video about our community\'s latest project! Let me know what you think in the comments below.',
+          timestamp: DateTime.now().subtract(const Duration(hours: 5)),
+          type: PostType.video,
+          videoUrl: 'https://picsum.photos/800/800?random=2',
+          likes: 28,
+          comments: 11,
+          isLiked: false,
+        ),
+        PostModel(
+          id: '3',
+          userId: 'maya_chen',
+          userName: 'Maya Chen',
+          userAvatar: 'https://i.pravatar.cc/150?img=3',
+          content:
+              'Found this interesting article on urban gardening. Thought it would be relevant for our community garden initiative!',
+          timestamp: DateTime.now().subtract(const Duration(days: 1)),
+          type: PostType.link,
+          linkPreview: LinkPreview(
+            url: 'https://gardening.com',
+            title: '10 Tips for a Thriving Urban Garden',
+            siteName: 'GARDENING.COM',
+            imageUrl: 'https://picsum.photos/800/600?random=3',
+          ),
+          likes: 42,
+          comments: 15,
+          isLiked: false,
+        ),
+      ]);
+      _isLoading = false;
+    });
+  }
+
+  Future<bool> _onWillPop() async {
+    // If user is on any index other than the first (index 0), navigate to first index and warn
+    if (_currentIndex != 0) {
+      setState(() {
+        _currentIndex = 0;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please press back again to exit'),
+          duration: Duration(seconds: 2),
+          backgroundColor: AppColor.buttonbackgroundcolor,
+        ),
+      );
+      return false;
+    }
+
+    // User is already on first index -> apply double-back-to-exit
+    final now = DateTime.now();
+    if (_lastBackPressTime == null ||
+        now.difference(_lastBackPressTime!) > const Duration(seconds: 2)) {
+      _lastBackPressTime = now;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please press back again to exit'),
+          duration: Duration(seconds: 2),
+          backgroundColor: AppColor.buttonbackgroundcolor,
+        ),
+      );
+      return false;
+    }
+    return true;
+  }
+
+  void _handleLike(PostModel post) {
+    setState(() {
+      final index = _posts.indexWhere((p) => p.id == post.id);
+      if (index != -1) {
+        _posts[index] = post.copyWith(
+          isLiked: !post.isLiked,
+          likes: post.isLiked ? post.likes - 1 : post.likes + 1,
+        );
+      }
+    });
+  }
+
+  Future<void> _handleComment(PostModel post) async {
+    final updatedPost = await showModalBottomSheet<PostModel>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (context) => CommentBottomSheet(post: post),
+    );
+
+    if (updatedPost != null) {
+      setState(() {
+        final index = _posts.indexWhere((p) => p.id == post.id);
+        if (index != -1) {
+          _posts[index] = updatedPost;
+        }
+      });
+    }
+  }
+
+  void _handleShare(PostModel post) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (context) => Container(
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        ),
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text(
+              'Share Post',
+              style: TextStyle(
+                fontSize: 24,
+                fontWeight: FontWeight.bold,
+                color: AppColor.buttonbackgroundcolor,
+              ),
+            ),
+            const SizedBox(height: 24),
+            // 2x2 Grid
+            Row(
+              children: [
+                Expanded(
+                  child: _buildShareOption(
+                    icon: Icons.send,
+                    label: 'Send Message',
+                    onTap: () {
+                      Navigator.pop(context);
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('Shared to message!')),
+                      );
+                    },
+                  ),
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: _buildShareOption(
+                    icon: Icons.add_circle_outline,
+                    label: 'Add to Story',
+                    onTap: () {
+                      Navigator.pop(context);
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('Added to story!')),
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                Expanded(
+                  child: _buildShareOption(
+                    icon: Icons.chat_bubble_outline,
+                    label: 'WhatsApp',
+                    onTap: () {
+                      Navigator.pop(context);
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('Shared to WhatsApp!')),
+                      );
+                    },
+                  ),
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: _buildShareOption(
+                    icon: Icons.camera_alt_outlined,
+                    label: 'Instagram',
+                    onTap: () {
+                      Navigator.pop(context);
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('Shared to Instagram!')),
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 24),
+            // Copy Link Button
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColor.buttonbackgroundcolor,
+                  padding: const EdgeInsets.symmetric(vertical: 16),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+                onPressed: () {
+                  Navigator.pop(context);
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Link copied!')),
+                  );
+                },
+                child: const Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(Icons.link, color: Colors.white),
+                    SizedBox(width: 8),
+                    Text(
+                      'Copy Link',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            // Close Button
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton(
+                style: OutlinedButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(vertical: 16),
+                  side: BorderSide(color: AppColor.buttonbackgroundcolor.withOpacity(0.3)),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+                onPressed: () => Navigator.pop(context),
+                child: Text(
+                  'Close',
+                  style: TextStyle(
+                    color: AppColor.buttonbackgroundcolor,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildShareOption({
+    required IconData icon,
+    required String label,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          border: Border.all(color: Colors.grey.shade300),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Column(
+          children: [
+            Icon(icon, size: 32, color: AppColor.buttonbackgroundcolor),
+            const SizedBox(height: 8),
+            Text(
+              label,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _handleReport(PostModel post) {
+    String? selectedReason;
+    final TextEditingController detailsController = TextEditingController();
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setModalState) => Container(
+          decoration: const BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+          ),
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text(
+                    'Report Post',
+                    style: TextStyle(
+                      fontSize: 24,
+                      fontWeight: FontWeight.bold,
+                      color: AppColor.headingtext,
+                    ),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.close),
+                    onPressed: () => Navigator.pop(context),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              const Text(
+                'Why are you reporting this? Your feedback is important to us.',
+                style: TextStyle(
+                  fontSize: 14,
+                  color: Colors.grey,
+                ),
+              ),
+              const SizedBox(height: 20),
+              // Radio buttons
+              _buildReportOption(
+                'Spam or Misleading',
+                selectedReason,
+                (value) => setModalState(() => selectedReason = value),
+              ),
+              _buildReportOption(
+                'Harassment or Hate Speech',
+                selectedReason,
+                (value) => setModalState(() => selectedReason = value),
+              ),
+              _buildReportOption(
+                'Inappropriate Content',
+                selectedReason,
+                (value) => setModalState(() => selectedReason = value),
+              ),
+              _buildReportOption(
+                'Violence or Self-Harm',
+                selectedReason,
+                (value) => setModalState(() => selectedReason = value),
+              ),
+              _buildReportOption(
+                'Something Else',
+                selectedReason,
+                (value) => setModalState(() => selectedReason = value),
+              ),
+              const SizedBox(height: 16),
+              // Details input
+              TextField(
+                controller: detailsController,
+                maxLines: 3,
+                decoration: InputDecoration(
+                  hintText: 'Please provide more details...',
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide(color: Colors.grey.shade300),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide(color: Colors.grey.shade300),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: const BorderSide(color: AppColor.buttonbackgroundcolor),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 24),
+              // Submit button
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColor.buttonbackgroundcolor,
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  onPressed: () {
+                    Navigator.pop(context);
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('Report submitted. Thank you!')),
+                    );
+                  },
+                  child: const Text(
+                    'Submit Report',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildReportOption(
+    String label,
+    String? selectedValue,
+    Function(String?) onChanged,
+  ) {
+    return RadioListTile<String>(
+      title: Text(label),
+      value: label,
+      groupValue: selectedValue,
+      onChanged: onChanged,
+      activeColor: AppColor.buttonbackgroundcolor,
+      contentPadding: EdgeInsets.zero,
+    );
+  }
+
+  void _onTabTapped(int index) {
+    setState(() {
+      _currentIndex = index;
+    });
+
+    switch (index) {
+      case 0:
+        // Already on home
+        break;
+      case 1:
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (context) => const FeedScreen()),
+        );
+        break;
+      case 2:
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (context) => const CreatePostScreen()),
+        ).then((_) {
+          _loadPosts();
+        });
+        break;
+      case 3:
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (context) => const MyConnectionsScreen()),
+        );
+        break;
+      case 4:
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (context) => const ProfileScreen()),
+        );
+        break;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return PopScope(
+      canPop: false,
+      onPopInvoked: (didPop) async {
+        if (!didPop) {
+          final shouldPop = await _onWillPop();
+          if (shouldPop && context.mounted) {
+            SystemNavigator.pop();
+          }
+        }
+      },
+      child: Scaffold(
+        backgroundColor: Colors.white,
+        drawer: _buildDrawer(),
+        appBar: _isLoading
+            ? _buildShimmerAppBar()
+            : AppBar(
+                backgroundColor: Colors.blue.shade50,
+                elevation: 0,
+                leading: Builder(
+                  builder: (context) => IconButton(
+                    icon: const Icon(
+                      Icons.menu,
+                      color: AppColor.headingtext,
+                    ),
+                    onPressed: () => Scaffold.of(context).openDrawer(),
+                  ),
+                ),
+                actions: [
+                  // Coins Button
+                  Container(
+                    margin: const EdgeInsets.only(right: 8),
+                    child: Material(
+                      color: Colors.transparent,
+                      child: InkWell(
+                        onTap: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => const CoinsScreen(),
+                            ),
+                          );
+                        },
+                        borderRadius: BorderRadius.circular(20),
+                        child: Padding(
+                          padding: const EdgeInsets.all(8),
+                          child: Row(
+                            children: [
+                              Icon(
+                                Icons.monetization_on,
+                                color: Colors.amber.shade700,
+                                size: 24,
+                              ),
+                              const SizedBox(width: 4),
+                              const Text(
+                                '1,250',
+                                style: TextStyle(
+                                  color: AppColor.headingtext,
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+        body: RefreshIndicator(
+          onRefresh: () async {
+            _posts.clear();
+            await _loadPosts();
+          },
+          child: _isLoading
+              ? _buildShimmerLoader()
+              : _posts.isEmpty
+                  ? const Center(
+                      child: Text('No posts yet.'),
+                    )
+                  : ListView.builder(
+                      padding: const EdgeInsets.only(bottom: 16),
+                      itemCount: _posts.length,
+                      itemBuilder: (context, index) {
+                        return PostCard(
+                          post: _posts[index],
+                          onLike: () => _handleLike(_posts[index]),
+                          onComment: () => _handleComment(_posts[index]),
+                          onShare: () => _handleShare(_posts[index]),
+                          onReport: () => _handleReport(_posts[index]),
+                        );
+                      },
+                    ),
+        ),
+        bottomNavigationBar: BottomNavBar(
+          currentIndex: _currentIndex,
+          onTap: _onTabTapped,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildDrawer() {
+    return Drawer(
+      child: ListView(
+        padding: EdgeInsets.zero,
+        children: [
+          // Drawer Header
+          DrawerHeader(
+            decoration: BoxDecoration(
+              color: AppColor.buttonbackgroundcolor,
+            ),
+            child: _isLoadingProfile
+                ? const Center(
+                    child: CircularProgressIndicator(
+                      valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                    ),
+                  )
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      CircleAvatar(
+                        radius: 30,
+                        backgroundImage: _profile!.avatar.startsWith('http')
+                            ? NetworkImage(_profile!.avatar) as ImageProvider
+                            : null,
+                        child: _profile!.avatar.startsWith('http')
+                            ? null
+                            : (_profile!.avatar == 'assets/unity.png'
+                                ? Image.asset(
+                                    _profile!.avatar,
+                                    fit: BoxFit.cover,
+                                    errorBuilder: (context, error, stackTrace) {
+                                      return Icon(
+                                        Icons.person,
+                                        size: 30,
+                                        color: Colors.white70,
+                                      );
+                                    },
+                                  )
+                                : Icon(
+                                    Icons.person,
+                                    size: 30,
+                                    color: Colors.white70,
+                                  )),
+                        onBackgroundImageError: (exception, stackTrace) {
+                          // Handle image loading error
+                        },
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        _profile!.fullName.isNotEmpty ? _profile!.fullName : 'User',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 20,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      // Show designation and company (same as profile page)
+                      if ((_profile!.designation != null && _profile!.designation!.isNotEmpty) || 
+                          (_profile!.companyName != null && _profile!.companyName!.isNotEmpty))
+                        Text(
+                          [
+                            if (_profile!.designation != null && _profile!.designation!.isNotEmpty) 
+                              _profile!.designation!,
+                            if (_profile!.companyName != null && _profile!.companyName!.isNotEmpty) 
+                              'at ${_profile!.companyName!}',
+                          ].join(' '),
+                          style: const TextStyle(
+                            color: Colors.white70,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w500,
+                          ),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        )
+                      else
+                        Text(
+                          _profile!.username.isNotEmpty ? _profile!.username : '@user',
+                          style: const TextStyle(
+                            color: Colors.white70,
+                            fontSize: 14,
+                          ),
+                        ),
+                    ],
+                  ),
+          ),
+          // Menu Items
+          ListTile(
+            leading: const Icon(Icons.event, color: AppColor.headingtext),
+            title: const Text(
+              'Event',
+              style: TextStyle(
+                color: AppColor.headingtext,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+            onTap: () {
+              Navigator.pop(context);
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => const EventsListScreen(),
+                ),
+              );
+            },
+          ),
+          ListTile(
+            leading: const Icon(Icons.business, color: AppColor.headingtext),
+            title: const Text(
+              'Business Deal',
+              style: TextStyle(
+                color: AppColor.headingtext,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+            onTap: () {
+              Navigator.pop(context);
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => const DealFormScreen(),
+                ),
+              );
+            },
+          ),
+          ListTile(
+            leading: const Icon(Icons.people_outline, color: AppColor.headingtext),
+            title: const Text(
+              'p2p meeting',
+              style: TextStyle(
+                color: AppColor.headingtext,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+            onTap: () {
+              Navigator.pop(context);
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => const PeerMeetingFormScreen(),
+                ),
+              );
+            },
+          ),
+          ListTile(
+            leading: const Icon(Icons.add_circle_outline, color: AppColor.headingtext),
+            title: const Text(
+              'Add Requirement',
+              style: TextStyle(
+                color: AppColor.headingtext,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+            onTap: () {
+              Navigator.pop(context);
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => const RequirementFormScreen(),
+                ),
+              );
+            },
+          ),
+          ListTile(
+            leading: const Icon(Icons.swap_horiz, color: AppColor.headingtext),
+            title: const Text(
+              'Referral',
+              style: TextStyle(
+                color: AppColor.headingtext,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+            onTap: () {
+              Navigator.pop(context);
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => const ReferralPassedFormScreen(),
+                ),
+              );
+            },
+          ),
+          ListTile(
+            leading: const Icon(Icons.rate_review, color: AppColor.headingtext),
+            title: const Text(
+              'Testimonial',
+              style: TextStyle(
+                color: AppColor.headingtext,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+            onTap: () {
+              Navigator.pop(context);
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => const TestimonialFormScreen(),
+                ),
+              );
+            },
+          ),
+          ListTile(
+            leading: const Icon(Icons.photo_library, color: AppColor.headingtext),
+            title: const Text(
+              'Gallery',
+              style: TextStyle(
+                color: AppColor.headingtext,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+            onTap: () {
+              Navigator.pop(context);
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('Gallery feature coming soon!')),
+              );
+            },
+          ),
+          ListTile(
+            leading: const Icon(Icons.help_outline, color: AppColor.headingtext),
+            title: const Text(
+              'Ask Form',
+              style: TextStyle(
+                color: AppColor.headingtext,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+            onTap: () {
+              Navigator.pop(context);
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => const AskFormScreen(),
+                ),
+              );
+            },
+          ),
+          const Divider(),
+          ListTile(
+            leading: const Icon(Icons.settings, color: AppColor.headingtext),
+            title: const Text(
+              'Settings',
+              style: TextStyle(
+                color: AppColor.headingtext,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+            onTap: () {
+              Navigator.pop(context);
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('Settings feature coming soon!')),
+              );
+            },
+          ),
+          ListTile(
+            leading: const Icon(Icons.help_outline, color: AppColor.headingtext),
+            title: const Text(
+              'Help & Support',
+              style: TextStyle(
+                color: AppColor.headingtext,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+            onTap: () {
+              Navigator.pop(context);
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('Help & Support coming soon!')),
+              );
+            },
+          ),
+          const Divider(),
+          ListTile(
+            leading: const Icon(Icons.logout, color: Colors.red),
+            title: const Text(
+              'Logout',
+              style: TextStyle(
+                color: Colors.red,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            onTap: () {
+              Navigator.pop(context);
+              showDialog(
+                context: context,
+                builder: (BuildContext context) {
+                  return AlertDialog(
+                    title: const Text(
+                      'Logout',
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        color: AppColor.headingtext,
+                      ),
+                    ),
+                    content: const Text(
+                      'Are you sure you want to logout?',
+                      style: TextStyle(color: Colors.black87),
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    actions: [
+                      TextButton(
+                        onPressed: () => Navigator.pop(context),
+                        child: Text(
+                          'Cancel',
+                          style: TextStyle(
+                            color: Colors.grey.shade600,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                      ElevatedButton(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColor.buttonbackgroundcolor,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                        ),
+                        onPressed: () {
+                          Navigator.pop(context); // Close dialog
+                          // Logout - clear auth state
+                          context.read<AuthBloc>().add(const AuthLoggedOut());
+                          // Navigate to login screen and clear navigation stack
+                          Navigator.of(context).pushAndRemoveUntil(
+                            MaterialPageRoute(
+                              builder: (context) => const LoginScreen(),
+                            ),
+                            (route) => false,
+                          );
+                        },
+                        child: const Text(
+                          'Logout',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ],
+                  );
+                },
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildShimmerLoader() {
+    return Stack(
+      children: [
+        ListView(
+          padding: const EdgeInsets.only(bottom: 80),
+          children: [
+            // Top circular avatars section - exactly like image
+            _buildTopAvatarsShimmer(),
+            const SizedBox(height: 24),
+            // First content block
+            _buildContentBlockShimmer(),
+            const SizedBox(height: 24),
+            // Second content block
+            _buildContentBlockShimmer(),
+          ],
+        ),
+        // Floating Action Button - bottom right like image
+        Positioned(
+          bottom: 20,
+          right: 20,
+          child: ShimmerContainer(
+            width: 56,
+            height: 56,
+            borderRadius: 28,
+            color: AppColor.buttonbackgroundcolor.withOpacity(0.3),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildTopAvatarsShimmer() {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+        children: List.generate(5, (index) {
+          return ShimmerContainer(
+            width: 64,
+            height: 64,
+            borderRadius: 32,
+          );
+        }),
+      ),
+    );
+  }
+
+  Widget _buildContentBlockShimmer() {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Large rounded content block - exactly like image
+          ShimmerContainer(
+            width: double.infinity,
+            height: 220,
+            borderRadius: 16,
+          ),
+          const SizedBox(height: 16),
+          // First text line - full width
+          ShimmerContainer(
+            width: double.infinity,
+            height: 14,
+            borderRadius: 7,
+          ),
+          const SizedBox(height: 12),
+          // Second text line - shorter like image
+          ShimmerContainer(
+            width: 220,
+            height: 14,
+            borderRadius: 7,
+          ),
+        ],
+      ),
+    );
+  }
+
+  PreferredSizeWidget _buildShimmerAppBar() {
+    return PreferredSize(
+      preferredSize: const Size.fromHeight(kToolbarHeight),
+      child: Container(
+        color: Colors.blue.shade50,
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        child: SafeArea(
+          child: Row(
+            children: [
+              ShimmerContainer(
+                width: 40,
+                height: 40,
+                borderRadius: 20,
+              ),
+              const Spacer(),
+              ShimmerContainer(
+                width: 100,
+                height: 32,
+                borderRadius: 16,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildShimmerPostCard() {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 16),
+      color: Colors.white,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Header shimmer - matches PostCard header
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Row(
+              children: [
+                // Avatar shimmer
+                ShimmerContainer(
+                  width: 50,
+                  height: 50,
+                  borderRadius: 25,
+                ),
+                const SizedBox(width: 12),
+                // Name and time shimmer
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      ShimmerContainer(
+                        width: 140,
+                        height: 16,
+                        borderRadius: 8,
+                      ),
+                      const SizedBox(height: 6),
+                      ShimmerContainer(
+                        width: 100,
+                        height: 12,
+                        borderRadius: 6,
+                      ),
+                    ],
+                  ),
+                ),
+                // More options icon shimmer
+                ShimmerContainer(
+                  width: 24,
+                  height: 24,
+                  borderRadius: 12,
+                ),
+              ],
+            ),
+          ),
+          // Content text shimmer - matches post content
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                ShimmerContainer(
+                  width: double.infinity,
+                  height: 14,
+                  borderRadius: 7,
+                ),
+                const SizedBox(height: 8),
+                ShimmerContainer(
+                  width: double.infinity,
+                  height: 14,
+                  borderRadius: 7,
+                ),
+                const SizedBox(height: 8),
+                ShimmerContainer(
+                  width: 250,
+                  height: 14,
+                  borderRadius: 7,
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          // Media shimmer - matches post image/video
+          ShimmerContainer(
+            width: double.infinity,
+            height: 350,
+            borderRadius: 0,
+          ),
+          const SizedBox(height: 12),
+          // Action buttons shimmer - matches like, comment, share, report
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Row(
+                  children: [
+                    ShimmerContainer(
+                      width: 24,
+                      height: 24,
+                      borderRadius: 12,
+                    ),
+                    const SizedBox(width: 8),
+                    ShimmerContainer(
+                      width: 30,
+                      height: 16,
+                      borderRadius: 8,
+                    ),
+                  ],
+                ),
+                Row(
+                  children: [
+                    ShimmerContainer(
+                      width: 24,
+                      height: 24,
+                      borderRadius: 12,
+                    ),
+                    const SizedBox(width: 8),
+                    ShimmerContainer(
+                      width: 30,
+                      height: 16,
+                      borderRadius: 8,
+                    ),
+                  ],
+                ),
+                ShimmerContainer(
+                  width: 24,
+                  height: 24,
+                  borderRadius: 12,
+                ),
+                ShimmerContainer(
+                  width: 24,
+                  height: 24,
+                  borderRadius: 12,
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          // Divider
+          const Divider(height: 1),
+        ],
+      ),
+    );
+  }
+}
+
