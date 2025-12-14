@@ -479,26 +479,13 @@ class _ProfileScreenState extends State<ProfileScreen>
                 onPressed: () => Navigator.pop(context),
               ),
         title: _profile?.isOwnProfile == true
-            ? Row(
-                children: [
-                  Text(
-                    'My Profile',
-                    style: TextStyle(
-                      color: AppColor.buttonbackgroundcolor,
-                      fontWeight: FontWeight.w600,
-                      fontSize: scaleFor(16),
-                    ),
-                  ),
-                  SizedBox(width: scaleFor(16)),
-                  Text(
-                    'ttin',
-                    style: TextStyle(
-                      color: Colors.grey.shade600,
-                      fontWeight: FontWeight.w500,
-                      fontSize: scaleFor(16),
-                    ),
-                  ),
-                ],
+            ? Text(
+                'My Profile',
+                style: TextStyle(
+                  color: AppColor.buttonbackgroundcolor,
+                  fontWeight: FontWeight.w600,
+                  fontSize: scaleFor(16),
+                ),
               )
             : Text(
                 _profile?.fullName ?? 'Profile',
@@ -603,34 +590,36 @@ class _ProfileScreenState extends State<ProfileScreen>
               child: Column(
                 children: [
                   // Profile Picture and Info
-                  CircleAvatar(
-                    radius: avatarRadius,
-                    backgroundImage: _profile!.avatar.startsWith('http') 
-                        ? NetworkImage(_profile!.avatar) as ImageProvider
-                        : null,
-                    child: _profile!.avatar.startsWith('http')
-                        ? null
-                        : (_profile!.avatar == 'assets/unity.png'
-                            ? Image.asset(
-                                _profile!.avatar,
-                                fit: BoxFit.cover,
-                                errorBuilder: (context, error, stackTrace) {
-                                  return Icon(
-                                    Icons.person,
-                                    size: avatarRadius,
-                                    color: Colors.grey.shade400,
-                                  );
-                                },
-                              )
-                            : Icon(
-                                Icons.person,
-                                size: avatarRadius,
-                                color: Colors.grey.shade400,
-                              )),
-                    onBackgroundImageError: (exception, stackTrace) {
-                      // Handle image loading error - will show default icon
-                    },
-                  ),
+                  _profile!.avatar.startsWith('http')
+                      ? CircleAvatar(
+                          radius: avatarRadius,
+                          backgroundImage: NetworkImage(_profile!.avatar) as ImageProvider,
+                          onBackgroundImageError: (exception, stackTrace) {
+                            // Handle image loading error - will show default icon
+                          },
+                          child: null,
+                        )
+                      : CircleAvatar(
+                          radius: avatarRadius,
+                          backgroundImage: null,
+                          child: _profile!.avatar == 'assets/unity.png'
+                              ? Image.asset(
+                                  _profile!.avatar,
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (context, error, stackTrace) {
+                                    return Icon(
+                                      Icons.person,
+                                      size: avatarRadius,
+                                      color: Colors.grey.shade400,
+                                    );
+                                  },
+                                )
+                              : Icon(
+                                  Icons.person,
+                                  size: avatarRadius,
+                                  color: Colors.grey.shade400,
+                                ),
+                        ),
                   SizedBox(height: scaleFor(12)),
                   // Display Name (from API: display_name)
                   Text(

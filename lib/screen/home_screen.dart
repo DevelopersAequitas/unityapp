@@ -6,6 +6,10 @@ import 'package:unity/bloc/auth/auth_event.dart';
 import 'package:unity/bloc/post_feed/post_feed_bloc.dart';
 import 'package:unity/bloc/post_feed/post_feed_event.dart';
 import 'package:unity/bloc/post_feed/post_feed_state.dart';
+import 'package:unity/bloc/coin/coin_bloc.dart';
+import 'package:unity/bloc/coin/coin_event.dart';
+import 'package:unity/bloc/coin/coin_state.dart';
+import 'package:unity/widgets/coin_notification_dialog.dart';
 import 'package:unity/models/post_model.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/widgets/post_card.dart';
@@ -53,6 +57,8 @@ class _HomeScreenState extends State<HomeScreen> {
     _loadProfileData();
     // Fetch posts using BLoC
     context.read<PostFeedBloc>().add(const FetchPostsEvent());
+    // Fetch coins using BLoC
+    context.read<CoinBloc>().add(const FetchCoinsEvent());
     
     // Setup scroll listener for pagination
     _scrollController.addListener(_onScroll);
@@ -229,9 +235,17 @@ class _HomeScreenState extends State<HomeScreen> {
     return true;
   }
 
-  void _handleLike(PostModel post) {
-    // TODO: Implement like functionality with API
-    // For now, this is handled locally in PostCard
+  Future<void> _handleLike(PostModel post) async {
+    // Immediately update the UI optimistically (no waiting for API)
+    context.read<PostFeedBloc>().add(
+      ToggleLikeEvent(
+        postId: post.id,
+        isLiked: post.isLiked,
+      ),
+    );
+    
+    // The BLoC will handle the API call in the background
+    // If it fails, it will automatically revert the optimistic update
   }
 
   Future<void> _handleComment(PostModel post) async {
@@ -242,9 +256,9 @@ class _HomeScreenState extends State<HomeScreen> {
       builder: (context) => CommentBottomSheet(post: post),
     );
 
-    // TODO: Update post in BLoC state if needed
-    if (updatedPost != null) {
-      // Refresh posts to get updated comment count
+    // Immediately update the post with new comment count
+    if (updatedPost != null && updatedPost.comments != post.comments) {
+      // Refresh posts to get updated comment count and any new comments
       context.read<PostFeedBloc>().add(const RefreshPostsEvent());
     }
   }
@@ -619,65 +633,95 @@ class _HomeScreenState extends State<HomeScreen> {
           }
         }
       },
-      child: Scaffold(
-        backgroundColor: Colors.white,
-        drawer: _buildDrawer(),
-        appBar: AppBar(
-                backgroundColor: Colors.blue.shade50,
-                elevation: 0,
-                leading: Builder(
-                  builder: (context) => IconButton(
-                    icon: const Icon(
-                      Icons.menu,
-                      color: AppColor.headingtext,
+      child: BlocListener<CoinBloc, CoinState>(
+        listener: (context, state) {
+          // Show notification when coins increase
+          if (state is CoinLoaded && state.hasIncreased && state.increaseAmount != null) {
+            CoinNotificationDialog.show(
+              context,
+              coinsEarned: state.increaseAmount!,
+              message: 'Peers Global Coins for P2P Meeting',
+            );
+          }
+        },
+        child: Scaffold(
+          backgroundColor: Colors.white,
+          drawer: _buildDrawer(),
+          appBar: AppBar(
+                  backgroundColor: Colors.blue.shade50,
+                  elevation: 0,
+                  leading: Builder(
+                    builder: (context) => IconButton(
+                      icon: const Icon(
+                        Icons.menu,
+                        color: AppColor.headingtext,
+                      ),
+                      onPressed: () => Scaffold.of(context).openDrawer(),
                     ),
-                    onPressed: () => Scaffold.of(context).openDrawer(),
                   ),
-                ),
-                actions: [
-                  // Coins Button
-                  Container(
-                    margin: const EdgeInsets.only(right: 8),
-                    child: Material(
-                      color: Colors.transparent,
-                      child: InkWell(
-                        onTap: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) => const CoinsScreen(),
-                            ),
+                  actions: [
+                    // Coins Button
+                    BlocBuilder<CoinBloc, CoinState>(
+                      builder: (context, coinState) {
+                        // Get coins balance from state
+                        int coinsBalance = 0;
+                        if (coinState is CoinLoaded) {
+                          coinsBalance = coinState.coinsBalance;
+                        }
+                        
+                        // Format number with commas
+                        String formattedCoins = coinsBalance.toString();
+                        if (coinsBalance >= 1000) {
+                          formattedCoins = coinsBalance.toString().replaceAllMapped(
+                            RegExp(r'(\d)(?=(\d{3})+(?!\d))'),
+                            (Match m) => '${m[1]},',
                           );
-                        },
-                        borderRadius: BorderRadius.circular(20),
-                        child: Padding(
-                          padding: const EdgeInsets.all(8),
-                          child: Row(
-                            children: [
-                              Icon(
-                                Icons.monetization_on,
-                                color: Colors.amber.shade700,
-                                size: 24,
-                              ),
-                              const SizedBox(width: 4),
-                              const Text(
-                                '1,250',
-                                style: TextStyle(
-                                  color: AppColor.headingtext,
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w600,
+                        }
+                        
+                        return Container(
+                          margin: const EdgeInsets.only(right: 8),
+                          child: Material(
+                            color: Colors.transparent,
+                            child: InkWell(
+                              onTap: () {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (context) => const CoinsScreen(),
+                                  ),
+                                );
+                              },
+                              borderRadius: BorderRadius.circular(20),
+                              child: Padding(
+                                padding: const EdgeInsets.all(8),
+                                child: Row(
+                                  children: [
+                                    Icon(
+                                      Icons.monetization_on,
+                                      color: Colors.amber.shade700,
+                                      size: 24,
+                                    ),
+                                    const SizedBox(width: 4),
+                                    Text(
+                                      formattedCoins,
+                                      style: const TextStyle(
+                                        color: AppColor.headingtext,
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ),
-                            ],
+                            ),
                           ),
-                        ),
-                      ),
+                        );
+                      },
                     ),
-                  ),
-                ],
-              ),
-        body: BlocConsumer<PostFeedBloc, PostFeedState>(
-          listener: (context, state) {
+                  ],
+                ),
+          body: BlocConsumer<PostFeedBloc, PostFeedState>(
+            listener: (context, state) {
             if (state is PostFeedError) {
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
@@ -796,106 +840,137 @@ class _HomeScreenState extends State<HomeScreen> {
           onTap: _onTabTapped,
         ),
       ),
+      ),
     );
   }
 
   Widget _buildDrawer() {
+    final screenHeight = MediaQuery.of(context).size.height;
+    final isSmallScreen = screenHeight < 700;
+    
     return Drawer(
       child: ListView(
         padding: EdgeInsets.zero,
         children: [
-          // Drawer Header
-          DrawerHeader(
+          // Drawer Header - Responsive
+          Container(
             decoration: BoxDecoration(
               color: AppColor.buttonbackgroundcolor,
             ),
+            padding: EdgeInsets.only(
+              top: MediaQuery.of(context).padding.top + 8,
+              left: 16,
+              right: 16,
+              bottom: 16,
+            ),
             child: _isLoadingProfile
-                ? const Center(
-                    child: CircularProgressIndicator(
-                      valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                ? SizedBox(
+                    height: isSmallScreen ? 120 : 160,
+                    child: const Center(
+                      child: CircularProgressIndicator(
+                        valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                      ),
                     ),
                   )
                 : Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.end,
+                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      CircleAvatar(
-                        radius: 30,
-                        backgroundImage: _profile!.avatar.startsWith('http')
-                            ? NetworkImage(_profile!.avatar) as ImageProvider
-                            : null,
-                        child: _profile!.avatar.startsWith('http')
-                            ? null
-                            : (_profile!.avatar == 'assets/unity.png'
-                                ? Image.asset(
-                                    _profile!.avatar,
-                                    fit: BoxFit.cover,
-                                    errorBuilder: (context, error, stackTrace) {
-                                      return Icon(
-                                        Icons.person,
-                                        size: 30,
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          // Profile Avatar
+                          _profile!.avatar.startsWith('http')
+                              ? CircleAvatar(
+                                  radius: isSmallScreen ? 25 : 30,
+                                  backgroundImage: NetworkImage(_profile!.avatar) as ImageProvider,
+                                  onBackgroundImageError: (exception, stackTrace) {
+                                    // Handle image loading error - fallback to default icon
+                                  },
+                                  child: null,
+                                )
+                              : CircleAvatar(
+                                  radius: isSmallScreen ? 25 : 30,
+                                  backgroundImage: null,
+                                  child: _profile!.avatar == 'assets/unity.png'
+                                      ? Image.asset(
+                                          _profile!.avatar,
+                                          fit: BoxFit.cover,
+                                          errorBuilder: (context, error, stackTrace) {
+                                            return Icon(
+                                              Icons.person,
+                                              size: isSmallScreen ? 25 : 30,
+                                              color: Colors.white70,
+                                            );
+                                          },
+                                        )
+                                      : Icon(
+                                          Icons.person,
+                                          size: isSmallScreen ? 25 : 30,
+                                          color: Colors.white70,
+                                        ),
+                                ),
+                          const SizedBox(width: 12),
+                          // Name and Details - Flexible
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                // Full Name
+                                Text(
+                                  _profile!.fullName.isNotEmpty ? _profile!.fullName : 'User',
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: isSmallScreen ? 18 : 20,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                                const SizedBox(height: 4),
+                                // Show designation and company
+                                if ((_profile!.designation != null && _profile!.designation!.isNotEmpty) || 
+                                    (_profile!.companyName != null && _profile!.companyName!.isNotEmpty))
+                                  Flexible(
+                                    child: Text(
+                                      [
+                                        if (_profile!.designation != null && _profile!.designation!.isNotEmpty) 
+                                          _profile!.designation!,
+                                        if (_profile!.companyName != null && _profile!.companyName!.isNotEmpty) 
+                                          'at ${_profile!.companyName!}',
+                                      ].join(' '),
+                                      style: TextStyle(
                                         color: Colors.white70,
-                                      );
-                                    },
+                                        fontSize: isSmallScreen ? 12 : 14,
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
                                   )
-                                : Icon(
-                                    Icons.person,
-                                    size: 30,
-                                    color: Colors.white70,
-                                  )),
-                        onBackgroundImageError: (exception, stackTrace) {
-                          // Handle image loading error
-                        },
-                      ),
-                      const SizedBox(height: 12),
-                      Text(
-                        _profile!.fullName.isNotEmpty ? _profile!.fullName : 'User',
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 20,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      // Show designation and company (same as profile page)
-                      if ((_profile!.designation != null && _profile!.designation!.isNotEmpty) || 
-                          (_profile!.companyName != null && _profile!.companyName!.isNotEmpty))
-                        Text(
-                          [
-                            if (_profile!.designation != null && _profile!.designation!.isNotEmpty) 
-                              _profile!.designation!,
-                            if (_profile!.companyName != null && _profile!.companyName!.isNotEmpty) 
-                              'at ${_profile!.companyName!}',
-                          ].join(' '),
-                          style: const TextStyle(
-                            color: Colors.white70,
-                            fontSize: 14,
-                            fontWeight: FontWeight.w500,
+                                else
+                                  Text(
+                                    _profile!.username.isNotEmpty ? _profile!.username : '@user',
+                                    style: TextStyle(
+                                      color: Colors.white70,
+                                      fontSize: isSmallScreen ? 12 : 14,
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                              ],
+                            ),
                           ),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                        )
-                      else
-                        Text(
-                          _profile!.username.isNotEmpty ? _profile!.username : '@user',
-                          style: const TextStyle(
-                            color: Colors.white70,
-                            fontSize: 14,
-                          ),
-                        ),
+                        ],
+                      ),
                     ],
                   ),
           ),
-          // Menu Items
-          ListTile(
-            leading: const Icon(Icons.event, color: AppColor.headingtext),
-            title: const Text(
-              'Event',
-              style: TextStyle(
-                color: AppColor.headingtext,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
+          // Menu Items - Responsive
+          _buildDrawerMenuItem(
+            icon: Icons.event,
+            title: 'Event',
             onTap: () {
               Navigator.pop(context);
               Navigator.push(
@@ -906,15 +981,9 @@ class _HomeScreenState extends State<HomeScreen> {
               );
             },
           ),
-          ListTile(
-            leading: const Icon(Icons.business, color: AppColor.headingtext),
-            title: const Text(
-              'Business Deal',
-              style: TextStyle(
-                color: AppColor.headingtext,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
+          _buildDrawerMenuItem(
+            icon: Icons.business,
+            title: 'Business Deal',
             onTap: () {
               Navigator.pop(context);
               Navigator.push(
@@ -925,15 +994,9 @@ class _HomeScreenState extends State<HomeScreen> {
               );
             },
           ),
-          ListTile(
-            leading: const Icon(Icons.people_outline, color: AppColor.headingtext),
-            title: const Text(
-              'p2p meeting',
-              style: TextStyle(
-                color: AppColor.headingtext,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
+          _buildDrawerMenuItem(
+            icon: Icons.people_outline,
+            title: 'p2p meeting',
             onTap: () {
               Navigator.pop(context);
               Navigator.push(
@@ -944,15 +1007,9 @@ class _HomeScreenState extends State<HomeScreen> {
               );
             },
           ),
-          ListTile(
-            leading: const Icon(Icons.add_circle_outline, color: AppColor.headingtext),
-            title: const Text(
-              'Add Requirement',
-              style: TextStyle(
-                color: AppColor.headingtext,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
+          _buildDrawerMenuItem(
+            icon: Icons.add_circle_outline,
+            title: 'Add Requirement',
             onTap: () {
               Navigator.pop(context);
               Navigator.push(
@@ -963,15 +1020,9 @@ class _HomeScreenState extends State<HomeScreen> {
               );
             },
           ),
-          ListTile(
-            leading: const Icon(Icons.swap_horiz, color: AppColor.headingtext),
-            title: const Text(
-              'Referral',
-              style: TextStyle(
-                color: AppColor.headingtext,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
+          _buildDrawerMenuItem(
+            icon: Icons.swap_horiz,
+            title: 'Referral',
             onTap: () {
               Navigator.pop(context);
               Navigator.push(
@@ -982,15 +1033,9 @@ class _HomeScreenState extends State<HomeScreen> {
               );
             },
           ),
-          ListTile(
-            leading: const Icon(Icons.rate_review, color: AppColor.headingtext),
-            title: const Text(
-              'Testimonial',
-              style: TextStyle(
-                color: AppColor.headingtext,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
+          _buildDrawerMenuItem(
+            icon: Icons.rate_review,
+            title: 'Testimonial',
             onTap: () {
               Navigator.pop(context);
               Navigator.push(
@@ -1001,15 +1046,9 @@ class _HomeScreenState extends State<HomeScreen> {
               );
             },
           ),
-          ListTile(
-            leading: const Icon(Icons.photo_library, color: AppColor.headingtext),
-            title: const Text(
-              'Gallery',
-              style: TextStyle(
-                color: AppColor.headingtext,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
+          _buildDrawerMenuItem(
+            icon: Icons.photo_library,
+            title: 'Gallery',
             onTap: () {
               Navigator.pop(context);
               ScaffoldMessenger.of(context).showSnackBar(
@@ -1017,15 +1056,9 @@ class _HomeScreenState extends State<HomeScreen> {
               );
             },
           ),
-          ListTile(
-            leading: const Icon(Icons.help_outline, color: AppColor.headingtext),
-            title: const Text(
-              'Ask Form',
-              style: TextStyle(
-                color: AppColor.headingtext,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
+          _buildDrawerMenuItem(
+            icon: Icons.help_outline,
+            title: 'Ask Form',
             onTap: () {
               Navigator.pop(context);
               Navigator.push(
@@ -1037,15 +1070,9 @@ class _HomeScreenState extends State<HomeScreen> {
             },
           ),
           const Divider(),
-          ListTile(
-            leading: const Icon(Icons.settings, color: AppColor.headingtext),
-            title: const Text(
-              'Settings',
-              style: TextStyle(
-                color: AppColor.headingtext,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
+          _buildDrawerMenuItem(
+            icon: Icons.settings,
+            title: 'Settings',
             onTap: () {
               Navigator.pop(context);
               ScaffoldMessenger.of(context).showSnackBar(
@@ -1053,15 +1080,9 @@ class _HomeScreenState extends State<HomeScreen> {
               );
             },
           ),
-          ListTile(
-            leading: const Icon(Icons.help_outline, color: AppColor.headingtext),
-            title: const Text(
-              'Help & Support',
-              style: TextStyle(
-                color: AppColor.headingtext,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
+          _buildDrawerMenuItem(
+            icon: Icons.help_outline,
+            title: 'Help & Support',
             onTap: () {
               Navigator.pop(context);
               ScaffoldMessenger.of(context).showSnackBar(
@@ -1145,6 +1166,41 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ],
       ),
+    );
+  }
+
+  /// Helper method to build responsive drawer menu items
+  Widget _buildDrawerMenuItem({
+    required IconData icon,
+    required String title,
+    required VoidCallback onTap,
+    Color? iconColor,
+    Color? textColor,
+    FontWeight? fontWeight,
+  }) {
+    final screenHeight = MediaQuery.of(context).size.height;
+    final isSmallScreen = screenHeight < 700;
+    
+    return ListTile(
+      dense: isSmallScreen,
+      contentPadding: EdgeInsets.symmetric(
+        horizontal: 16,
+        vertical: isSmallScreen ? 4 : 0,
+      ),
+      leading: Icon(
+        icon,
+        color: iconColor ?? AppColor.headingtext,
+        size: isSmallScreen ? 20 : 24,
+      ),
+      title: Text(
+        title,
+        style: TextStyle(
+          color: textColor ?? AppColor.headingtext,
+          fontWeight: fontWeight ?? FontWeight.w500,
+          fontSize: isSmallScreen ? 14 : 16,
+        ),
+      ),
+      onTap: onTap,
     );
   }
 

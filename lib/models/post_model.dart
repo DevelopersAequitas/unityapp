@@ -198,9 +198,46 @@ class CommentModel {
     required this.userAvatar,
     required this.content,
     required this.timestamp,
-    required this.likes,
-    required this.isLiked,
+    this.likes = 0,
+    this.isLiked = false,
   });
+
+  /// Factory method to create CommentModel from JSON
+  factory CommentModel.fromJson(Map<String, dynamic> json) {
+    // Parse user information
+    final user = json['user'] as Map<String, dynamic>? ?? {};
+    final userId = user['id']?.toString() ?? json['user_id']?.toString() ?? '';
+    final firstName = user['first_name']?.toString() ?? '';
+    final lastName = user['last_name']?.toString() ?? '';
+    final displayName = user['display_name']?.toString() ?? 
+                       (firstName.isNotEmpty || lastName.isNotEmpty
+                           ? '$firstName $lastName'.trim()
+                           : 'Unknown User');
+    final profilePhotoUrl = user['profile_photo_url']?.toString();
+
+    // Parse timestamp
+    DateTime timestamp;
+    try {
+      final createdAt = json['created_at']?.toString() ?? '';
+      timestamp = DateTime.parse(createdAt);
+    } catch (e) {
+      timestamp = DateTime.now();
+    }
+
+    // Parse content
+    final contentText = json['content']?.toString() ?? '';
+
+    return CommentModel(
+      id: json['id']?.toString() ?? '',
+      userId: userId,
+      userName: displayName,
+      userAvatar: profilePhotoUrl ?? 'assets/unity.png',
+      content: contentText,
+      timestamp: timestamp,
+      likes: 0, // API doesn't provide likes for comments in the response
+      isLiked: false, // API doesn't provide is_liked for comments
+    );
+  }
 
   CommentModel copyWith({
     String? id,

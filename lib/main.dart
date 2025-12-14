@@ -4,6 +4,7 @@ import 'package:unity/bloc/auth/auth_bloc.dart';
 import 'package:unity/bloc/login/login_bloc.dart';
 import 'package:unity/bloc/register/register_bloc.dart';
 import 'package:unity/bloc/post_feed/post_feed_bloc.dart';
+import 'package:unity/bloc/coin/coin_bloc.dart';
 import 'package:unity/services/auth_api_service.dart';
 import 'package:unity/services/auth_service.dart';
 import 'package:unity/services/storage_service.dart';
@@ -49,6 +50,10 @@ class MyApp extends StatelessWidget {
         // Post Feed BLoC for managing posts feed
         BlocProvider<PostFeedBloc>(
           create: (context) => PostFeedBloc(),
+        ),
+        // Coin BLoC for managing coins
+        BlocProvider<CoinBloc>(
+          create: (context) => CoinBloc(),
         ),
       ],
       child: MaterialApp(

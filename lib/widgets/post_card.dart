@@ -23,14 +23,49 @@ class PostCard extends StatefulWidget {
   State<PostCard> createState() => _PostCardState();
 }
 
-class _PostCardState extends State<PostCard> {
+class _PostCardState extends State<PostCard> with SingleTickerProviderStateMixin {
   VideoPlayerController? _videoController;
   bool _isVideoInitialized = false;
   bool _isVideoPlaying = false;
+  
+  // Like animation
+  late AnimationController _likeAnimationController;
+  late Animation<double> _likeScaleAnimation;
+  late Animation<Color?> _likeColorAnimation;
+  bool _isLiked = false;
 
   @override
   void initState() {
     super.initState();
+    _isLiked = widget.post.isLiked;
+    
+    // Initialize like animation
+    _likeAnimationController = AnimationController(
+      duration: const Duration(milliseconds: 300),
+      vsync: this,
+    );
+    
+    _likeScaleAnimation = TweenSequence<double>([
+      TweenSequenceItem(
+        tween: Tween<double>(begin: 1.0, end: 1.3)
+            .chain(CurveTween(curve: Curves.easeOut)),
+        weight: 50,
+      ),
+      TweenSequenceItem(
+        tween: Tween<double>(begin: 1.3, end: 1.0)
+            .chain(CurveTween(curve: Curves.easeIn)),
+        weight: 50,
+      ),
+    ]).animate(_likeAnimationController);
+    
+    _likeColorAnimation = ColorTween(
+      begin: Colors.grey.shade700,
+      end: AppColor.buttonbackgroundcolor,
+    ).animate(CurvedAnimation(
+      parent: _likeAnimationController,
+      curve: Curves.easeInOut,
+    ));
+    
     if (widget.post.type == PostType.video && widget.post.videoUrl != null) {
       _initializeVideo();
     }
@@ -95,10 +130,40 @@ class _PostCardState extends State<PostCard> {
   }
 
   @override
+  void didUpdateWidget(PostCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // Always sync like state with the post from BLoC state
+    // This ensures the UI reflects the actual state from the server
+    if (oldWidget.post.id == widget.post.id) {
+      _isLiked = widget.post.isLiked;
+    }
+  }
+
+  @override
   void dispose() {
     _videoController?.removeListener(_videoListener);
     _videoController?.dispose();
+    _likeAnimationController.dispose();
     super.dispose();
+  }
+  
+  void _handleLikeTap() {
+    final wasLiked = widget.post.isLiked;
+    
+    // Trigger animation only when liking (not unliking)
+    if (!wasLiked) {
+      _likeAnimationController.forward().then((_) {
+        _likeAnimationController.reverse();
+      });
+    }
+    
+    // Update local state for immediate visual feedback
+    setState(() {
+      _isLiked = !wasLiked;
+    });
+    
+    // Call the parent's onLike callback which updates BLoC state
+    widget.onLike();
   }
 
   @override
@@ -216,12 +281,7 @@ class _PostCardState extends State<PostCard> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: [
-              _buildActionButton(
-                icon: widget.post.isLiked ? Icons.thumb_up : Icons.thumb_up_outlined,
-                label: 'Like',
-                isActive: widget.post.isLiked,
-                onTap: widget.onLike,
-              ),
+              _buildLikeButton(),
               _buildActionButton(
                 icon: Icons.comment_outlined,
                 label: 'Comment',
@@ -428,6 +488,48 @@ class _PostCardState extends State<PostCard> {
           ),
         ],
       ),
+    );
+  }
+
+  Widget _buildLikeButton() {
+    // Use the post's like state from BLoC, not local state
+    // This ensures consistency with the server state
+    final isLiked = widget.post.isLiked;
+    
+    return AnimatedBuilder(
+      animation: _likeAnimationController,
+      builder: (context, child) {
+        // Determine icon color - use blue when liked, grey when not
+        final iconColor = isLiked 
+            ? AppColor.buttonbackgroundcolor 
+            : Colors.grey.shade700;
+        
+        return InkWell(
+          onTap: _handleLikeTap,
+          // Single tap to toggle like/unlike - no double-tap needed
+          child: Row(
+            children: [
+              Transform.scale(
+                scale: _likeScaleAnimation.value,
+                child: Icon(
+                  isLiked ? Icons.favorite : Icons.favorite_border,
+                  color: isLiked ? Colors.red : iconColor,
+                  size: 24,
+                ),
+              ),
+              const SizedBox(width: 6),
+              Text(
+                'Like',
+                style: TextStyle(
+                  fontSize: 13,
+                  color: iconColor,
+                  fontWeight: isLiked ? FontWeight.w600 : FontWeight.normal,
+                ),
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 

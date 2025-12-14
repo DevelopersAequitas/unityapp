@@ -8,6 +8,9 @@ import 'package:unity/screen/home_screen.dart';
 import 'package:unity/screen/profile_screen.dart';
 import 'package:unity/screen/create_post_screen.dart';
 import 'package:unity/models/connection_model.dart';
+import 'package:unity/services/api_service.dart';
+import 'package:lottie/lottie.dart';
+import 'dart:convert';
 
 class MyConnectionsScreen extends StatefulWidget {
   const MyConnectionsScreen({super.key});
@@ -23,18 +26,58 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
   late TabController _tabController;
   final TextEditingController _searchController = TextEditingController();
 
-  // Sample data
+  // Data from API
   final List<ConnectionModel> _connections = [];
   final List<ConnectionRequestModel> _requests = [];
   final List<SentRequestModel> _sentRequests = [];
   final List<RecommendationModel> _recommendations = [];
   bool _isLoading = true;
+  bool _isLoadingConnections = false;
+  bool _isLoadingRequests = false;
+  bool _isLoadingSent = false;
+  bool _isLoadingDiscover = false;
+  String? _errorMessage;
+  final ApiService _apiService = ApiService();
+  
+  // Default user image path - replace with your default user image
+  static const String defaultUserImage = 'assets/unity.png';
 
   @override
   void initState() {
     super.initState();
     _tabController = TabController(length: 4, vsync: this);
-    _loadData();
+    _tabController.addListener(() {
+      if (!_tabController.indexIsChanging) {
+        _loadTabData(_tabController.index);
+      }
+    });
+    // Load connections initially
+    _loadConnections();
+  }
+  
+  void _loadTabData(int tabIndex) {
+    switch (tabIndex) {
+      case 0: // Connections
+        if (_connections.isEmpty && !_isLoadingConnections) {
+          _loadConnections();
+        }
+        break;
+      case 1: // Requests
+        if (_requests.isEmpty && !_isLoadingRequests) {
+          _loadRequests();
+        }
+        break;
+      case 2: // Sent
+        if (_sentRequests.isEmpty && !_isLoadingSent) {
+          _loadSentRequests();
+        }
+        break;
+      case 3: // Discover
+        if (_recommendations.isEmpty && !_isLoadingDiscover) {
+          _loadRecommendations();
+        }
+        break;
+    }
   }
 
   @override
@@ -45,138 +88,327 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
   }
 
   Future<void> _loadData() async {
-    // Simulate loading delay
-    await Future.delayed(const Duration(seconds: 2));
-    
-    if (!mounted) return;
-    
+    await Future.wait([
+      _loadConnections(),
+      _loadRequests(),
+      _loadSentRequests(),
+      _loadRecommendations(),
+    ]);
+  }
+
+  Future<void> _loadConnections() async {
     setState(() {
-      _isLoading = false;
+      _isLoadingConnections = true;
     });
-    
-    // Sample connections
-    _connections.addAll([
-      ConnectionModel(
-        id: '1',
-        name: 'Aria Montgomery',
-        avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=400&h=400&fit=crop',
-        mutualConnections: 5,
-      ),
-      ConnectionModel(
-        id: '2',
-        name: 'Spencer Hastings',
-        avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=400&h=400&fit=crop',
-        position: 'Product Manager',
-        company: 'Innovate Corp',
-      ),
-      ConnectionModel(
-        id: '3',
-        name: 'Hanna Marin',
-        avatar: 'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=400&h=400&fit=crop',
-        mutualConnections: 3,
-      ),
-      ConnectionModel(
-        id: '4',
-        name: 'Emily Fields',
-        avatar: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=400&h=400&fit=crop',
-        position: 'Graphic Designer',
-      ),
-      ConnectionModel(
-        id: '5',
-        name: 'Caleb Rivers',
-        avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=400&h=400&fit=crop',
-        position: 'Cybersecurity Specialist',
-      ),
-      ConnectionModel(
-        id: '6',
-        name: 'Mona Vanderwaal',
-        avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=400&h=400&fit=crop',
-        mutualConnections: 1,
-      ),
-    ]);
 
-    // Sample requests
-    _requests.addAll([
-      ConnectionRequestModel(
-        id: '1',
-        name: 'Aria Montgomery',
-        avatar: 'https://images.unsplash.com/photo-1487412720507-e7ab37603c6f?w=400&h=400&fit=crop',
-        message:
-            'Hey! We met at the design conference last week. Would love to connect!',
-        timestamp: DateTime.now().subtract(const Duration(hours: 2)),
-      ),
-      ConnectionRequestModel(
-        id: '2',
-        name: 'Spencer Hastings',
-        avatar: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=400&h=400&fit=crop',
-        message:
-            'HI! I saw your profile and was impressed with your work on the...',
-        timestamp: DateTime.now().subtract(const Duration(days: 1)),
-      ),
-      ConnectionRequestModel(
-        id: '3',
-        name: 'Caleb Rivers',
-        avatar: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=400&h=400&fit=crop',
-        message: 'Looking forward to collaborating.',
-        timestamp: DateTime.now().subtract(const Duration(hours: 5)),
-      ),
-    ]);
+    try {
+      final response = await _apiService.get(
+        '/members',
+        requiresAuth: true,
+      );
 
-    // Sample sent requests
-    _sentRequests.addAll([
-      SentRequestModel(
-        id: '1',
-        name: 'Aria Sharma',
-        avatar: 'https://images.unsplash.com/photo-1544725176-7c40e5a71c5e?w=400&h=400&fit=crop',
-        status: 'Pending',
-        timestamp: DateTime.now().subtract(const Duration(days: 2)),
-      ),
-      SentRequestModel(
-        id: '2',
-        name: 'James O\'Connor',
-        avatar: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=400&h=400&fit=crop',
-        status: 'Pending',
-        timestamp: DateTime.now().subtract(const Duration(days: 1)),
-      ),
-      SentRequestModel(
-        id: '3',
-        name: 'Priya Singh',
-        avatar: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=400&h=400&fit=crop',
-        status: 'Pending',
-        timestamp: DateTime.now().subtract(const Duration(hours: 12)),
-      ),
-    ]);
+      if (!mounted) return;
 
-    // Sample recommendations
-    _recommendations.addAll([
-      RecommendationModel(
-        id: '1',
-        name: 'Jane Doe',
-        avatar: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?w=400&h=400&fit=crop',
-        reason: 'Shares your interest in UI/UX Design',
-      ),
-      RecommendationModel(
-        id: '2',
-        name: 'John Smith',
-        avatar: 'https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?w=400&h=400&fit=crop',
-        reason: 'Mutual connection: Alex Ray',
-        mutualConnection: 'Alex Ray',
-      ),
-      RecommendationModel(
-        id: '3',
-        name: 'Sam Jones',
-        avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=400&h=400&fit=crop',
-        reason: 'Works at Innovate Inc.',
-        company: 'Innovate Inc.',
-      ),
-      RecommendationModel(
-        id: '4',
-        name: 'Priya Singh',
-        avatar: 'https://images.unsplash.com/photo-1531123897727-8f129e1688ce?w=400&h=400&fit=crop',
-        reason: 'Attended Design Conf 2023 with you',
-        event: 'Design Conf 2023',
-      ),
-    ]);
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        final data = jsonDecode(response.body);
+        List<dynamic> items = _extractItems(data);
+
+        _connections.clear();
+        for (var item in items) {
+          if (item is Map<String, dynamic>) {
+            final connection = _mapToConnectionModel(item);
+            if (connection != null) {
+              _connections.add(connection);
+            }
+          }
+        }
+
+        setState(() {
+          _isLoadingConnections = false;
+        });
+      } else {
+        setState(() {
+          _isLoadingConnections = false;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _isLoadingConnections = false;
+        });
+      }
+    }
+  }
+
+  Future<void> _loadRequests() async {
+    setState(() {
+      _isLoadingRequests = true;
+    });
+
+    try {
+      // Try to fetch connection requests - adjust endpoint as needed
+      final response = await _apiService.get(
+        '/connections/requests',
+        requiresAuth: true,
+      );
+
+      if (!mounted) return;
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        final data = jsonDecode(response.body);
+        List<dynamic> items = _extractItems(data);
+
+        _requests.clear();
+        for (var item in items) {
+          if (item is Map<String, dynamic>) {
+            final request = _mapToConnectionRequestModel(item);
+            if (request != null) {
+              _requests.add(request);
+            }
+          }
+        }
+      }
+      setState(() {
+        _isLoadingRequests = false;
+      });
+    } catch (e) {
+      // If endpoint doesn't exist, requests will remain empty
+      if (mounted) {
+        setState(() {
+          _isLoadingRequests = false;
+        });
+      }
+    }
+  }
+
+  Future<void> _loadSentRequests() async {
+    setState(() {
+      _isLoadingSent = true;
+    });
+
+    try {
+      // Try to fetch sent requests - adjust endpoint as needed
+      final response = await _apiService.get(
+        '/connections/sent',
+        requiresAuth: true,
+      );
+
+      if (!mounted) return;
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        final data = jsonDecode(response.body);
+        List<dynamic> items = _extractItems(data);
+
+        _sentRequests.clear();
+        for (var item in items) {
+          if (item is Map<String, dynamic>) {
+            final sentRequest = _mapToSentRequestModel(item);
+            if (sentRequest != null) {
+              _sentRequests.add(sentRequest);
+            }
+          }
+        }
+      }
+      setState(() {
+        _isLoadingSent = false;
+      });
+    } catch (e) {
+      // If endpoint doesn't exist, sent requests will remain empty
+      if (mounted) {
+        setState(() {
+          _isLoadingSent = false;
+        });
+      }
+    }
+  }
+
+  Future<void> _loadRecommendations() async {
+    setState(() {
+      _isLoadingDiscover = true;
+    });
+
+    try {
+      // Try to fetch recommendations - adjust endpoint as needed
+      final response = await _apiService.get(
+        '/connections/recommendations',
+        requiresAuth: true,
+      );
+
+      if (!mounted) return;
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        final data = jsonDecode(response.body);
+        List<dynamic> items = _extractItems(data);
+
+        _recommendations.clear();
+        for (var item in items) {
+          if (item is Map<String, dynamic>) {
+            final recommendation = _mapToRecommendationModel(item);
+            if (recommendation != null) {
+              _recommendations.add(recommendation);
+            }
+          }
+        }
+      }
+      setState(() {
+        _isLoadingDiscover = false;
+      });
+    } catch (e) {
+      // If endpoint doesn't exist, use members as recommendations
+      try {
+        final response = await _apiService.get('/members', requiresAuth: true);
+        if (response.statusCode == 200 || response.statusCode == 201) {
+          final data = jsonDecode(response.body);
+          List<dynamic> items = _extractItems(data);
+          
+          _recommendations.clear();
+          for (var item in items) {
+            if (item is Map<String, dynamic>) {
+              final recommendation = _mapToRecommendationModel(item);
+              if (recommendation != null) {
+                _recommendations.add(recommendation);
+              }
+            }
+          }
+        }
+      } catch (e) {
+        // Ignore
+      }
+      
+      if (mounted) {
+        setState(() {
+          _isLoadingDiscover = false;
+        });
+      }
+    }
+  }
+
+  List<dynamic> _extractItems(dynamic data) {
+    if (data is Map<String, dynamic>) {
+      if (data.containsKey('data') && data['data'] is Map) {
+        final dataMap = data['data'] as Map<String, dynamic>;
+        if (dataMap.containsKey('items') && dataMap['items'] is List) {
+          return dataMap['items'] as List<dynamic>;
+        }
+      } else if (data.containsKey('items') && data['items'] is List) {
+        return data['items'] as List<dynamic>;
+      }
+    }
+    return [];
+  }
+
+  ConnectionModel? _mapToConnectionModel(Map<String, dynamic> item) {
+    try {
+      final id = item['id']?.toString() ?? '';
+      String displayName = item['display_name']?.toString() ?? 
+                          '${item['first_name'] ?? ''} ${item['last_name'] ?? ''}'.trim();
+      if (displayName.isEmpty) {
+        displayName = 'Unknown User';
+      }
+      final profilePhotoUrl = item['profile_photo_url']?.toString();
+      final avatar = (profilePhotoUrl != null && profilePhotoUrl.isNotEmpty && profilePhotoUrl.startsWith('http'))
+          ? profilePhotoUrl
+          : defaultUserImage;
+
+      return ConnectionModel(
+        id: id,
+        name: displayName,
+        avatar: avatar,
+        description: item['city']?.toString(),
+      );
+    } catch (e) {
+      return null;
+    }
+  }
+
+  ConnectionRequestModel? _mapToConnectionRequestModel(Map<String, dynamic> item) {
+    try {
+      final id = item['id']?.toString() ?? '';
+      final user = item['user'] ?? item['from_user'] ?? item;
+      String displayName = user['display_name']?.toString() ?? 
+                          '${user['first_name'] ?? ''} ${user['last_name'] ?? ''}'.trim();
+      if (displayName.isEmpty) {
+        displayName = 'Unknown User';
+      }
+      final profilePhotoUrl = user['profile_photo_url']?.toString();
+      final avatar = (profilePhotoUrl != null && profilePhotoUrl.isNotEmpty && profilePhotoUrl.startsWith('http'))
+          ? profilePhotoUrl
+          : defaultUserImage;
+      final message = item['message']?.toString() ?? 'Would like to connect with you!';
+      final timestamp = item['created_at'] != null
+          ? DateTime.tryParse(item['created_at'].toString()) ?? DateTime.now()
+          : DateTime.now();
+
+      return ConnectionRequestModel(
+        id: id,
+        name: displayName,
+        avatar: avatar,
+        message: message,
+        timestamp: timestamp,
+      );
+    } catch (e) {
+      return null;
+    }
+  }
+
+  SentRequestModel? _mapToSentRequestModel(Map<String, dynamic> item) {
+    try {
+      final id = item['id']?.toString() ?? '';
+      final user = item['user'] ?? item['to_user'] ?? item;
+      String displayName = user['display_name']?.toString() ?? 
+                          '${user['first_name'] ?? ''} ${user['last_name'] ?? ''}'.trim();
+      if (displayName.isEmpty) {
+        displayName = 'Unknown User';
+      }
+      final profilePhotoUrl = user['profile_photo_url']?.toString();
+      final avatar = (profilePhotoUrl != null && profilePhotoUrl.isNotEmpty && profilePhotoUrl.startsWith('http'))
+          ? profilePhotoUrl
+          : defaultUserImage;
+      final status = item['status']?.toString() ?? 'Pending';
+      final timestamp = item['created_at'] != null
+          ? DateTime.tryParse(item['created_at'].toString()) ?? DateTime.now()
+          : DateTime.now();
+
+      return SentRequestModel(
+        id: id,
+        name: displayName,
+        avatar: avatar,
+        status: status,
+        timestamp: timestamp,
+      );
+    } catch (e) {
+      return null;
+    }
+  }
+
+  RecommendationModel? _mapToRecommendationModel(Map<String, dynamic> item) {
+    try {
+      final id = item['id']?.toString() ?? '';
+      String displayName = item['display_name']?.toString() ?? 
+                          '${item['first_name'] ?? ''} ${item['last_name'] ?? ''}'.trim();
+      if (displayName.isEmpty) {
+        displayName = 'Unknown User';
+      }
+      final profilePhotoUrl = item['profile_photo_url']?.toString();
+      final avatar = (profilePhotoUrl != null && profilePhotoUrl.isNotEmpty && profilePhotoUrl.startsWith('http'))
+          ? profilePhotoUrl
+          : defaultUserImage;
+      final reason = item['reason']?.toString() ?? 
+                    item['recommendation_reason']?.toString() ??
+                    'You may know this person';
+
+      return RecommendationModel(
+        id: id,
+        name: displayName,
+        avatar: avatar,
+        reason: reason,
+        mutualConnection: item['mutual_connection']?.toString(),
+        company: item['company']?.toString() ?? item['city']?.toString(),
+        event: item['event']?.toString(),
+      );
+    } catch (e) {
+      return null;
+    }
   }
 
   void _onTabTapped(int index) {
@@ -280,6 +512,12 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
               icon: const Icon(Icons.search, color: Colors.black),
               onPressed: () {},
             ),
+            IconButton(
+              icon: const Icon(Icons.refresh, color: Colors.black),
+              onPressed: () {
+                _loadTabData(_tabController.index);
+              },
+            ),
             const SizedBox(width: 8),
           ],
           bottom: PreferredSize(
@@ -340,8 +578,43 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
     final width = MediaQuery.of(context).size.width;
     double scaleFor(double base) => base * (width / 375).clamp(0.85, 1.3);
     
-    if (_isLoading) {
+    if (_isLoadingConnections) {
       return _buildConnectionsShimmer(scaleFor);
+    }
+
+    if (_errorMessage != null && _connections.isEmpty) {
+      return Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            SizedBox(
+              width: 150,
+              height: 150,
+              child: Lottie.network(
+                'https://lottie.host/embed/error.json',
+                fit: BoxFit.contain,
+                errorBuilder: (context, error, stackTrace) {
+                  return Icon(Icons.error_outline, size: 64, color: Colors.red.shade300);
+                },
+              ),
+            ),
+            const SizedBox(height: 16),
+            Text(
+              _errorMessage!,
+              style: TextStyle(color: Colors.grey.shade600),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 16),
+            ElevatedButton(
+              onPressed: _loadConnections,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColor.buttonbackgroundcolor,
+              ),
+              child: const Text('Retry'),
+            ),
+          ],
+        ),
+      );
     }
     
     return Column(
@@ -389,14 +662,33 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
         ),
         // Connections list
         Expanded(
-          child: ListView.builder(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            itemCount: _connections.length,
-            itemBuilder: (context, index) {
-              final connection = _connections[index];
-              return _buildConnectionItem(connection, index);
-            },
-          ),
+          child: _connections.isEmpty
+              ? RefreshIndicator(
+                  onRefresh: _loadConnections,
+                  child: SingleChildScrollView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    child: SizedBox(
+                      height: MediaQuery.of(context).size.height * 0.7,
+                      child: _buildEmptyState(
+                        lottieUrl: 'https://lottie.host/embed/8c8b5c5e-3f4a-4e5f-9b2d-1a3c4d5e6f7a.json',
+                        title: 'No connections yet',
+                        message: 'Start connecting with people in your network',
+                        animationType: 'people',
+                      ),
+                    ),
+                  ),
+                )
+              : RefreshIndicator(
+                  onRefresh: _loadConnections,
+                  child: ListView.builder(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    itemCount: _connections.length,
+                    itemBuilder: (context, index) {
+                      final connection = _connections[index];
+                      return _buildConnectionItem(connection, index);
+                    },
+                  ),
+                ),
         ),
       ],
     );
@@ -514,18 +806,72 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
     final width = MediaQuery.of(context).size.width;
     double scaleFor(double base) => base * (width / 375).clamp(0.85, 1.3);
     
-    if (_isLoading) {
+    if (_isLoadingRequests) {
       return _buildRequestsShimmer(scaleFor);
     }
+
+    if (_errorMessage != null && _requests.isEmpty) {
+      return Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            SizedBox(
+              width: 150,
+              height: 150,
+              child: Lottie.network(
+                'https://lottie.host/embed/error.json',
+                fit: BoxFit.contain,
+                errorBuilder: (context, error, stackTrace) {
+                  return Icon(Icons.error_outline, size: 64, color: Colors.red.shade300);
+                },
+              ),
+            ),
+            const SizedBox(height: 16),
+            Text(
+              _errorMessage!,
+              style: TextStyle(color: Colors.grey.shade600),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 16),
+            ElevatedButton(
+              onPressed: _loadRequests,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColor.buttonbackgroundcolor,
+              ),
+              child: const Text('Retry'),
+            ),
+          ],
+        ),
+      );
+    }
     
-    return ListView.builder(
-      padding: const EdgeInsets.all(16),
-      itemCount: _requests.length,
-      itemBuilder: (context, index) {
-        final request = _requests[index];
-        return _buildRequestCard(request, index);
-      },
-    );
+    return _requests.isEmpty
+        ? RefreshIndicator(
+            onRefresh: _loadRequests,
+            child: SingleChildScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              child: SizedBox(
+                height: MediaQuery.of(context).size.height * 0.7,
+                child: _buildEmptyState(
+                  lottieUrl: 'https://lottie.host/embed/9d8c7b6a-4e5f-6a7b-8c9d-0e1f2a3b4c5d.json',
+                  title: 'No requests',
+                  message: 'You don\'t have any pending connection requests',
+                  animationType: 'inbox',
+                ),
+              ),
+            ),
+          )
+        : RefreshIndicator(
+            onRefresh: _loadRequests,
+            child: ListView.builder(
+              padding: const EdgeInsets.all(16),
+              itemCount: _requests.length,
+              itemBuilder: (context, index) {
+                final request = _requests[index];
+                return _buildRequestCard(request, index);
+              },
+            ),
+          );
   }
 
   Widget _buildRequestCard(ConnectionRequestModel request, int index) {
@@ -692,18 +1038,72 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
     final width = MediaQuery.of(context).size.width;
     double scaleFor(double base) => base * (width / 375).clamp(0.85, 1.3);
     
-    if (_isLoading) {
+    if (_isLoadingSent) {
       return _buildSentShimmer(scaleFor);
     }
+
+    if (_errorMessage != null && _sentRequests.isEmpty) {
+      return Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            SizedBox(
+              width: 150,
+              height: 150,
+              child: Lottie.network(
+                'https://lottie.host/embed/error.json',
+                fit: BoxFit.contain,
+                errorBuilder: (context, error, stackTrace) {
+                  return Icon(Icons.error_outline, size: 64, color: Colors.red.shade300);
+                },
+              ),
+            ),
+            const SizedBox(height: 16),
+            Text(
+              _errorMessage!,
+              style: TextStyle(color: Colors.grey.shade600),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 16),
+            ElevatedButton(
+              onPressed: _loadSentRequests,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColor.buttonbackgroundcolor,
+              ),
+              child: const Text('Retry'),
+            ),
+          ],
+        ),
+      );
+    }
     
-    return ListView.builder(
-      padding: const EdgeInsets.all(16),
-      itemCount: _sentRequests.length,
-      itemBuilder: (context, index) {
-        final request = _sentRequests[index];
-        return _buildSentRequestItem(request, index);
-      },
-    );
+    return _sentRequests.isEmpty
+        ? RefreshIndicator(
+            onRefresh: _loadSentRequests,
+            child: SingleChildScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              child: SizedBox(
+                height: MediaQuery.of(context).size.height * 0.7,
+                child: _buildEmptyState(
+                  lottieUrl: 'https://lottie.host/embed/7c6b5a4d-3e4f-5a6b-7c8d-9e0f1a2b3c4d.json',
+                  title: 'No sent requests',
+                  message: 'You haven\'t sent any connection requests yet',
+                  animationType: 'send',
+                ),
+              ),
+            ),
+          )
+        : RefreshIndicator(
+            onRefresh: _loadSentRequests,
+            child: ListView.builder(
+              padding: const EdgeInsets.all(16),
+              itemCount: _sentRequests.length,
+              itemBuilder: (context, index) {
+                final request = _sentRequests[index];
+                return _buildSentRequestItem(request, index);
+              },
+            ),
+          );
   }
 
   Widget _buildSentRequestItem(SentRequestModel request, int index) {
@@ -830,8 +1230,43 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
     final width = MediaQuery.of(context).size.width;
     double scaleFor(double base) => base * (width / 375).clamp(0.85, 1.3);
     
-    if (_isLoading) {
+    if (_isLoadingDiscover) {
       return _buildDiscoverShimmer(scaleFor);
+    }
+
+    if (_errorMessage != null && _recommendations.isEmpty) {
+      return Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            SizedBox(
+              width: 150,
+              height: 150,
+              child: Lottie.network(
+                'https://lottie.host/embed/error.json',
+                fit: BoxFit.contain,
+                errorBuilder: (context, error, stackTrace) {
+                  return Icon(Icons.error_outline, size: 64, color: Colors.red.shade300);
+                },
+              ),
+            ),
+            const SizedBox(height: 16),
+            Text(
+              _errorMessage!,
+              style: TextStyle(color: Colors.grey.shade600),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 16),
+            ElevatedButton(
+              onPressed: _loadRecommendations,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColor.buttonbackgroundcolor,
+              ),
+              child: const Text('Retry'),
+            ),
+          ],
+        ),
+      );
     }
     
     return Column(
@@ -885,14 +1320,33 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
           ),
         ),
         Expanded(
-          child: ListView.builder(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            itemCount: _recommendations.length,
-            itemBuilder: (context, index) {
-              final recommendation = _recommendations[index];
-              return _buildRecommendationCard(recommendation, index);
-            },
-          ),
+          child: _recommendations.isEmpty
+              ? RefreshIndicator(
+                  onRefresh: _loadRecommendations,
+                  child: SingleChildScrollView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    child: SizedBox(
+                      height: MediaQuery.of(context).size.height * 0.7,
+                      child: _buildEmptyState(
+                        lottieUrl: 'https://lottie.host/embed/6b5a4c3d-2e3f-4a5b-6c7d-8e9f0a1b2c3d.json',
+                        title: 'No recommendations',
+                        message: 'Discover new connections to expand your network',
+                        animationType: 'explore',
+                      ),
+                    ),
+                  ),
+                )
+              : RefreshIndicator(
+                  onRefresh: _loadRecommendations,
+                  child: ListView.builder(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    itemCount: _recommendations.length,
+                    itemBuilder: (context, index) {
+                      final recommendation = _recommendations[index];
+                      return _buildRecommendationCard(recommendation, index);
+                    },
+                  ),
+                ),
         ),
       ],
     );
@@ -1034,6 +1488,134 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
           ],
         ),
       ),
+    );
+  }
+
+  Widget _buildEmptyState({
+    required String lottieUrl,
+    required String title,
+    required String message,
+    required String animationType,
+  }) {
+    // Use appropriate Lottie animation based on type
+    String animationAsset = '';
+    try {
+      // Try to use local Lottie files if available, otherwise use network
+      switch (animationType) {
+        case 'people':
+          animationAsset = 'assets/animations/empty_people.json';
+          break;
+        case 'inbox':
+          animationAsset = 'assets/animations/empty_inbox.json';
+          break;
+        case 'send':
+          animationAsset = 'assets/animations/empty_send.json';
+          break;
+        case 'explore':
+          animationAsset = 'assets/animations/empty_explore.json';
+          break;
+        default:
+          animationAsset = 'assets/animations/empty_general.json';
+      }
+    } catch (e) {
+      animationAsset = '';
+    }
+
+    return Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          // Try local asset first, then network
+          SizedBox(
+            width: 200,
+            height: 200,
+            child: animationAsset.isNotEmpty
+                ? Lottie.asset(
+                    animationAsset,
+                    fit: BoxFit.contain,
+                    errorBuilder: (context, error, stackTrace) {
+                      return _buildFallbackAnimation(animationType);
+                    },
+                  )
+                : Lottie.network(
+                    lottieUrl,
+                    fit: BoxFit.contain,
+                    errorBuilder: (context, error, stackTrace) {
+                      return _buildFallbackAnimation(animationType);
+                    },
+                    frameRate: FrameRate(60),
+                  ),
+          ),
+          const SizedBox(height: 24),
+          Text(
+            title,
+            style: const TextStyle(
+              fontSize: 20,
+              fontWeight: FontWeight.bold,
+              color: Colors.black87,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 40),
+            child: Text(
+              message,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 14,
+                color: Colors.grey.shade600,
+                height: 1.5,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildFallbackAnimation(String type) {
+    IconData icon;
+    Color color;
+    
+    switch (type) {
+      case 'people':
+        icon = Icons.people_outline;
+        color = AppColor.buttonbackgroundcolor;
+        break;
+      case 'inbox':
+        icon = Icons.inbox_outlined;
+        color = Colors.orange;
+        break;
+      case 'send':
+        icon = Icons.send_outlined;
+        color = Colors.blue;
+        break;
+      case 'explore':
+        icon = Icons.explore_outlined;
+        color = Colors.purple;
+        break;
+      default:
+        icon = Icons.info_outline;
+        color = Colors.grey;
+    }
+
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0.0, end: 1.0),
+      duration: const Duration(milliseconds: 800),
+      curve: Curves.easeOut,
+      builder: (context, value, child) {
+        return Transform.scale(
+          scale: 0.5 + (value * 0.5),
+          child: Opacity(
+            opacity: value,
+            child: Icon(
+              icon,
+              size: 120,
+              color: color.withOpacity(0.3),
+            ),
+          ),
+        );
+      },
     );
   }
 
