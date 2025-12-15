@@ -372,7 +372,7 @@ class _PeerMeetingFormScreenState extends State<PeerMeetingFormScreen> {
                   if (value == null || value.isEmpty) {
                     return 'Please enter meeting place';
                   }
-                  return null;
+                  return null;  
                 },
               ),
               const SizedBox(height: 16),

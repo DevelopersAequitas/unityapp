@@ -696,10 +696,13 @@ class _HomeScreenState extends State<HomeScreen> {
                                 padding: const EdgeInsets.all(8),
                                 child: Row(
                                   children: [
-                                    Icon(
-                                      Icons.monetization_on,
-                                      color: Colors.amber.shade700,
-                                      size: 24,
+                                    SizedBox(
+                                      width: 32,
+                                      height: 32,
+                                      child: Image.asset(
+                                        'assets/coin.png',
+                                        fit: BoxFit.contain,
+                                      ),
                                     ),
                                     const SizedBox(width: 4),
                                     Text(

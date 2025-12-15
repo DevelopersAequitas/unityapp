@@ -572,6 +572,21 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final mediaQuery = MediaQuery.of(context);
+    final screenWidth = mediaQuery.size.width;
+    final isSmallPhone = screenWidth < 360;
+    final isTablet = screenWidth >= 600;
+    
+    // Responsive scaling function
+    double scaleFor(double base) {
+      if (isSmallPhone) {
+        return base * 0.85;
+      } else if (isTablet) {
+        return base * 1.1;
+      }
+      return base;
+    }
+    
     return Scaffold(
       backgroundColor: const Color(0xFFF8F9FA),
       appBar: AppBar(
@@ -581,36 +596,43 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
         surfaceTintColor: Colors.transparent,
         leading: IconButton(
           icon: Container(
-            padding: const EdgeInsets.all(10),
+            padding: EdgeInsets.all(scaleFor(10)),
             decoration: BoxDecoration(
               color: Colors.grey.shade50,
               shape: BoxShape.circle,
               border: Border.all(color: Colors.grey.shade200, width: 1),
             ),
-            child: Icon(Icons.close_rounded, color: Colors.grey.shade700, size: 20),
+            child: Icon(
+              Icons.close_rounded,
+              color: Colors.grey.shade700,
+              size: scaleFor(20),
+            ),
           ),
           onPressed: () => Navigator.pop(context),
         ),
-        title: const Text(
+        title: Text(
           'Create Post',
           style: TextStyle(
-            color: Color(0xFF1A1A1A),
+            color: const Color(0xFF1A1A1A),
             fontWeight: FontWeight.w700,
-            fontSize: 22,
+            fontSize: scaleFor(22),
             letterSpacing: -0.5,
           ),
         ),
         centerTitle: false,
         actions: [
           Container(
-            margin: const EdgeInsets.only(right: 16),
+            margin: EdgeInsets.only(right: scaleFor(16)),
             child: Material(
               color: Colors.transparent,
               child: InkWell(
                 onTap: _isLoading ? null : _createPost,
-                borderRadius: BorderRadius.circular(24),
+                borderRadius: BorderRadius.circular(scaleFor(24)),
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 10),
+                  padding: EdgeInsets.symmetric(
+                    horizontal: scaleFor(24),
+                    vertical: scaleFor(10),
+                  ),
                   decoration: BoxDecoration(
                     gradient: _isLoading
                         ? null
@@ -623,7 +645,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                             end: Alignment.bottomRight,
                           ),
                     color: _isLoading ? Colors.grey.shade300 : null,
-                    borderRadius: BorderRadius.circular(24),
+                    borderRadius: BorderRadius.circular(scaleFor(24)),
                     boxShadow: _isLoading
                         ? null
                         : [
@@ -635,19 +657,19 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                           ],
                   ),
                   child: _isLoading
-                      ? const SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(
+                      ? SizedBox(
+                          width: scaleFor(18),
+                          height: scaleFor(18),
+                          child: const CircularProgressIndicator(
                             strokeWidth: 2.5,
                             valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
                           ),
                         )
-                      : const Text(
+                      : Text(
                           'Publish',
                           style: TextStyle(
                             fontWeight: FontWeight.w700,
-                            fontSize: 15,
+                            fontSize: scaleFor(15),
                             color: Colors.white,
                             letterSpacing: 0.5,
                           ),
@@ -684,14 +706,14 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const SizedBox(height: 8),
+                  SizedBox(height: scaleFor(8)),
                   
                   // User profile card
                   Container(
-                    margin: const EdgeInsets.symmetric(horizontal: 16),
+                    margin: EdgeInsets.symmetric(horizontal: scaleFor(16)),
                     decoration: BoxDecoration(
                       color: Colors.white,
-                      borderRadius: BorderRadius.circular(20),
+                      borderRadius: BorderRadius.circular(scaleFor(20)),
                       boxShadow: [
                         BoxShadow(
                           color: Colors.black.withOpacity(0.04),
@@ -700,7 +722,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                         ),
                       ],
                     ),
-                    padding: const EdgeInsets.all(20),
+                    padding: EdgeInsets.all(scaleFor(20)),
                     child: Row(
                       children: [
                         Container(
@@ -718,31 +740,31 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                             ),
                           ),
                           child: CircleAvatar(
-                            radius: 28,
+                            radius: scaleFor(28),
                             backgroundColor: Colors.transparent,
                             backgroundImage: const AssetImage('assets/unity.png'),
                           ),
                         ),
-                        const SizedBox(width: 16),
-                        const Expanded(
+                        SizedBox(width: scaleFor(16)),
+                        Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
                                 'You',
                                 style: TextStyle(
-                                  fontSize: 18,
+                                  fontSize: scaleFor(18),
                                   fontWeight: FontWeight.w700,
-                                  color: Color(0xFF1A1A1A),
+                                  color: const Color(0xFF1A1A1A),
                                   letterSpacing: -0.3,
                                 ),
                               ),
-                              SizedBox(height: 4),
+                              SizedBox(height: scaleFor(4)),
                               Text(
                                 'Share your thoughts with the community',
                                 style: TextStyle(
-                                  fontSize: 13,
-                                  color: Color(0xFF6B7280),
+                                  fontSize: scaleFor(13),
+                                  color: const Color(0xFF6B7280),
                                   fontWeight: FontWeight.w500,
                                 ),
                               ),
@@ -753,14 +775,14 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                     ),
                   ),
 
-                  const SizedBox(height: 12),
+                  SizedBox(height: scaleFor(12)),
 
                   // Text input card
                   Container(
-                    margin: const EdgeInsets.symmetric(horizontal: 16),
+                    margin: EdgeInsets.symmetric(horizontal: scaleFor(16)),
                     decoration: BoxDecoration(
                       color: Colors.white,
-                      borderRadius: BorderRadius.circular(20),
+                      borderRadius: BorderRadius.circular(scaleFor(20)),
                       boxShadow: [
                         BoxShadow(
                           color: Colors.black.withOpacity(0.04),
@@ -769,40 +791,43 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                         ),
                       ],
                     ),
-                    padding: const EdgeInsets.all(20),
+                    padding: EdgeInsets.all(scaleFor(20)),
                     child: TextField(
                       controller: _textController,
                       maxLines: null,
-                      minLines: 8,
+                      minLines: isSmallPhone ? 6 : 8,
                       textInputAction: TextInputAction.newline,
                       decoration: InputDecoration(
                         hintText: "What's on your mind?",
                         border: InputBorder.none,
                         hintStyle: TextStyle(
                           color: Colors.grey.shade400,
-                          fontSize: 17,
+                          fontSize: scaleFor(17),
                           fontWeight: FontWeight.w400,
                         ),
                       ),
-                      style: const TextStyle(
-                        fontSize: 17,
+                      style: TextStyle(
+                        fontSize: scaleFor(17),
                         height: 1.6,
-                        color: Color(0xFF1A1A1A),
+                        color: const Color(0xFF1A1A1A),
                         fontWeight: FontWeight.w400,
                         letterSpacing: -0.2,
                       ),
                     ),
                   ),
 
-                  const SizedBox(height: 12),
+                  SizedBox(height: scaleFor(12)),
 
                   // Media preview
                   if (_selectedImage != null)
                     Container(
-                      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                      margin: EdgeInsets.symmetric(
+                        horizontal: scaleFor(16),
+                        vertical: scaleFor(8),
+                      ),
                       decoration: BoxDecoration(
                         color: Colors.white,
-                        borderRadius: BorderRadius.circular(24),
+                        borderRadius: BorderRadius.circular(scaleFor(24)),
                         boxShadow: [
                           BoxShadow(
                             color: Colors.black.withOpacity(0.08),
@@ -812,13 +837,13 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                         ],
                       ),
                       child: ClipRRect(
-                        borderRadius: BorderRadius.circular(24),
+                        borderRadius: BorderRadius.circular(scaleFor(24)),
                         child: Stack(
                           children: [
                             Image.file(
                               _selectedImage!,
                               width: double.infinity,
-                              height: 380,
+                              height: scaleFor(380),
                               fit: BoxFit.cover,
                             ),
                           // Upload status overlay
@@ -844,20 +869,26 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                                         valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
                                         strokeWidth: 3.5,
                                       ),
-                                      const SizedBox(height: 20),
+                                      SizedBox(height: scaleFor(20)),
                                       if (_uploadProgressMessage != null)
                                         Container(
-                                          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+                                          padding: EdgeInsets.symmetric(
+                                            horizontal: scaleFor(20),
+                                            vertical: scaleFor(10),
+                                          ),
                                           decoration: BoxDecoration(
                                             color: Colors.white.withOpacity(0.2),
-                                            borderRadius: BorderRadius.circular(24),
-                                            border: Border.all(color: Colors.white.withOpacity(0.3), width: 1),
+                                            borderRadius: BorderRadius.circular(scaleFor(24)),
+                                            border: Border.all(
+                                              color: Colors.white.withOpacity(0.3),
+                                              width: 1,
+                                            ),
                                           ),
                                           child: Text(
                                             _uploadProgressMessage!,
-                                            style: const TextStyle(
+                                            style: TextStyle(
                                               color: Colors.white,
-                                              fontSize: 15,
+                                              fontSize: scaleFor(15),
                                               fontWeight: FontWeight.w700,
                                               letterSpacing: 0.5,
                                             ),
@@ -871,15 +902,18 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                           // Upload success indicator
                           if (_uploadedFileId != null && !_isUploading)
                             Positioned(
-                              top: 16,
-                              left: 16,
+                              top: scaleFor(16),
+                              left: scaleFor(16),
                               child: Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                                padding: EdgeInsets.symmetric(
+                                  horizontal: scaleFor(16),
+                                  vertical: scaleFor(10),
+                                ),
                                 decoration: BoxDecoration(
                                   gradient: const LinearGradient(
                                     colors: [Color(0xFF10B981), Color(0xFF059669)],
                                   ),
-                                  borderRadius: BorderRadius.circular(24),
+                                  borderRadius: BorderRadius.circular(scaleFor(24)),
                                   boxShadow: [
                                     BoxShadow(
                                       color: Colors.green.withOpacity(0.4),
@@ -888,16 +922,20 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                                     ),
                                   ],
                                 ),
-                                child: const Row(
+                                child: Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    Icon(Icons.check_circle_rounded, color: Colors.white, size: 20),
-                                    SizedBox(width: 8),
+                                    Icon(
+                                      Icons.check_circle_rounded,
+                                      color: Colors.white,
+                                      size: scaleFor(20),
+                                    ),
+                                    SizedBox(width: scaleFor(8)),
                                     Text(
                                       'Uploaded',
                                       style: TextStyle(
                                         color: Colors.white,
-                                        fontSize: 14,
+                                        fontSize: scaleFor(14),
                                         fontWeight: FontWeight.w700,
                                         letterSpacing: 0.3,
                                       ),
@@ -907,8 +945,8 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                               ),
                             ),
                           Positioned(
-                            top: 16,
-                            right: 16,
+                            top: scaleFor(16),
+                            right: scaleFor(16),
                             child: Material(
                               color: Colors.transparent,
                               child: InkWell(
@@ -919,15 +957,22 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                                     _uploadedFileId = null;
                                   });
                                 },
-                                borderRadius: BorderRadius.circular(20),
+                                borderRadius: BorderRadius.circular(scaleFor(20)),
                                 child: Container(
-                                  padding: const EdgeInsets.all(10),
+                                  padding: EdgeInsets.all(scaleFor(10)),
                                   decoration: BoxDecoration(
                                     color: Colors.black.withOpacity(0.6),
                                     shape: BoxShape.circle,
-                                    border: Border.all(color: Colors.white.withOpacity(0.3), width: 1.5),
+                                    border: Border.all(
+                                      color: Colors.white.withOpacity(0.3),
+                                      width: 1.5,
+                                    ),
                                   ),
-                                  child: const Icon(Icons.close_rounded, color: Colors.white, size: 20),
+                                  child: Icon(
+                                    Icons.close_rounded,
+                                    color: Colors.white,
+                                    size: scaleFor(20),
+                                  ),
                                 ),
                               ),
                             ),
@@ -939,10 +984,13 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
 
                   if (_selectedVideo != null)
                     Container(
-                      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                      margin: EdgeInsets.symmetric(
+                        horizontal: scaleFor(16),
+                        vertical: scaleFor(8),
+                      ),
                       decoration: BoxDecoration(
                         color: Colors.white,
-                        borderRadius: BorderRadius.circular(24),
+                        borderRadius: BorderRadius.circular(scaleFor(24)),
                         boxShadow: [
                           BoxShadow(
                             color: Colors.black.withOpacity(0.08),
@@ -952,12 +1000,12 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                         ],
                       ),
                       child: ClipRRect(
-                        borderRadius: BorderRadius.circular(24),
+                        borderRadius: BorderRadius.circular(scaleFor(24)),
                         child: Stack(
                           children: [
                             Container(
                               width: double.infinity,
-                              height: 380,
+                              height: scaleFor(380),
                               decoration: BoxDecoration(
                                 gradient: LinearGradient(
                                   begin: Alignment.topCenter,
@@ -999,20 +1047,26 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                                         valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
                                         strokeWidth: 3.5,
                                       ),
-                                      const SizedBox(height: 20),
+                                      SizedBox(height: scaleFor(20)),
                                       if (_uploadProgressMessage != null)
                                         Container(
-                                          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+                                          padding: EdgeInsets.symmetric(
+                                            horizontal: scaleFor(20),
+                                            vertical: scaleFor(10),
+                                          ),
                                           decoration: BoxDecoration(
                                             color: Colors.white.withOpacity(0.2),
-                                            borderRadius: BorderRadius.circular(24),
-                                            border: Border.all(color: Colors.white.withOpacity(0.3), width: 1),
+                                            borderRadius: BorderRadius.circular(scaleFor(24)),
+                                            border: Border.all(
+                                              color: Colors.white.withOpacity(0.3),
+                                              width: 1,
+                                            ),
                                           ),
                                           child: Text(
                                             _uploadProgressMessage!,
-                                            style: const TextStyle(
+                                            style: TextStyle(
                                               color: Colors.white,
-                                              fontSize: 15,
+                                              fontSize: scaleFor(15),
                                               fontWeight: FontWeight.w700,
                                               letterSpacing: 0.5,
                                             ),
@@ -1026,15 +1080,18 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                           // Upload success indicator
                           if (_uploadedFileId != null && !_isUploading)
                             Positioned(
-                              top: 16,
-                              left: 16,
+                              top: scaleFor(16),
+                              left: scaleFor(16),
                               child: Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                                padding: EdgeInsets.symmetric(
+                                  horizontal: scaleFor(16),
+                                  vertical: scaleFor(10),
+                                ),
                                 decoration: BoxDecoration(
                                   gradient: const LinearGradient(
                                     colors: [Color(0xFF10B981), Color(0xFF059669)],
                                   ),
-                                  borderRadius: BorderRadius.circular(24),
+                                  borderRadius: BorderRadius.circular(scaleFor(24)),
                                   boxShadow: [
                                     BoxShadow(
                                       color: Colors.green.withOpacity(0.4),
@@ -1043,16 +1100,20 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                                     ),
                                   ],
                                 ),
-                                child: const Row(
+                                child: Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    Icon(Icons.check_circle_rounded, color: Colors.white, size: 20),
-                                    SizedBox(width: 8),
+                                    Icon(
+                                      Icons.check_circle_rounded,
+                                      color: Colors.white,
+                                      size: scaleFor(20),
+                                    ),
+                                    SizedBox(width: scaleFor(8)),
                                     Text(
                                       'Uploaded',
                                       style: TextStyle(
                                         color: Colors.white,
-                                        fontSize: 14,
+                                        fontSize: scaleFor(14),
                                         fontWeight: FontWeight.w700,
                                         letterSpacing: 0.3,
                                       ),
@@ -1062,8 +1123,8 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                               ),
                             ),
                           Positioned(
-                            top: 16,
-                            right: 16,
+                            top: scaleFor(16),
+                            right: scaleFor(16),
                             child: Material(
                               color: Colors.transparent,
                               child: InkWell(
@@ -1074,15 +1135,22 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                                     _uploadedFileId = null;
                                   });
                                 },
-                                borderRadius: BorderRadius.circular(20),
+                                borderRadius: BorderRadius.circular(scaleFor(20)),
                                 child: Container(
-                                  padding: const EdgeInsets.all(10),
+                                  padding: EdgeInsets.all(scaleFor(10)),
                                   decoration: BoxDecoration(
                                     color: Colors.black.withOpacity(0.6),
                                     shape: BoxShape.circle,
-                                    border: Border.all(color: Colors.white.withOpacity(0.3), width: 1.5),
+                                    border: Border.all(
+                                      color: Colors.white.withOpacity(0.3),
+                                      width: 1.5,
+                                    ),
                                   ),
-                                  child: const Icon(Icons.close_rounded, color: Colors.white, size: 20),
+                                  child: Icon(
+                                    Icons.close_rounded,
+                                    color: Colors.white,
+                                    size: scaleFor(20),
+                                  ),
                                 ),
                               ),
                             ),
@@ -1094,10 +1162,13 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
 
                   if (_linkPreview != null)
                     Container(
-                      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                      margin: EdgeInsets.symmetric(
+                        horizontal: scaleFor(16),
+                        vertical: scaleFor(8),
+                      ),
                       decoration: BoxDecoration(
                         color: Colors.white,
-                        borderRadius: BorderRadius.circular(24),
+                        borderRadius: BorderRadius.circular(scaleFor(24)),
                         border: Border.all(color: Colors.grey.shade100, width: 1.5),
                         boxShadow: [
                           BoxShadow(
@@ -1110,8 +1181,8 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                       child: Row(
                         children: [
                           Container(
-                            width: 110,
-                            height: 110,
+                            width: scaleFor(110),
+                            height: scaleFor(110),
                             decoration: BoxDecoration(
                               gradient: LinearGradient(
                                 colors: [
@@ -1119,39 +1190,39 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                                   AppColor.buttonbackgroundcolor.withOpacity(0.08),
                                 ],
                               ),
-                              borderRadius: const BorderRadius.only(
-                                topLeft: Radius.circular(24),
-                                bottomLeft: Radius.circular(24),
+                              borderRadius: BorderRadius.only(
+                                topLeft: Radius.circular(scaleFor(24)),
+                                bottomLeft: Radius.circular(scaleFor(24)),
                               ),
                             ),
                             child: Icon(
                               Icons.link_rounded,
                               color: AppColor.buttonbackgroundcolor,
-                              size: 36,
+                              size: scaleFor(36),
                             ),
                           ),
                           Expanded(
                             child: Padding(
-                              padding: const EdgeInsets.all(16),
+                              padding: EdgeInsets.all(scaleFor(16)),
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
                                     _linkPreview!.siteName ?? '',
                                     style: TextStyle(
-                                      fontSize: 11,
+                                      fontSize: scaleFor(11),
                                       color: Colors.grey.shade600,
                                       fontWeight: FontWeight.w600,
                                       letterSpacing: 0.5,
                                     ),
                                   ),
-                                  const SizedBox(height: 6),
+                                  SizedBox(height: scaleFor(6)),
                                   Text(
                                     _linkPreview!.title,
-                                    style: const TextStyle(
-                                      fontSize: 15,
+                                    style: TextStyle(
+                                      fontSize: scaleFor(15),
                                       fontWeight: FontWeight.w700,
-                                      color: Color(0xFF1A1A1A),
+                                      color: const Color(0xFF1A1A1A),
                                       letterSpacing: -0.3,
                                     ),
                                     maxLines: 2,
@@ -1171,10 +1242,14 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                                   _selectedType = PostType.text;
                                 });
                               },
-                              borderRadius: BorderRadius.circular(20),
+                              borderRadius: BorderRadius.circular(scaleFor(20)),
                               child: Padding(
-                                padding: const EdgeInsets.all(12),
-                                child: Icon(Icons.close_rounded, color: Colors.grey.shade600, size: 22),
+                                padding: EdgeInsets.all(scaleFor(12)),
+                                child: Icon(
+                                  Icons.close_rounded,
+                                  color: Colors.grey.shade600,
+                                  size: scaleFor(22),
+                                ),
                               ),
                             ),
                           ),
@@ -1185,10 +1260,13 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                   // Link input
                   if (_selectedType == PostType.link || _linkPreview == null)
                     Container(
-                      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                      margin: EdgeInsets.symmetric(
+                        horizontal: scaleFor(16),
+                        vertical: scaleFor(8),
+                      ),
                       decoration: BoxDecoration(
                         color: Colors.white,
-                        borderRadius: BorderRadius.circular(24),
+                        borderRadius: BorderRadius.circular(scaleFor(24)),
                         boxShadow: [
                           BoxShadow(
                             color: Colors.black.withOpacity(0.06),
@@ -1203,17 +1281,21 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                           hintText: 'Paste link here',
                           hintStyle: TextStyle(
                             color: Colors.grey.shade400,
-                            fontSize: 16,
+                            fontSize: scaleFor(16),
                           ),
-                          prefixIcon: Icon(Icons.link_rounded, color: AppColor.buttonbackgroundcolor, size: 24),
+                          prefixIcon: Icon(
+                            Icons.link_rounded,
+                            color: AppColor.buttonbackgroundcolor,
+                            size: scaleFor(24),
+                          ),
                           suffixIcon: Material(
                             color: Colors.transparent,
                             child: InkWell(
                               onTap: _previewLink,
-                              borderRadius: BorderRadius.circular(20),
+                              borderRadius: BorderRadius.circular(scaleFor(20)),
                               child: Container(
-                                margin: const EdgeInsets.all(8),
-                                padding: const EdgeInsets.all(6),
+                                margin: EdgeInsets.all(scaleFor(8)),
+                                padding: EdgeInsets.all(scaleFor(6)),
                                 decoration: BoxDecoration(
                                   color: AppColor.buttonbackgroundcolor.withOpacity(0.1),
                                   shape: BoxShape.circle,
@@ -1221,35 +1303,38 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                                 child: Icon(
                                   Icons.check_rounded,
                                   color: AppColor.buttonbackgroundcolor,
-                                  size: 20,
+                                  size: scaleFor(20),
                                 ),
                               ),
                             ),
                           ),
                           border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(24),
+                            borderRadius: BorderRadius.circular(scaleFor(24)),
                             borderSide: BorderSide.none,
                           ),
                           filled: true,
                           fillColor: Colors.white,
-                          contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
+                          contentPadding: EdgeInsets.symmetric(
+                            horizontal: scaleFor(20),
+                            vertical: scaleFor(18),
+                          ),
                         ),
                         keyboardType: TextInputType.url,
-                        style: const TextStyle(
-                          fontSize: 16,
+                        style: TextStyle(
+                          fontSize: scaleFor(16),
                           fontWeight: FontWeight.w500,
                         ),
                       ),
                     ),
 
-                  const SizedBox(height: 12),
+                  SizedBox(height: scaleFor(12)),
 
                   // Action buttons
                   Container(
-                    margin: const EdgeInsets.symmetric(horizontal: 16),
+                    margin: EdgeInsets.symmetric(horizontal: scaleFor(16)),
                     decoration: BoxDecoration(
                       color: Colors.white,
-                      borderRadius: BorderRadius.circular(24),
+                      borderRadius: BorderRadius.circular(scaleFor(24)),
                       boxShadow: [
                         BoxShadow(
                           color: Colors.black.withOpacity(0.06),
@@ -1258,31 +1343,48 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                         ),
                       ],
                     ),
-                    padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 8),
+                    padding: EdgeInsets.symmetric(
+                      vertical: scaleFor(16),
+                      horizontal: scaleFor(8),
+                    ),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                       children: [
-                        _buildActionButton(
-                          icon: Icons.image_outlined,
-                          label: 'Photo',
-                          onTap: _showImageSourceDialog,
+                        Expanded(
+                          child: _buildActionButton(
+                            icon: Icons.image_outlined,
+                            label: 'Photo',
+                            onTap: _showImageSourceDialog,
+                            isSmallPhone: isSmallPhone,
+                            scaleFor: scaleFor,
+                          ),
                         ),
-                        _buildActionButton(
-                          icon: Icons.videocam_outlined,
-                          label: 'Video',
-                          onTap: _showVideoSourceDialog,
+                        SizedBox(width: scaleFor(8)),
+                        Expanded(
+                          child: _buildActionButton(
+                            icon: Icons.videocam_outlined,
+                            label: 'Video',
+                            onTap: _showVideoSourceDialog,
+                            isSmallPhone: isSmallPhone,
+                            scaleFor: scaleFor,
+                          ),
                         ),
-                        _buildActionButton(
-                          icon: Icons.link_rounded,
-                          label: 'Link',
-                          onTap: () {
-                            setState(() {
-                              _selectedType = PostType.link;
-                              _selectedImage = null;
-                              _selectedVideo = null;
-                              _uploadedFileId = null;
-                            });
-                          },
+                        SizedBox(width: scaleFor(8)),
+                        Expanded(
+                          child: _buildActionButton(
+                            icon: Icons.link_rounded,
+                            label: 'Link',
+                            onTap: () {
+                              setState(() {
+                                _selectedType = PostType.link;
+                                _selectedImage = null;
+                                _selectedVideo = null;
+                                _uploadedFileId = null;
+                              });
+                            },
+                            isSmallPhone: isSmallPhone,
+                            scaleFor: scaleFor,
+                          ),
                         ),
                       ],
                     ),
@@ -1293,7 +1395,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                       _uploadedFileId == null && 
                       !_isUploading)
                     Container(
-                      margin: const EdgeInsets.all(16),
+                      margin: EdgeInsets.all(scaleFor(16)),
                       child: Material(
                         color: Colors.transparent,
                         child: InkWell(
@@ -1340,7 +1442,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                       ),
                     ),
 
-                  const SizedBox(height: 24),
+                  SizedBox(height: scaleFor(24)),
                 ],
               ),
             ),
@@ -1351,6 +1453,8 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
     required IconData icon,
     required String label,
     required VoidCallback onTap,
+    required bool isSmallPhone,
+    required double Function(double) scaleFor,
   }) {
     return Material(
       color: Colors.transparent,
@@ -1358,17 +1462,21 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
         onTap: onTap,
         borderRadius: BorderRadius.circular(16),
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+          padding: EdgeInsets.symmetric(
+            horizontal: isSmallPhone ? 8 : scaleFor(12),
+            vertical: scaleFor(14),
+          ),
           decoration: BoxDecoration(
             color: Colors.grey.shade50,
             borderRadius: BorderRadius.circular(16),
             border: Border.all(color: Colors.grey.shade100, width: 1.5),
           ),
           child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
             mainAxisSize: MainAxisSize.min,
             children: [
               Container(
-                padding: const EdgeInsets.all(6),
+                padding: EdgeInsets.all(scaleFor(6)),
                 decoration: BoxDecoration(
                   color: AppColor.buttonbackgroundcolor.withOpacity(0.1),
                   borderRadius: BorderRadius.circular(10),
@@ -1376,17 +1484,20 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                 child: Icon(
                   icon,
                   color: AppColor.buttonbackgroundcolor,
-                  size: 20,
+                  size: scaleFor(20),
                 ),
               ),
-              const SizedBox(width: 10),
-              Text(
-                label,
-                style: TextStyle(
-                  color: AppColor.buttonbackgroundcolor,
-                  fontWeight: FontWeight.w700,
-                  fontSize: 15,
-                  letterSpacing: -0.2,
+              SizedBox(width: isSmallPhone ? 6 : scaleFor(8)),
+              Flexible(
+                child: Text(
+                  label,
+                  style: TextStyle(
+                    color: AppColor.buttonbackgroundcolor,
+                    fontWeight: FontWeight.w700,
+                    fontSize: scaleFor(15),
+                    letterSpacing: -0.2,
+                  ),
+                  overflow: TextOverflow.ellipsis,
                 ),
               ),
             ],

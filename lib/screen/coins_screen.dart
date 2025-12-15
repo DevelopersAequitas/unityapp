@@ -215,17 +215,20 @@ class _CoinsScreenState extends State<CoinsScreen> {
                           SizedBox(height: scaleFor(8)),
                           Row(
                             children: [
-                              Icon(
-                                Icons.monetization_on,
-                                color: Colors.amber.shade700,
-                                size: scaleFor(40),
+                              SizedBox(
+                                width: scaleFor(56),
+                                height: scaleFor(56),
+                                child: Image.asset(
+                                  'assets/coin.png',
+                                  fit: BoxFit.contain,
+                                ),
                               ),
-                              SizedBox(width: scaleFor(8)),
+                              SizedBox(width: scaleFor(12)),
                               Text(
                                 coinsBalance.toString(),
                                 style: TextStyle(
                                   fontSize: scaleFor(32),
-                                  fontWeight: FontWeight.bold,
+                                  fontWeight: FontWeight.w700,
                                   color: Colors.black87,
                                 ),
                               ),
