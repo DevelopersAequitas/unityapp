@@ -627,9 +627,11 @@ class _ProfileScreenState extends State<ProfileScreen>
                                 size: avatarRadius,
                                 color: Colors.grey.shade400,
                               )),
-                    onBackgroundImageError: (exception, stackTrace) {
-                      // Handle image loading error - will show default icon
-                    },
+                    onBackgroundImageError: _profile!.avatar.startsWith('http')
+                        ? (exception, stackTrace) {
+                            // Handle image loading error - will show default icon
+                          }
+                        : null,
                   ),
                   SizedBox(height: scaleFor(12)),
                   // Display Name (from API: display_name)

@@ -843,9 +843,11 @@ class _HomeScreenState extends State<HomeScreen> {
                                     size: 30,
                                     color: Colors.white70,
                                   )),
-                        onBackgroundImageError: (exception, stackTrace) {
-                          // Handle image loading error
-                        },
+                        onBackgroundImageError: _profile!.avatar.startsWith('http')
+                            ? (exception, stackTrace) {
+                                // Handle image loading error
+                              }
+                            : null,
                       ),
                       const SizedBox(height: 12),
                       Text(
@@ -1391,4 +1393,3 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 }
-
