@@ -574,18 +574,26 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
   Widget build(BuildContext context) {
     final mediaQuery = MediaQuery.of(context);
     final screenWidth = mediaQuery.size.width;
-    final isSmallPhone = screenWidth < 360;
+    // Treat more devices as "small" so layouts don't overflow in tight widths
+    final isSmallPhone = screenWidth <= 400;
     final isTablet = screenWidth >= 600;
-    
+
     // Responsive scaling function
     double scaleFor(double base) {
       if (isSmallPhone) {
-        return base * 0.85;
+        return base * 0.9;
       } else if (isTablet) {
-        return base * 1.1;
+        return base * 1.05;
       }
       return base;
     }
+
+    // Constrain content width on large screens/tablets for better readability
+    const double maxContentWidth = 640;
+
+    // Responsive media preview height based on screen width
+    final double mediaPreviewHeight =
+        isTablet ? 420 : (screenWidth * 0.75).clamp(220, 380);
     
     return Scaffold(
       backgroundColor: const Color(0xFFF8F9FA),
@@ -703,15 +711,23 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
             )
           : SingleChildScrollView(
               physics: const BouncingScrollPhysics(),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  SizedBox(height: scaleFor(8)),
-                  
-                  // User profile card
-                  Container(
-                    margin: EdgeInsets.symmetric(horizontal: scaleFor(16)),
-                    decoration: BoxDecoration(
+              padding: EdgeInsets.only(
+                bottom: mediaQuery.viewInsets.bottom + scaleFor(16),
+              ),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    maxWidth: maxContentWidth,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      SizedBox(height: scaleFor(8)),
+
+                      // User profile card
+                      Container(
+                        margin: EdgeInsets.symmetric(horizontal: scaleFor(16)),
+                        decoration: BoxDecoration(
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(scaleFor(20)),
                       boxShadow: [
@@ -772,15 +788,15 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                           ),
                         ),
                       ],
-                    ),
-                  ),
+                        ),
+                      ),
 
-                  SizedBox(height: scaleFor(12)),
+                      SizedBox(height: scaleFor(12)),
 
-                  // Text input card
-                  Container(
-                    margin: EdgeInsets.symmetric(horizontal: scaleFor(16)),
-                    decoration: BoxDecoration(
+                      // Text input card
+                      Container(
+                        margin: EdgeInsets.symmetric(horizontal: scaleFor(16)),
+                        decoration: BoxDecoration(
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(scaleFor(20)),
                       boxShadow: [
@@ -814,18 +830,18 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                         letterSpacing: -0.2,
                       ),
                     ),
-                  ),
+                        ),
 
-                  SizedBox(height: scaleFor(12)),
+                      SizedBox(height: scaleFor(12)),
 
-                  // Media preview
-                  if (_selectedImage != null)
-                    Container(
-                      margin: EdgeInsets.symmetric(
-                        horizontal: scaleFor(16),
-                        vertical: scaleFor(8),
-                      ),
-                      decoration: BoxDecoration(
+                      // Media preview
+                      if (_selectedImage != null)
+                        Container(
+                          margin: EdgeInsets.symmetric(
+                            horizontal: scaleFor(16),
+                            vertical: scaleFor(8),
+                          ),
+                          decoration: BoxDecoration(
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(scaleFor(24)),
                         boxShadow: [
@@ -836,14 +852,14 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                           ),
                         ],
                       ),
-                      child: ClipRRect(
+                          child: ClipRRect(
                         borderRadius: BorderRadius.circular(scaleFor(24)),
                         child: Stack(
                           children: [
                             Image.file(
                               _selectedImage!,
                               width: double.infinity,
-                              height: scaleFor(380),
+                              height: mediaPreviewHeight,
                               fit: BoxFit.cover,
                             ),
                           // Upload status overlay
@@ -980,15 +996,15 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                           ],
                         ),
                       ),
-                    ),
+                        ),
 
-                  if (_selectedVideo != null)
-                    Container(
-                      margin: EdgeInsets.symmetric(
-                        horizontal: scaleFor(16),
-                        vertical: scaleFor(8),
-                      ),
-                      decoration: BoxDecoration(
+                      if (_selectedVideo != null)
+                        Container(
+                          margin: EdgeInsets.symmetric(
+                            horizontal: scaleFor(16),
+                            vertical: scaleFor(8),
+                          ),
+                          decoration: BoxDecoration(
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(scaleFor(24)),
                         boxShadow: [
@@ -999,13 +1015,13 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                           ),
                         ],
                       ),
-                      child: ClipRRect(
+                          child: ClipRRect(
                         borderRadius: BorderRadius.circular(scaleFor(24)),
                         child: Stack(
                           children: [
                             Container(
                               width: double.infinity,
-                              height: scaleFor(380),
+                              height: mediaPreviewHeight,
                               decoration: BoxDecoration(
                                 gradient: LinearGradient(
                                   begin: Alignment.topCenter,
@@ -1158,15 +1174,15 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                           ],
                         ),
                       ),
-                    ),
+                        ),
 
-                  if (_linkPreview != null)
-                    Container(
-                      margin: EdgeInsets.symmetric(
-                        horizontal: scaleFor(16),
-                        vertical: scaleFor(8),
-                      ),
-                      decoration: BoxDecoration(
+                      if (_linkPreview != null)
+                        Container(
+                          margin: EdgeInsets.symmetric(
+                            horizontal: scaleFor(16),
+                            vertical: scaleFor(8),
+                          ),
+                          decoration: BoxDecoration(
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(scaleFor(24)),
                         border: Border.all(color: Colors.grey.shade100, width: 1.5),
@@ -1178,7 +1194,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                           ),
                         ],
                       ),
-                      child: Row(
+                          child: Row(
                         children: [
                           Container(
                             width: scaleFor(110),
@@ -1255,16 +1271,16 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                           ),
                         ],
                       ),
-                    ),
+                        ),
 
-                  // Link input
-                  if (_selectedType == PostType.link || _linkPreview == null)
-                    Container(
-                      margin: EdgeInsets.symmetric(
-                        horizontal: scaleFor(16),
-                        vertical: scaleFor(8),
-                      ),
-                      decoration: BoxDecoration(
+                      // Link input
+                      if (_selectedType == PostType.link || _linkPreview == null)
+                        Container(
+                          margin: EdgeInsets.symmetric(
+                            horizontal: scaleFor(16),
+                            vertical: scaleFor(8),
+                          ),
+                          decoration: BoxDecoration(
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(scaleFor(24)),
                         boxShadow: [
@@ -1275,7 +1291,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                           ),
                         ],
                       ),
-                      child: TextField(
+                          child: TextField(
                         controller: _linkController,
                         decoration: InputDecoration(
                           hintText: 'Paste link here',
@@ -1325,14 +1341,14 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                           fontWeight: FontWeight.w500,
                         ),
                       ),
-                    ),
+                        ),
 
-                  SizedBox(height: scaleFor(12)),
+                      SizedBox(height: scaleFor(12)),
 
-                  // Action buttons
-                  Container(
-                    margin: EdgeInsets.symmetric(horizontal: scaleFor(16)),
-                    decoration: BoxDecoration(
+                      // Action buttons
+                      Container(
+                        margin: EdgeInsets.symmetric(horizontal: scaleFor(16)),
+                        decoration: BoxDecoration(
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(scaleFor(24)),
                       boxShadow: [
@@ -1388,62 +1404,68 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                         ),
                       ],
                     ),
-                  ),
-                  
-                  // Upload button for media (if media is selected but not uploaded)
-                  if ((_selectedImage != null || _selectedVideo != null) && 
-                      _uploadedFileId == null && 
-                      !_isUploading)
-                    Container(
-                      margin: EdgeInsets.all(scaleFor(16)),
-                      child: Material(
-                        color: Colors.transparent,
-                        child: InkWell(
-                          onTap: _uploadMedia,
-                          borderRadius: BorderRadius.circular(24),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(vertical: 18),
-                            decoration: BoxDecoration(
-                              gradient: LinearGradient(
-                                colors: [
-                                  AppColor.buttonbackgroundcolor,
-                                  AppColor.buttonbackgroundcolor.withOpacity(0.8),
-                                ],
-                                begin: Alignment.topLeft,
-                                end: Alignment.bottomRight,
-                              ),
+                      ),
+
+                      // Upload button for media (if media is selected but not uploaded)
+                      if ((_selectedImage != null || _selectedVideo != null) &&
+                          _uploadedFileId == null &&
+                          !_isUploading)
+                        Container(
+                          margin: EdgeInsets.all(scaleFor(16)),
+                          child: Material(
+                            color: Colors.transparent,
+                            child: InkWell(
+                              onTap: _uploadMedia,
                               borderRadius: BorderRadius.circular(24),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: AppColor.buttonbackgroundcolor.withOpacity(0.4),
-                                  blurRadius: 16,
-                                  offset: const Offset(0, 6),
-                                ),
-                              ],
-                            ),
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                const Icon(Icons.cloud_upload_rounded, color: Colors.white, size: 24),
-                                const SizedBox(width: 12),
-                                const Text(
-                                  'Upload Media',
-                                  style: TextStyle(
-                                    color: Colors.white,
-                                    fontWeight: FontWeight.w700,
-                                    fontSize: 17,
-                                    letterSpacing: 0.5,
+                              child: Container(
+                                padding:
+                                    EdgeInsets.symmetric(vertical: scaleFor(16)),
+                                decoration: BoxDecoration(
+                                  gradient: LinearGradient(
+                                    colors: [
+                                      AppColor.buttonbackgroundcolor,
+                                      AppColor.buttonbackgroundcolor
+                                          .withOpacity(0.8),
+                                    ],
+                                    begin: Alignment.topLeft,
+                                    end: Alignment.bottomRight,
                                   ),
+                                  borderRadius: BorderRadius.circular(24),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: AppColor.buttonbackgroundcolor
+                                          .withOpacity(0.4),
+                                      blurRadius: 16,
+                                      offset: const Offset(0, 6),
+                                    ),
+                                  ],
                                 ),
-                              ],
+                                child: Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    const Icon(Icons.cloud_upload_rounded,
+                                        color: Colors.white, size: 24),
+                                    SizedBox(width: scaleFor(12)),
+                                    Text(
+                                      'Upload Media',
+                                      style: TextStyle(
+                                        color: Colors.white,
+                                        fontWeight: FontWeight.w700,
+                                        fontSize: scaleFor(16),
+                                        letterSpacing: 0.5,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                    ),
 
-                  SizedBox(height: scaleFor(24)),
-                ],
+                      SizedBox(height: scaleFor(8)),
+                    ],
+                  ),
+                ),
               ),
             ),
     );
@@ -1471,37 +1493,66 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
             borderRadius: BorderRadius.circular(16),
             border: Border.all(color: Colors.grey.shade100, width: 1.5),
           ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                padding: EdgeInsets.all(scaleFor(6)),
-                decoration: BoxDecoration(
-                  color: AppColor.buttonbackgroundcolor.withOpacity(0.1),
-                  borderRadius: BorderRadius.circular(10),
+          child: isSmallPhone
+              // On small phones, stack icon above text to avoid truncation
+              ? Column(
+                  mainAxisSize: MainAxisSize.min,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Container(
+                      padding: EdgeInsets.all(scaleFor(6)),
+                      decoration: BoxDecoration(
+                        color: AppColor.buttonbackgroundcolor.withOpacity(0.1),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Icon(
+                        icon,
+                        color: AppColor.buttonbackgroundcolor,
+                        size: scaleFor(18),
+                      ),
+                    ),
+                    SizedBox(height: scaleFor(6)),
+                    Text(
+                      label,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: AppColor.buttonbackgroundcolor,
+                        fontWeight: FontWeight.w600,
+                        fontSize: scaleFor(13),
+                        letterSpacing: -0.1,
+                      ),
+                    ),
+                  ],
+                )
+              // On regular screens, keep icon + text in a row
+              : Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      padding: EdgeInsets.all(scaleFor(6)),
+                      decoration: BoxDecoration(
+                        color: AppColor.buttonbackgroundcolor.withOpacity(0.1),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Icon(
+                        icon,
+                        color: AppColor.buttonbackgroundcolor,
+                        size: scaleFor(20),
+                      ),
+                    ),
+                    SizedBox(width: scaleFor(8)),
+                    Text(
+                      label,
+                      style: TextStyle(
+                        color: AppColor.buttonbackgroundcolor,
+                        fontWeight: FontWeight.w700,
+                        fontSize: scaleFor(15),
+                        letterSpacing: -0.2,
+                      ),
+                    ),
+                  ],
                 ),
-                child: Icon(
-                  icon,
-                  color: AppColor.buttonbackgroundcolor,
-                  size: scaleFor(20),
-                ),
-              ),
-              SizedBox(width: isSmallPhone ? 6 : scaleFor(8)),
-              Flexible(
-                child: Text(
-                  label,
-                  style: TextStyle(
-                    color: AppColor.buttonbackgroundcolor,
-                    fontWeight: FontWeight.w700,
-                    fontSize: scaleFor(15),
-                    letterSpacing: -0.2,
-                  ),
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-            ],
-          ),
         ),
       ),
     );

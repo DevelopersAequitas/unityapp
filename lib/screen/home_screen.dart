@@ -981,7 +981,12 @@ class _HomeScreenState extends State<HomeScreen> {
                 MaterialPageRoute(
                   builder: (context) => const EventsListScreen(),
                 ),
-              );
+              ).then((_) {
+                // Refresh coins when returning to home
+                try {
+                  context.read<CoinBloc>().add(const RefreshCoinsEvent());
+                } catch (_) {}
+              });
             },
           ),
           _buildDrawerMenuItem(
@@ -994,7 +999,11 @@ class _HomeScreenState extends State<HomeScreen> {
                 MaterialPageRoute(
                   builder: (context) => const DealFormScreen(),
                 ),
-              );
+              ).then((_) {
+                try {
+                  context.read<CoinBloc>().add(const RefreshCoinsEvent());
+                } catch (_) {}
+              });
             },
           ),
           _buildDrawerMenuItem(
@@ -1007,7 +1016,11 @@ class _HomeScreenState extends State<HomeScreen> {
                 MaterialPageRoute(
                   builder: (context) => const PeerMeetingFormScreen(),
                 ),
-              );
+              ).then((_) {
+                try {
+                  context.read<CoinBloc>().add(const RefreshCoinsEvent());
+                } catch (_) {}
+              });
             },
           ),
           _buildDrawerMenuItem(
@@ -1020,7 +1033,11 @@ class _HomeScreenState extends State<HomeScreen> {
                 MaterialPageRoute(
                   builder: (context) => const RequirementFormScreen(),
                 ),
-              );
+              ).then((_) {
+                try {
+                  context.read<CoinBloc>().add(const RefreshCoinsEvent());
+                } catch (_) {}
+              });
             },
           ),
           _buildDrawerMenuItem(
@@ -1033,7 +1050,11 @@ class _HomeScreenState extends State<HomeScreen> {
                 MaterialPageRoute(
                   builder: (context) => const ReferralPassedFormScreen(),
                 ),
-              );
+              ).then((_) {
+                try {
+                  context.read<CoinBloc>().add(const RefreshCoinsEvent());
+                } catch (_) {}
+              });
             },
           ),
           _buildDrawerMenuItem(
@@ -1046,7 +1067,11 @@ class _HomeScreenState extends State<HomeScreen> {
                 MaterialPageRoute(
                   builder: (context) => const TestimonialFormScreen(),
                 ),
-              );
+              ).then((_) {
+                try {
+                  context.read<CoinBloc>().add(const RefreshCoinsEvent());
+                } catch (_) {}
+              });
             },
           ),
           _buildDrawerMenuItem(
@@ -1069,7 +1094,11 @@ class _HomeScreenState extends State<HomeScreen> {
                 MaterialPageRoute(
                   builder: (context) => const AskFormScreen(),
                 ),
-              );
+              ).then((_) {
+                try {
+                  context.read<CoinBloc>().add(const RefreshCoinsEvent());
+                } catch (_) {}
+              });
             },
           ),
           const Divider(),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:unity/theme/color/app_color.dart';
+import 'package:audioplayers/audioplayers.dart';
 
 /// CoinNotificationDialog - Shows a notification when coins increase
 /// 
@@ -7,6 +8,8 @@ import 'package:unity/theme/color/app_color.dart';
 class CoinNotificationDialog extends StatelessWidget {
   final int coinsEarned;
   final String message;
+
+  static final AudioPlayer _audioPlayer = AudioPlayer();
 
   const CoinNotificationDialog({
     super.key,
@@ -20,6 +23,14 @@ class CoinNotificationDialog extends StatelessWidget {
     required int coinsEarned,
     String message = 'Peers Global Coins for P2P Meeting',
   }) async {
+    // Play a short coin reward sound when the dialog appears
+    try {
+      await _audioPlayer.stop();
+      await _audioPlayer.play( AssetSource('sounds/coin_reward.mp3'));
+    } catch (_) {
+      // Ignore audio errors so they don't break the UI
+    }
+
     return showDialog(
       context: context,
       barrierDismissible: true,
