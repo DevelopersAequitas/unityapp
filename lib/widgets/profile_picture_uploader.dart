@@ -205,17 +205,16 @@ class _ProfilePictureUploaderState extends State<ProfilePictureUploader> {
                             widget.currentImageUrl!,
                             fit: BoxFit.cover,
                             errorBuilder: (context, error, stackTrace) {
-                              return Icon(
-                                Icons.person,
-                                size: 60,
-                                color: Colors.grey.shade400,
+                              // If network image fails, fall back to default peer image
+                              return Image.asset(
+                                'assets/peersuser.png',
+                                fit: BoxFit.cover,
                               );
                             },
                           )
-                        : Icon(
-                            Icons.person,
-                            size: 60,
-                            color: Colors.grey.shade400,
+                        : Image.asset(
+                            'assets/peersuser.png',
+                            fit: BoxFit.cover,
                           ),
               ),
             ),

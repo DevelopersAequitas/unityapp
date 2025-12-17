@@ -129,7 +129,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                 fullName: 'User',
                 username: '@user',
                 bio: '',
-                avatar: 'assets/unity.png',
+                avatar: 'assets/peersuser.png',
                 location: null,
                 website: null,
                 posts: 0,
@@ -150,7 +150,7 @@ class _ProfileScreenState extends State<ProfileScreen>
               fullName: 'User',
               username: '@user',
               bio: '',
-              avatar: 'assets/unity.png',
+              avatar: 'assets/peersuser.png',
               location: null,
               website: null,
               posts: 0,
@@ -170,7 +170,7 @@ class _ProfileScreenState extends State<ProfileScreen>
           fullName: 'User',
           username: '@user',
           bio: '',
-          avatar: 'assets/unity.png',
+          avatar: 'assets/peersuser.png',
           location: null,
           website: null,
           posts: 0,
@@ -212,7 +212,7 @@ class _ProfileScreenState extends State<ProfileScreen>
     // If we have profile_photo_id but no URL, we can't construct it reliably
     // The API should return the full URL. Return default for now.
     // Default fallback
-    return 'assets/unity.png';
+    return 'assets/peersuser.png';
   }
 
   void _loadBadgesAndSocialLinks() {
@@ -595,30 +595,16 @@ class _ProfileScreenState extends State<ProfileScreen>
                           radius: avatarRadius,
                           backgroundImage: NetworkImage(_profile!.avatar) as ImageProvider,
                           onBackgroundImageError: (exception, stackTrace) {
-                            // Handle image loading error - will show default icon
+                            // If network image fails, fall back to default peers avatar
                           },
-                          child: null,
                         )
                       : CircleAvatar(
                           radius: avatarRadius,
-                          backgroundImage: null,
-                          child: _profile!.avatar == 'assets/unity.png'
-                              ? Image.asset(
-                                  _profile!.avatar,
-                                  fit: BoxFit.cover,
-                                  errorBuilder: (context, error, stackTrace) {
-                                    return Icon(
-                                      Icons.person,
-                                      size: avatarRadius,
-                                      color: Colors.grey.shade400,
-                                    );
-                                  },
-                                )
-                              : Icon(
-                                  Icons.person,
-                                  size: avatarRadius,
-                                  color: Colors.grey.shade400,
-                                ),
+                          backgroundColor: Colors.grey.shade200,
+                          backgroundImage: _profile!.avatar.startsWith('assets/')
+                              ? AssetImage(_profile!.avatar)
+                              : const AssetImage('assets/peersuser.png'),
+                          child: null,
                         ),
                   SizedBox(height: scaleFor(12)),
                   // Display Name (from API: display_name)

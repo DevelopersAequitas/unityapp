@@ -84,6 +84,7 @@ flutter:
   assets:
     - assets/unity.png
     - assets/coin.png
+    - assets/peersuser.png
     - assets/sounds/coin_reward.mp3
 
   # An image asset can refer to one or more resolution-specific "variants", see
