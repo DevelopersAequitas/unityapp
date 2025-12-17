@@ -143,7 +143,7 @@ class _HomeScreenState extends State<HomeScreen> {
               fullName: 'User',
               username: '@user',
               bio: '',
-              avatar: 'assets/unity.png',
+              avatar: 'assets/peersuser.png',
               location: null,
               website: null,
               posts: 0,
@@ -164,7 +164,7 @@ class _HomeScreenState extends State<HomeScreen> {
             fullName: 'User',
             username: '@user',
             bio: '',
-            avatar: 'assets/unity.png',
+            avatar: 'assets/peersuser.png',
             location: null,
             website: null,
             posts: 0,
@@ -198,7 +198,7 @@ class _HomeScreenState extends State<HomeScreen> {
     }
 
     // Default fallback
-    return 'assets/unity.png';
+    return 'assets/peersuser.png';
   }
 
 
@@ -894,24 +894,16 @@ class _HomeScreenState extends State<HomeScreen> {
                                 )
                               : CircleAvatar(
                                   radius: isSmallScreen ? 25 : 30,
-                                  backgroundImage: null,
-                                  child: _profile!.avatar == 'assets/unity.png'
-                                      ? Image.asset(
-                                          _profile!.avatar,
-                                          fit: BoxFit.cover,
-                                          errorBuilder: (context, error, stackTrace) {
-                                            return Icon(
-                                              Icons.person,
-                                              size: isSmallScreen ? 25 : 30,
-                                              color: Colors.white70,
-                                            );
-                                          },
-                                        )
-                                      : Icon(
+                                  backgroundImage: _profile!.avatar.startsWith('assets/')
+                                      ? AssetImage(_profile!.avatar)
+                                      : null,
+                                  child: (!_profile!.avatar.startsWith('assets/'))
+                                      ? Icon(
                                           Icons.person,
                                           size: isSmallScreen ? 25 : 30,
                                           color: Colors.white70,
-                                        ),
+                                        )
+                                      : null,
                                 ),
                           const SizedBox(width: 12),
                           // Name and Details - Flexible

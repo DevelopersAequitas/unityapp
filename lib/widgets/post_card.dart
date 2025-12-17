@@ -188,10 +188,13 @@ class _PostCardState extends State<PostCard> with SingleTickerProviderStateMixin
               children: [
                 CircleAvatar(
                   radius: 20,
-                  backgroundImage: widget.post.userAvatar.startsWith('http://') || 
-                      widget.post.userAvatar.startsWith('https://')
+                  backgroundColor: Colors.grey.shade200,
+                  backgroundImage: widget.post.userAvatar.startsWith('http://') ||
+                          widget.post.userAvatar.startsWith('https://')
                       ? NetworkImage(widget.post.userAvatar)
-                      : AssetImage(widget.post.userAvatar) as ImageProvider,
+                      : (widget.post.userAvatar.startsWith('assets/')
+                          ? AssetImage(widget.post.userAvatar)
+                          : const AssetImage('assets/peersuser.png')) as ImageProvider,
                 ),
                 const SizedBox(width: 12),
                 Expanded(
