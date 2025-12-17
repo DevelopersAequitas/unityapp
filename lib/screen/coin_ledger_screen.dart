@@ -185,10 +185,13 @@ class _CoinLedgerScreenState extends State<CoinLedgerScreen> {
                     SizedBox(height: scaleFor(8)),
                     Row(
                       children: [
-                        Icon(
-                          Icons.monetization_on,
-                          color: Colors.amber.shade300,
-                          size: scaleFor(40),
+                        SizedBox(
+                          width: scaleFor(40),
+                          height: scaleFor(40),
+                          child: Image.asset(
+                            'assets/coin.png',
+                            fit: BoxFit.contain,
+                          ),
                         ),
                         SizedBox(width: scaleFor(8)),
                         Text(

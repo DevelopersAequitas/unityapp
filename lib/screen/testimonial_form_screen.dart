@@ -3,6 +3,7 @@ import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/widgets/bottom_nav_bar.dart';
 import 'package:unity/services/api_service.dart';
 import 'package:unity/services/auth_storage.dart';
+import 'package:unity/services/profile_service.dart';
 import 'package:image_picker/image_picker.dart';
 import 'dart:io';
 import 'dart:convert';
@@ -22,10 +23,10 @@ class _TestimonialFormScreenState extends State<TestimonialFormScreen> {
   bool _isSubmitting = false;
   bool _isLoadingMembers = false;
   File? _selectedMedia;
+  String? _uploadedMediaId; // Store the uploaded file ID
+  bool _isUploadingImage = false;
   final ImagePicker _imagePicker = ImagePicker();
-
-  // Default media_id for all media
-  final String _defaultMediaId = '019ae7e3-e3fc-70b1-99c3-71ccd25f8abc';
+  final ProfileService _profileService = ProfileService();
 
   // Members list - will be populated from API
   List<Map<String, dynamic>> _members = [];
@@ -234,13 +235,65 @@ class _TestimonialFormScreenState extends State<TestimonialFormScreen> {
         }
         setState(() {
           _selectedMedia = file;
+          _uploadedMediaId = null; // Reset uploaded ID when new image is selected
         });
+        
+        // Upload image immediately after selection
+        await _uploadImage(file);
       }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Error picking image: ${e.toString()}'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    }
+  }
+
+  Future<void> _uploadImage(File file) async {
+    setState(() {
+      _isUploadingImage = true;
+    });
+
+    try {
+      final uploadResult = await _profileService.uploadFile(file);
+      
+      if (mounted) {
+        if (uploadResult['success'] == true) {
+          final fileId = uploadResult['file_id']?.toString();
+          setState(() {
+            _uploadedMediaId = fileId;
+            _isUploadingImage = false;
+          });
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Image uploaded successfully'),
+              backgroundColor: Colors.green,
+            ),
+          );
+        } else {
+          setState(() {
+            _isUploadingImage = false;
+          });
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(uploadResult['message'] ?? 'Failed to upload image'),
+              backgroundColor: Colors.red,
+            ),
+          );
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _isUploadingImage = false;
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error uploading image: ${e.toString()}'),
             backgroundColor: Colors.red,
           ),
         );
@@ -286,12 +339,28 @@ class _TestimonialFormScreenState extends State<TestimonialFormScreen> {
         return;
       }
 
+      // Check if image is still uploading
+      if (_selectedMedia != null && _isUploadingImage) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Please wait for image upload to complete'),
+              backgroundColor: Colors.orange,
+            ),
+          );
+        }
+        setState(() {
+          _isSubmitting = false;
+        });
+        return;
+      }
+
       // Prepare request body for testimonials endpoint
       // The testimonial is automatically associated with the current user via token
       final body = {
         'to_user_id': _selectedToUserId,
         'content': _testimonialController.text.trim(),
-        'media_id': _defaultMediaId, // Always include default media_id
+        if (_uploadedMediaId != null && _uploadedMediaId!.isNotEmpty) 'media_id': _uploadedMediaId,
       };
 
       // Call API - assuming endpoint is /activities/testimonials
@@ -402,6 +471,44 @@ class _TestimonialFormScreenState extends State<TestimonialFormScreen> {
               _buildSectionHeader('Media (Optional)'),
               const SizedBox(height: 8),
               _buildMediaUploadArea(),
+              if (_isUploadingImage)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Row(
+                    children: [
+                      const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        'Uploading image...',
+                        style: TextStyle(
+                          color: Colors.grey.shade600,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              if (_uploadedMediaId != null && !_isUploadingImage)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Row(
+                    children: [
+                      Icon(Icons.check_circle, color: Colors.green, size: 16),
+                      const SizedBox(width: 8),
+                      Text(
+                        'Image uploaded successfully',
+                        style: TextStyle(
+                          color: Colors.green,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               const SizedBox(height: 24),
 
               // Submit Button
@@ -415,7 +522,7 @@ class _TestimonialFormScreenState extends State<TestimonialFormScreen> {
                       borderRadius: BorderRadius.circular(12),
                     ),
                   ),
-                  onPressed: _isSubmitting ? null : _handleSubmit,
+                  onPressed: (_isSubmitting || _isUploadingImage) ? null : _handleSubmit,
                   child: _isSubmitting
                       ? const SizedBox(
                           height: 20,
@@ -645,6 +752,7 @@ class _TestimonialFormScreenState extends State<TestimonialFormScreen> {
                       onPressed: () {
                         setState(() {
                           _selectedMedia = null;
+                          _uploadedMediaId = null;
                         });
                       },
                       style: IconButton.styleFrom(

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/widgets/bottom_nav_bar.dart';
+import 'package:unity/services/profile_service.dart';
 
 class AskFormScreen extends StatefulWidget {
   const AskFormScreen({super.key});
@@ -18,6 +19,9 @@ class _AskFormScreenState extends State<AskFormScreen> {
   final ImagePicker _imagePicker = ImagePicker();
   String? _selectedCategory;
   List<XFile> _attachments = [];
+  List<String> _uploadedMediaIds = []; // Store uploaded file IDs
+  bool _isUploadingImage = false;
+  final ProfileService _profileService = ProfileService();
 
   final List<String> _categories = [
     'General Inquiry',
@@ -93,9 +97,25 @@ class _AskFormScreenState extends State<AskFormScreen> {
         imageQuality: 85,
       );
       if (image != null) {
+        final file = File(image.path);
+        final fileSize = await file.length();
+        if (fileSize > 10 * 1024 * 1024) {
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('File size exceeds 10MB limit'),
+                backgroundColor: Colors.red,
+              ),
+            );
+          }
+          return;
+        }
         setState(() {
           _attachments.add(image);
         });
+        
+        // Upload image immediately after selection
+        await _uploadImage(file, _attachments.length - 1);
       }
     } catch (e) {
       if (mounted) {
@@ -109,9 +129,66 @@ class _AskFormScreenState extends State<AskFormScreen> {
     }
   }
 
+  Future<void> _uploadImage(File file, int index) async {
+    setState(() {
+      _isUploadingImage = true;
+    });
+
+    try {
+      final uploadResult = await _profileService.uploadFile(file);
+      
+      if (mounted) {
+        if (uploadResult['success'] == true) {
+          final fileId = uploadResult['file_id']?.toString();
+          if (fileId != null) {
+            // Ensure the list is large enough
+            while (_uploadedMediaIds.length <= index) {
+              _uploadedMediaIds.add('');
+            }
+            _uploadedMediaIds[index] = fileId;
+          }
+          setState(() {
+            _isUploadingImage = false;
+          });
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Image uploaded successfully'),
+              backgroundColor: Colors.green,
+            ),
+          );
+        } else {
+          setState(() {
+            _isUploadingImage = false;
+          });
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(uploadResult['message'] ?? 'Failed to upload image'),
+              backgroundColor: Colors.red,
+            ),
+          );
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _isUploadingImage = false;
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error uploading image: ${e.toString()}'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    }
+  }
+
   void _removeAttachment(int index) {
     setState(() {
       _attachments.removeAt(index);
+      if (index < _uploadedMediaIds.length) {
+        _uploadedMediaIds.removeAt(index);
+      }
     });
   }
 
@@ -197,13 +274,53 @@ class _AskFormScreenState extends State<AskFormScreen> {
                         _buildAttachmentsList(),
                       ],
                       
+                      // Show upload status
+                      if (_isUploadingImage)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 8),
+                          child: Row(
+                            children: [
+                              const SizedBox(
+                                width: 16,
+                                height: 16,
+                                child: CircularProgressIndicator(strokeWidth: 2),
+                              ),
+                              const SizedBox(width: 8),
+                              Text(
+                                'Uploading image...',
+                                style: TextStyle(
+                                  color: Colors.grey.shade600,
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      if (_uploadedMediaIds.isNotEmpty && !_isUploadingImage)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 8),
+                          child: Row(
+                            children: [
+                              Icon(Icons.check_circle, color: Colors.green, size: 16),
+                              const SizedBox(width: 8),
+                              Text(
+                                '${_uploadedMediaIds.where((id) => id.isNotEmpty).length} image(s) uploaded successfully',
+                                style: TextStyle(
+                                  color: Colors.green,
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      
                       const SizedBox(height: 30),
 
                       // Submit button
                       SizedBox(
                         width: double.infinity,
                         child: ElevatedButton(
-                          onPressed: _handleSubmit,
+                          onPressed: _isUploadingImage ? null : _handleSubmit,
                           style: ElevatedButton.styleFrom(
                             backgroundColor: AppColor.buttonbackgroundcolor,
                             padding: const EdgeInsets.symmetric(vertical: 16),

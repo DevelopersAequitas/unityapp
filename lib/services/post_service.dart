@@ -1,18 +1,22 @@
 import 'dart:convert';
 import 'package:unity/services/api_service.dart';
 
-/// PostService - Service for fetching posts from API
+/// PostService - Handles post-related API calls
+/// 
+/// This service provides methods for:
+/// - Fetching posts from feed
+/// - Liking/unliking posts
+/// - Adding comments to posts
 class PostService {
   final ApiService _apiService = ApiService();
 
-  /// Fetches posts from the feed endpoint
+  /// Fetches posts from the feed
+  /// 
+  /// API Endpoint: GET /posts/feed
   /// 
   /// [page] - Page number for pagination (default: 1)
   /// 
-  /// Returns a map with:
-  /// - success: bool
-  /// - data: Map containing items and pagination
-  /// - message: String (error message if any)
+  /// Returns: Map with 'success' boolean, 'data' containing 'items' and 'pagination'
   Future<Map<String, dynamic>> fetchPosts({int page = 1}) async {
     try {
       final response = await _apiService.get(
@@ -20,28 +24,261 @@ class PostService {
         requiresAuth: true,
       );
 
-      if (response.statusCode == 200) {
-        final data = jsonDecode(response.body);
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        final responseBody = response.body;
+        if (responseBody.isEmpty) {
+          return {
+            'success': false,
+            'message': 'Response body is empty',
+          };
+        }
+
+        final data = jsonDecode(responseBody);
+
+        // Extract items and pagination from response structure
+        Map<String, dynamic>? responseData;
+        if (data is Map<String, dynamic>) {
+          if (data.containsKey('data') && data['data'] is Map) {
+            responseData = data['data'] as Map<String, dynamic>;
+          } else {
+            responseData = data;
+          }
+        }
+
+        final items = responseData?['items'] as List<dynamic>? ?? [];
+        final pagination = responseData?['pagination'] as Map<String, dynamic>? ?? {};
+
         return {
           'success': true,
-          'data': data['data'] ?? data,
-          'message': null,
+          'data': {
+            'items': items,
+            'pagination': pagination,
+          },
+          'message': 'Posts fetched successfully',
         };
       } else {
-        final errorData = jsonDecode(response.body);
+        final errorData = response.body.isNotEmpty 
+            ? jsonDecode(response.body) 
+            : <String, dynamic>{};
         return {
           'success': false,
-          'data': null,
-          'message': errorData['message'] ?? 'Failed to fetch posts',
+          'message': errorData['message'] ?? 
+                    errorData['error'] ?? 
+                    'Failed to fetch posts',
         };
       }
     } catch (e) {
       return {
         'success': false,
-        'data': null,
         'message': 'Error fetching posts: ${e.toString()}',
       };
     }
   }
-}
 
+  /// Likes a post
+  /// 
+  /// API Endpoint: POST /posts/{postId}/like
+  /// 
+  /// Returns: Map with 'success' boolean, 'message' string, and 'like_count' in data
+  Future<Map<String, dynamic>> likePost(String postId) async {
+    try {
+      final response = await _apiService.post(
+        '/posts/$postId/like',
+        requiresAuth: true,
+      );
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        final data = jsonDecode(response.body);
+        final likeCount = data['data']?['like_count'] ?? 
+                         data['like_count'] ?? 
+                         0;
+        
+        return {
+          'success': true,
+          'message': data['message'] ?? 'Post liked',
+          'like_count': likeCount is int ? likeCount : int.tryParse(likeCount.toString()) ?? 0,
+        };
+      } else {
+        final errorData = jsonDecode(response.body);
+        return {
+          'success': false,
+          'message': errorData['message'] ?? 
+                    errorData['error'] ?? 
+                    'Failed to like post',
+        };
+      }
+    } catch (e) {
+      return {
+        'success': false,
+        'message': 'Error liking post: ${e.toString()}',
+      };
+    }
+  }
+
+  /// Unlikes a post
+  /// 
+  /// API Endpoint: DELETE /posts/{postId}/like
+  /// 
+  /// Returns: Map with 'success' boolean, 'message' string, and 'like_count' in data
+  Future<Map<String, dynamic>> unlikePost(String postId) async {
+    try {
+      final response = await _apiService.delete(
+        '/posts/$postId/like',
+        requiresAuth: true,
+      );
+
+      if (response.statusCode == 200 || response.statusCode == 201 || response.statusCode == 204) {
+        final responseBody = response.body;
+        if (responseBody.isNotEmpty) {
+          final data = jsonDecode(responseBody);
+          final likeCount = data['data']?['like_count'] ?? 
+                           data['like_count'] ?? 
+                           0;
+          
+          return {
+            'success': true,
+            'message': data['message'] ?? 'Post unliked',
+            'like_count': likeCount is int ? likeCount : int.tryParse(likeCount.toString()) ?? 0,
+          };
+        } else {
+          // Some APIs return 204 No Content on successful delete
+          return {
+            'success': true,
+            'message': 'Post unliked',
+            'like_count': 0, // Will be updated from server
+          };
+        }
+      } else {
+        final errorData = response.body.isNotEmpty 
+            ? jsonDecode(response.body) 
+            : <String, dynamic>{};
+        return {
+          'success': false,
+          'message': errorData['message'] ?? 
+                    errorData['error'] ?? 
+                    'Failed to unlike post',
+        };
+      }
+    } catch (e) {
+      return {
+        'success': false,
+        'message': 'Error unliking post: ${e.toString()}',
+      };
+    }
+  }
+
+  /// Fetches comments for a post
+  /// 
+  /// API Endpoint: GET /posts/{postId}/comments
+  /// 
+  /// [postId] - The ID of the post to fetch comments for
+  /// [page] - Page number for pagination (default: 1)
+  /// 
+  /// Returns: Map with 'success' boolean, 'data' containing 'items' and 'pagination'
+  Future<Map<String, dynamic>> fetchComments(String postId, {int page = 1}) async {
+    try {
+      final response = await _apiService.get(
+        '/posts/$postId/comments?page=$page',
+        requiresAuth: true,
+      );
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        final responseBody = response.body;
+        if (responseBody.isEmpty) {
+          return {
+            'success': false,
+            'message': 'Response body is empty',
+          };
+        }
+
+        final data = jsonDecode(responseBody);
+
+        // Extract items and pagination from response structure
+        Map<String, dynamic>? responseData;
+        if (data is Map<String, dynamic>) {
+          if (data.containsKey('data') && data['data'] is Map) {
+            responseData = data['data'] as Map<String, dynamic>;
+          } else {
+            responseData = data;
+          }
+        }
+
+        final items = responseData?['items'] as List<dynamic>? ?? [];
+        final pagination = responseData?['pagination'] as Map<String, dynamic>? ?? {};
+
+        return {
+          'success': true,
+          'data': {
+            'items': items,
+            'pagination': pagination,
+          },
+          'message': 'Comments fetched successfully',
+        };
+      } else {
+        final errorData = response.body.isNotEmpty 
+            ? jsonDecode(response.body) 
+            : <String, dynamic>{};
+        return {
+          'success': false,
+          'message': errorData['message'] ?? 
+                    errorData['error'] ?? 
+                    'Failed to fetch comments',
+        };
+      }
+    } catch (e) {
+      return {
+        'success': false,
+        'message': 'Error fetching comments: ${e.toString()}',
+      };
+    }
+  }
+
+  /// Adds a comment to a post
+  /// 
+  /// API Endpoint: POST /posts/{postId}/comments
+  /// 
+  /// [postId] - The ID of the post to comment on
+  /// [content] - The comment text
+  /// 
+  /// Returns: Map with 'success' boolean and 'message' string
+  Future<Map<String, dynamic>> addComment(String postId, String content) async {
+    try {
+      if (content.trim().isEmpty) {
+        return {
+          'success': false,
+          'message': 'Comment cannot be empty',
+        };
+      }
+
+      final response = await _apiService.post(
+        '/posts/$postId/comments',
+        body: {
+          'content': content.trim(),
+        },
+        requiresAuth: true,
+      );
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        final data = jsonDecode(response.body);
+        return {
+          'success': true,
+          'message': data['message'] ?? 'Comment added successfully',
+          'data': data['data'],
+        };
+      } else {
+        final errorData = jsonDecode(response.body);
+        return {
+          'success': false,
+          'message': errorData['message'] ?? 
+                    errorData['error'] ?? 
+                    'Failed to add comment',
+        };
+      }
+    } catch (e) {
+      return {
+        'success': false,
+        'message': 'Error adding comment: ${e.toString()}',
+      };
+    }
+  }
+}

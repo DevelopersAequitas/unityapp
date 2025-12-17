@@ -1,8 +1,11 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/widgets/bottom_nav_bar.dart';
 import 'package:unity/services/api_service.dart';
 import 'package:unity/services/auth_storage.dart';
+import 'package:unity/bloc/coin/coin_bloc.dart';
+import 'package:unity/bloc/coin/coin_event.dart';
 import 'dart:convert';
 import 'package:intl/intl.dart';
 
@@ -268,6 +271,13 @@ class _PeerMeetingFormScreenState extends State<PeerMeetingFormScreen> {
 
       if (mounted) {
         if (response.statusCode == 200 || response.statusCode == 201) {
+          // Refresh coins after successful P2P meeting submission
+          try {
+            context.read<CoinBloc>().add(const RefreshCoinsEvent());
+          } catch (e) {
+            // CoinBloc might not be available, ignore
+          }
+          
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
               content: Text('Meeting submitted successfully!'),
@@ -354,8 +364,6 @@ class _PeerMeetingFormScreenState extends State<PeerMeetingFormScreen> {
               const SizedBox(height: 16),
 
               // Meeting Place
-              _buildSectionHeader('Meeting Place'),
-              const SizedBox(height: 8),
               _buildTextField(
                 controller: _meetingPlaceController,
                 label: 'Meeting Place',
@@ -364,14 +372,12 @@ class _PeerMeetingFormScreenState extends State<PeerMeetingFormScreen> {
                   if (value == null || value.isEmpty) {
                     return 'Please enter meeting place';
                   }
-                  return null;
+                  return null;  
                 },
               ),
               const SizedBox(height: 16),
 
               // Remarks
-              _buildSectionHeader('Remarks'),
-              const SizedBox(height: 8),
               _buildTextArea(
                 controller: _remarksController,
                 label: 'Remarks',
@@ -527,19 +533,27 @@ class _PeerMeetingFormScreenState extends State<PeerMeetingFormScreen> {
           color: AppColor.iconTertiary,
         ),
       ),
-      items: _members.map((member) {
-        // Only extract display_name from API response
-        final displayName = member['display_name']?.toString() ?? 'Unknown';
-        final userId = member['id']?.toString() ?? '';
-        
-        return DropdownMenuItem<String>(
-          value: userId,
-          child: Text(
-            displayName, // Only display the display_name field
-            style: const TextStyle(color: Colors.black87),
-          ),
-        );
-      }).toList(),
+      items: _members
+          .where((member) {
+            // Filter out members with "overridden" or "overriden" in display_name
+            final displayName = member['display_name']?.toString() ?? '';
+            return displayName.isNotEmpty && 
+                   !displayName.toLowerCase().contains('overridden') &&
+                   !displayName.toLowerCase().contains('overriden');
+          })
+          .map((member) {
+            // Only extract display_name from API response
+            final displayName = member['display_name']?.toString() ?? 'Unknown';
+            final userId = member['id']?.toString() ?? '';
+            
+            return DropdownMenuItem<String>(
+              value: userId,
+              child: Text(
+                displayName, // Only display the display_name field
+                style: const TextStyle(color: Colors.black87),
+              ),
+            );
+          }).toList(),
       onChanged: (String? newValue) {
         setState(() {
           _selectedPeerUserId = newValue;
