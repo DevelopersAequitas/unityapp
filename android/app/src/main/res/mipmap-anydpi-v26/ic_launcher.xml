@@ -1,8 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
   <background android:drawable="@color/ic_launcher_background"/>
-  <foreground android:drawable="@drawable/ic_launcher_foreground_inset"/>
-  <!-- Using inset drawable to ensure logo is properly aligned with corners -->
-  <!-- 17% padding on all sides keeps content within safe zone (66% inner area) -->
-  <!-- This matches the clean corner alignment of Ahmedabad app icon -->
+  <foreground android:drawable="@drawable/ic_launcher_foreground"/>
 </adaptive-icon>
