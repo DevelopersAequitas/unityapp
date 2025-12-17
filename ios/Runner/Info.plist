@@ -18,6 +18,10 @@
 	<string>unity</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
+	<key>UIDeviceFamily</key>
+	<array>
+    <integer>1</integer> <!-- iPhone only -->
+	</array>
 	<key>CFBundleShortVersionString</key>
 	<string>$(FLUTTER_BUILD_NAME)</string>
 	<key>CFBundleSignature</key>
