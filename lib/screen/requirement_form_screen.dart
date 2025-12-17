@@ -1,10 +1,11 @@
-import 'dart:io';
+﻿import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/widgets/bottom_nav_bar.dart';
 import 'package:unity/services/api_service.dart';
 import 'package:unity/services/auth_storage.dart';
+import 'package:unity/services/profile_service.dart';
 import 'dart:convert';
 
 class RequirementFormScreen extends StatefulWidget {
@@ -25,9 +26,9 @@ class _RequirementFormScreenState extends State<RequirementFormScreen> {
   String? _selectedCategory;
   bool _isLoading = false;
   File? _selectedImage;
-
-  // Default media_id for all images
-  final String _defaultMediaId = '019ae7e3-e3fc-70b1-99c3-71ccd25f8abc';
+  String? _uploadedMediaId; // Store the uploaded file ID
+  bool _isUploadingImage = false;
+  final ProfileService _profileService = ProfileService();
 
   // Category options
   final List<String> _categories = [
@@ -98,12 +99,28 @@ class _RequirementFormScreenState extends State<RequirementFormScreen> {
         return;
       }
 
+      // Check if image is still uploading
+      if (_selectedImage != null && _isUploadingImage) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Please wait for image upload to complete'),
+              backgroundColor: Colors.orange,
+            ),
+          );
+        }
+        setState(() {
+          _isLoading = false;
+        });
+        return;
+      }
+
       // Prepare request body
       // The requirement is automatically associated with the current user via token
       final body = {
         'subject': _subjectController.text.trim(),
         'description': _descriptionController.text.trim(),
-        'media_id': _defaultMediaId, // Use default media_id for all images
+        if (_uploadedMediaId != null && _uploadedMediaId!.isNotEmpty) 'media_id': _uploadedMediaId,
         'region_label': _selectedRegion ?? '',
         'city_name': _selectedCity ?? '',
         'category': _selectedCategory ?? 'Business Leads',
@@ -217,14 +234,65 @@ class _RequirementFormScreenState extends State<RequirementFormScreen> {
         }
         setState(() {
           _selectedImage = file;
-          // Image is selected but we use default media_id for API
+          _uploadedMediaId = null; // Reset uploaded ID when new image is selected
         });
+        
+        // Upload image immediately after selection
+        await _uploadImage(file);
       }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Error picking image: ${e.toString()}'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    }
+  }
+
+  Future<void> _uploadImage(File file) async {
+    setState(() {
+      _isUploadingImage = true;
+    });
+
+    try {
+      final uploadResult = await _profileService.uploadFile(file);
+      
+      if (mounted) {
+        if (uploadResult['success'] == true) {
+          final fileId = uploadResult['file_id']?.toString();
+          setState(() {
+            _uploadedMediaId = fileId;
+            _isUploadingImage = false;
+          });
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Image uploaded successfully'),
+              backgroundColor: Colors.green,
+            ),
+          );
+        } else {
+          setState(() {
+            _isUploadingImage = false;
+          });
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(uploadResult['message'] ?? 'Failed to upload image'),
+              backgroundColor: Colors.red,
+            ),
+          );
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _isUploadingImage = false;
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error uploading image: ${e.toString()}'),
             backgroundColor: Colors.red,
           ),
         );
@@ -261,8 +329,6 @@ class _RequirementFormScreenState extends State<RequirementFormScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               // Subject Section
-              _buildSectionHeader('Subject'),
-              const SizedBox(height: 16),
               _buildTextField(
                 controller: _subjectController,
                 label: 'Subject',
@@ -277,8 +343,6 @@ class _RequirementFormScreenState extends State<RequirementFormScreen> {
               const SizedBox(height: 24),
 
               // Description Section
-              _buildSectionHeader('Description'),
-              const SizedBox(height: 16),
               _buildTextArea(
                 controller: _descriptionController,
                 label: 'Description',
@@ -296,6 +360,44 @@ class _RequirementFormScreenState extends State<RequirementFormScreen> {
               _buildSectionHeader('Media (Optional)'),
               const SizedBox(height: 16),
               _buildImageUploadArea(),
+              if (_isUploadingImage)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Row(
+                    children: [
+                      const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        'Uploading image...',
+                        style: TextStyle(
+                          color: Colors.grey.shade600,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              if (_uploadedMediaId != null && !_isUploadingImage)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Row(
+                    children: [
+                      Icon(Icons.check_circle, color: Colors.green, size: 16),
+                      const SizedBox(width: 8),
+                      Text(
+                        'Image uploaded successfully',
+                        style: TextStyle(
+                          color: Colors.green,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               const SizedBox(height: 24),
 
               // Category Section
@@ -320,7 +422,7 @@ class _RequirementFormScreenState extends State<RequirementFormScreen> {
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton(
-                  onPressed: _isLoading ? null : _handleSubmit,
+                  onPressed: (_isLoading || _isUploadingImage) ? null : _handleSubmit,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColor.buttonbackgroundcolor,
                     padding: const EdgeInsets.symmetric(vertical: 16),
@@ -693,6 +795,7 @@ class _RequirementFormScreenState extends State<RequirementFormScreen> {
                   onPressed: () {
                     setState(() {
                       _selectedImage = null;
+                      _uploadedMediaId = null;
                     });
                   },
                   child: const Text(

@@ -139,10 +139,13 @@ class _CoinMilestonesScreenState extends State<CoinMilestonesScreen> {
               // Coins Display
               Row(
                 children: [
-                  Icon(
-                    Icons.monetization_on,
-                    color: Colors.amber.shade700,
-                    size: scaleFor(32),
+                  SizedBox(
+                    width: scaleFor(32),
+                    height: scaleFor(32),
+                    child: Image.asset(
+                      'assets/coin.png',
+                      fit: BoxFit.contain,
+                    ),
                   ),
                   SizedBox(width: scaleFor(8)),
                   Text(
@@ -337,10 +340,13 @@ class _CoinMilestonesScreenState extends State<CoinMilestonesScreen> {
           SizedBox(width: scaleFor(8)),
           Row(
             children: [
-              Icon(
-                Icons.monetization_on,
-                color: Colors.amber.shade700,
-                size: scaleFor(20),
+              SizedBox(
+                width: scaleFor(20),
+                height: scaleFor(20),
+                child: Image.asset(
+                  'assets/coin.png',
+                  fit: BoxFit.contain,
+                ),
               ),
               SizedBox(width: scaleFor(4)),
               Text(

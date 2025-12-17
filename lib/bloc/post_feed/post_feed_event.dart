@@ -28,3 +28,19 @@ class LoadMorePostsEvent extends PostFeedEvent {
   const LoadMorePostsEvent();
 }
 
+/// ToggleLikeEvent - Event to toggle like/unlike on a post (optimistic update)
+class ToggleLikeEvent extends PostFeedEvent {
+  final String postId;
+  final bool isLiked; // Current like status before toggle
+  
+  const ToggleLikeEvent({
+    required this.postId,
+    required this.isLiked,
+  });
+
+  @override
+  List<Object?> get props => [postId, isLiked];
+}
+
+
+

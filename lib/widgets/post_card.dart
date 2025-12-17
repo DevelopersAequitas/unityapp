@@ -23,14 +23,49 @@ class PostCard extends StatefulWidget {
   State<PostCard> createState() => _PostCardState();
 }
 
-class _PostCardState extends State<PostCard> {
+class _PostCardState extends State<PostCard> with SingleTickerProviderStateMixin {
   VideoPlayerController? _videoController;
   bool _isVideoInitialized = false;
   bool _isVideoPlaying = false;
+  
+  // Like animation
+  late AnimationController _likeAnimationController;
+  late Animation<double> _likeScaleAnimation;
+  late Animation<Color?> _likeColorAnimation;
+  bool _isLiked = false;
 
   @override
   void initState() {
     super.initState();
+    _isLiked = widget.post.isLiked;
+    
+    // Initialize like animation
+    _likeAnimationController = AnimationController(
+      duration: const Duration(milliseconds: 300),
+      vsync: this,
+    );
+    
+    _likeScaleAnimation = TweenSequence<double>([
+      TweenSequenceItem(
+        tween: Tween<double>(begin: 1.0, end: 1.3)
+            .chain(CurveTween(curve: Curves.easeOut)),
+        weight: 50,
+      ),
+      TweenSequenceItem(
+        tween: Tween<double>(begin: 1.3, end: 1.0)
+            .chain(CurveTween(curve: Curves.easeIn)),
+        weight: 50,
+      ),
+    ]).animate(_likeAnimationController);
+    
+    _likeColorAnimation = ColorTween(
+      begin: Colors.grey.shade700,
+      end: AppColor.buttonbackgroundcolor,
+    ).animate(CurvedAnimation(
+      parent: _likeAnimationController,
+      curve: Curves.easeInOut,
+    ));
+    
     if (widget.post.type == PostType.video && widget.post.videoUrl != null) {
       _initializeVideo();
     }
@@ -95,10 +130,40 @@ class _PostCardState extends State<PostCard> {
   }
 
   @override
+  void didUpdateWidget(PostCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // Always sync like state with the post from BLoC state
+    // This ensures the UI reflects the actual state from the server
+    if (oldWidget.post.id == widget.post.id) {
+      _isLiked = widget.post.isLiked;
+    }
+  }
+
+  @override
   void dispose() {
     _videoController?.removeListener(_videoListener);
     _videoController?.dispose();
+    _likeAnimationController.dispose();
     super.dispose();
+  }
+  
+  void _handleLikeTap() {
+    final wasLiked = widget.post.isLiked;
+    
+    // Trigger animation only when liking (not unliking)
+    if (!wasLiked) {
+      _likeAnimationController.forward().then((_) {
+        _likeAnimationController.reverse();
+      });
+    }
+    
+    // Update local state for immediate visual feedback
+    setState(() {
+      _isLiked = !wasLiked;
+    });
+    
+    // Call the parent's onLike callback which updates BLoC state
+    widget.onLike();
   }
 
   @override
@@ -107,7 +172,6 @@ class _PostCardState extends State<PostCard> {
     
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
-      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: Colors.white,
         border: Border(
@@ -117,124 +181,134 @@ class _PostCardState extends State<PostCard> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Header with profile and name
-          Row(
-            children: [
-              CircleAvatar(
-                radius: 20,
-                backgroundImage: widget.post.userAvatar.startsWith('http://') || 
-                    widget.post.userAvatar.startsWith('https://')
-                    ? NetworkImage(widget.post.userAvatar)
-                    : AssetImage(widget.post.userAvatar) as ImageProvider,
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      widget.post.userName,
-                      style: const TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w600,
-                        color: AppColor.headingtext,
+          // Header with profile and name - with padding
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Row(
+              children: [
+                CircleAvatar(
+                  radius: 20,
+                  backgroundImage: widget.post.userAvatar.startsWith('http://') || 
+                      widget.post.userAvatar.startsWith('https://')
+                      ? NetworkImage(widget.post.userAvatar)
+                      : AssetImage(widget.post.userAvatar) as ImageProvider,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        widget.post.userName,
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                          color: AppColor.headingtext,
+                        ),
                       ),
-                    ),
-                    Text(
-                      widget.post.timeAgo,
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: Colors.grey.shade600,
+                      Text(
+                        widget.post.timeAgo,
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: Colors.grey.shade600,
+                        ),
                       ),
+                    ],
+                  ),
+                ),
+                PopupMenuButton(
+                  icon: const Icon(Icons.more_vert, color: Colors.grey),
+                  itemBuilder: (context) => [
+                    const PopupMenuItem(
+                      value: 'report',
+                      child: Text('Report'),
                     ),
                   ],
+                  onSelected: (value) {
+                    if (value == 'report') {
+                      widget.onReport();
+                    }
+                  },
                 ),
-              ),
-              PopupMenuButton(
-                icon: const Icon(Icons.more_vert, color: Colors.grey),
-                itemBuilder: (context) => [
-                  const PopupMenuItem(
-                    value: 'report',
-                    child: Text('Report'),
-                  ),
-                ],
-                onSelected: (value) {
-                  if (value == 'report') {
-                    widget.onReport();
-                  }
-                },
-              ),
-            ],
+              ],
+            ),
           ),
           const SizedBox(height: 12),
 
-          // Post content
+          // Post content - with padding
           if (widget.post.content.isNotEmpty)
-            Text(
-              widget.post.content,
-              style: const TextStyle(
-                fontSize: 14,
-                color: AppColor.headingtext,
-                height: 1.4,
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Text(
+                widget.post.content,
+                style: const TextStyle(
+                  fontSize: 14,
+                  color: AppColor.headingtext,
+                  height: 1.4,
+                ),
               ),
             ),
           if (widget.post.content.isNotEmpty) const SizedBox(height: 12),
 
-          // Media content - Using AspectRatio to prevent cropping
+          // Media content - Full width, no padding
           if (widget.post.type == PostType.image && widget.post.imageUrl != null)
             _buildImageMedia(widget.post.imageUrl!, screenWidth)
           else if (widget.post.type == PostType.video && widget.post.videoUrl != null)
             _buildVideoMedia(screenWidth)
           else if (widget.post.type == PostType.link && widget.post.linkPreview != null)
-            _buildLinkPreview(widget.post.linkPreview!),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: _buildLinkPreview(widget.post.linkPreview!),
+            ),
 
           const SizedBox(height: 12),
 
-          // Engagement stats
-          Row(
-            children: [
-              Text(
-                '${widget.post.likes} Likes',
-                style: TextStyle(
-                  fontSize: 13,
-                  color: Colors.grey.shade600,
+          // Engagement stats - with padding
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Row(
+              children: [
+                Text(
+                  '${widget.post.likes} Likes',
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: Colors.grey.shade600,
+                  ),
                 ),
-              ),
-              const SizedBox(width: 16),
-              Text(
-                '${widget.post.comments} Comments',
-                style: TextStyle(
-                  fontSize: 13,
-                  color: Colors.grey.shade600,
+                const SizedBox(width: 16),
+                Text(
+                  '${widget.post.comments} Comments',
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: Colors.grey.shade600,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
           const SizedBox(height: 12),
 
-          // Action buttons
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
-            children: [
-              _buildActionButton(
-                icon: widget.post.isLiked ? Icons.thumb_up : Icons.thumb_up_outlined,
-                label: 'Like',
-                isActive: widget.post.isLiked,
-                onTap: widget.onLike,
-              ),
-              _buildActionButton(
-                icon: Icons.comment_outlined,
-                label: 'Comment',
-                isActive: false,
-                onTap: widget.onComment,
-              ),
-              _buildActionButton(
-                icon: Icons.share_outlined,
-                label: 'Share',
-                isActive: false,
-                onTap: widget.onShare,
-              ),
-            ],
+          // Action buttons - with padding
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceAround,
+              children: [
+                _buildLikeButton(),
+                _buildActionButton(
+                  icon: Icons.comment_outlined,
+                  label: 'Comment',
+                  isActive: false,
+                  onTap: widget.onComment,
+                ),
+                _buildActionButton(
+                  icon: Icons.share_outlined,
+                  label: 'Share',
+                  isActive: false,
+                  onTap: widget.onShare,
+                ),
+              ],
+            ),
           ),
         ],
       ),
@@ -242,61 +316,70 @@ class _PostCardState extends State<PostCard> {
   }
 
   Widget _buildImageMedia(String imageUrl, double screenWidth) {
-    final isNetworkImage = imageUrl.startsWith('http://') || imageUrl.startsWith('https://');
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(8),
-      child: AspectRatio(
-        aspectRatio: 1.0, // Square format - adjust as needed (1.0 = square, 4/3 = landscape, 3/4 = portrait)
-        child: isNetworkImage
-            ? Image.network(
-                imageUrl,
-                fit: BoxFit.contain, // Use contain to show full image without cropping
-                width: double.infinity,
-                errorBuilder: (context, error, stackTrace) {
-                  return Container(
-                    color: Colors.grey.shade200,
-                    child: const Center(
-                      child: Icon(Icons.broken_image, color: Colors.grey),
+    final isNetworkImage =
+        imageUrl.startsWith('http://') || imageUrl.startsWith('https://');
+    return SizedBox(
+      width: double.infinity,
+      child: isNetworkImage
+          ? Image.network(
+              imageUrl,
+              fit: BoxFit.cover,
+              width: double.infinity,
+              errorBuilder: (context, error, stackTrace) {
+                return Container(
+                  width: double.infinity,
+                  color: Colors.grey.shade200,
+                  height: screenWidth * 0.75,
+                  child: const Center(
+                    child: Icon(Icons.broken_image, color: Colors.grey),
+                  ),
+                );
+              },
+              loadingBuilder: (context, child, loadingProgress) {
+                if (loadingProgress == null) return child;
+                return Container(
+                  width: double.infinity,
+                  color: Colors.grey.shade200,
+                  height: screenWidth * 0.75,
+                  child: Center(
+                    child: CircularProgressIndicator(
+                      value: loadingProgress.expectedTotalBytes != null
+                          ? loadingProgress.cumulativeBytesLoaded /
+                              loadingProgress.expectedTotalBytes!
+                          : null,
                     ),
-                  );
-                },
-                loadingBuilder: (context, child, loadingProgress) {
-                  if (loadingProgress == null) return child;
-                  return Container(
-                    color: Colors.grey.shade200,
-                    child: Center(
-                      child: CircularProgressIndicator(
-                        value: loadingProgress.expectedTotalBytes != null
-                            ? loadingProgress.cumulativeBytesLoaded /
-                                loadingProgress.expectedTotalBytes!
-                            : null,
-                      ),
-                    ),
-                  );
-                },
-              )
-            : Image.asset(
-                imageUrl,
-                fit: BoxFit.contain, // Use contain to show full image without cropping
-                width: double.infinity,
-                errorBuilder: (context, error, stackTrace) {
-                  return Container(
-                    color: Colors.grey.shade200,
-                    child: const Center(
-                      child: Icon(Icons.broken_image, color: Colors.grey),
-                    ),
-                  );
-                },
-              ),
-      ),
+                  ),
+                );
+              },
+            )
+          : Image.asset(
+              imageUrl,
+              fit: BoxFit.cover,
+              width: double.infinity,
+              errorBuilder: (context, error, stackTrace) {
+                return Container(
+                  width: double.infinity,
+                  color: Colors.grey.shade200,
+                  height: screenWidth * 0.75,
+                  child: const Center(
+                    child: Icon(Icons.broken_image, color: Colors.grey),
+                  ),
+                );
+              },
+            ),
     );
   }
 
   Widget _buildVideoMedia(double screenWidth) {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(8),
+    final aspect =
+        _videoController != null && _isVideoInitialized && _videoController!.value.aspectRatio > 0
+            ? _videoController!.value.aspectRatio
+            : 16 / 9;
+
+    return SizedBox(
+      width: double.infinity,
       child: AspectRatio(
-        aspectRatio: 1.0, // Square format
+        aspectRatio: aspect,
         child: Stack(
           fit: StackFit.expand,
           children: [
@@ -309,10 +392,11 @@ class _PostCardState extends State<PostCard> {
               )
             else
               // Fallback to image thumbnail while video loads or if video fails
-              widget.post.videoUrl!.startsWith('http://') || widget.post.videoUrl!.startsWith('https://')
+              widget.post.videoUrl!.startsWith('http://') ||
+                      widget.post.videoUrl!.startsWith('https://')
                   ? Image.network(
                       widget.post.videoUrl!,
-                      fit: BoxFit.contain,
+                      fit: BoxFit.cover,
                       width: double.infinity,
                       errorBuilder: (context, error, stackTrace) {
                         return Container(
@@ -325,7 +409,7 @@ class _PostCardState extends State<PostCard> {
                     )
                   : Image.asset(
                       widget.post.videoUrl!,
-                      fit: BoxFit.contain, // Use contain to show full thumbnail without cropping
+                      fit: BoxFit.cover,
                       width: double.infinity,
                     ),
             // Show loading indicator only when video is not initialized
@@ -428,6 +512,48 @@ class _PostCardState extends State<PostCard> {
           ),
         ],
       ),
+    );
+  }
+
+  Widget _buildLikeButton() {
+    // Use the post's like state from BLoC, not local state
+    // This ensures consistency with the server state
+    final isLiked = widget.post.isLiked;
+    
+    return AnimatedBuilder(
+      animation: _likeAnimationController,
+      builder: (context, child) {
+        // Determine icon color - use blue when liked, grey when not
+        final iconColor = isLiked 
+            ? AppColor.buttonbackgroundcolor 
+            : Colors.grey.shade700;
+        
+        return InkWell(
+          onTap: _handleLikeTap,
+          // Single tap to toggle like/unlike - no double-tap needed
+          child: Row(
+            children: [
+              Transform.scale(
+                scale: _likeScaleAnimation.value,
+                child: Icon(
+                  isLiked ? Icons.favorite : Icons.favorite_border,
+                  color: isLiked ? Colors.red : iconColor,
+                  size: 24,
+                ),
+              ),
+              const SizedBox(width: 6),
+              Text(
+                'Like',
+                style: TextStyle(
+                  fontSize: 13,
+                  color: iconColor,
+                  fontWeight: isLiked ? FontWeight.w600 : FontWeight.normal,
+                ),
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 

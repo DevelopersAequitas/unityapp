@@ -60,41 +60,53 @@ class BottomNavBar extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceEvenly,
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              _buildNavItem(
-                icon: Icons.home,
-                label: 'Home',
-                index: 0,
-                iconSize: iconSize,
-                fontSize: fontSize,
-                scaleFor: scaleFor,
+              Expanded(
+                child: _buildNavItem(
+                  icon: Icons.home,
+                  label: 'Home',
+                  index: 0,
+                  iconSize: iconSize,
+                  fontSize: fontSize,
+                  scaleFor: scaleFor,
+                ),
               ),
-              _buildNavItem(
-                icon: Icons.groups,
-                label: 'Circles',
-                index: 1,
-                iconSize: iconSize,
-                fontSize: fontSize,
-                scaleFor: scaleFor,
+              SizedBox(width: scaleFor(4)),
+              Expanded(
+                child: _buildNavItem(
+                  icon: Icons.groups,
+                  label: 'Circles',
+                  index: 1,
+                  iconSize: iconSize,
+                  fontSize: fontSize,
+                  scaleFor: scaleFor,
+                ),
               ),
+              SizedBox(width: scaleFor(8)),
               _buildCenterButton(
                 centerButtonSize: centerButtonSize,
                 scaleFor: scaleFor,
               ),
-              _buildNavItem(
-                icon: Icons.people,
-                label: 'Connect',
-                index: 3,
-                iconSize: iconSize,
-                fontSize: fontSize,
-                scaleFor: scaleFor,
+              SizedBox(width: scaleFor(8)),
+              Expanded(
+                child: _buildNavItem(
+                  icon: Icons.people,
+                  label: 'Connect',
+                  index: 3,
+                  iconSize: iconSize,
+                  fontSize: fontSize,
+                  scaleFor: scaleFor,
+                ),
               ),
-              _buildNavItem(
-                icon: Icons.person,
-                label: 'Profile',
-                index: 4,
-                iconSize: iconSize,
-                fontSize: fontSize,
-                scaleFor: scaleFor,
+              SizedBox(width: scaleFor(4)),
+              Expanded(
+                child: _buildNavItem(
+                  icon: Icons.person,
+                  label: 'Profile',
+                  index: 4,
+                  iconSize: iconSize,
+                  fontSize: fontSize,
+                  scaleFor: scaleFor,
+                ),
               ),
             ],
           ),
@@ -113,25 +125,24 @@ class BottomNavBar extends StatelessWidget {
   }) {
     final isActive = currentIndex == index;
 
-    return Expanded(
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: () => onTap(index),
-          borderRadius: BorderRadius.circular(scaleFor(12)),
-          splashColor: AppColor.buttonbackgroundcolor.withOpacity(0.1),
-          highlightColor: AppColor.buttonbackgroundcolor.withOpacity(0.05),
-          child: Container(
-            padding: EdgeInsets.symmetric(
-              vertical: scaleFor(8),
-              horizontal: scaleFor(4),
-            ),
-            decoration: BoxDecoration(
-              color: isActive
-                  ? Colors.grey.shade100
-                  : Colors.transparent,
-              borderRadius: BorderRadius.circular(scaleFor(12)),
-            ),
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: () => onTap(index),
+        borderRadius: BorderRadius.circular(scaleFor(12)),
+        splashColor: AppColor.buttonbackgroundcolor.withOpacity(0.1),
+        highlightColor: AppColor.buttonbackgroundcolor.withOpacity(0.05),
+        child: Container(
+          padding: EdgeInsets.symmetric(
+            vertical: scaleFor(8),
+            horizontal: scaleFor(4),
+          ),
+          decoration: BoxDecoration(
+            color: isActive
+                ? Colors.grey.shade100
+                : Colors.transparent,
+            borderRadius: BorderRadius.circular(scaleFor(12)),
+          ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               mainAxisAlignment: MainAxisAlignment.center,
@@ -162,8 +173,7 @@ class BottomNavBar extends StatelessWidget {
               ],
             ),
           ),
-        ),
-      ),
+        )
     );
   }
 

@@ -14,6 +14,7 @@ class PostFeedBloc extends Bloc<PostFeedEvent, PostFeedState> {
     on<FetchPostsEvent>(_onFetchPosts);
     on<RefreshPostsEvent>(_onRefreshPosts);
     on<LoadMorePostsEvent>(_onLoadMorePosts);
+    on<ToggleLikeEvent>(_onToggleLike);
   }
 
   /// Handles FetchPostsEvent
@@ -150,6 +151,67 @@ class PostFeedBloc extends Bloc<PostFeedEvent, PostFeedState> {
       }
     } catch (e) {
       emit(currentState.copyWith(isLoadingMore: false));
+    }
+  }
+
+  /// Handles ToggleLikeEvent (optimistic like/unlike update)
+  Future<void> _onToggleLike(
+    ToggleLikeEvent event,
+    Emitter<PostFeedState> emit,
+  ) async {
+    if (state is! PostFeedLoaded) return;
+
+    final currentState = state as PostFeedLoaded;
+    
+    // Find the post and update it optimistically
+    final postIndex = currentState.posts.indexWhere((p) => p.id == event.postId);
+    if (postIndex == -1) return;
+
+    final post = currentState.posts[postIndex];
+    final currentIsLiked = post.isLiked;
+    final newIsLiked = !currentIsLiked;
+    
+    // Calculate new like count based on current state
+    // If currently liked and user unlikes: decrease count
+    // If currently not liked and user likes: increase count
+    final newLikesCount = newIsLiked 
+        ? post.likes + 1  // User is liking (was not liked before)
+        : (post.likes > 0 ? post.likes - 1 : 0);  // User is unliking (was liked before)
+
+    // Create updated post list with optimistic update
+    final updatedPosts = List<PostModel>.from(currentState.posts);
+    updatedPosts[postIndex] = post.copyWith(
+      isLiked: newIsLiked,
+      likes: newLikesCount,
+    );
+
+    // Immediately emit updated state (optimistic update)
+    emit(currentState.copyWith(posts: updatedPosts));
+
+    // Make API call in background
+    try {
+      Map<String, dynamic> result;
+      if (newIsLiked) {
+        result = await _postService.likePost(event.postId);
+      } else {
+        result = await _postService.unlikePost(event.postId);
+      }
+
+      // If API call fails, revert the optimistic update
+      if (result['success'] != true) {
+        final revertedPosts = List<PostModel>.from(currentState.posts);
+        revertedPosts[postIndex] = post; // Restore original post
+        emit(currentState.copyWith(posts: revertedPosts));
+      } else {
+        // API call succeeded, refresh to get accurate count from server
+        // (optional - the optimistic update is already shown)
+        add(const RefreshPostsEvent());
+      }
+    } catch (e) {
+      // On error, revert the optimistic update
+      final revertedPosts = List<PostModel>.from(currentState.posts);
+      revertedPosts[postIndex] = post; // Restore original post
+      emit(currentState.copyWith(posts: revertedPosts));
     }
   }
 }

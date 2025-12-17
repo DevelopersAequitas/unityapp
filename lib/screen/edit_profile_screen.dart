@@ -429,6 +429,56 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         return;
       }
 
+      // Upload image first if a new image is selected but not yet uploaded
+      if (_selectedProfileImage != null && _profilePhotoId == null) {
+        setState(() {
+          _isUploadingImage = true;
+        });
+
+        try {
+          final uploadResult = await _profileService.uploadFile(_selectedProfileImage!);
+          
+          if (uploadResult['success'] == true) {
+            final uploadedId = uploadResult['file_id'] as String?;
+            setState(() {
+              _profilePhotoId = uploadedId;
+              _isUploadingImage = false;
+            });
+            print('Image uploaded successfully. File ID: $_profilePhotoId');
+          } else {
+            setState(() {
+              _isUploadingImage = false;
+              _isLoading = false;
+            });
+            if (mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(uploadResult['message'] ?? 'Failed to upload profile picture'),
+                  backgroundColor: Colors.red,
+                  duration: const Duration(seconds: 4),
+                ),
+              );
+            }
+            return;
+          }
+        } catch (e) {
+          setState(() {
+            _isUploadingImage = false;
+            _isLoading = false;
+          });
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text('Error uploading image: ${e.toString()}'),
+                backgroundColor: Colors.red,
+                duration: const Duration(seconds: 4),
+              ),
+            );
+          }
+          return;
+        }
+      }
+
       // Call API to update profile
       // Include profile photo ID if it was uploaded
       print('Submitting profile with photo ID: $_profilePhotoId');
@@ -491,9 +541,24 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final screenWidth = MediaQuery.of(context).size.width;
-    final screenHeight = MediaQuery.of(context).size.height;
+    final mediaQuery = MediaQuery.of(context);
+    final screenWidth = mediaQuery.size.width;
+    final screenHeight = mediaQuery.size.height;
+    final isSmallPhone = screenWidth < 360;
     final isTablet = screenWidth >= 600;
+    final isLargeTablet = screenWidth >= 900;
+
+    // Responsive scaling function
+    double scaleFor(double base) {
+      if (isSmallPhone) {
+        return base * 0.85;
+      } else if (isLargeTablet) {
+        return base * 1.2;
+      } else if (isTablet) {
+        return base * 1.1;
+      }
+      return base;
+    }
 
     return Scaffold(
       backgroundColor: Colors.white,
@@ -509,14 +574,14 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           style: TextStyle(
             color: Colors.black,
             fontWeight: FontWeight.w600,
-            fontSize: screenWidth * 0.045,
+            fontSize: scaleFor(20),
           ),
         ),
       ),
       body: SingleChildScrollView(
         padding: EdgeInsets.symmetric(
-          horizontal: isTablet ? screenWidth * 0.15 : screenWidth * 0.05,
-          vertical: screenHeight * 0.02,
+          horizontal: isTablet ? scaleFor(24) : scaleFor(16),
+          vertical: scaleFor(16),
         ),
         child: Form(
           key: _formKey,
@@ -527,18 +592,18 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               Text(
                 'Profile Picture',
                 style: TextStyle(
-                  fontSize: screenWidth * 0.035,
+                  fontSize: scaleFor(16),
                   fontWeight: FontWeight.w500,
                   color: AppColor.headingtext,
                 ),
               ),
-              SizedBox(height: screenHeight * 0.01),
+              SizedBox(height: scaleFor(12)),
               Row(
                 children: [
                   // Image Preview
                   Container(
-                    width: 100,
-                    height: 100,
+                    width: scaleFor(100),
+                    height: scaleFor(100),
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       border: Border.all(
@@ -559,59 +624,51 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                                   errorBuilder: (context, error, stackTrace) {
                                     return Icon(
                                       Icons.person,
-                                      size: 50,
+                                      size: scaleFor(50),
                                       color: Colors.grey.shade400,
                                     );
                                   },
                                 )
                               : Icon(
                                   Icons.person,
-                                  size: 50,
+                                  size: scaleFor(50),
                                   color: Colors.grey.shade400,
                                 )),
                     ),
                   ),
-                  const SizedBox(width: 16),
+                  SizedBox(width: scaleFor(16)),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         ElevatedButton.icon(
                           onPressed: _isUploadingImage ? null : _showImageSourceDialog,
-                          icon: const Icon(Icons.camera_alt, size: 18,color:Colors.white),
-                          label: const Text('Select Image',style:TextStyle(color:Colors.white),),
+                          icon: Icon(
+                            Icons.camera_alt,
+                            size: scaleFor(18),
+                            color: Colors.white,
+                          ),
+                          label: Text(
+                            'Select Image',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: scaleFor(14),
+                            ),
+                          ),
                           style: ElevatedButton.styleFrom(
                             backgroundColor: AppColor.buttonbackgroundcolor,
+                            padding: EdgeInsets.symmetric(
+                              horizontal: scaleFor(12),
+                              vertical: scaleFor(10),
+                            ),
                           ),
                         ),
                         if (_selectedProfileImage != null) ...[
-                          const SizedBox(height: 8),
-                          SizedBox(
-                            width: double.infinity,
-                            child: ElevatedButton(
-                              onPressed: _isUploadingImage ? null : _uploadProfileImage,
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: Colors.green,
-                              ),
-                              child: _isUploadingImage
-                                  ? const SizedBox(
-                                      height: 20,
-                                      width: 20,
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2,
-                                        valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                                      ),
-                                    )
-                                  : const Text('Upload Image'),
-                            ),
-                          ),
-                        ],
-                        if (_profilePhotoId != null) ...[
-                          const SizedBox(height: 4),
+                          SizedBox(height: scaleFor(8)),
                           Text(
-                            '✓ Image uploaded',
+                            '✓ Image selected (will be uploaded on save)',
                             style: TextStyle(
-                              fontSize: screenWidth * 0.03,
+                              fontSize: scaleFor(12),
                               color: Colors.green,
                               fontWeight: FontWeight.w500,
                             ),
@@ -622,12 +679,12 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   ),
                 ],
               ),
-              SizedBox(height: screenHeight * 0.025),
+              SizedBox(height: scaleFor(20)),
 
               // First Name
               CustomTextField(
                 controller: _firstNameController,
-                label: 'First Name *',
+                label: 'First Name',
                 hint: 'Enter your first name',
                 validator: (value) {
                   if (value == null || value.trim().isEmpty) {
@@ -636,12 +693,12 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   return null;
                 },
               ),
-              SizedBox(height: screenHeight * 0.025),
+              SizedBox(height: scaleFor(20)),
 
               // Last Name
               CustomTextField(
                 controller: _lastNameController,
-                label: 'Last Name *',
+                label: 'Last Name',
                 hint: 'Enter your last name',
                 validator: (value) {
                   if (value == null || value.trim().isEmpty) {
@@ -650,12 +707,12 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   return null;
                 },
               ),
-              SizedBox(height: screenHeight * 0.025),
+              SizedBox(height: scaleFor(20)),
 
               // Company Name
               CustomTextField(
                 controller: _companyNameController,
-                label: 'Company Name *',
+                label: 'Company Name',
                 hint: 'Enter your company name',
                 validator: (value) {
                   if (value == null || value.trim().isEmpty) {
@@ -664,12 +721,12 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   return null;
                 },
               ),
-              SizedBox(height: screenHeight * 0.025),
+              SizedBox(height: scaleFor(20)),
 
               // Designation
               CustomTextField(
                 controller: _designationController,
-                label: 'Designation *',
+                label: 'Designation',
                 hint: 'Enter your designation',
                 validator: (value) {
                   if (value == null || value.trim().isEmpty) {
@@ -683,7 +740,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               // About Section
               CustomTextField(
                 controller: _aboutController,
-                label: 'About *',
+                label: 'About',
                 hint: 'Tell us about yourself...',
                 keyboardType: TextInputType.multiline,
                 textCapitalization: TextCapitalization.sentences,
@@ -697,115 +754,83 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   return null;
                 },
               ),
-              SizedBox(height: screenHeight * 0.025),
+              SizedBox(height: scaleFor(20)),
 
               // Gender Section
               Text(
-                'Gender *',
+                'Gender',
                 style: TextStyle(
-                  fontSize: screenWidth * 0.035,
+                  fontSize: scaleFor(16),
                   fontWeight: FontWeight.w500,
                   color: AppColor.headingtext,
                 ),
               ),
-              SizedBox(height: screenHeight * 0.01),
-              // Responsive gender selection with better spacing
-              LayoutBuilder(
-                builder: (context, constraints) {
-                  final isSmallScreen = screenWidth < 400;
-                  final isTablet = screenWidth >= 600;
-                  
-                  if (isSmallScreen) {
-                    // Stack vertically on small screens
-                    return Column(
-                      children: [
-                        _buildGenderRadioTile(
-                          'Male',
-                          'male',
-                          screenWidth,
-                          screenHeight,
-                        ),
-                        SizedBox(height: screenHeight * 0.008),
-                        _buildGenderRadioTile(
-                          'Female',
-                          'female',
-                          screenWidth,
-                          screenHeight,
-                        ),
-                        SizedBox(height: screenHeight * 0.008),
-                        _buildGenderRadioTile(
-                          'Other',
-                          'other',
-                          screenWidth,
-                          screenHeight,
-                        ),
-                      ],
-                    );
-                  } else {
-                    // Horizontal layout on larger screens
-                    return Row(
-                      children: [
-                        Expanded(
-                          child: _buildGenderRadioTile(
-                            'Male',
-                            'male',
-                            screenWidth,
-                            screenHeight,
-                          ),
-                        ),
-                        SizedBox(width: isTablet ? screenWidth * 0.02 : screenWidth * 0.015),
-                        Expanded(
-                          child: _buildGenderRadioTile(
-                            'Female',
-                            'female',
-                            screenWidth,
-                            screenHeight,
-                          ),
-                        ),
-                        SizedBox(width: isTablet ? screenWidth * 0.02 : screenWidth * 0.015),
-                        Expanded(
-                          child: _buildGenderRadioTile(
-                            'Other',
-                            'other',
-                            screenWidth,
-                            screenHeight,
-                          ),
-                        ),
-                      ],
-                    );
-                  }
-                },
+              SizedBox(height: scaleFor(12)),
+              // Always horizontal gender selection
+              Row(
+                children: [
+                  Expanded(
+                    child: _buildGenderRadioTile(
+                      'Male',
+                      'male',
+                      scaleFor,
+                    ),
+                  ),
+                  SizedBox(width: scaleFor(8)),
+                  Expanded(
+                    child: _buildGenderRadioTile(
+                      'Female',
+                      'female',
+                      scaleFor,
+                    ),
+                  ),
+                  SizedBox(width: scaleFor(8)),
+                  Expanded(
+                    child: _buildGenderRadioTile(
+                      'Other',
+                      'other',
+                      scaleFor,
+                    ),
+                  ),
+                ],
               ),
-              SizedBox(height: screenHeight * 0.025),
+              SizedBox(height: scaleFor(20)),
 
               // Date of Birth
               Text(
-                'Date of Birth *',
+                'Date of Birth',
                 style: TextStyle(
-                  fontSize: screenWidth * 0.035,
+                  fontSize: scaleFor(16),
                   fontWeight: FontWeight.w500,
                   color: AppColor.headingtext,
                 ),
               ),
-              SizedBox(height: screenHeight * 0.01),
+              SizedBox(height: scaleFor(12)),
               InkWell(
                 onTap: () => _selectDate(context),
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                  padding: EdgeInsets.symmetric(
+                    horizontal: scaleFor(16),
+                    vertical: scaleFor(12),
+                  ),
                   decoration: BoxDecoration(
                     border: Border.all(color: Colors.grey.shade300),
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(scaleFor(10)),
                   ),
                   child: Row(
                     children: [
-                      Icon(Icons.calendar_today, color: Colors.grey.shade600),
-                      const SizedBox(width: 12),
+                      Icon(
+                        Icons.calendar_today,
+                        color: Colors.grey.shade600,
+                        size: scaleFor(20),
+                      ),
+                      SizedBox(width: scaleFor(12)),
                       Text(
                         _selectedDate != null
                             ? DateFormat('yyyy-MM-dd').format(_selectedDate!)
                             : 'Select date of birth',
                         style: TextStyle(
-                          fontSize: screenWidth * 0.04,
+                          fontSize: scaleFor(16),
                           color: _selectedDate != null ? Colors.black : Colors.grey.shade500,
                         ),
                       ),
@@ -813,12 +838,12 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   ),
                 ),
               ),
-              SizedBox(height: screenHeight * 0.025),
+              SizedBox(height: scaleFor(20)),
 
               // Experience Years
               CustomTextField(
                 controller: _experienceYearsController,
-                label: 'Years of Experience *',
+                label: 'Years of Experience',
                 hint: 'e.g., 5',
                 keyboardType: TextInputType.number,
                 validator: (value) {
@@ -832,12 +857,12 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   return null;
                 },
               ),
-              SizedBox(height: screenHeight * 0.025),
+              SizedBox(height: scaleFor(20)),
 
               // Experience Summary
               CustomTextField(
                 controller: _experienceSummaryController,
-                label: 'Experience Summary *',
+                label: 'Experience Summary',
                 hint: 'Brief summary of your professional experience...',
                 keyboardType: TextInputType.multiline,
                 textCapitalization: TextCapitalization.sentences,
@@ -851,7 +876,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   return null;
                 },
               ),
-              SizedBox(height: screenHeight * 0.025),
+              SizedBox(height: scaleFor(20)),
 
               // City
               CustomTextField(
@@ -860,18 +885,18 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 hint: 'Enter your city',
                 keyboardType: TextInputType.text,
               ),
-              SizedBox(height: screenHeight * 0.025),
+              SizedBox(height: scaleFor(20)),
 
               // Skills Section
               Text(
-                'Skills *',
+                'Skills',
                 style: TextStyle(
-                  fontSize: screenWidth * 0.035,
+                  fontSize: scaleFor(16),
                   fontWeight: FontWeight.w500,
                   color: AppColor.headingtext,
                 ),
               ),
-              SizedBox(height: screenHeight * 0.01),
+              SizedBox(height: scaleFor(12)),
               Row(
                 children: [
                   Expanded(
@@ -882,44 +907,56 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                       onSubmitted: (_) => _addSkill(),
                     ),
                   ),
-                  const SizedBox(width: 8),
+                  SizedBox(width: scaleFor(8)),
                   ElevatedButton(
                     onPressed: _addSkill,
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppColor.buttonbackgroundcolor,
-                      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+                      padding: EdgeInsets.symmetric(
+                        horizontal: scaleFor(20),
+                        vertical: scaleFor(16),
+                      ),
                     ),
-                    child: const Text('Add', style: TextStyle(color: Colors.white)),
+                    child: Text(
+                      'Add',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: scaleFor(14),
+                      ),
+                    ),
                   ),
                 ],
               ),
               if (_skills.isNotEmpty) ...[
-                SizedBox(height: screenHeight * 0.01),
+                SizedBox(height: scaleFor(12)),
                 Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
+                  spacing: scaleFor(8),
+                  runSpacing: scaleFor(8),
                   children: _skills.asMap().entries.map((entry) {
                     return Chip(
-                      label: Text(entry.value),
+                      label: Text(
+                        entry.value,
+                        style: TextStyle(fontSize: scaleFor(14)),
+                      ),
                       onDeleted: () => _removeSkill(entry.key),
-                      deleteIcon: const Icon(Icons.close, size: 18),
+                      deleteIcon: Icon(Icons.close, size: scaleFor(18)),
                       backgroundColor: AppColor.buttonbackgroundcolor.withOpacity(0.1),
                     );
                   }).toList(),
                 ),
               ],
-              SizedBox(height: screenHeight * 0.025),
+              SizedBox(height: scaleFor(20)),
 
               // Interests Section
               Text(
-                'Interests *',
+                'Interests',
                 style: TextStyle(
-                  fontSize: screenWidth * 0.035,
+                  fontSize: scaleFor(16),
                   fontWeight: FontWeight.w500,
                   color: AppColor.headingtext,
                 ),
               ),
-              SizedBox(height: screenHeight * 0.01),
+              SizedBox(height: scaleFor(12)),
               Row(
                 children: [
                   Expanded(
@@ -930,44 +967,56 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                       onSubmitted: (_) => _addInterest(),
                     ),
                   ),
-                  const SizedBox(width: 8),
+                  SizedBox(width: scaleFor(8)),
                   ElevatedButton(
                     onPressed: _addInterest,
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppColor.buttonbackgroundcolor,
-                      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+                      padding: EdgeInsets.symmetric(
+                        horizontal: scaleFor(20),
+                        vertical: scaleFor(16),
+                      ),
                     ),
-                    child: const Text('Add', style: TextStyle(color: Colors.white)),
+                    child: Text(
+                      'Add',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: scaleFor(14),
+                      ),
+                    ),
                   ),
                 ],
               ),
               if (_interests.isNotEmpty) ...[
-                SizedBox(height: screenHeight * 0.01),
+                SizedBox(height: scaleFor(12)),
                 Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
+                  spacing: scaleFor(8),
+                  runSpacing: scaleFor(8),
                   children: _interests.asMap().entries.map((entry) {
                     return Chip(
-                      label: Text(entry.value),
+                      label: Text(
+                        entry.value,
+                        style: TextStyle(fontSize: scaleFor(14)),
+                      ),
                       onDeleted: () => _removeInterest(entry.key),
-                      deleteIcon: const Icon(Icons.close, size: 18),
+                      deleteIcon: Icon(Icons.close, size: scaleFor(18)),
                       backgroundColor: AppColor.buttonbackgroundcolor.withOpacity(0.1),
                     );
                   }).toList(),
                 ),
               ],
-              SizedBox(height: screenHeight * 0.025),
+              SizedBox(height: scaleFor(20)),
 
               // Social Links Section (Optional)
               Text(
                 'Social Links (Optional)',
                 style: TextStyle(
-                  fontSize: screenWidth * 0.04,
+                  fontSize: scaleFor(18),
                   fontWeight: FontWeight.w600,
                   color: AppColor.headingtext,
                 ),
               ),
-              SizedBox(height: screenHeight * 0.02),
+              SizedBox(height: scaleFor(16)),
               CustomTextField(
                 controller: _linkedinController,
                 label: 'LinkedIn (Optional)',
@@ -984,7 +1033,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   return null;
                 },
               ),
-              SizedBox(height: screenHeight * 0.02),
+              SizedBox(height: scaleFor(16)),
               CustomTextField(
                 controller: _facebookController,
                 label: 'Facebook (Optional)',
@@ -1001,7 +1050,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   return null;
                 },
               ),
-              SizedBox(height: screenHeight * 0.02),
+              SizedBox(height: scaleFor(16)),
               CustomTextField(
                 controller: _instagramController,
                 label: 'Instagram (Optional)',
@@ -1018,7 +1067,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   return null;
                 },
               ),
-              SizedBox(height: screenHeight * 0.02),
+              SizedBox(height: scaleFor(16)),
               CustomTextField(
                 controller: _websiteController,
                 label: 'Website (Optional)',
@@ -1035,7 +1084,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   return null;
                 },
               ),
-              SizedBox(height: screenHeight * 0.04),
+              SizedBox(height: scaleFor(32)),
 
               // Submit Button
               CustomButton(
@@ -1043,10 +1092,10 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 onPressed: _submitProfile,
                 isLoading: _isLoading,
                 backgroundColor: AppColor.buttonbackgroundcolor,
-                height: screenHeight * 0.065,
-                fontSize: screenWidth * 0.045,
+                height: scaleFor(50),
+                fontSize: scaleFor(16),
               ),
-              SizedBox(height: screenHeight * 0.02),
+              SizedBox(height: scaleFor(16)),
             ],
           ),
         ),
@@ -1057,8 +1106,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   Widget _buildGenderRadioTile(
     String label,
     String value,
-    double screenWidth,
-    double screenHeight,
+    double Function(double) scaleFor,
   ) {
     return InkWell(
       onTap: () {
@@ -1066,17 +1114,17 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           _selectedGender = value;
         });
       },
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(scaleFor(12)),
       child: Container(
         padding: EdgeInsets.symmetric(
-          horizontal: screenWidth * 0.03,
-          vertical: screenHeight * 0.015,
+          horizontal: scaleFor(12),
+          vertical: scaleFor(14),
         ),
         decoration: BoxDecoration(
           color: _selectedGender == value
               ? AppColor.buttonbackgroundcolor.withOpacity(0.1)
               : Colors.grey.shade50,
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(scaleFor(12)),
           border: Border.all(
             color: _selectedGender == value
                 ? AppColor.buttonbackgroundcolor
@@ -1085,6 +1133,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           ),
         ),
         child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
           mainAxisSize: MainAxisSize.min,
           children: [
             Radio<String>(
@@ -1101,7 +1150,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               child: Text(
                 label,
                 style: TextStyle(
-                  fontSize: screenWidth * 0.038,
+                  fontSize: scaleFor(14),
                   fontWeight: _selectedGender == value
                       ? FontWeight.w600
                       : FontWeight.w500,
@@ -1109,6 +1158,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                       ? AppColor.buttonbackgroundcolor
                       : Colors.grey.shade700,
                 ),
+                textAlign: TextAlign.center,
               ),
             ),
           ],
