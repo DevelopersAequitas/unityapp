@@ -20,26 +20,51 @@ class _PeerMeetingFormScreenState extends State<PeerMeetingFormScreen> {
   final _formKey = GlobalKey<FormState>();
   final _meetingPlaceController = TextEditingController();
   final _remarksController = TextEditingController();
+  final _memberSearchController = TextEditingController();
   
   DateTime? _selectedDate;
   String? _selectedPeerUserId;
+  String? _selectedPeerUserName;
   bool _isSubmitting = false;
   bool _isLoadingMembers = false;
   
   // Members list - will be populated from API
   List<Map<String, dynamic>> _members = [];
+  List<Map<String, dynamic>> _filteredMembers = [];
+  bool _showMemberSuggestions = false;
 
   @override
   void initState() {
     super.initState();
     _loadMembers();
+    _memberSearchController.addListener(_filterMembers);
   }
 
   @override
   void dispose() {
     _meetingPlaceController.dispose();
     _remarksController.dispose();
+    _memberSearchController.dispose();
     super.dispose();
+  }
+
+  void _filterMembers() {
+    final query = _memberSearchController.text.toLowerCase();
+    setState(() {
+      if (query.isEmpty) {
+        _filteredMembers = _members;
+        _showMemberSuggestions = false;
+      } else {
+        _filteredMembers = _members
+            .where((member) {
+              final displayName = member['display_name']?.toString().toLowerCase() ?? '';
+              final username = member['username']?.toString().toLowerCase() ?? '';
+              return displayName.contains(query) || username.contains(query);
+            })
+            .toList();
+        _showMemberSuggestions = true;
+      }
+    });
   }
 
   /// Fetches members list from API
@@ -108,8 +133,17 @@ class _PeerMeetingFormScreenState extends State<PeerMeetingFormScreen> {
           }
 
           if (mounted) {
+            // Filter out invalid members
+            final validMembers = members.where((member) {
+              final displayName = member['display_name']?.toString() ?? '';
+              return displayName.isNotEmpty && 
+                     !displayName.toLowerCase().contains('overridden') &&
+                     !displayName.toLowerCase().contains('overriden');
+            }).toList();
+            
             setState(() {
-              _members = members;
+              _members = validMembers;
+              _filteredMembers = validMembers;
               _isLoadingMembers = false;
             });
             
@@ -327,7 +361,7 @@ class _PeerMeetingFormScreenState extends State<PeerMeetingFormScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.grey.shade100,
+      backgroundColor: AppColor.backgroundLight,
       appBar: AppBar(
         backgroundColor: Colors.white,
         elevation: 0,
@@ -351,10 +385,10 @@ class _PeerMeetingFormScreenState extends State<PeerMeetingFormScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Meeting With Dropdown
+              // Meeting With Search Field
               _buildSectionHeader('Meeting With'),
               const SizedBox(height: 8),
-              _buildMemberDropdown(),
+              _buildMemberSearchField(),
               const SizedBox(height: 16),
 
               // Meeting Date
@@ -436,135 +470,159 @@ class _PeerMeetingFormScreenState extends State<PeerMeetingFormScreen> {
   Widget _buildSectionHeader(String title) {
     return Text(
       title,
-      style: const TextStyle(
+      style: TextStyle(
         fontWeight: FontWeight.w600,
         fontSize: 14,
-        color: Colors.black87,
+        color: AppColor.textPrimary,
       ),
     );
   }
 
-  Widget _buildMemberDropdown() {
-    if (_isLoadingMembers) {
-      return Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: Colors.grey.shade300),
-        ),
-        child: const Row(
-          children: [
-            SizedBox(
-              width: 20,
-              height: 20,
-              child: CircularProgressIndicator(strokeWidth: 2),
+  Widget _buildMemberSearchField() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        TextFormField(
+          controller: _memberSearchController,
+          decoration: InputDecoration(
+            hintText: 'Search by name to find a member...',
+            hintStyle: TextStyle(color: AppColor.textTertiary),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: BorderSide(color: AppColor.borderLight),
             ),
-            SizedBox(width: 12),
-            Text('Loading members...'),
-          ],
-        ),
-      );
-    }
-
-    if (_members.isEmpty) {
-      return Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: Colors.grey.shade300),
-        ),
-        child: Column(
-          children: [
-            const Text(
-              'No members found',
-              style: TextStyle(color: Colors.grey),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: BorderSide(color: AppColor.borderLight),
             ),
-            const SizedBox(height: 8),
-            TextButton.icon(
-              onPressed: _loadMembers,
-              icon: const Icon(Icons.refresh, size: 18),
-              label: const Text('Retry'),
-              style: TextButton.styleFrom(
-                foregroundColor: AppColor.buttonbackgroundcolor,
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: const BorderSide(color: AppColor.buttonbackgroundcolor, width: 2),
+            ),
+            errorBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: const BorderSide(color: Colors.red),
+            ),
+            focusedErrorBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: const BorderSide(color: Colors.red, width: 2),
+            ),
+            filled: true,
+            fillColor: Colors.white,
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 16,
+              vertical: 16,
+            ),
+            prefixIcon: Icon(Icons.search, color: AppColor.iconSecondary),
+            suffixIcon: _selectedPeerUserId != null
+                ? IconButton(
+                    icon: Icon(Icons.close, color: AppColor.iconSecondary),
+                    onPressed: () {
+                      setState(() {
+                        _selectedPeerUserId = null;
+                        _selectedPeerUserName = null;
+                        _memberSearchController.clear();
+                        _showMemberSuggestions = false;
+                      });
+                    },
+                  )
+                : _isLoadingMembers
+                    ? const Padding(
+                        padding: EdgeInsets.all(12),
+                        child: SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        ),
+                      )
+                    : null,
+          ),
+          onTap: () {
+            if (_memberSearchController.text.isEmpty) {
+              setState(() {
+                _showMemberSuggestions = true;
+              });
+            }
+          },
+          validator: (value) {
+            if (_selectedPeerUserId == null || _selectedPeerUserId!.isEmpty) {
+              return 'Please select a member';
+            }
+            return null;
+          },
+        ),
+        // Show selected member
+        if (_selectedPeerUserId != null && _selectedPeerUserName != null)
+          Container(
+            margin: const EdgeInsets.only(top: 8),
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: AppColor.primaryUltraLight,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: AppColor.buttonbackgroundcolor.withOpacity(0.3),
               ),
             ),
-          ],
-        ),
-      );
-    }
-
-    return DropdownButtonFormField<String>(
-      value: _selectedPeerUserId,
-      style: const TextStyle(color: Colors.black87),
-      decoration: InputDecoration(
-        hintText: 'Select member to meet with',
-        hintStyle: const TextStyle(color: Colors.black87),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: Colors.grey.shade300),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: Colors.grey.shade300),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: AppColor.buttonbackgroundcolor),
-        ),
-        errorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: Colors.red),
-        ),
-        focusedErrorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: Colors.red),
-        ),
-        filled: true,
-        fillColor: Colors.white,
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: 16,
-          vertical: 16,
-        ),
-        prefixIcon: const Icon(Icons.people, color: Colors.grey),
-        suffixIcon: Icon(
-          Icons.keyboard_arrow_down,
-          color: AppColor.iconTertiary,
-        ),
-      ),
-      items: _members
-          .where((member) {
-            // Filter out members with "overridden" or "overriden" in display_name
-            final displayName = member['display_name']?.toString() ?? '';
-            return displayName.isNotEmpty && 
-                   !displayName.toLowerCase().contains('overridden') &&
-                   !displayName.toLowerCase().contains('overriden');
-          })
-          .map((member) {
-            // Only extract display_name from API response
-            final displayName = member['display_name']?.toString() ?? 'Unknown';
-            final userId = member['id']?.toString() ?? '';
-            
-            return DropdownMenuItem<String>(
-              value: userId,
-              child: Text(
-                displayName, // Only display the display_name field
-                style: const TextStyle(color: Colors.black87),
-              ),
-            );
-          }).toList(),
-      onChanged: (String? newValue) {
-        setState(() {
-          _selectedPeerUserId = newValue;
-        });
-      },
-      validator: (value) {
-        if (value == null || value.isEmpty) {
-          return 'Please select a member';
-        }
-        return null;
-      },
+            child: Row(
+              children: [
+                Icon(Icons.check_circle, color: AppColor.buttonbackgroundcolor, size: 20),
+                const SizedBox(width: 8),
+                Text(
+                  'Selected: $_selectedPeerUserName',
+                  style: TextStyle(
+                    color: AppColor.buttonbackgroundcolor,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        // Member suggestions dropdown
+        if (_showMemberSuggestions && _filteredMembers.isNotEmpty && _selectedPeerUserId == null)
+          Container(
+            margin: const EdgeInsets.only(top: 8),
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.of(context).size.height * 0.4,
+            ),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: AppColor.borderLight),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.1),
+                  blurRadius: 10,
+                  offset: const Offset(0, 4),
+                ),
+              ],
+            ),
+            child: ListView.builder(
+              shrinkWrap: true,
+              itemCount: _filteredMembers.length,
+              itemBuilder: (context, index) {
+                final member = _filteredMembers[index];
+                final displayName = member['display_name']?.toString() ?? 'Unknown';
+                final userId = member['id']?.toString() ?? '';
+                
+                return ListTile(
+                  leading: Icon(Icons.person, color: AppColor.iconSecondary),
+                  title: Text(
+                    displayName,
+                    style: const TextStyle(fontWeight: FontWeight.w500),
+                  ),
+                  onTap: () {
+                    setState(() {
+                      _selectedPeerUserId = userId;
+                      _selectedPeerUserName = displayName;
+                      _memberSearchController.text = displayName;
+                      _showMemberSuggestions = false;
+                    });
+                  },
+                );
+              },
+            ),
+          ),
+      ],
     );
   }
 
@@ -574,14 +632,14 @@ class _PeerMeetingFormScreenState extends State<PeerMeetingFormScreen> {
       child: InputDecorator(
         decoration: InputDecoration(
           hintText: 'Select meeting date',
-          hintStyle: const TextStyle(color: Colors.black87),
+          hintStyle: TextStyle(color: AppColor.textTertiary),
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(12),
-            borderSide: BorderSide(color: Colors.grey.shade300),
+            borderSide: BorderSide(color: AppColor.borderLight),
           ),
           enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(12),
-            borderSide: BorderSide(color: Colors.grey.shade300),
+            borderSide: BorderSide(color: AppColor.borderLight),
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(12),
@@ -593,7 +651,7 @@ class _PeerMeetingFormScreenState extends State<PeerMeetingFormScreen> {
             horizontal: 16,
             vertical: 16,
           ),
-          prefixIcon: const Icon(Icons.calendar_today, color: Colors.grey),
+          prefixIcon: Icon(Icons.calendar_today, color: AppColor.iconSecondary),
           suffixIcon: Icon(Icons.arrow_drop_down, color: AppColor.iconTertiary),
         ),
         child: Text(
@@ -601,7 +659,7 @@ class _PeerMeetingFormScreenState extends State<PeerMeetingFormScreen> {
               ? 'Select meeting date'
               : DateFormat('yyyy-MM-dd').format(_selectedDate!),
           style: TextStyle(
-            color: _selectedDate == null ? Colors.grey.shade600 : Colors.black87,
+            color: _selectedDate == null ? AppColor.textTertiary : AppColor.textPrimary,
             fontSize: 16,
           ),
         ),
@@ -623,7 +681,7 @@ class _PeerMeetingFormScreenState extends State<PeerMeetingFormScreen> {
           style: const TextStyle(
             fontWeight: FontWeight.w600,
             fontSize: 14,
-            color: Colors.black87,
+            color: AppColor.textPrimary,
           ),
         ),
         const SizedBox(height: 8),
@@ -633,11 +691,11 @@ class _PeerMeetingFormScreenState extends State<PeerMeetingFormScreen> {
             hintText: hint,
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(color: Colors.grey.shade300),
+              borderSide: BorderSide(color: AppColor.borderLight),
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(color: Colors.grey.shade300),
+              borderSide: BorderSide(color: AppColor.borderLight),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
@@ -678,7 +736,7 @@ class _PeerMeetingFormScreenState extends State<PeerMeetingFormScreen> {
           style: const TextStyle(
             fontWeight: FontWeight.w600,
             fontSize: 14,
-            color: Colors.black87,
+            color: AppColor.textPrimary,
           ),
         ),
         const SizedBox(height: 8),
@@ -689,11 +747,11 @@ class _PeerMeetingFormScreenState extends State<PeerMeetingFormScreen> {
             hintText: hint,
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(color: Colors.grey.shade300),
+              borderSide: BorderSide(color: AppColor.borderLight),
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(color: Colors.grey.shade300),
+              borderSide: BorderSide(color: AppColor.borderLight),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),

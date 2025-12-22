@@ -448,26 +448,19 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
   }
 
   Future<bool> _onWillPop() async {
-    // Navigate to HomeScreen (index 0) and show warning
-    setState(() {
-      _currentIndex = 0;
-    });
-    Navigator.pushReplacement(
-      context,
-      MaterialPageRoute(builder: (context) => const HomeScreen()),
-    );
-    
     final now = DateTime.now();
     if (_lastBackPressTime == null ||
         now.difference(_lastBackPressTime!) > const Duration(seconds: 2)) {
       _lastBackPressTime = now;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Press back again to exit'),
-          duration: Duration(seconds: 2),
-          backgroundColor: AppColor.buttonbackgroundcolor,
-        ),
-      );
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Press back again to exit'),
+            duration: Duration(seconds: 2),
+            backgroundColor: AppColor.buttonbackgroundcolor,
+          ),
+        );
+      }
       return false;
     }
     return true;

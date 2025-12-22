@@ -23,6 +23,7 @@ import 'package:unity/screen/profile_screen.dart';
 import 'package:unity/screen/coins_screen.dart';
 import 'package:unity/screen/login_screen.dart';
 import 'package:unity/screen/peer_meeting_form_screen.dart';
+import 'package:unity/screen/p2p_meetings_screen.dart';
 import 'package:unity/screen/deal_form_screen.dart';
 import 'package:unity/screen/referral_passed_form_screen.dart';
 import 'package:unity/screen/testimonial_form_screen.dart';
@@ -203,34 +204,20 @@ class _HomeScreenState extends State<HomeScreen> {
 
 
   Future<bool> _onWillPop() async {
-    // If user is on any index other than the first (index 0), navigate to first index and warn
-    if (_currentIndex != 0) {
-      setState(() {
-        _currentIndex = 0;
-      });
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please press back again to exit'),
-          duration: Duration(seconds: 2),
-          backgroundColor: AppColor.buttonbackgroundcolor,
-        ),
-      );
-      return false;
-    }
-
-    // User is already on first index -> apply double-back-to-exit
     final now = DateTime.now();
     if (_lastBackPressTime == null ||
         now.difference(_lastBackPressTime!) > const Duration(seconds: 2)) {
       _lastBackPressTime = now;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please press back again to exit'),
-          duration: Duration(seconds: 2),
-          backgroundColor: AppColor.buttonbackgroundcolor,
-        ),
-      );
-      return false;
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Press back again to exit'),
+            duration: Duration(seconds: 2),
+            backgroundColor: AppColor.buttonbackgroundcolor,
+          ),
+        );
+        return false;
+      }
     }
     return true;
   }
@@ -1006,13 +993,9 @@ class _HomeScreenState extends State<HomeScreen> {
               Navigator.push(
                 context,
                 MaterialPageRoute(
-                  builder: (context) => const PeerMeetingFormScreen(),
+                  builder: (context) => const P2PMeetingsScreen(),
                 ),
-              ).then((_) {
-                try {
-                  context.read<CoinBloc>().add(const RefreshCoinsEvent());
-                } catch (_) {}
-              });
+              );
             },
           ),
           _buildDrawerMenuItem(
