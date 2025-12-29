@@ -20,6 +20,8 @@ class _ReferralPassedFormScreenState extends State<ReferralPassedFormScreen> {
   final _emailController = TextEditingController();
   final _addressController = TextEditingController();
   final _remarksController = TextEditingController();
+  final _thankYouToSearchController = TextEditingController();
+  final _thankYouToFocusNode = FocusNode();
 
   DateTime? _selectedDate;
   String? _selectedToUserId;
@@ -27,6 +29,7 @@ class _ReferralPassedFormScreenState extends State<ReferralPassedFormScreen> {
   int? _hotValue;
   bool _isSubmitting = false;
   bool _isLoadingMembers = false;
+  bool _showSearchResults = false;
 
   // Members list - will be populated from API
   List<Map<String, dynamic>> _members = [];
@@ -47,6 +50,13 @@ class _ReferralPassedFormScreenState extends State<ReferralPassedFormScreen> {
   void initState() {
     super.initState();
     _loadMembers();
+    _thankYouToFocusNode.addListener(() {
+      if (!_thankYouToFocusNode.hasFocus) {
+        setState(() {
+          _showSearchResults = false;
+        });
+      }
+    });
   }
 
   @override
@@ -56,7 +66,31 @@ class _ReferralPassedFormScreenState extends State<ReferralPassedFormScreen> {
     _emailController.dispose();
     _addressController.dispose();
     _remarksController.dispose();
+    _thankYouToSearchController.dispose();
+    _thankYouToFocusNode.dispose();
     super.dispose();
+  }
+
+  List<Map<String, dynamic>> _getFilteredMembers() {
+    if (_thankYouToSearchController.text.isEmpty) {
+      return _members;
+    }
+    final query = _thankYouToSearchController.text.toLowerCase();
+    return _members.where((member) {
+      final displayName = member['display_name']?.toString().toLowerCase() ?? '';
+      return displayName.contains(query);
+    }).toList();
+  }
+
+  void _selectMember(Map<String, dynamic> member) {
+    final userId = member['id']?.toString() ?? '';
+    final displayName = member['display_name']?.toString() ?? 'Unknown';
+    setState(() {
+      _selectedToUserId = userId;
+      _thankYouToSearchController.text = displayName;
+      _showSearchResults = false;
+    });
+    _thankYouToFocusNode.unfocus();
   }
 
   /// Fetches members list from API
@@ -594,68 +628,140 @@ class _ReferralPassedFormScreenState extends State<ReferralPassedFormScreen> {
       );
     }
 
-    return DropdownButtonFormField<String>(
-      value: _selectedToUserId,
-      style: const TextStyle(color: Colors.black87),
-      decoration: InputDecoration(
-        hintText: 'Select member',
-        hintStyle: const TextStyle(color: Colors.black87),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: Colors.grey.shade300),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: Colors.grey.shade300),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: AppColor.buttonbackgroundcolor),
-        ),
-        errorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: Colors.red),
-        ),
-        focusedErrorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: Colors.red),
-        ),
-        filled: true,
-        fillColor: Colors.white,
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: 16,
-          vertical: 16,
-        ),
-        prefixIcon: const Icon(Icons.person, color: Colors.grey),
-        suffixIcon: Icon(
-          Icons.keyboard_arrow_down,
-          color: AppColor.iconTertiary,
-        ),
-      ),
-      items: _members.map((member) {
-        // Only extract display_name from API response
-        final displayName = member['display_name']?.toString() ?? 'Unknown';
-        final userId = member['id']?.toString() ?? '';
+    final filteredMembers = _getFilteredMembers();
 
-        return DropdownMenuItem<String>(
-          value: userId,
-          child: Text(
-            displayName, // Only display the display_name field
-            style: const TextStyle(color: Colors.black87),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        TextFormField(
+          controller: _thankYouToSearchController,
+          focusNode: _thankYouToFocusNode,
+          style: const TextStyle(color: Colors.black87),
+          decoration: InputDecoration(
+            hintText: 'Search member by name...',
+            hintStyle: const TextStyle(color: Colors.grey),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: BorderSide(color: Colors.grey.shade300),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: BorderSide(color: Colors.grey.shade300),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: const BorderSide(color: AppColor.buttonbackgroundcolor),
+            ),
+            errorBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: const BorderSide(color: Colors.red),
+            ),
+            focusedErrorBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: const BorderSide(color: Colors.red),
+            ),
+            filled: true,
+            fillColor: Colors.white,
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 16,
+              vertical: 16,
+            ),
+            prefixIcon: const Icon(Icons.search, color: Colors.grey),
+            suffixIcon: _thankYouToSearchController.text.isNotEmpty
+                ? IconButton(
+                    icon: const Icon(Icons.clear, color: Colors.grey),
+                    onPressed: () {
+                      setState(() {
+                        _thankYouToSearchController.clear();
+                        _selectedToUserId = null;
+                        _showSearchResults = false;
+                      });
+                    },
+                  )
+                : null,
           ),
-        );
-      }).toList(),
-      onChanged: (String? newValue) {
-        setState(() {
-          _selectedToUserId = newValue;
-        });
-      },
-      validator: (value) {
-        if (value == null || value.isEmpty) {
-          return 'Please select a member';
-        }
-        return null;
-      },
+          onChanged: (value) {
+            setState(() {
+              _showSearchResults = value.isNotEmpty && _thankYouToFocusNode.hasFocus;
+              _selectedToUserId = null;
+            });
+          },
+          onTap: () {
+            setState(() {
+              _showSearchResults = _thankYouToSearchController.text.isNotEmpty;
+            });
+          },
+          validator: (value) {
+            if (_selectedToUserId == null || _selectedToUserId!.isEmpty) {
+              return 'Please select a member';
+            }
+            return null;
+          },
+        ),
+        if (_showSearchResults && filteredMembers.isNotEmpty)
+          Container(
+            margin: const EdgeInsets.only(top: 4),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: Colors.grey.shade300),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.1),
+                  blurRadius: 8,
+                  offset: const Offset(0, 4),
+                ),
+              ],
+            ),
+            constraints: const BoxConstraints(maxHeight: 200),
+            child: ListView.builder(
+              shrinkWrap: true,
+              itemCount: filteredMembers.length > 10 ? 10 : filteredMembers.length,
+              itemBuilder: (context, index) {
+                final member = filteredMembers[index];
+                final displayName = member['display_name']?.toString() ?? 'Unknown';
+                return InkWell(
+                  onTap: () => _selectMember(member),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 12,
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.person, color: Colors.grey, size: 20),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                            displayName,
+                            style: const TextStyle(
+                              color: Colors.black87,
+                              fontSize: 14,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        if (_showSearchResults && filteredMembers.isEmpty && _thankYouToSearchController.text.isNotEmpty)
+          Container(
+            margin: const EdgeInsets.only(top: 4),
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: Colors.grey.shade300),
+            ),
+            child: const Text(
+              'No members found',
+              style: TextStyle(color: Colors.grey),
+            ),
+          ),
+      ],
     );
   }
 

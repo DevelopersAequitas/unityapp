@@ -18,29 +18,71 @@ class TestimonialFormScreen extends StatefulWidget {
 class _TestimonialFormScreenState extends State<TestimonialFormScreen> {
   final _formKey = GlobalKey<FormState>();
   final _testimonialController = TextEditingController();
+  final _searchController = TextEditingController();
+  final _searchFocusNode = FocusNode();
   
   String? _selectedToUserId;
+  String? _selectedMemberName;
   bool _isSubmitting = false;
   bool _isLoadingMembers = false;
   File? _selectedMedia;
   String? _uploadedMediaId; // Store the uploaded file ID
   bool _isUploadingImage = false;
+  bool _showSearchResults = false;
   final ImagePicker _imagePicker = ImagePicker();
   final ProfileService _profileService = ProfileService();
 
   // Members list - will be populated from API
   List<Map<String, dynamic>> _members = [];
+  List<Map<String, dynamic>> _filteredMembers = [];
 
   @override
   void initState() {
     super.initState();
+    _filteredMembers = _members;
+    _searchController.addListener(_filterMembers);
+    _searchFocusNode.addListener(() {
+      if (!_searchFocusNode.hasFocus) {
+        // Delay hiding results to allow tap on list item
+        Future.delayed(const Duration(milliseconds: 200), () {
+          if (mounted) {
+            setState(() {
+              _showSearchResults = false;
+            });
+          }
+        });
+      } else {
+        setState(() {
+          _showSearchResults = true;
+        });
+      }
+    });
     _loadMembers();
   }
 
   @override
   void dispose() {
     _testimonialController.dispose();
+    _searchController.dispose();
+    _searchFocusNode.dispose();
     super.dispose();
+  }
+
+  void _filterMembers() {
+    final query = _searchController.text.toLowerCase().trim();
+    setState(() {
+      if (query.isEmpty) {
+        _filteredMembers = _members;
+      } else {
+        _filteredMembers = _members.where((member) {
+          final displayName = member['display_name']?.toString().toLowerCase() ?? '';
+          return displayName.contains(query);
+        }).toList();
+      }
+      if (_searchFocusNode.hasFocus) {
+        _showSearchResults = true;
+      }
+    });
   }
 
   /// Fetches members list from API
@@ -111,6 +153,7 @@ class _TestimonialFormScreenState extends State<TestimonialFormScreen> {
           if (mounted) {
             setState(() {
               _members = members;
+              _filteredMembers = members;
               _isLoadingMembers = false;
             });
 
@@ -177,6 +220,9 @@ class _TestimonialFormScreenState extends State<TestimonialFormScreen> {
   }
 
   Future<void> _pickMedia() async {
+    final mediaQuery = MediaQuery.of(context);
+    final isSmallScreen = mediaQuery.size.width < 360;
+    
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
@@ -190,22 +236,44 @@ class _TestimonialFormScreenState extends State<TestimonialFormScreen> {
             mainAxisSize: MainAxisSize.min,
             children: [
               ListTile(
-                leading: const Icon(Icons.photo_library, color: AppColor.buttonbackgroundcolor),
-                title: const Text('Choose from Gallery'),
+                leading: Icon(
+                  Icons.photo_library,
+                  color: AppColor.buttonbackgroundcolor,
+                  size: isSmallScreen ? 22.0 : 24.0,
+                ),
+                title: Text(
+                  'Choose from Gallery',
+                  style: TextStyle(fontSize: isSmallScreen ? 14.0 : 16.0),
+                ),
+                contentPadding: EdgeInsets.symmetric(
+                  horizontal: isSmallScreen ? 16.0 : 24.0,
+                  vertical: isSmallScreen ? 8.0 : 12.0,
+                ),
                 onTap: () {
                   Navigator.pop(context);
                   _pickImage(ImageSource.gallery);
                 },
               ),
               ListTile(
-                leading: const Icon(Icons.camera_alt, color: AppColor.buttonbackgroundcolor),
-                title: const Text('Take a Photo'),
+                leading: Icon(
+                  Icons.camera_alt,
+                  color: AppColor.buttonbackgroundcolor,
+                  size: isSmallScreen ? 22.0 : 24.0,
+                ),
+                title: Text(
+                  'Take a Photo',
+                  style: TextStyle(fontSize: isSmallScreen ? 14.0 : 16.0),
+                ),
+                contentPadding: EdgeInsets.symmetric(
+                  horizontal: isSmallScreen ? 16.0 : 24.0,
+                  vertical: isSmallScreen ? 8.0 : 12.0,
+                ),
                 onTap: () {
                   Navigator.pop(context);
                   _pickImage(ImageSource.camera);
                 },
               ),
-              const SizedBox(height: 8),
+              SizedBox(height: isSmallScreen ? 4.0 : 8.0),
             ],
           ),
         ),
@@ -421,128 +489,249 @@ class _TestimonialFormScreenState extends State<TestimonialFormScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final mediaQuery = MediaQuery.of(context);
+    final width = mediaQuery.size.width;
+    final isTablet = width > 600;
+    final isSmallScreen = width < 360;
+    final isVerySmallScreen = width < 340;
+    final horizontalPadding = isTablet ? 24.0 : (isVerySmallScreen ? 8.0 : (isSmallScreen ? 12.0 : 16.0));
+    final verticalPadding = isSmallScreen ? 12.0 : 20.0;
+    final headerFontSize = isSmallScreen ? 16.0 : (isTablet ? 20.0 : 18.0);
+    final bodyFontSize = isSmallScreen ? 12.0 : (isTablet ? 14.0 : 13.0);
+
     return Scaffold(
-      backgroundColor: Colors.grey.shade100,
+      backgroundColor: AppColor.background,
       appBar: AppBar(
         backgroundColor: Colors.white,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.black),
+          icon: Icon(Icons.arrow_back, color: AppColor.textHeading),
           onPressed: () => Navigator.pop(context),
         ),
-        title: const Text(
+        title: Text(
           'Write a Testimonial',
           style: TextStyle(
-            color: Colors.black,
-            fontWeight: FontWeight.w600,
-            fontSize: 18,
+            color: AppColor.textHeading,
+            fontWeight: FontWeight.bold,
+            fontSize: isSmallScreen ? 18.0 : 20.0,
+          ),
+        ),
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(1),
+          child: Container(
+            height: 1,
+            color: AppColor.borderLight,
           ),
         ),
       ),
       body: Form(
         key: _formKey,
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Thank You To Dropdown
-              _buildSectionHeader('Thank You To'),
-              const SizedBox(height: 8),
-              _buildThankYouToDropdown(),
-              const SizedBox(height: 16),
-
-              // Testimonial Text Area
-              _buildSectionHeader('Testimonial'),
-              const SizedBox(height: 8),
-              _buildTextArea(
-                controller: _testimonialController,
-                hint: 'Enter your testimonial...',
-                validator: (value) {
-                  if (value == null || value.isEmpty) {
-                    return 'Please enter testimonial';
-                  }
-                  return null;
-                },
+          padding: EdgeInsets.symmetric(horizontal: horizontalPadding, vertical: verticalPadding),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: isTablet ? 600 : double.infinity,
               ),
-              const SizedBox(height: 16),
-
-              // Media Section
-              _buildSectionHeader('Media (Optional)'),
-              const SizedBox(height: 8),
-              _buildMediaUploadArea(),
-              if (_isUploadingImage)
-                Padding(
-                  padding: const EdgeInsets.only(top: 8),
-                  child: Row(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Simple header
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const SizedBox(
-                        width: 16,
-                        height: 16,
-                        child: CircularProgressIndicator(strokeWidth: 2),
+                      Container(
+                        padding: EdgeInsets.all(isSmallScreen ? 8.0 : 10.0),
+                        decoration: BoxDecoration(
+                          color: AppColor.primaryUltraLight,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Icon(
+                          Icons.format_quote,
+                          color: AppColor.buttonbackgroundcolor,
+                          size: isSmallScreen ? 18.0 : 22.0,
+                        ),
                       ),
-                      const SizedBox(width: 8),
-                      Text(
-                        'Uploading image...',
-                        style: TextStyle(
-                          color: Colors.grey.shade600,
-                          fontSize: 12,
+                      SizedBox(width: isSmallScreen ? 8.0 : 12.0),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Share your appreciation',
+                              style: TextStyle(
+                                fontSize: headerFontSize,
+                                fontWeight: FontWeight.w600,
+                                color: AppColor.textHeading,
+                              ),
+                              overflow: TextOverflow.visible,
+                            ),
+                            SizedBox(height: isSmallScreen ? 2.0 : 4.0),
+                            Text(
+                              'Write a short, specific testimonial to recognise someone\'s contribution.',
+                              style: TextStyle(
+                                fontSize: bodyFontSize,
+                                color: AppColor.textSecondary,
+                              ),
+                              overflow: TextOverflow.visible,
+                              softWrap: true,
+                            ),
+                          ],
                         ),
                       ),
                     ],
                   ),
-                ),
-              if (_uploadedMediaId != null && !_isUploadingImage)
-                Padding(
-                  padding: const EdgeInsets.only(top: 8),
-                  child: Row(
-                    children: [
-                      Icon(Icons.check_circle, color: Colors.green, size: 16),
-                      const SizedBox(width: 8),
-                      Text(
-                        'Image uploaded successfully',
-                        style: TextStyle(
-                          color: Colors.green,
-                          fontSize: 12,
+                  SizedBox(height: isSmallScreen ? 16.0 : 24.0),
+
+                  // Thank You To Section
+                  _buildSectionHeader('Thank You To', Icons.person_outline, isSmallScreen, isTablet),
+                  SizedBox(height: isSmallScreen ? 8.0 : 12.0),
+                  _buildThankYouToDropdown(isSmallScreen, isTablet),
+                  SizedBox(height: isSmallScreen ? 16.0 : 24.0),
+
+                  // Testimonial Text Area
+                  _buildSectionHeader('Your Testimonial', Icons.edit_note, isSmallScreen, isTablet),
+                  SizedBox(height: isSmallScreen ? 8.0 : 12.0),
+                  _buildTextArea(
+                    controller: _testimonialController,
+                    hint: 'Example: "Amitabh helped me close 2 big deals by…"',
+                    isSmallScreen: isSmallScreen,
+                    isTablet: isTablet,
+                    validator: (value) {
+                      if (value == null || value.isEmpty) {
+                        return 'Please enter testimonial';
+                      }
+                      return null;
+                    },
+                  ),
+                  SizedBox(height: isSmallScreen ? 16.0 : 24.0),
+
+                  // Media Section
+                  _buildSectionHeader('Add Media (Optional)', Icons.image_outlined, isSmallScreen, isTablet),
+                  SizedBox(height: isSmallScreen ? 8.0 : 12.0),
+                  _buildMediaUploadArea(isSmallScreen, isTablet),
+                  if (_isUploadingImage)
+                    Container(
+                      margin: EdgeInsets.only(top: isSmallScreen ? 8.0 : 12.0),
+                      padding: EdgeInsets.all(isSmallScreen ? 10.0 : 12.0),
+                      decoration: BoxDecoration(
+                        color: AppColor.primaryUltraLight,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: AppColor.buttonbackgroundcolor.withOpacity(0.3),
                         ),
                       ),
-                    ],
-                  ),
-                ),
-              const SizedBox(height: 24),
+                      child: Row(
+                        children: [
+                          SizedBox(
+                            width: isSmallScreen ? 14.0 : 16.0,
+                            height: isSmallScreen ? 14.0 : 16.0,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              valueColor: AlwaysStoppedAnimation<Color>(AppColor.buttonbackgroundcolor),
+                            ),
+                          ),
+                          SizedBox(width: isSmallScreen ? 8.0 : 12.0),
+                          Flexible(
+                            child: Text(
+                              'Uploading image...',
+                              style: TextStyle(
+                                color: AppColor.textSecondary,
+                                fontSize: isSmallScreen ? 12.0 : 13.0,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  if (_uploadedMediaId != null && !_isUploadingImage)
+                    Container(
+                      margin: EdgeInsets.only(top: isSmallScreen ? 8.0 : 12.0),
+                      padding: EdgeInsets.all(isSmallScreen ? 10.0 : 12.0),
+                      decoration: BoxDecoration(
+                        color: Colors.green.withOpacity(0.1),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: Colors.green.withOpacity(0.3),
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(Icons.check_circle, color: Colors.green.shade700, size: isSmallScreen ? 18.0 : 20.0),
+                          SizedBox(width: isSmallScreen ? 8.0 : 12.0),
+                          Flexible(
+                            child: Text(
+                              'Image uploaded successfully',
+                              style: TextStyle(
+                                color: Colors.green.shade700,
+                                fontSize: isSmallScreen ? 12.0 : 13.0,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  SizedBox(height: isSmallScreen ? 24.0 : 32.0),
 
-              // Submit Button
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColor.buttonbackgroundcolor,
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
+                  // Submit Button
+                  Container(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(isSmallScreen ? 12.0 : 16.0),
+                      boxShadow: [
+                        BoxShadow(
+                          color: AppColor.buttonbackgroundcolor.withOpacity(0.25),
+                          blurRadius: 10,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
+                    ),
+                    child: SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColor.buttonbackgroundcolor,
+                          padding: EdgeInsets.symmetric(
+                            vertical: isSmallScreen ? 14.0 : 16.0,
+                            horizontal: isSmallScreen ? 12.0 : 16.0,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(isSmallScreen ? 12.0 : 16.0),
+                          ),
+                          elevation: 0,
+                        ),
+                        onPressed: (_isSubmitting || _isUploadingImage) ? null : _handleSubmit,
+                        child: _isSubmitting
+                            ? SizedBox(
+                                height: isSmallScreen ? 20.0 : 22.0,
+                                width: isSmallScreen ? 20.0 : 22.0,
+                                child: const CircularProgressIndicator(
+                                  strokeWidth: 2.5,
+                                  valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                                ),
+                              )
+                            : Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Icon(Icons.send, color: Colors.white, size: isSmallScreen ? 18.0 : 20.0),
+                                  SizedBox(width: isSmallScreen ? 6.0 : 8.0),
+                                  Text(
+                                    'Submit Testimonial',
+                                    style: TextStyle(
+                                      color: Colors.white,
+                                      fontSize: isSmallScreen ? 14.0 : 16.0,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                      ),
                     ),
                   ),
-                  onPressed: (_isSubmitting || _isUploadingImage) ? null : _handleSubmit,
-                  child: _isSubmitting
-                      ? const SizedBox(
-                          height: 20,
-                          width: 20,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                          ),
-                        )
-                      : const Text(
-                          'Submit Testimonial',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                ),
+                ],
               ),
-            ],
+            ),
           ),
         ),
       ),
@@ -553,35 +742,72 @@ class _TestimonialFormScreenState extends State<TestimonialFormScreen> {
     );
   }
 
-  Widget _buildSectionHeader(String title) {
-    return Text(
-      title,
-      style: const TextStyle(
-        fontWeight: FontWeight.w600,
-        fontSize: 14,
-        color: Colors.black87,
-      ),
+  Widget _buildSectionHeader(String title, IconData icon, bool isSmallScreen, bool isTablet) {
+    return Row(
+      children: [
+        Container(
+          padding: EdgeInsets.all(isSmallScreen ? 6.0 : 8.0),
+          decoration: BoxDecoration(
+            color: AppColor.buttonbackgroundcolor.withOpacity(0.1),
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Icon(
+            icon,
+            size: isSmallScreen ? 18.0 : (isTablet ? 22.0 : 20.0),
+            color: AppColor.buttonbackgroundcolor,
+          ),
+        ),
+        SizedBox(width: isSmallScreen ? 8.0 : 12.0),
+        Flexible(
+          child: Text(
+            title,
+            style: TextStyle(
+              fontWeight: FontWeight.bold,
+              fontSize: isSmallScreen ? 14.0 : (isTablet ? 18.0 : 16.0),
+              color: AppColor.textHeading,
+            ),
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+      ],
     );
   }
 
-  Widget _buildThankYouToDropdown() {
+  Widget _buildThankYouToDropdown(bool isSmallScreen, bool isTablet) {
+    final isVerySmallScreen = MediaQuery.of(context).size.width < 340;
+    final fontSize = isSmallScreen ? 14.0 : (isTablet ? 16.0 : 15.0);
+    final borderRadius = isSmallScreen ? 12.0 : 16.0;
+    final padding = isVerySmallScreen ? 10.0 : (isSmallScreen ? 12.0 : (isTablet ? 20.0 : 18.0));
+    final iconSize = isVerySmallScreen ? 18.0 : (isSmallScreen ? 20.0 : 24.0);
+
     if (_isLoadingMembers) {
       return Container(
-        padding: const EdgeInsets.all(16),
+        padding: EdgeInsets.all(isSmallScreen ? 14.0 : 18.0),
         decoration: BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: Colors.grey.shade300),
+          borderRadius: BorderRadius.circular(borderRadius),
+          border: Border.all(color: AppColor.borderLight),
         ),
-        child: const Row(
+        child: Row(
           children: [
             SizedBox(
-              width: 20,
-              height: 20,
-              child: CircularProgressIndicator(strokeWidth: 2),
+              width: isSmallScreen ? 18.0 : 20.0,
+              height: isSmallScreen ? 18.0 : 20.0,
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+                valueColor: AlwaysStoppedAnimation<Color>(AppColor.buttonbackgroundcolor),
+              ),
             ),
-            SizedBox(width: 12),
-            Text('Loading members...'),
+            SizedBox(width: isSmallScreen ? 8.0 : 12.0),
+            Flexible(
+              child: Text(
+                'Loading members...',
+                style: TextStyle(
+                  color: AppColor.textSecondary,
+                  fontSize: isSmallScreen ? 12.0 : 14.0,
+                ),
+              ),
+            ),
           ],
         ),
       );
@@ -589,23 +815,29 @@ class _TestimonialFormScreenState extends State<TestimonialFormScreen> {
 
     if (_members.isEmpty) {
       return Container(
-        padding: const EdgeInsets.all(16),
+        padding: EdgeInsets.all(isSmallScreen ? 16.0 : 20.0),
         decoration: BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: Colors.grey.shade300),
+          borderRadius: BorderRadius.circular(borderRadius),
+          border: Border.all(color: AppColor.borderLight),
         ),
         child: Column(
           children: [
-            const Text(
+            Icon(Icons.people_outline, size: isSmallScreen ? 40.0 : 48.0, color: AppColor.iconSecondary),
+            SizedBox(height: isSmallScreen ? 8.0 : 12.0),
+            Text(
               'No members found',
-              style: TextStyle(color: Colors.grey),
+              style: TextStyle(
+                color: AppColor.textSecondary,
+                fontSize: isSmallScreen ? 12.0 : 14.0,
+                fontWeight: FontWeight.w500,
+              ),
             ),
-            const SizedBox(height: 8),
+            SizedBox(height: isSmallScreen ? 8.0 : 12.0),
             TextButton.icon(
               onPressed: _loadMembers,
-              icon: const Icon(Icons.refresh, size: 18),
-              label: const Text('Retry'),
+              icon: Icon(Icons.refresh, size: isSmallScreen ? 16.0 : 18.0),
+              label: Text('Retry', style: TextStyle(fontSize: isSmallScreen ? 12.0 : 14.0)),
               style: TextButton.styleFrom(
                 foregroundColor: AppColor.buttonbackgroundcolor,
               ),
@@ -615,119 +847,255 @@ class _TestimonialFormScreenState extends State<TestimonialFormScreen> {
       );
     }
 
-    return DropdownButtonFormField<String>(
-      value: _selectedToUserId,
-      style: const TextStyle(color: Colors.black87),
-      decoration: InputDecoration(
-        hintText: 'Select member',
-        hintStyle: const TextStyle(color: Colors.black87),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: Colors.grey.shade300),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: Colors.grey.shade300),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: AppColor.buttonbackgroundcolor),
-        ),
-        errorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: Colors.red),
-        ),
-        focusedErrorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: Colors.red),
-        ),
-        filled: true,
-        fillColor: Colors.white,
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: 16,
-          vertical: 16,
-        ),
-        prefixIcon: const Icon(Icons.person, color: Colors.grey),
-        suffixIcon: Icon(
-          Icons.keyboard_arrow_down,
-          color: AppColor.iconTertiary,
-        ),
-      ),
-      items: _members.map((member) {
-        // Only extract display_name from API response
-        final displayName = member['display_name']?.toString() ?? 'Unknown';
-        final userId = member['id']?.toString() ?? '';
-
-        return DropdownMenuItem<String>(
-          value: userId,
-          child: Text(
-            displayName, // Only display the display_name field
-            style: const TextStyle(color: Colors.black87),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        TextFormField(
+          controller: _searchController,
+          focusNode: _searchFocusNode,
+          style: TextStyle(color: AppColor.textPrimary, fontSize: fontSize),
+          decoration: InputDecoration(
+            hintText: _selectedMemberName ?? 'Search member to thank',
+            hintStyle: TextStyle(color: AppColor.textTertiary, fontSize: fontSize),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(borderRadius),
+              borderSide: BorderSide(color: AppColor.borderLight),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(borderRadius),
+              borderSide: BorderSide(color: AppColor.borderLight),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(borderRadius),
+              borderSide: const BorderSide(color: AppColor.buttonbackgroundcolor, width: 2),
+            ),
+            errorBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(borderRadius),
+              borderSide: const BorderSide(color: AppColor.error),
+            ),
+            focusedErrorBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(borderRadius),
+              borderSide: const BorderSide(color: AppColor.error, width: 2),
+            ),
+            filled: true,
+            fillColor: Colors.white,
+            contentPadding: EdgeInsets.symmetric(
+              horizontal: padding,
+              vertical: padding,
+            ),
+            prefixIcon: Icon(Icons.search, color: AppColor.iconSecondary, size: iconSize),
+            suffixIcon: _selectedMemberName != null
+                ? IconButton(
+                    icon: Icon(Icons.clear, color: AppColor.iconSecondary, size: iconSize),
+                    onPressed: () {
+                      setState(() {
+                        _searchController.clear();
+                        _selectedToUserId = null;
+                        _selectedMemberName = null;
+                        _filteredMembers = _members;
+                        _showSearchResults = false;
+                      });
+                    },
+                  )
+                : Icon(
+                    Icons.person,
+                    color: AppColor.iconSecondary,
+                    size: iconSize,
+                  ),
           ),
-        );
-      }).toList(),
-      onChanged: (String? newValue) {
-        setState(() {
-          _selectedToUserId = newValue;
-        });
-      },
-      validator: (value) {
-        if (value == null || value.isEmpty) {
-          return 'Please select a member';
-        }
-        return null;
-      },
+          validator: (value) {
+            if (_selectedToUserId == null || _selectedToUserId!.isEmpty) {
+              return 'Please select a member';
+            }
+            return null;
+          },
+          onTap: () {
+            setState(() {
+              if (_selectedMemberName != null && _searchController.text == _selectedMemberName) {
+                // Clear the field when tapping to search for a different member
+                _searchController.clear();
+                _filteredMembers = _members;
+              } else if (_searchController.text.isEmpty) {
+                _filteredMembers = _members;
+              }
+              _showSearchResults = true;
+            });
+          },
+        ),
+        if (_showSearchResults && _filteredMembers.isNotEmpty)
+          Container(
+            margin: const EdgeInsets.only(top: 4),
+            constraints: const BoxConstraints(maxHeight: 200),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(borderRadius),
+              border: Border.all(color: AppColor.borderLight),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.1),
+                  blurRadius: 8,
+                  offset: const Offset(0, 4),
+                ),
+              ],
+            ),
+            child: ListView.builder(
+              shrinkWrap: true,
+              itemCount: _filteredMembers.length,
+              itemBuilder: (context, index) {
+                final member = _filteredMembers[index];
+                final displayName = member['display_name']?.toString() ?? 'Unknown';
+                final userId = member['id']?.toString() ?? '';
+
+                return InkWell(
+                  onTap: () {
+                    setState(() {
+                      _selectedToUserId = userId;
+                      _selectedMemberName = displayName;
+                      _searchController.text = displayName;
+                      _showSearchResults = false;
+                      _searchFocusNode.unfocus();
+                    });
+                  },
+                  child: Container(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: padding,
+                      vertical: isSmallScreen ? 12.0 : 14.0,
+                    ),
+                    decoration: BoxDecoration(
+                      border: Border(
+                        bottom: BorderSide(
+                          color: AppColor.borderLight.withOpacity(0.5),
+                          width: index < _filteredMembers.length - 1 ? 1 : 0,
+                        ),
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.person_outline,
+                          color: AppColor.iconSecondary,
+                          size: iconSize,
+                        ),
+                        SizedBox(width: isSmallScreen ? 8.0 : 12.0),
+                        Expanded(
+                          child: Text(
+                            displayName,
+                            style: TextStyle(
+                              color: AppColor.textPrimary,
+                              fontSize: fontSize,
+                            ),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        if (_showSearchResults && _filteredMembers.isEmpty && _searchController.text.isNotEmpty)
+          Container(
+            margin: const EdgeInsets.only(top: 4),
+            padding: EdgeInsets.all(padding),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(borderRadius),
+              border: Border.all(color: AppColor.borderLight),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.1),
+                  blurRadius: 8,
+                  offset: const Offset(0, 4),
+                ),
+              ],
+            ),
+            child: Text(
+              'No members found',
+              style: TextStyle(
+                color: AppColor.textSecondary,
+                fontSize: fontSize,
+              ),
+            ),
+          ),
+      ],
     );
   }
 
   Widget _buildTextArea({
     required TextEditingController controller,
     required String hint,
+    required bool isSmallScreen,
+    required bool isTablet,
     String? Function(String?)? validator,
   }) {
+    final fontSize = isSmallScreen ? 14.0 : (isTablet ? 16.0 : 15.0);
+    final borderRadius = isSmallScreen ? 12.0 : 16.0;
+    final padding = isSmallScreen ? 14.0 : (isTablet ? 20.0 : 18.0);
+    final maxLines = isSmallScreen ? 6 : (isTablet ? 10 : 8);
+
     return TextFormField(
       controller: controller,
-      maxLines: 8,
+      maxLines: maxLines,
+      style: TextStyle(
+        fontSize: fontSize,
+        color: AppColor.textPrimary,
+        height: 1.5,
+      ),
       decoration: InputDecoration(
         hintText: hint,
+        hintStyle: TextStyle(
+          color: AppColor.textTertiary,
+          fontSize: fontSize,
+        ),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: Colors.grey.shade300),
+          borderRadius: BorderRadius.circular(borderRadius),
+          borderSide: BorderSide(color: AppColor.borderLight),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: Colors.grey.shade300),
+          borderRadius: BorderRadius.circular(borderRadius),
+          borderSide: BorderSide(color: AppColor.borderLight),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: AppColor.buttonbackgroundcolor),
+          borderRadius: BorderRadius.circular(borderRadius),
+          borderSide: const BorderSide(color: AppColor.buttonbackgroundcolor, width: 2),
         ),
         errorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: Colors.red),
+          borderRadius: BorderRadius.circular(borderRadius),
+          borderSide: const BorderSide(color: AppColor.error),
         ),
         focusedErrorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: Colors.red),
+          borderRadius: BorderRadius.circular(borderRadius),
+          borderSide: const BorderSide(color: AppColor.error, width: 2),
         ),
         filled: true,
         fillColor: Colors.white,
-        contentPadding: const EdgeInsets.all(16),
+        contentPadding: EdgeInsets.all(padding),
       ),
       validator: validator,
     );
   }
 
-  Widget _buildMediaUploadArea() {
+  Widget _buildMediaUploadArea(bool isSmallScreen, bool isTablet) {
+    final borderRadius = isSmallScreen ? 12.0 : 16.0;
+    final height = isSmallScreen ? 140.0 : (isTablet ? 220.0 : 180.0);
+    final iconSize = isSmallScreen ? 32.0 : (isTablet ? 48.0 : 40.0);
+    final iconPadding = isSmallScreen ? 12.0 : (isTablet ? 20.0 : 16.0);
+    final titleFontSize = isSmallScreen ? 13.0 : (isTablet ? 16.0 : 15.0);
+    final subtitleFontSize = isSmallScreen ? 11.0 : 12.0;
+    final closeButtonSize = isSmallScreen ? 18.0 : 20.0;
+    final closeButtonPadding = isSmallScreen ? 6.0 : 10.0;
+
     return InkWell(
       onTap: _pickMedia,
+      borderRadius: BorderRadius.circular(borderRadius),
       child: Container(
-        height: 150,
+        height: height,
         decoration: BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(borderRadius),
           border: Border.all(
-            color: Colors.grey.shade300,
+            color: AppColor.borderLight,
             width: 2,
             style: BorderStyle.solid,
           ),
@@ -736,7 +1104,7 @@ class _TestimonialFormScreenState extends State<TestimonialFormScreen> {
             ? Stack(
                 children: [
                   ClipRRect(
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(borderRadius - 2),
                     child: Image.file(
                       _selectedMedia!,
                       width: double.infinity,
@@ -745,18 +1113,23 @@ class _TestimonialFormScreenState extends State<TestimonialFormScreen> {
                     ),
                   ),
                   Positioned(
-                    top: 8,
-                    right: 8,
-                    child: IconButton(
-                      icon: const Icon(Icons.close, color: Colors.white),
-                      onPressed: () {
-                        setState(() {
-                          _selectedMedia = null;
-                          _uploadedMediaId = null;
-                        });
-                      },
-                      style: IconButton.styleFrom(
-                        backgroundColor: Colors.black54,
+                    top: closeButtonPadding,
+                    right: closeButtonPadding,
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: Colors.black.withOpacity(0.6),
+                        shape: BoxShape.circle,
+                      ),
+                      child: IconButton(
+                        icon: Icon(Icons.close, color: Colors.white, size: closeButtonSize),
+                        padding: EdgeInsets.all(closeButtonPadding),
+                        constraints: BoxConstraints(),
+                        onPressed: () {
+                          setState(() {
+                            _selectedMedia = null;
+                            _uploadedMediaId = null;
+                          });
+                        },
                       ),
                     ),
                   ),
@@ -765,17 +1138,33 @@ class _TestimonialFormScreenState extends State<TestimonialFormScreen> {
             : Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(
-                    Icons.add_photo_alternate,
-                    size: 48,
-                    color: Colors.grey.shade400,
+                  Container(
+                    padding: EdgeInsets.all(iconPadding),
+                    decoration: BoxDecoration(
+                      color: AppColor.primaryUltraLight,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      Icons.add_photo_alternate,
+                      size: iconSize,
+                      color: AppColor.buttonbackgroundcolor,
+                    ),
                   ),
-                  const SizedBox(height: 8),
+                  SizedBox(height: isSmallScreen ? 8.0 : 12.0),
                   Text(
                     'Tap to add media',
                     style: TextStyle(
-                      color: Colors.grey.shade600,
-                      fontSize: 14,
+                      color: AppColor.textSecondary,
+                      fontSize: titleFontSize,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                  SizedBox(height: isSmallScreen ? 2.0 : 4.0),
+                  Text(
+                    'Photo or image',
+                    style: TextStyle(
+                      color: AppColor.textTertiary,
+                      fontSize: subtitleFontSize,
                     ),
                   ),
                 ],

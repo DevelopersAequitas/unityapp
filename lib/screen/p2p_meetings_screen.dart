@@ -158,8 +158,13 @@ class _P2PMeetingsScreenState extends State<P2PMeetingsScreen>
         return;
       }
 
+      // Fetch P2P meetings where OTHER users have invited the current user
+      // Endpoint returns meetings with the same JSON structure as filter=given:
+      // - other_user_name
+      // - other_user_profile_photo_url
+      // Here, "other user" is the initiator (peer who invited me)
       final response = await _apiService.get(
-        '/activities/p2p-meetings',
+        '/activities/p2p-meetings?filter=received',
         requiresAuth: true,
       );
 
@@ -169,14 +174,27 @@ class _P2PMeetingsScreenState extends State<P2PMeetingsScreen>
         final data = jsonDecode(response.body);
         List<dynamic> items = _extractItems(data);
 
-        final currentUserId = await _getCurrentUserId();
-
         _peerInitiatedMeetings.clear();
         for (var item in items) {
           if (item is Map<String, dynamic>) {
-            final meeting = _mapToMeetingModel(item, currentUserId);
-            if (meeting != null && !meeting.isInitiatedByMe) {
-              _peerInitiatedMeetings.add(meeting);
+            // For received meetings, the "other user" is the person who invited me
+            final meeting = _mapToInitiatedMeetingModel(item);
+            if (meeting != null) {
+              // Mark these as not initiated by me for clarity
+              _peerInitiatedMeetings.add(
+                P2PMeetingModel(
+                  id: meeting.id,
+                  peerUserId: meeting.peerUserId,
+                  peerUserName: meeting.peerUserName,
+                  peerDisplayName: meeting.peerDisplayName,
+                  peerAvatar: meeting.peerAvatar,
+                  meetingDate: meeting.meetingDate,
+                  meetingPlace: meeting.meetingPlace,
+                  remarks: meeting.remarks,
+                  createdAt: meeting.createdAt,
+                  isInitiatedByMe: false,
+                ),
+              );
             }
           }
         }
@@ -237,6 +255,7 @@ class _P2PMeetingsScreenState extends State<P2PMeetingsScreen>
   }
 
   // Map meeting model for "I Initiated" tab using filter=given endpoint
+  // Also used for "Peer Initiated" tab using filter=received endpoint
   P2PMeetingModel? _mapToInitiatedMeetingModel(Map<String, dynamic> item) {
     try {
       final id = item['id']?.toString() ?? '';
@@ -258,17 +277,42 @@ class _P2PMeetingsScreenState extends State<P2PMeetingsScreen>
       }
 
       // Get peer user information from API response
+      // For filter=given: other_user_name is the person I invited (peer_user_id)
+      // For filter=received: other_user_name is the person who invited me (initiator_user_id)
       // API provides: other_user_name and other_user_profile_photo_url
-      final peerUserId = item['peer_user_id']?.toString() ?? '';
-      final peerDisplayName = item['other_user_name']?.toString();
-      final peerAvatarUrl = item['other_user_profile_photo_url']?.toString();
+      
+      // Use peer_user_id for given, initiator_user_id for received
+      final peerUserId = item['peer_user_id']?.toString() ?? 
+                        item['initiator_user_id']?.toString() ?? '';
+      
+      // Extract name - other_user_name should be present in both endpoints
+      String? peerDisplayName = item['other_user_name']?.toString();
+      if (peerDisplayName != null) {
+        peerDisplayName = peerDisplayName.trim();
+        if (peerDisplayName.isEmpty) peerDisplayName = null;
+      }
+      
+      // Extract profile photo URL
+      String? peerAvatarUrl = item['other_user_profile_photo_url']?.toString();
+      if (peerAvatarUrl != null) {
+        peerAvatarUrl = peerAvatarUrl.trim();
+        if (peerAvatarUrl.isEmpty) peerAvatarUrl = null;
+      }
       
       // Use display name as user name if available
-      final peerUserName = peerDisplayName ?? 'Unknown';
+      final peerUserName = (peerDisplayName != null && peerDisplayName.isNotEmpty) 
+          ? peerDisplayName 
+          : 'Unknown';
 
-      final avatar = (peerAvatarUrl != null && peerAvatarUrl.isNotEmpty && peerAvatarUrl.startsWith('http'))
-          ? peerAvatarUrl
-          : defaultUserImage;
+      // Use profile photo URL if available and valid, otherwise use default
+      String avatar = defaultUserImage;
+      if (peerAvatarUrl != null && peerAvatarUrl.isNotEmpty && peerAvatarUrl.trim().isNotEmpty) {
+        // Check if it's a valid URL (starts with http:// or https://)
+        final trimmedUrl = peerAvatarUrl.trim();
+        if (trimmedUrl.startsWith('http://') || trimmedUrl.startsWith('https://')) {
+          avatar = trimmedUrl;
+        }
+      }
 
       return P2PMeetingModel(
         id: id,
@@ -350,6 +394,30 @@ class _P2PMeetingsScreenState extends State<P2PMeetingsScreen>
     } catch (e) {
       return null;
     }
+  }
+
+  List<P2PMeetingModel> _getFilteredInitiatedMeetings() {
+    if (_searchController.text.isEmpty) {
+      return _initiatedMeetings;
+    }
+    final query = _searchController.text.toLowerCase();
+    return _initiatedMeetings.where((meeting) {
+      return meeting.displayName.toLowerCase().contains(query) ||
+          meeting.meetingPlace.toLowerCase().contains(query) ||
+          meeting.remarks.toLowerCase().contains(query);
+    }).toList();
+  }
+
+  List<P2PMeetingModel> _getFilteredPeerInitiatedMeetings() {
+    if (_searchController.text.isEmpty) {
+      return _peerInitiatedMeetings;
+    }
+    final query = _searchController.text.toLowerCase();
+    return _peerInitiatedMeetings.where((meeting) {
+      return meeting.displayName.toLowerCase().contains(query) ||
+          meeting.meetingPlace.toLowerCase().contains(query) ||
+          meeting.remarks.toLowerCase().contains(query);
+    }).toList();
   }
 
   void _onTabTapped(int index) {
@@ -536,17 +604,76 @@ class _P2PMeetingsScreenState extends State<P2PMeetingsScreen>
                 color: AppColor.iconSecondary,
                 size: 22,
               ),
+              suffixIcon: ValueListenableBuilder<TextEditingValue>(
+                valueListenable: _searchController,
+                builder: (context, value, child) {
+                  return value.text.isNotEmpty
+                      ? IconButton(
+                          icon: Icon(
+                            Icons.clear,
+                            color: AppColor.iconSecondary,
+                            size: 20,
+                          ),
+                          onPressed: () {
+                            setState(() {
+                              _searchController.clear();
+                            });
+                          },
+                        )
+                      : const SizedBox.shrink();
+                },
+              ),
               border: InputBorder.none,
               enabledBorder: InputBorder.none,
               focusedBorder: InputBorder.none,
               contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
             ),
+            onChanged: (value) {
+              setState(() {});
+            },
           ),
         ),
         // Meetings list
         Expanded(
-          child: _initiatedMeetings.isEmpty
-              ? RefreshIndicator(
+          child: Builder(
+            builder: (context) {
+              final filtered = _getFilteredInitiatedMeetings();
+              if (filtered.isEmpty && _initiatedMeetings.isNotEmpty) {
+                return Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(32),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          Icons.search_off,
+                          size: 64,
+                          color: AppColor.textTertiary,
+                        ),
+                        const SizedBox(height: 16),
+                        Text(
+                          'No meetings found',
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w600,
+                            color: AppColor.textHeading,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          'Try adjusting your search',
+                          style: TextStyle(
+                            fontSize: 14,
+                            color: AppColor.textSecondary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              }
+              if (filtered.isEmpty) {
+                return RefreshIndicator(
                   onRefresh: _loadInitiatedMeetings,
                   child: SingleChildScrollView(
                     physics: const AlwaysScrollableScrollPhysics(),
@@ -559,18 +686,21 @@ class _P2PMeetingsScreenState extends State<P2PMeetingsScreen>
                       ),
                     ),
                   ),
-                )
-              : RefreshIndicator(
-                  onRefresh: _loadInitiatedMeetings,
-                  child: ListView.builder(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    itemCount: _initiatedMeetings.length,
-                    itemBuilder: (context, index) {
-                      final meeting = _initiatedMeetings[index];
-                      return _buildMeetingCard(meeting, index, scaleFor);
-                    },
-                  ),
+                );
+              }
+              return RefreshIndicator(
+                onRefresh: _loadInitiatedMeetings,
+                child: ListView.builder(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  itemCount: filtered.length,
+                  itemBuilder: (context, index) {
+                    final meeting = filtered[index];
+                    return _buildMeetingCard(meeting, index, scaleFor);
+                  },
                 ),
+              );
+            },
+          ),
         ),
       ],
     );
@@ -630,17 +760,76 @@ class _P2PMeetingsScreenState extends State<P2PMeetingsScreen>
                   size: 20,
                 ),
               ),
+              suffixIcon: ValueListenableBuilder<TextEditingValue>(
+                valueListenable: _searchController,
+                builder: (context, value, child) {
+                  return value.text.isNotEmpty
+                      ? IconButton(
+                          icon: Icon(
+                            Icons.clear,
+                            color: AppColor.iconSecondary,
+                            size: 20,
+                          ),
+                          onPressed: () {
+                            setState(() {
+                              _searchController.clear();
+                            });
+                          },
+                        )
+                      : const SizedBox.shrink();
+                },
+              ),
               border: InputBorder.none,
               enabledBorder: InputBorder.none,
               focusedBorder: InputBorder.none,
               contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
             ),
+            onChanged: (value) {
+              setState(() {});
+            },
           ),
         ),
         // Meetings list
         Expanded(
-          child: _peerInitiatedMeetings.isEmpty
-              ? RefreshIndicator(
+          child: Builder(
+            builder: (context) {
+              final filtered = _getFilteredPeerInitiatedMeetings();
+              if (filtered.isEmpty && _peerInitiatedMeetings.isNotEmpty) {
+                return Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(32),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          Icons.search_off,
+                          size: 64,
+                          color: AppColor.textTertiary,
+                        ),
+                        const SizedBox(height: 16),
+                        Text(
+                          'No meetings found',
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w600,
+                            color: AppColor.textHeading,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          'Try adjusting your search',
+                          style: TextStyle(
+                            fontSize: 14,
+                            color: AppColor.textSecondary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              }
+              if (filtered.isEmpty) {
+                return RefreshIndicator(
                   onRefresh: _loadPeerInitiatedMeetings,
                   child: SingleChildScrollView(
                     physics: const AlwaysScrollableScrollPhysics(),
@@ -653,18 +842,21 @@ class _P2PMeetingsScreenState extends State<P2PMeetingsScreen>
                       ),
                     ),
                   ),
-                )
-              : RefreshIndicator(
-                  onRefresh: _loadPeerInitiatedMeetings,
-                  child: ListView.builder(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    itemCount: _peerInitiatedMeetings.length,
-                    itemBuilder: (context, index) {
-                      final meeting = _peerInitiatedMeetings[index];
-                      return _buildMeetingCard(meeting, index, scaleFor);
-                    },
-                  ),
+                );
+              }
+              return RefreshIndicator(
+                onRefresh: _loadPeerInitiatedMeetings,
+                child: ListView.builder(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  itemCount: filtered.length,
+                  itemBuilder: (context, index) {
+                    final meeting = filtered[index];
+                    return _buildMeetingCard(meeting, index, scaleFor);
+                  },
                 ),
+              );
+            },
+          ),
         ),
       ],
     );
@@ -716,15 +908,22 @@ class _P2PMeetingsScreenState extends State<P2PMeetingsScreen>
                   // Header Row
                   Row(
                     children: [
-                      // Avatar
-                      CircleAvatar(
-                        radius: 28,
-                        backgroundColor: AppColor.primaryUltraLight,
+                      // Avatar - Clickable
+                      GestureDetector(
+                        onTap: () {
+                          if (isNetworkImage && avatar.isNotEmpty) {
+                            _showFullScreenImage(context, avatar);
+                          }
+                        },
                         child: CircleAvatar(
-                          radius: 25,
-                          backgroundImage: isNetworkImage
-                              ? NetworkImage(avatar)
-                              : AssetImage(avatar) as ImageProvider,
+                          radius: 28,
+                          backgroundColor: AppColor.primaryUltraLight,
+                          child: CircleAvatar(
+                            radius: 25,
+                            backgroundImage: isNetworkImage
+                                ? NetworkImage(avatar)
+                                : AssetImage(avatar) as ImageProvider,
+                          ),
                         ),
                       ),
                       const SizedBox(width: 14),
@@ -925,6 +1124,65 @@ class _P2PMeetingsScreenState extends State<P2PMeetingsScreen>
             textAlign: TextAlign.center,
           ),
         ],
+      ),
+    );
+  }
+
+  void _showFullScreenImage(BuildContext context, String imageUrl) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (context) => Scaffold(
+          backgroundColor: Colors.black,
+          appBar: AppBar(
+            backgroundColor: Colors.black,
+            iconTheme: const IconThemeData(color: Colors.white),
+            elevation: 0,
+          ),
+          body: Center(
+            child: InteractiveViewer(
+              minScale: 0.5,
+              maxScale: 4.0,
+              child: Image.network(
+                imageUrl,
+                fit: BoxFit.contain,
+                loadingBuilder: (context, child, loadingProgress) {
+                  if (loadingProgress == null) return child;
+                  return Center(
+                    child: CircularProgressIndicator(
+                      value: loadingProgress.expectedTotalBytes != null
+                          ? loadingProgress.cumulativeBytesLoaded /
+                              loadingProgress.expectedTotalBytes!
+                          : null,
+                      valueColor: const AlwaysStoppedAnimation<Color>(Colors.white),
+                    ),
+                  );
+                },
+                errorBuilder: (context, error, stackTrace) {
+                  return Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Icon(
+                          Icons.broken_image_rounded,
+                          size: 64,
+                          color: Colors.white70,
+                        ),
+                        const SizedBox(height: 16),
+                        const Text(
+                          'Failed to load image',
+                          style: TextStyle(
+                            color: Colors.white70,
+                            fontSize: 16,
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }

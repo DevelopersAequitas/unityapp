@@ -25,8 +25,11 @@ import 'package:unity/screen/login_screen.dart';
 import 'package:unity/screen/peer_meeting_form_screen.dart';
 import 'package:unity/screen/p2p_meetings_screen.dart';
 import 'package:unity/screen/deal_form_screen.dart';
+import 'package:unity/screen/business_deals_screen.dart';
 import 'package:unity/screen/referral_passed_form_screen.dart';
+import 'package:unity/screen/referrals_screen.dart';
 import 'package:unity/screen/testimonial_form_screen.dart';
+import 'package:unity/screen/testimonials_screen.dart';
 import 'package:unity/screen/ask_form_screen.dart';
 import 'package:unity/screen/requirement_form_screen.dart';
 import 'package:unity/screen/events_list_screen.dart';
@@ -869,29 +872,36 @@ class _HomeScreenState extends State<HomeScreen> {
                       Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          // Profile Avatar
-                          _profile!.avatar.startsWith('http')
-                              ? CircleAvatar(
-                                  radius: isSmallScreen ? 25 : 30,
-                                  backgroundImage: NetworkImage(_profile!.avatar) as ImageProvider,
-                                  onBackgroundImageError: (exception, stackTrace) {
-                                    // Handle image loading error - fallback to default icon
-                                  },
-                                  child: null,
-                                )
-                              : CircleAvatar(
-                                  radius: isSmallScreen ? 25 : 30,
-                                  backgroundImage: _profile!.avatar.startsWith('assets/')
-                                      ? AssetImage(_profile!.avatar)
-                                      : null,
-                                  child: (!_profile!.avatar.startsWith('assets/'))
-                                      ? Icon(
-                                          Icons.person,
-                                          size: isSmallScreen ? 25 : 30,
-                                          color: Colors.white70,
-                                        )
-                                      : null,
-                                ),
+                          // Profile Avatar - Clickable
+                          GestureDetector(
+                            onTap: () {
+                              if (_profile!.avatar.startsWith('http')) {
+                                _showFullScreenImage(context, _profile!.avatar);
+                              }
+                            },
+                            child: _profile!.avatar.startsWith('http')
+                                ? CircleAvatar(
+                                    radius: isSmallScreen ? 25 : 30,
+                                    backgroundImage: NetworkImage(_profile!.avatar) as ImageProvider,
+                                    onBackgroundImageError: (exception, stackTrace) {
+                                      // Handle image loading error - fallback to default icon
+                                    },
+                                    child: null,
+                                  )
+                                : CircleAvatar(
+                                    radius: isSmallScreen ? 25 : 30,
+                                    backgroundImage: _profile!.avatar.startsWith('assets/')
+                                        ? AssetImage(_profile!.avatar)
+                                        : null,
+                                    child: (!_profile!.avatar.startsWith('assets/'))
+                                        ? Icon(
+                                            Icons.person,
+                                            size: isSmallScreen ? 25 : 30,
+                                            color: Colors.white70,
+                                          )
+                                        : null,
+                                  ),
+                          ),
                           const SizedBox(width: 12),
                           // Name and Details - Flexible
                           Expanded(
@@ -976,7 +986,7 @@ class _HomeScreenState extends State<HomeScreen> {
               Navigator.push(
                 context,
                 MaterialPageRoute(
-                  builder: (context) => const DealFormScreen(),
+                  builder: (context) => const BusinessDealsScreen(),
                 ),
               ).then((_) {
                 try {
@@ -1023,7 +1033,7 @@ class _HomeScreenState extends State<HomeScreen> {
               Navigator.push(
                 context,
                 MaterialPageRoute(
-                  builder: (context) => const ReferralPassedFormScreen(),
+                  builder: (context) => const ReferralsScreen(),
                 ),
               ).then((_) {
                 try {
@@ -1040,7 +1050,7 @@ class _HomeScreenState extends State<HomeScreen> {
               Navigator.push(
                 context,
                 MaterialPageRoute(
-                  builder: (context) => const TestimonialFormScreen(),
+                  builder: (context) => const TestimonialsScreen(),
                 ),
               ).then((_) {
                 try {
@@ -1450,6 +1460,65 @@ class _HomeScreenState extends State<HomeScreen> {
           // Divider
           const Divider(height: 1),
         ],
+      ),
+    );
+  }
+
+  void _showFullScreenImage(BuildContext context, String imageUrl) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (context) => Scaffold(
+          backgroundColor: Colors.black,
+          appBar: AppBar(
+            backgroundColor: Colors.black,
+            iconTheme: const IconThemeData(color: Colors.white),
+            elevation: 0,
+          ),
+          body: Center(
+            child: InteractiveViewer(
+              minScale: 0.5,
+              maxScale: 4.0,
+              child: Image.network(
+                imageUrl,
+                fit: BoxFit.contain,
+                loadingBuilder: (context, child, loadingProgress) {
+                  if (loadingProgress == null) return child;
+                  return Center(
+                    child: CircularProgressIndicator(
+                      value: loadingProgress.expectedTotalBytes != null
+                          ? loadingProgress.cumulativeBytesLoaded /
+                              loadingProgress.expectedTotalBytes!
+                          : null,
+                      valueColor: const AlwaysStoppedAnimation<Color>(Colors.white),
+                    ),
+                  );
+                },
+                errorBuilder: (context, error, stackTrace) {
+                  return Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Icon(
+                          Icons.broken_image_rounded,
+                          size: 64,
+                          color: Colors.white70,
+                        ),
+                        const SizedBox(height: 16),
+                        const Text(
+                          'Failed to load image',
+                          style: TextStyle(
+                            color: Colors.white70,
+                            fontSize: 16,
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }

@@ -17,6 +17,7 @@ class _DealFormScreenState extends State<DealFormScreen> {
   final _formKey = GlobalKey<FormState>();
   final _dealAmountController = TextEditingController();
   final _commentController = TextEditingController();
+  final _searchController = TextEditingController();
 
   DateTime? _selectedDate;
   String? _selectedToUserId;
@@ -26,6 +27,7 @@ class _DealFormScreenState extends State<DealFormScreen> {
 
   // Members list - will be populated from API
   List<Map<String, dynamic>> _members = [];
+  List<Map<String, dynamic>> _filteredMembers = [];
 
   // Business type options
   final List<String> _businessTypes = [
@@ -43,6 +45,7 @@ class _DealFormScreenState extends State<DealFormScreen> {
   void dispose() {
     _dealAmountController.dispose();
     _commentController.dispose();
+    _searchController.dispose();
     super.dispose();
   }
 
@@ -114,6 +117,7 @@ class _DealFormScreenState extends State<DealFormScreen> {
           if (mounted) {
             setState(() {
               _members = members;
+              _filteredMembers = members;
               _isLoadingMembers = false;
             });
 
@@ -361,13 +365,26 @@ class _DealFormScreenState extends State<DealFormScreen> {
           onPressed: () => Navigator.pop(context),
         ),
         title: const Text(
-          'Submit a Deal',
+          'Add Business Deal',
           style: TextStyle(
             color: Colors.black,
             fontWeight: FontWeight.w600,
             fontSize: 18,
           ),
         ),
+        actions: [
+          TextButton.icon(
+            onPressed: _isSubmitting ? null : _handleSubmit,
+            icon: const Icon(Icons.add_business, color: AppColor.buttonbackgroundcolor),
+            label: const Text(
+              'Add Business Deal',
+              style: TextStyle(
+                color: AppColor.buttonbackgroundcolor,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
       ),
       body: Form(
         key: _formKey,
@@ -432,7 +449,7 @@ class _DealFormScreenState extends State<DealFormScreen> {
               // Submit Button
               SizedBox(
                 width: double.infinity,
-                child: ElevatedButton(
+                child: ElevatedButton.icon(
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColor.buttonbackgroundcolor,
                     padding: const EdgeInsets.symmetric(vertical: 16),
@@ -441,23 +458,24 @@ class _DealFormScreenState extends State<DealFormScreen> {
                     ),
                   ),
                   onPressed: _isSubmitting ? null : _handleSubmit,
-                  child: _isSubmitting
+                  icon: _isSubmitting
                       ? const SizedBox(
-                          height: 20,
                           width: 20,
+                          height: 20,
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
                             valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
                           ),
                         )
-                      : const Text(
-                          'Submit Deal',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
+                      : const Icon(Icons.add_business, color: Colors.white),
+                  label: Text(
+                    _isSubmitting ? 'Submitting...' : 'Add Business Deal',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
                 ),
               ),
             ],
@@ -480,6 +498,19 @@ class _DealFormScreenState extends State<DealFormScreen> {
         color: Colors.black87,
       ),
     );
+  }
+
+  void _filterMembers(String query) {
+    setState(() {
+      if (query.isEmpty) {
+        _filteredMembers = _members;
+      } else {
+        _filteredMembers = _members.where((member) {
+          final displayName = member['display_name']?.toString().toLowerCase() ?? '';
+          return displayName.contains(query.toLowerCase());
+        }).toList();
+      }
+    });
   }
 
   Widget _buildThankYouToDropdown() {
@@ -533,68 +564,203 @@ class _DealFormScreenState extends State<DealFormScreen> {
       );
     }
 
-    return DropdownButtonFormField<String>(
-      value: _selectedToUserId,
-      style: const TextStyle(color: Colors.black87),
-      decoration: InputDecoration(
-        hintText: 'Select member',
-        hintStyle: const TextStyle(color: Colors.black87),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: Colors.grey.shade300),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: Colors.grey.shade300),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: AppColor.buttonbackgroundcolor),
-        ),
-        errorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: Colors.red),
-        ),
-        focusedErrorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: Colors.red),
-        ),
-        filled: true,
-        fillColor: Colors.white,
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: 16,
-          vertical: 16,
-        ),
-        prefixIcon: const Icon(Icons.person, color: Colors.grey),
-        suffixIcon: Icon(
-          Icons.keyboard_arrow_down,
-          color: AppColor.iconTertiary,
-        ),
-      ),
-      items: _members.map((member) {
-        // Only extract display_name from API response
-        final displayName = member['display_name']?.toString() ?? 'Unknown';
-        final userId = member['id']?.toString() ?? '';
+    // Get selected member name for display
+    String? selectedMemberName;
+    if (_selectedToUserId != null) {
+      final selectedMember = _members.firstWhere(
+        (member) => member['id']?.toString() == _selectedToUserId,
+        orElse: () => {},
+      );
+      selectedMemberName = selectedMember['display_name']?.toString();
+    }
 
-        return DropdownMenuItem<String>(
-          value: userId,
-          child: Text(
-            displayName, // Only display the display_name field
-            style: const TextStyle(color: Colors.black87),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // Search TextField
+        TextFormField(
+          controller: _searchController,
+          decoration: InputDecoration(
+            hintText: 'Search member...',
+            hintStyle: const TextStyle(color: Colors.black87),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: BorderSide(color: Colors.grey.shade300),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: BorderSide(color: Colors.grey.shade300),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: const BorderSide(color: AppColor.buttonbackgroundcolor),
+            ),
+            errorBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: const BorderSide(color: Colors.red),
+            ),
+            focusedErrorBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: const BorderSide(color: Colors.red),
+            ),
+            filled: true,
+            fillColor: Colors.white,
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 16,
+              vertical: 16,
+            ),
+            prefixIcon: const Icon(Icons.search, color: Colors.grey),
+            suffixIcon: ValueListenableBuilder<TextEditingValue>(
+              valueListenable: _searchController,
+              builder: (context, value, child) {
+                return value.text.isNotEmpty
+                    ? IconButton(
+                        icon: const Icon(Icons.clear, color: Colors.grey),
+                        onPressed: () {
+                          _searchController.clear();
+                          _filterMembers('');
+                        },
+                      )
+                    : const SizedBox.shrink();
+              },
+            ),
           ),
-        );
-      }).toList(),
-      onChanged: (String? newValue) {
-        setState(() {
-          _selectedToUserId = newValue;
-        });
-      },
-      validator: (value) {
-        if (value == null || value.isEmpty) {
-          return 'Please select a member';
-        }
-        return null;
-      },
+          onChanged: _filterMembers,
+          validator: (value) {
+            if (_selectedToUserId == null || _selectedToUserId!.isEmpty) {
+              return 'Please select a member';
+            }
+            return null;
+          },
+        ),
+        // Selected member display
+        if (selectedMemberName != null) ...[
+          const SizedBox(height: 8),
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: AppColor.primaryUltraLight,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: AppColor.primary.withOpacity(0.3)),
+            ),
+            child: Row(
+              children: [
+                Icon(Icons.person, color: AppColor.primary, size: 20),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    selectedMemberName!,
+                    style: const TextStyle(
+                      color: AppColor.textPrimary,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.close, size: 18),
+                  color: AppColor.textSecondary,
+                  onPressed: () {
+                    setState(() {
+                      _selectedToUserId = null;
+                      _searchController.clear();
+                      _filteredMembers = _members;
+                    });
+                  },
+                ),
+              ],
+            ),
+          ),
+        ],
+        // Search results dropdown
+        if (_searchController.text.isNotEmpty && _filteredMembers.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          Container(
+            constraints: const BoxConstraints(maxHeight: 200),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: Colors.grey.shade300),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.1),
+                  blurRadius: 10,
+                  offset: const Offset(0, 4),
+                ),
+              ],
+            ),
+            child: ListView.builder(
+              shrinkWrap: true,
+              itemCount: _filteredMembers.length,
+              itemBuilder: (context, index) {
+                final member = _filteredMembers[index];
+                final displayName = member['display_name']?.toString() ?? 'Unknown';
+                final userId = member['id']?.toString() ?? '';
+
+                return InkWell(
+                  onTap: () {
+                    setState(() {
+                      _selectedToUserId = userId;
+                      _searchController.text = displayName;
+                    });
+                  },
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 12,
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.person_outline,
+                          color: AppColor.textSecondary,
+                          size: 20,
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                            displayName,
+                            style: const TextStyle(
+                              color: AppColor.textPrimary,
+                              fontSize: 14,
+                            ),
+                          ),
+                        ),
+                        if (_selectedToUserId == userId)
+                          Icon(
+                            Icons.check_circle,
+                            color: AppColor.primary,
+                            size: 20,
+                          ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        ],
+        if (_searchController.text.isNotEmpty && _filteredMembers.isEmpty) ...[
+          const SizedBox(height: 8),
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: Colors.grey.shade300),
+            ),
+            child: const Row(
+              children: [
+                Icon(Icons.info_outline, color: Colors.grey, size: 20),
+                SizedBox(width: 8),
+                Text(
+                  'No members found',
+                  style: TextStyle(color: Colors.grey),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ],
     );
   }
 
