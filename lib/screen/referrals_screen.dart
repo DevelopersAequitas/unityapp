@@ -714,10 +714,37 @@ class _ReferralsScreenState extends State<ReferralsScreen>
       bottomNavigationBar: BottomNavBar(
         currentIndex: _currentIndex,
         onTap: (index) {
+          // Close drawer if it's open before navigation
+          try {
+            final scaffold = Scaffold.of(context);
+            if (scaffold.isDrawerOpen) {
+              scaffold.closeDrawer();
+              // Wait a frame for drawer to close before navigating
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (mounted) {
+                  setState(() {
+                    _currentIndex = index;
+                  });
+                  _performNavigation(index);
+                }
+              });
+              return;
+            }
+          } catch (e) {
+            // If context is not available, proceed with navigation
+          }
+          
           setState(() {
             _currentIndex = index;
           });
-          switch (index) {
+          _performNavigation(index);
+        },
+      ),
+    );
+  }
+
+  void _performNavigation(int index) {
+    switch (index) {
             case 0:
               Navigator.pushReplacement(
                 context,
@@ -745,10 +772,7 @@ class _ReferralsScreenState extends State<ReferralsScreen>
                 MaterialPageRoute(builder: (context) => const ProfileScreen()),
               );
               break;
-          }
-        },
-      ),
-    );
+    }
   }
 
   Widget _buildGivenTab(double Function(double) scaleFor, double horizontalPadding) {
@@ -764,7 +788,7 @@ class _ReferralsScreenState extends State<ReferralsScreen>
 
     if (filtered.isEmpty) {
       return _buildEmptyState(
-        'No referrals given yet',
+        'No Referrals Given Yet',
         'Start sharing referrals with others!',
         scaleFor,
       );
@@ -796,7 +820,7 @@ class _ReferralsScreenState extends State<ReferralsScreen>
 
     if (filtered.isEmpty) {
       return _buildEmptyState(
-        'No referrals received yet',
+        'No Referrals Received Yet',
         'Referrals you receive will appear here',
         scaleFor,
       );

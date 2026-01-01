@@ -26,15 +26,16 @@ import 'package:unity/screen/peer_meeting_form_screen.dart';
 import 'package:unity/screen/p2p_meetings_screen.dart';
 import 'package:unity/screen/deal_form_screen.dart';
 import 'package:unity/screen/business_deals_screen.dart';
+import 'package:unity/screen/requirements_screen.dart';
 import 'package:unity/screen/referral_passed_form_screen.dart';
 import 'package:unity/screen/referrals_screen.dart';
 import 'package:unity/screen/testimonial_form_screen.dart';
 import 'package:unity/screen/testimonials_screen.dart';
 import 'package:unity/screen/ask_form_screen.dart';
 import 'package:unity/screen/requirement_form_screen.dart';
-import 'package:unity/screen/events_list_screen.dart';
 import 'package:unity/services/profile_service.dart';
 import 'package:unity/models/profile_model.dart';
+import 'package:unity/theme/avatar/app_avatar_sizes.dart';
 
 /// HomeScreen - Protected screen that requires authentication
 /// 
@@ -214,28 +215,26 @@ class _HomeScreenState extends State<HomeScreen> {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('Press back again to exit'),
+            content: Text('Press Back Again To Exit'),
             duration: Duration(seconds: 2),
             backgroundColor: AppColor.buttonbackgroundcolor,
           ),
         );
         return false;
       }
-    }
+    } 
     return true;
   }
 
+
   Future<void> _handleLike(PostModel post) async {
-    // Immediately update the UI optimistically (no waiting for API)
+    // Dispatch ToggleLikeEvent to BLoC for optimistic update
     context.read<PostFeedBloc>().add(
       ToggleLikeEvent(
         postId: post.id,
         isLiked: post.isLiked,
       ),
     );
-    
-    // The BLoC will handle the API call in the background
-    // If it fails, it will automatically revert the optimistic update
   }
 
   Future<void> _handleComment(PostModel post) async {
@@ -285,7 +284,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     onTap: () {
                       Navigator.pop(context);
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Shared to message!')),
+                        const SnackBar(content: Text('Shared to Message!')),
                       );
                     },
                   ),
@@ -298,7 +297,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     onTap: () {
                       Navigator.pop(context);
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Added to story!')),
+                        const SnackBar(content: Text('Added to Story!')),
                       );
                     },
                   ),
@@ -350,7 +349,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 onPressed: () {
                   Navigator.pop(context);
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Link copied!')),
+                    const SnackBar(content: Text('Link Copied!')),
                   );
                 },
                 child: const Row(
@@ -507,7 +506,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 controller: detailsController,
                 maxLines: 3,
                 decoration: InputDecoration(
-                  hintText: 'Please provide more details...',
+                  hintText: 'Please Provide More Details...',
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
                     borderSide: BorderSide(color: Colors.grey.shade300),
@@ -537,7 +536,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   onPressed: () {
                     Navigator.pop(context);
                     ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Report submitted. Thank you!')),
+                      const SnackBar(content: Text('Report Submitted. Thank You!')),
                     );
                   },
                   child: const Text(
@@ -573,6 +572,27 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void _onTabTapped(int index) {
+    // Close drawer if it's open before navigation
+    try {
+      final scaffold = Scaffold.of(context);
+      if (scaffold.isDrawerOpen) {
+        scaffold.closeDrawer();
+        // Wait a frame for drawer to close before navigating
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) {
+            _performNavigation(index);
+          }
+        });
+        return;
+      }
+    } catch (e) {
+      // If context is not available, proceed with navigation
+    }
+    
+    _performNavigation(index);
+  }
+
+  void _performNavigation(int index) {
     setState(() {
       _currentIndex = index;
     });
@@ -739,7 +759,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         height: MediaQuery.of(context).size.height * 0.7,
                         child: const Center(
                           child: Text(
-                            'No posts yet.',
+                            'No Posts Yet.',
                             style: TextStyle(
                               fontSize: 16,
                               color: Colors.grey,
@@ -881,7 +901,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             },
                             child: _profile!.avatar.startsWith('http')
                                 ? CircleAvatar(
-                                    radius: isSmallScreen ? 25 : 30,
+                                    radius: AppAvatarSizes.drawer,
                                     backgroundImage: NetworkImage(_profile!.avatar) as ImageProvider,
                                     onBackgroundImageError: (exception, stackTrace) {
                                       // Handle image loading error - fallback to default icon
@@ -889,14 +909,14 @@ class _HomeScreenState extends State<HomeScreen> {
                                     child: null,
                                   )
                                 : CircleAvatar(
-                                    radius: isSmallScreen ? 25 : 30,
+                                    radius: AppAvatarSizes.drawer,
                                     backgroundImage: _profile!.avatar.startsWith('assets/')
                                         ? AssetImage(_profile!.avatar)
                                         : null,
                                     child: (!_profile!.avatar.startsWith('assets/'))
                                         ? Icon(
                                             Icons.person,
-                                            size: isSmallScreen ? 25 : 30,
+                                            size: AppAvatarSizes.getDiameter(AppAvatarSizes.drawer),
                                             color: Colors.white70,
                                           )
                                         : null,
@@ -961,24 +981,6 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
           // Menu Items - Responsive
           _buildDrawerMenuItem(
-            icon: Icons.event,
-            title: 'Event',
-            onTap: () {
-              Navigator.pop(context);
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => const EventsListScreen(),
-                ),
-              ).then((_) {
-                // Refresh coins when returning to home
-                try {
-                  context.read<CoinBloc>().add(const RefreshCoinsEvent());
-                } catch (_) {}
-              });
-            },
-          ),
-          _buildDrawerMenuItem(
             icon: Icons.business,
             title: 'Business Deal',
             onTap: () {
@@ -997,7 +999,7 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
           _buildDrawerMenuItem(
             icon: Icons.people_outline,
-            title: 'p2p meeting',
+            title: 'P2P Meeting',
             onTap: () {
               Navigator.pop(context);
               Navigator.push(
@@ -1009,14 +1011,14 @@ class _HomeScreenState extends State<HomeScreen> {
             },
           ),
           _buildDrawerMenuItem(
-            icon: Icons.add_circle_outline,
-            title: 'Add Requirement',
+            icon: Icons.description_outlined,
+            title: 'Requirement',
             onTap: () {
               Navigator.pop(context);
               Navigator.push(
                 context,
                 MaterialPageRoute(
-                  builder: (context) => const RequirementFormScreen(),
+                  builder: (context) => const RequirementsScreen(),
                 ),
               ).then((_) {
                 try {
@@ -1060,18 +1062,8 @@ class _HomeScreenState extends State<HomeScreen> {
             },
           ),
           _buildDrawerMenuItem(
-            icon: Icons.photo_library,
-            title: 'Gallery',
-            onTap: () {
-              Navigator.pop(context);
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Gallery feature coming soon!')),
-              );
-            },
-          ),
-          _buildDrawerMenuItem(
             icon: Icons.help_outline,
-            title: 'Ask Form',
+            title: 'Submit Feedback',
             onTap: () {
               Navigator.pop(context);
               Navigator.push(
@@ -1093,7 +1085,7 @@ class _HomeScreenState extends State<HomeScreen> {
             onTap: () {
               Navigator.pop(context);
               ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Settings feature coming soon!')),
+                const SnackBar(content: Text('Settings Feature Coming Soon!')),
               );
             },
           ),
@@ -1103,7 +1095,7 @@ class _HomeScreenState extends State<HomeScreen> {
             onTap: () {
               Navigator.pop(context);
               ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Help & Support coming soon!')),
+                const SnackBar(content: Text('Help & Support Coming Soon!')),
               );
             },
           ),

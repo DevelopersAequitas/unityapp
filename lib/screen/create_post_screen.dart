@@ -83,7 +83,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
               _buildBottomSheetOption(
                 icon: Icons.photo_library_rounded,
                 title: 'Choose from Gallery',
-                subtitle: 'Select from your photos',
+                subtitle: 'Select From Your Photos',
                 onTap: () {
                   Navigator.pop(context);
                   _pickImage(ImageSource.gallery);
@@ -92,7 +92,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
               _buildBottomSheetOption(
                 icon: Icons.camera_alt_rounded,
                 title: 'Take a Photo',
-                subtitle: 'Capture a new photo',
+                subtitle: 'Capture A New Photo',
                 onTap: () {
                   Navigator.pop(context);
                   _pickImage(ImageSource.camera);
@@ -126,7 +126,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error picking image: $e')),
+          SnackBar(content: Text('Error Picking Image: $e')),
         );
       }
     }
@@ -290,7 +290,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error picking video: $e')),
+          SnackBar(content: Text('Error Picking Video: $e')),
         );
       }
     }
@@ -342,18 +342,18 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
           final fileId = uploadResult['file_id'] as String?;
           setState(() {
             _uploadedFileId = fileId;
-            _uploadProgressMessage = 'Upload complete!';
+            _uploadProgressMessage = 'Upload Complete!';
           });
           
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text(uploadResult['message'] ?? 'Media uploaded successfully'),
+              content: Text(uploadResult['message'] ?? 'Media Uploaded Successfully'),
               backgroundColor: Colors.green,
               duration: const Duration(seconds: 2),
             ),
           );
         } else {
-          final errorMessage = uploadResult['message'] ?? 'Failed to upload media';
+          final errorMessage = uploadResult['message'] ?? 'Failed To Upload Media';
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(errorMessage),
@@ -367,7 +367,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Error uploading media: ${e.toString()}'),
+            content: Text('Error Uploading Media: ${e.toString()}'),
             backgroundColor: Colors.red,
             duration: const Duration(seconds: 3),
           ),
@@ -402,7 +402,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
         _selectedVideo == null &&
         _linkPreview == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please add some content')),
+        const SnackBar(content: Text('Please Add Some Content')),
       );
       return;
     }
@@ -428,7 +428,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
-              content: Text('Please login again to continue'),
+              content: Text('Please Login Again To Continue'),
               backgroundColor: Colors.red,
             ),
           );
@@ -456,7 +456,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
             });
             ScaffoldMessenger.of(context).showSnackBar(
               const SnackBar(
-                content: Text('Please upload the media first'),
+                content: Text('Please Upload The Media First'),
                 backgroundColor: Colors.red,
               ),
             );
@@ -510,8 +510,8 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
             SnackBar(
               content: Text(
                 _uploadedFileId != null 
-                  ? 'Post created successfully with media!' 
-                  : 'Post created successfully!'
+                  ? 'Post Created Successfully With Media!' 
+                  : 'Post Created Successfully!'
               ),
               backgroundColor: Colors.green,
             ),
@@ -523,7 +523,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
             final errorMessage = errorData['message'] ?? 
                                errorData['error'] ?? 
                                errorData['errors']?.toString() ??
-                               'Failed to create post';
+                               'Failed To Create Post';
             
             // Debug: Print detailed error
             print('Error response: $errorData');
@@ -562,7 +562,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
         });
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Error creating post: ${e.toString()}'),
+            content: Text('Error Creating Post: ${e.toString()}'),
             backgroundColor: Colors.red,
           ),
         );

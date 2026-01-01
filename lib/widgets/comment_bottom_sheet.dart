@@ -57,7 +57,7 @@ class _CommentBottomSheetState extends State<CommentBottomSheet> {
           if (mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
-                content: Text(result['message'] ?? 'Failed to load comments'),
+                content: Text(result['message'] ?? 'Failed To Load Comments'),
                 backgroundColor: Colors.red,
               ),
             );
@@ -72,7 +72,7 @@ class _CommentBottomSheetState extends State<CommentBottomSheet> {
         
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Error loading comments: ${e.toString()}'),
+            content: Text('Error Loading Comments: ${e.toString()}'),
             backgroundColor: Colors.red,
           ),
         );
@@ -145,7 +145,7 @@ class _CommentBottomSheetState extends State<CommentBottomSheet> {
 
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text(result['message'] ?? 'Failed to add comment'),
+              content: Text(result['message'] ?? 'Failed To Add Comment'),
               backgroundColor: Colors.red,
             ),
           );
@@ -376,7 +376,7 @@ class _CommentBottomSheetState extends State<CommentBottomSheet> {
                               ),
                               const SizedBox(height: 16),
                               Text(
-                                'No comments yet',
+                                'No Comments Yet',
                                 style: TextStyle(
                                   fontSize: 16,
                                   color: Colors.grey.shade600,

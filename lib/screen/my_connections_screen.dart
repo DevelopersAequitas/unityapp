@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:unity/theme/color/app_color.dart';
+import 'package:unity/theme/typography/app_typography.dart';
+import 'package:unity/theme/avatar/app_avatar_sizes.dart';
 import 'package:unity/widgets/bottom_nav_bar.dart';
 import 'package:unity/widgets/shimmer_widget.dart';
 import 'package:unity/screen/feed_screen.dart';
@@ -47,7 +49,7 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
     super.initState();
     _tabController = TabController(length: 4, vsync: this);
     _tabController.addListener(() {
-      if (!_tabController.indexIsChanging) {
+      if (mounted && !_tabController.indexIsChanging) {
         _loadTabData(_tabController.index);
       }
     });
@@ -455,7 +457,7 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('Press back again to exit'),
+            content: Text('Press Back Again To Exit'),
             duration: Duration(seconds: 2),
             backgroundColor: AppColor.buttonbackgroundcolor,
           ),
@@ -494,11 +496,7 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
           ),
           title: const Text(
             'My Connections',
-            style: TextStyle(
-              color: Colors.black,
-              fontWeight: FontWeight.bold,
-              fontSize: 20,
-            ),
+            style: AppTypography.appBarTitle,
           ),
           actions: [
             IconButton(
@@ -532,14 +530,8 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
                 unselectedLabelColor: Colors.grey.shade600,
                 indicatorColor: AppColor.buttonbackgroundcolor,
                 indicatorWeight: 3,
-                labelStyle: const TextStyle(
-                  fontWeight: FontWeight.w600,
-                  fontSize: 14,
-                ),
-                unselectedLabelStyle: const TextStyle(
-                  fontWeight: FontWeight.w500,
-                  fontSize: 14,
-                ),
+                labelStyle: AppTypography.tabLabelSelected,
+                unselectedLabelStyle: AppTypography.tabLabel.copyWith(fontWeight: FontWeight.w500),
                 tabs: const [
                   Tab(text: 'Connections'),
                   Tab(text: 'Requests'),
@@ -552,6 +544,7 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
         ),
         body: TabBarView(
           controller: _tabController,
+          physics: const AlwaysScrollableScrollPhysics(),
           children: [
             _buildConnectionsTab(),
             _buildRequestsTab(),
@@ -594,7 +587,7 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
             const SizedBox(height: 16),
             Text(
               _errorMessage!,
-              style: TextStyle(color: Colors.grey.shade600),
+              style: AppTypography.bodySmall.copyWith(color: Colors.grey.shade600),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 16),
@@ -633,11 +626,8 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
           child: TextField(
             controller: _searchController,
             decoration: InputDecoration(
-              hintText: 'Search connections...',
-              hintStyle: TextStyle(
-                color: Colors.grey.shade500,
-                fontSize: 14,
-              ),
+              hintText: 'Search Connections...',
+              hintStyle: AppTypography.bodySmall.copyWith(color: Colors.grey.shade500),
               prefixIcon: Icon(
                 Icons.search,
                 color: Colors.grey.shade600,
@@ -664,7 +654,7 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
                       height: MediaQuery.of(context).size.height * 0.7,
                       child: _buildEmptyState(
                         lottieUrl: 'https://lottie.host/embed/8c8b5c5e-3f4a-4e5f-9b2d-1a3c4d5e6f7a.json',
-                        title: 'No connections yet',
+                        title: 'No Connections Yet',
                         message: 'Start connecting with people in your network',
                         animationType: 'people',
                       ),
@@ -723,7 +713,7 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
                     ),
                   ),
                   child: CircleAvatar(
-                    radius: 30,
+                    radius: AppAvatarSizes.large,
                     backgroundImage: isNetworkImage
                         ? NetworkImage(connection.avatar)
                         : AssetImage(connection.avatar) as ImageProvider,
@@ -737,11 +727,7 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
                     children: [
                       Text(
                         connection.name,
-                        style: const TextStyle(
-                          fontSize: 17,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.black87,
-                        ),
+                        style: AppTypography.listTitle.copyWith(fontWeight: FontWeight.w600),
                       ),
                       const SizedBox(height: 4),
                       Text(
@@ -752,11 +738,7 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
                                     ? '${connection.position} at ${connection.company}'
                                     : connection.position!
                                 : connection.description ?? '',
-                        style: TextStyle(
-                          fontSize: 13,
-                          color: Colors.grey.shade600,
-                          fontWeight: FontWeight.w500,
-                        ),
+                        style: AppTypography.listSubtitle.copyWith(color: Colors.grey.shade600),
                       ),
                     ],
                   ),
@@ -822,7 +804,7 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
             const SizedBox(height: 16),
             Text(
               _errorMessage!,
-              style: TextStyle(color: Colors.grey.shade600),
+              style: AppTypography.bodySmall.copyWith(color: Colors.grey.shade600),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 16),
@@ -900,7 +882,7 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
                     ),
                   ),
                   child: CircleAvatar(
-                    radius: 28,
+                    radius: AppAvatarSizes.large,
                     backgroundImage: isNetworkImage
                         ? NetworkImage(request.avatar)
                         : AssetImage(request.avatar) as ImageProvider,
@@ -913,19 +895,12 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
                     children: [
                       Text(
                         request.name,
-                        style: const TextStyle(
-                          fontSize: 17,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.black87,
-                        ),
+                        style: AppTypography.listTitle.copyWith(fontWeight: FontWeight.w600),
                       ),
                       const SizedBox(height: 2),
                       Text(
                         _getTimeAgo(request.timestamp),
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: Colors.grey.shade500,
-                        ),
+                        style: AppTypography.caption.copyWith(color: Colors.grey.shade500),
                       ),
                     ],
                   ),
@@ -941,8 +916,7 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
               ),
               child: Text(
                 request.message,
-                style: TextStyle(
-                  fontSize: 14,
+                style: AppTypography.bodySmall.copyWith(
                   color: Colors.grey.shade700,
                   height: 1.5,
                 ),
@@ -966,15 +940,14 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
                         _requests.remove(request);
                       });
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Connection accepted!')),
+                        const SnackBar(content: Text('Connection Accepted!')),
                       );
                     },
-                    child: const Text(
+                    child: Text(
                       'Accept',
-                      style: TextStyle(
+                      style: AppTypography.bodyLarge.copyWith(
                         color: Colors.white,
                         fontWeight: FontWeight.w600,
-                        fontSize: 15,
                       ),
                     ),
                   ),
@@ -996,10 +969,9 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
                     },
                     child: Text(
                       'Decline',
-                      style: TextStyle(
+                      style: AppTypography.bodyLarge.copyWith(
                         color: Colors.grey.shade700,
                         fontWeight: FontWeight.w600,
-                        fontSize: 15,
                       ),
                     ),
                   ),
@@ -1054,7 +1026,7 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
             const SizedBox(height: 16),
             Text(
               _errorMessage!,
-              style: TextStyle(color: Colors.grey.shade600),
+              style: AppTypography.bodySmall.copyWith(color: Colors.grey.shade600),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 16),
@@ -1144,11 +1116,7 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
                   children: [
                     Text(
                       request.name,
-                      style: const TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.black87,
-                      ),
+                      style: AppTypography.listTitle.copyWith(fontWeight: FontWeight.w600),
                     ),
                     const SizedBox(height: 4),
                     Row(
@@ -1173,8 +1141,7 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
                               const SizedBox(width: 4),
                               Text(
                                 request.status,
-                                style: TextStyle(
-                                  fontSize: 12,
+                                style: AppTypography.caption.copyWith(
                                   fontWeight: FontWeight.w600,
                                   color: Colors.orange.shade700,
                                 ),
@@ -1205,11 +1172,7 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
                 },
                 child: Text(
                   'Cancel',
-                  style: TextStyle(
-                    color: Colors.grey.shade700,
-                    fontWeight: FontWeight.w600,
-                    fontSize: 14,
-                  ),
+                  style: AppTypography.buttonSmall.copyWith(color: Colors.grey.shade700),
                 ),
               ),
             ],
@@ -1246,7 +1209,7 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
             const SizedBox(height: 16),
             Text(
               _errorMessage!,
-              style: TextStyle(color: Colors.grey.shade600),
+              style: AppTypography.bodySmall.copyWith(color: Colors.grey.shade600),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 16),
@@ -1286,25 +1249,18 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
                 ),
               ),
               const SizedBox(width: 12),
-              const Expanded(
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       'Discover Connections',
-                      style: TextStyle(
-                        fontSize: 22,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.black87,
-                      ),
+                      style: AppTypography.h3,
                     ),
-                    SizedBox(height: 4),
+                    const SizedBox(height: 4),
                     Text(
                       'People you may know',
-                      style: TextStyle(
-                        fontSize: 14,
-                        color: Colors.grey,
-                      ),
+                      style: AppTypography.bodySmall.copyWith(color: Colors.grey),
                     ),
                   ],
                 ),
@@ -1375,7 +1331,7 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
                 ),
               ),
               child: CircleAvatar(
-                radius: 32,
+                radius: AppAvatarSizes.extraLarge,
                 backgroundImage: isNetworkImage
                     ? NetworkImage(recommendation.avatar)
                     : AssetImage(recommendation.avatar) as ImageProvider,
@@ -1388,11 +1344,7 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
                 children: [
                   Text(
                     recommendation.name,
-                    style: const TextStyle(
-                      fontSize: 17,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.black87,
-                    ),
+                    style: AppTypography.listTitle.copyWith(fontWeight: FontWeight.w600),
                   ),
                   const SizedBox(height: 6),
                   Container(
@@ -1416,8 +1368,7 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
                         Flexible(
                           child: Text(
                             recommendation.reason,
-                            style: TextStyle(
-                              fontSize: 12,
+                            style: AppTypography.caption.copyWith(
                               color: Colors.blue.shade700,
                               fontWeight: FontWeight.w500,
                             ),
@@ -1451,16 +1402,12 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
                       _recommendations.remove(recommendation);
                     });
                     ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Connection request sent!')),
+                      const SnackBar(content: Text('Connection Request Sent!')),
                     );
                   },
                   child: const Text(
                     'Connect',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                    ),
+                    style: AppTypography.buttonSmall,
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -1542,11 +1489,7 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
           const SizedBox(height: 24),
           Text(
             title,
-            style: const TextStyle(
-              fontSize: 20,
-              fontWeight: FontWeight.bold,
-              color: Colors.black87,
-            ),
+            style: AppTypography.h3,
           ),
           const SizedBox(height: 8),
           Padding(
@@ -1554,8 +1497,7 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
             child: Text(
               message,
               textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 14,
+              style: AppTypography.bodySmall.copyWith(
                 color: Colors.grey.shade600,
                 height: 1.5,
               ),

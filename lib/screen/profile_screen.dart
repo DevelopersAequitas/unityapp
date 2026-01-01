@@ -16,6 +16,8 @@ import 'package:unity/screen/login_screen.dart';
 import 'package:unity/widgets/shimmer_widget.dart';
 import 'package:unity/models/profile_model.dart';
 import 'package:unity/services/profile_service.dart';
+import 'package:unity/services/post_service.dart';
+import 'package:unity/models/post_model.dart';
 
 class ProfileScreen extends StatefulWidget {
   final bool isOwnProfile;
@@ -41,12 +43,49 @@ class _ProfileScreenState extends State<ProfileScreen>
   late List<SocialLink> _socialLinks;
   bool _isLoadingProfile = true;
   final ProfileService _profileService = ProfileService();
+  final PostService _postService = PostService();
+  List<PostModel> _posts = [];
+  bool _isLoadingPosts = false;
 
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 3, vsync: this);
+    _tabController = TabController(length: 2, vsync: this);
     _loadProfileData();
+  }
+
+  Future<void> _loadUserPosts() async {
+    if (_profile == null) return;
+    
+    setState(() {
+      _isLoadingPosts = true;
+    });
+
+    try {
+      final result = await _postService.fetchUserPosts(_profile!.id);
+      
+      if (mounted) {
+        if (result['success'] == true) {
+          final items = result['data']?['items'] as List<dynamic>? ?? [];
+          setState(() {
+            _posts = items.map((item) => PostModel.fromJson(item as Map<String, dynamic>)).toList();
+            _isLoadingPosts = false;
+          });
+        } else {
+          setState(() {
+            _posts = [];
+            _isLoadingPosts = false;
+          });
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _posts = [];
+          _isLoadingPosts = false;
+        });
+      }
+    }
   }
 
   @override
@@ -63,6 +102,7 @@ class _ProfileScreenState extends State<ProfileScreen>
         _isLoadingProfile = false;
       });
       _loadBadgesAndSocialLinks();
+      _loadUserPosts();
       return;
     }
 
@@ -121,6 +161,7 @@ class _ProfileScreenState extends State<ProfileScreen>
               );
               _isLoadingProfile = false;
             });
+            _loadUserPosts();
           } else {
             // If API call fails, use default profile
             setState(() {
@@ -139,6 +180,7 @@ class _ProfileScreenState extends State<ProfileScreen>
               );
               _isLoadingProfile = false;
             });
+            _loadUserPosts();
           }
         }
       } catch (e) {
@@ -160,6 +202,7 @@ class _ProfileScreenState extends State<ProfileScreen>
             );
             _isLoadingProfile = false;
           });
+          _loadUserPosts();
         }
       }
     } else {
@@ -180,6 +223,7 @@ class _ProfileScreenState extends State<ProfileScreen>
         );
         _isLoadingProfile = false;
       });
+      _loadUserPosts();
     }
 
     _loadBadgesAndSocialLinks();
@@ -358,7 +402,7 @@ class _ProfileScreenState extends State<ProfileScreen>
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('Press back again to exit'),
+            content: Text('Press Back Again To Exit'),
             duration: Duration(seconds: 2),
             backgroundColor: AppColor.buttonbackgroundcolor,
           ),
@@ -443,15 +487,14 @@ class _ProfileScreenState extends State<ProfileScreen>
 
     // Responsive scaling
     double scaleFor(double base) => base * (width / 375).clamp(0.85, 1.3);
-    final double horizontalPadding = scaleFor(16);
-    final double verticalPadding = scaleFor(16);
+    final double horizontalPadding = scaleFor(20);
+    final double verticalPadding = scaleFor(20);
     final double avatarRadius = scaleFor(50);
     final double nameFontSize = scaleFor(24);
     final double usernameFontSize = scaleFor(16);
     final double bioFontSize = scaleFor(14);
     final double buttonFontSize = scaleFor(16);
     final double buttonVerticalPadding = scaleFor(14);
-    final double tabBarHeight = scaleFor(48);
 
     return PopScope(
       canPop: false,
@@ -468,21 +511,21 @@ class _ProfileScreenState extends State<ProfileScreen>
         appBar: AppBar(
         backgroundColor: Colors.white,
         elevation: 0,
-        leading: _profile?.isOwnProfile == true
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back, color: Colors.black),
+          onPressed: () {
+            if (widget.isOwnProfile) {
+              Navigator.pushReplacement(
+                context,
+                MaterialPageRoute(builder: (context) => const HomeScreen()),
+              );
+            } else {
+              Navigator.pop(context);
+            }
+          },
+        ),
+        title: widget.isOwnProfile
             ? null
-            : IconButton(
-                icon: const Icon(Icons.arrow_back, color: Colors.black),
-                onPressed: () => Navigator.pop(context),
-              ),
-        title: _profile?.isOwnProfile == true
-            ? Text(
-                'My Profile',
-                style: TextStyle(
-                  color: AppColor.buttonbackgroundcolor,
-                  fontWeight: FontWeight.w600,
-                  fontSize: scaleFor(16),
-                ),
-              )
             : Text(
                 _profile?.fullName ?? 'Profile',
                 style: TextStyle(
@@ -492,7 +535,27 @@ class _ProfileScreenState extends State<ProfileScreen>
                 ),
               ),
         actions: [
-          if (_profile?.isOwnProfile == true)
+          if (widget.isOwnProfile) ...[
+            // Edit icon before menu (Instagram style)
+            IconButton(
+              icon: Icon(
+                Icons.edit_outlined,
+                color: Colors.black,
+                size: scaleFor(24),
+              ),
+              onPressed: () async {
+                final result = await Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => EditProfileScreen(profile: _profile!),
+                  ),
+                );
+                if (result == true) {
+                  _loadProfileData();
+                }
+              },
+            ),
+            // Menu icon (3 dots)
             PopupMenuButton<String>(
               icon: const Icon(Icons.more_vert, color: Colors.black),
               onSelected: (value) {
@@ -518,8 +581,8 @@ class _ProfileScreenState extends State<ProfileScreen>
                   ),
                 ),
               ],
-            )
-          else
+            ),
+          ] else
             IconButton(
               icon: const Icon(Icons.more_vert, color: Colors.black),
               onPressed: () {},
@@ -532,7 +595,6 @@ class _ProfileScreenState extends State<ProfileScreen>
               horizontalPadding,
               verticalPadding,
               avatarRadius,
-              tabBarHeight,
               height,
               isTablet,
               isLargeTablet,
@@ -573,554 +635,219 @@ class _ProfileScreenState extends State<ProfileScreen>
                     ],
                   ),
                 )
-              : SingleChildScrollView(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+              : Column(
           children: [
-            // Profile Header
-            Padding(
+            // Profile Header Section - Left Aligned
+            Container(
+              color: Colors.white,
               padding: EdgeInsets.symmetric(
                 horizontal: horizontalPadding,
-                vertical: verticalPadding,
+                vertical: scaleFor(12),
               ),
-              child: Column(
-                children: [
-                  // Profile Picture and Info
-                  _profile!.avatar.startsWith('http')
-                      ? CircleAvatar(
-                          radius: avatarRadius,
-                          backgroundImage: NetworkImage(_profile!.avatar) as ImageProvider,
-                          onBackgroundImageError: (exception, stackTrace) {
-                            // If network image fails, fall back to default peers avatar
-                          },
-                        )
-                      : CircleAvatar(
-                          radius: avatarRadius,
-                          backgroundColor: Colors.grey.shade200,
-                          backgroundImage: _profile!.avatar.startsWith('assets/')
-                              ? AssetImage(_profile!.avatar)
-                              : const AssetImage('assets/peersuser.png'),
-                          child: null,
+              child: SafeArea(
+                bottom: false,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Profile Picture and Info Row
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        // Profile Picture on Left
+                        Container(
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: Colors.grey.shade300,
+                              width: 2,
+                            ),
+                          ),
+                          padding: EdgeInsets.all(scaleFor(2)),
+                          child: _profile!.avatar.startsWith('http')
+                              ? CircleAvatar(
+                                  radius: scaleFor(40),
+                                  backgroundImage: NetworkImage(_profile!.avatar) as ImageProvider,
+                                  onBackgroundImageError: (exception, stackTrace) {},
+                                )
+                              : CircleAvatar(
+                                  radius: scaleFor(40),
+                                  backgroundColor: Colors.grey.shade200,
+                                  backgroundImage: _profile!.avatar.startsWith('assets/')
+                                      ? AssetImage(_profile!.avatar)
+                                      : const AssetImage('assets/peersuser.png'),
+                                ),
                         ),
-                  SizedBox(height: scaleFor(12)),
-                  // Display Name (from API: display_name)
-                  Text(
-                    _profile!.fullName.isNotEmpty ? _profile!.fullName : 'User',
-                    style: TextStyle(
-                      fontSize: nameFontSize,
-                      fontWeight: FontWeight.bold,
-                      color: AppColor.headingtext,
+                        
+                        SizedBox(width: scaleFor(16)),
+                        
+                        // Name and Info on Right - Left Aligned
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              // Name
+                              Text(
+                                _profile!.fullName.isNotEmpty ? _profile!.fullName : 'User',
+                                textAlign: TextAlign.left,
+                                style: TextStyle(
+                                  fontSize: scaleFor(18),
+                                  fontWeight: FontWeight.w600,
+                                  color: Colors.black,
+                                ),
+                              ),
+                              SizedBox(height: scaleFor(2)),
+                              
+                              // Title/Role or Username
+                              if ((_profile!.designation != null && _profile!.designation!.isNotEmpty) || 
+                                  (_profile!.companyName != null && _profile!.companyName!.isNotEmpty))
+                                Text(
+                                  [
+                                    if (_profile!.designation != null && _profile!.designation!.isNotEmpty) 
+                                      _profile!.designation!,
+                                    if (_profile!.companyName != null && _profile!.companyName!.isNotEmpty) 
+                                      'at ${_profile!.companyName!}',
+                                  ].join(' '),
+                                  textAlign: TextAlign.left,
+                                  style: TextStyle(
+                                    fontSize: scaleFor(14),
+                                    color: Colors.grey.shade700,
+                                    fontWeight: FontWeight.w400,
+                                  ),
+                                )
+                              else if (_profile!.username.isNotEmpty)
+                                Text(
+                                  _profile!.username,
+                                  textAlign: TextAlign.left,
+                                  style: TextStyle(
+                                    fontSize: scaleFor(14),
+                                    color: Colors.grey.shade700,
+                                    fontWeight: FontWeight.w400,
+                                  ),
+                                ),
+                              
+                              SizedBox(height: scaleFor(8)),
+                              
+                              // Statistics Row - Left Aligned
+                              Row(
+                                children: [
+                                  _buildStat(
+                                    _profile!.posts.toString(),
+                                    'Posts',
+                                    scaleFor,
+                                  ),
+                                  SizedBox(width: scaleFor(16)),
+                                  _buildStat(
+                                    _profile!.connections.toString(),
+                                    'Connections',
+                                    scaleFor,
+                                  ),
+                                  SizedBox(width: scaleFor(16)),
+                                  _buildStat(
+                                    _profile!.badges.toString(),
+                                    'Badges',
+                                    scaleFor,
+                                  ),
+                                ],
+                              ),
+                              
+                              // Bio - Left Aligned with name
+                              if (_profile!.bio.isNotEmpty) ...[
+                                SizedBox(height: scaleFor(8)),
+                                Text(
+                                  _profile!.bio,
+                                  textAlign: TextAlign.left,
+                                  style: TextStyle(
+                                    fontSize: scaleFor(14),
+                                    color: Colors.black87,
+                                    height: 1.4,
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                      ],
                     ),
-                  ),
-                  SizedBox(height: scaleFor(8)),
-                  // Designation and Company Name (from API: designation, company_name)
-                  if ((_profile!.designation != null && _profile!.designation!.isNotEmpty) || 
-                      (_profile!.companyName != null && _profile!.companyName!.isNotEmpty))
-                    Text(
-                      [
-                        if (_profile!.designation != null && _profile!.designation!.isNotEmpty) 
-                          _profile!.designation!,
-                        if (_profile!.companyName != null && _profile!.companyName!.isNotEmpty) 
-                          'at ${_profile!.companyName!}',
-                      ].join(' '),
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: usernameFontSize,
-                        color: AppColor.buttonbackgroundcolor,
+                    
+                    SizedBox(height: scaleFor(8)),
+                    
+                    // Tab Bar
+                    TabBar(
+                      controller: _tabController,
+                      labelColor: Colors.black,
+                      unselectedLabelColor: Colors.grey.shade600,
+                      indicatorColor: Colors.black,
+                      indicatorWeight: 2,
+                      labelStyle: TextStyle(
+                        fontSize: scaleFor(14),
+                        fontWeight: FontWeight.w600,
+                      ),
+                      unselectedLabelStyle: TextStyle(
+                        fontSize: scaleFor(14),
                         fontWeight: FontWeight.w500,
                       ),
-                    ),
-                  if ((_profile!.designation == null || _profile!.designation!.isEmpty) && 
-                      (_profile!.companyName == null || _profile!.companyName!.isEmpty))
-                    Text(
-                      _profile!.username.isNotEmpty ? _profile!.username : '@user',
-                      style: TextStyle(
-                        fontSize: usernameFontSize,
-                        color: Colors.grey.shade600,
-                      ),
-                    ),
-                  SizedBox(height: scaleFor(12)),
-                  // Short Bio (from API: short_bio)
-                  if (_profile!.bio.isNotEmpty)
-                    Padding(
-                      padding: EdgeInsets.symmetric(horizontal: scaleFor(8)),
-                      child: Text(
-                        _profile!.bio,
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: bioFontSize,
-                          color: Colors.grey.shade700,
-                          height: 1.4,
+                      tabs: const [
+                        Tab(
+                          icon: Icon(Icons.grid_view_outlined, size: 20),
+                          text: 'Posts',
                         ),
-                      ),
-                    ),
-                  SizedBox(height: scaleFor(16)),
-
-                  // Professional Information Section
-                  if (_profile!.experienceYears != null || 
-                      _profile!.experienceSummary != null ||
-                      _profile!.skills.isNotEmpty ||
-                      _profile!.interests.isNotEmpty ||
-                      _profile!.socialLinks != null) ...[
-                    Container(
-                      width: double.infinity,
-                      padding: EdgeInsets.all(scaleFor(16)),
-                      decoration: BoxDecoration(
-                        color: Colors.grey.shade50,
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: Colors.grey.shade200),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Professional Information',
-                            style: TextStyle(
-                              fontSize: scaleFor(18),
-                              fontWeight: FontWeight.bold,
-                              color: AppColor.headingtext,
-                            ),
-                          ),
-                          SizedBox(height: scaleFor(16)),
-                          
-                          // Experience
-                          if (_profile!.experienceYears != null || _profile!.experienceSummary != null) ...[
-                            Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Icon(
-                                  Icons.work_outline,
-                                  size: scaleFor(20),
-                                  color: AppColor.buttonbackgroundcolor,
-                                ),
-                                SizedBox(width: scaleFor(12)),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      if (_profile!.experienceYears != null)
-                                        Text(
-                                          '${_profile!.experienceYears} Years of Experience',
-                                          style: TextStyle(
-                                            fontSize: scaleFor(14),
-                                            fontWeight: FontWeight.w600,
-                                            color: AppColor.headingtext,
-                                          ),
-                                        ),
-                                      if (_profile!.experienceSummary != null) ...[
-                                        SizedBox(height: scaleFor(4)),
-                                        Text(
-                                          _profile!.experienceSummary!,
-                                          style: TextStyle(
-                                            fontSize: scaleFor(13),
-                                            color: Colors.grey.shade700,
-                                            height: 1.4,
-                                          ),
-                                        ),
-                                      ],
-                                    ],
-                                  ),
-                                ),
-                              ],
-                            ),
-                            SizedBox(height: scaleFor(16)),
-                          ],
-
-                          // Skills
-                          if (_profile!.skills.isNotEmpty) ...[
-                            Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Icon(
-                                  Icons.stars_outlined,
-                                  size: scaleFor(20),
-                                  color: AppColor.buttonbackgroundcolor,
-                                ),
-                                SizedBox(width: scaleFor(12)),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        'Skills',
-                                        style: TextStyle(
-                                          fontSize: scaleFor(14),
-                                          fontWeight: FontWeight.w600,
-                                          color: AppColor.headingtext,
-                                        ),
-                                      ),
-                                      SizedBox(height: scaleFor(8)),
-                                      Wrap(
-                                        spacing: 8,
-                                        runSpacing: 8,
-                                        children: _profile!.skills.map((skill) {
-                                          return Container(
-                                            padding: EdgeInsets.symmetric(
-                                              horizontal: scaleFor(12),
-                                              vertical: scaleFor(6),
-                                            ),
-                                            decoration: BoxDecoration(
-                                              color: AppColor.buttonbackgroundcolor.withOpacity(0.1),
-                                              borderRadius: BorderRadius.circular(20),
-                                            ),
-                                            child: Text(
-                                              skill,
-                                              style: TextStyle(
-                                                fontSize: scaleFor(12),
-                                                color: AppColor.buttonbackgroundcolor,
-                                                fontWeight: FontWeight.w500,
-                                              ),
-                                            ),
-                                          );
-                                        }).toList(),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ],
-                            ),
-                            SizedBox(height: scaleFor(16)),
-                          ],
-
-                          // Interests
-                          if (_profile!.interests.isNotEmpty) ...[
-                            Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Icon(
-                                  Icons.favorite_outline,
-                                  size: scaleFor(20),
-                                  color: AppColor.buttonbackgroundcolor,
-                                ),
-                                SizedBox(width: scaleFor(12)),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        'Interests',
-                                        style: TextStyle(
-                                          fontSize: scaleFor(14),
-                                          fontWeight: FontWeight.w600,
-                                          color: AppColor.headingtext,
-                                        ),
-                                      ),
-                                      SizedBox(height: scaleFor(8)),
-                                      Wrap(
-                                        spacing: 8,
-                                        runSpacing: 8,
-                                        children: _profile!.interests.map((interest) {
-                                          return Container(
-                                            padding: EdgeInsets.symmetric(
-                                              horizontal: scaleFor(12),
-                                              vertical: scaleFor(6),
-                                            ),
-                                            decoration: BoxDecoration(
-                                              color: AppColor.buttonbackgroundcolor.withOpacity(0.1),
-                                              borderRadius: BorderRadius.circular(20),
-                                            ),
-                                            child: Text(
-                                              interest,
-                                              style: TextStyle(
-                                                fontSize: scaleFor(12),
-                                                color: AppColor.buttonbackgroundcolor,
-                                                fontWeight: FontWeight.w500,
-                                              ),
-                                            ),
-                                          );
-                                        }).toList(),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ],
-                            ),
-                            SizedBox(height: scaleFor(16)),
-                          ],
-
-                          // Social Links
-                          if (_profile!.socialLinks != null &&
-                              (_profile!.socialLinks!.linkedin != null ||
-                               _profile!.socialLinks!.facebook != null ||
-                               _profile!.socialLinks!.instagram != null ||
-                               _profile!.socialLinks!.website != null)) ...[
-                            Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Icon(
-                                  Icons.link,
-                                  size: scaleFor(20),
-                                  color: AppColor.buttonbackgroundcolor,
-                                ),
-                                SizedBox(width: scaleFor(12)),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        'Social Links',
-                                        style: TextStyle(
-                                          fontSize: scaleFor(14),
-                                          fontWeight: FontWeight.w600,
-                                          color: AppColor.headingtext,
-                                        ),
-                                      ),
-                                      SizedBox(height: scaleFor(8)),
-                                      Wrap(
-                                        spacing: 12,
-                                        runSpacing: 8,
-                                        children: [
-                                          if (_profile!.socialLinks!.linkedin != null)
-                                            _buildSocialLinkChip('LinkedIn', Icons.business, _profile!.socialLinks!.linkedin!),
-                                          if (_profile!.socialLinks!.facebook != null)
-                                            _buildSocialLinkChip('Facebook', Icons.facebook, _profile!.socialLinks!.facebook!),
-                                          if (_profile!.socialLinks!.instagram != null)
-                                            _buildSocialLinkChip('Instagram', Icons.camera_alt, _profile!.socialLinks!.instagram!),
-                                          if (_profile!.socialLinks!.website != null)
-                                            _buildSocialLinkChip('Website', Icons.language, _profile!.socialLinks!.website!),
-                                        ],
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
-                    SizedBox(height: scaleFor(16)),
-                  ],
-
-                  // Action Buttons
-                  if (_profile!.isOwnProfile)
-                    SizedBox(
-                      width: double.infinity,
-                      child: ElevatedButton(
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColor.buttonbackgroundcolor,
-                          padding: EdgeInsets.symmetric(
-                            vertical: buttonVerticalPadding,
-                          ),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                        ),
-                        onPressed: () async {
-                          final result = await Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) => EditProfileScreen(profile: _profile!),
-                            ),
-                          );
-                          if (result == true) {
-                            // Refresh profile data after successful update
-                            _loadProfileData();
-                          }
-                        },
-                        child: Text(
-                          'Edit Profile',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: buttonFontSize,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                    )
-                  else
-                    Row(
-                      children: [
-                        Expanded(
-                          child: OutlinedButton(
-                            style: OutlinedButton.styleFrom(
-                              padding: EdgeInsets.symmetric(
-                                vertical: buttonVerticalPadding,
-                              ),
-                              side: BorderSide(color: AppColor.buttonbackgroundcolor),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                            ),
-                            onPressed: () {},
-                            child: Text(
-                              'Connect',
-                              style: TextStyle(
-                                color: AppColor.buttonbackgroundcolor,
-                                fontSize: buttonFontSize,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                        ),
-                        SizedBox(width: scaleFor(12)),
-                        Expanded(
-                          child: ElevatedButton(
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: AppColor.buttonbackgroundcolor,
-                              padding: EdgeInsets.symmetric(
-                                vertical: buttonVerticalPadding,
-                              ),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                            ),
-                            onPressed: () {},
-                            child: Text(
-                              'Message',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: buttonFontSize,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-
-                  SizedBox(height: scaleFor(24)),
-
-                  // Statistics
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                    children: [
-                      _buildStatCard(
-                        _profile!.posts.toString(),
-                        'Posts',
-                        scaleFor,
-                      ),
-                      _buildStatCard(
-                        _profile!.connections.toString(),
-                        'Connections',
-                        scaleFor,
-                      ),
-                      if (_profile!.isOwnProfile)
-                        _buildStatCard(
-                          _profile!.badges.toString(),
-                          'Badges',
-                          scaleFor,
-                        )
-                      else
-                        _buildStatCard(
-                          '12',
-                          'Mutuals',
-                          scaleFor,
-                        ),
-                    ],
-                  ),
-
-                  // Quick Actions (for own profile) - Only Badges and Social Links
-                  if (_profile!.isOwnProfile) ...[
-                    SizedBox(height: scaleFor(24)),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                      children: [
-                        _buildQuickActionButton(
-                          'Badges',
-                          Icons.emoji_events,
-                          () {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (context) => BadgesScreen(badges: _badges),
-                              ),
-                            );
-                          },
-                          scaleFor,
-                        ),
-                        _buildQuickActionButton(
-                          'Social Links',
-                          Icons.link,
-                          () {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (context) => SocialLinksScreen(
-                                  socialLinks: _socialLinks,
-                                ),
-                              ),
-                            );
-                          },
-                          scaleFor,
+                        Tab(
+                          icon: Icon(Icons.bookmark_outline, size: 20),
+                          text: 'Saved',
                         ),
                       ],
                     ),
                   ],
-                ],
+                ),
               ),
             ),
 
-            // Tabs
-            SizedBox(
-              height: tabBarHeight,
-              child: TabBar(
-                controller: _tabController,
-                labelColor: AppColor.buttonbackgroundcolor,
-                unselectedLabelColor: Colors.grey.shade600,
-                indicatorColor: AppColor.buttonbackgroundcolor,
-                labelStyle: TextStyle(
-                  fontSize: scaleFor(13),
-                  fontWeight: FontWeight.w600,
-                ),
-                unselectedLabelStyle: TextStyle(
-                  fontSize: scaleFor(13),
-                  fontWeight: FontWeight.w500,
-                ),
-                tabs: const [
-                  Tab(text: 'My Posts'),
-                  Tab(text: 'Saved'),
-                  Tab(text: 'Mentions'),
-                ],
-              ),
-            ),
-
-            // Tab Content
-            SizedBox(
-              height: height * (isLargeTablet ? 0.55 : isTablet ? 0.5 : 0.45),
+            // Tab Content - Use Expanded to fill remaining space
+            Expanded(
               child: TabBarView(
                 controller: _tabController,
+                physics: const AlwaysScrollableScrollPhysics(),
                 children: [
-                  _buildPostsGrid(isTablet: isTablet, isLargeTablet: isLargeTablet, scaleFor: scaleFor),
-                  _buildSavedGrid(isTablet: isTablet, isLargeTablet: isLargeTablet, scaleFor: scaleFor),
-                  _buildMentionsList(scaleFor: scaleFor),
+                  _buildPostsTab(scaleFor: scaleFor, isTablet: isTablet, isLargeTablet: isLargeTablet, height: height, horizontalPadding: horizontalPadding),
+                  _buildSavedTab(scaleFor: scaleFor, isTablet: isTablet, isLargeTablet: isLargeTablet, height: height),
                 ],
               ),
             ),
           ],
         ),
-      ),
-      bottomNavigationBar: BottomNavBar(
-        currentIndex: _currentIndex,
-        onTap: _onTabTapped,
-      ),
+        bottomNavigationBar: BottomNavBar(
+          currentIndex: _currentIndex,
+          onTap: _onTabTapped,
+        ),
       ),
     );
   }
 
-  Widget _buildStatCard(String value, String label, double Function(double) scaleFor) {
-    return Container(
-      padding: EdgeInsets.symmetric(horizontal: scaleFor(20), vertical: scaleFor(16)),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.grey.shade200),
-      ),
+  Widget _buildInstagramStat(String value, String label, double Function(double) scaleFor) {
+    return GestureDetector(
+      onTap: () {
+        // Can add navigation to detailed stats
+      },
       child: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
           Text(
             value,
             style: TextStyle(
-              fontSize: scaleFor(20),
-              fontWeight: FontWeight.bold,
+              fontSize: scaleFor(18),
+              fontWeight: FontWeight.w700,
+              color: Colors.black,
+              letterSpacing: 0.3,
             ),
           ),
           SizedBox(height: scaleFor(4)),
           Text(
             label,
             style: TextStyle(
-              fontSize: scaleFor(12),
-              color: Colors.grey.shade600,
+              fontSize: scaleFor(13),
+              color: Colors.grey.shade700,
+              fontWeight: FontWeight.w500,
+              letterSpacing: 0.2,
             ),
           ),
         ],
@@ -1128,35 +855,462 @@ class _ProfileScreenState extends State<ProfileScreen>
     );
   }
 
-  Widget _buildQuickActionButton(
-    String label,
-    IconData icon,
-    VoidCallback onTap,
-    double Function(double) scaleFor,
-  ) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
-      child: Container(
-        padding: EdgeInsets.symmetric(horizontal: scaleFor(16), vertical: scaleFor(12)),
-        decoration: BoxDecoration(
-          color: AppColor.buttonbackgroundcolor.withOpacity(0.1),
-          borderRadius: BorderRadius.circular(12),
+  Widget _buildDarkHeaderStat(String value, String label, double Function(double) scaleFor) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          value,
+          style: TextStyle(
+            fontSize: scaleFor(16),
+            fontWeight: FontWeight.w700,
+            color: Colors.white,
+          ),
         ),
+        SizedBox(height: scaleFor(4)),
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: scaleFor(12),
+            color: Colors.white.withOpacity(0.8),
+            fontWeight: FontWeight.w400,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildStat(String value, String label, double Function(double) scaleFor) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          value,
+          textAlign: TextAlign.left,
+          style: TextStyle(
+            fontSize: scaleFor(16),
+            fontWeight: FontWeight.w700,
+            color: Colors.black,
+          ),
+        ),
+        SizedBox(height: scaleFor(2)),
+        Text(
+          label,
+          textAlign: TextAlign.left,
+          style: TextStyle(
+            fontSize: scaleFor(12),
+            color: Colors.grey.shade600,
+            fontWeight: FontWeight.w400,
+          ),
+        ),
+      ],
+    );
+  }
+
+
+
+
+  Widget _buildPostsTab({
+    required double Function(double) scaleFor,
+    required bool isTablet,
+    required bool isLargeTablet,
+    required double height,
+    required double horizontalPadding,
+  }) {
+    if (_isLoadingPosts) {
+      return _buildPostsGridShimmer(scaleFor, isTablet, isLargeTablet);
+    }
+
+    if (_posts.isEmpty) {
+      return Padding(
+        padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
         child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            Icon(icon, color: AppColor.buttonbackgroundcolor, size: scaleFor(24)),
-            SizedBox(height: scaleFor(4)),
+            Icon(
+              Icons.grid_off_outlined,
+              size: scaleFor(64),
+              color: Colors.grey.shade400,
+            ),
+            SizedBox(height: scaleFor(16)),
             Text(
-              label,
+              'No Posts Yet',
+              textAlign: TextAlign.center,
               style: TextStyle(
-                fontSize: scaleFor(12),
-                color: AppColor.buttonbackgroundcolor,
-                fontWeight: FontWeight.w600,
+                fontSize: scaleFor(16),
+                color: Colors.grey.shade600,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+            SizedBox(height: scaleFor(8)),
+            Text(
+              'When You Share Photos And Videos, They\'ll Appear Here.',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: scaleFor(14),
+                color: Colors.grey.shade500,
               ),
             ),
           ],
         ),
+      );
+    }
+
+    // Instagram-style grid: 3 columns, no spacing
+    final int crossAxisCount = isLargeTablet ? 4 : isTablet ? 3 : 3;
+    
+    return GridView.builder(
+      padding: EdgeInsets.zero,
+      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: crossAxisCount,
+        crossAxisSpacing: scaleFor(2),
+        mainAxisSpacing: scaleFor(2),
+        childAspectRatio: 1,
+      ),
+      itemCount: _posts.length,
+      shrinkWrap: true,
+      physics: const AlwaysScrollableScrollPhysics(),
+      itemBuilder: (context, index) {
+        final post = _posts[index];
+        return _buildPostGridItem(post, scaleFor);
+      },
+    );
+  }
+
+  Widget _buildPostGridItem(PostModel post, double Function(double) scaleFor) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: () {
+          // TODO: Navigate to post detail screen
+        },
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            // Post Image/Video
+            if (post.imageUrl != null)
+              post.imageUrl!.startsWith('http')
+                  ? Image.network(
+                      post.imageUrl!,
+                      fit: BoxFit.cover,
+                      errorBuilder: (context, error, stackTrace) {
+                        return Container(
+                          color: Colors.grey.shade200,
+                          child: Icon(
+                            Icons.broken_image,
+                            color: Colors.grey.shade400,
+                            size: scaleFor(40),
+                          ),
+                        );
+                      },
+                      loadingBuilder: (context, child, loadingProgress) {
+                        if (loadingProgress == null) return child;
+                        return Container(
+                          color: Colors.grey.shade200,
+                          child: Center(
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              value: loadingProgress.expectedTotalBytes != null
+                                  ? loadingProgress.cumulativeBytesLoaded /
+                                      loadingProgress.expectedTotalBytes!
+                                  : null,
+                            ),
+                          ),
+                        );
+                      },
+                    )
+                  : Image.asset(
+                      post.imageUrl!,
+                      fit: BoxFit.cover,
+                      errorBuilder: (context, error, stackTrace) {
+                        return Container(
+                          color: Colors.grey.shade200,
+                          child: Icon(
+                            Icons.broken_image,
+                            color: Colors.grey.shade400,
+                            size: scaleFor(40),
+                          ),
+                        );
+                      },
+                    )
+            else if (post.videoUrl != null)
+              Container(
+                color: Colors.black,
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    post.videoUrl!.startsWith('http')
+                        ? Image.network(
+                            post.videoUrl!,
+                            fit: BoxFit.cover,
+                            errorBuilder: (context, error, stackTrace) {
+                              return Container(color: Colors.black);
+                            },
+                          )
+                        : Image.asset(
+                            post.videoUrl!,
+                            fit: BoxFit.cover,
+                            errorBuilder: (context, error, stackTrace) {
+                              return Container(color: Colors.black);
+                            },
+                          ),
+                    Icon(
+                      Icons.play_circle_filled,
+                      color: Colors.white.withOpacity(0.8),
+                      size: scaleFor(40),
+                    ),
+                  ],
+                ),
+              )
+            else
+              Container(
+                color: Colors.grey.shade200,
+                child: Icon(
+                  Icons.image_outlined,
+                  color: Colors.grey.shade400,
+                  size: scaleFor(40),
+                ),
+              ),
+            
+            // Overlay for multiple images indicator (if needed)
+            // You can add this later if posts have multiple images
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildPostsGridShimmer(
+    double Function(double) scaleFor,
+    bool isTablet,
+    bool isLargeTablet,
+  ) {
+    final int crossAxisCount = isLargeTablet ? 4 : isTablet ? 3 : 3;
+    
+    return GridView.builder(
+      padding: EdgeInsets.zero,
+      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: crossAxisCount,
+        crossAxisSpacing: scaleFor(2),
+        mainAxisSpacing: scaleFor(2),
+        childAspectRatio: 1,
+      ),
+      itemCount: 9,
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      itemBuilder: (context, index) {
+        return ShimmerContainer(
+          width: double.infinity,
+          height: double.infinity,
+          borderRadius: 0,
+        );
+      },
+    );
+  }
+
+  Widget _buildSavedTab({
+    required double Function(double) scaleFor,
+    required bool isTablet,
+    required bool isLargeTablet,
+    required double height,
+  }) {
+    final int crossAxisCount = isLargeTablet ? 4 : isTablet ? 3 : 3;
+    return GridView.builder(
+      padding: EdgeInsets.all(scaleFor(2)),
+      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: crossAxisCount,
+        crossAxisSpacing: scaleFor(2),
+        mainAxisSpacing: scaleFor(2),
+        childAspectRatio: 1,
+      ),
+      itemCount: 9,
+      shrinkWrap: true,
+      physics: const AlwaysScrollableScrollPhysics(),
+      itemBuilder: (context, index) {
+        return Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: () {},
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                Container(
+                  color: Colors.grey.shade200,
+                  child: Image.asset(
+                    'assets/unity.png',
+                    fit: BoxFit.cover,
+                  ),
+                ),
+                Positioned(
+                  bottom: scaleFor(8),
+                  right: scaleFor(8),
+                  child: Icon(
+                    Icons.bookmark,
+                    color: AppColor.buttonbackgroundcolor,
+                    size: scaleFor(20),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildArticlesTab({
+    required double Function(double) scaleFor,
+    required bool isTablet,
+    required bool isLargeTablet,
+    required double height,
+  }) {
+    return ListView.builder(
+      padding: EdgeInsets.all(scaleFor(16)),
+      itemCount: 5,
+      shrinkWrap: true,
+      physics: const AlwaysScrollableScrollPhysics(),
+      itemBuilder: (context, index) {
+        return Container(
+          margin: EdgeInsets.only(bottom: scaleFor(16)),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(scaleFor(12)),
+            border: Border.all(
+              color: Colors.grey.shade200,
+              width: 1,
+            ),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                height: scaleFor(150),
+                decoration: BoxDecoration(
+                  color: Colors.grey.shade200,
+                  borderRadius: BorderRadius.only(
+                    topLeft: Radius.circular(scaleFor(12)),
+                    topRight: Radius.circular(scaleFor(12)),
+                  ),
+                ),
+                child: Image.asset(
+                  'assets/unity.png',
+                  fit: BoxFit.cover,
+                  width: double.infinity,
+                ),
+              ),
+              Padding(
+                padding: EdgeInsets.all(scaleFor(16)),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Article Title ${index + 1}',
+                      style: TextStyle(
+                        fontSize: scaleFor(16),
+                        fontWeight: FontWeight.w700,
+                        color: AppColor.headingtext,
+                      ),
+                    ),
+                    SizedBox(height: scaleFor(8)),
+                    Text(
+                      'Article description and summary text goes here...',
+                      style: TextStyle(
+                        fontSize: scaleFor(14),
+                        color: AppColor.textSecondary,
+                        height: 1.4,
+                      ),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildCredentialListItem(String title, String description, String imagePath, String badge, double Function(double) scaleFor) {
+    return Container(
+      padding: EdgeInsets.all(scaleFor(12)),
+      decoration: BoxDecoration(
+        color: Colors.grey.shade50,
+        borderRadius: BorderRadius.circular(scaleFor(10)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Thumbnail Image
+          Container(
+            width: scaleFor(80),
+            height: scaleFor(80),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(scaleFor(8)),
+              color: Colors.grey.shade200,
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(scaleFor(8)),
+              child: Image.asset(
+                imagePath,
+                fit: BoxFit.cover,
+              ),
+            ),
+          ),
+          SizedBox(width: scaleFor(12)),
+          // Title and Description
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: TextStyle(
+                    fontSize: scaleFor(15),
+                    fontWeight: FontWeight.w700,
+                    color: AppColor.headingtext,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                SizedBox(height: scaleFor(4)),
+                Text(
+                  description,
+                  style: TextStyle(
+                    fontSize: scaleFor(12),
+                    color: AppColor.textSecondary,
+                    height: 1.3,
+                  ),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+            ),
+          ),
+          SizedBox(width: scaleFor(8)),
+          // Badge
+          Container(
+            width: scaleFor(32),
+            height: scaleFor(32),
+            decoration: BoxDecoration(
+              color: AppColor.buttonbackgroundcolor,
+              shape: BoxShape.circle,
+            ),
+            child: Center(
+              child: Text(
+                badge,
+                style: TextStyle(
+                  fontSize: scaleFor(14),
+                  fontWeight: FontWeight.w700,
+                  color: Colors.white,
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -1166,123 +1320,90 @@ class _ProfileScreenState extends State<ProfileScreen>
     required bool isLargeTablet,
     required double Function(double) scaleFor,
   }) {
-    final int crossAxisCount = isLargeTablet ? 4 : isTablet ? 3 : 2;
+    final int crossAxisCount = isLargeTablet ? 4 : isTablet ? 3 : 3;
     return GridView.builder(
-      padding: EdgeInsets.all(scaleFor(16)),
+      padding: EdgeInsets.zero,
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
       gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
         crossAxisCount: crossAxisCount,
-        crossAxisSpacing: scaleFor(8),
-        mainAxisSpacing: scaleFor(8),
+        crossAxisSpacing: scaleFor(2),
+        mainAxisSpacing: scaleFor(2),
         childAspectRatio: 1,
       ),
       itemCount: 6,
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
       itemBuilder: (context, index) {
-        return Container(
-          decoration: BoxDecoration(
-            color: Colors.grey.shade200,
-            borderRadius: BorderRadius.circular(8),
-          ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(8),
-            child: Image.asset(
-              'assets/unity.png',
-              fit: BoxFit.cover,
-            ),
-          ),
-        );
-      },
-    );
-  }
-
-  Widget _buildSavedGrid({
-    required bool isTablet,
-    required bool isLargeTablet,
-    required double Function(double) scaleFor,
-  }) {
-    final int crossAxisCount = isLargeTablet ? 4 : isTablet ? 3 : 2;
-    return GridView.builder(
-      padding: EdgeInsets.all(scaleFor(16)),
-      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: crossAxisCount,
-        crossAxisSpacing: scaleFor(8),
-        mainAxisSpacing: scaleFor(8),
-        childAspectRatio: 1,
-      ),
-      itemCount: 6,
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      itemBuilder: (context, index) {
-        return Container(
-          decoration: BoxDecoration(
-            color: Colors.grey.shade200,
-            borderRadius: BorderRadius.circular(8),
-          ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(8),
-            child: Image.asset(
-              'assets/unity.png',
-              fit: BoxFit.cover,
-            ),
-          ),
-        );
-      },
-    );
-  }
-
-  Widget _buildMentionsList({required double Function(double) scaleFor}) {
-    return ListView.builder(
-      padding: EdgeInsets.all(scaleFor(16)),
-      itemCount: 5,
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      itemBuilder: (context, index) {
-        return Card(
-          margin: EdgeInsets.only(bottom: scaleFor(12)),
-          elevation: 0,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-            side: BorderSide(color: Colors.grey.shade200),
-          ),
-          child: ListTile(
-            leading: CircleAvatar(
-              backgroundImage: AssetImage('assets/unity.png'),
-            ),
-            title: const Text('User mentioned you'),
-            subtitle: Text('${index + 1} hours ago'),
-          ),
-        );
-      },
-    );
-  }
-
-  Widget _buildSocialLinkChip(String label, IconData icon, String url) {
-    return InkWell(
-      onTap: () {
-        // TODO: Open URL in browser
-      },
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: Colors.grey.shade300),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 16, color: AppColor.buttonbackgroundcolor),
-            const SizedBox(width: 6),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 12,
-                color: AppColor.headingtext,
-                fontWeight: FontWeight.w500,
+        return Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: () {},
+            child: Container(
+              decoration: BoxDecoration(
+                color: Colors.grey.shade200,
+                border: Border.all(
+                  color: Colors.grey.shade300,
+                  width: 0.5,
+                ),
+              ),
+              child: Image.asset(
+                'assets/unity.png',
+                fit: BoxFit.cover,
               ),
             ),
-          ],
+          ),
+        );
+      },
+    );
+  }
+
+
+  Widget _buildSocialLinkChip(String label, IconData icon, String url, double Function(double) scaleFor) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: () {
+          // TODO: Open URL in browser
+        },
+        borderRadius: BorderRadius.circular(scaleFor(8)),
+        child: Container(
+          padding: EdgeInsets.symmetric(
+            horizontal: scaleFor(12),
+            vertical: scaleFor(8),
+          ),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(scaleFor(8)),
+            border: Border.all(
+              color: AppColor.borderLight,
+              width: 1,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: AppColor.shadowLight,
+                blurRadius: 4,
+                offset: const Offset(0, 1),
+              ),
+            ],
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                icon,
+                size: scaleFor(16),
+                color: AppColor.buttonbackgroundcolor,
+              ),
+              SizedBox(width: scaleFor(6)),
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: scaleFor(12),
+                  color: AppColor.headingtext,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -1293,7 +1414,6 @@ class _ProfileScreenState extends State<ProfileScreen>
     double horizontalPadding,
     double verticalPadding,
     double avatarRadius,
-    double tabBarHeight,
     double height,
     bool isTablet,
     bool isLargeTablet,
@@ -1307,259 +1427,134 @@ class _ProfileScreenState extends State<ProfileScreen>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Complete Profile Banner Shimmer - Each component
-          Padding(
-            padding: EdgeInsets.all(horizontalPadding),
-            child: Container(
-              padding: EdgeInsets.all(scaleFor(16)),
-              decoration: BoxDecoration(
-                color: Colors.grey.shade50,
-                borderRadius: BorderRadius.circular(scaleFor(12)),
-                border: Border.all(color: Colors.grey.shade200),
-              ),
-              child: Row(
-                children: [
-                  // Icon shimmer
-                  ShimmerContainer(
-                    width: scaleFor(24),
-                    height: scaleFor(24),
-                    borderRadius: scaleFor(12),
-                  ),
-                  SizedBox(width: scaleFor(12)),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        // Title shimmer
-                        ShimmerContainer(
-                          width: scaleFor(150),
-                          height: scaleFor(16),
-                          borderRadius: scaleFor(8),
-                        ),
-                        SizedBox(height: scaleFor(4)),
-                        // Subtitle shimmer
-                        ShimmerContainer(
-                          width: scaleFor(100),
-                          height: scaleFor(12),
-                          borderRadius: scaleFor(6),
-                        ),
-                      ],
-                    ),
-                  ),
-                  // Button shimmer
-                  ShimmerContainer(
-                    width: scaleFor(80),
-                    height: scaleFor(36),
-                    borderRadius: scaleFor(8),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          SizedBox(height: scaleFor(16)),
-          
-          // Profile Header Shimmer - Each component individually
+          // Profile Header Shimmer - Left Aligned
           Padding(
             padding: EdgeInsets.symmetric(
               horizontal: horizontalPadding,
               vertical: verticalPadding,
             ),
             child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Profile Picture Shimmer
-                ShimmerContainer(
-                  width: avatarRadius * 2,
-                  height: avatarRadius * 2,
-                  borderRadius: avatarRadius,
-                ),
-                SizedBox(height: scaleFor(12)),
-                // Name Shimmer
-                ShimmerContainer(
-                  width: scaleFor(200),
-                  height: nameFontSize,
-                  borderRadius: scaleFor(12),
-                ),
-                SizedBox(height: scaleFor(8)),
-                // Designation Shimmer
-                ShimmerContainer(
-                  width: scaleFor(180),
-                  height: usernameFontSize,
-                  borderRadius: scaleFor(8),
-                ),
-                SizedBox(height: scaleFor(12)),
-                // Bio Shimmer - Multiple lines
-                ShimmerContainer(
-                  width: double.infinity,
-                  height: bioFontSize,
-                  borderRadius: scaleFor(7),
-                ),
-                SizedBox(height: scaleFor(8)),
-                ShimmerContainer(
-                  width: scaleFor(280),
-                  height: bioFontSize,
-                  borderRadius: scaleFor(7),
-                ),
-                SizedBox(height: scaleFor(16)),
-                
-                // Professional Information Section Shimmer - Each element
-                Container(
-                  width: double.infinity,
-                  padding: EdgeInsets.all(scaleFor(16)),
-                  decoration: BoxDecoration(
-                    color: Colors.grey.shade50,
-                    borderRadius: BorderRadius.circular(scaleFor(12)),
-                    border: Border.all(color: Colors.grey.shade200),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      // Section title
-                      ShimmerContainer(
-                        width: scaleFor(180),
-                        height: scaleFor(18),
-                        borderRadius: scaleFor(9),
-                      ),
-                      SizedBox(height: scaleFor(16)),
-                      // Experience row
-                      Row(
-                        children: [
-                          ShimmerContainer(
-                            width: scaleFor(20),
-                            height: scaleFor(20),
-                            borderRadius: scaleFor(10),
-                          ),
-                          SizedBox(width: scaleFor(12)),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                ShimmerContainer(
-                                  width: scaleFor(160),
-                                  height: scaleFor(14),
-                                  borderRadius: scaleFor(7),
-                                ),
-                                SizedBox(height: scaleFor(4)),
-                                ShimmerContainer(
-                                  width: scaleFor(220),
-                                  height: scaleFor(12),
-                                  borderRadius: scaleFor(6),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                      SizedBox(height: scaleFor(16)),
-                      // Skills row
-                      Row(
-                        children: [
-                          ShimmerContainer(
-                            width: scaleFor(20),
-                            height: scaleFor(20),
-                            borderRadius: scaleFor(10),
-                          ),
-                          SizedBox(width: scaleFor(12)),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                ShimmerContainer(
-                                  width: scaleFor(60),
-                                  height: scaleFor(14),
-                                  borderRadius: scaleFor(7),
-                                ),
-                                SizedBox(height: scaleFor(8)),
-                                Wrap(
-                                  spacing: scaleFor(8),
-                                  runSpacing: scaleFor(8),
-                                  children: List.generate(3, (index) {
-                                    return ShimmerContainer(
-                                      width: scaleFor(70),
-                                      height: scaleFor(28),
-                                      borderRadius: scaleFor(14),
-                                    );
-                                  }),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-                SizedBox(height: scaleFor(16)),
-                
-                // Edit Profile Button Shimmer
-                ShimmerContainer(
-                  width: double.infinity,
-                  height: buttonVerticalPadding * 2 + buttonFontSize,
-                  borderRadius: scaleFor(12),
-                ),
-                SizedBox(height: scaleFor(24)),
-                
-                // Statistics Shimmer - Each stat card individually
+                // Profile Picture + Stats Row
                 Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _buildStatCardShimmer(scaleFor),
-                    _buildStatCardShimmer(scaleFor),
-                    _buildStatCardShimmer(scaleFor),
+                    // Profile Picture Shimmer with border effect
+                    Container(
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: Colors.grey.shade200,
+                      ),
+                      padding: EdgeInsets.all(scaleFor(3)),
+                      child: ShimmerContainer(
+                        width: scaleFor(84),
+                        height: scaleFor(84),
+                        borderRadius: scaleFor(42),
+                      ),
+                    ),
+                    SizedBox(width: scaleFor(16)),
+                    // Name and Stats Shimmer - Left Aligned
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          // Name Shimmer
+                          ShimmerContainer(
+                            width: scaleFor(180),
+                            height: scaleFor(18),
+                            borderRadius: scaleFor(8),
+                          ),
+                          SizedBox(height: scaleFor(6)),
+                          // Username/Designation Shimmer
+                          ShimmerContainer(
+                            width: scaleFor(140),
+                            height: scaleFor(14),
+                            borderRadius: scaleFor(6),
+                          ),
+                          SizedBox(height: scaleFor(8)),
+                          // Stats Shimmer
+                          Row(
+                            children: List.generate(3, (index) {
+                              return Padding(
+                                padding: EdgeInsets.only(right: scaleFor(16)),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    ShimmerContainer(
+                                      width: scaleFor(35),
+                                      height: scaleFor(16),
+                                      borderRadius: scaleFor(8),
+                                    ),
+                                    SizedBox(height: scaleFor(4)),
+                                    ShimmerContainer(
+                                      width: scaleFor(50),
+                                      height: scaleFor(12),
+                                      borderRadius: scaleFor(6),
+                                    ),
+                                  ],
+                                ),
+                              );
+                            }),
+                          ),
+                        ],
+                      ),
+                    ),
                   ],
                 ),
-                SizedBox(height: scaleFor(24)),
-                
-                // Quick Actions Shimmer - Each action button individually
+                SizedBox(height: scaleFor(12)),
+                // Bio Shimmer
+                ShimmerContainer(
+                  width: double.infinity,
+                  height: scaleFor(14),
+                  borderRadius: scaleFor(7),
+                ),
+                SizedBox(height: scaleFor(6)),
+                ShimmerContainer(
+                  width: scaleFor(250),
+                  height: scaleFor(14),
+                  borderRadius: scaleFor(7),
+                ),
+                SizedBox(height: scaleFor(12)),
+                // Tab Bar Shimmer
                 Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                   children: [
-                    _buildQuickActionShimmer(scaleFor),
-                    _buildQuickActionShimmer(scaleFor),
+                    ShimmerContainer(
+                      width: scaleFor(70),
+                      height: scaleFor(20),
+                      borderRadius: scaleFor(4),
+                    ),
+                    SizedBox(width: scaleFor(16)),
+                    ShimmerContainer(
+                      width: scaleFor(70),
+                      height: scaleFor(20),
+                      borderRadius: scaleFor(4),
+                    ),
                   ],
                 ),
               ],
             ),
           ),
           
-          // Tab Bar Shimmer - Each tab individually
-          Container(
-            height: tabBarHeight,
-            padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              border: Border(
-                bottom: BorderSide(color: Colors.grey.shade200),
-              ),
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-              children: [
-                _buildTabShimmer(scaleFor),
-                _buildTabShimmer(scaleFor),
-                _buildTabShimmer(scaleFor),
-              ],
-            ),
-          ),
-          
-          // Tab Content Shimmer - Each grid item individually
+          // Posts Grid Shimmer (Instagram style - 3 columns, no spacing)
           SizedBox(
-            height: height * (isLargeTablet ? 0.55 : isTablet ? 0.5 : 0.45),
+            height: height * (isLargeTablet ? 0.6 : isTablet ? 0.55 : 0.5),
             child: GridView.builder(
-              padding: EdgeInsets.all(scaleFor(16)),
+              padding: EdgeInsets.zero,
               gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: isLargeTablet ? 4 : isTablet ? 3 : 2,
-                crossAxisSpacing: scaleFor(8),
-                mainAxisSpacing: scaleFor(8),
+                crossAxisCount: isLargeTablet ? 4 : isTablet ? 3 : 3,
+                crossAxisSpacing: scaleFor(2),
+                mainAxisSpacing: scaleFor(2),
                 childAspectRatio: 1,
               ),
-              itemCount: 6,
+              itemCount: 9,
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
               itemBuilder: (context, index) {
                 return ShimmerContainer(
                   width: double.infinity,
                   height: double.infinity,
-                  borderRadius: scaleFor(8),
+                  borderRadius: 0,
                 );
               },
             ),
@@ -1569,79 +1564,37 @@ class _ProfileScreenState extends State<ProfileScreen>
     );
   }
 
-  Widget _buildStatCardShimmer(double Function(double) scaleFor) {
-    return Container(
-      padding: EdgeInsets.symmetric(horizontal: scaleFor(20), vertical: scaleFor(16)),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(scaleFor(12)),
-        border: Border.all(color: Colors.grey.shade200),
-      ),
-      child: Column(
-        children: [
-          // Number shimmer
-          ShimmerContainer(
-            width: scaleFor(40),
-            height: scaleFor(20),
-            borderRadius: scaleFor(10),
-          ),
-          SizedBox(height: scaleFor(4)),
-          // Label shimmer
-          ShimmerContainer(
-            width: scaleFor(60),
-            height: scaleFor(12),
-            borderRadius: scaleFor(6),
-          ),
-        ],
-      ),
-    );
-  }
 
-  Widget _buildQuickActionShimmer(double Function(double) scaleFor) {
-    return Container(
-      padding: EdgeInsets.symmetric(horizontal: scaleFor(16), vertical: scaleFor(12)),
-      decoration: BoxDecoration(
-        color: Colors.grey.shade50,
-        borderRadius: BorderRadius.circular(scaleFor(12)),
-      ),
-      child: Column(
-        children: [
-          // Icon shimmer
-          ShimmerContainer(
-            width: scaleFor(32),
-            height: scaleFor(32),
-            borderRadius: scaleFor(16),
-          ),
-          SizedBox(height: scaleFor(4)),
-          // Label shimmer
-          ShimmerContainer(
-            width: scaleFor(80),
-            height: scaleFor(12),
-            borderRadius: scaleFor(6),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildTabShimmer(double Function(double) scaleFor) {
-    return Column(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        // Tab text shimmer
-        ShimmerContainer(
-          width: scaleFor(70),
-          height: scaleFor(16),
-          borderRadius: scaleFor(8),
-        ),
-        SizedBox(height: scaleFor(4)),
-        // Tab indicator shimmer
-        ShimmerContainer(
-          width: scaleFor(40),
-          height: scaleFor(3),
-          borderRadius: scaleFor(1.5),
-        ),
-      ],
-    );
-  }
 }
+
+// Geometric Pattern Painter for header background
+class GeometricPatternPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = Colors.white.withOpacity(0.05)
+      ..style = PaintingStyle.fill;
+
+    // Draw geometric shapes (polygons/buildings pattern)
+    final path = Path();
+    
+    // Draw some geometric shapes to create a pattern
+    for (double x = 0; x < size.width; x += 60) {
+      for (double y = 0; y < size.height; y += 60) {
+        // Draw rectangles/polygons
+        path.reset();
+        path.moveTo(x, y);
+        path.lineTo(x + 20, y - 10);
+        path.lineTo(x + 40, y);
+        path.lineTo(x + 40, y + 30);
+        path.lineTo(x, y + 30);
+        path.close();
+        canvas.drawPath(path, paint);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+

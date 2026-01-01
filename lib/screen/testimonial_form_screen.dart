@@ -29,6 +29,7 @@ class _TestimonialFormScreenState extends State<TestimonialFormScreen> {
   String? _uploadedMediaId; // Store the uploaded file ID
   bool _isUploadingImage = false;
   bool _showSearchResults = false;
+  String? _currentUserId;
   final ImagePicker _imagePicker = ImagePicker();
   final ProfileService _profileService = ProfileService();
 
@@ -85,9 +86,25 @@ class _TestimonialFormScreenState extends State<TestimonialFormScreen> {
     });
   }
 
+  /// Get current user ID
+  Future<String?> _getCurrentUserId() async {
+    try {
+      final apiService = ApiService();
+      final response = await apiService.get('/auth/me', requiresAuth: true);
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        final data = jsonDecode(response.body);
+        final userData = data['data'] ?? data;
+        return userData['id']?.toString();
+      }
+    } catch (e) {
+      // If fails, return null
+    }
+    return null;
+  }
+
   /// Fetches members list from API
   /// Endpoint: GET https://peersunity.com/api/v1/members/names
-  /// Only extracts display_name field for dropdown
+  /// Filters out current user from the list
   Future<void> _loadMembers() async {
     setState(() {
       _isLoadingMembers = true;
@@ -104,13 +121,16 @@ class _TestimonialFormScreenState extends State<TestimonialFormScreen> {
           });
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
-              content: Text('Please login again to continue'),
+              content: Text('Please Login Again To Continue'),
               backgroundColor: Colors.red,
             ),
           );
         }
         return;
       }
+
+      // Get current user ID to filter it out
+      _currentUserId = await _getCurrentUserId();
 
       final apiService = ApiService();
       final response = await apiService.get(
@@ -151,16 +171,22 @@ class _TestimonialFormScreenState extends State<TestimonialFormScreen> {
           }
 
           if (mounted) {
+            // Filter out current user
+            final validMembers = members.where((member) {
+              final memberId = member['id']?.toString() ?? '';
+              return _currentUserId == null || memberId != _currentUserId;
+            }).toList();
+
             setState(() {
-              _members = members;
-              _filteredMembers = members;
+              _members = validMembers;
+              _filteredMembers = validMembers;
               _isLoadingMembers = false;
             });
 
-            if (members.isEmpty) {
+            if (validMembers.isEmpty) {
               ScaffoldMessenger.of(context).showSnackBar(
                 const SnackBar(
-                  content: Text('No members found'),
+                  content: Text('No Members Found'),
                   backgroundColor: Colors.orange,
                 ),
               );
@@ -173,7 +199,7 @@ class _TestimonialFormScreenState extends State<TestimonialFormScreen> {
             });
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
-                content: Text('Error parsing response: ${parseError.toString()}'),
+                content: Text('Error Parsing Response: ${parseError.toString()}'),
                 backgroundColor: Colors.red,
               ),
             );
@@ -211,7 +237,7 @@ class _TestimonialFormScreenState extends State<TestimonialFormScreen> {
         });
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Error loading members: ${e.toString()}'),
+            content: Text('Error Loading Members: ${e.toString()}'),
             backgroundColor: Colors.red,
           ),
         );
@@ -294,7 +320,7 @@ class _TestimonialFormScreenState extends State<TestimonialFormScreen> {
           if (mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
               const SnackBar(
-                content: Text('File size exceeds 10MB limit'),
+                content: Text('File Size Exceeds 10MB Limit'),
                 backgroundColor: Colors.red,
               ),
             );
@@ -313,7 +339,7 @@ class _TestimonialFormScreenState extends State<TestimonialFormScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Error picking image: ${e.toString()}'),
+            content: Text('Error Picking Image: ${e.toString()}'),
             backgroundColor: Colors.red,
           ),
         );
@@ -338,7 +364,7 @@ class _TestimonialFormScreenState extends State<TestimonialFormScreen> {
           });
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
-              content: Text('Image uploaded successfully'),
+              content: Text('Image Uploaded Successfully'),
               backgroundColor: Colors.green,
             ),
           );
@@ -348,7 +374,7 @@ class _TestimonialFormScreenState extends State<TestimonialFormScreen> {
           });
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text(uploadResult['message'] ?? 'Failed to upload image'),
+              content: Text(uploadResult['message'] ?? 'Failed To Upload Image'),
               backgroundColor: Colors.red,
             ),
           );
@@ -399,7 +425,7 @@ class _TestimonialFormScreenState extends State<TestimonialFormScreen> {
           });
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
-              content: Text('Please login again to continue'),
+              content: Text('Please Login Again To Continue'),
               backgroundColor: Colors.red,
             ),
           );
@@ -801,7 +827,7 @@ class _TestimonialFormScreenState extends State<TestimonialFormScreen> {
             SizedBox(width: isSmallScreen ? 8.0 : 12.0),
             Flexible(
               child: Text(
-                'Loading members...',
+                'Loading Members...',
                 style: TextStyle(
                   color: AppColor.textSecondary,
                   fontSize: isSmallScreen ? 12.0 : 14.0,

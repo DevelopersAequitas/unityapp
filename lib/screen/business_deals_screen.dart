@@ -4,11 +4,18 @@ import 'package:unity/widgets/bottom_nav_bar.dart';
 import 'package:unity/services/api_service.dart';
 import 'package:unity/services/auth_storage.dart';
 import 'package:unity/screen/deal_form_screen.dart';
+import 'package:unity/screen/home_screen.dart';
+import 'package:unity/screen/feed_screen.dart';
+import 'package:unity/screen/create_post_screen.dart';
+import 'package:unity/screen/my_connections_screen.dart';
+import 'package:unity/screen/profile_screen.dart';
 import 'dart:convert';
 import 'package:intl/intl.dart';
 
 class BusinessDealsScreen extends StatefulWidget {
-  const BusinessDealsScreen({super.key});
+  final int? initialTab;
+  
+  const BusinessDealsScreen({super.key, this.initialTab});
 
   @override
   State<BusinessDealsScreen> createState() => _BusinessDealsScreenState();
@@ -28,7 +35,8 @@ class _BusinessDealsScreenState extends State<BusinessDealsScreen>
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 2, vsync: this);
+    final initialIndex = widget.initialTab ?? 0;
+    _tabController = TabController(length: 2, vsync: this, initialIndex: initialIndex);
     _loadGivenDeals();
     _loadReceivedDeals();
   }
@@ -488,17 +496,35 @@ class _BusinessDealsScreenState extends State<BusinessDealsScreen>
     );
   }
 
+  void _handleBackNavigation() {
+    // Navigate to HomeScreen (which has the drawer) instead of just popping
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(
+        builder: (context) => const HomeScreen(),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColor.backgroundLight,
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: AppColor.textPrimary),
-          onPressed: () => Navigator.pop(context),
-        ),
+    return PopScope(
+      canPop: false,
+      onPopInvoked: (didPop) async {
+        if (!didPop) {
+          // Handle back button press - navigate to HomeScreen (drawer)
+          _handleBackNavigation();
+        }
+      },
+      child: Scaffold(
+        backgroundColor: AppColor.backgroundLight,
+        appBar: AppBar(
+          backgroundColor: Colors.white,
+          elevation: 0,
+          leading: IconButton(
+            icon: const Icon(Icons.arrow_back, color: AppColor.textPrimary),
+            onPressed: _handleBackNavigation,
+          ),
         title: const Text(
           'Business Deals',
           style: TextStyle(
@@ -514,8 +540,8 @@ class _BusinessDealsScreenState extends State<BusinessDealsScreen>
           indicatorColor: AppColor.primary,
           indicatorWeight: 3,
           tabs: const [
-            Tab(text: 'Business Deal Given'),
             Tab(text: 'Business Deal Received'),
+            Tab(text: 'Business Deal Given'),
           ],
         ),
       ),
@@ -538,7 +564,7 @@ class _BusinessDealsScreenState extends State<BusinessDealsScreen>
             child: TextField(
               controller: _searchController,
               decoration: InputDecoration(
-                hintText: 'Search by name, amount, or comment...',
+                hintText: 'Search By Name, Amount, Or Comment...',
                 hintStyle: TextStyle(
                   color: AppColor.textTertiary,
                   fontSize: 14,
@@ -585,7 +611,7 @@ class _BusinessDealsScreenState extends State<BusinessDealsScreen>
             child: TabBarView(
               controller: _tabController,
               children: [
-                // Given Deals Tab
+                // Given Deals Tab (Tab 0)
                 Builder(
                   builder: (context) {
                     if (_isLoadingGiven) {
@@ -636,7 +662,7 @@ class _BusinessDealsScreenState extends State<BusinessDealsScreen>
                           physics: const AlwaysScrollableScrollPhysics(),
                           child: SizedBox(
                             height: MediaQuery.of(context).size.height * 0.5,
-                            child: _buildEmptyState('No deals given yet'),
+                            child: _buildEmptyState('No Deals Given Yet'),
                           ),
                         ),
                       );
@@ -653,7 +679,7 @@ class _BusinessDealsScreenState extends State<BusinessDealsScreen>
                     );
                   },
                 ),
-                // Received Deals Tab
+                // Received Deals Tab (Tab 1)
                 Builder(
                   builder: (context) {
                     if (_isLoadingReceived) {
@@ -704,7 +730,7 @@ class _BusinessDealsScreenState extends State<BusinessDealsScreen>
                           physics: const AlwaysScrollableScrollPhysics(),
                           child: SizedBox(
                             height: MediaQuery.of(context).size.height * 0.5,
-                            child: _buildEmptyState('No deals received yet'),
+                            child: _buildEmptyState('No Deals Received Yet'),
                           ),
                         ),
                       );
@@ -712,7 +738,7 @@ class _BusinessDealsScreenState extends State<BusinessDealsScreen>
                     return RefreshIndicator(
                       onRefresh: _loadReceivedDeals,
                       child: ListView.builder(
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
                         itemCount: filtered.length,
                         itemBuilder: (context, index) {
                           return _buildDealCard(filtered[index]);
@@ -751,7 +777,27 @@ class _BusinessDealsScreenState extends State<BusinessDealsScreen>
       ),
       bottomNavigationBar: BottomNavBar(
         currentIndex: 2,
-        onTap: (index) {},
+        onTap: (index) {
+          // Close drawer if it's open before navigation
+          try {
+            final scaffold = Scaffold.of(context);
+            if (scaffold.isDrawerOpen) {
+              scaffold.closeDrawer();
+              // Wait a frame for drawer to close before navigating
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (mounted) {
+                  _performNavigation(index);
+                }
+              });
+              return;
+            }
+          } catch (e) {
+            // If context is not available, proceed with navigation
+          }
+          
+          _performNavigation(index);
+        },
+      ),
       ),
     );
   }
@@ -813,6 +859,38 @@ class _BusinessDealsScreenState extends State<BusinessDealsScreen>
         ),
       ),
     );
+  }
+
+  void _performNavigation(int index) {
+    switch (index) {
+      case 0:
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (context) => const HomeScreen()),
+        );
+        break;
+      case 1:
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (context) => const FeedScreen()),
+        );
+        break;
+      case 2:
+        // Already on business deals screen
+        break;
+      case 3:
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (context) => const MyConnectionsScreen()),
+        );
+        break;
+      case 4:
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (context) => const ProfileScreen()),
+        );
+        break;
+    }
   }
 }
 

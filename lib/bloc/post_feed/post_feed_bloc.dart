@@ -203,9 +203,18 @@ class PostFeedBloc extends Bloc<PostFeedEvent, PostFeedState> {
         revertedPosts[postIndex] = post; // Restore original post
         emit(currentState.copyWith(posts: revertedPosts));
       } else {
-        // API call succeeded, refresh to get accurate count from server
-        // (optional - the optimistic update is already shown)
-        add(const RefreshPostsEvent());
+        // API call succeeded, update with server response
+        final likeCount = result['like_count'] as int?;
+        if (likeCount != null) {
+          final finalPosts = List<PostModel>.from(updatedPosts);
+          finalPosts[postIndex] = finalPosts[postIndex].copyWith(
+            likes: likeCount,
+          );
+          emit(currentState.copyWith(posts: finalPosts));
+        } else {
+          // If like_count not in response, refresh to get accurate count
+          add(const RefreshPostsEvent());
+        }
       }
     } catch (e) {
       // On error, revert the optimistic update

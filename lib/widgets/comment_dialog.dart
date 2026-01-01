@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:unity/models/post_model.dart';
 import 'package:unity/theme/color/app_color.dart';
+import 'package:unity/theme/typography/app_typography.dart';
+import 'package:unity/theme/avatar/app_avatar_sizes.dart';
 
 class CommentDialog extends StatefulWidget {
   final PostModel post;
@@ -86,10 +88,7 @@ class _CommentDialogState extends State<CommentDialog> {
                 children: [
                   const Text(
                     'Comments',
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w600,
-                    ),
+                    style: AppTypography.h4,
                   ),
                   const Spacer(),
                   IconButton(
@@ -112,7 +111,7 @@ class _CommentDialogState extends State<CommentDialog> {
             Expanded(
               child: _comments.isEmpty
                   ? const Center(
-                      child: Text('No comments yet. Be the first!'),
+                      child: Text('No Comments Yet. Be The First!'),
                     )
                   : ListView.builder(
                       padding: const EdgeInsets.all(16),
@@ -125,7 +124,7 @@ class _CommentDialogState extends State<CommentDialog> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               CircleAvatar(
-                                radius: 16,
+                                radius: AppAvatarSizes.small,
                                 backgroundImage: AssetImage(comment.userAvatar),
                               ),
                               const SizedBox(width: 12),
@@ -145,15 +144,12 @@ class _CommentDialogState extends State<CommentDialog> {
                                         children: [
                                           Text(
                                             comment.userName,
-                                            style: const TextStyle(
-                                              fontWeight: FontWeight.w600,
-                                              fontSize: 13,
-                                            ),
+                                            style: AppTypography.labelMedium,
                                           ),
                                           const SizedBox(height: 4),
                                           Text(
                                             comment.content,
-                                            style: const TextStyle(fontSize: 14),
+                                            style: AppTypography.bodySmall,
                                           ),
                                         ],
                                       ),
@@ -163,10 +159,7 @@ class _CommentDialogState extends State<CommentDialog> {
                                       children: [
                                         Text(
                                           comment.timeAgo,
-                                          style: TextStyle(
-                                            fontSize: 12,
-                                            color: Colors.grey.shade600,
-                                          ),
+                                          style: AppTypography.caption.copyWith(color: Colors.grey.shade600),
                                         ),
                                         const SizedBox(width: 16),
                                         InkWell(
@@ -187,10 +180,7 @@ class _CommentDialogState extends State<CommentDialog> {
                                               const SizedBox(width: 4),
                                               Text(
                                                 '${comment.likes}',
-                                                style: TextStyle(
-                                                  fontSize: 12,
-                                                  color: Colors.grey.shade600,
-                                                ),
+                                                style: AppTypography.caption.copyWith(color: Colors.grey.shade600),
                                               ),
                                             ],
                                           ),
@@ -221,7 +211,7 @@ class _CommentDialogState extends State<CommentDialog> {
                     child: TextField(
                       controller: _commentController,
                       decoration: InputDecoration(
-                        hintText: 'Add a comment...',
+                        hintText: 'Add A Comment...',
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(24),
                           borderSide: BorderSide(color: Colors.grey.shade300),

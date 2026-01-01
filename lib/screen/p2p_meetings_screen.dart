@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:unity/theme/color/app_color.dart';
+import 'package:unity/theme/typography/app_typography.dart';
+import 'package:unity/theme/avatar/app_avatar_sizes.dart';
 import 'package:unity/widgets/bottom_nav_bar.dart';
 import 'package:unity/widgets/shimmer_widget.dart';
 import 'package:unity/models/p2p_meeting_model.dart';
@@ -469,20 +471,11 @@ class _P2PMeetingsScreenState extends State<P2PMeetingsScreen>
             children: [
               const Text(
                 'P2P Meetings',
-                style: TextStyle(
-                  color: AppColor.headingtext,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 24,
-                  letterSpacing: -0.5,
-                ),
+                style: AppTypography.h2,
               ),
               Text(
                 'Manage your peer meetings',
-                style: TextStyle(
-                  color: AppColor.textSecondary,
-                  fontSize: 12,
-                  fontWeight: FontWeight.normal,
-                ),
+                style: AppTypography.appBarSubtitle,
               ),
             ],
           ),
@@ -500,15 +493,8 @@ class _P2PMeetingsScreenState extends State<P2PMeetingsScreen>
                     indicatorSize: TabBarIndicatorSize.label,
                     labelColor: AppColor.buttonbackgroundcolor,
                     unselectedLabelColor: AppColor.textSecondary,
-                    labelStyle: const TextStyle(
-                      fontWeight: FontWeight.w700,
-                      fontSize: 15,
-                      letterSpacing: 0.3,
-                    ),
-                    unselectedLabelStyle: const TextStyle(
-                      fontWeight: FontWeight.w500,
-                      fontSize: 15,
-                    ),
+                    labelStyle: AppTypography.tabLabelSelected,
+                    unselectedLabelStyle: AppTypography.tabLabel.copyWith(fontWeight: FontWeight.w500),
                     tabs: const [
                       Tab(text: 'I Initiated'),
                       Tab(text: 'Peer Initiated'),
@@ -680,7 +666,7 @@ class _P2PMeetingsScreenState extends State<P2PMeetingsScreen>
                     child: SizedBox(
                       height: MediaQuery.of(context).size.height * 0.7,
                       child: _buildEmptyState(
-                        title: 'No meetings initiated yet',
+                        title: 'No Meetings Initiated Yet',
                         message: 'Start a new P2P meeting with a peer',
                         icon: Icons.people_outline,
                       ),
@@ -916,10 +902,10 @@ class _P2PMeetingsScreenState extends State<P2PMeetingsScreen>
                           }
                         },
                         child: CircleAvatar(
-                          radius: 28,
+                          radius: AppAvatarSizes.large,
                           backgroundColor: AppColor.primaryUltraLight,
                           child: CircleAvatar(
-                            radius: 25,
+                            radius: AppAvatarSizes.medium,
                             backgroundImage: isNetworkImage
                                 ? NetworkImage(avatar)
                                 : AssetImage(avatar) as ImageProvider,
@@ -954,29 +940,6 @@ class _P2PMeetingsScreenState extends State<P2PMeetingsScreen>
                                   ),
                                 ),
                               ],
-                            ),
-                          ],
-                        ),
-                      ),
-                      // Status Chip
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                        decoration: BoxDecoration(
-                          color: AppColor.buttonbackgroundcolor.withOpacity(0.1),
-                          borderRadius: BorderRadius.circular(20),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(Icons.event_available, size: 14, color: AppColor.buttonbackgroundcolor),
-                            const SizedBox(width: 4),
-                            Text(
-                              'Scheduled',
-                              style: TextStyle(
-                                color: AppColor.buttonbackgroundcolor,
-                                fontSize: 11,
-                                fontWeight: FontWeight.w600,
-                              ),
                             ),
                           ],
                         ),

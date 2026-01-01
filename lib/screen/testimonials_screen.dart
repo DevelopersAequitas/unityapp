@@ -346,124 +346,6 @@ class _TestimonialsScreenState extends State<TestimonialsScreen>
     }).toList();
   }
 
-  Widget _buildAvatarImage(String? photoUrl) {
-    // Clean and validate the URL
-    String? cleanUrl;
-    if (photoUrl != null) {
-      cleanUrl = photoUrl.trim();
-      if (cleanUrl.isEmpty || cleanUrl == 'null' || cleanUrl == 'Null') {
-        cleanUrl = null;
-      }
-    }
-    
-    final hasValidUrl = cleanUrl != null && cleanUrl.isNotEmpty;
-
-    // Debug: Print the URL being used
-    if (hasValidUrl) {
-      debugPrint('🖼️ Building avatar with URL: $cleanUrl');
-    } else {
-      debugPrint('⚠️ No valid URL for avatar. Original: $photoUrl');
-    }
-
-    // Outer container with white border
-    return Container(
-      width: 48,
-      height: 48,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: Colors.white,
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.1),
-            blurRadius: 4,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      padding: const EdgeInsets.all(2),
-      child: Container(
-        width: 44,
-        height: 44,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: AppColor.primaryUltraLight,
-        ),
-        child: hasValidUrl
-            ? ClipOval(
-                child: Image.network(
-                  cleanUrl!,
-                  width: 44,
-                  height: 44,
-                  fit: BoxFit.cover,
-                  cacheWidth: 88, // 2x for retina displays
-                  cacheHeight: 88,
-                  headers: {
-                    'Accept': 'image/*',
-                  },
-                  errorBuilder: (context, error, stackTrace) {
-                    // Only show icon if image fails to load
-                    debugPrint('❌ Avatar image error for URL: $cleanUrl');
-                    debugPrint('   Error: $error');
-                    debugPrint('   StackTrace: $stackTrace');
-                    return Container(
-                      width: 44,
-                      height: 44,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: AppColor.primaryUltraLight,
-                      ),
-                      child: Icon(
-                        Icons.person,
-                        color: AppColor.buttonbackgroundcolor,
-                        size: 22,
-                      ),
-                    );
-                  },
-                  loadingBuilder: (context, child, loadingProgress) {
-                    if (loadingProgress == null) {
-                      debugPrint('✅ Avatar image loaded successfully: $cleanUrl');
-                      return child;
-                    }
-                    return Container(
-                      width: 44,
-                      height: 44,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: AppColor.primaryUltraLight,
-                      ),
-                      child: Center(
-                        child: SizedBox(
-                          width: 20,
-                          height: 20,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            valueColor: AlwaysStoppedAnimation<Color>(
-                              AppColor.buttonbackgroundcolor,
-                            ),
-                          ),
-                        ),
-                      ),
-                    );
-                  },
-                  frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
-                    if (wasSynchronouslyLoaded) return child;
-                    return AnimatedOpacity(
-                      opacity: frame == null ? 0 : 1,
-                      duration: const Duration(milliseconds: 200),
-                      child: child,
-                    );
-                  },
-                ),
-              )
-            : Icon(
-                Icons.person,
-                color: AppColor.buttonbackgroundcolor,
-                size: 22,
-              ),
-      ),
-    );
-  }
-
   void _showFullScreenImage(BuildContext context, String imageUrl) {
     Navigator.of(context).push(
       MaterialPageRoute(
@@ -561,24 +443,16 @@ class _TestimonialsScreenState extends State<TestimonialsScreen>
             ),
             child: TabBar(
               controller: _tabController,
-              indicatorSize: TabBarIndicatorSize.tab,
-              indicator: BoxDecoration(
-                borderRadius: const BorderRadius.only(
-                  topLeft: Radius.circular(12),
-                  topRight: Radius.circular(12),
-                ),
-                color: AppColor.buttonbackgroundcolor,
-              ),
               indicatorColor: AppColor.buttonbackgroundcolor,
-              labelColor: Colors.white,
+              indicatorWeight: 3,
+              labelColor: AppColor.buttonbackgroundcolor,
               unselectedLabelColor: AppColor.textSecondary,
               labelStyle: const TextStyle(
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w600,
                 fontSize: 15,
-                letterSpacing: 0.2,
               ),
               unselectedLabelStyle: const TextStyle(
-                fontWeight: FontWeight.w600,
+                fontWeight: FontWeight.w500,
                 fontSize: 15,
               ),
               dividerColor: Colors.transparent,
@@ -608,7 +482,7 @@ class _TestimonialsScreenState extends State<TestimonialsScreen>
             child: TextField(
               controller: _searchController,
               decoration: InputDecoration(
-                hintText: 'Search testimonials...',
+                hintText: 'Search Testimonials...',
                 hintStyle: TextStyle(
                   color: AppColor.textTertiary,
                   fontSize: 15,
@@ -618,20 +492,25 @@ class _TestimonialsScreenState extends State<TestimonialsScreen>
                   color: AppColor.iconSecondary,
                   size: 22,
                 ),
-                suffixIcon: _searchController.text.isNotEmpty
-                    ? IconButton(
-                        icon: Icon(
-                          Icons.clear_rounded,
-                          color: AppColor.iconSecondary,
-                          size: 20,
-                        ),
-                        onPressed: () {
-                          setState(() {
-                            _searchController.clear();
-                          });
-                        },
-                      )
-                    : null,
+                suffixIcon: ValueListenableBuilder<TextEditingValue>(
+                  valueListenable: _searchController,
+                  builder: (context, value, child) {
+                    return value.text.isNotEmpty
+                        ? IconButton(
+                            icon: Icon(
+                              Icons.clear_rounded,
+                              color: AppColor.iconSecondary,
+                              size: 20,
+                            ),
+                            onPressed: () {
+                              setState(() {
+                                _searchController.clear();
+                              });
+                            },
+                          )
+                        : const SizedBox.shrink();
+                  },
+                ),
                 filled: true,
                 fillColor: AppColor.backgroundLight,
                 border: OutlineInputBorder(
@@ -767,9 +646,44 @@ class _TestimonialsScreenState extends State<TestimonialsScreen>
 
     final filtered = _getFilteredTestimonials(_givenTestimonials);
 
+    if (filtered.isEmpty && _givenTestimonials.isNotEmpty) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(32),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                Icons.search_off,
+                size: 64,
+                color: AppColor.textTertiary,
+              ),
+              const SizedBox(height: 16),
+              Text(
+                'No testimonials found',
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w600,
+                  color: AppColor.textHeading,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Try adjusting your search',
+                style: TextStyle(
+                  fontSize: 14,
+                  color: AppColor.textSecondary,
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
     if (filtered.isEmpty) {
       return _buildEmptyState(
-        'No testimonials given yet',
+        'No Testimonials Given Yet',
         'Start sharing your appreciation with others!',
         scaleFor,
       );
@@ -799,9 +713,44 @@ class _TestimonialsScreenState extends State<TestimonialsScreen>
 
     final filtered = _getFilteredTestimonials(_receivedTestimonials);
 
+    if (filtered.isEmpty && _receivedTestimonials.isNotEmpty) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(32),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                Icons.search_off,
+                size: 64,
+                color: AppColor.textTertiary,
+              ),
+              const SizedBox(height: 16),
+              Text(
+                'No testimonials found',
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w600,
+                  color: AppColor.textHeading,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Try adjusting your search',
+                style: TextStyle(
+                  fontSize: 14,
+                  color: AppColor.textSecondary,
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
     if (filtered.isEmpty) {
       return _buildEmptyState(
-        'No testimonials received yet',
+        'No Testimonials Received Yet',
         'Testimonials you receive will appear here',
         scaleFor,
       );
@@ -833,55 +782,65 @@ class _TestimonialsScreenState extends State<TestimonialsScreen>
         );
       },
       child: Container(
-        margin: const EdgeInsets.only(bottom: 18),
+        margin: const EdgeInsets.only(bottom: 14),
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(22),
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
           boxShadow: [
             BoxShadow(
               color: Colors.black.withOpacity(0.05),
-              blurRadius: 14,
-              offset: const Offset(0, 6),
+              blurRadius: 10,
+              offset: const Offset(0, 2),
             ),
           ],
-          gradient: LinearGradient(
-            colors: [
-              AppColor.primaryUltraLight,
-              Colors.white,
-            ],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          ),
         ),
         child: Material(
           color: Colors.transparent,
           child: InkWell(
-            borderRadius: BorderRadius.circular(22),
+            borderRadius: BorderRadius.circular(16),
             onTap: () {},
             child: Padding(
-              padding: const EdgeInsets.all(18),
+              padding: const EdgeInsets.all(16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Top: avatar, name, status chip
+                  // Top: avatar, name, date, and badge in one row
                   Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      // Profile Image - Clickable
                       Builder(
                         builder: (context) {
                           final photoUrl = testimonial.otherUserProfilePhotoUrl;
-                          debugPrint('📸 Building avatar for ${testimonial.otherUserName}');
-                          debugPrint('   URL from model: $photoUrl');
-                          debugPrint('   Is Given: ${testimonial.isGiven}');
                           return GestureDetector(
                             onTap: () {
                               if (photoUrl != null && photoUrl.isNotEmpty) {
                                 _showFullScreenImage(context, photoUrl);
                               }
                             },
-                            child: _buildAvatarImage(photoUrl),
+                            child: CircleAvatar(
+                              radius: 22,
+                              backgroundColor: AppColor.primaryUltraLight,
+                              backgroundImage: photoUrl != null &&
+                                      photoUrl.isNotEmpty &&
+                                      photoUrl.startsWith('http')
+                                  ? NetworkImage(photoUrl) as ImageProvider
+                                  : null,
+                              child: photoUrl == null ||
+                                      photoUrl.isEmpty ||
+                                      !photoUrl.startsWith('http')
+                                  ? Icon(
+                                      Icons.person,
+                                      size: 22,
+                                      color: AppColor.primary,
+                                    )
+                                  : null,
+                            ),
                           );
                         },
                       ),
                       const SizedBox(width: 12),
+                      // Name, Date - Expanded
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -889,24 +848,26 @@ class _TestimonialsScreenState extends State<TestimonialsScreen>
                             Text(
                               testimonial.otherUserName,
                               style: const TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w700,
+                                fontSize: 15,
+                                fontWeight: FontWeight.w600,
                                 color: AppColor.textHeading,
                               ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                             ),
                             const SizedBox(height: 4),
                             Row(
                               children: [
                                 Icon(
                                   Icons.access_time,
-                                  size: 14,
-                                  color: AppColor.iconSecondary,
+                                  size: 12,
+                                  color: AppColor.textSecondary,
                                 ),
                                 const SizedBox(width: 4),
                                 Text(
                                   testimonial.formattedDate,
-                                  style: TextStyle(
-                                    fontSize: 13,
+                                  style: const TextStyle(
+                                    fontSize: 12,
                                     color: AppColor.textSecondary,
                                   ),
                                 ),
@@ -915,14 +876,14 @@ class _TestimonialsScreenState extends State<TestimonialsScreen>
                           ],
                         ),
                       ),
+                      // Badge - Right side
                       Container(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 14, vertical: 8),
+                          horizontal: 10,
+                          vertical: 5,
+                        ),
                         decoration: BoxDecoration(
-                          color: testimonial.isGiven
-                              ? AppColor.buttonbackgroundcolor
-                              : Colors.white,
-                          borderRadius: BorderRadius.circular(24),
+                          borderRadius: BorderRadius.circular(12),
                           border: Border.all(
                             color: testimonial.isGiven
                                 ? AppColor.buttonbackgroundcolor
@@ -937,21 +898,16 @@ class _TestimonialsScreenState extends State<TestimonialsScreen>
                               testimonial.isGiven
                                   ? Icons.north_east_rounded
                                   : Icons.south_west_rounded,
-                              size: 14,
-                              color: testimonial.isGiven
-                                  ? Colors.white
-                                  : AppColor.buttonbackgroundcolor,
+                              size: 12,
+                              color: AppColor.buttonbackgroundcolor,
                             ),
-                            const SizedBox(width: 5),
+                            const SizedBox(width: 4),
                             Text(
                               testimonial.isGiven ? 'Given' : 'Received',
                               style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w700,
-                                color: testimonial.isGiven
-                                    ? Colors.white
-                                    : AppColor.buttonbackgroundcolor,
-                                letterSpacing: 0.3,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                                color: AppColor.buttonbackgroundcolor,
                               ),
                             ),
                           ],
@@ -959,135 +915,83 @@ class _TestimonialsScreenState extends State<TestimonialsScreen>
                       ),
                     ],
                   ),
-                  const SizedBox(height: 14),
-                  // Quote + text
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(8),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Icon(
-                          Icons.format_quote_rounded,
-                          color: AppColor.buttonbackgroundcolor,
-                          size: 18,
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          testimonial.content,
-                          style: const TextStyle(
-                            fontSize: 15,
-                            height: 1.6,
-                            color: AppColor.textPrimary,
-                          ),
-                        ),
-                      ),
-                    ],
+                  const SizedBox(height: 12),
+                  // Content text
+                  Text(
+                    testimonial.content,
+                    style: const TextStyle(
+                      fontSize: 14,
+                      height: 1.5,
+                      color: AppColor.textPrimary,
+                    ),
                   ),
                   // Media preview if exists
                   if (testimonial.mediaItems.isNotEmpty) ...[
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 12),
                     GestureDetector(
                       onTap: () {
                         final mediaUrl = 'https://peersunity.com/api/v1/files/${testimonial.mediaItems.first['id']}';
                         _showFullScreenImage(context, mediaUrl);
                       },
-                      child: Container(
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(16),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withOpacity(0.08),
-                              blurRadius: 8,
-                              offset: const Offset(0, 2),
-                            ),
-                          ],
-                        ),
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(16),
-                          child: AspectRatio(
-                            aspectRatio: 16 / 9,
-                            child: Stack(
-                              fit: StackFit.expand,
-                              children: [
-                                Image.network(
-                                  'https://peersunity.com/api/v1/files/${testimonial.mediaItems.first['id']}',
-                                  fit: BoxFit.cover,
-                                  loadingBuilder: (context, child, loadingProgress) {
-                                    if (loadingProgress == null) return child;
-                                    return Container(
-                                      color: AppColor.backgroundLight,
-                                      child: Center(
-                                        child: CircularProgressIndicator(
-                                          value: loadingProgress.expectedTotalBytes != null
-                                              ? loadingProgress.cumulativeBytesLoaded /
-                                                  loadingProgress.expectedTotalBytes!
-                                              : null,
-                                          strokeWidth: 2.5,
-                                          valueColor: AlwaysStoppedAnimation<Color>(
-                                            AppColor.buttonbackgroundcolor,
-                                          ),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(12),
+                        child: AspectRatio(
+                          aspectRatio: 16 / 9,
+                          child: Stack(
+                            fit: StackFit.expand,
+                            children: [
+                              Image.network(
+                                'https://peersunity.com/api/v1/files/${testimonial.mediaItems.first['id']}',
+                                fit: BoxFit.cover,
+                                loadingBuilder: (context, child, loadingProgress) {
+                                  if (loadingProgress == null) return child;
+                                  return Container(
+                                    color: AppColor.backgroundLight,
+                                    child: Center(
+                                      child: CircularProgressIndicator(
+                                        value: loadingProgress.expectedTotalBytes != null
+                                            ? loadingProgress.cumulativeBytesLoaded /
+                                                loadingProgress.expectedTotalBytes!
+                                            : null,
+                                        strokeWidth: 2.5,
+                                        valueColor: AlwaysStoppedAnimation<Color>(
+                                          AppColor.buttonbackgroundcolor,
                                         ),
                                       ),
-                                    );
-                                  },
-                                  errorBuilder: (context, error, stackTrace) {
-                                    return Container(
-                                      decoration: BoxDecoration(
-                                        gradient: LinearGradient(
-                                          begin: Alignment.topLeft,
-                                          end: Alignment.bottomRight,
-                                          colors: [
-                                            AppColor.backgroundLight,
-                                            AppColor.backgroundLight.withOpacity(0.8),
-                                          ],
-                                        ),
-                                      ),
-                                      child: Column(
-                                        mainAxisAlignment: MainAxisAlignment.center,
-                                        children: [
-                                          Icon(
-                                            Icons.broken_image_rounded,
-                                            size: 40,
-                                            color: AppColor.iconSecondary,
-                                          ),
-                                          const SizedBox(height: 8),
-                                          Text(
-                                            'Image unavailable',
-                                            style: TextStyle(
-                                              fontSize: 12,
-                                              color: AppColor.textSecondary,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    );
-                                  },
-                                ),
-                                // Overlay to indicate it's clickable
-                                Positioned(
-                                  top: 8,
-                                  right: 8,
-                                  child: Container(
-                                    padding: const EdgeInsets.all(6),
-                                    decoration: BoxDecoration(
-                                      color: Colors.black.withOpacity(0.5),
-                                      borderRadius: BorderRadius.circular(8),
                                     ),
-                                    child: const Icon(
-                                      Icons.fullscreen,
-                                      color: Colors.white,
-                                      size: 18,
+                                  );
+                                },
+                                errorBuilder: (context, error, stackTrace) {
+                                  return Container(
+                                    color: AppColor.backgroundLight,
+                                    child: Center(
+                                      child: Icon(
+                                        Icons.broken_image_rounded,
+                                        size: 32,
+                                        color: AppColor.iconSecondary,
+                                      ),
                                     ),
+                                  );
+                                },
+                              ),
+                              // Overlay to indicate it's clickable
+                              Positioned(
+                                top: 8,
+                                right: 8,
+                                child: Container(
+                                  padding: const EdgeInsets.all(6),
+                                  decoration: BoxDecoration(
+                                    color: Colors.black.withOpacity(0.5),
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                  child: const Icon(
+                                    Icons.fullscreen,
+                                    color: Colors.white,
+                                    size: 16,
                                   ),
                                 ),
-                              ],
-                            ),
+                              ),
+                            ],
                           ),
                         ),
                       ),

@@ -268,7 +268,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Error picking image: ${e.toString()}'),
+            content: Text('Error Picking Image: ${e.toString()}'),
             backgroundColor: Colors.red,
           ),
         );
@@ -317,7 +317,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     if (_selectedProfileImage == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Please select an image first'),
+          content: Text('Please Select An Image First'),
           backgroundColor: Colors.red,
         ),
       );
@@ -349,14 +349,14 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text(result['message'] ?? 'Profile picture uploaded successfully'),
+              content: Text(result['message'] ?? 'Profile Picture Uploaded Successfully'),
               backgroundColor: Colors.green,
               duration: const Duration(seconds: 3),
             ),
           );
         } else {
           // Show detailed error message
-          final errorMessage = result['message'] ?? 'Failed to upload profile picture';
+          final errorMessage = result['message'] ?? 'Failed To Upload Profile Picture';
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(errorMessage),
@@ -373,7 +373,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         });
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Error uploading image: ${e.toString()}'),
+            content: Text('Error Uploading Image: ${e.toString()}'),
             backgroundColor: Colors.red,
             duration: const Duration(seconds: 4),
           ),
@@ -390,7 +390,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     if (_selectedGender == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Please select your gender'),
+          content: Text('Please Select Your Gender'),
           backgroundColor: Colors.red,
         ),
       );
@@ -400,7 +400,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     if (_selectedDate == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Please select your date of birth'),
+          content: Text('Please Select Your Date Of Birth'),
           backgroundColor: Colors.red,
         ),
       );
@@ -418,7 +418,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
-              content: Text('Please login again to continue'),
+              content: Text('Please Login Again To Continue'),
               backgroundColor: Colors.red,
             ),
           );
@@ -453,7 +453,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             if (mounted) {
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
-                  content: Text(uploadResult['message'] ?? 'Failed to upload profile picture'),
+                  content: Text(uploadResult['message'] ?? 'Failed To Upload Profile Picture'),
                   backgroundColor: Colors.red,
                   duration: const Duration(seconds: 4),
                 ),
@@ -469,7 +469,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           if (mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
-                content: Text('Error uploading image: ${e.toString()}'),
+                content: Text('Error Uploading Image: ${e.toString()}'),
                 backgroundColor: Colors.red,
                 duration: const Duration(seconds: 4),
               ),
@@ -507,7 +507,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         if (result['success'] == true) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text(result['message'] ?? 'Profile updated successfully!'),
+              content: Text(result['message'] ?? 'Profile Updated Successfully!'),
               backgroundColor: Colors.green,
             ),
           );
@@ -515,7 +515,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         } else {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text(result['message'] ?? 'Failed to update profile'),
+              content: Text(result['message'] ?? 'Failed To Update Profile'),
               backgroundColor: Colors.red,
             ),
           );
