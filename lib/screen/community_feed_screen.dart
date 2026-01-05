@@ -96,7 +96,10 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
         );
         break;
       case 1:
-        // Already on feed screen
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (context) => const MyConnectionsScreen()),
+        );
         break;
       case 2:
         // Create post
@@ -109,10 +112,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
         });
         break;
       case 3:
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(builder: (context) => const MyConnectionsScreen()),
-        );
+        // Already on feed screen
         break;
       case 4:
         Navigator.pushReplacement(

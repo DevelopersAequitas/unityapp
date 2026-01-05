@@ -77,7 +77,8 @@ class _TestimonialFormScreenState extends State<TestimonialFormScreen> {
       } else {
         _filteredMembers = _members.where((member) {
           final displayName = member['display_name']?.toString().toLowerCase() ?? '';
-          return displayName.contains(query);
+          final companyName = member['company_name']?.toString().toLowerCase() ?? '';
+          return displayName.contains(query) || companyName.contains(query);
         }).toList();
       }
       if (_searchFocusNode.hasFocus) {
@@ -134,7 +135,7 @@ class _TestimonialFormScreenState extends State<TestimonialFormScreen> {
 
       final apiService = ApiService();
       final response = await apiService.get(
-        '/members/names',
+        '/members',
         requiresAuth: true,
       );
 
@@ -562,53 +563,6 @@ class _TestimonialFormScreenState extends State<TestimonialFormScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Simple header
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Container(
-                        padding: EdgeInsets.all(isSmallScreen ? 8.0 : 10.0),
-                        decoration: BoxDecoration(
-                          color: AppColor.primaryUltraLight,
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Icon(
-                          Icons.format_quote,
-                          color: AppColor.buttonbackgroundcolor,
-                          size: isSmallScreen ? 18.0 : 22.0,
-                        ),
-                      ),
-                      SizedBox(width: isSmallScreen ? 8.0 : 12.0),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Share your appreciation',
-                              style: TextStyle(
-                                fontSize: headerFontSize,
-                                fontWeight: FontWeight.w600,
-                                color: AppColor.textHeading,
-                              ),
-                              overflow: TextOverflow.visible,
-                            ),
-                            SizedBox(height: isSmallScreen ? 2.0 : 4.0),
-                            Text(
-                              'Write a short, specific testimonial to recognise someone\'s contribution.',
-                              style: TextStyle(
-                                fontSize: bodyFontSize,
-                                color: AppColor.textSecondary,
-                              ),
-                              overflow: TextOverflow.visible,
-                              softWrap: true,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                  SizedBox(height: isSmallScreen ? 16.0 : 24.0),
-
                   // Thank You To Section
                   _buildSectionHeader('Thank You To', Icons.person_outline, isSmallScreen, isTablet),
                   SizedBox(height: isSmallScreen ? 8.0 : 12.0),
@@ -997,20 +951,66 @@ class _TestimonialFormScreenState extends State<TestimonialFormScreen> {
                     ),
                     child: Row(
                       children: [
-                        Icon(
-                          Icons.person_outline,
-                          color: AppColor.iconSecondary,
-                          size: iconSize,
+                        // Profile Picture
+                        Container(
+                          width: isSmallScreen ? 40.0 : 48.0,
+                          height: isSmallScreen ? 40.0 : 48.0,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: AppColor.borderLight,
+                          ),
+                          child: member['profile_photo_url'] != null && 
+                                 member['profile_photo_url'].toString().isNotEmpty
+                              ? ClipOval(
+                                  child: Image.network(
+                                    member['profile_photo_url'].toString(),
+                                    width: isSmallScreen ? 40.0 : 48.0,
+                                    height: isSmallScreen ? 40.0 : 48.0,
+                                    fit: BoxFit.cover,
+                                    errorBuilder: (context, error, stackTrace) {
+                                      return Icon(
+                                        Icons.person,
+                                        size: isSmallScreen ? 24.0 : 28.0,
+                                        color: AppColor.iconSecondary,
+                                      );
+                                    },
+                                  ),
+                                )
+                              : Icon(
+                                  Icons.person,
+                                  size: isSmallScreen ? 24.0 : 28.0,
+                                  color: AppColor.iconSecondary,
+                                ),
                         ),
-                        SizedBox(width: isSmallScreen ? 8.0 : 12.0),
+                        SizedBox(width: isSmallScreen ? 12.0 : 16.0),
                         Expanded(
-                          child: Text(
-                            displayName,
-                            style: TextStyle(
-                              color: AppColor.textPrimary,
-                              fontSize: fontSize,
-                            ),
-                            overflow: TextOverflow.ellipsis,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                displayName,
+                                style: TextStyle(
+                                  color: AppColor.textPrimary,
+                                  fontSize: fontSize,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              if (member['company_name'] != null && 
+                                  member['company_name'].toString().isNotEmpty)
+                                Padding(
+                                  padding: EdgeInsets.only(top: isSmallScreen ? 2.0 : 4.0),
+                                  child: Text(
+                                    member['company_name'].toString(),
+                                    style: TextStyle(
+                                      color: AppColor.textSecondary,
+                                      fontSize: isSmallScreen ? 11.0 : 12.0,
+                                    ),
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                            ],
                           ),
                         ),
                       ],

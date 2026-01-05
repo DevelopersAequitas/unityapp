@@ -373,7 +373,7 @@ class _ProfileScreenState extends State<ProfileScreen>
       case 1:
         Navigator.pushReplacement(
           context,
-          MaterialPageRoute(builder: (context) => const FeedScreen()),
+          MaterialPageRoute(builder: (context) => const MyConnectionsScreen()),
         );
         break;
       case 2:
@@ -385,7 +385,7 @@ class _ProfileScreenState extends State<ProfileScreen>
       case 3:
         Navigator.pushReplacement(
           context,
-          MaterialPageRoute(builder: (context) => const MyConnectionsScreen()),
+          MaterialPageRoute(builder: (context) => const FeedScreen()),
         );
         break;
       case 4:

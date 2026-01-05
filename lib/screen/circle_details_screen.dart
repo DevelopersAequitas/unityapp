@@ -5,7 +5,7 @@ import 'package:unity/screen/circle_members_screen.dart';
 import 'package:unity/screen/circle_calendar_screen.dart';
 import 'package:unity/screen/circle_gallery_screen.dart';
 import 'package:unity/screen/join_circle_form_screen.dart';
-import 'package:unity/screen/member_detail_screen.dart';
+import 'package:unity/screen/member_profile_screen.dart';
 import 'package:unity/models/circle_model.dart';
 
 class CircleDetailsScreen extends StatefulWidget {
@@ -607,7 +607,7 @@ class _CircleDetailsScreenState extends State<CircleDetailsScreen>
                     Navigator.push(
                       context,
                       MaterialPageRoute(
-                        builder: (context) => MemberDetailScreen(member: member),
+                        builder: (context) => MemberProfileScreen(memberId: member.id),
                       ),
                     );
                   },

@@ -40,6 +40,8 @@ class SentRequestModel {
   final String avatar;
   final String status; // "Pending", "Accepted", "Declined"
   final DateTime timestamp;
+  final String memberId; // ID of the member who received the request (addressee)
+  final String? companyName; // Company name of the addressee
 
   SentRequestModel({
     required this.id,
@@ -47,6 +49,8 @@ class SentRequestModel {
     required this.avatar,
     required this.status,
     required this.timestamp,
+    required this.memberId,
+    this.companyName,
   });
 }
 

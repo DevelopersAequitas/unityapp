@@ -68,10 +68,18 @@ class _CoinsScreenState extends State<CoinsScreen> {
   CoinTransaction _mapApiItemToTransaction(Map<String, dynamic> item) {
     final id = item['id']?.toString() ?? '';
     final coinsDelta = int.tryParse(item['coins_delta']?.toString() ?? '0') ?? 0;
-    final reasonLabel = item['reason_label']?.toString() ?? '';
+    String reasonLabel = item['reason_label']?.toString() ?? '';
     final activityTitle = item['activity_title']?.toString() ?? '';
     final createdAt = item['created_at']?.toString() ?? '';
     final activityType = item['activity_type']?.toString() ?? '';
+    
+    // Remove "Activity:" prefix from reasonLabel if present
+    final trimmedReasonLabel = reasonLabel.trim();
+    if (trimmedReasonLabel.toLowerCase().startsWith('activity:')) {
+      reasonLabel = trimmedReasonLabel.substring(9).trim();
+    } else {
+      reasonLabel = trimmedReasonLabel;
+    }
     
     // Extract related user name
     String? relatedUserName;
@@ -95,10 +103,59 @@ class _CoinsScreenState extends State<CoinsScreen> {
     final lowerActivityType = activityType.toLowerCase();
     final icon = _getIconFromActivityType(lowerActivityType, reasonLabel);
 
+    // Format title based on activity type
+    String title;
+    final lowerActivityTypeForTitle = activityType.toLowerCase();
+    
+    if (lowerActivityTypeForTitle.contains('p2p') || 
+        lowerActivityTypeForTitle.contains('meeting')) {
+      // For p2p meetings: "p2p meeting with {related_user.display_name}"
+      if (relatedUserName != null && relatedUserName.isNotEmpty) {
+        title = 'p2p meeting with $relatedUserName';
+      } else {
+        title = reasonLabel.isNotEmpty ? reasonLabel : 'p2p meeting';
+      }
+    } else if (lowerActivityTypeForTitle.contains('referral') || 
+               lowerActivityTypeForTitle.contains('refer')) {
+      // For referral: "referral given {related_user.display_name}"
+      if (relatedUserName != null && relatedUserName.isNotEmpty) {
+        title = 'referral given $relatedUserName';
+      } else {
+        title = 'referral given';
+      }
+    } else if (lowerActivityTypeForTitle.contains('testimonial')) {
+      // For testimonial: "testimonial given to {related_user.display_name}"
+      if (relatedUserName != null && relatedUserName.isNotEmpty) {
+        title = 'testimonial given to $relatedUserName';
+      } else {
+        title = 'testimonial given';
+      }
+    } else if (lowerActivityTypeForTitle.contains('requirement')) {
+      // For requirement: "my requirement shared"
+      title = 'my requirement shared';
+    } else if (lowerActivityTypeForTitle.contains('business') && 
+               lowerActivityTypeForTitle.contains('deal')) {
+      // For business deal: "business deal with {related_user.display_name}"
+      if (relatedUserName != null && relatedUserName.isNotEmpty) {
+        title = 'business deal with $relatedUserName';
+      } else {
+        title = reasonLabel.isNotEmpty ? reasonLabel : 'business deal';
+      }
+    } else {
+      // Default: use reason_label or activity_title
+      title = reasonLabel.isNotEmpty ? reasonLabel : 
+              (activityTitle.isNotEmpty ? activityTitle : 'Coin Transaction');
+    }
+
+    // Capitalize first letter of title
+    if (title.isNotEmpty) {
+      title = title[0].toUpperCase() + title.substring(1);
+    }
+
     return CoinTransaction(
       id: id,
       type: type,
-      title: reasonLabel.isNotEmpty ? reasonLabel : 'Coin Transaction',
+      title: title,
       description: activityTitle.isNotEmpty ? activityTitle : reasonLabel,
       amount: coinsDelta,
       date: date,
@@ -195,14 +252,50 @@ class _CoinsScreenState extends State<CoinsScreen> {
     final double padding = scaleFor(16);
 
     return BlocListener<CoinBloc, CoinState>(
-      listener: (context, state) {
+      listener: (context, state) async {
         // Show notification when coins increase
         if (state is CoinLoaded && state.hasIncreased && state.increaseAmount != null) {
-          CoinNotificationDialog.show(
-            context,
-            coinsEarned: state.increaseAmount!,
-            message: 'Peers Global Coins for P2P Meeting',
-          );
+          // Get the latest transaction to determine activity type
+          String message = 'Peers Global Coins';
+          
+          // Try to get activity type from loaded transactions first
+          if (_allTransactions.isNotEmpty) {
+            final latestTransaction = _allTransactions.first;
+            final activityType = latestTransaction.activityType?.toLowerCase() ?? '';
+            if (activityType.contains('business') && activityType.contains('deal')) {
+              message = 'Peers Global Coins for Business Deal';
+            } else if (activityType.contains('p2p') || activityType.contains('meeting')) {
+              message = 'Peers Global Coins for P2P Meeting';
+            }
+          } else {
+            // If transactions not loaded, fetch coin history to get latest activity
+            try {
+              final result = await _coinService.fetchCoinHistory();
+              if (result['success'] == true && result['data'] != null) {
+                final data = result['data'] as Map<String, dynamic>;
+                final items = data['items'] as List<dynamic>? ?? [];
+                if (items.isNotEmpty) {
+                  final latestItem = items.first as Map<String, dynamic>;
+                  final activityType = latestItem['activity_type']?.toString().toLowerCase() ?? '';
+                  if (activityType.contains('business') && activityType.contains('deal')) {
+                    message = 'Peers Global Coins for Business Deal';
+                  } else if (activityType.contains('p2p') || activityType.contains('meeting')) {
+                    message = 'Peers Global Coins for P2P Meeting';
+                  }
+                }
+              }
+            } catch (e) {
+              // Use default message if fetch fails
+            }
+          }
+          
+          if (mounted) {
+            CoinNotificationDialog.show(
+              context,
+              coinsEarned: state.increaseAmount!,
+              message: message,
+            );
+          }
         }
       },
       child: Scaffold(
@@ -293,6 +386,7 @@ class _CoinsScreenState extends State<CoinsScreen> {
                           ),
                           SizedBox(height: scaleFor(8)),
                           Row(
+                            crossAxisAlignment: CrossAxisAlignment.center,
                             children: [
                               SizedBox(
                                 width: scaleFor(90),
@@ -302,6 +396,7 @@ class _CoinsScreenState extends State<CoinsScreen> {
                                   fit: BoxFit.contain,
                                 ),
                               ),
+                              SizedBox(width: scaleFor(12)),
                               Text(
                                 coinsBalance.toString(),
                                 style: TextStyle(
@@ -312,14 +407,6 @@ class _CoinsScreenState extends State<CoinsScreen> {
                               ),
                             ],
                           ),
-                          SizedBox(height: scaleFor(4)),
-                          Text(
-                            'Total Coins',
-                            style: TextStyle(
-                              fontSize: scaleFor(12),
-                              color: Colors.grey.shade600,
-                            ),
-                          ),
                         ],
                       ),
                     ),
@@ -329,7 +416,7 @@ class _CoinsScreenState extends State<CoinsScreen> {
                     Padding(
                       padding: EdgeInsets.only(left: scaleFor(16)),
                       child: Text(
-                        'Earned Coin History',
+                        'Coin History',
                         style: TextStyle(
                           fontSize: scaleFor(18),
                           fontWeight: FontWeight.w600,
@@ -406,11 +493,10 @@ class _CoinsScreenState extends State<CoinsScreen> {
                                     itemBuilder: (context, index) {
                                       final transaction = _earnedTransactions[index];
                                       return Container(
-                                        margin: EdgeInsets.only(bottom: scaleFor(8)),
-                                        padding: EdgeInsets.all(scaleFor(12)),
+                                        margin: EdgeInsets.only(bottom: scaleFor(6)),
+                                        padding: EdgeInsets.symmetric(horizontal: scaleFor(16), vertical: scaleFor(12)),
                                         decoration: BoxDecoration(
                                           color: Colors.white,
-                                          borderRadius: BorderRadius.circular(16),
                                           boxShadow: [
                                             BoxShadow(
                                               color: Colors.black.withOpacity(0.05),
@@ -421,105 +507,60 @@ class _CoinsScreenState extends State<CoinsScreen> {
                                           border: Border.all(color: Colors.grey.shade100),
                                         ),
                                         child: Row(
+                                          crossAxisAlignment: CrossAxisAlignment.center,
                                           children: [
                                             Expanded(
-                                              child: Column(
-                                                crossAxisAlignment: CrossAxisAlignment.start,
-                                                children: [
-                                                  Text(
-                                                    transaction.title,
-                                                    style: TextStyle(
-                                                      fontSize: scaleFor(15),
-                                                      fontWeight: FontWeight.w600,
-                                                      color: Colors.black87,
-                                                    ),
-                                                  ),
-                                                  SizedBox(height: scaleFor(4)),
-                                                  // Display activity type if available
-                                                  if (transaction.activityType != null && transaction.activityType!.isNotEmpty)
-                                                    Padding(
-                                                      padding: EdgeInsets.only(bottom: scaleFor(4)),
-                                                      child: Row(
-                                                        children: [
-                                                          Icon(
-                                                            Icons.category,
-                                                            size: scaleFor(12),
-                                                            color: Colors.blue.shade600,
-                                                          ),
-                                                          SizedBox(width: scaleFor(4)),
-                                                          Text(
-                                                            _formatActivityType(transaction.activityType!),
-                                                            style: TextStyle(
-                                                              fontSize: scaleFor(12),
-                                                              color: Colors.blue.shade700,
-                                                              fontWeight: FontWeight.w500,
-                                                            ),
-                                                          ),
-                                                        ],
-                                                      ),
-                                                    ),
-                                                  // Display related user name if available
-                                                  if (transaction.relatedUserName != null && transaction.relatedUserName!.isNotEmpty)
-                                                    Padding(
-                                                      padding: EdgeInsets.only(bottom: scaleFor(4)),
-                                                      child: Row(
-                                                        children: [
-                                                          Icon(
-                                                            Icons.person,
-                                                            size: scaleFor(12),
-                                                            color: Colors.purple.shade600,
-                                                          ),
-                                                          SizedBox(width: scaleFor(4)),
-                                                          Text(
-                                                            transaction.relatedUserName!,
-                                                            style: TextStyle(
-                                                              fontSize: scaleFor(12),
-                                                              color: Colors.purple.shade700,
-                                                              fontWeight: FontWeight.w500,
-                                                            ),
-                                                          ),
-                                                        ],
-                                                      ),
-                                                    ),
-                                                  Row(
-                                                    children: [
-                                                      Icon(
-                                                        Icons.access_time,
-                                                        size: scaleFor(12),
-                                                        color: Colors.grey.shade500,
-                                                      ),
-                                                      SizedBox(width: scaleFor(4)),
-                                                      Text(
-                                                        _formatDate(transaction.date),
-                                                        style: TextStyle(
-                                                          fontSize: scaleFor(12),
-                                                          color: Colors.grey.shade600,
-                                                        ),
-                                                      ),
-                                                    ],
-                                                  ),
-                                                ],
+                                              child: Text(
+                                                transaction.title,
+                                                style: TextStyle(
+                                                  fontSize: scaleFor(15),
+                                                  fontWeight: FontWeight.w600,
+                                                  color: Colors.black87,
+                                                ),
+                                                maxLines: 2,
+                                                overflow: TextOverflow.ellipsis,
                                               ),
                                             ),
-                                            SizedBox(width: scaleFor(8)),
+                                            SizedBox(width: scaleFor(12)),
                                             Row(
                                               mainAxisSize: MainAxisSize.min,
                                               crossAxisAlignment: CrossAxisAlignment.center,
                                               children: [
                                                 SizedBox(
-                                                  width: scaleFor(60),
-                                                  height: scaleFor(60),
+                                                  width: scaleFor(36),
+                                                  height: scaleFor(36),
                                                   child: Image.asset(
                                                     'assets/coin.png',
                                                     fit: BoxFit.contain,
                                                   ),
                                                 ),
+                                                SizedBox(width: scaleFor(6)),
                                                 Text(
                                                   '${transaction.amount}',
                                                   style: TextStyle(
-                                                    fontSize: scaleFor(18),
+                                                    fontSize: scaleFor(17),
                                                     fontWeight: FontWeight.bold,
                                                     color: Colors.green.shade700,
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                            SizedBox(width: scaleFor(12)),
+                                            Row(
+                                              mainAxisSize: MainAxisSize.min,
+                                              crossAxisAlignment: CrossAxisAlignment.center,
+                                              children: [
+                                                Icon(
+                                                  Icons.access_time,
+                                                  size: scaleFor(14),
+                                                  color: Colors.grey.shade500,
+                                                ),
+                                                SizedBox(width: scaleFor(4)),
+                                                Text(
+                                                  _formatDate(transaction.date),
+                                                  style: TextStyle(
+                                                    fontSize: scaleFor(12),
+                                                    color: Colors.grey.shade600,
                                                   ),
                                                 ),
                                               ],

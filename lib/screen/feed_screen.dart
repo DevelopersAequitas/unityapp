@@ -18,7 +18,7 @@ class FeedScreen extends StatefulWidget {
 }
 
 class _FeedScreenState extends State<FeedScreen> {
-  int _currentIndex = 1;
+  int _currentIndex = 3;
   DateTime? _lastBackPressTime;
   final TextEditingController _searchController = TextEditingController();
   final List<CircleModel> _circles = [];
@@ -131,7 +131,10 @@ class _FeedScreenState extends State<FeedScreen> {
         );
         break;
       case 1:
-        // Already on feed
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (context) => const MyConnectionsScreen()),
+        );
         break;
       case 2:
         Navigator.push(
@@ -140,10 +143,7 @@ class _FeedScreenState extends State<FeedScreen> {
         );
         break;
       case 3:
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(builder: (context) => const MyConnectionsScreen()),
-        );
+        // Already on feed
         break;
       case 4:
         Navigator.pushReplacement(

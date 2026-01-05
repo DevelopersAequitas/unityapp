@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:unity/theme/color/app_color.dart';
-import 'package:unity/screen/member_detail_screen.dart';
+import 'package:unity/screen/member_profile_screen.dart';
 import 'package:unity/models/circle_model.dart';
 
 class CircleMembersScreen extends StatefulWidget {
@@ -149,7 +149,7 @@ class _CircleMembersScreenState extends State<CircleMembersScreen> {
                       Navigator.push(
                         context,
                         MaterialPageRoute(
-                          builder: (context) => MemberDetailScreen(member: member),
+                          builder: (context) => MemberProfileScreen(memberId: member.id),
                         ),
                       );
                     },

@@ -604,7 +604,7 @@ class _HomeScreenState extends State<HomeScreen> {
       case 1:
         Navigator.pushReplacement(
           context,
-          MaterialPageRoute(builder: (context) => const FeedScreen()),
+          MaterialPageRoute(builder: (context) => const MyConnectionsScreen()),
         );
         break;
       case 2:
@@ -619,7 +619,7 @@ class _HomeScreenState extends State<HomeScreen> {
       case 3:
         Navigator.pushReplacement(
           context,
-          MaterialPageRoute(builder: (context) => const MyConnectionsScreen()),
+          MaterialPageRoute(builder: (context) => const FeedScreen()),
         );
         break;
       case 4:
@@ -647,10 +647,14 @@ class _HomeScreenState extends State<HomeScreen> {
         listener: (context, state) {
           // Show notification when coins increase
           if (state is CoinLoaded && state.hasIncreased && state.increaseAmount != null) {
+            // Default message - can be made dynamic if coin history is available
+            String message = 'Peers Global Coins';
+            // Try to get activity type from coin service if available
+            // For now, use a generic message that will be updated by specific forms
             CoinNotificationDialog.show(
               context,
               coinsEarned: state.increaseAmount!,
-              message: 'Peers Global Coins for P2P Meeting',
+              message: message,
             );
           }
         },

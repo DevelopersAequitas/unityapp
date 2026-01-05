@@ -218,11 +218,12 @@ class _DealFormScreenState extends State<DealFormScreen> {
   }
 
   Future<void> _selectDate() async {
+    final DateTime now = DateTime.now();
     final DateTime? picked = await showDatePicker(
       context: context,
-      initialDate: _selectedDate ?? DateTime.now(),
+      initialDate: _selectedDate ?? now,
       firstDate: DateTime(2000),
-      lastDate: DateTime(2100),
+      lastDate: now, // Only allow current date and previous dates (no future dates)
       builder: (context, child) {
         return Theme(
           data: Theme.of(context).copyWith(
