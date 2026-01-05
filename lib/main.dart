@@ -9,6 +9,8 @@ import 'package:unity/services/auth_api_service.dart';
 import 'package:unity/services/auth_service.dart';
 import 'package:unity/services/storage_service.dart';
 import 'package:unity/screen/splash_screen.dart';
+import 'package:unity/theme/color/app_color.dart';
+import 'package:unity/theme/typography/app_typography.dart';
 
 void main() {
   runApp(const MyApp());
@@ -57,11 +59,35 @@ class MyApp extends StatelessWidget {
         ),
       ],
       child: MaterialApp(
-      debugShowCheckedModeBanner: false,
+        debugShowCheckedModeBanner: false,
         title: 'Unity App',
         theme: ThemeData(
-          primaryColor: const Color(0xFF0047AB),
+          primaryColor: AppColor.primary,
           useMaterial3: true,
+          // Typography Theme
+          textTheme: const TextTheme(
+            displayLarge: AppTypography.h1,
+            displayMedium: AppTypography.h2,
+            displaySmall: AppTypography.h3,
+            headlineMedium: AppTypography.h4,
+            headlineSmall: AppTypography.h5,
+            titleLarge: AppTypography.h5,
+            titleMedium: AppTypography.bodyLarge,
+            titleSmall: AppTypography.bodyMedium,
+            bodyLarge: AppTypography.bodyLarge,
+            bodyMedium: AppTypography.bodyMedium,
+            bodySmall: AppTypography.bodySmall,
+            labelLarge: AppTypography.label,
+            labelMedium: AppTypography.labelMedium,
+            labelSmall: AppTypography.labelSmall,
+          ),
+          // AppBar Theme
+          appBarTheme: const AppBarTheme(
+            titleTextStyle: AppTypography.appBarTitle,
+            elevation: 0,
+            backgroundColor: Colors.white,
+            iconTheme: IconThemeData(color: AppColor.textHeading),
+          ),
         ),
         // SplashScreen checks token and navigates accordingly
         home: const SplashScreen(),

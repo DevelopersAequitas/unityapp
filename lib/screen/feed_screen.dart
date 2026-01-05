@@ -18,7 +18,7 @@ class FeedScreen extends StatefulWidget {
 }
 
 class _FeedScreenState extends State<FeedScreen> {
-  int _currentIndex = 1;
+  int _currentIndex = 3;
   DateTime? _lastBackPressTime;
   final TextEditingController _searchController = TextEditingController();
   final List<CircleModel> _circles = [];
@@ -131,7 +131,10 @@ class _FeedScreenState extends State<FeedScreen> {
         );
         break;
       case 1:
-        // Already on feed
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (context) => const MyConnectionsScreen()),
+        );
         break;
       case 2:
         Navigator.push(
@@ -140,10 +143,7 @@ class _FeedScreenState extends State<FeedScreen> {
         );
         break;
       case 3:
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(builder: (context) => const MyConnectionsScreen()),
-        );
+        // Already on feed
         break;
       case 4:
         Navigator.pushReplacement(
@@ -187,23 +187,19 @@ class _FeedScreenState extends State<FeedScreen> {
   }
 
   Future<bool> _onWillPop() async {
-    // Navigate to HomeScreen (index 0) and show warning
-    Navigator.pushReplacement(
-      context,
-      MaterialPageRoute(builder: (context) => const HomeScreen()),
-    );
-    
     final now = DateTime.now();
     if (_lastBackPressTime == null ||
         now.difference(_lastBackPressTime!) > const Duration(seconds: 2)) {
       _lastBackPressTime = now;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please press back again to exit'),
-          duration: Duration(seconds: 2),
-          backgroundColor: AppColor.buttonbackgroundcolor,
-        ),
-      );
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Press back again to exit'),
+            duration: Duration(seconds: 2),
+            backgroundColor: AppColor.buttonbackgroundcolor,
+          ),
+        );
+      }
       return false;
     }
     return true;
@@ -238,11 +234,11 @@ class _FeedScreenState extends State<FeedScreen> {
           elevation: 0,
           leading: IconButton(
             icon: const Icon(Icons.arrow_back, color: Colors.black),
-            onPressed: () async {
-              final shouldPop = await _onWillPop();
-              if (shouldPop && context.mounted) {
-                SystemNavigator.pop();
-              }
+            onPressed: () {
+              Navigator.pushReplacement(
+                context,
+                MaterialPageRoute(builder: (context) => const HomeScreen()),
+              );
             },
           ),
           title: Text(

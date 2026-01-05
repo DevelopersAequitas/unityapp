@@ -1,8 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity/theme/color/app_color.dart';
+import 'package:unity/theme/typography/app_typography.dart';
+import 'package:unity/theme/avatar/app_avatar_sizes.dart';
 import 'package:unity/widgets/bottom_nav_bar.dart';
+import 'package:unity/widgets/coin_notification_dialog.dart';
 import 'package:unity/services/api_service.dart';
 import 'package:unity/services/auth_storage.dart';
+import 'package:unity/bloc/coin/coin_bloc.dart';
+import 'package:unity/bloc/coin/coin_event.dart';
+import 'package:unity/bloc/coin/coin_state.dart';
+import 'package:unity/screen/business_deals_screen.dart';
 import 'dart:convert';
 import 'package:intl/intl.dart';
 
@@ -17,15 +25,18 @@ class _DealFormScreenState extends State<DealFormScreen> {
   final _formKey = GlobalKey<FormState>();
   final _dealAmountController = TextEditingController();
   final _commentController = TextEditingController();
+  final _searchController = TextEditingController();
 
   DateTime? _selectedDate;
   String? _selectedToUserId;
   String? _selectedBusinessType;
   bool _isSubmitting = false;
   bool _isLoadingMembers = false;
+  String? _currentUserId;
 
   // Members list - will be populated from API
   List<Map<String, dynamic>> _members = [];
+  List<Map<String, dynamic>> _filteredMembers = [];
 
   // Business type options
   final List<String> _businessTypes = [
@@ -43,12 +54,29 @@ class _DealFormScreenState extends State<DealFormScreen> {
   void dispose() {
     _dealAmountController.dispose();
     _commentController.dispose();
+    _searchController.dispose();
     super.dispose();
   }
 
+  /// Get current user ID
+  Future<String?> _getCurrentUserId() async {
+    try {
+      final apiService = ApiService();
+      final response = await apiService.get('/auth/me', requiresAuth: true);
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        final data = jsonDecode(response.body);
+        final userData = data['data'] ?? data;
+        return userData['id']?.toString();
+      }
+    } catch (e) {
+      // If fails, return null
+    }
+    return null;
+  }
+
   /// Fetches members list from API
-  /// Endpoint: GET https://peersunity.com/api/v1/members/names
-  /// Only extracts display_name field for dropdown
+  /// Endpoint: GET https://peersunity.com/api/v1/members
+  /// Filters out current user from the list
   Future<void> _loadMembers() async {
     setState(() {
       _isLoadingMembers = true;
@@ -65,7 +93,7 @@ class _DealFormScreenState extends State<DealFormScreen> {
           });
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
-              content: Text('Please login again to continue'),
+              content: Text('Please Login Again To Continue'),
               backgroundColor: Colors.red,
             ),
           );
@@ -73,9 +101,12 @@ class _DealFormScreenState extends State<DealFormScreen> {
         return;
       }
 
+      // Get current user ID to filter it out
+      _currentUserId = await _getCurrentUserId();
+
       final apiService = ApiService();
       final response = await apiService.get(
-        '/members/names',
+        '/members',
         requiresAuth: true,
       );
 
@@ -112,15 +143,22 @@ class _DealFormScreenState extends State<DealFormScreen> {
           }
 
           if (mounted) {
+            // Filter out current user
+            final validMembers = members.where((member) {
+              final memberId = member['id']?.toString() ?? '';
+              return _currentUserId == null || memberId != _currentUserId;
+            }).toList();
+
             setState(() {
-              _members = members;
+              _members = validMembers;
+              _filteredMembers = validMembers;
               _isLoadingMembers = false;
             });
 
-            if (members.isEmpty) {
+            if (validMembers.isEmpty) {
               ScaffoldMessenger.of(context).showSnackBar(
                 const SnackBar(
-                  content: Text('No members found'),
+                  content: Text('No Members Found'),
                   backgroundColor: Colors.orange,
                 ),
               );
@@ -133,7 +171,7 @@ class _DealFormScreenState extends State<DealFormScreen> {
             });
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
-                content: Text('Error parsing response: ${parseError.toString()}'),
+                content: Text('Error Parsing Response: ${parseError.toString()}'),
                 backgroundColor: Colors.red,
               ),
             );
@@ -171,7 +209,7 @@ class _DealFormScreenState extends State<DealFormScreen> {
         });
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Error loading members: ${e.toString()}'),
+            content: Text('Error Loading Members: ${e.toString()}'),
             backgroundColor: Colors.red,
           ),
         );
@@ -180,11 +218,12 @@ class _DealFormScreenState extends State<DealFormScreen> {
   }
 
   Future<void> _selectDate() async {
+    final DateTime now = DateTime.now();
     final DateTime? picked = await showDatePicker(
       context: context,
-      initialDate: _selectedDate ?? DateTime.now(),
+      initialDate: _selectedDate ?? now,
       firstDate: DateTime(2000),
-      lastDate: DateTime(2100),
+      lastDate: now, // Only allow current date and previous dates (no future dates)
       builder: (context, child) {
         return Theme(
           data: Theme.of(context).copyWith(
@@ -213,7 +252,7 @@ class _DealFormScreenState extends State<DealFormScreen> {
     if (_selectedDate == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Please select deal date'),
+          content: Text('Please Select Deal Date'),
           backgroundColor: Colors.red,
         ),
       );
@@ -223,7 +262,7 @@ class _DealFormScreenState extends State<DealFormScreen> {
     if (_selectedToUserId == null || _selectedToUserId!.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Please select a member for Thank You To'),
+          content: Text('Please Select A Member For Thank You To'),
           backgroundColor: Colors.red,
         ),
       );
@@ -233,7 +272,7 @@ class _DealFormScreenState extends State<DealFormScreen> {
     if (_selectedBusinessType == null || _selectedBusinessType!.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Please select business type'),
+          content: Text('Please Select Business Type'),
           backgroundColor: Colors.red,
         ),
       );
@@ -255,7 +294,7 @@ class _DealFormScreenState extends State<DealFormScreen> {
           });
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
-              content: Text('Please login again to continue'),
+              content: Text('Please Login Again To Continue'),
               backgroundColor: Colors.red,
             ),
           );
@@ -303,13 +342,55 @@ class _DealFormScreenState extends State<DealFormScreen> {
 
       if (mounted) {
         if (response.statusCode == 200 || response.statusCode == 201) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Deal submitted successfully!'),
-              backgroundColor: Colors.green,
-            ),
-          );
-          Navigator.pop(context);
+          // Get current balance before refreshing
+          int? previousBalance;
+          final coinState = context.read<CoinBloc>().state;
+          if (coinState is CoinLoaded) {
+            previousBalance = coinState.coinsBalance;
+          }
+          
+          // Refresh coins after successful submission
+          context.read<CoinBloc>().add(const RefreshCoinsEvent());
+          
+          // Wait for coin state to update (check multiple times with delay)
+          int? coinsEarned;
+          for (int i = 0; i < 10; i++) {
+            await Future.delayed(const Duration(milliseconds: 100));
+            if (!mounted) break;
+            
+            final updatedState = context.read<CoinBloc>().state;
+            if (updatedState is CoinLoaded && previousBalance != null) {
+              final earned = updatedState.coinsBalance - previousBalance;
+              if (earned > 0) {
+                coinsEarned = earned;
+                break;
+              }
+            }
+          }
+          
+          // Show coin notification dialog with Business Deal message if coins were earned
+          if (coinsEarned != null && coinsEarned! > 0 && mounted) {
+            await CoinNotificationDialog.show(
+              context,
+              coinsEarned: coinsEarned!,
+              message: 'Peers Global Coins for Business Deal',
+            );
+          }
+          
+          if (mounted) {
+            // Clear form data
+            _dealAmountController.clear();
+            _commentController.clear();
+            _searchController.clear();
+            setState(() {
+              _selectedDate = null;
+              _selectedToUserId = null;
+              _selectedBusinessType = null;
+            });
+            
+            // Go back to previous screen
+            Navigator.pop(context);
+          }
         } else {
           String errorMessage = 'Failed to submit deal';
           try {
@@ -360,15 +441,15 @@ class _DealFormScreenState extends State<DealFormScreen> {
           icon: const Icon(Icons.arrow_back, color: Colors.black),
           onPressed: () => Navigator.pop(context),
         ),
-        title: const Text(
-          'Submit a Deal',
-          style: TextStyle(
-            color: Colors.black,
-            fontWeight: FontWeight.w600,
-            fontSize: 18,
+          title: const Text(
+            'Add Business Deal',
+            style: TextStyle(
+              color: Colors.black,
+              fontWeight: FontWeight.w600,
+              fontSize: 18,
+            ),
           ),
         ),
-      ),
       body: Form(
         key: _formKey,
         child: SingleChildScrollView(
@@ -432,7 +513,7 @@ class _DealFormScreenState extends State<DealFormScreen> {
               // Submit Button
               SizedBox(
                 width: double.infinity,
-                child: ElevatedButton(
+                child: ElevatedButton.icon(
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColor.buttonbackgroundcolor,
                     padding: const EdgeInsets.symmetric(vertical: 16),
@@ -441,23 +522,24 @@ class _DealFormScreenState extends State<DealFormScreen> {
                     ),
                   ),
                   onPressed: _isSubmitting ? null : _handleSubmit,
-                  child: _isSubmitting
+                  icon: _isSubmitting
                       ? const SizedBox(
-                          height: 20,
                           width: 20,
+                          height: 20,
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
                             valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
                           ),
                         )
-                      : const Text(
-                          'Submit Deal',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
+                      : const Icon(Icons.add_business, color: Colors.white),
+                  label: Text(
+                    _isSubmitting ? 'Submitting...' : 'Add Business Deal',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
                 ),
               ),
             ],
@@ -471,15 +553,45 @@ class _DealFormScreenState extends State<DealFormScreen> {
     );
   }
 
+  String _toTitleCase(String text) {
+    if (text.isEmpty) return text;
+    // Split by spaces and capitalize first letter of each word
+    return text.split(' ').map((word) {
+      word = word.trim();
+      if (word.isEmpty) return word;
+      // Capitalize first letter and lowercase the rest
+      return word[0].toUpperCase() + (word.length > 1 ? word.substring(1).toLowerCase() : '');
+    }).join(' ');
+  }
+
   Widget _buildSectionHeader(String title) {
-    return Text(
-      title,
-      style: const TextStyle(
-        fontWeight: FontWeight.w600,
-        fontSize: 14,
-        color: Colors.black87,
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: Text(
+        _toTitleCase(title),
+        textAlign: TextAlign.left,
+        style: const TextStyle(
+          fontWeight: FontWeight.w600,
+          fontSize: 14,
+          color: Colors.black87,
+        ),
       ),
     );
+  }
+
+  void _filterMembers(String query) {
+    setState(() {
+      if (query.isEmpty) {
+        _filteredMembers = _members;
+      } else {
+        final queryLower = query.toLowerCase();
+        _filteredMembers = _members.where((member) {
+          final displayName = member['display_name']?.toString().toLowerCase() ?? '';
+          final companyName = member['company_name']?.toString().toLowerCase() ?? '';
+          return displayName.contains(queryLower) || companyName.contains(queryLower);
+        }).toList();
+      }
+    });
   }
 
   Widget _buildThankYouToDropdown() {
@@ -499,7 +611,7 @@ class _DealFormScreenState extends State<DealFormScreen> {
               child: CircularProgressIndicator(strokeWidth: 2),
             ),
             SizedBox(width: 12),
-            Text('Loading members...'),
+            Text('Loading Members...'),
           ],
         ),
       );
@@ -533,68 +645,239 @@ class _DealFormScreenState extends State<DealFormScreen> {
       );
     }
 
-    return DropdownButtonFormField<String>(
-      value: _selectedToUserId,
-      style: const TextStyle(color: Colors.black87),
-      decoration: InputDecoration(
-        hintText: 'Select member',
-        hintStyle: const TextStyle(color: Colors.black87),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: Colors.grey.shade300),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: Colors.grey.shade300),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: AppColor.buttonbackgroundcolor),
-        ),
-        errorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: Colors.red),
-        ),
-        focusedErrorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: Colors.red),
-        ),
-        filled: true,
-        fillColor: Colors.white,
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: 16,
-          vertical: 16,
-        ),
-        prefixIcon: const Icon(Icons.person, color: Colors.grey),
-        suffixIcon: Icon(
-          Icons.keyboard_arrow_down,
-          color: AppColor.iconTertiary,
-        ),
-      ),
-      items: _members.map((member) {
-        // Only extract display_name from API response
-        final displayName = member['display_name']?.toString() ?? 'Unknown';
-        final userId = member['id']?.toString() ?? '';
+    // Get selected member name for display
+    String? selectedMemberName;
+    if (_selectedToUserId != null) {
+      final selectedMember = _members.firstWhere(
+        (member) => member['id']?.toString() == _selectedToUserId,
+        orElse: () => {},
+      );
+      selectedMemberName = selectedMember['display_name']?.toString();
+    }
 
-        return DropdownMenuItem<String>(
-          value: userId,
-          child: Text(
-            displayName, // Only display the display_name field
-            style: const TextStyle(color: Colors.black87),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // Search TextField
+        TextFormField(
+          controller: _searchController,
+          decoration: InputDecoration(
+            hintText: 'Search member...',
+            hintStyle: const TextStyle(color: Colors.black87),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: BorderSide(color: Colors.grey.shade300),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: BorderSide(color: Colors.grey.shade300),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: const BorderSide(color: AppColor.buttonbackgroundcolor),
+            ),
+            errorBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: const BorderSide(color: Colors.red),
+            ),
+            focusedErrorBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: const BorderSide(color: Colors.red),
+            ),
+            filled: true,
+            fillColor: Colors.white,
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 16,
+              vertical: 16,
+            ),
+            prefixIcon: const Icon(Icons.search, color: Colors.grey),
+            suffixIcon: ValueListenableBuilder<TextEditingValue>(
+              valueListenable: _searchController,
+              builder: (context, value, child) {
+                return value.text.isNotEmpty
+                    ? IconButton(
+                        icon: const Icon(Icons.clear, color: Colors.grey),
+                        onPressed: () {
+                          _searchController.clear();
+                          _filterMembers('');
+                        },
+                      )
+                    : const SizedBox.shrink();
+              },
+            ),
           ),
-        );
-      }).toList(),
-      onChanged: (String? newValue) {
-        setState(() {
-          _selectedToUserId = newValue;
-        });
-      },
-      validator: (value) {
-        if (value == null || value.isEmpty) {
-          return 'Please select a member';
-        }
-        return null;
-      },
+          onChanged: _filterMembers,
+          validator: (value) {
+            if (_selectedToUserId == null || _selectedToUserId!.isEmpty) {
+              return 'Please select a member';
+            }
+            return null;
+          },
+        ),
+        // Selected member display
+        if (selectedMemberName != null) ...[
+          const SizedBox(height: 8),
+          Builder(
+            builder: (context) {
+              final selectedMember = _members.firstWhere(
+                (m) => m['id']?.toString() == _selectedToUserId,
+                orElse: () => {},
+              );
+              final profilePhotoUrl = selectedMember['profile_photo_url']?.toString();
+              final companyName = selectedMember['company_name']?.toString();
+              final isNetworkImage = profilePhotoUrl != null && 
+                                     profilePhotoUrl.isNotEmpty && 
+                                     (profilePhotoUrl.startsWith('http://') || profilePhotoUrl.startsWith('https://'));
+              
+              return Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: AppColor.primaryUltraLight,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: AppColor.primary.withOpacity(0.3)),
+                ),
+                child: Row(
+                  children: [
+                    CircleAvatar(
+                      radius: AppAvatarSizes.medium,
+                      backgroundColor: AppColor.primaryUltraLight,
+                      backgroundImage: isNetworkImage
+                          ? NetworkImage(profilePhotoUrl!) as ImageProvider
+                          : const AssetImage('assets/peersuser.png'),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            selectedMemberName!,
+                            style: const TextStyle(
+                              color: AppColor.textPrimary,
+                              fontWeight: FontWeight.w600,
+                              fontSize: 14,
+                            ),
+                          ),
+                          if (companyName != null && companyName.isNotEmpty)
+                            Text(
+                              companyName,
+                              style: const TextStyle(
+                                color: AppColor.textSecondary,
+                                fontSize: 12,
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.close, size: 18),
+                      color: AppColor.textSecondary,
+                      onPressed: () {
+                        setState(() {
+                          _selectedToUserId = null;
+                          _searchController.clear();
+                          _filteredMembers = _members;
+                        });
+                      },
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
+        ],
+        // Search results dropdown
+        if (_searchController.text.isNotEmpty && _filteredMembers.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          Container(
+            constraints: const BoxConstraints(maxHeight: 200),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: Colors.grey.shade300),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.1),
+                  blurRadius: 10,
+                  offset: const Offset(0, 4),
+                ),
+              ],
+            ),
+            child: ListView.builder(
+              shrinkWrap: true,
+              itemCount: _filteredMembers.length,
+              itemBuilder: (context, index) {
+                final member = _filteredMembers[index];
+                final displayName = member['display_name']?.toString() ?? 'Unknown';
+                final userId = member['id']?.toString() ?? '';
+                final companyName = member['company_name']?.toString();
+                final profilePhotoUrl = member['profile_photo_url']?.toString();
+                final isNetworkImage = profilePhotoUrl != null && 
+                                       profilePhotoUrl.isNotEmpty && 
+                                       (profilePhotoUrl.startsWith('http://') || profilePhotoUrl.startsWith('https://'));
+
+                return ListTile(
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  leading: CircleAvatar(
+                    radius: AppAvatarSizes.medium,
+                    backgroundColor: AppColor.primaryUltraLight,
+                    backgroundImage: isNetworkImage
+                        ? NetworkImage(profilePhotoUrl!) as ImageProvider
+                        : const AssetImage('assets/peersuser.png'),
+                  ),
+                  title: Text(
+                    displayName,
+                    style: AppTypography.listTitle.copyWith(fontWeight: FontWeight.w600),
+                  ),
+                  subtitle: companyName != null && companyName.isNotEmpty
+                      ? Text(
+                          companyName,
+                          style: AppTypography.listSubtitle,
+                        )
+                      : null,
+                  trailing: _selectedToUserId == userId
+                      ? Icon(
+                          Icons.check_circle,
+                          color: AppColor.primary,
+                          size: 20,
+                        )
+                      : null,
+                  onTap: () {
+                    setState(() {
+                      _selectedToUserId = userId;
+                      _searchController.text = displayName;
+                      // Clear search to close dropdown
+                      _searchController.clear();
+                      _filterMembers('');
+                    });
+                  },
+                );
+              },
+            ),
+          ),
+        ],
+        if (_searchController.text.isNotEmpty && _filteredMembers.isEmpty) ...[
+          const SizedBox(height: 8),
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: Colors.grey.shade300),
+            ),
+            child: const Row(
+              children: [
+                Icon(Icons.info_outline, color: Colors.grey, size: 20),
+                SizedBox(width: 8),
+                Text(
+                  'No members found',
+                  style: TextStyle(color: Colors.grey),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ],
     );
   }
 

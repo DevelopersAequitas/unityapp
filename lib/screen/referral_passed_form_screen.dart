@@ -1,8 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/widgets/bottom_nav_bar.dart';
+import 'package:unity/widgets/coin_notification_dialog.dart';
 import 'package:unity/services/api_service.dart';
 import 'package:unity/services/auth_storage.dart';
+import 'package:unity/bloc/coin/coin_bloc.dart';
+import 'package:unity/bloc/coin/coin_event.dart';
+import 'package:unity/bloc/coin/coin_state.dart';
 import 'dart:convert';
 import 'package:intl/intl.dart';
 
@@ -20,6 +25,8 @@ class _ReferralPassedFormScreenState extends State<ReferralPassedFormScreen> {
   final _emailController = TextEditingController();
   final _addressController = TextEditingController();
   final _remarksController = TextEditingController();
+  final _thankYouToSearchController = TextEditingController();
+  final _thankYouToFocusNode = FocusNode();
 
   DateTime? _selectedDate;
   String? _selectedToUserId;
@@ -27,6 +34,8 @@ class _ReferralPassedFormScreenState extends State<ReferralPassedFormScreen> {
   int? _hotValue;
   bool _isSubmitting = false;
   bool _isLoadingMembers = false;
+  bool _showSearchResults = false;
+  String? _currentUserId;
 
   // Members list - will be populated from API
   List<Map<String, dynamic>> _members = [];
@@ -34,10 +43,12 @@ class _ReferralPassedFormScreenState extends State<ReferralPassedFormScreen> {
   // Referral type options
   final List<String> _referralTypes = [
     'customer_referral',
-    'business_referral',
-    'job_referral',
-    'service_referral',
-    'other',
+    'b2b_referral',
+    'b2g_referral',
+    'collaborative_projects',
+    'referral_partnerships',
+    'vendor_referrals',
+    'others',
   ];
 
   // Hot value options (1-5)
@@ -47,6 +58,13 @@ class _ReferralPassedFormScreenState extends State<ReferralPassedFormScreen> {
   void initState() {
     super.initState();
     _loadMembers();
+    _thankYouToFocusNode.addListener(() {
+      if (!_thankYouToFocusNode.hasFocus) {
+        setState(() {
+          _showSearchResults = false;
+        });
+      }
+    });
   }
 
   @override
@@ -56,12 +74,75 @@ class _ReferralPassedFormScreenState extends State<ReferralPassedFormScreen> {
     _emailController.dispose();
     _addressController.dispose();
     _remarksController.dispose();
+    _thankYouToSearchController.dispose();
+    _thankYouToFocusNode.dispose();
     super.dispose();
   }
 
+  List<Map<String, dynamic>> _getFilteredMembers() {
+    if (_thankYouToSearchController.text.isEmpty) {
+      return _members;
+    }
+    final query = _thankYouToSearchController.text.toLowerCase();
+    return _members.where((member) {
+      final displayName = member['display_name']?.toString().toLowerCase() ?? '';
+      return displayName.contains(query);
+    }).toList();
+  }
+
+  void _selectMember(Map<String, dynamic> member) {
+    final userId = member['id']?.toString() ?? '';
+    final displayName = member['display_name']?.toString() ?? 'Unknown';
+    setState(() {
+      _selectedToUserId = userId;
+      _thankYouToSearchController.text = displayName;
+      _showSearchResults = false;
+    });
+    _thankYouToFocusNode.unfocus();
+  }
+
+  /// Clear all form fields and reset form state
+  void _clearForm() {
+    // Clear all text controllers
+    _referralOfController.clear();
+    _phoneController.clear();
+    _emailController.clear();
+    _addressController.clear();
+    _remarksController.clear();
+    _thankYouToSearchController.clear();
+    
+    // Reset form state
+    _formKey.currentState?.reset();
+    
+    // Clear all state variables
+    setState(() {
+      _selectedDate = null;
+      _selectedToUserId = null;
+      _selectedReferralType = null;
+      _hotValue = null;
+      _showSearchResults = false;
+    });
+  }
+
+  /// Get current user ID
+  Future<String?> _getCurrentUserId() async {
+    try {
+      final apiService = ApiService();
+      final response = await apiService.get('/auth/me', requiresAuth: true);
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        final data = jsonDecode(response.body);
+        final userData = data['data'] ?? data;
+        return userData['id']?.toString();
+      }
+    } catch (e) {
+      // If fails, return null
+    }
+    return null;
+  }
+
   /// Fetches members list from API
-  /// Endpoint: GET https://peersunity.com/api/v1/members/names
-  /// Only extracts display_name field for dropdown
+  /// Endpoint: GET https://peersunity.com/api/v1/members
+  /// Filters out current user from the list
   Future<void> _loadMembers() async {
     setState(() {
       _isLoadingMembers = true;
@@ -86,9 +167,12 @@ class _ReferralPassedFormScreenState extends State<ReferralPassedFormScreen> {
         return;
       }
 
+      // Get current user ID to filter it out
+      _currentUserId = await _getCurrentUserId();
+
       final apiService = ApiService();
       final response = await apiService.get(
-        '/members/names',
+        '/members',
         requiresAuth: true,
       );
 
@@ -125,15 +209,21 @@ class _ReferralPassedFormScreenState extends State<ReferralPassedFormScreen> {
           }
 
           if (mounted) {
+            // Filter out current user
+            final validMembers = members.where((member) {
+              final memberId = member['id']?.toString() ?? '';
+              return _currentUserId == null || memberId != _currentUserId;
+            }).toList();
+
             setState(() {
-              _members = members;
+              _members = validMembers;
               _isLoadingMembers = false;
             });
 
-            if (members.isEmpty) {
+            if (validMembers.isEmpty) {
               ScaffoldMessenger.of(context).showSnackBar(
                 const SnackBar(
-                  content: Text('No members found'),
+                  content: Text('No Members Found'),
                   backgroundColor: Colors.orange,
                 ),
               );
@@ -313,13 +403,56 @@ class _ReferralPassedFormScreenState extends State<ReferralPassedFormScreen> {
 
       if (mounted) {
         if (response.statusCode == 200 || response.statusCode == 201) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Referral submitted successfully!'),
-              backgroundColor: Colors.green,
-            ),
-          );
-          Navigator.pop(context);
+          // Get current balance before refreshing
+          int? previousBalance;
+          try {
+            final coinState = context.read<CoinBloc>().state;
+            if (coinState is CoinLoaded) {
+              previousBalance = coinState.coinsBalance;
+            }
+            
+            // Refresh coins after successful referral submission
+            context.read<CoinBloc>().add(const RefreshCoinsEvent());
+            
+            // Wait for coin state to update (check multiple times with delay)
+            int? coinsEarned;
+            for (int i = 0; i < 10; i++) {
+              await Future.delayed(const Duration(milliseconds: 100));
+              if (!mounted) break;
+              
+              final updatedState = context.read<CoinBloc>().state;
+              if (updatedState is CoinLoaded && previousBalance != null) {
+                final earned = updatedState.coinsBalance - previousBalance;
+                if (earned > 0) {
+                  coinsEarned = earned;
+                  break;
+                }
+              }
+            }
+            
+            // Show coin notification dialog with Referral Passed message if coins were earned
+            if (coinsEarned != null && coinsEarned! > 0 && mounted) {
+              await CoinNotificationDialog.show(
+                context,
+                coinsEarned: coinsEarned!,
+                message: 'Peers Global Coins for Referral Passed',
+              );
+            }
+          } catch (e) {
+            // CoinBloc might not be available, ignore
+          }
+          
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('Referral submitted successfully!'),
+                backgroundColor: Colors.green,
+              ),
+            );
+            
+            // Close the form (form data will persist until form is manually closed)
+            Navigator.pop(context);
+          }
         } else {
           String errorMessage = 'Failed to submit referral';
           try {
@@ -409,7 +542,7 @@ class _ReferralPassedFormScreenState extends State<ReferralPassedFormScreen> {
               const SizedBox(height: 8),
               _buildTextField(
                 controller: _referralOfController,
-                hint: 'Enter referral name',
+                hint: 'Enter Referral Name',
                 validator: (value) {
                   if (value == null || value.isEmpty) {
                     return 'Please enter referral name';
@@ -424,7 +557,7 @@ class _ReferralPassedFormScreenState extends State<ReferralPassedFormScreen> {
               const SizedBox(height: 8),
               _buildTextField(
                 controller: _phoneController,
-                hint: 'Enter phone number',
+                hint: 'Enter Phone Number',
                 keyboardType: TextInputType.phone,
                 validator: (value) {
                   if (value == null || value.isEmpty) {
@@ -440,7 +573,7 @@ class _ReferralPassedFormScreenState extends State<ReferralPassedFormScreen> {
               const SizedBox(height: 8),
               _buildTextField(
                 controller: _emailController,
-                hint: 'Enter email address',
+                hint: 'Enter Email Address',
                 keyboardType: TextInputType.emailAddress,
                 validator: (value) {
                   if (value == null || value.isEmpty) {
@@ -459,7 +592,7 @@ class _ReferralPassedFormScreenState extends State<ReferralPassedFormScreen> {
               const SizedBox(height: 8),
               _buildTextField(
                 controller: _addressController,
-                hint: 'Enter address',
+                hint: 'Enter Address',
                 validator: (value) {
                   if (value == null || value.isEmpty) {
                     return 'Please enter address';
@@ -480,7 +613,7 @@ class _ReferralPassedFormScreenState extends State<ReferralPassedFormScreen> {
               const SizedBox(height: 8),
               _buildTextArea(
                 controller: _remarksController,
-                hint: 'Enter remarks',
+                hint: 'Enter Remarks',
                 validator: (value) {
                   if (value == null || value.isEmpty) {
                     return 'Please enter remarks';
@@ -543,6 +676,94 @@ class _ReferralPassedFormScreenState extends State<ReferralPassedFormScreen> {
     );
   }
 
+  /// Build profile avatar image widget
+  Widget _buildMemberAvatar(String? photoUrl) {
+    String? cleanUrl;
+    if (photoUrl != null) {
+      cleanUrl = photoUrl.trim();
+      if (cleanUrl.isEmpty || cleanUrl == 'null' || cleanUrl == 'Null') {
+        cleanUrl = null;
+      }
+    }
+    
+    final hasValidUrl = cleanUrl != null && cleanUrl.isNotEmpty;
+
+    return Container(
+      width: 40,
+      height: 40,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: Colors.white,
+        border: Border.all(color: Colors.grey.shade200, width: 1),
+      ),
+      child: hasValidUrl
+          ? ClipOval(
+              child: Image.network(
+                cleanUrl!,
+                width: 40,
+                height: 40,
+                fit: BoxFit.cover,
+                cacheWidth: 80,
+                cacheHeight: 80,
+                headers: {
+                  'Accept': 'image/*',
+                },
+                errorBuilder: (context, error, stackTrace) {
+                  return Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: AppColor.primaryUltraLight,
+                    ),
+                    child: Icon(
+                      Icons.person,
+                      color: AppColor.buttonbackgroundcolor,
+                      size: 20,
+                    ),
+                  );
+                },
+                loadingBuilder: (context, child, loadingProgress) {
+                  if (loadingProgress == null) return child;
+                  return Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: AppColor.primaryUltraLight,
+                    ),
+                    child: Center(
+                      child: SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          valueColor: AlwaysStoppedAnimation<Color>(
+                            AppColor.buttonbackgroundcolor,
+                          ),
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            )
+          : Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: AppColor.primaryUltraLight,
+              ),
+              child: Icon(
+                Icons.person,
+                color: AppColor.buttonbackgroundcolor,
+                size: 20,
+              ),
+            ),
+    );
+  }
+
   Widget _buildThankYouToDropdown() {
     if (_isLoadingMembers) {
       return Container(
@@ -560,7 +781,7 @@ class _ReferralPassedFormScreenState extends State<ReferralPassedFormScreen> {
               child: CircularProgressIndicator(strokeWidth: 2),
             ),
             SizedBox(width: 12),
-            Text('Loading members...'),
+            Text('Loading Members...'),
           ],
         ),
       );
@@ -594,68 +815,158 @@ class _ReferralPassedFormScreenState extends State<ReferralPassedFormScreen> {
       );
     }
 
-    return DropdownButtonFormField<String>(
-      value: _selectedToUserId,
-      style: const TextStyle(color: Colors.black87),
-      decoration: InputDecoration(
-        hintText: 'Select member',
-        hintStyle: const TextStyle(color: Colors.black87),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: Colors.grey.shade300),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: Colors.grey.shade300),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: AppColor.buttonbackgroundcolor),
-        ),
-        errorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: Colors.red),
-        ),
-        focusedErrorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: Colors.red),
-        ),
-        filled: true,
-        fillColor: Colors.white,
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: 16,
-          vertical: 16,
-        ),
-        prefixIcon: const Icon(Icons.person, color: Colors.grey),
-        suffixIcon: Icon(
-          Icons.keyboard_arrow_down,
-          color: AppColor.iconTertiary,
-        ),
-      ),
-      items: _members.map((member) {
-        // Only extract display_name from API response
-        final displayName = member['display_name']?.toString() ?? 'Unknown';
-        final userId = member['id']?.toString() ?? '';
+    final filteredMembers = _getFilteredMembers();
 
-        return DropdownMenuItem<String>(
-          value: userId,
-          child: Text(
-            displayName, // Only display the display_name field
-            style: const TextStyle(color: Colors.black87),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        TextFormField(
+          controller: _thankYouToSearchController,
+          focusNode: _thankYouToFocusNode,
+          style: const TextStyle(color: Colors.black87),
+          decoration: InputDecoration(
+            hintText: 'Search Member By Name...',
+            hintStyle: const TextStyle(color: Colors.grey),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: BorderSide(color: Colors.grey.shade300),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: BorderSide(color: Colors.grey.shade300),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: const BorderSide(color: AppColor.buttonbackgroundcolor),
+            ),
+            errorBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: const BorderSide(color: Colors.red),
+            ),
+            focusedErrorBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: const BorderSide(color: Colors.red),
+            ),
+            filled: true,
+            fillColor: Colors.white,
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 16,
+              vertical: 16,
+            ),
+            prefixIcon: const Icon(Icons.search, color: Colors.grey),
+            suffixIcon: _thankYouToSearchController.text.isNotEmpty
+                ? IconButton(
+                    icon: const Icon(Icons.clear, color: Colors.grey),
+                    onPressed: () {
+                      setState(() {
+                        _thankYouToSearchController.clear();
+                        _selectedToUserId = null;
+                        _showSearchResults = false;
+                      });
+                    },
+                  )
+                : null,
           ),
-        );
-      }).toList(),
-      onChanged: (String? newValue) {
-        setState(() {
-          _selectedToUserId = newValue;
-        });
-      },
-      validator: (value) {
-        if (value == null || value.isEmpty) {
-          return 'Please select a member';
-        }
-        return null;
-      },
+          onChanged: (value) {
+            setState(() {
+              _showSearchResults = value.isNotEmpty && _thankYouToFocusNode.hasFocus;
+              _selectedToUserId = null;
+            });
+          },
+          onTap: () {
+            setState(() {
+              _showSearchResults = _thankYouToSearchController.text.isNotEmpty;
+            });
+          },
+          validator: (value) {
+            if (_selectedToUserId == null || _selectedToUserId!.isEmpty) {
+              return 'Please select a member';
+            }
+            return null;
+          },
+        ),
+        if (_showSearchResults && filteredMembers.isNotEmpty)
+          Container(
+            margin: const EdgeInsets.only(top: 4),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: Colors.grey.shade300),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.1),
+                  blurRadius: 8,
+                  offset: const Offset(0, 4),
+                ),
+              ],
+            ),
+            constraints: const BoxConstraints(maxHeight: 300),
+            child: ListView.builder(
+              shrinkWrap: true,
+              itemCount: filteredMembers.length > 10 ? 10 : filteredMembers.length,
+              itemBuilder: (context, index) {
+                final member = filteredMembers[index];
+                final displayName = member['display_name']?.toString() ?? 'Unknown';
+                final companyName = member['company_name']?.toString();
+                final profilePhotoUrl = member['profile_photo_url']?.toString();
+                return InkWell(
+                  onTap: () => _selectMember(member),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 12,
+                    ),
+                    child: Row(
+                      children: [
+                        _buildMemberAvatar(profilePhotoUrl),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                displayName,
+                                style: const TextStyle(
+                                  color: Colors.black87,
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              if (companyName != null && companyName.isNotEmpty) ...[
+                                const SizedBox(height: 4),
+                                Text(
+                                  companyName,
+                                  style: TextStyle(
+                                    color: Colors.grey.shade600,
+                                    fontSize: 12,
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        if (_showSearchResults && filteredMembers.isEmpty && _thankYouToSearchController.text.isNotEmpty)
+          Container(
+            margin: const EdgeInsets.only(top: 4),
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: Colors.grey.shade300),
+            ),
+            child: const Text(
+              'No members found',
+              style: TextStyle(color: Colors.grey),
+            ),
+          ),
+      ],
     );
   }
 
@@ -664,7 +975,7 @@ class _ReferralPassedFormScreenState extends State<ReferralPassedFormScreen> {
       value: _selectedReferralType,
       style: const TextStyle(color: Colors.black87),
       decoration: InputDecoration(
-        hintText: 'Select referral type',
+        hintText: 'Select Referral Type',
         hintStyle: const TextStyle(color: Colors.black87),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
@@ -731,7 +1042,7 @@ class _ReferralPassedFormScreenState extends State<ReferralPassedFormScreen> {
       value: _hotValue,
       style: const TextStyle(color: Colors.black87),
       decoration: InputDecoration(
-        hintText: 'Select hot value (1-5)',
+        hintText: 'Select Hot Value (1-5)',
         hintStyle: const TextStyle(color: Colors.black87),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
@@ -793,7 +1104,7 @@ class _ReferralPassedFormScreenState extends State<ReferralPassedFormScreen> {
       onTap: _selectDate,
       child: InputDecorator(
         decoration: InputDecoration(
-          hintText: 'Select referral date',
+          hintText: 'Select Referral Date',
           hintStyle: const TextStyle(color: Colors.black87),
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(12),

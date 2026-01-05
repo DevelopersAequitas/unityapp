@@ -1,11 +1,22 @@
 ﻿import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/widgets/bottom_nav_bar.dart';
 import 'package:unity/services/api_service.dart';
 import 'package:unity/services/auth_storage.dart';
 import 'package:unity/services/profile_service.dart';
+import 'package:unity/screen/requirements_screen.dart';
+import 'package:unity/screen/home_screen.dart';
+import 'package:unity/screen/feed_screen.dart';
+import 'package:unity/screen/create_post_screen.dart';
+import 'package:unity/screen/my_connections_screen.dart';
+import 'package:unity/screen/profile_screen.dart';
+import 'package:unity/bloc/coin/coin_bloc.dart';
+import 'package:unity/bloc/coin/coin_event.dart';
+import 'package:unity/bloc/coin/coin_state.dart';
+import 'package:unity/widgets/coin_notification_dialog.dart';
 import 'dart:convert';
 
 class RequirementFormScreen extends StatefulWidget {
@@ -88,7 +99,7 @@ class _RequirementFormScreenState extends State<RequirementFormScreen> {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
-              content: Text('Please login again to continue'),
+              content: Text('Please Login Again To Continue'),
               backgroundColor: Colors.red,
             ),
           );
@@ -104,7 +115,7 @@ class _RequirementFormScreenState extends State<RequirementFormScreen> {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
-              content: Text('Please wait for image upload to complete'),
+              content: Text('Please Wait For Image Upload To Complete'),
               backgroundColor: Colors.orange,
             ),
           );
@@ -137,18 +148,59 @@ class _RequirementFormScreenState extends State<RequirementFormScreen> {
 
       if (mounted) {
         if (response.statusCode == 200 || response.statusCode == 201) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Requirement submitted successfully!'),
-              backgroundColor: Colors.green,
-            ),
-          );
-          Navigator.pop(context);
+          // Get current balance before refreshing
+          int? previousBalance;
+          try {
+            final coinState = context.read<CoinBloc>().state;
+            if (coinState is CoinLoaded) {
+              previousBalance = coinState.coinsBalance;
+            }
+            
+            // Refresh coins after successful requirement submission
+            context.read<CoinBloc>().add(const RefreshCoinsEvent());
+            
+            // Wait for coin state to update (check multiple times with delay)
+            int? coinsEarned;
+            for (int i = 0; i < 10; i++) {
+              await Future.delayed(const Duration(milliseconds: 100));
+              if (!mounted) break;
+              
+              final updatedState = context.read<CoinBloc>().state;
+              if (updatedState is CoinLoaded && previousBalance != null) {
+                final earned = updatedState.coinsBalance - previousBalance;
+                if (earned > 0) {
+                  coinsEarned = earned;
+                  break;
+                }
+              }
+            }
+            
+            // Show coin notification dialog with Requirement message if coins were earned
+            if (coinsEarned != null && coinsEarned! > 0 && mounted) {
+              await CoinNotificationDialog.show(
+                context,
+                coinsEarned: coinsEarned!,
+                message: 'Peers Global Coins for Requirement',
+              );
+            }
+          } catch (e) {
+            // CoinBloc might not be available, ignore
+          }
+          
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('Requirement submitted successfully!'),
+                backgroundColor: Colors.green,
+              ),
+            );
+            Navigator.pop(context);
+          }
         } else {
           final errorData = jsonDecode(response.body);
           final errorMessage = errorData['message'] ?? 
                              errorData['error'] ?? 
-                             'Failed to submit requirement';
+                             'Failed To Submit Requirement';
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(errorMessage),
@@ -225,7 +277,7 @@ class _RequirementFormScreenState extends State<RequirementFormScreen> {
           if (mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
               const SnackBar(
-                content: Text('File size exceeds 10MB limit'),
+                content: Text('File Size Exceeds 10MB Limit'),
                 backgroundColor: Colors.red,
               ),
             );
@@ -244,7 +296,7 @@ class _RequirementFormScreenState extends State<RequirementFormScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Error picking image: ${e.toString()}'),
+            content: Text('Error Picking Image: ${e.toString()}'),
             backgroundColor: Colors.red,
           ),
         );
@@ -269,7 +321,7 @@ class _RequirementFormScreenState extends State<RequirementFormScreen> {
           });
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
-              content: Text('Image uploaded successfully'),
+              content: Text('Image Uploaded Successfully'),
               backgroundColor: Colors.green,
             ),
           );
@@ -279,7 +331,7 @@ class _RequirementFormScreenState extends State<RequirementFormScreen> {
           });
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text(uploadResult['message'] ?? 'Failed to upload image'),
+              content: Text(uploadResult['message'] ?? 'Failed To Upload Image'),
               backgroundColor: Colors.red,
             ),
           );
@@ -312,7 +364,7 @@ class _RequirementFormScreenState extends State<RequirementFormScreen> {
           onPressed: () => Navigator.pop(context),
         ),
         title: const Text(
-          'Requirement Form',
+          'Add Requirement',
           style: TextStyle(
             color: AppColor.buttonbackgroundcolor,
             fontWeight: FontWeight.bold,
@@ -332,7 +384,7 @@ class _RequirementFormScreenState extends State<RequirementFormScreen> {
               _buildTextField(
                 controller: _subjectController,
                 label: 'Subject',
-                hint: 'Enter requirement subject (e.g., Looking for B2B SaaS leads)',
+                hint: 'Enter Requirement Subject (E.g., Looking For B2B SaaS Leads)',
                 validator: (value) {
                   if (value == null || value.isEmpty) {
                     return 'Please enter subject';
@@ -346,7 +398,7 @@ class _RequirementFormScreenState extends State<RequirementFormScreen> {
               _buildTextArea(
                 controller: _descriptionController,
                 label: 'Description',
-                hint: 'Enter detailed description of your requirement',
+                hint: 'Enter Detailed Description Of Your Requirement',
                 validator: (value) {
                   if (value == null || value.isEmpty) {
                     return 'Please enter description';
@@ -457,7 +509,26 @@ class _RequirementFormScreenState extends State<RequirementFormScreen> {
       ),
       bottomNavigationBar: BottomNavBar(
         currentIndex: 2,
-        onTap: (index) {},
+        onTap: (index) {
+          // Close drawer if it's open before navigation
+          try {
+            final scaffold = Scaffold.of(context);
+            if (scaffold.isDrawerOpen) {
+              scaffold.closeDrawer();
+              // Wait a frame for drawer to close before navigating
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (mounted) {
+                  _performNavigation(index);
+                }
+              });
+              return;
+            }
+          } catch (e) {
+            // If context is not available, proceed with navigation
+          }
+          
+          _performNavigation(index);
+        },
       ),
     );
   }
@@ -466,7 +537,7 @@ class _RequirementFormScreenState extends State<RequirementFormScreen> {
     return Text(
       title,
       style: const TextStyle(
-        color: AppColor.buttonbackgroundcolor,
+        color: Colors.black87,
         fontWeight: FontWeight.bold,
         fontSize: 16,
       ),
@@ -590,7 +661,7 @@ class _RequirementFormScreenState extends State<RequirementFormScreen> {
       value: _selectedCategory,
       style: const TextStyle(color: Colors.black87),
       decoration: InputDecoration(
-        hintText: 'Select category',
+        hintText: 'Select Category',
         hintStyle: const TextStyle(color: Colors.black87),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
@@ -643,7 +714,7 @@ class _RequirementFormScreenState extends State<RequirementFormScreen> {
       value: _selectedRegion,
       style: const TextStyle(color: Colors.black87),
       decoration: InputDecoration(
-        hintText: 'Select region (optional)',
+        hintText: 'Select Region (Optional)',
         hintStyle: const TextStyle(color: Colors.black87),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
@@ -690,7 +761,7 @@ class _RequirementFormScreenState extends State<RequirementFormScreen> {
       value: _selectedCity,
       style: const TextStyle(color: Colors.black87),
       decoration: InputDecoration(
-        hintText: 'Select city (optional)',
+        hintText: 'Select City (Optional)',
         hintStyle: const TextStyle(color: Colors.black87),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
@@ -808,5 +879,37 @@ class _RequirementFormScreenState extends State<RequirementFormScreen> {
         ),
       ),
     );
+  }
+
+  void _performNavigation(int index) {
+    switch (index) {
+      case 0:
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (context) => const HomeScreen()),
+        );
+        break;
+      case 1:
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (context) => const FeedScreen()),
+        );
+        break;
+      case 2:
+        // Already on requirement form screen
+        break;
+      case 3:
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (context) => const MyConnectionsScreen()),
+        );
+        break;
+      case 4:
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (context) => const ProfileScreen()),
+        );
+        break;
+    }
   }
 }

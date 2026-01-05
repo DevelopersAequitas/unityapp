@@ -686,7 +686,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
             if (context.mounted) {
               ScaffoldMessenger.of(context).showSnackBar(
                 const SnackBar(
-                  content: Text('Registration successful!'),
+                  content: Text('Registration Successful!'),
                   backgroundColor: Colors.green,
                   behavior: SnackBarBehavior.floating,
                   duration: Duration(seconds: 3),
@@ -736,7 +736,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     if (password != confirmPassword) {
                       ScaffoldMessenger.of(context).showSnackBar(
                         const SnackBar(
-                          content: Text('Passwords do not match'),
+                          content: Text('Passwords Do Not Match'),
                           backgroundColor: Colors.red,
                           behavior: SnackBarBehavior.floating,
                         ),

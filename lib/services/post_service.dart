@@ -233,6 +233,74 @@ class PostService {
     }
   }
 
+  /// Fetches posts for a specific user
+  /// 
+  /// API Endpoint: GET /users/{userId}/posts
+  /// 
+  /// [userId] - The ID of the user whose posts to fetch
+  /// [page] - Page number for pagination (default: 1)
+  /// 
+  /// Returns: Map with 'success' boolean, 'data' containing 'items' and 'pagination'
+  Future<Map<String, dynamic>> fetchUserPosts(String userId, {int page = 1}) async {
+    try {
+      final response = await _apiService.get(
+        '/users/$userId/posts?page=$page',
+        requiresAuth: true,
+      );
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        final responseBody = response.body;
+        if (responseBody.isEmpty) {
+          return {
+            'success': false,
+            'message': 'Response body is empty',
+          };
+        }
+
+        final data = jsonDecode(responseBody);
+
+        // Extract items and pagination from response structure
+        Map<String, dynamic>? responseData;
+        if (data is Map<String, dynamic>) {
+          if (data.containsKey('data') && data['data'] is Map) {
+            responseData = data['data'] as Map<String, dynamic>;
+          } else {
+            responseData = data;
+          }
+        }
+
+        final items = responseData?['items'] as List<dynamic>? ?? 
+                     responseData?['posts'] as List<dynamic>? ?? 
+                     (responseData?['data'] is List ? (responseData?['data'] as List<dynamic>) : <dynamic>[]);
+        final pagination = responseData?['pagination'] as Map<String, dynamic>? ?? {};
+
+        return {
+          'success': true,
+          'data': {
+            'items': items,
+            'pagination': pagination,
+          },
+          'message': 'User posts fetched successfully',
+        };
+      } else {
+        final errorData = response.body.isNotEmpty 
+            ? jsonDecode(response.body) 
+            : <String, dynamic>{};
+        return {
+          'success': false,
+          'message': errorData['message'] ?? 
+                    errorData['error'] ?? 
+                    'Failed to fetch user posts',
+        };
+      }
+    } catch (e) {
+      return {
+        'success': false,
+        'message': 'Error fetching user posts: ${e.toString()}',
+      };
+    }
+  }
+
   /// Adds a comment to a post
   /// 
   /// API Endpoint: POST /posts/{postId}/comments

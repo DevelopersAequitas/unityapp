@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:unity/theme/color/app_color.dart';
+import 'package:unity/theme/typography/app_typography.dart';
+import 'package:unity/theme/avatar/app_avatar_sizes.dart';
 import 'package:unity/widgets/bottom_nav_bar.dart';
 import 'package:unity/widgets/shimmer_widget.dart';
 import 'package:unity/screen/feed_screen.dart';
@@ -9,6 +11,11 @@ import 'package:unity/screen/profile_screen.dart';
 import 'package:unity/screen/create_post_screen.dart';
 import 'package:unity/models/connection_model.dart';
 import 'package:unity/services/api_service.dart';
+import 'package:unity/services/connection_service.dart';
+import 'package:unity/services/profile_service.dart';
+import 'package:unity/models/member_model.dart';
+import 'package:unity/screen/members_list_screen.dart';
+import 'package:unity/screen/member_profile_screen.dart';
 import 'package:lottie/lottie.dart';
 import 'dart:convert';
 
@@ -29,15 +36,21 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
   // Data from API
   final List<ConnectionModel> _connections = [];
   final List<ConnectionRequestModel> _requests = [];
+  final Map<String, String> _requestRequesterIds = {}; // Map request ID to requester ID
   final List<SentRequestModel> _sentRequests = [];
-  final List<RecommendationModel> _recommendations = [];
+  final List<MemberListItem> _allMembers = []; // For search
+  List<MemberListItem> _filteredMembers = []; // Filtered search results
   bool _isLoading = true;
   bool _isLoadingConnections = false;
   bool _isLoadingRequests = false;
   bool _isLoadingSent = false;
-  bool _isLoadingDiscover = false;
+  bool _isLoadingSearch = false;
+  final TextEditingController _searchMembersController = TextEditingController();
   String? _errorMessage;
+  String? _currentUserId;
   final ApiService _apiService = ApiService();
+  final ConnectionService _connectionService = ConnectionService();
+  final ProfileService _profileService = ProfileService();
   
   // Default user image path - replace with your default user image
   static const String defaultUserImage = 'assets/unity.png';
@@ -45,36 +58,49 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 4, vsync: this);
+    _tabController = TabController(length: 4, vsync: this, initialIndex: 0);
     _tabController.addListener(() {
-      if (!_tabController.indexIsChanging) {
+      if (mounted && !_tabController.indexIsChanging) {
         _loadTabData(_tabController.index);
       }
     });
-    // Load connections initially
-    _loadConnections();
+    // Load discover tab initially
+    _loadAllMembersForSearch();
+    
+    // Setup search controller listener
+    _searchMembersController.addListener(_filterSearchMembers);
+    
+    // Also load requests tab data initially to ensure it's ready
+    _loadRequests();
+    // Also load requests tab data initially to ensure it's ready
+    _loadRequests();
   }
   
   void _loadTabData(int tabIndex) {
     switch (tabIndex) {
-      case 0: // Connections
-        if (_connections.isEmpty && !_isLoadingConnections) {
-          _loadConnections();
+      case 0: // Discover
+        if (_allMembers.isEmpty && !_isLoadingSearch) {
+          _loadAllMembersForSearch();
+        } else if (!_isLoadingSearch) {
+          // If members are already loaded, ensure current user is excluded
+          _ensureCurrentUserNotInList();
         }
         break;
-      case 1: // Requests
-        if (_requests.isEmpty && !_isLoadingRequests) {
-          _loadRequests();
-        }
-        break;
-      case 2: // Sent
+      case 1: // Sent
         if (_sentRequests.isEmpty && !_isLoadingSent) {
           _loadSentRequests();
         }
         break;
-      case 3: // Discover
-        if (_recommendations.isEmpty && !_isLoadingDiscover) {
-          _loadRecommendations();
+      case 2: // Requests
+
+        // Always reload when tab is switched to ensure fresh data
+        if (!_isLoadingRequests) {
+          _loadRequests();
+        }
+        break;
+      case 3: // Connections
+        if (_connections.isEmpty && !_isLoadingConnections) {
+          _loadConnections();
         }
         break;
     }
@@ -84,7 +110,262 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
   void dispose() {
     _tabController.dispose();
     _searchController.dispose();
+    _searchMembersController.dispose();
     super.dispose();
+  }
+
+  void _filterSearchMembers() {
+    final query = _searchMembersController.text.trim().toLowerCase();
+    if (mounted) {
+      setState(() {
+        if (query.isEmpty) {
+          _filteredMembers.clear();
+        } else {
+          // Filter members, ensuring current user is NOT included
+          _filteredMembers = _allMembers
+              .where((MemberListItem member) {
+                // Double check: exclude current user
+                if (_currentUserId != null && member.id == _currentUserId) {
+                  return false;
+                }
+                
+                final displayName = member.displayName.toLowerCase();
+                final companyName = member.companyName?.toLowerCase() ?? '';
+                final city = member.city?.toLowerCase() ?? '';
+                
+                return displayName.contains(query) ||
+                    companyName.contains(query) ||
+                    city.contains(query);
+              })
+              .toList();
+        }
+      });
+    }
+  }
+
+  /// Get current user ID from auth/me endpoint
+  Future<String?> _getCurrentUserId() async {
+    try {
+      final response = await _apiService.get('/auth/me', requiresAuth: true);
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        final data = jsonDecode(response.body);
+        final userData = data['data'] ?? data;
+        return userData['id']?.toString();
+      }
+    } catch (e) {
+      print('Error getting current user ID: $e');
+    }
+    return null;
+  }
+
+  /// Ensure current user is NOT in the members list
+  Future<void> _ensureCurrentUserNotInList() async {
+    if (_currentUserId == null) {
+      _currentUserId = await _getCurrentUserId();
+    }
+    
+    // Remove current user from the list if it exists
+    if (_currentUserId != null && mounted) {
+      final initialLength = _allMembers.length;
+      _allMembers.removeWhere((member) => member.id == _currentUserId);
+      final finalLength = _allMembers.length;
+      
+      if (initialLength > finalLength) {
+        setState(() {
+          // Trigger rebuild after removing current user
+        });
+        print('Removed current user from discover list');
+      }
+    }
+  }
+
+  /// Get current user profile and convert to MemberListItem
+  Future<MemberListItem?> _getCurrentUserAsMember() async {
+    try {
+      // Get current user ID first
+      if (_currentUserId == null) {
+        _currentUserId = await _getCurrentUserId();
+      }
+      
+      if (_currentUserId == null) {
+        print('Warning: Could not get current user ID');
+        // Try to get from auth/me endpoint as fallback
+        try {
+          final response = await _apiService.get('/auth/me', requiresAuth: true);
+          if (response.statusCode == 200 || response.statusCode == 201) {
+            final data = jsonDecode(response.body);
+            final userData = data['data'] ?? data;
+            _currentUserId = userData['id']?.toString();
+            print('Got current user ID from /auth/me: $_currentUserId');
+          }
+        } catch (e) {
+          print('Error getting user ID from /auth/me: $e');
+        }
+      }
+
+      if (_currentUserId == null) {
+        print('Error: Could not get current user ID from any source');
+        return null;
+      }
+
+      Map<String, dynamic>? profileData;
+
+      // Try to get profile data from profile service
+      try {
+        final profileResult = await _profileService.getProfile();
+        if (profileResult['success'] == true && profileResult['data'] != null) {
+          profileData = profileResult['data'] as Map<String, dynamic>;
+          print('Got profile data from profile service');
+        }
+      } catch (e) {
+        print('Error getting profile from profile service: $e');
+      }
+
+      // Fallback: Try to get from /auth/me endpoint
+      if (profileData == null) {
+        try {
+          final response = await _apiService.get('/auth/me', requiresAuth: true);
+          if (response.statusCode == 200 || response.statusCode == 201) {
+            final data = jsonDecode(response.body);
+            profileData = data['data'] as Map<String, dynamic>? ?? data as Map<String, dynamic>?;
+            print('Got profile data from /auth/me endpoint');
+          }
+        } catch (e) {
+          print('Error getting profile from /auth/me: $e');
+        }
+      }
+
+      if (profileData == null) {
+        print('Warning: Could not get profile data, creating basic member item');
+        // Create a basic member item with just the ID
+        return MemberListItem(
+          id: _currentUserId!,
+          displayName: 'You',
+          companyName: null,
+          city: null,
+          profilePhotoUrl: null,
+        );
+      }
+        
+      // Extract profile photo URL
+      String? profilePhotoUrl;
+      if (profileData['profile_photo_url'] != null) {
+        profilePhotoUrl = profileData['profile_photo_url'].toString();
+      } else if (profileData['profile_photo'] != null) {
+        if (profileData['profile_photo'] is Map) {
+          profilePhotoUrl = profileData['profile_photo']['url']?.toString();
+        } else {
+          profilePhotoUrl = profileData['profile_photo'].toString();
+        }
+      }
+
+      // Extract city
+      String? cityName;
+      if (profileData['city'] != null) {
+        if (profileData['city'] is Map) {
+          cityName = profileData['city']['name']?.toString();
+        } else {
+          cityName = profileData['city'].toString();
+        }
+      }
+
+      // Create display name
+      String displayName = profileData['display_name']?.toString() ?? '';
+      if (displayName.isEmpty) {
+        final firstName = profileData['first_name']?.toString() ?? '';
+        final lastName = profileData['last_name']?.toString() ?? '';
+        displayName = '${firstName} ${lastName}'.trim();
+      }
+      if (displayName.isEmpty) {
+        displayName = 'You';
+      }
+
+      final member = MemberListItem(
+        id: _currentUserId!,
+        displayName: displayName,
+        companyName: profileData['company_name']?.toString(),
+        city: cityName,
+        profilePhotoUrl: profilePhotoUrl,
+      );
+
+      print('Successfully created current user member: ${member.displayName}');
+      return member;
+    } catch (e) {
+      print('Error getting current user profile: $e');
+      // Return a basic member item as last resort
+      if (_currentUserId != null) {
+        return MemberListItem(
+          id: _currentUserId!,
+          displayName: 'You',
+          companyName: null,
+          city: null,
+          profilePhotoUrl: null,
+        );
+      }
+    }
+    return null;
+  }
+
+  Future<void> _loadAllMembersForSearch() async {
+    setState(() {
+      _isLoadingSearch = true;
+    });
+
+    // Get current user ID to filter it out
+    if (_currentUserId == null) {
+      _currentUserId = await _getCurrentUserId();
+    }
+
+    List<MemberListItem> members = [];
+    
+    // Load all members from API
+    try {
+      members = await _connectionService.getAllMembers();
+      print('Successfully loaded ${members.length} members from API');
+    } catch (e) {
+      print('Error loading members from API: $e');
+      members = [];
+    }
+
+    if (!mounted) return;
+
+    setState(() {
+      _allMembers.clear();
+      
+      // Filter out current user from the list - STRICT filtering
+      if (_currentUserId != null) {
+        final beforeCount = members.length;
+        members = members.where((member) {
+          final memberId = member.id?.toString().trim();
+          final currentId = _currentUserId?.toString().trim();
+          final isCurrentUser = memberId == currentId;
+          if (isCurrentUser) {
+            print('EXCLUDING current user from discover list: $memberId (matches $_currentUserId)');
+          }
+          return !isCurrentUser;
+        }).toList();
+        final afterCount = members.length;
+        print('Filtered out current user: $beforeCount -> $afterCount members (current user ID: $_currentUserId)');
+      } else {
+        print('WARNING: Current user ID is null, cannot filter!');
+      }
+      
+      // Add all members from API (excluding current user)
+      _allMembers.addAll(members);
+      print('Added ${_allMembers.length} members to discover list (current user should be excluded)');
+      
+      // Double-check: ensure current user is NOT in the list
+      if (_currentUserId != null) {
+        final stillContains = _allMembers.any((m) => m.id?.toString().trim() == _currentUserId?.toString().trim());
+        if (stillContains) {
+          print('ERROR: Current user still in list after filtering! Removing now...');
+          _allMembers.removeWhere((m) => m.id?.toString().trim() == _currentUserId?.toString().trim());
+          print('After emergency removal: ${_allMembers.length} members');
+        }
+      }
+      
+      _isLoadingSearch = false;
+    });
   }
 
   Future<void> _loadData() async {
@@ -92,91 +373,118 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
       _loadConnections(),
       _loadRequests(),
       _loadSentRequests(),
-      _loadRecommendations(),
     ]);
   }
 
   Future<void> _loadConnections() async {
     setState(() {
       _isLoadingConnections = true;
+      _errorMessage = null;
     });
 
     try {
-      final response = await _apiService.get(
-        '/members',
-        requiresAuth: true,
-      );
-
+      final members = await _connectionService.getMyConnections();
       if (!mounted) return;
 
-      if (response.statusCode == 200 || response.statusCode == 201) {
-        final data = jsonDecode(response.body);
-        List<dynamic> items = _extractItems(data);
-
-        _connections.clear();
-        for (var item in items) {
-          if (item is Map<String, dynamic>) {
-            final connection = _mapToConnectionModel(item);
-            if (connection != null) {
-              _connections.add(connection);
-            }
-          }
-        }
-
+      _connections.clear();
+      
+      if (members.isEmpty) {
+        print('Info: No connections found for current user');
         setState(() {
           _isLoadingConnections = false;
         });
-      } else {
-        setState(() {
-          _isLoadingConnections = false;
-        });
+        return;
       }
+
+      print('Info: Loaded ${members.length} connections');
+      
+      for (var member in members) {
+        // Validate member data before adding
+        if (member.id.isNotEmpty && member.displayName.isNotEmpty) {
+          final connection = ConnectionModel(
+            id: member.id,
+            name: member.displayName,
+            avatar: member.profilePhotoUrl ?? defaultUserImage,
+            company: member.companyName,
+            description: member.city,
+          );
+          _connections.add(connection);
+        } else {
+          print('Warning: Skipping invalid member data: id=${member.id}, displayName=${member.displayName}');
+        }
+      }
+
+      print('Info: Successfully processed ${_connections.length} connections');
+
+      setState(() {
+        _isLoadingConnections = false;
+        _errorMessage = null;
+      });
     } catch (e) {
+      print('Error loading connections: $e');
       if (mounted) {
         setState(() {
           _isLoadingConnections = false;
+          _errorMessage = e.toString().replaceAll('Exception: ', '');
         });
       }
     }
   }
 
   Future<void> _loadRequests() async {
+    print('Loading connection requests...');
     setState(() {
       _isLoadingRequests = true;
+      _errorMessage = null;
     });
 
     try {
-      // Try to fetch connection requests - adjust endpoint as needed
-      final response = await _apiService.get(
-        '/connections/requests',
-        requiresAuth: true,
-      );
-
+      print('Calling getConnectionRequests API...');
+      final connectionRequests = await _connectionService.getConnectionRequests();
+      print('API returned ${connectionRequests.length} requests');
+      
       if (!mounted) return;
 
-      if (response.statusCode == 200 || response.statusCode == 201) {
-        final data = jsonDecode(response.body);
-        List<dynamic> items = _extractItems(data);
-
-        _requests.clear();
-        for (var item in items) {
-          if (item is Map<String, dynamic>) {
-            final request = _mapToConnectionRequestModel(item);
-            if (request != null) {
-              _requests.add(request);
-            }
-          }
-        }
+      _requests.clear();
+      _requestRequesterIds.clear();
+      
+      for (var req in connectionRequests) {
+        print('Processing request: ${req.id}, requester: ${req.requester.displayName}');
+        // For received requests, requester is the person who sent the request
+        // and addressee is the current user (who received it)
+        final request = ConnectionRequestModel(
+          id: req.id,
+          name: req.requester.displayName,
+          avatar: req.requester.profilePhotoUrl ?? defaultUserImage,
+          message: 'Would like to connect with you!',
+          timestamp: req.createdAt,
+        );
+        _requests.add(request);
+        _requestRequesterIds[req.id] = req.requester.id;
       }
+
+      print('Successfully loaded ${_requests.length} connection requests into UI');
+      
       setState(() {
         _isLoadingRequests = false;
+        _errorMessage = null;
       });
-    } catch (e) {
-      // If endpoint doesn't exist, requests will remain empty
+    } catch (e, stackTrace) {
+      print('Error loading connection requests: $e');
+      print('Stack trace: $stackTrace');
       if (mounted) {
         setState(() {
           _isLoadingRequests = false;
+          _errorMessage = 'Failed to load connection requests: ${e.toString().replaceAll('Exception: ', '')}';
         });
+        // Show error message to user
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(_errorMessage!),
+            backgroundColor: AppColor.error,
+            duration: const Duration(seconds: 3),
+          ),
+        );
       }
     }
   }
@@ -197,7 +505,27 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
 
       if (response.statusCode == 200 || response.statusCode == 201) {
         final data = jsonDecode(response.body);
-        List<dynamic> items = _extractItems(data);
+        List<dynamic> items = [];
+        
+        // Extract items from various response structures
+        if (data is Map<String, dynamic>) {
+          if (data.containsKey('data')) {
+            if (data['data'] is List) {
+              items = data['data'] as List<dynamic>;
+            } else if (data['data'] is Map && data['data'].containsKey('items')) {
+              items = data['data']['items'] as List<dynamic>;
+            } else if (data['data'] is Map && data['data'].containsKey('data')) {
+              final nestedData = data['data']['data'];
+              if (nestedData is List) {
+                items = nestedData;
+              }
+            }
+          } else if (data.containsKey('items')) {
+            items = data['items'] as List<dynamic>;
+          }
+        } else if (data is List) {
+          items = data;
+        }
 
         _sentRequests.clear();
         for (var item in items) {
@@ -208,6 +536,8 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
             }
           }
         }
+        
+        print('Loaded ${_sentRequests.length} sent requests');
       }
       setState(() {
         _isLoadingSent = false;
@@ -217,67 +547,6 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
       if (mounted) {
         setState(() {
           _isLoadingSent = false;
-        });
-      }
-    }
-  }
-
-  Future<void> _loadRecommendations() async {
-    setState(() {
-      _isLoadingDiscover = true;
-    });
-
-    try {
-      // Try to fetch recommendations - adjust endpoint as needed
-      final response = await _apiService.get(
-        '/connections/recommendations',
-        requiresAuth: true,
-      );
-
-      if (!mounted) return;
-
-      if (response.statusCode == 200 || response.statusCode == 201) {
-        final data = jsonDecode(response.body);
-        List<dynamic> items = _extractItems(data);
-
-        _recommendations.clear();
-        for (var item in items) {
-          if (item is Map<String, dynamic>) {
-            final recommendation = _mapToRecommendationModel(item);
-            if (recommendation != null) {
-              _recommendations.add(recommendation);
-            }
-          }
-        }
-      }
-      setState(() {
-        _isLoadingDiscover = false;
-      });
-    } catch (e) {
-      // If endpoint doesn't exist, use members as recommendations
-      try {
-        final response = await _apiService.get('/members', requiresAuth: true);
-        if (response.statusCode == 200 || response.statusCode == 201) {
-          final data = jsonDecode(response.body);
-          List<dynamic> items = _extractItems(data);
-          
-          _recommendations.clear();
-          for (var item in items) {
-            if (item is Map<String, dynamic>) {
-              final recommendation = _mapToRecommendationModel(item);
-              if (recommendation != null) {
-                _recommendations.add(recommendation);
-              }
-            }
-          }
-        }
-      } catch (e) {
-        // Ignore
-      }
-      
-      if (mounted) {
-        setState(() {
-          _isLoadingDiscover = false;
         });
       }
     }
@@ -354,29 +623,67 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
   SentRequestModel? _mapToSentRequestModel(Map<String, dynamic> item) {
     try {
       final id = item['id']?.toString() ?? '';
-      final user = item['user'] ?? item['to_user'] ?? item;
-      String displayName = user['display_name']?.toString() ?? 
-                          '${user['first_name'] ?? ''} ${user['last_name'] ?? ''}'.trim();
+      
+      // Handle different response structures
+      Map<String, dynamic>? userData;
+      if (item.containsKey('addressee')) {
+        // New API structure: addressee is the person who received the request
+        userData = item['addressee'] as Map<String, dynamic>?;
+      } else if (item.containsKey('to_user')) {
+        userData = item['to_user'] as Map<String, dynamic>?;
+      } else if (item.containsKey('user')) {
+        userData = item['user'] as Map<String, dynamic>?;
+      } else {
+        userData = item;
+      }
+      
+      if (userData == null) {
+        print('Warning: Could not find user data in sent request item');
+        return null;
+      }
+      
+      String displayName = userData['display_name']?.toString() ?? 
+                          '${userData['first_name'] ?? ''} ${userData['last_name'] ?? ''}'.trim();
       if (displayName.isEmpty) {
         displayName = 'Unknown User';
       }
-      final profilePhotoUrl = user['profile_photo_url']?.toString();
+      final profilePhotoUrl = userData['profile_photo_url']?.toString();
       final avatar = (profilePhotoUrl != null && profilePhotoUrl.isNotEmpty && profilePhotoUrl.startsWith('http'))
           ? profilePhotoUrl
           : defaultUserImage;
-      final status = item['status']?.toString() ?? 'Pending';
-      final timestamp = item['created_at'] != null
-          ? DateTime.tryParse(item['created_at'].toString()) ?? DateTime.now()
-          : DateTime.now();
+      
+      // Determine status based on is_approved
+      String status = 'Pending';
+      if (item['is_approved'] == true) {
+        status = 'Accepted';
+      } else if (item['is_approved'] == false && item['approved_at'] != null) {
+        status = 'Declined';
+      }
+      
+      // Handle both 'created_at' and 'requested_at' fields
+      final timestamp = item['requested_at'] != null
+          ? DateTime.tryParse(item['requested_at'].toString()) ?? DateTime.now()
+          : item['created_at'] != null
+              ? DateTime.tryParse(item['created_at'].toString()) ?? DateTime.now()
+              : DateTime.now();
 
+      // Get member ID from addressee (the person who received the request)
+      final memberId = userData['id']?.toString() ?? '';
+      
+      // Get company name from addressee
+      final companyName = userData['company_name']?.toString();
+      
       return SentRequestModel(
         id: id,
         name: displayName,
         avatar: avatar,
         status: status,
         timestamp: timestamp,
+        memberId: memberId,
+        companyName: companyName,
       );
     } catch (e) {
+      print('Error mapping sent request: $e');
       return null;
     }
   }
@@ -424,10 +731,7 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
         );
         break;
       case 1:
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(builder: (context) => const FeedScreen()),
-        );
+        // Already on connections
         break;
       case 2:
         Navigator.push(
@@ -436,7 +740,10 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
         );
         break;
       case 3:
-        // Already on connections
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (context) => const FeedScreen()),
+        );
         break;
       case 4:
         Navigator.pushReplacement(
@@ -448,26 +755,19 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
   }
 
   Future<bool> _onWillPop() async {
-    // Navigate to HomeScreen (index 0) and show warning
-    setState(() {
-      _currentIndex = 0;
-    });
-    Navigator.pushReplacement(
-      context,
-      MaterialPageRoute(builder: (context) => const HomeScreen()),
-    );
-    
     final now = DateTime.now();
     if (_lastBackPressTime == null ||
         now.difference(_lastBackPressTime!) > const Duration(seconds: 2)) {
       _lastBackPressTime = now;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Press back again to exit'),
-          duration: Duration(seconds: 2),
-          backgroundColor: AppColor.buttonbackgroundcolor,
-        ),
-      );
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Press Back Again To Exit'),
+            duration: Duration(seconds: 2),
+            backgroundColor: AppColor.buttonbackgroundcolor,
+          ),
+        );
+      }
       return false;
     }
     return true;
@@ -495,17 +795,13 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
             onPressed: () {
               Navigator.pushReplacement(
                 context,
-                MaterialPageRoute(builder: (context) => const FeedScreen()),
+                MaterialPageRoute(builder: (context) => const HomeScreen()),
               );
             },
           ),
           title: const Text(
             'My Connections',
-            style: TextStyle(
-              color: Colors.black,
-              fontWeight: FontWeight.bold,
-              fontSize: 20,
-            ),
+            style: AppTypography.appBarTitle,
           ),
           actions: [
             IconButton(
@@ -539,19 +835,13 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
                 unselectedLabelColor: Colors.grey.shade600,
                 indicatorColor: AppColor.buttonbackgroundcolor,
                 indicatorWeight: 3,
-                labelStyle: const TextStyle(
-                  fontWeight: FontWeight.w600,
-                  fontSize: 14,
-                ),
-                unselectedLabelStyle: const TextStyle(
-                  fontWeight: FontWeight.w500,
-                  fontSize: 14,
-                ),
+                labelStyle: AppTypography.tabLabelSelected,
+                unselectedLabelStyle: AppTypography.tabLabel.copyWith(fontWeight: FontWeight.w500),
                 tabs: const [
-                  Tab(text: 'Connections'),
-                  Tab(text: 'Requests'),
-                  Tab(text: 'Sent'),
                   Tab(text: 'Discover'),
+                  Tab(text: 'Sent'),
+                  Tab(text: 'Requests'),
+                  Tab(text: 'Connections'),
                 ],
               ),
             ),
@@ -559,11 +849,12 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
         ),
         body: TabBarView(
           controller: _tabController,
+          physics: const AlwaysScrollableScrollPhysics(),
           children: [
-            _buildConnectionsTab(),
-            _buildRequestsTab(),
-            _buildSentTab(),
             _buildDiscoverTab(),
+            _buildSentTab(),
+            _buildRequestsTab(),
+            _buildConnectionsTab(),
           ],
         ),
         bottomNavigationBar: BottomNavBar(
@@ -601,7 +892,7 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
             const SizedBox(height: 16),
             Text(
               _errorMessage!,
-              style: TextStyle(color: Colors.grey.shade600),
+              style: AppTypography.bodySmall.copyWith(color: Colors.grey.shade600),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 16),
@@ -640,11 +931,8 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
           child: TextField(
             controller: _searchController,
             decoration: InputDecoration(
-              hintText: 'Search connections...',
-              hintStyle: TextStyle(
-                color: Colors.grey.shade500,
-                fontSize: 14,
-              ),
+              hintText: 'Search Connections...',
+              hintStyle: AppTypography.bodySmall.copyWith(color: Colors.grey.shade500),
               prefixIcon: Icon(
                 Icons.search,
                 color: Colors.grey.shade600,
@@ -671,7 +959,7 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
                       height: MediaQuery.of(context).size.height * 0.7,
                       child: _buildEmptyState(
                         lottieUrl: 'https://lottie.host/embed/8c8b5c5e-3f4a-4e5f-9b2d-1a3c4d5e6f7a.json',
-                        title: 'No connections yet',
+                        title: 'No Connections Yet',
                         message: 'Start connecting with people in your network',
                         animationType: 'people',
                       ),
@@ -714,7 +1002,20 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          onTap: () {},
+          onTap: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => MemberProfileScreen(
+                  memberId: connection.id,
+                  onConnectionStatusChanged: () {
+                    // Refresh sent requests when connection status changes
+                    _loadSentRequests();
+                  },
+                ),
+              ),
+            );
+          },
           borderRadius: BorderRadius.circular(20),
           child: Padding(
             padding: const EdgeInsets.all(16),
@@ -730,7 +1031,7 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
                     ),
                   ),
                   child: CircleAvatar(
-                    radius: 30,
+                    radius: AppAvatarSizes.large,
                     backgroundImage: isNetworkImage
                         ? NetworkImage(connection.avatar)
                         : AssetImage(connection.avatar) as ImageProvider,
@@ -744,55 +1045,75 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
                     children: [
                       Text(
                         connection.name,
-                        style: const TextStyle(
-                          fontSize: 17,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.black87,
-                        ),
+                        style: AppTypography.listTitle.copyWith(fontWeight: FontWeight.w600),
                       ),
                       const SizedBox(height: 4),
-                      Text(
-                        connection.mutualConnections != null
-                            ? '${connection.mutualConnections} mutual connections'
-                            : connection.position != null
-                                ? connection.company != null
-                                    ? '${connection.position} at ${connection.company}'
-                                    : connection.position!
-                                : connection.description ?? '',
-                        style: TextStyle(
-                          fontSize: 13,
-                          color: Colors.grey.shade600,
-                          fontWeight: FontWeight.w500,
+                      // Display company name if available
+                      if (connection.company != null && connection.company!.isNotEmpty)
+                        Text(
+                          connection.company!,
+                          style: AppTypography.listSubtitle.copyWith(color: Colors.grey.shade600),
+                        )
+                      else if (connection.description != null && connection.description!.isNotEmpty)
+                        Text(
+                          connection.description!,
+                          style: AppTypography.listSubtitle.copyWith(color: Colors.grey.shade600),
+                        )
+                      else if (connection.mutualConnections != null)
+                        Text(
+                          '${connection.mutualConnections} mutual connections',
+                          style: AppTypography.listSubtitle.copyWith(color: Colors.grey.shade600),
                         ),
-                      ),
                     ],
                   ),
                 ),
-                // Message Button
-                Container(
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [
-                        AppColor.buttonbackgroundcolor,
-                        AppColor.buttonbackgroundcolor.withOpacity(0.8),
+                // More Options Button
+                PopupMenuButton<String>(
+                  icon: Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        colors: [
+                          AppColor.buttonbackgroundcolor,
+                          AppColor.buttonbackgroundcolor.withOpacity(0.8),
+                        ],
+                      ),
+                      borderRadius: BorderRadius.circular(12),
+                      boxShadow: [
+                        BoxShadow(
+                          color: AppColor.buttonbackgroundcolor.withOpacity(0.3),
+                          blurRadius: 8,
+                          offset: const Offset(0, 2),
+                        ),
                       ],
                     ),
-                    borderRadius: BorderRadius.circular(12),
-                    boxShadow: [
-                      BoxShadow(
-                        color: AppColor.buttonbackgroundcolor.withOpacity(0.3),
-                        blurRadius: 8,
-                        offset: const Offset(0, 2),
+                    child: const Icon(
+                      Icons.more_vert,
+                      color: Colors.white,
+                      size: 20,
+                    ),
+                  ),
+                  onSelected: (value) async {
+                    if (value == 'remove') {
+                      _handleRemoveConnection(connection);
+                    }
+                  },
+                  itemBuilder: (context) => [
+                    PopupMenuItem<String>(
+                      value: 'remove',
+                      child: Row(
+                        children: [
+                          Icon(Icons.person_remove, color: Colors.red.shade600, size: 20),
+                          const SizedBox(width: 12),
+                          Text(
+                            'Remove Connection',
+                            style: TextStyle(color: Colors.red.shade600),
+                          ),
+                        ],
                       ),
-                    ],
-                  ),
-                  child: const Icon(
-                    Icons.chat_bubble_outline,
-                    color: Colors.white,
-                    size: 20,
-                  ),
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -800,6 +1121,79 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
         ),
       ),
     );
+  }
+
+  Future<void> _handleRemoveConnection(ConnectionModel connection) async {
+    // Show confirmation dialog
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Remove Connection'),
+        content: Text('Are you sure you want to remove ${connection.name} from your connections?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            style: TextButton.styleFrom(
+              foregroundColor: Colors.red,
+            ),
+            child: const Text('Remove'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirm != true) return;
+
+    // Show loading indicator
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => const Center(
+        child: CircularProgressIndicator(),
+      ),
+    );
+
+    try {
+      // Delete the connection
+      await _connectionService.deleteConnection(connection.id);
+      
+      if (!mounted) return;
+      
+      // Remove from connections list
+      setState(() {
+        _connections.removeWhere((c) => c.id == connection.id);
+      });
+
+      // Close loading dialog
+      Navigator.of(context).pop();
+
+      // Show success message
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Connection with ${connection.name} has been removed'),
+          backgroundColor: AppColor.success,
+          duration: const Duration(seconds: 2),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      
+      // Close loading dialog
+      Navigator.of(context).pop();
+
+      // Show error message
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Failed to remove connection: ${e.toString().replaceAll('Exception: ', '')}'),
+          backgroundColor: AppColor.error,
+          duration: const Duration(seconds: 3),
+        ),
+      );
+    }
   }
 
   Widget _buildRequestsTab() {
@@ -829,7 +1223,7 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
             const SizedBox(height: 16),
             Text(
               _errorMessage!,
-              style: TextStyle(color: Colors.grey.shade600),
+              style: AppTypography.bodySmall.copyWith(color: Colors.grey.shade600),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 16),
@@ -907,7 +1301,7 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
                     ),
                   ),
                   child: CircleAvatar(
-                    radius: 28,
+                    radius: AppAvatarSizes.large,
                     backgroundImage: isNetworkImage
                         ? NetworkImage(request.avatar)
                         : AssetImage(request.avatar) as ImageProvider,
@@ -920,19 +1314,12 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
                     children: [
                       Text(
                         request.name,
-                        style: const TextStyle(
-                          fontSize: 17,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.black87,
-                        ),
+                        style: AppTypography.listTitle.copyWith(fontWeight: FontWeight.w600),
                       ),
                       const SizedBox(height: 2),
                       Text(
                         _getTimeAgo(request.timestamp),
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: Colors.grey.shade500,
-                        ),
+                        style: AppTypography.caption.copyWith(color: Colors.grey.shade500),
                       ),
                     ],
                   ),
@@ -948,8 +1335,7 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
               ),
               child: Text(
                 request.message,
-                style: TextStyle(
-                  fontSize: 14,
+                style: AppTypography.bodySmall.copyWith(
                   color: Colors.grey.shade700,
                   height: 1.5,
                 ),
@@ -968,20 +1354,42 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
                         borderRadius: BorderRadius.circular(12),
                       ),
                     ),
-                    onPressed: () {
-                      setState(() {
-                        _requests.remove(request);
-                      });
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Connection accepted!')),
-                      );
+                    onPressed: () async {
+                      final requesterId = _requestRequesterIds[request.id];
+                      if (requesterId != null) {
+                        try {
+                          await _connectionService.acceptConnectionRequest(requesterId);
+                          if (mounted) {
+                            setState(() {
+                              _requests.remove(request);
+                              _requestRequesterIds.remove(request.id);
+                            });
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text('Connection Accepted!'),
+                                backgroundColor: AppColor.success,
+                              ),
+                            );
+                            // Reload connections
+                            _loadConnections();
+                          }
+                        } catch (e) {
+                          if (mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(e.toString().replaceAll('Exception: ', '')),
+                                backgroundColor: AppColor.error,
+                              ),
+                            );
+                          }
+                        }
+                      }
                     },
-                    child: const Text(
+                    child: Text(
                       'Accept',
-                      style: TextStyle(
+                      style: AppTypography.bodyLarge.copyWith(
                         color: Colors.white,
                         fontWeight: FontWeight.w600,
-                        fontSize: 15,
                       ),
                     ),
                   ),
@@ -996,17 +1404,40 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
                         borderRadius: BorderRadius.circular(12),
                       ),
                     ),
-                    onPressed: () {
-                      setState(() {
-                        _requests.remove(request);
-                      });
+                    onPressed: () async {
+                      final requesterId = _requestRequesterIds[request.id];
+                      if (requesterId != null) {
+                        try {
+                          await _connectionService.deleteConnection(requesterId);
+                          if (mounted) {
+                            setState(() {
+                              _requests.remove(request);
+                              _requestRequesterIds.remove(request.id);
+                            });
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text('Connection request declined'),
+                                backgroundColor: AppColor.warning,
+                              ),
+                            );
+                          }
+                        } catch (e) {
+                          if (mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(e.toString().replaceAll('Exception: ', '')),
+                                backgroundColor: AppColor.error,
+                              ),
+                            );
+                          }
+                        }
+                      }
                     },
                     child: Text(
                       'Decline',
-                      style: TextStyle(
+                      style: AppTypography.bodyLarge.copyWith(
                         color: Colors.grey.shade700,
                         fontWeight: FontWeight.w600,
-                        fontSize: 15,
                       ),
                     ),
                   ),
@@ -1017,6 +1448,82 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
         ),
       ),
     );
+  }
+
+  Future<void> _handleCancelSentRequest(SentRequestModel request) async {
+    // Show confirmation dialog
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Cancel Request'),
+        content: Text('Are you sure you want to cancel the connection request to ${request.name}?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('No'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            style: TextButton.styleFrom(
+              foregroundColor: Colors.red,
+            ),
+            child: const Text('Yes, Cancel'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirm != true) return;
+
+    // Show loading indicator
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => const Center(
+        child: CircularProgressIndicator(),
+      ),
+    );
+
+    try {
+      // Cancel the connection request
+      await _connectionService.cancelConnectionRequest(request.memberId);
+      
+      if (!mounted) return;
+      
+      // Remove from sent requests list
+      setState(() {
+        _sentRequests.removeWhere((r) => r.id == request.id);
+      });
+
+      // Refresh discover tab to update connection status
+      _loadAllMembersForSearch();
+
+      // Close loading dialog
+      Navigator.of(context).pop();
+
+      // Show success message
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Connection request to ${request.name} has been cancelled'),
+          backgroundColor: AppColor.success,
+          duration: const Duration(seconds: 2),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      
+      // Close loading dialog
+      Navigator.of(context).pop();
+
+      // Show error message
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Failed to cancel request: ${e.toString().replaceAll('Exception: ', '')}'),
+          backgroundColor: AppColor.error,
+          duration: const Duration(seconds: 3),
+        ),
+      );
+    }
   }
 
   String _getTimeAgo(DateTime timestamp) {
@@ -1061,7 +1568,7 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
             const SizedBox(height: 16),
             Text(
               _errorMessage!,
-              style: TextStyle(color: Colors.grey.shade600),
+              style: AppTypography.bodySmall.copyWith(color: Colors.grey.shade600),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 16),
@@ -1151,13 +1658,19 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
                   children: [
                     Text(
                       request.name,
-                      style: const TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.black87,
-                      ),
+                      style: AppTypography.listTitle.copyWith(fontWeight: FontWeight.w600),
                     ),
                     const SizedBox(height: 4),
+                    // Company name
+                    if (request.companyName != null && request.companyName!.isNotEmpty)
+                      Text(
+                        request.companyName!,
+                        style: AppTypography.listSubtitle.copyWith(
+                          color: Colors.grey.shade600,
+                        ),
+                      ),
+                    const SizedBox(height: 6),
+                    // Status badge
                     Row(
                       children: [
                         Container(
@@ -1180,8 +1693,7 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
                               const SizedBox(width: 4),
                               Text(
                                 request.status,
-                                style: TextStyle(
-                                  fontSize: 12,
+                                style: AppTypography.caption.copyWith(
                                   fontWeight: FontWeight.w600,
                                   color: Colors.orange.shade700,
                                 ),
@@ -1194,31 +1706,58 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
                   ],
                 ),
               ),
-              OutlinedButton(
-                style: OutlinedButton.styleFrom(
-                  side: BorderSide(color: Colors.grey.shade300, width: 1.5),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
+              // Cancel button - only show for pending requests
+              if (request.status == 'Pending')
+                OutlinedButton(
+                  style: OutlinedButton.styleFrom(
+                    side: BorderSide(color: Colors.red.shade300, width: 1.5),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 10,
+                    ),
                   ),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 20,
-                    vertical: 10,
-                  ),
-                ),
-                onPressed: () {
-                  setState(() {
-                    _sentRequests.remove(request);
-                  });
-                },
-                child: Text(
-                  'Cancel',
-                  style: TextStyle(
-                    color: Colors.grey.shade700,
-                    fontWeight: FontWeight.w600,
-                    fontSize: 14,
+                  onPressed: () => _handleCancelSentRequest(request),
+                  child: Text(
+                    'Cancel',
+                    style: AppTypography.buttonSmall.copyWith(color: Colors.red.shade700),
                   ),
                 ),
-              ),
+              // View Profile button for accepted/declined requests
+              if (request.status != 'Pending')
+                OutlinedButton(
+                  style: OutlinedButton.styleFrom(
+                    side: BorderSide(color: Colors.grey.shade300, width: 1.5),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 10,
+                    ),
+                  ),
+                  onPressed: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => MemberProfileScreen(
+                          memberId: request.memberId,
+                          onConnectionStatusChanged: () {
+                            // Refresh sent requests and discover tab
+                            _loadSentRequests();
+                            _loadAllMembersForSearch();
+                          },
+                        ),
+                      ),
+                    );
+                  },
+                  child: Text(
+                    'View',
+                    style: AppTypography.buttonSmall.copyWith(color: Colors.grey.shade700),
+                  ),
+                ),
             ],
           ),
         ),
@@ -1229,126 +1768,358 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
   Widget _buildDiscoverTab() {
     final width = MediaQuery.of(context).size.width;
     double scaleFor(double base) => base * (width / 375).clamp(0.85, 1.3);
-    
-    if (_isLoadingDiscover) {
-      return _buildDiscoverShimmer(scaleFor);
+
+    // Load members when tab is opened
+    if (!_isLoadingSearch) {
+      if (_allMembers.isEmpty) {
+        _loadAllMembersForSearch();
+      } else {
+        // Ensure current user is NOT in the list
+        _ensureCurrentUserNotInList();
+      }
     }
 
-    if (_errorMessage != null && _recommendations.isEmpty) {
-      return Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            SizedBox(
-              width: 150,
-              height: 150,
-              child: Lottie.network(
-                'https://lottie.host/embed/error.json',
-                fit: BoxFit.contain,
-                errorBuilder: (context, error, stackTrace) {
-                  return Icon(Icons.error_outline, size: 64, color: Colors.red.shade300);
-                },
-              ),
-            ),
-            const SizedBox(height: 16),
-            Text(
-              _errorMessage!,
-              style: TextStyle(color: Colors.grey.shade600),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 16),
-            ElevatedButton(
-              onPressed: _loadRecommendations,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColor.buttonbackgroundcolor,
-              ),
-              child: const Text('Retry'),
-            ),
-          ],
-        ),
-      );
-    }
-    
     return Column(
       children: [
+        // Search bar
         Container(
-          padding: const EdgeInsets.all(20),
-          child: Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [
-                      AppColor.buttonbackgroundcolor,
-                      AppColor.buttonbackgroundcolor.withOpacity(0.8),
-                    ],
-                  ),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: const Icon(
-                  Icons.explore,
-                  color: Colors.white,
-                  size: 24,
-                ),
-              ),
-              const SizedBox(width: 12),
-              const Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Discover Connections',
-                      style: TextStyle(
-                        fontSize: 22,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.black87,
-                      ),
-                    ),
-                    SizedBox(height: 4),
-                    Text(
-                      'People you may know',
-                      style: TextStyle(
-                        fontSize: 14,
-                        color: Colors.grey,
-                      ),
-                    ),
-                  ],
-                ),
+          margin: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: Colors.grey.shade200,
+              width: 1,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.03),
+                blurRadius: 10,
+                offset: const Offset(0, 2),
               ),
             ],
           ),
+          child: StatefulBuilder(
+            builder: (context, setState) {
+              return TextField(
+                controller: _searchMembersController,
+                onChanged: (value) {
+                  setState(() {}); // Update suffix icon
+                  _filterSearchMembers();
+                },
+                decoration: InputDecoration(
+                  hintText: 'Search by name, company, or city...',
+                  hintStyle: AppTypography.bodySmall.copyWith(color: Colors.grey.shade500),
+                  prefixIcon: Icon(
+                    Icons.search,
+                    color: Colors.grey.shade600,
+                    size: 20,
+                  ),
+                  suffixIcon: _searchMembersController.text.isNotEmpty
+                      ? IconButton(
+                          icon: Icon(Icons.clear, color: Colors.grey.shade600, size: 20),
+                          onPressed: () {
+                            _searchMembersController.clear();
+                            setState(() {}); // Update suffix icon
+                            _filterSearchMembers();
+                          },
+                        )
+                      : null,
+                  border: InputBorder.none,
+                  enabledBorder: InputBorder.none,
+                  focusedBorder: InputBorder.none,
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 14,
+                  ),
+                ),
+              );
+            },
+          ),
         ),
+        // Search results or all members list
         Expanded(
-          child: _recommendations.isEmpty
-              ? RefreshIndicator(
-                  onRefresh: _loadRecommendations,
-                  child: SingleChildScrollView(
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    child: SizedBox(
-                      height: MediaQuery.of(context).size.height * 0.7,
-                      child: _buildEmptyState(
-                        lottieUrl: 'https://lottie.host/embed/6b5a4c3d-2e3f-4a5b-6c7d-8e9f0a1b2c3d.json',
-                        title: 'No recommendations',
-                        message: 'Discover new connections to expand your network',
-                        animationType: 'explore',
+          child: _isLoadingSearch
+              ? _buildSearchShimmer(scaleFor)
+              : Builder(
+                  builder: (context) {
+                    final hasSearchQuery = _searchMembersController.text.trim().isNotEmpty;
+                    final membersToShow = hasSearchQuery ? _filteredMembers : _allMembers;
+                    final isEmpty = membersToShow.isEmpty;
+                    
+                    if (isEmpty) {
+                      if (hasSearchQuery) {
+                        // No search results
+                        return Center(
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(
+                                Icons.search_off,
+                                size: 80,
+                                color: Colors.grey.shade400,
+                              ),
+                              const SizedBox(height: 16),
+                              Text(
+                                'No results found',
+                                style: AppTypography.h3,
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                'Try different search terms',
+                                style: AppTypography.bodySmall.copyWith(color: Colors.grey.shade600),
+                                textAlign: TextAlign.center,
+                              ),
+                            ],
+                          ),
+                        );
+                      } else {
+                        // No members loaded
+                        return RefreshIndicator(
+                          onRefresh: _loadAllMembersForSearch,
+                          child: SingleChildScrollView(
+                            physics: const AlwaysScrollableScrollPhysics(),
+                            child: SizedBox(
+                              height: MediaQuery.of(context).size.height * 0.5,
+                              child: Center(
+                                child: Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Icon(
+                                      Icons.explore,
+                                      size: 80,
+                                      color: Colors.grey.shade400,
+                                    ),
+                                    const SizedBox(height: 16),
+                                    Text(
+                                      'No members found',
+                                      style: AppTypography.h3,
+                                    ),
+                                    const SizedBox(height: 8),
+                                    Text(
+                                      'Pull down to refresh',
+                                      style: AppTypography.bodySmall.copyWith(color: Colors.grey.shade600),
+                                      textAlign: TextAlign.center,
+                                    ),
+                                    const SizedBox(height: 16),
+                                    ElevatedButton(
+                                      onPressed: _loadAllMembersForSearch,
+                                      style: ElevatedButton.styleFrom(
+                                        backgroundColor: AppColor.buttonbackgroundcolor,
+                                      ),
+                                      child: const Text('Retry'),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        );
+                      }
+                    }
+                    
+                    // Show members list
+                    return RefreshIndicator(
+                      onRefresh: _loadAllMembersForSearch,
+                      child: ListView.builder(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        itemCount: membersToShow.length,
+                        itemBuilder: (context, index) {
+                          final member = membersToShow[index];
+                          return _buildSearchMemberCard(member);
+                        },
                       ),
-                    ),
-                  ),
-                )
-              : RefreshIndicator(
-                  onRefresh: _loadRecommendations,
-                  child: ListView.builder(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    itemCount: _recommendations.length,
-                    itemBuilder: (context, index) {
-                      final recommendation = _recommendations[index];
-                      return _buildRecommendationCard(recommendation, index);
-                    },
-                  ),
+                    );
+                  },
                 ),
         ),
       ],
+    );
+  }
+
+  Widget _buildSearchShimmer(double Function(double) scaleFor) {
+    return ListView.builder(
+      padding: EdgeInsets.symmetric(horizontal: scaleFor(16)),
+      itemCount: 5,
+      itemBuilder: (context, index) {
+        return Container(
+          margin: EdgeInsets.only(bottom: scaleFor(12)),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(scaleFor(20)),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.06),
+                blurRadius: 15,
+                offset: const Offset(0, 4),
+              ),
+            ],
+          ),
+          child: Padding(
+            padding: EdgeInsets.all(scaleFor(16)),
+            child: Row(
+              children: [
+                ShimmerContainer(
+                  width: scaleFor(60),
+                  height: scaleFor(60),
+                  borderRadius: scaleFor(30),
+                ),
+                SizedBox(width: scaleFor(16)),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      ShimmerContainer(
+                        width: double.infinity,
+                        height: scaleFor(18),
+                        borderRadius: scaleFor(9),
+                      ),
+                      SizedBox(height: scaleFor(8)),
+                      ShimmerContainer(
+                        width: scaleFor(200),
+                        height: scaleFor(13),
+                        borderRadius: scaleFor(6.5),
+                      ),
+                      SizedBox(height: scaleFor(4)),
+                      ShimmerContainer(
+                        width: scaleFor(150),
+                        height: scaleFor(13),
+                        borderRadius: scaleFor(6.5),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildSearchMemberCard(MemberListItem member) {
+    final isNetworkImage = member.profilePhotoUrl != null &&
+        (member.profilePhotoUrl!.startsWith('http://') ||
+            member.profilePhotoUrl!.startsWith('https://'));
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.06),
+            blurRadius: 15,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => MemberProfileScreen(
+                  memberId: member.id,
+                  onConnectionStatusChanged: () {
+                    // Refresh sent requests when connection status changes
+                    _loadSentRequests();
+                  },
+                ),
+              ),
+            );
+          },
+          borderRadius: BorderRadius.circular(20),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Row(
+              children: [
+                // Profile Picture
+                Container(
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: AppColor.buttonbackgroundcolor.withOpacity(0.3),
+                      width: 2,
+                    ),
+                  ),
+                  child: CircleAvatar(
+                    radius: AppAvatarSizes.large,
+                    backgroundImage: isNetworkImage
+                        ? NetworkImage(member.profilePhotoUrl!)
+                        : AssetImage(defaultUserImage) as ImageProvider,
+                    onBackgroundImageError: (exception, stackTrace) {
+                      // Handle image loading error
+                    },
+                  ),
+                ),
+                const SizedBox(width: 16),
+                // Name and Info
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        member.displayName,
+                        style: AppTypography.listTitle.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      // Company Name
+                      if (member.companyName != null && member.companyName!.isNotEmpty)
+                        Row(
+                          children: [
+                            Icon(
+                              Icons.business,
+                              size: 16,
+                              color: Colors.grey.shade600,
+                            ),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: Text(
+                                member.companyName!,
+                                style: AppTypography.listSubtitle.copyWith(
+                                  color: Colors.grey.shade700,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ],
+                        ),
+                      // City Name
+                      if (member.city != null && member.city!.isNotEmpty) ...[
+                        if (member.companyName != null && member.companyName!.isNotEmpty)
+                          const SizedBox(height: 4),
+                        Row(
+                          children: [
+                            Icon(
+                              Icons.location_on,
+                              size: 16,
+                              color: Colors.grey.shade600,
+                            ),
+                            const SizedBox(width: 6),
+                            Text(
+                              member.city!,
+                              style: AppTypography.listSubtitle.copyWith(
+                                color: Colors.grey.shade600,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 
@@ -1360,132 +2131,115 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
       margin: const EdgeInsets.only(bottom: 16),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.08),
-            blurRadius: 20,
-            offset: const Offset(0, 8),
+            color: Colors.black.withOpacity(0.06),
+            blurRadius: 15,
+            offset: const Offset(0, 4),
           ),
         ],
       ),
-      child: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Row(
-          children: [
-            Container(
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                border: Border.all(
-                  color: AppColor.buttonbackgroundcolor.withOpacity(0.2),
-                  width: 2,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => MemberProfileScreen(
+                  memberId: recommendation.id,
+                  onConnectionStatusChanged: () {
+                    // Refresh sent requests when connection status changes
+                    _loadSentRequests();
+                  },
                 ),
               ),
-              child: CircleAvatar(
-                radius: 32,
-                backgroundImage: isNetworkImage
-                    ? NetworkImage(recommendation.avatar)
-                    : AssetImage(recommendation.avatar) as ImageProvider,
-              ),
-            ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    recommendation.name,
-                    style: const TextStyle(
-                      fontSize: 17,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.black87,
+            );
+          },
+          borderRadius: BorderRadius.circular(20),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Row(
+              children: [
+                // Profile Picture
+                Container(
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: AppColor.buttonbackgroundcolor.withOpacity(0.3),
+                      width: 2,
                     ),
                   ),
-                  const SizedBox(height: 6),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 6,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Colors.blue.shade50,
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Icons.info_outline,
-                          size: 14,
-                          color: Colors.blue.shade700,
+                  child: CircleAvatar(
+                    radius: AppAvatarSizes.large,
+                    backgroundImage: isNetworkImage
+                        ? NetworkImage(recommendation.avatar)
+                        : AssetImage(recommendation.avatar) as ImageProvider,
+                  ),
+                ),
+                const SizedBox(width: 16),
+                // Name and Info
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        recommendation.name,
+                        style: AppTypography.listTitle.copyWith(
+                          fontWeight: FontWeight.w600,
                         ),
-                        const SizedBox(width: 6),
-                        Flexible(
-                          child: Text(
-                            recommendation.reason,
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: Colors.blue.shade700,
-                              fontWeight: FontWeight.w500,
+                      ),
+                      const SizedBox(height: 8),
+                      // Company Name
+                      if (recommendation.company != null && recommendation.company!.isNotEmpty)
+                        Row(
+                          children: [
+                            Icon(
+                              Icons.business,
+                              size: 16,
+                              color: Colors.grey.shade600,
                             ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: Text(
+                                recommendation.company!,
+                                style: AppTypography.listSubtitle.copyWith(
+                                  color: Colors.grey.shade700,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ],
+                        ),
+                      // City Name
+                      if (recommendation.mutualConnection != null && recommendation.mutualConnection!.isNotEmpty) ...[
+                        if (recommendation.company != null && recommendation.company!.isNotEmpty)
+                          const SizedBox(height: 4),
+                        Row(
+                          children: [
+                            Icon(
+                              Icons.location_on,
+                              size: 16,
+                              color: Colors.grey.shade600,
+                            ),
+                            const SizedBox(width: 6),
+                            Text(
+                              recommendation.mutualConnection!,
+                              style: AppTypography.listSubtitle.copyWith(
+                                color: Colors.grey.shade600,
+                              ),
+                            ),
+                          ],
                         ),
                       ],
-                    ),
+                    ],
                   ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 12),
-            Column(
-              children: [
-                ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColor.buttonbackgroundcolor,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 20,
-                      vertical: 12,
-                    ),
-                    elevation: 0,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                  onPressed: () {
-                    setState(() {
-                      _recommendations.remove(recommendation);
-                    });
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Connection request sent!')),
-                    );
-                  },
-                  child: const Text(
-                    'Connect',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                IconButton(
-                  icon: Icon(
-                    Icons.close,
-                    color: Colors.grey.shade600,
-                    size: 20,
-                  ),
-                  onPressed: () {
-                    setState(() {
-                      _recommendations.remove(recommendation);
-                    });
-                  },
                 ),
               ],
             ),
-          ],
+          ),
         ),
       ),
     );
@@ -1549,11 +2303,7 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
           const SizedBox(height: 24),
           Text(
             title,
-            style: const TextStyle(
-              fontSize: 20,
-              fontWeight: FontWeight.bold,
-              color: Colors.black87,
-            ),
+            style: AppTypography.h3,
           ),
           const SizedBox(height: 8),
           Padding(
@@ -1561,8 +2311,7 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
             child: Text(
               message,
               textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 14,
+              style: AppTypography.bodySmall.copyWith(
                 color: Colors.grey.shade600,
                 height: 1.5,
               ),

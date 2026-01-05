@@ -16,6 +16,19 @@ class _ReferralReceivedFormScreenState extends State<ReferralReceivedFormScreen>
   final _natureController = TextEditingController(text: 'Job Opportunity');
   final _dateController = TextEditingController(text: '10/27/2023');
   final _outcomesController = TextEditingController();
+  
+  String? _selectedReferralType;
+  
+  // Referral type options
+  final List<String> _referralTypes = [
+    'customer_referral',
+    'b2b_referral',
+    'b2g_referral',
+    'collaborative_projects',
+    'referral_partnerships',
+    'vendor_referrals',
+    'others',
+  ];
 
   @override
   void dispose() {
@@ -107,13 +120,7 @@ class _ReferralReceivedFormScreenState extends State<ReferralReceivedFormScreen>
                 ),
               ),
               const SizedBox(height: 16),
-              _buildTextField(
-                controller: _natureController,
-                label: 'Nature of Referral',
-                suffixIcon: Icons.arrow_drop_down,
-                readOnly: true,
-                onTap: () {},
-              ),
+              _buildReferralTypeDropdown(),
               const SizedBox(height: 16),
               _buildTextField(
                 controller: _dateController,
@@ -152,7 +159,7 @@ class _ReferralReceivedFormScreenState extends State<ReferralReceivedFormScreen>
                   onPressed: () {
                     if (_formKey.currentState!.validate()) {
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Referral acknowledged successfully!')),
+                        const SnackBar(content: Text('Referral Acknowledged Successfully!')),
                       );
                       Navigator.pop(context);
                     }
@@ -273,6 +280,87 @@ class _ReferralReceivedFormScreenState extends State<ReferralReceivedFormScreen>
             filled: true,
             fillColor: Colors.white,
           ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildReferralTypeDropdown() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'Referral Type',
+          style: TextStyle(
+            fontWeight: FontWeight.w600,
+            fontSize: 14,
+            color: Colors.black87,
+          ),
+        ),
+        const SizedBox(height: 8),
+        DropdownButtonFormField<String>(
+          value: _selectedReferralType,
+          style: const TextStyle(color: Colors.black87),
+          decoration: InputDecoration(
+            hintText: 'Select Referral Type',
+            hintStyle: const TextStyle(color: Colors.grey),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: BorderSide(color: Colors.grey.shade300),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: BorderSide(color: Colors.grey.shade300),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: const BorderSide(color: AppColor.buttonbackgroundcolor),
+            ),
+            errorBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: const BorderSide(color: Colors.red),
+            ),
+            focusedErrorBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: const BorderSide(color: Colors.red),
+            ),
+            filled: true,
+            fillColor: Colors.white,
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 16,
+              vertical: 16,
+            ),
+            prefixIcon: const Icon(Icons.category, color: Colors.grey),
+            suffixIcon: Icon(
+              Icons.keyboard_arrow_down,
+              color: Colors.grey.shade600,
+            ),
+          ),
+          items: _referralTypes.map((type) {
+            // Display with proper formatting
+            final displayText = type
+                .split('_')
+                .map((word) => word[0].toUpperCase() + word.substring(1))
+                .join(' ');
+            return DropdownMenuItem<String>(
+              value: type,
+              child: Text(
+                displayText,
+                style: const TextStyle(color: Colors.black87),
+              ),
+            );
+          }).toList(),
+          onChanged: (String? newValue) {
+            setState(() {
+              _selectedReferralType = newValue;
+            });
+          },
+          validator: (value) {
+            if (value == null || value.isEmpty) {
+              return 'Please select referral type';
+            }
+            return null;
+          },
         ),
       ],
     );

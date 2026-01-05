@@ -44,7 +44,7 @@ class _AskFormScreenState extends State<AskFormScreen> {
       // Handle form submission
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Question submitted successfully!'),
+          content: Text('Question Submitted Successfully!'),
           backgroundColor: Colors.green,
         ),
       );
@@ -103,7 +103,7 @@ class _AskFormScreenState extends State<AskFormScreen> {
           if (mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
               const SnackBar(
-                content: Text('File size exceeds 10MB limit'),
+                content: Text('File Size Exceeds 10MB Limit'),
                 backgroundColor: Colors.red,
               ),
             );
@@ -121,7 +121,7 @@ class _AskFormScreenState extends State<AskFormScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Error picking image: ${e.toString()}'),
+            content: Text('Error Picking Image: ${e.toString()}'),
             backgroundColor: Colors.red,
           ),
         );
@@ -152,7 +152,7 @@ class _AskFormScreenState extends State<AskFormScreen> {
           });
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
-              content: Text('Image uploaded successfully'),
+              content: Text('Image Uploaded Successfully'),
               backgroundColor: Colors.green,
             ),
           );
@@ -162,7 +162,7 @@ class _AskFormScreenState extends State<AskFormScreen> {
           });
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text(uploadResult['message'] ?? 'Failed to upload image'),
+              content: Text(uploadResult['message'] ?? 'Failed To Upload Image'),
               backgroundColor: Colors.red,
             ),
           );
@@ -175,7 +175,7 @@ class _AskFormScreenState extends State<AskFormScreen> {
         });
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Error uploading image: ${e.toString()}'),
+            content: Text('Error Uploading Image: ${e.toString()}'),
             backgroundColor: Colors.red,
           ),
         );

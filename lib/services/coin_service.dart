@@ -41,6 +41,43 @@ class CoinService {
       };
     }
   }
+
+  /// Fetches coin history from the API
+  /// 
+  /// Returns a map with:
+  /// - success: bool
+  /// - data: Map containing current_coins_balance and items array
+  /// - message: String (error message if any)
+  Future<Map<String, dynamic>> fetchCoinHistory() async {
+    try {
+      final response = await _apiService.get(
+        '/coins/history',
+        requiresAuth: true,
+      );
+
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        return {
+          'success': true,
+          'data': data['data'] ?? data,
+          'message': data['message'] ?? 'Coins history fetched successfully',
+        };
+      } else {
+        final errorData = jsonDecode(response.body);
+        return {
+          'success': false,
+          'data': null,
+          'message': errorData['message'] ?? 'Failed to fetch coin history',
+        };
+      }
+    } catch (e) {
+      return {
+        'success': false,
+        'data': null,
+        'message': 'Error fetching coin history: ${e.toString()}',
+      };
+    }
+  }
 }
 
 

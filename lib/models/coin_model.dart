@@ -6,6 +6,8 @@ class CoinTransaction {
   final int amount; // positive for earned/received, negative for spent
   final DateTime date;
   final String icon;
+  final String? activityType; // Activity type from API (e.g., 'business_deal')
+  final String? relatedUserName; // Name of the related user
 
   CoinTransaction({
     required this.id,
@@ -15,6 +17,8 @@ class CoinTransaction {
     required this.amount,
     required this.date,
     required this.icon,
+    this.activityType,
+    this.relatedUserName,
   });
 }
 

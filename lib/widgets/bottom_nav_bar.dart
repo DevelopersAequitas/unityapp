@@ -73,8 +73,8 @@ class BottomNavBar extends StatelessWidget {
               SizedBox(width: scaleFor(4)),
               Expanded(
                 child: _buildNavItem(
-                  icon: Icons.groups,
-                  label: 'Circles',
+                  icon: Icons.people,
+                  label: 'My Connection',
                   index: 1,
                   iconSize: iconSize,
                   fontSize: fontSize,
@@ -89,8 +89,8 @@ class BottomNavBar extends StatelessWidget {
               SizedBox(width: scaleFor(8)),
               Expanded(
                 child: _buildNavItem(
-                  icon: Icons.people,
-                  label: 'Connect',
+                  icon: Icons.groups,
+                  label: 'Circles',
                   index: 3,
                   iconSize: iconSize,
                   fontSize: fontSize,

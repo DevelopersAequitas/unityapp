@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:unity/models/post_model.dart';
 import 'package:unity/theme/color/app_color.dart';
+import 'package:unity/theme/avatar/app_avatar_sizes.dart';
 import 'package:video_player/video_player.dart';
 
 class PostCard extends StatefulWidget {
@@ -23,48 +24,14 @@ class PostCard extends StatefulWidget {
   State<PostCard> createState() => _PostCardState();
 }
 
-class _PostCardState extends State<PostCard> with SingleTickerProviderStateMixin {
+class _PostCardState extends State<PostCard> {
   VideoPlayerController? _videoController;
   bool _isVideoInitialized = false;
   bool _isVideoPlaying = false;
-  
-  // Like animation
-  late AnimationController _likeAnimationController;
-  late Animation<double> _likeScaleAnimation;
-  late Animation<Color?> _likeColorAnimation;
-  bool _isLiked = false;
 
   @override
   void initState() {
     super.initState();
-    _isLiked = widget.post.isLiked;
-    
-    // Initialize like animation
-    _likeAnimationController = AnimationController(
-      duration: const Duration(milliseconds: 300),
-      vsync: this,
-    );
-    
-    _likeScaleAnimation = TweenSequence<double>([
-      TweenSequenceItem(
-        tween: Tween<double>(begin: 1.0, end: 1.3)
-            .chain(CurveTween(curve: Curves.easeOut)),
-        weight: 50,
-      ),
-      TweenSequenceItem(
-        tween: Tween<double>(begin: 1.3, end: 1.0)
-            .chain(CurveTween(curve: Curves.easeIn)),
-        weight: 50,
-      ),
-    ]).animate(_likeAnimationController);
-    
-    _likeColorAnimation = ColorTween(
-      begin: Colors.grey.shade700,
-      end: AppColor.buttonbackgroundcolor,
-    ).animate(CurvedAnimation(
-      parent: _likeAnimationController,
-      curve: Curves.easeInOut,
-    ));
     
     if (widget.post.type == PostType.video && widget.post.videoUrl != null) {
       _initializeVideo();
@@ -130,40 +97,10 @@ class _PostCardState extends State<PostCard> with SingleTickerProviderStateMixin
   }
 
   @override
-  void didUpdateWidget(PostCard oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    // Always sync like state with the post from BLoC state
-    // This ensures the UI reflects the actual state from the server
-    if (oldWidget.post.id == widget.post.id) {
-      _isLiked = widget.post.isLiked;
-    }
-  }
-
-  @override
   void dispose() {
     _videoController?.removeListener(_videoListener);
     _videoController?.dispose();
-    _likeAnimationController.dispose();
     super.dispose();
-  }
-  
-  void _handleLikeTap() {
-    final wasLiked = widget.post.isLiked;
-    
-    // Trigger animation only when liking (not unliking)
-    if (!wasLiked) {
-      _likeAnimationController.forward().then((_) {
-        _likeAnimationController.reverse();
-      });
-    }
-    
-    // Update local state for immediate visual feedback
-    setState(() {
-      _isLiked = !wasLiked;
-    });
-    
-    // Call the parent's onLike callback which updates BLoC state
-    widget.onLike();
   }
 
   @override
@@ -187,7 +124,7 @@ class _PostCardState extends State<PostCard> with SingleTickerProviderStateMixin
             child: Row(
               children: [
                 CircleAvatar(
-                  radius: 20,
+                  radius: AppAvatarSizes.medium,
                   backgroundColor: Colors.grey.shade200,
                   backgroundImage: widget.post.userAvatar.startsWith('http://') ||
                           widget.post.userAvatar.startsWith('https://')
@@ -519,44 +456,32 @@ class _PostCardState extends State<PostCard> with SingleTickerProviderStateMixin
   }
 
   Widget _buildLikeButton() {
-    // Use the post's like state from BLoC, not local state
-    // This ensures consistency with the server state
     final isLiked = widget.post.isLiked;
     
-    return AnimatedBuilder(
-      animation: _likeAnimationController,
-      builder: (context, child) {
-        // Determine icon color - use blue when liked, grey when not
-        final iconColor = isLiked 
-            ? AppColor.buttonbackgroundcolor 
-            : Colors.grey.shade700;
-        
-        return InkWell(
-          onTap: _handleLikeTap,
-          // Single tap to toggle like/unlike - no double-tap needed
-          child: Row(
-            children: [
-              Transform.scale(
-                scale: _likeScaleAnimation.value,
-                child: Icon(
-                  isLiked ? Icons.favorite : Icons.favorite_border,
-                  color: isLiked ? Colors.red : iconColor,
-                  size: 24,
-                ),
+    return InkWell(
+      onTap: widget.onLike,
+      borderRadius: BorderRadius.circular(4),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+        child: Row(
+          children: [
+            Icon(
+              isLiked ? Icons.favorite : Icons.favorite_border,
+              size: 24,
+              color: isLiked ? Colors.red : Colors.grey.shade700,
+            ),
+            const SizedBox(width: 6),
+            Text(
+              'Like',
+              style: TextStyle(
+                fontSize: 13,
+                color: isLiked ? Colors.red : Colors.grey.shade700,
+                fontWeight: isLiked ? FontWeight.w600 : FontWeight.normal,
               ),
-              const SizedBox(width: 6),
-              Text(
-                'Like',
-                style: TextStyle(
-                  fontSize: 13,
-                  color: iconColor,
-                  fontWeight: isLiked ? FontWeight.w600 : FontWeight.normal,
-                ),
-              ),
-            ],
-          ),
-        );
-      },
+            ),
+          ],
+        ),
+      ),
     );
   }
 

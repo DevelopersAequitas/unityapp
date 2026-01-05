@@ -473,7 +473,7 @@ class _LoginOtpScreenState extends State<LoginOtpScreen> {
           color: Colors.grey.shade600,
           size: getIconSize(),
         ),
-        hintText: "Enter your phone number",
+        hintText: "Enter Your Phone Number",
         hintStyle: TextStyle(
           color: Colors.grey.shade400,
           fontSize: getFieldFontSize() * textScaleFactor,
@@ -568,7 +568,7 @@ class _LoginOtpScreenState extends State<LoginOtpScreen> {
           color: Colors.grey.shade600,
           size: getIconSize(),
         ),
-        hintText: "Enter 6-digit code",
+        hintText: "Enter 6-Digit Code",
         hintStyle: TextStyle(
           color: Colors.grey.shade400,
           fontSize: getFieldFontSize() * textScaleFactor,

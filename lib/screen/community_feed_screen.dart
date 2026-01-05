@@ -8,6 +8,7 @@ import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/widgets/bottom_nav_bar.dart';
 import 'package:unity/widgets/post_card.dart';
 import 'package:unity/widgets/comment_bottom_sheet.dart';
+import 'package:unity/services/post_service.dart';
 
 class CommunityFeedScreen extends StatefulWidget {
   const CommunityFeedScreen({super.key});
@@ -19,6 +20,7 @@ class CommunityFeedScreen extends StatefulWidget {
 class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
   int _currentIndex = 1; // Feed is at index 1
   final List<PostModel> _posts = [];
+  final PostService _postService = PostService();
 
   @override
   void initState() {
@@ -40,9 +42,9 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
           timestamp: DateTime.now().subtract(const Duration(hours: 2)),
           type: PostType.image,
           imageUrl: 'assets/unity.png', // Placeholder
-          likes: 12,
+          likes: 0,
           comments: 5,
-          isLiked: true,
+          isLiked: false,
         ),
         PostModel(
           id: '2',
@@ -54,7 +56,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
           timestamp: DateTime.now().subtract(const Duration(hours: 5)),
           type: PostType.video,
           videoUrl: 'assets/unity.png', // Placeholder
-          likes: 28,
+          likes: 0,
           comments: 11,
           isLiked: false,
         ),
@@ -73,7 +75,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
             siteName: 'GARDENING.COM',
             imageUrl: 'assets/unity.png',
           ),
-          likes: 42,
+          likes: 0,
           comments: 15,
           isLiked: false,
         ),
@@ -94,7 +96,10 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
         );
         break;
       case 1:
-        // Already on feed screen
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (context) => const MyConnectionsScreen()),
+        );
         break;
       case 2:
         // Create post
@@ -107,10 +112,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
         });
         break;
       case 3:
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(builder: (context) => const MyConnectionsScreen()),
-        );
+        // Already on feed screen
         break;
       case 4:
         Navigator.pushReplacement(
@@ -121,16 +123,71 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
     }
   }
 
-  void _handleLike(PostModel post) {
+  Future<void> _handleLike(PostModel post) async {
+    // Optimistically update UI
     setState(() {
       final index = _posts.indexWhere((p) => p.id == post.id);
       if (index != -1) {
+        final newIsLiked = !post.isLiked;
         _posts[index] = post.copyWith(
-          isLiked: !post.isLiked,
-          likes: post.isLiked ? post.likes - 1 : post.likes + 1,
+          isLiked: newIsLiked,
+          likes: newIsLiked ? post.likes + 1 : (post.likes > 0 ? post.likes - 1 : 0),
         );
       }
     });
+
+    // Call API
+    try {
+      Map<String, dynamic> result;
+      if (!post.isLiked) {
+        result = await _postService.likePost(post.id);
+      } else {
+        result = await _postService.unlikePost(post.id);
+      }
+
+      // Update with server response
+      if (result['success'] == true && mounted) {
+        setState(() {
+          final index = _posts.indexWhere((p) => p.id == post.id);
+          if (index != -1) {
+            final likeCount = result['like_count'] as int? ?? _posts[index].likes;
+            _posts[index] = _posts[index].copyWith(
+              likes: likeCount,
+            );
+          }
+        });
+      } else if (result['success'] != true && mounted) {
+        // Revert on error
+        setState(() {
+          final index = _posts.indexWhere((p) => p.id == post.id);
+          if (index != -1) {
+            _posts[index] = post; // Restore original
+          }
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(result['message'] ?? 'Failed to update like'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    } catch (e) {
+      // Revert on error
+      if (mounted) {
+        setState(() {
+          final index = _posts.indexWhere((p) => p.id == post.id);
+          if (index != -1) {
+            _posts[index] = post; // Restore original
+          }
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error: ${e.toString()}'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    }
   }
 
   Future<void> _handleComment(PostModel post) async {
@@ -404,7 +461,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
                 controller: detailsController,
                 maxLines: 3,
                 decoration:InputDecoration(
-                  hintText: 'Please provide more details...',
+                  hintText: 'Please Provide More Details...',
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
                     borderSide: BorderSide(color: Colors.grey.shade300),
@@ -512,7 +569,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
         },
         child: _posts.isEmpty
             ? const Center(
-                child: Text('No posts yet. Create one!'),
+                child: Text('No Posts Yet. Create One!'),
               )
             : ListView.builder(
                 padding: const EdgeInsets.only(bottom: 80),
