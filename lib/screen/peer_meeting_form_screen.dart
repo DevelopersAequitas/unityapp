@@ -354,57 +354,16 @@ class _PeerMeetingFormScreenState extends State<PeerMeetingFormScreen> {
 
       if (mounted) {
         if (response.statusCode == 200 || response.statusCode == 201) {
-          // Get current balance before refreshing
-          int? previousBalance;
+          // Refresh coins after successful P2P meeting submission (non-blocking)
           try {
-            final coinState = context.read<CoinBloc>().state;
-            if (coinState is CoinLoaded) {
-              previousBalance = coinState.coinsBalance;
-            }
-            
-            // Refresh coins after successful P2P meeting submission
             context.read<CoinBloc>().add(const RefreshCoinsEvent());
-            
-            // Wait for coin state to update (check multiple times with delay)
-            int? coinsEarned;
-            for (int i = 0; i < 10; i++) {
-              await Future.delayed(const Duration(milliseconds: 100));
-              if (!mounted) break;
-              
-              final updatedState = context.read<CoinBloc>().state;
-              if (updatedState is CoinLoaded && previousBalance != null) {
-                final earned = updatedState.coinsBalance - previousBalance;
-                if (earned > 0) {
-                  coinsEarned = earned;
-                  break;
-                }
-              }
-            }
-            
-            // Show coin notification dialog with P2P Meeting message if coins were earned
-            if (coinsEarned != null && coinsEarned! > 0 && mounted) {
-              await CoinNotificationDialog.show(
-                context,
-                coinsEarned: coinsEarned!,
-                message: 'Peers Global Coins for P2P Meeting',
-              );
-            }
           } catch (e) {
-            // CoinBloc might not be available, ignore
+            // CoinBloc might not be available; ignore
           }
-          
-          if (mounted) {
-            // Clear all form data
-            _clearFormData();
-            
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text('Meeting Submitted Successfully!'),
-                backgroundColor: Colors.green,
-              ),
-            );
-            Navigator.pop(context);
-          }
+
+          // Clear all form data and CLOSE the form screen immediately
+          _clearFormData();
+          Navigator.pop(context, true);
         } else {
           String errorMessage = 'Failed to submit meeting';
           try {

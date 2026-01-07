@@ -41,11 +41,13 @@ class _LoginOtpScreenState extends State<LoginOtpScreen> {
   bool _isLandscape(double width, double height) => width > height;
 
   void _handleSendOtp() {
-    if (_phoneController.text.isNotEmpty) {
-      setState(() {
-        _otpSent = true;
-      });
-      _otpFocus.requestFocus();
+    if (_formKey.currentState!.validate()) {
+      if (_phoneController.text.isNotEmpty) {
+        setState(() {
+          _otpSent = true;
+        });
+        _otpFocus.requestFocus();
+      }
     }
   }
 
@@ -467,6 +469,19 @@ class _LoginOtpScreenState extends State<LoginOtpScreen> {
         fontWeight: FontWeight.w400,
         color: AppColor.headingtext,
       ),
+      validator: (value) {
+        if (value == null || value.trim().isEmpty) {
+          return 'Phone number is required';
+        }
+        final trimmedValue = value.trim().replaceAll(RegExp(r'[^0-9]'), '');
+        if (trimmedValue.length != 10) {
+          return 'Mobile number must be exactly 10 digits';
+        }
+        if (!RegExp(r'^[0-9]{10}$').hasMatch(trimmedValue)) {
+          return 'Please enter a valid 10-digit mobile number';
+        }
+        return null;
+      },
       decoration: InputDecoration(
         prefixIcon: Icon(
           Icons.phone_outlined,

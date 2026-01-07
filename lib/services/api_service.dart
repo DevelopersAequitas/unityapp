@@ -34,8 +34,18 @@ class ApiService {
     try {
       final uri = Uri.parse('$baseUrl$endpoint');
       final headers = await _buildHeaders(requiresAuth: requiresAuth);
+      
+      // Ensure Accept header is set to request JSON
+      headers['Accept'] = 'application/json';
 
       final response = await http.get(uri, headers: headers);
+      
+      // Check for authentication errors
+      if (isAuthenticationError(response)) {
+        // Clear token if authentication failed
+        await _authStorage.clearToken();
+      }
+      
       return response;
     } catch (e) {
       throw Exception('GET request failed: $e');
@@ -70,6 +80,12 @@ class ApiService {
         body: body != null ? jsonEncode(body) : null,
       );
       
+      // Check for authentication errors (only for authenticated endpoints)
+      if (requiresAuth && isAuthenticationError(response)) {
+        // Clear token if authentication failed
+        await _authStorage.clearToken();
+      }
+      
       return response;
     } catch (e) {
       throw Exception('POST request failed: $e');
@@ -96,6 +112,12 @@ class ApiService {
         body: body != null ? jsonEncode(body) : null,
       );
       
+      // Check for authentication errors
+      if (isAuthenticationError(response)) {
+        // Clear token if authentication failed
+        await _authStorage.clearToken();
+      }
+      
       return response;
     } catch (e) {
       throw Exception('PUT request failed: $e');
@@ -112,8 +134,16 @@ class ApiService {
     try {
       final uri = Uri.parse('$baseUrl$endpoint');
       final headers = await _buildHeaders(requiresAuth: requiresAuth);
+      headers['Accept'] = 'application/json';
 
       final response = await http.delete(uri, headers: headers);
+      
+      // Check for authentication errors
+      if (isAuthenticationError(response)) {
+        // Clear token if authentication failed
+        await _authStorage.clearToken();
+      }
+      
       return response;
     } catch (e) {
       throw Exception('DELETE request failed: $e');
@@ -143,12 +173,35 @@ class ApiService {
     return headers;
   }
 
+  /// Checks if response body is HTML (error page) instead of JSON
+  /// 
+  /// Returns true if response appears to be HTML
+  bool _isHtmlResponse(String body) {
+    if (body.isEmpty) return false;
+    final trimmed = body.trim();
+    return trimmed.startsWith('<!DOCTYPE') || 
+           trimmed.startsWith('<!doctype') ||
+           trimmed.startsWith('<html') ||
+           trimmed.startsWith('<HTML');
+  }
+
   /// Handles API response and extracts error messages
   /// 
   /// Parses the response body and extracts error messages from API.
+  /// Handles HTML error pages (401/403) and JSON responses.
   /// Returns a user-friendly error message.
   String extractErrorMessage(http.Response response) {
     try {
+      // Check if response is HTML (error page)
+      if (_isHtmlResponse(response.body)) {
+        // HTML error page usually means authentication failed
+        if (response.statusCode == 401 || response.statusCode == 403) {
+          return 'Please login again to continue';
+        }
+        return 'Server error. Please try again later.';
+      }
+
+      // Try to parse as JSON
       final data = jsonDecode(response.body);
       
       // Try different common error message fields
@@ -161,8 +214,32 @@ class ApiService {
       
       return 'An error occurred';
     } catch (e) {
+      // If JSON parsing fails and it's not HTML, return generic error
+      if (_isHtmlResponse(response.body)) {
+        if (response.statusCode == 401 || response.statusCode == 403) {
+          return 'Please login again to continue';
+        }
+        return 'Server error. Please try again later.';
+      }
       return 'An error occurred';
     }
+  }
+
+  /// Validates response and checks for authentication errors
+  /// 
+  /// Returns true if response indicates authentication failure
+  bool isAuthenticationError(http.Response response) {
+    // Check status code
+    if (response.statusCode == 401 || response.statusCode == 403) {
+      return true;
+    }
+    
+    // Check if response is HTML (usually means auth error page)
+    if (_isHtmlResponse(response.body)) {
+      return true;
+    }
+    
+    return false;
   }
 }
 

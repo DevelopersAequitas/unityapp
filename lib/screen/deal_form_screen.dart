@@ -342,55 +342,21 @@ class _DealFormScreenState extends State<DealFormScreen> {
 
       if (mounted) {
         if (response.statusCode == 200 || response.statusCode == 201) {
-          // Get current balance before refreshing
-          int? previousBalance;
-          final coinState = context.read<CoinBloc>().state;
-          if (coinState is CoinLoaded) {
-            previousBalance = coinState.coinsBalance;
-          }
-          
           // Refresh coins after successful submission
           context.read<CoinBloc>().add(const RefreshCoinsEvent());
-          
-          // Wait for coin state to update (check multiple times with delay)
-          int? coinsEarned;
-          for (int i = 0; i < 10; i++) {
-            await Future.delayed(const Duration(milliseconds: 100));
-            if (!mounted) break;
-            
-            final updatedState = context.read<CoinBloc>().state;
-            if (updatedState is CoinLoaded && previousBalance != null) {
-              final earned = updatedState.coinsBalance - previousBalance;
-              if (earned > 0) {
-                coinsEarned = earned;
-                break;
-              }
-            }
-          }
-          
-          // Show coin notification dialog with Business Deal message if coins were earned
-          if (coinsEarned != null && coinsEarned! > 0 && mounted) {
-            await CoinNotificationDialog.show(
-              context,
-              coinsEarned: coinsEarned!,
-              message: 'Peers Global Coins for Business Deal',
-            );
-          }
-          
-          if (mounted) {
-            // Clear form data
-            _dealAmountController.clear();
-            _commentController.clear();
-            _searchController.clear();
-            setState(() {
-              _selectedDate = null;
-              _selectedToUserId = null;
-              _selectedBusinessType = null;
-            });
-            
-            // Go back to previous screen
-            Navigator.pop(context);
-          }
+
+          // Immediately clear form data and close the form screen
+          _dealAmountController.clear();
+          _commentController.clear();
+          _searchController.clear();
+          setState(() {
+            _selectedDate = null;
+            _selectedToUserId = null;
+            _selectedBusinessType = null;
+          });
+
+          // Close this screen so the user does not see the empty form again
+          Navigator.pop(context, true);
         } else {
           String errorMessage = 'Failed to submit deal';
           try {

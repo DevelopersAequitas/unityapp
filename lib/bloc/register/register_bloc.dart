@@ -2,6 +2,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity/bloc/register/register_event.dart';
 import 'package:unity/bloc/register/register_state.dart';
 import 'package:unity/services/auth_service.dart';
+import 'package:unity/utils/token_helper.dart';
 
 class RegisterBloc extends Bloc<RegisterEvent, RegisterState> {
   final AuthService authService;
@@ -11,20 +12,14 @@ class RegisterBloc extends Bloc<RegisterEvent, RegisterState> {
   }
 
   // Helper method to extract token from response
+  // Uses TokenHelper for consistent token extraction across the app
   String? _extractToken(Map<String, dynamic>? data) {
     if (data == null) return null;
     
     try {
-      // Try to get token from response data structure
-      // Based on your API response: data.data.token.access_token
-      final responseData = data['data'];
-      if (responseData != null && responseData is Map) {
-        final tokenData = responseData['token'];
-        if (tokenData != null && tokenData is Map) {
-          return tokenData['access_token'] as String?;
-        }
-      }
-      return null;
+      // Use TokenHelper for consistent token extraction
+      // This handles multiple API response formats
+      return TokenHelper.extractToken(data);
     } catch (e) {
       return null;
     }

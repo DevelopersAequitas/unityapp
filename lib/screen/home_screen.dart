@@ -36,6 +36,7 @@ import 'package:unity/screen/requirement_form_screen.dart';
 import 'package:unity/services/profile_service.dart';
 import 'package:unity/models/profile_model.dart';
 import 'package:unity/theme/avatar/app_avatar_sizes.dart';
+import 'package:share_plus/share_plus.dart';
 
 /// HomeScreen - Protected screen that requires authentication
 /// 
@@ -252,149 +253,27 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
-  void _handleShare(PostModel post) {
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: Colors.transparent,
-      builder: (context) => Container(
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-        ),
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Text(
-              'Share Post',
-              style: TextStyle(
-                fontSize: 24,
-                fontWeight: FontWeight.bold,
-                color: AppColor.buttonbackgroundcolor,
-              ),
-            ),
-            const SizedBox(height: 24),
-            // 2x2 Grid
-            Row(
-              children: [
-                Expanded(
-                  child: _buildShareOption(
-                    icon: Icons.send,
-                    label: 'Send Message',
-                    onTap: () {
-                      Navigator.pop(context);
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Shared to Message!')),
-                      );
-                    },
-                  ),
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: _buildShareOption(
-                    icon: Icons.add_circle_outline,
-                    label: 'Add to Story',
-                    onTap: () {
-                      Navigator.pop(context);
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Added to Story!')),
-                      );
-                    },
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            Row(
-              children: [
-                Expanded(
-                  child: _buildShareOption(
-                    icon: Icons.chat_bubble_outline,
-                    label: 'WhatsApp',
-                    onTap: () {
-                      Navigator.pop(context);
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Shared to WhatsApp!')),
-                      );
-                    },
-                  ),
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: _buildShareOption(
-                    icon: Icons.camera_alt_outlined,
-                    label: 'Instagram',
-                    onTap: () {
-                      Navigator.pop(context);
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Shared to Instagram!')),
-                      );
-                    },
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 24),
-            // Copy Link Button
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColor.buttonbackgroundcolor,
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
-                onPressed: () {
-                  Navigator.pop(context);
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Link Copied!')),
-                  );
-                },
-                child: const Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(Icons.link, color: Colors.white),
-                    SizedBox(width: 8),
-                    Text(
-                      'Copy Link',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 12),
-            // Close Button
-            SizedBox(
-              width: double.infinity,
-              child: OutlinedButton(
-                style: OutlinedButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                  side: BorderSide(color: AppColor.buttonbackgroundcolor.withOpacity(0.3)),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
-                onPressed: () => Navigator.pop(context),
-                child: Text(
-                  'Close',
-                  style: TextStyle(
-                    color: AppColor.buttonbackgroundcolor,
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
+  Future<void> _handleShare(PostModel post) async {
+    // Build share text using post content and optional link
+    final buffer = StringBuffer();
+
+    if (post.content.isNotEmpty) {
+      buffer.writeln(post.content);
+      buffer.writeln();
+    }
+
+    // If the post has a link preview, prefer sharing that URL
+    if (post.linkPreview != null && post.linkPreview!.url.isNotEmpty) {
+      buffer.writeln(post.linkPreview!.url);
+    }
+
+    final shareText = buffer.toString().trim().isNotEmpty
+        ? buffer.toString().trim()
+        : 'Check out this post from ${post.userName}';
+
+    await Share.share(
+      shareText,
+      subject: 'Post from ${post.userName}',
     );
   }
 
@@ -1334,7 +1213,7 @@ class _HomeScreenState extends State<HomeScreen> {
             padding: const EdgeInsets.all(16),
             child: Row(
               children: [
-                // Avatar shimmer
+                          // Avatar shimmer
                 ShimmerContainer(
                   width: 50,
                   height: 50,

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/widgets/bottom_nav_bar.dart';
@@ -450,7 +451,10 @@ class _ReferralPassedFormScreenState extends State<ReferralPassedFormScreen> {
               ),
             );
             
-            // Close the form (form data will persist until form is manually closed)
+            // Clear all form fields
+            _clearForm();
+            
+            // Close the form
             Navigator.pop(context);
           }
         } else {
@@ -559,9 +563,20 @@ class _ReferralPassedFormScreenState extends State<ReferralPassedFormScreen> {
                 controller: _phoneController,
                 hint: 'Enter Phone Number',
                 keyboardType: TextInputType.phone,
+                inputFormatters: [
+                  FilteringTextInputFormatter.digitsOnly,
+                  LengthLimitingTextInputFormatter(10),
+                ],
                 validator: (value) {
                   if (value == null || value.isEmpty) {
                     return 'Please enter phone number';
+                  }
+                  final trimmedValue = value.trim().replaceAll(RegExp(r'[^0-9]'), '');
+                  if (trimmedValue.length != 10) {
+                    return 'Mobile number must be exactly 10 digits';
+                  }
+                  if (!RegExp(r'^[0-9]{10}$').hasMatch(trimmedValue)) {
+                    return 'Please enter a valid 10-digit mobile number';
                   }
                   return null;
                 },
@@ -579,7 +594,9 @@ class _ReferralPassedFormScreenState extends State<ReferralPassedFormScreen> {
                   if (value == null || value.isEmpty) {
                     return 'Please enter email address';
                   }
-                  if (!value.contains('@')) {
+                  final trimmedValue = value.trim();
+                  final emailRegex = RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$');
+                  if (!emailRegex.hasMatch(trimmedValue)) {
                     return 'Please enter a valid email address';
                   }
                   return null;
@@ -1010,10 +1027,17 @@ class _ReferralPassedFormScreenState extends State<ReferralPassedFormScreen> {
         ),
       ),
       items: _referralTypes.map((type) {
-        // Display with proper formatting
+        // Display with proper formatting - handle acronyms like B2B, B2G
         final displayText = type
             .split('_')
-            .map((word) => word[0].toUpperCase() + word.substring(1))
+            .map((word) {
+              // Check if word contains numbers (like b2b, b2g) - make it fully uppercase
+              if (word.contains(RegExp(r'[0-9]'))) {
+                return word.toUpperCase();
+              }
+              // Otherwise capitalize first letter
+              return word[0].toUpperCase() + word.substring(1);
+            })
             .join(' ');
         return DropdownMenuItem<String>(
           value: type,
@@ -1145,10 +1169,12 @@ class _ReferralPassedFormScreenState extends State<ReferralPassedFormScreen> {
     required String hint,
     TextInputType? keyboardType,
     String? Function(String?)? validator,
+    List<TextInputFormatter>? inputFormatters,
   }) {
     return TextFormField(
       controller: controller,
       keyboardType: keyboardType,
+      inputFormatters: inputFormatters,
       decoration: InputDecoration(
         hintText: hint,
         border: OutlineInputBorder(

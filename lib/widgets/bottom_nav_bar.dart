@@ -74,7 +74,7 @@ class BottomNavBar extends StatelessWidget {
               Expanded(
                 child: _buildNavItem(
                   icon: Icons.people,
-                  label: 'My Connection',
+                  label: 'My Peers',
                   index: 1,
                   iconSize: iconSize,
                   fontSize: fontSize,

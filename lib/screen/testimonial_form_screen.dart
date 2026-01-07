@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/widgets/bottom_nav_bar.dart';
 import 'package:unity/services/api_service.dart';
 import 'package:unity/services/auth_storage.dart';
 import 'package:unity/services/profile_service.dart';
+import 'package:unity/bloc/coin/coin_bloc.dart';
+import 'package:unity/bloc/coin/coin_event.dart';
 import 'package:image_picker/image_picker.dart';
 import 'dart:io';
 import 'dart:convert';
@@ -468,13 +471,15 @@ class _TestimonialFormScreenState extends State<TestimonialFormScreen> {
 
       if (mounted) {
         if (response.statusCode == 200 || response.statusCode == 201) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Testimonial submitted successfully!'),
-              backgroundColor: Colors.green,
-            ),
-          );
-          Navigator.pop(context);
+          // Refresh coins after successful testimonial submission (non-blocking)
+          try {
+            context.read<CoinBloc>().add(const RefreshCoinsEvent());
+          } catch (e) {
+            // ignore if CoinBloc not available
+          }
+
+          // Immediately close the Testimonial form screen
+          Navigator.pop(context, true);
         } else {
           String errorMessage = 'Failed to submit testimonial';
           try {

@@ -495,6 +495,28 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
       print('Response body: ${response.body}');
 
       if (mounted) {
+        // Check for HTML response (authentication error page)
+        final isHtml = response.body.trim().startsWith('<!DOCTYPE') || 
+                      response.body.trim().startsWith('<!doctype') ||
+                      response.body.trim().startsWith('<html') ||
+                      response.body.trim().startsWith('<HTML');
+        
+        // Check for authentication errors
+        if (isHtml || response.statusCode == 401 || response.statusCode == 403) {
+          setState(() {
+            _isLoading = false;
+          });
+          
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Please Login Again To Continue'),
+              backgroundColor: Colors.red,
+              duration: Duration(seconds: 4),
+            ),
+          );
+          return;
+        }
+        
         if (response.statusCode == 200 || response.statusCode == 201) {
           // Post created successfully
           setState(() {
@@ -519,11 +541,26 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
         } else {
           // Handle API error
           try {
+            // Check if response is HTML before parsing
+            if (isHtml) {
+              setState(() {
+                _isLoading = false;
+              });
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text('Please Login Again To Continue'),
+                  backgroundColor: Colors.red,
+                  duration: Duration(seconds: 4),
+                ),
+              );
+              return;
+            }
+            
             final errorData = jsonDecode(response.body);
             final errorMessage = errorData['message'] ?? 
                                errorData['error'] ?? 
                                errorData['errors']?.toString() ??
-                               'Failed To Create Post';
+                               _apiService.extractErrorMessage(response);
             
             // Debug: Print detailed error
             print('Error response: $errorData');
@@ -540,14 +577,15 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
               ),
             );
           } catch (e) {
-            // If JSON parsing fails, show raw response
+            // If JSON parsing fails, use ApiService error extraction
             setState(() {
               _isLoading = false;
             });
             
+            final errorMessage = _apiService.extractErrorMessage(response);
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
-                content: Text('Error: ${response.body}'),
+                content: Text(errorMessage),
                 backgroundColor: Colors.red,
                 duration: const Duration(seconds: 4),
               ),

@@ -10,6 +10,16 @@ import 'package:unity/services/api_service.dart';
 class PostService {
   final ApiService _apiService = ApiService();
 
+  /// Checks if response body is HTML (error page) instead of JSON
+  bool _isHtmlResponse(String body) {
+    if (body.isEmpty) return false;
+    final trimmed = body.trim();
+    return trimmed.startsWith('<!DOCTYPE') || 
+           trimmed.startsWith('<!doctype') ||
+           trimmed.startsWith('<html') ||
+           trimmed.startsWith('<HTML');
+  }
+
   /// Fetches posts from the feed
   /// 
   /// API Endpoint: GET /posts/feed
@@ -23,6 +33,22 @@ class PostService {
         '/posts/feed?page=$page',
         requiresAuth: true,
       );
+
+      // Check for HTML response (authentication error page)
+      if (_isHtmlResponse(response.body)) {
+        return {
+          'success': false,
+          'message': 'Please login again to continue',
+        };
+      }
+
+      // Check for authentication errors
+      if (response.statusCode == 401 || response.statusCode == 403) {
+        return {
+          'success': false,
+          'message': 'Please login again to continue',
+        };
+      }
 
       if (response.statusCode == 200 || response.statusCode == 201) {
         final responseBody = response.body;
@@ -57,17 +83,41 @@ class PostService {
           'message': 'Posts fetched successfully',
         };
       } else {
-        final errorData = response.body.isNotEmpty 
-            ? jsonDecode(response.body) 
-            : <String, dynamic>{};
-        return {
-          'success': false,
-          'message': errorData['message'] ?? 
-                    errorData['error'] ?? 
-                    'Failed to fetch posts',
-        };
+        // Check if response is HTML before trying to parse JSON
+        if (_isHtmlResponse(response.body)) {
+          return {
+            'success': false,
+            'message': 'Please login again to continue',
+          };
+        }
+        
+        try {
+          final errorData = response.body.isNotEmpty 
+              ? jsonDecode(response.body) 
+              : <String, dynamic>{};
+          return {
+            'success': false,
+            'message': errorData['message'] ?? 
+                      errorData['error'] ?? 
+                      _apiService.extractErrorMessage(response),
+          };
+        } catch (e) {
+          return {
+            'success': false,
+            'message': _apiService.extractErrorMessage(response),
+          };
+        }
       }
     } catch (e) {
+      // Check if error is due to HTML response
+      if (e.toString().contains('FormatException') || 
+          e.toString().contains('DOCTYPE') ||
+          e.toString().contains('Unexpected character')) {
+        return {
+          'success': false,
+          'message': 'Please login again to continue',
+        };
+      }
       return {
         'success': false,
         'message': 'Error fetching posts: ${e.toString()}',
@@ -87,6 +137,14 @@ class PostService {
         requiresAuth: true,
       );
 
+      // Check for HTML response (authentication error page)
+      if (_isHtmlResponse(response.body)) {
+        return {
+          'success': false,
+          'message': 'Please login again to continue',
+        };
+      }
+
       if (response.statusCode == 200 || response.statusCode == 201) {
         final data = jsonDecode(response.body);
         final likeCount = data['data']?['like_count'] ?? 
@@ -99,15 +157,39 @@ class PostService {
           'like_count': likeCount is int ? likeCount : int.tryParse(likeCount.toString()) ?? 0,
         };
       } else {
-        final errorData = jsonDecode(response.body);
-        return {
-          'success': false,
-          'message': errorData['message'] ?? 
-                    errorData['error'] ?? 
-                    'Failed to like post',
-        };
+        // Check if response is HTML before trying to parse JSON
+        if (_isHtmlResponse(response.body)) {
+          return {
+            'success': false,
+            'message': 'Please login again to continue',
+          };
+        }
+        
+        try {
+          final errorData = jsonDecode(response.body);
+          return {
+            'success': false,
+            'message': errorData['message'] ?? 
+                      errorData['error'] ?? 
+                      _apiService.extractErrorMessage(response),
+          };
+        } catch (e) {
+          return {
+            'success': false,
+            'message': _apiService.extractErrorMessage(response),
+          };
+        }
       }
     } catch (e) {
+      // Check if error is due to HTML response
+      if (e.toString().contains('FormatException') || 
+          e.toString().contains('DOCTYPE') ||
+          e.toString().contains('Unexpected character')) {
+        return {
+          'success': false,
+          'message': 'Please login again to continue',
+        };
+      }
       return {
         'success': false,
         'message': 'Error liking post: ${e.toString()}',
