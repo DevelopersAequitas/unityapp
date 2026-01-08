@@ -342,21 +342,90 @@ class _DealFormScreenState extends State<DealFormScreen> {
 
       if (mounted) {
         if (response.statusCode == 200 || response.statusCode == 201) {
-          // Refresh coins after successful submission
-          context.read<CoinBloc>().add(const RefreshCoinsEvent());
+          // Get current balance before refreshing
+          int? previousBalance;
+          String? activityName;
+          try {
+            final coinState = context.read<CoinBloc>().state;
+            if (coinState is CoinLoaded) {
+              previousBalance = coinState.coinsBalance;
+            }
+            
+            // Try to get activity name from response
+            try {
+              if (response.body.isNotEmpty) {
+                final responseData = jsonDecode(response.body);
+                activityName = responseData['activity_title']?.toString() ?? 
+                              responseData['activity_name']?.toString() ?? 
+                              responseData['title']?.toString();
+              }
+            } catch (e) {
+              // Ignore parsing errors
+            }
+            
+            // Use "Business Deal" as default activity name if not found in response
+            if (activityName == null || activityName.isEmpty) {
+              activityName = 'Business Deal';
+            }
+            
+            // Clear form data
+            _dealAmountController.clear();
+            _commentController.clear();
+            _searchController.clear();
+            setState(() {
+              _selectedDate = null;
+              _selectedToUserId = null;
+              _selectedBusinessType = null;
+            });
 
-          // Immediately clear form data and close the form screen
-          _dealAmountController.clear();
-          _commentController.clear();
-          _searchController.clear();
-          setState(() {
-            _selectedDate = null;
-            _selectedToUserId = null;
-            _selectedBusinessType = null;
-          });
-
-          // Close this screen so the user does not see the empty form again
-          Navigator.pop(context, true);
+            // Get root navigator context before closing (for showing dialog after)
+            final rootNavigator = Navigator.of(context, rootNavigator: true);
+            final rootContext = rootNavigator.context;
+            
+            // Close the form screen first
+            Navigator.pop(context, true);
+            
+            // Refresh coins and show notification after closing
+            // Use a post-frame callback to ensure navigation is complete
+            WidgetsBinding.instance.addPostFrameCallback((_) async {
+              try {
+                if (rootContext.mounted) {
+                  // Refresh coins
+                  rootContext.read<CoinBloc>().add(const RefreshCoinsEvent());
+                  
+                  // Wait for coin state to update
+                  int? coinsEarned;
+                  for (int i = 0; i < 10; i++) {
+                    await Future.delayed(const Duration(milliseconds: 100));
+                    
+                    if (!rootContext.mounted) break;
+                    
+                    final updatedState = rootContext.read<CoinBloc>().state;
+                    if (updatedState is CoinLoaded && previousBalance != null) {
+                      final earned = updatedState.coinsBalance - previousBalance;
+                      if (earned > 0) {
+                        coinsEarned = earned;
+                        break;
+                      }
+                    }
+                  }
+                  
+                  // Show coin notification dialog with activity name if coins were earned
+                  if (coinsEarned != null && coinsEarned! > 0 && rootContext.mounted) {
+                    CoinNotificationDialog.show(
+                      rootContext,
+                      coinsEarned: coinsEarned!,
+                      message: 'Peers Global Coins for $activityName',
+                    );
+                  }
+                }
+              } catch (e) {
+                // Ignore errors - coin notification will be handled by BlocListener
+              }
+            });
+          } catch (e) {
+            // CoinBloc might not be available, ignore
+          }
         } else {
           String errorMessage = 'Failed to submit deal';
           try {
