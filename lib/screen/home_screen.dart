@@ -10,6 +10,7 @@ import 'package:unity/bloc/coin/coin_bloc.dart';
 import 'package:unity/bloc/coin/coin_event.dart';
 import 'package:unity/bloc/coin/coin_state.dart';
 import 'package:unity/widgets/coin_notification_dialog.dart';
+import 'package:unity/services/coin_service.dart';
 import 'package:unity/models/post_model.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/widgets/post_card.dart';
@@ -523,18 +524,40 @@ class _HomeScreenState extends State<HomeScreen> {
         }
       },
       child: BlocListener<CoinBloc, CoinState>(
-        listener: (context, state) {
+        listener: (context, state) async {
           // Show notification when coins increase
           if (state is CoinLoaded && state.hasIncreased && state.increaseAmount != null) {
-            // Default message - can be made dynamic if coin history is available
+            // Get the latest transaction to determine activity type
             String message = 'Peers Global Coins';
-            // Try to get activity type from coin service if available
-            // For now, use a generic message that will be updated by specific forms
-            CoinNotificationDialog.show(
-              context,
-              coinsEarned: state.increaseAmount!,
-              message: message,
-            );
+            
+            // Try to fetch coin history to get latest activity type
+            try {
+              final coinService = CoinService();
+              final result = await coinService.fetchCoinHistory();
+              if (result['success'] == true && result['data'] != null) {
+                final data = result['data'] as Map<String, dynamic>;
+                final items = data['items'] as List<dynamic>? ?? [];
+                if (items.isNotEmpty) {
+                  final latestItem = items.first as Map<String, dynamic>;
+                  final activityType = latestItem['activity_type']?.toString().toLowerCase() ?? '';
+                  if (activityType.contains('business') && activityType.contains('deal')) {
+                    message = 'Peers Global Coins for Business Deal';
+                  } else if (activityType.contains('p2p') || activityType.contains('meeting')) {
+                    message = 'Peers Global Coins for P2P Meeting';
+                  }
+                }
+              }
+            } catch (e) {
+              // Use default message if fetch fails
+            }
+            
+            if (context.mounted) {
+              CoinNotificationDialog.show(
+                context,
+                coinsEarned: state.increaseAmount!,
+                message: message,
+              );
+            }
           }
         },
         child: Scaffold(

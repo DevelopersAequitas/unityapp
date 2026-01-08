@@ -354,16 +354,24 @@ class _PeerMeetingFormScreenState extends State<PeerMeetingFormScreen> {
 
       if (mounted) {
         if (response.statusCode == 200 || response.statusCode == 201) {
-          // Refresh coins after successful P2P meeting submission (non-blocking)
-          try {
-            context.read<CoinBloc>().add(const RefreshCoinsEvent());
-          } catch (e) {
-            // CoinBloc might not be available; ignore
-          }
-
-          // Clear all form data and CLOSE the form screen immediately
+          // Clear all form data
           _clearFormData();
+          
+          // Close the form screen first
           Navigator.pop(context, true);
+          
+          // Refresh coins after closing (BlocListener will handle showing the notification)
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            try {
+              final rootNavigator = Navigator.of(context, rootNavigator: true);
+              final rootContext = rootNavigator.context;
+              if (rootContext.mounted) {
+                rootContext.read<CoinBloc>().add(const RefreshCoinsEvent());
+              }
+            } catch (e) {
+              // Ignore errors
+            }
+          });
         } else {
           String errorMessage = 'Failed to submit meeting';
           try {
