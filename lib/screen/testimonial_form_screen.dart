@@ -461,7 +461,7 @@ class _TestimonialFormScreenState extends State<TestimonialFormScreen> {
         if (_uploadedMediaId != null && _uploadedMediaId!.isNotEmpty) 'media_id': _uploadedMediaId,
       };
 
-      // Call API - assuming endpoint is /activities/testimonials
+      // Call API - testimonial activity
       final apiService = ApiService();
       final response = await apiService.post(
         '/activities/testimonials',
@@ -471,15 +471,40 @@ class _TestimonialFormScreenState extends State<TestimonialFormScreen> {
 
       if (mounted) {
         if (response.statusCode == 200 || response.statusCode == 201) {
-          // Refresh coins after successful testimonial submission (non-blocking)
-          try {
-            context.read<CoinBloc>().add(const RefreshCoinsEvent());
-          } catch (e) {
-            // ignore if CoinBloc not available
-          }
+          // Clear the form fields (if any additional state needs reset, add here)
+          _testimonialController.clear();
+          setState(() {
+            _selectedToUserId = null;
+            _selectedMemberName = null;
+            _uploadedMediaId = null;
+            _selectedMedia = null;
+          });
 
-          // Immediately close the Testimonial form screen
+          // Show success message
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Testimonial submitted successfully!'),
+              backgroundColor: Colors.green,
+            ),
+          );
+
+          // Get root navigator context before closing (for triggering coin refresh)
+          final rootNavigator = Navigator.of(context, rootNavigator: true);
+          final rootContext = rootNavigator.context;
+
+          // Close the form
           Navigator.pop(context, true);
+
+          // After closing, refresh coins (BlocListener will show the appropriate coin popup)
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            try {
+              if (rootContext.mounted) {
+                rootContext.read<CoinBloc>().add(const RefreshCoinsEvent());
+              }
+            } catch (e) {
+              // Ignore errors
+            }
+          });
         } else {
           String errorMessage = 'Failed to submit testimonial';
           try {

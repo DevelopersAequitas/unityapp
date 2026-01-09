@@ -9,7 +9,7 @@ import 'package:unity/services/auth_storage.dart';
 import 'package:unity/services/profile_service.dart';
 import 'package:unity/screen/requirements_screen.dart';
 import 'package:unity/screen/home_screen.dart';
-import 'package:unity/screen/feed_screen.dart';
+import 'package:unity/screen/my_activity_screen.dart';
 import 'package:unity/screen/create_post_screen.dart';
 import 'package:unity/screen/my_connections_screen.dart';
 import 'package:unity/screen/profile_screen.dart';
@@ -853,7 +853,7 @@ class _RequirementFormScreenState extends State<RequirementFormScreen> {
       case 1:
         Navigator.pushReplacement(
           context,
-          MaterialPageRoute(builder: (context) => const FeedScreen()),
+          MaterialPageRoute(builder: (context) => const MyActivityScreen()),
         );
         break;
       case 2:

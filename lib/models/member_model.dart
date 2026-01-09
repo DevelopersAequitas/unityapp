@@ -1,3 +1,5 @@
+import 'package:unity/utils/string_utils.dart';
+
 class CityModel {
   final String? id;
   final String name;
@@ -60,6 +62,13 @@ class MemberListItem {
       displayName = 'Unknown User';
     }
 
+    // Ensure consistent capitalization for display name, company and city
+    displayName = StringUtils.capitalizeEachWord(displayName);
+    final companyName = StringUtils.capitalizeEachWord(
+      json['company_name']?.toString() ?? json['company']?.toString(),
+    );
+    final formattedCityName = StringUtils.capitalizeEachWord(cityName);
+
     // Handle profile photo URL - check multiple possible field names
     String? profilePhotoUrl = json['profile_photo_url']?.toString() ?? 
                              json['profile_photo']?.toString() ??
@@ -69,8 +78,8 @@ class MemberListItem {
     return MemberListItem(
       id: json['id']?.toString() ?? '',
       displayName: displayName,
-      companyName: json['company_name']?.toString() ?? json['company']?.toString(),
-      city: cityName,
+      companyName: companyName,
+      city: formattedCityName,
       profilePhotoUrl: profilePhotoUrl,
     );
   }

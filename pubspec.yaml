@@ -88,8 +88,12 @@ flutter:
   # To add assets to your application, add an assets section, like this:
   assets:
     - assets/unity.png
+    - assets/Peers Global Unity Logo.png
     - assets/coin.png
     - assets/peersuser.png
+    - assets/facebook.png
+    - assets/linkdin.png
+    - assets/instagram.png
     - assets/sounds/coin_reward.mp3
 
   # An image asset can refer to one or more resolution-specific "variants", see
@@ -122,10 +126,10 @@ flutter:
 flutter_launcher_icons:
   android: true
   ios: true
-  image_path: "assets/unity.png"
+  image_path: "assets/Peers Global Unity Logo.png"
   min_sdk_android: 21 # android min sdk min:16, default 21
   adaptive_icon_background: "#FFFFFF" # android adaptive icon background color
-  adaptive_icon_foreground: "assets/unity.png" # android adaptive icon foreground image
+  adaptive_icon_foreground: "assets/Peers Global Unity Logo.png" # android adaptive icon foreground image
   # Note: For proper corner alignment, ensure the logo image has padding
   # The safe zone for adaptive icons is the inner 66% (center area)
   # Logo should be centered with equal padding on all sides

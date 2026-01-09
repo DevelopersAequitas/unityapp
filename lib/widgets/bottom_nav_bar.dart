@@ -89,8 +89,8 @@ class BottomNavBar extends StatelessWidget {
               SizedBox(width: scaleFor(8)),
               Expanded(
                 child: _buildNavItem(
-                  icon: Icons.groups,
-                  label: 'Circles',
+                  icon: Icons.dashboard,
+                  label: 'My Activity',
                   index: 3,
                   iconSize: iconSize,
                   fontSize: fontSize,

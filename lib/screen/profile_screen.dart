@@ -5,7 +5,7 @@ import 'package:unity/bloc/auth/auth_bloc.dart';
 import 'package:unity/bloc/auth/auth_event.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/widgets/bottom_nav_bar.dart';
-import 'package:unity/screen/feed_screen.dart';
+import 'package:unity/screen/my_activity_screen.dart';
 import 'package:unity/screen/home_screen.dart';
 import 'package:unity/screen/my_connections_screen.dart';
 import 'package:unity/screen/create_post_screen.dart';
@@ -18,6 +18,7 @@ import 'package:unity/models/profile_model.dart';
 import 'package:unity/services/profile_service.dart';
 import 'package:unity/services/post_service.dart';
 import 'package:unity/models/post_model.dart';
+import 'package:unity/screen/post_detail_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
   final bool isOwnProfile;
@@ -46,6 +47,8 @@ class _ProfileScreenState extends State<ProfileScreen>
   final PostService _postService = PostService();
   List<PostModel> _posts = [];
   bool _isLoadingPosts = false;
+  List<PostModel> _savedPosts = [];
+  bool _isLoadingSavedPosts = false;
 
   @override
   void initState() {
@@ -62,13 +65,20 @@ class _ProfileScreenState extends State<ProfileScreen>
     });
 
     try {
-      final result = await _postService.fetchUserPosts(_profile!.id);
+      // Use fetchCurrentUserPosts for own profile, fetchUserPosts for other users
+      final result = widget.isOwnProfile
+          ? await _postService.fetchCurrentUserPosts()
+          : await _postService.fetchUserPosts(_profile!.id);
       
       if (mounted) {
         if (result['success'] == true) {
           final items = result['data']?['items'] as List<dynamic>? ?? [];
           setState(() {
-            _posts = items.map((item) => PostModel.fromJson(item as Map<String, dynamic>)).toList();
+            // Filter to only show image posts
+            _posts = items
+                .map((item) => PostModel.fromJson(item as Map<String, dynamic>))
+                .where((post) => post.type == PostType.image && post.imageUrl != null)
+                .toList();
             _isLoadingPosts = false;
           });
         } else {
@@ -385,7 +395,7 @@ class _ProfileScreenState extends State<ProfileScreen>
       case 3:
         Navigator.pushReplacement(
           context,
-          MaterialPageRoute(builder: (context) => const FeedScreen()),
+          MaterialPageRoute(builder: (context) => const MyActivityScreen()),
         );
         break;
       case 4:
@@ -791,7 +801,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                               Row(
                                 children: [
                                   _buildStat(
-                                    _profile!.posts.toString(),
+                                    _posts.length.toString(),
                                     'Posts',
                                     scaleFor,
                                   ),
@@ -869,7 +879,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                 physics: const AlwaysScrollableScrollPhysics(),
                 children: [
                   _buildPostsTab(scaleFor: scaleFor, isTablet: isTablet, isLargeTablet: isLargeTablet, height: height, horizontalPadding: horizontalPadding),
-                  _buildSavedTab(scaleFor: scaleFor, isTablet: isTablet, isLargeTablet: isLargeTablet, height: height),
+                  _buildSavedTab(scaleFor: scaleFor, isTablet: isTablet, isLargeTablet: isLargeTablet, height: height, horizontalPadding: horizontalPadding),
                 ],
               ),
             ),
@@ -1044,7 +1054,12 @@ class _ProfileScreenState extends State<ProfileScreen>
       color: Colors.transparent,
       child: InkWell(
         onTap: () {
-          // TODO: Navigate to post detail screen
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => PostDetailScreen(post: post),
+            ),
+          );
         },
         child: Stack(
           fit: StackFit.expand,
@@ -1142,6 +1157,74 @@ class _ProfileScreenState extends State<ProfileScreen>
     );
   }
 
+  Widget _buildSavedTab({
+    required double Function(double) scaleFor,
+    required bool isTablet,
+    required bool isLargeTablet,
+    required double height,
+    required double horizontalPadding,
+  }) {
+    if (_isLoadingSavedPosts) {
+      return _buildPostsGridShimmer(scaleFor, isTablet, isLargeTablet);
+    }
+
+    if (_savedPosts.isEmpty) {
+      return Padding(
+        padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Icon(
+              Icons.bookmark_border,
+              size: scaleFor(64),
+              color: Colors.grey.shade400,
+            ),
+            SizedBox(height: scaleFor(16)),
+            Text(
+              'No Saved Posts',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: scaleFor(16),
+                color: Colors.grey.shade600,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+            SizedBox(height: scaleFor(8)),
+            Text(
+              'Posts you save will appear here.',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: scaleFor(14),
+                color: Colors.grey.shade500,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    // Instagram-style grid: 3 columns, no spacing
+    final int crossAxisCount = isLargeTablet ? 4 : isTablet ? 3 : 3;
+    
+    return GridView.builder(
+      padding: EdgeInsets.zero,
+      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: crossAxisCount,
+        crossAxisSpacing: scaleFor(2),
+        mainAxisSpacing: scaleFor(2),
+        childAspectRatio: 1,
+      ),
+      itemCount: _savedPosts.length,
+      shrinkWrap: true,
+      physics: const AlwaysScrollableScrollPhysics(),
+      itemBuilder: (context, index) {
+        final post = _savedPosts[index];
+        return _buildPostGridItem(post, scaleFor);
+      },
+    );
+  }
+
   Widget _buildPostsGridShimmer(
     double Function(double) scaleFor,
     bool isTablet,
@@ -1170,55 +1253,6 @@ class _ProfileScreenState extends State<ProfileScreen>
     );
   }
 
-  Widget _buildSavedTab({
-    required double Function(double) scaleFor,
-    required bool isTablet,
-    required bool isLargeTablet,
-    required double height,
-  }) {
-    final int crossAxisCount = isLargeTablet ? 4 : isTablet ? 3 : 3;
-    return GridView.builder(
-      padding: EdgeInsets.all(scaleFor(2)),
-      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: crossAxisCount,
-        crossAxisSpacing: scaleFor(2),
-        mainAxisSpacing: scaleFor(2),
-        childAspectRatio: 1,
-      ),
-      itemCount: 9,
-      shrinkWrap: true,
-      physics: const AlwaysScrollableScrollPhysics(),
-      itemBuilder: (context, index) {
-        return Material(
-          color: Colors.transparent,
-          child: InkWell(
-            onTap: () {},
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                Container(
-                  color: Colors.grey.shade200,
-                  child: Image.asset(
-                    'assets/unity.png',
-                    fit: BoxFit.cover,
-                  ),
-                ),
-                Positioned(
-                  bottom: scaleFor(8),
-                  right: scaleFor(8),
-                  child: Icon(
-                    Icons.bookmark,
-                    color: AppColor.buttonbackgroundcolor,
-                    size: scaleFor(20),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        );
-      },
-    );
-  }
 
   Widget _buildArticlesTab({
     required double Function(double) scaleFor,

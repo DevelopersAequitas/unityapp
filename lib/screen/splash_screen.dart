@@ -103,7 +103,7 @@ class _SplashScreenState extends State<SplashScreen> {
               padding: const EdgeInsets.all(16),
               alignment: Alignment.center,
               child: Image.asset(
-                'assets/unity.png',
+                'assets/Peers Global Unity Logo.png',
                 fit: BoxFit.contain,
                 alignment: Alignment.center,
               ),

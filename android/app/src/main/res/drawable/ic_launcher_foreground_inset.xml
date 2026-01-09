@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <inset xmlns:android="http://schemas.android.com/apk/res/android"
     android:drawable="@drawable/ic_launcher_foreground"
-    android:inset="17%">
-    <!-- 17% inset on all sides ensures logo stays within safe zone (66% inner area) -->
-    <!-- This creates proper padding and corner alignment like Ahmedabad app -->
+    android:inset="20%">
+    <!-- 20% inset on all sides ensures logo stays within safe zone and is properly centered -->
+    <!-- This creates proper padding and corner alignment like Ahmedabad Metro app -->
+    <!-- The logo will be displayed in a clean white square with proper margins -->
 </inset>
 
