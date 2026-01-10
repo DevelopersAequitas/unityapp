@@ -17,6 +17,7 @@ import 'package:unity/widgets/shimmer_widget.dart';
 import 'package:unity/models/profile_model.dart';
 import 'package:unity/services/profile_service.dart';
 import 'package:unity/services/post_service.dart';
+import 'package:unity/services/connection_service.dart';
 import 'package:unity/models/post_model.dart';
 import 'package:unity/screen/post_detail_screen.dart';
 
@@ -45,10 +46,13 @@ class _ProfileScreenState extends State<ProfileScreen>
   bool _isLoadingProfile = true;
   final ProfileService _profileService = ProfileService();
   final PostService _postService = PostService();
+  final ConnectionService _connectionService = ConnectionService();
   List<PostModel> _posts = [];
   bool _isLoadingPosts = false;
   List<PostModel> _savedPosts = [];
   bool _isLoadingSavedPosts = false;
+  int _totalConnections = 0;
+  bool _isLoadingConnections = false;
 
   @override
   void initState() {
@@ -172,6 +176,10 @@ class _ProfileScreenState extends State<ProfileScreen>
               _isLoadingProfile = false;
             });
             _loadUserPosts();
+            // Load actual connection count for own profile
+            if (widget.isOwnProfile) {
+              _loadConnectionsCount();
+            }
           } else {
             // If API call fails, use default profile
             setState(() {
@@ -191,6 +199,10 @@ class _ProfileScreenState extends State<ProfileScreen>
               _isLoadingProfile = false;
             });
             _loadUserPosts();
+            // Load actual connection count for own profile
+            if (widget.isOwnProfile) {
+              _loadConnectionsCount();
+            }
           }
         }
       } catch (e) {
@@ -213,6 +225,10 @@ class _ProfileScreenState extends State<ProfileScreen>
             _isLoadingProfile = false;
           });
           _loadUserPosts();
+          // Load actual connection count for own profile
+          if (widget.isOwnProfile) {
+            _loadConnectionsCount();
+          }
         }
       }
     } else {
@@ -237,6 +253,31 @@ class _ProfileScreenState extends State<ProfileScreen>
     }
 
     _loadBadgesAndSocialLinks();
+  }
+
+  Future<void> _loadConnectionsCount() async {
+    if (!widget.isOwnProfile) return;
+    
+    setState(() {
+      _isLoadingConnections = true;
+    });
+
+    try {
+      final connections = await _connectionService.getMyConnections();
+      if (mounted) {
+        setState(() {
+          _totalConnections = connections.length;
+          _isLoadingConnections = false;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _totalConnections = 0;
+          _isLoadingConnections = false;
+        });
+      }
+    }
   }
 
   /// Extract profile photo URL from API response
@@ -806,10 +847,27 @@ class _ProfileScreenState extends State<ProfileScreen>
                                     scaleFor,
                                   ),
                                   SizedBox(width: scaleFor(16)),
-                                  _buildStat(
-                                    _profile!.connections.toString(),
-                                    'Connections',
-                                    scaleFor,
+                                  GestureDetector(
+                                    onTap: () {
+                                      if (widget.isOwnProfile) {
+                                        Navigator.push(
+                                          context,
+                                          MaterialPageRoute(
+                                            builder: (context) => const MyConnectionsScreen(initialTabIndex: 3),
+                                          ),
+                                        ).then((_) {
+                                          // Reload connection count when returning from connections screen
+                                          _loadConnectionsCount();
+                                        });
+                                      }
+                                    },
+                                    child: _buildStat(
+                                      widget.isOwnProfile
+                                          ? (_isLoadingConnections ? '...' : _totalConnections.toString())
+                                          : _profile!.connections.toString(),
+                                      'Connections',
+                                      scaleFor,
+                                    ),
                                   ),
                                   SizedBox(width: scaleFor(16)),
                                   _buildStat(
@@ -819,25 +877,25 @@ class _ProfileScreenState extends State<ProfileScreen>
                                   ),
                                 ],
                               ),
-                              
-                              // Bio - Left Aligned with name
-                              if (_profile!.bio.isNotEmpty) ...[
-                                SizedBox(height: scaleFor(8)),
-                                Text(
-                                  _profile!.bio,
-                                  textAlign: TextAlign.left,
-                                  style: TextStyle(
-                                    fontSize: scaleFor(14),
-                                    color: Colors.black87,
-                                    height: 1.4,
-                                  ),
-                                ),
-                              ],
                             ],
                           ),
                         ),
                       ],
                     ),
+                    
+                    // Bio - Starts from left edge of screen
+                    if (_profile!.bio.isNotEmpty) ...[
+                      SizedBox(height: scaleFor(8)),
+                      Text(
+                        _profile!.bio,
+                        textAlign: TextAlign.left,
+                        style: TextStyle(
+                          fontSize: scaleFor(14),
+                          color: Colors.black87,
+                          height: 1.4,
+                        ),
+                      ),
+                    ],
                     
                     SizedBox(height: scaleFor(8)),
                     
@@ -953,11 +1011,11 @@ class _ProfileScreenState extends State<ProfileScreen>
   Widget _buildStat(String value, String label, double Function(double) scaleFor) {
     return Column(
       mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         Text(
           value,
-          textAlign: TextAlign.left,
+          textAlign: TextAlign.center,
           style: TextStyle(
             fontSize: scaleFor(16),
             fontWeight: FontWeight.w700,
@@ -967,7 +1025,7 @@ class _ProfileScreenState extends State<ProfileScreen>
         SizedBox(height: scaleFor(2)),
         Text(
           label,
-          textAlign: TextAlign.left,
+          textAlign: TextAlign.center,
           style: TextStyle(
             fontSize: scaleFor(12),
             color: Colors.grey.shade600,

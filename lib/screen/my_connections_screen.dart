@@ -22,7 +22,9 @@ import 'package:unity/widgets/full_screen_image_viewer.dart';
 import 'dart:convert';
 
 class MyConnectionsScreen extends StatefulWidget {
-  const MyConnectionsScreen({super.key});
+  final int? initialTabIndex;
+  
+  const MyConnectionsScreen({super.key, this.initialTabIndex});
 
   @override
   State<MyConnectionsScreen> createState() => _MyConnectionsScreenState();
@@ -61,14 +63,20 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 4, vsync: this, initialIndex: 0);
+    final initialIndex = widget.initialTabIndex ?? 0;
+    _tabController = TabController(length: 4, vsync: this, initialIndex: initialIndex);
     _tabController.addListener(() {
       if (mounted && !_tabController.indexIsChanging) {
         _loadTabData(_tabController.index);
       }
     });
-    // Load discover tab initially (default tab)
-    _loadAllMembersForSearch();
+    
+    // Load data for the initial tab
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        _loadTabData(initialIndex);
+      }
+    });
     
     // Setup search controller listeners
     _searchMembersController.addListener(_filterSearchMembers);
