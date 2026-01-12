@@ -743,7 +743,7 @@ class _RequirementsScreenState extends State<RequirementsScreen> {
         ),
       ),
       bottomNavigationBar: BottomNavBar(
-        currentIndex: 2,
+        currentIndex: 3,
         onTap: (index) {
           // Close drawer if it's open before navigation
           try {
@@ -779,16 +779,19 @@ class _RequirementsScreenState extends State<RequirementsScreen> {
       case 1:
         Navigator.pushReplacement(
           context,
-          MaterialPageRoute(builder: (context) => const MyActivityScreen()),
+          MaterialPageRoute(builder: (context) => const MyConnectionsScreen()),
         );
         break;
       case 2:
-        // Already on requirements screen
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (context) => const CreatePostScreen()),
+        );
         break;
       case 3:
         Navigator.pushReplacement(
           context,
-          MaterialPageRoute(builder: (context) => const MyConnectionsScreen()),
+          MaterialPageRoute(builder: (context) => const MyActivityScreen()),
         );
         break;
       case 4:

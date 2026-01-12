@@ -11,6 +11,11 @@ import 'package:unity/bloc/coin/coin_bloc.dart';
 import 'package:unity/bloc/coin/coin_event.dart';
 import 'package:unity/bloc/coin/coin_state.dart';
 import 'package:unity/screen/business_deals_screen.dart';
+import 'package:unity/screen/home_screen.dart';
+import 'package:unity/screen/my_connections_screen.dart';
+import 'package:unity/screen/create_post_screen.dart';
+import 'package:unity/screen/my_activity_screen.dart';
+import 'package:unity/screen/profile_screen.dart';
 import 'dart:convert';
 import 'package:intl/intl.dart';
 
@@ -523,8 +528,41 @@ class _DealFormScreenState extends State<DealFormScreen> {
         ),
       ),
       bottomNavigationBar: BottomNavBar(
-        currentIndex: 2,
-        onTap: (index) {},
+        currentIndex: 3,
+        onTap: (index) {
+          switch (index) {
+            case 0:
+              Navigator.pushReplacement(
+                context,
+                MaterialPageRoute(builder: (context) => const HomeScreen()),
+              );
+              break;
+            case 1:
+              Navigator.pushReplacement(
+                context,
+                MaterialPageRoute(builder: (context) => const MyConnectionsScreen()),
+              );
+              break;
+            case 2:
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (context) => const CreatePostScreen()),
+              );
+              break;
+            case 3:
+              Navigator.pushReplacement(
+                context,
+                MaterialPageRoute(builder: (context) => const MyActivityScreen()),
+              );
+              break;
+            case 4:
+              Navigator.pushReplacement(
+                context,
+                MaterialPageRoute(builder: (context) => const ProfileScreen()),
+              );
+              break;
+          }
+        },
       ),
     );
   }

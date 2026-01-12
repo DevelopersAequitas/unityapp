@@ -764,7 +764,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
-                        // Profile Picture on Left
+                        // Profile Picture on Left - Round Shape
                         Container(
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,

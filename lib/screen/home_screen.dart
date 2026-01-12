@@ -30,6 +30,8 @@ import 'package:unity/theme/avatar/app_avatar_sizes.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'dart:io';
+import 'package:http/http.dart' as http;
+import 'package:path_provider/path_provider.dart';
 
 /// HomeScreen - Protected screen that requires authentication
 /// 
@@ -247,27 +249,76 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _handleShare(PostModel post) async {
-    // Build share text using post content and optional link
-    final buffer = StringBuffer();
+    try {
+      // Build share text using post content and optional link
+      final buffer = StringBuffer();
 
-    if (post.content.isNotEmpty) {
-      buffer.writeln(post.content);
-      buffer.writeln();
+      if (post.content.isNotEmpty) {
+        buffer.writeln(post.content);
+        buffer.writeln();
+      }
+
+      // If the post has a link preview, prefer sharing that URL
+      if (post.linkPreview != null && post.linkPreview!.url.isNotEmpty) {
+        buffer.writeln(post.linkPreview!.url);
+      }
+
+      final shareText = buffer.toString().trim().isNotEmpty
+          ? buffer.toString().trim()
+          : 'Check out this post from ${post.userName}';
+
+      // If post has an image, share both text and image
+      if (post.imageUrl != null && post.imageUrl!.isNotEmpty) {
+        final imageUrl = post.imageUrl!;
+        
+        // Check if it's a network image
+        if (imageUrl.startsWith('http://') || imageUrl.startsWith('https://')) {
+          // Download and share image with text
+          try {
+            final response = await http.get(Uri.parse(imageUrl));
+            if (response.statusCode == 200) {
+              final bytes = response.bodyBytes;
+              final tempDir = await getTemporaryDirectory();
+              final file = File('${tempDir.path}/share_image_${DateTime.now().millisecondsSinceEpoch}.jpg');
+              await file.writeAsBytes(bytes);
+              
+              await Share.shareXFiles(
+                [XFile(file.path)],
+                text: shareText,
+                subject: 'Post from ${post.userName}',
+              );
+              
+              // Clean up temporary file after a delay
+              Future.delayed(const Duration(seconds: 5), () {
+                try {
+                  if (file.existsSync()) {
+                    file.deleteSync();
+                  }
+                } catch (e) {
+                  // Ignore cleanup errors
+                }
+              });
+              
+              return;
+            }
+          } catch (e) {
+            // If image download fails, fall back to text-only share
+            print('Error downloading image for share: $e');
+          }
+        }
+      }
+      
+      // Fallback to text-only share
+      await Share.share(
+        shareText,
+        subject: 'Post from ${post.userName}',
+      );
+    } catch (e) {
+      // Handle any errors gracefully
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Error sharing post: $e')),
+      );
     }
-
-    // If the post has a link preview, prefer sharing that URL
-    if (post.linkPreview != null && post.linkPreview!.url.isNotEmpty) {
-      buffer.writeln(post.linkPreview!.url);
-    }
-
-    final shareText = buffer.toString().trim().isNotEmpty
-        ? buffer.toString().trim()
-        : 'Check out this post from ${post.userName}';
-
-    await Share.share(
-      shareText,
-      subject: 'Post from ${post.userName}',
-    );
   }
 
   Future<void> _rateApp() async {

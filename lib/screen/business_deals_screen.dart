@@ -78,7 +78,7 @@ class _BusinessDealsScreenState extends State<BusinessDealsScreen>
           try {
             final data = jsonDecode(response.body);
             List<Map<String, dynamic>> deals = [];
-
+  
             if (data is Map<String, dynamic>) {
               if (data.containsKey('data') && data['data'] is Map) {
                 final dataMap = data['data'] as Map<String, dynamic>;
@@ -776,7 +776,7 @@ class _BusinessDealsScreenState extends State<BusinessDealsScreen>
         ),
       ),
       bottomNavigationBar: BottomNavBar(
-        currentIndex: 2,
+        currentIndex: 3,
         onTap: (index) {
           // Close drawer if it's open before navigation
           try {
@@ -872,16 +872,19 @@ class _BusinessDealsScreenState extends State<BusinessDealsScreen>
       case 1:
         Navigator.pushReplacement(
           context,
-          MaterialPageRoute(builder: (context) => const MyActivityScreen()),
+          MaterialPageRoute(builder: (context) => const MyConnectionsScreen()),
         );
         break;
       case 2:
-        // Already on business deals screen
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (context) => const CreatePostScreen()),
+        );
         break;
       case 3:
         Navigator.pushReplacement(
           context,
-          MaterialPageRoute(builder: (context) => const MyConnectionsScreen()),
+          MaterialPageRoute(builder: (context) => const MyActivityScreen()),
         );
         break;
       case 4:

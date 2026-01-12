@@ -22,7 +22,7 @@ class ReferralsScreen extends StatefulWidget {
 
 class _ReferralsScreenState extends State<ReferralsScreen>
     with SingleTickerProviderStateMixin {
-  int _currentIndex = 2;
+  int _currentIndex = 3;
   late TabController _tabController;
   final TextEditingController _searchController = TextEditingController();
 
@@ -773,16 +773,19 @@ class _ReferralsScreenState extends State<ReferralsScreen>
             case 1:
               Navigator.pushReplacement(
                 context,
-                MaterialPageRoute(builder: (context) => const MyActivityScreen()),
+                MaterialPageRoute(builder: (context) => const MyConnectionsScreen()),
               );
               break;
             case 2:
-              // Already on referrals screen
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (context) => const CreatePostScreen()),
+              );
               break;
             case 3:
               Navigator.pushReplacement(
                 context,
-                MaterialPageRoute(builder: (context) => const MyConnectionsScreen()),
+                MaterialPageRoute(builder: (context) => const MyActivityScreen()),
               );
               break;
             case 4:

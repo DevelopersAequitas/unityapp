@@ -93,15 +93,15 @@ class _MyActivityScreenState extends State<MyActivityScreen> {
     
     if (orientation == Orientation.landscape) {
       // Landscape mode - wider cards
-      if (isLargeTablet) return 0.80;
-      if (isTablet) return 0.85;
-      return 0.90; // Phones in landscape
-    } else {
-      // Portrait mode - wider cards to prevent overflow
       if (isLargeTablet) return 0.85;
-      if (isTablet) return 0.95;
-      if (isSmallPhone) return 1.1; // Small phones - much wider cards
-      return 1.05; // Regular phones - wider cards
+      if (isTablet) return 0.90;
+      return 0.95; // Phones in landscape
+    } else {
+      // Portrait mode - smaller/shorter cards (higher value = shorter/wider)
+      if (isLargeTablet) return 0.90;
+      if (isTablet) return 1.0;
+      if (isSmallPhone) return 1.05; // Small phones - shorter cards
+      return 1.05; // Regular phones - shorter cards
     }
   }
 
@@ -450,82 +450,81 @@ class _MyActivityScreenState extends State<MyActivityScreen> {
               // Content - Horizontally and Vertically Centered
               Center(
                 child: Padding(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: isSmallPhone ? scale(12) : scale(16),
-                    vertical: isSmallPhone ? scale(12) : scale(16),
-                  ),
+                  padding: EdgeInsets.all(isSmallPhone ? scale(8) : scale(10)),
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     crossAxisAlignment: CrossAxisAlignment.center,
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      // Enhanced Icon with multiple layers
-                      Stack(
-                        alignment: Alignment.center,
-                        children: [
-                          // Outer glow - reduced size
-                          Container(
-                            width: isSmallPhone ? scale(50) : scale(58),
-                            height: isSmallPhone ? scale(50) : scale(58),
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              gradient: RadialGradient(
-                                colors: [
-                                  gradientColors[0].withOpacity(0.15),
-                                  Colors.transparent,
+                      // Enhanced Icon with multiple layers - Centered
+                      Center(
+                        child: Stack(
+                          alignment: Alignment.center,
+                          children: [
+                            // Outer glow - reduced size
+                            Container(
+                              width: isSmallPhone ? scale(38) : scale(44),
+                              height: isSmallPhone ? scale(38) : scale(44),
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                gradient: RadialGradient(
+                                  colors: [
+                                    gradientColors[0].withOpacity(0.15),
+                                    Colors.transparent,
+                                  ],
+                                ),
+                              ),
+                            ),
+                            // Icon container with gradient
+                            Container(
+                              width: isSmallPhone ? scale(34) : scale(40),
+                              height: isSmallPhone ? scale(34) : scale(40),
+                              decoration: BoxDecoration(
+                                gradient: LinearGradient(
+                                  begin: Alignment.topLeft,
+                                  end: Alignment.bottomRight,
+                                  colors: gradientColors,
+                                ),
+                                borderRadius: BorderRadius.circular(scale(10)),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: gradientColors[0].withOpacity(0.4),
+                                    blurRadius: scale(8),
+                                    offset: Offset(0, scale(2)),
+                                    spreadRadius: 0,
+                                  ),
                                 ],
                               ),
-                            ),
-                          ),
-                          // Icon container with gradient
-                          Container(
-                            width: isSmallPhone ? scale(44) : scale(50),
-                            height: isSmallPhone ? scale(44) : scale(50),
-                            decoration: BoxDecoration(
-                              gradient: LinearGradient(
-                                begin: Alignment.topLeft,
-                                end: Alignment.bottomRight,
-                                colors: gradientColors,
+                              child: Icon(
+                                icon,
+                                color: Colors.white,
+                                size: isSmallPhone ? scale(18) : scale(22),
                               ),
-                              borderRadius: BorderRadius.circular(scale(14)),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: gradientColors[0].withOpacity(0.4),
-                                  blurRadius: scale(12),
-                                  offset: Offset(0, scale(4)),
-                                  spreadRadius: 0,
-                                ),
-                              ],
                             ),
-                            child: Icon(
-                              icon,
-                              color: Colors.white,
-                              size: isSmallPhone ? scale(22) : scale(26),
-                            ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
-                      SizedBox(height: isSmallPhone ? scale(8) : scale(10)),
-                      // Title with enhanced styling
-                      Flexible(
+                      SizedBox(height: isSmallPhone ? scale(5) : scale(6)),
+                      // Title with enhanced styling - Centered
+                      Center(
                         child: Container(
                           padding: EdgeInsets.symmetric(
-                            horizontal: scale(6),
-                            vertical: scale(3),
+                            horizontal: scale(3),
+                            vertical: scale(2),
                           ),
                           decoration: BoxDecoration(
                             color: gradientColors[0].withOpacity(0.08),
-                            borderRadius: BorderRadius.circular(scale(8)),
+                            borderRadius: BorderRadius.circular(scale(6)),
                           ),
                           child: Text(
                             title,
                             textAlign: TextAlign.center,
                             style: TextStyle(
-                              fontSize: isSmallPhone ? scale(12) : scale(14),
+                              fontSize: isSmallPhone ? scale(10) : scale(12),
                               fontWeight: FontWeight.w700,
                               color: AppColor.textHeading,
-                              letterSpacing: -0.3,
-                              height: 1.1,
+                              letterSpacing: -0.2,
+                              height: 1.2,
                             ),
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
