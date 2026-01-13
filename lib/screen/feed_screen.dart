@@ -187,22 +187,17 @@ class _FeedScreenState extends State<FeedScreen> {
   }
 
   Future<bool> _onWillPop() async {
-    final now = DateTime.now();
-    if (_lastBackPressTime == null ||
-        now.difference(_lastBackPressTime!) > const Duration(seconds: 2)) {
-      _lastBackPressTime = now;
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Press back again to exit'),
-            duration: Duration(seconds: 2),
-            backgroundColor: AppColor.buttonbackgroundcolor,
-          ),
-        );
-      }
-      return false;
+    // From the "My Circles" / feed tab, always go back to the Home screen
+    // instead of closing the app directly.
+    if (context.mounted) {
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (context) => const HomeScreen()),
+      );
     }
-    return true;
+
+    // We handled navigation manually, so prevent the default pop.
+    return false;
   }
 
   @override
@@ -221,10 +216,9 @@ class _FeedScreenState extends State<FeedScreen> {
       canPop: false,
       onPopInvoked: (didPop) async {
         if (!didPop) {
-          final shouldPop = await _onWillPop();
-          if (shouldPop && context.mounted) {
-            SystemNavigator.pop();
-          }
+          // Delegate back-button handling to _onWillPop,
+          // which will take the user to the Home screen.
+          await _onWillPop();
         }
       },
       child: Scaffold(

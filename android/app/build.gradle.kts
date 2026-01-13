@@ -40,19 +40,33 @@ android {
     }
 
     signingConfigs {
-        create("release") {
-            keyAlias = keystoreProperties["keyAlias"] as String
-            keyPassword = keystoreProperties["keyPassword"] as String
-            storeFile = keystoreProperties["storeFile"]?.let { file(it) }
-            storePassword = keystoreProperties["storePassword"] as String
+        // Only create release signing config if keystore properties file exists and has valid values
+        val keyAlias = keystoreProperties.getProperty("keyAlias")
+        val keyPassword = keystoreProperties.getProperty("keyPassword")
+        val storeFile = keystoreProperties.getProperty("storeFile")
+        val storePassword = keystoreProperties.getProperty("storePassword")
+        
+        if (keystorePropertiesFile.exists() && 
+            keyAlias != null && keyAlias.isNotEmpty() &&
+            keyPassword != null && keyPassword.isNotEmpty() &&
+            storeFile != null && storeFile.isNotEmpty() &&
+            storePassword != null && storePassword.isNotEmpty()) {
+            create("release") {
+                this.keyAlias = keyAlias
+                this.keyPassword = keyPassword
+                this.storeFile = file(storeFile)
+                this.storePassword = storePassword
+            }
         }
     }
 
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("release")
+            // Only use release signing config if it exists
+            // Otherwise, use debug signing (for development/testing)
+            if (signingConfigs.findByName("release") != null) {
+                signingConfig = signingConfigs.getByName("release")
+            }
         }
     }
 }

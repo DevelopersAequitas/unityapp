@@ -441,12 +441,14 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
 
       // Prepare request body for post creation
       // API format: content_text, media array with id and type
+      // Note: content_text is always included (even if empty), and media is added when image/video is attached
       final requestBody = <String, dynamic>{
-        'content_text': contentText, // Use content_text instead of content
+        'content_text': contentText, // Always include content text (can be empty if only image is attached)
         'visibility': 'public', // Default visibility
       };
 
       // Build media array if image or video is selected
+      // Both content_text and media are sent together when both exist
       if (_selectedImage != null || _selectedVideo != null) {
         if (_uploadedFileId == null) {
           // This shouldn't happen as we upload before creating post, but just in case
@@ -495,6 +497,28 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
       print('Response body: ${response.body}');
 
       if (mounted) {
+        // Check for HTML response (authentication error page)
+        final isHtml = response.body.trim().startsWith('<!DOCTYPE') || 
+                      response.body.trim().startsWith('<!doctype') ||
+                      response.body.trim().startsWith('<html') ||
+                      response.body.trim().startsWith('<HTML');
+        
+        // Check for authentication errors
+        if (isHtml || response.statusCode == 401 || response.statusCode == 403) {
+          setState(() {
+            _isLoading = false;
+          });
+          
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Please Login Again To Continue'),
+              backgroundColor: Colors.red,
+              duration: Duration(seconds: 4),
+            ),
+          );
+          return;
+        }
+        
         if (response.statusCode == 200 || response.statusCode == 201) {
           // Post created successfully
           setState(() {
@@ -519,11 +543,26 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
         } else {
           // Handle API error
           try {
+            // Check if response is HTML before parsing
+            if (isHtml) {
+              setState(() {
+                _isLoading = false;
+              });
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text('Please Login Again To Continue'),
+                  backgroundColor: Colors.red,
+                  duration: Duration(seconds: 4),
+                ),
+              );
+              return;
+            }
+            
             final errorData = jsonDecode(response.body);
             final errorMessage = errorData['message'] ?? 
                                errorData['error'] ?? 
                                errorData['errors']?.toString() ??
-                               'Failed To Create Post';
+                               _apiService.extractErrorMessage(response);
             
             // Debug: Print detailed error
             print('Error response: $errorData');
@@ -540,14 +579,15 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
               ),
             );
           } catch (e) {
-            // If JSON parsing fails, show raw response
+            // If JSON parsing fails, use ApiService error extraction
             setState(() {
               _isLoading = false;
             });
             
+            final errorMessage = _apiService.extractErrorMessage(response);
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
-                content: Text('Error: ${response.body}'),
+                content: Text(errorMessage),
                 backgroundColor: Colors.red,
                 duration: const Duration(seconds: 4),
               ),
@@ -811,7 +851,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                     child: TextField(
                       controller: _textController,
                       maxLines: null,
-                      minLines: isSmallPhone ? 6 : 8,
+                      minLines: 1,
                       textInputAction: TextInputAction.newline,
                       decoration: InputDecoration(
                         hintText: "What's on your mind?",
@@ -1270,76 +1310,6 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                             ),
                           ),
                         ],
-                      ),
-                        ),
-
-                      // Link input
-                      if (_selectedType == PostType.link || _linkPreview == null)
-                        Container(
-                          margin: EdgeInsets.symmetric(
-                            horizontal: scaleFor(16),
-                            vertical: scaleFor(8),
-                          ),
-                          decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(scaleFor(24)),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withOpacity(0.06),
-                            blurRadius: 20,
-                            offset: const Offset(0, 4),
-                          ),
-                        ],
-                      ),
-                          child: TextField(
-                        controller: _linkController,
-                        decoration: InputDecoration(
-                          hintText: 'Paste link here',
-                          hintStyle: TextStyle(
-                            color: Colors.grey.shade400,
-                            fontSize: scaleFor(16),
-                          ),
-                          prefixIcon: Icon(
-                            Icons.link_rounded,
-                            color: AppColor.buttonbackgroundcolor,
-                            size: scaleFor(24),
-                          ),
-                          suffixIcon: Material(
-                            color: Colors.transparent,
-                            child: InkWell(
-                              onTap: _previewLink,
-                              borderRadius: BorderRadius.circular(scaleFor(20)),
-                              child: Container(
-                                margin: EdgeInsets.all(scaleFor(8)),
-                                padding: EdgeInsets.all(scaleFor(6)),
-                                decoration: BoxDecoration(
-                                  color: AppColor.buttonbackgroundcolor.withOpacity(0.1),
-                                  shape: BoxShape.circle,
-                                ),
-                                child: Icon(
-                                  Icons.check_rounded,
-                                  color: AppColor.buttonbackgroundcolor,
-                                  size: scaleFor(20),
-                                ),
-                              ),
-                            ),
-                          ),
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(scaleFor(24)),
-                            borderSide: BorderSide.none,
-                          ),
-                          filled: true,
-                          fillColor: Colors.white,
-                          contentPadding: EdgeInsets.symmetric(
-                            horizontal: scaleFor(20),
-                            vertical: scaleFor(18),
-                          ),
-                        ),
-                        keyboardType: TextInputType.url,
-                        style: TextStyle(
-                          fontSize: scaleFor(16),
-                          fontWeight: FontWeight.w500,
-                        ),
                       ),
                         ),
 

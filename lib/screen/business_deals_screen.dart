@@ -5,7 +5,7 @@ import 'package:unity/services/api_service.dart';
 import 'package:unity/services/auth_storage.dart';
 import 'package:unity/screen/deal_form_screen.dart';
 import 'package:unity/screen/home_screen.dart';
-import 'package:unity/screen/feed_screen.dart';
+import 'package:unity/screen/my_activity_screen.dart';
 import 'package:unity/screen/create_post_screen.dart';
 import 'package:unity/screen/my_connections_screen.dart';
 import 'package:unity/screen/profile_screen.dart';
@@ -78,7 +78,7 @@ class _BusinessDealsScreenState extends State<BusinessDealsScreen>
           try {
             final data = jsonDecode(response.body);
             List<Map<String, dynamic>> deals = [];
-
+  
             if (data is Map<String, dynamic>) {
               if (data.containsKey('data') && data['data'] is Map) {
                 final dataMap = data['data'] as Map<String, dynamic>;
@@ -776,7 +776,7 @@ class _BusinessDealsScreenState extends State<BusinessDealsScreen>
         ),
       ),
       bottomNavigationBar: BottomNavBar(
-        currentIndex: 2,
+        currentIndex: 3,
         onTap: (index) {
           // Close drawer if it's open before navigation
           try {
@@ -872,16 +872,19 @@ class _BusinessDealsScreenState extends State<BusinessDealsScreen>
       case 1:
         Navigator.pushReplacement(
           context,
-          MaterialPageRoute(builder: (context) => const FeedScreen()),
+          MaterialPageRoute(builder: (context) => const MyConnectionsScreen()),
         );
         break;
       case 2:
-        // Already on business deals screen
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (context) => const CreatePostScreen()),
+        );
         break;
       case 3:
         Navigator.pushReplacement(
           context,
-          MaterialPageRoute(builder: (context) => const MyConnectionsScreen()),
+          MaterialPageRoute(builder: (context) => const MyActivityScreen()),
         );
         break;
       case 4:

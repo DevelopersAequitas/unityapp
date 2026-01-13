@@ -9,7 +9,7 @@ import 'package:unity/services/auth_storage.dart';
 import 'package:unity/services/profile_service.dart';
 import 'package:unity/screen/requirements_screen.dart';
 import 'package:unity/screen/home_screen.dart';
-import 'package:unity/screen/feed_screen.dart';
+import 'package:unity/screen/my_activity_screen.dart';
 import 'package:unity/screen/create_post_screen.dart';
 import 'package:unity/screen/my_connections_screen.dart';
 import 'package:unity/screen/profile_screen.dart';
@@ -148,54 +148,15 @@ class _RequirementFormScreenState extends State<RequirementFormScreen> {
 
       if (mounted) {
         if (response.statusCode == 200 || response.statusCode == 201) {
-          // Get current balance before refreshing
-          int? previousBalance;
+          // Refresh coins after successful requirement submission (non-blocking)
           try {
-            final coinState = context.read<CoinBloc>().state;
-            if (coinState is CoinLoaded) {
-              previousBalance = coinState.coinsBalance;
-            }
-            
-            // Refresh coins after successful requirement submission
             context.read<CoinBloc>().add(const RefreshCoinsEvent());
-            
-            // Wait for coin state to update (check multiple times with delay)
-            int? coinsEarned;
-            for (int i = 0; i < 10; i++) {
-              await Future.delayed(const Duration(milliseconds: 100));
-              if (!mounted) break;
-              
-              final updatedState = context.read<CoinBloc>().state;
-              if (updatedState is CoinLoaded && previousBalance != null) {
-                final earned = updatedState.coinsBalance - previousBalance;
-                if (earned > 0) {
-                  coinsEarned = earned;
-                  break;
-                }
-              }
-            }
-            
-            // Show coin notification dialog with Requirement message if coins were earned
-            if (coinsEarned != null && coinsEarned! > 0 && mounted) {
-              await CoinNotificationDialog.show(
-                context,
-                coinsEarned: coinsEarned!,
-                message: 'Peers Global Coins for Requirement',
-              );
-            }
           } catch (e) {
             // CoinBloc might not be available, ignore
           }
-          
-          if (mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text('Requirement submitted successfully!'),
-                backgroundColor: Colors.green,
-              ),
-            );
-            Navigator.pop(context);
-          }
+
+          // Immediately close the Requirement form screen so user doesn't see empty form
+          Navigator.pop(context, true);
         } else {
           final errorData = jsonDecode(response.body);
           final errorMessage = errorData['message'] ?? 
@@ -508,7 +469,7 @@ class _RequirementFormScreenState extends State<RequirementFormScreen> {
         ),
       ),
       bottomNavigationBar: BottomNavBar(
-        currentIndex: 2,
+        currentIndex: 3,
         onTap: (index) {
           // Close drawer if it's open before navigation
           try {
@@ -892,16 +853,19 @@ class _RequirementFormScreenState extends State<RequirementFormScreen> {
       case 1:
         Navigator.pushReplacement(
           context,
-          MaterialPageRoute(builder: (context) => const FeedScreen()),
+          MaterialPageRoute(builder: (context) => const MyConnectionsScreen()),
         );
         break;
       case 2:
-        // Already on requirement form screen
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (context) => const CreatePostScreen()),
+        );
         break;
       case 3:
         Navigator.pushReplacement(
           context,
-          MaterialPageRoute(builder: (context) => const MyConnectionsScreen()),
+          MaterialPageRoute(builder: (context) => const MyActivityScreen()),
         );
         break;
       case 4:

@@ -5,7 +5,7 @@ import 'package:unity/bloc/auth/auth_bloc.dart';
 import 'package:unity/bloc/auth/auth_event.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/widgets/bottom_nav_bar.dart';
-import 'package:unity/screen/feed_screen.dart';
+import 'package:unity/screen/my_activity_screen.dart';
 import 'package:unity/screen/home_screen.dart';
 import 'package:unity/screen/my_connections_screen.dart';
 import 'package:unity/screen/create_post_screen.dart';
@@ -17,7 +17,9 @@ import 'package:unity/widgets/shimmer_widget.dart';
 import 'package:unity/models/profile_model.dart';
 import 'package:unity/services/profile_service.dart';
 import 'package:unity/services/post_service.dart';
+import 'package:unity/services/connection_service.dart';
 import 'package:unity/models/post_model.dart';
+import 'package:unity/screen/post_detail_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
   final bool isOwnProfile;
@@ -44,8 +46,13 @@ class _ProfileScreenState extends State<ProfileScreen>
   bool _isLoadingProfile = true;
   final ProfileService _profileService = ProfileService();
   final PostService _postService = PostService();
+  final ConnectionService _connectionService = ConnectionService();
   List<PostModel> _posts = [];
   bool _isLoadingPosts = false;
+  List<PostModel> _savedPosts = [];
+  bool _isLoadingSavedPosts = false;
+  int _totalConnections = 0;
+  bool _isLoadingConnections = false;
 
   @override
   void initState() {
@@ -62,13 +69,20 @@ class _ProfileScreenState extends State<ProfileScreen>
     });
 
     try {
-      final result = await _postService.fetchUserPosts(_profile!.id);
+      // Use fetchCurrentUserPosts for own profile, fetchUserPosts for other users
+      final result = widget.isOwnProfile
+          ? await _postService.fetchCurrentUserPosts()
+          : await _postService.fetchUserPosts(_profile!.id);
       
       if (mounted) {
         if (result['success'] == true) {
           final items = result['data']?['items'] as List<dynamic>? ?? [];
           setState(() {
-            _posts = items.map((item) => PostModel.fromJson(item as Map<String, dynamic>)).toList();
+            // Filter to only show image posts
+            _posts = items
+                .map((item) => PostModel.fromJson(item as Map<String, dynamic>))
+                .where((post) => post.type == PostType.image && post.imageUrl != null)
+                .toList();
             _isLoadingPosts = false;
           });
         } else {
@@ -162,6 +176,10 @@ class _ProfileScreenState extends State<ProfileScreen>
               _isLoadingProfile = false;
             });
             _loadUserPosts();
+            // Load actual connection count for own profile
+            if (widget.isOwnProfile) {
+              _loadConnectionsCount();
+            }
           } else {
             // If API call fails, use default profile
             setState(() {
@@ -181,6 +199,10 @@ class _ProfileScreenState extends State<ProfileScreen>
               _isLoadingProfile = false;
             });
             _loadUserPosts();
+            // Load actual connection count for own profile
+            if (widget.isOwnProfile) {
+              _loadConnectionsCount();
+            }
           }
         }
       } catch (e) {
@@ -203,6 +225,10 @@ class _ProfileScreenState extends State<ProfileScreen>
             _isLoadingProfile = false;
           });
           _loadUserPosts();
+          // Load actual connection count for own profile
+          if (widget.isOwnProfile) {
+            _loadConnectionsCount();
+          }
         }
       }
     } else {
@@ -227,6 +253,31 @@ class _ProfileScreenState extends State<ProfileScreen>
     }
 
     _loadBadgesAndSocialLinks();
+  }
+
+  Future<void> _loadConnectionsCount() async {
+    if (!widget.isOwnProfile) return;
+    
+    setState(() {
+      _isLoadingConnections = true;
+    });
+
+    try {
+      final connections = await _connectionService.getMyConnections();
+      if (mounted) {
+        setState(() {
+          _totalConnections = connections.length;
+          _isLoadingConnections = false;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _totalConnections = 0;
+          _isLoadingConnections = false;
+        });
+      }
+    }
   }
 
   /// Extract profile photo URL from API response
@@ -385,7 +436,7 @@ class _ProfileScreenState extends State<ProfileScreen>
       case 3:
         Navigator.pushReplacement(
           context,
-          MaterialPageRoute(builder: (context) => const FeedScreen()),
+          MaterialPageRoute(builder: (context) => const MyActivityScreen()),
         );
         break;
       case 4:
@@ -395,82 +446,143 @@ class _ProfileScreenState extends State<ProfileScreen>
   }
 
   Future<bool> _onWillPop() async {
-    final now = DateTime.now();
-    if (_lastBackPressTime == null ||
-        now.difference(_lastBackPressTime!) > const Duration(seconds: 2)) {
-      _lastBackPressTime = now;
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Press Back Again To Exit'),
-            duration: Duration(seconds: 2),
-            backgroundColor: AppColor.buttonbackgroundcolor,
-          ),
-        );
+    // If viewing someone else's profile, behave like a normal back (pop).
+    if (!widget.isOwnProfile) {
+      if (Navigator.of(context).canPop()) {
+        Navigator.of(context).pop();
       }
       return false;
     }
-    return true;
+
+    // From the "Profile" tab (own profile with bottom navigation),
+    // always go back to the Home screen instead of exiting the app.
+    if (context.mounted) {
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (context) => const HomeScreen()),
+      );
+    }
+
+    // We handled navigation manually, so don't pop this route.
+    return false;
   }
 
   void _handleLogout() {
     showDialog(
       context: context,
+      barrierColor: Colors.black.withOpacity(0.5),
       builder: (BuildContext context) {
-        return AlertDialog(
-          title: const Text(
-            'Logout',
-            style: TextStyle(
-              fontWeight: FontWeight.bold,
-              color: AppColor.headingtext,
-            ),
-          ),
-          content: const Text(
-            'Are you sure you want to logout?',
-            style: TextStyle(color: Colors.black87),
-          ),
+        return Dialog(
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(20),
           ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: Text(
-                'Cancel',
-                style: TextStyle(
-                  color: Colors.grey.shade600,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
+          child: Container(
+            padding: const EdgeInsets.all(24),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(20),
             ),
-            ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColor.buttonbackgroundcolor,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8),
-                ),
-              ),
-              onPressed: () {
-                Navigator.pop(context); // Close dialog
-                // Logout - clear auth state
-                context.read<AuthBloc>().add(const AuthLoggedOut());
-                // Navigate to login screen and clear navigation stack
-                Navigator.of(context).pushAndRemoveUntil(
-                  MaterialPageRoute(
-                    builder: (context) => const LoginScreen(),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                // Icon
+                Container(
+                  width: 64,
+                  height: 64,
+                  decoration: BoxDecoration(
+                    color: AppColor.errorLight,
+                    shape: BoxShape.circle,
                   ),
-                  (route) => false, // Remove all previous routes
-                );
-              },
-              child: const Text(
-                'Logout',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w600,
+                  child: Icon(
+                    Icons.logout_rounded,
+                    color: AppColor.error,
+                    size: 32,
+                  ),
                 ),
-              ),
+                const SizedBox(height: 20),
+                // Title
+                Text(
+                  'Logout',
+                  style: TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w700,
+                    color: AppColor.textHeading,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 12),
+                // Content
+                Text(
+                  'Are you sure you want to logout?',
+                  style: TextStyle(
+                    fontSize: 15,
+                    color: AppColor.textSecondary,
+                    height: 1.5,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 24),
+                // Buttons
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: () => Navigator.pop(context),
+                        style: OutlinedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(vertical: 14),
+                          side: BorderSide(color: AppColor.borderMedium, width: 1.5),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                        child: Text(
+                          'Cancel',
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w600,
+                            color: AppColor.textSecondary,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: ElevatedButton(
+                        onPressed: () {
+                          Navigator.pop(context); // Close dialog
+                          // Logout - clear auth state
+                          context.read<AuthBloc>().add(const AuthLoggedOut());
+                          // Navigate to login screen and clear navigation stack
+                          Navigator.of(context).pushAndRemoveUntil(
+                            MaterialPageRoute(
+                              builder: (context) => const LoginScreen(),
+                            ),
+                            (route) => false, // Remove all previous routes
+                          );
+                        },
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColor.error,
+                          padding: const EdgeInsets.symmetric(vertical: 14),
+                          elevation: 0,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                        child: Text(
+                          'Logout',
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w600,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
             ),
-          ],
+          ),
         );
       },
     );
@@ -500,10 +612,9 @@ class _ProfileScreenState extends State<ProfileScreen>
       canPop: false,
       onPopInvoked: (didPop) async {
         if (!didPop) {
-          final shouldPop = await _onWillPop();
-          if (shouldPop && context.mounted) {
-            SystemNavigator.pop();
-          }
+          // Delegate back-button handling to _onWillPop,
+          // which will either pop or navigate to Home.
+          await _onWillPop();
         }
       },
       child: Scaffold(
@@ -653,7 +764,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
-                        // Profile Picture on Left
+                        // Profile Picture on Left - Round Shape
                         Container(
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
@@ -731,15 +842,32 @@ class _ProfileScreenState extends State<ProfileScreen>
                               Row(
                                 children: [
                                   _buildStat(
-                                    _profile!.posts.toString(),
+                                    _posts.length.toString(),
                                     'Posts',
                                     scaleFor,
                                   ),
                                   SizedBox(width: scaleFor(16)),
-                                  _buildStat(
-                                    _profile!.connections.toString(),
-                                    'Connections',
-                                    scaleFor,
+                                  GestureDetector(
+                                    onTap: () {
+                                      if (widget.isOwnProfile) {
+                                        Navigator.push(
+                                          context,
+                                          MaterialPageRoute(
+                                            builder: (context) => const MyConnectionsScreen(initialTabIndex: 3),
+                                          ),
+                                        ).then((_) {
+                                          // Reload connection count when returning from connections screen
+                                          _loadConnectionsCount();
+                                        });
+                                      }
+                                    },
+                                    child: _buildStat(
+                                      widget.isOwnProfile
+                                          ? (_isLoadingConnections ? '...' : _totalConnections.toString())
+                                          : _profile!.connections.toString(),
+                                      'Connections',
+                                      scaleFor,
+                                    ),
                                   ),
                                   SizedBox(width: scaleFor(16)),
                                   _buildStat(
@@ -749,25 +877,25 @@ class _ProfileScreenState extends State<ProfileScreen>
                                   ),
                                 ],
                               ),
-                              
-                              // Bio - Left Aligned with name
-                              if (_profile!.bio.isNotEmpty) ...[
-                                SizedBox(height: scaleFor(8)),
-                                Text(
-                                  _profile!.bio,
-                                  textAlign: TextAlign.left,
-                                  style: TextStyle(
-                                    fontSize: scaleFor(14),
-                                    color: Colors.black87,
-                                    height: 1.4,
-                                  ),
-                                ),
-                              ],
                             ],
                           ),
                         ),
                       ],
                     ),
+                    
+                    // Bio - Starts from left edge of screen
+                    if (_profile!.bio.isNotEmpty) ...[
+                      SizedBox(height: scaleFor(8)),
+                      Text(
+                        _profile!.bio,
+                        textAlign: TextAlign.left,
+                        style: TextStyle(
+                          fontSize: scaleFor(14),
+                          color: Colors.black87,
+                          height: 1.4,
+                        ),
+                      ),
+                    ],
                     
                     SizedBox(height: scaleFor(8)),
                     
@@ -809,7 +937,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                 physics: const AlwaysScrollableScrollPhysics(),
                 children: [
                   _buildPostsTab(scaleFor: scaleFor, isTablet: isTablet, isLargeTablet: isLargeTablet, height: height, horizontalPadding: horizontalPadding),
-                  _buildSavedTab(scaleFor: scaleFor, isTablet: isTablet, isLargeTablet: isLargeTablet, height: height),
+                  _buildSavedTab(scaleFor: scaleFor, isTablet: isTablet, isLargeTablet: isLargeTablet, height: height, horizontalPadding: horizontalPadding),
                 ],
               ),
             ),
@@ -883,11 +1011,11 @@ class _ProfileScreenState extends State<ProfileScreen>
   Widget _buildStat(String value, String label, double Function(double) scaleFor) {
     return Column(
       mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         Text(
           value,
-          textAlign: TextAlign.left,
+          textAlign: TextAlign.center,
           style: TextStyle(
             fontSize: scaleFor(16),
             fontWeight: FontWeight.w700,
@@ -897,7 +1025,7 @@ class _ProfileScreenState extends State<ProfileScreen>
         SizedBox(height: scaleFor(2)),
         Text(
           label,
-          textAlign: TextAlign.left,
+          textAlign: TextAlign.center,
           style: TextStyle(
             fontSize: scaleFor(12),
             color: Colors.grey.shade600,
@@ -984,7 +1112,12 @@ class _ProfileScreenState extends State<ProfileScreen>
       color: Colors.transparent,
       child: InkWell(
         onTap: () {
-          // TODO: Navigate to post detail screen
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => PostDetailScreen(post: post),
+            ),
+          );
         },
         child: Stack(
           fit: StackFit.expand,
@@ -1082,6 +1215,74 @@ class _ProfileScreenState extends State<ProfileScreen>
     );
   }
 
+  Widget _buildSavedTab({
+    required double Function(double) scaleFor,
+    required bool isTablet,
+    required bool isLargeTablet,
+    required double height,
+    required double horizontalPadding,
+  }) {
+    if (_isLoadingSavedPosts) {
+      return _buildPostsGridShimmer(scaleFor, isTablet, isLargeTablet);
+    }
+
+    if (_savedPosts.isEmpty) {
+      return Padding(
+        padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Icon(
+              Icons.bookmark_border,
+              size: scaleFor(64),
+              color: Colors.grey.shade400,
+            ),
+            SizedBox(height: scaleFor(16)),
+            Text(
+              'No Saved Posts',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: scaleFor(16),
+                color: Colors.grey.shade600,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+            SizedBox(height: scaleFor(8)),
+            Text(
+              'Posts you save will appear here.',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: scaleFor(14),
+                color: Colors.grey.shade500,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    // Instagram-style grid: 3 columns, no spacing
+    final int crossAxisCount = isLargeTablet ? 4 : isTablet ? 3 : 3;
+    
+    return GridView.builder(
+      padding: EdgeInsets.zero,
+      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: crossAxisCount,
+        crossAxisSpacing: scaleFor(2),
+        mainAxisSpacing: scaleFor(2),
+        childAspectRatio: 1,
+      ),
+      itemCount: _savedPosts.length,
+      shrinkWrap: true,
+      physics: const AlwaysScrollableScrollPhysics(),
+      itemBuilder: (context, index) {
+        final post = _savedPosts[index];
+        return _buildPostGridItem(post, scaleFor);
+      },
+    );
+  }
+
   Widget _buildPostsGridShimmer(
     double Function(double) scaleFor,
     bool isTablet,
@@ -1110,55 +1311,6 @@ class _ProfileScreenState extends State<ProfileScreen>
     );
   }
 
-  Widget _buildSavedTab({
-    required double Function(double) scaleFor,
-    required bool isTablet,
-    required bool isLargeTablet,
-    required double height,
-  }) {
-    final int crossAxisCount = isLargeTablet ? 4 : isTablet ? 3 : 3;
-    return GridView.builder(
-      padding: EdgeInsets.all(scaleFor(2)),
-      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: crossAxisCount,
-        crossAxisSpacing: scaleFor(2),
-        mainAxisSpacing: scaleFor(2),
-        childAspectRatio: 1,
-      ),
-      itemCount: 9,
-      shrinkWrap: true,
-      physics: const AlwaysScrollableScrollPhysics(),
-      itemBuilder: (context, index) {
-        return Material(
-          color: Colors.transparent,
-          child: InkWell(
-            onTap: () {},
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                Container(
-                  color: Colors.grey.shade200,
-                  child: Image.asset(
-                    'assets/unity.png',
-                    fit: BoxFit.cover,
-                  ),
-                ),
-                Positioned(
-                  bottom: scaleFor(8),
-                  right: scaleFor(8),
-                  child: Icon(
-                    Icons.bookmark,
-                    color: AppColor.buttonbackgroundcolor,
-                    size: scaleFor(20),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        );
-      },
-    );
-  }
 
   Widget _buildArticlesTab({
     required double Function(double) scaleFor,

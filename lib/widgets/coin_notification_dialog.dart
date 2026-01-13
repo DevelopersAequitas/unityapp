@@ -17,6 +17,16 @@ class CoinNotificationDialog extends StatelessWidget {
     this.message = 'Peers Global Coins for P2P Meeting',
   });
 
+  /// Play only the coin reward sound (no dialog)
+  static Future<void> playSoundOnly() async {
+    try {
+      await _audioPlayer.stop();
+      await _audioPlayer.play(AssetSource('sounds/coin_reward.mp3'));
+    } catch (_) {
+      // Ignore audio errors so they don't break the UI
+    }
+  }
+
   /// Show the notification dialog
   static Future<void> show(
     BuildContext context, {
@@ -24,12 +34,7 @@ class CoinNotificationDialog extends StatelessWidget {
     String message = 'Peers Global Coins for P2P Meeting',
   }) async {
     // Play a short coin reward sound when the dialog appears
-    try {
-      await _audioPlayer.stop();
-      await _audioPlayer.play( AssetSource('sounds/coin_reward.mp3'));
-    } catch (_) {
-      // Ignore audio errors so they don't break the UI
-    }
+    await playSoundOnly();
 
     return showDialog(
       context: context,

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/widgets/bottom_nav_bar.dart';
@@ -8,6 +9,11 @@ import 'package:unity/services/auth_storage.dart';
 import 'package:unity/bloc/coin/coin_bloc.dart';
 import 'package:unity/bloc/coin/coin_event.dart';
 import 'package:unity/bloc/coin/coin_state.dart';
+import 'package:unity/screen/home_screen.dart';
+import 'package:unity/screen/my_connections_screen.dart';
+import 'package:unity/screen/create_post_screen.dart';
+import 'package:unity/screen/my_activity_screen.dart';
+import 'package:unity/screen/profile_screen.dart';
 import 'dart:convert';
 import 'package:intl/intl.dart';
 
@@ -403,56 +409,34 @@ class _ReferralPassedFormScreenState extends State<ReferralPassedFormScreen> {
 
       if (mounted) {
         if (response.statusCode == 200 || response.statusCode == 201) {
-          // Get current balance before refreshing
-          int? previousBalance;
-          try {
-            final coinState = context.read<CoinBloc>().state;
-            if (coinState is CoinLoaded) {
-              previousBalance = coinState.coinsBalance;
-            }
-            
-            // Refresh coins after successful referral submission
-            context.read<CoinBloc>().add(const RefreshCoinsEvent());
-            
-            // Wait for coin state to update (check multiple times with delay)
-            int? coinsEarned;
-            for (int i = 0; i < 10; i++) {
-              await Future.delayed(const Duration(milliseconds: 100));
-              if (!mounted) break;
-              
-              final updatedState = context.read<CoinBloc>().state;
-              if (updatedState is CoinLoaded && previousBalance != null) {
-                final earned = updatedState.coinsBalance - previousBalance;
-                if (earned > 0) {
-                  coinsEarned = earned;
-                  break;
-                }
+          // Show success message
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Referral submitted successfully!'),
+              backgroundColor: Colors.green,
+            ),
+          );
+
+          // Clear all form fields
+          _clearForm();
+
+          // Get root navigator context before closing (for triggering coin refresh)
+          final rootNavigator = Navigator.of(context, rootNavigator: true);
+          final rootContext = rootNavigator.context;
+
+          // Close the form
+          Navigator.pop(context);
+
+          // After closing, refresh coins (BlocListener will show the appropriate coin popup)
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            try {
+              if (rootContext.mounted) {
+                rootContext.read<CoinBloc>().add(const RefreshCoinsEvent());
               }
+            } catch (e) {
+              // Ignore errors
             }
-            
-            // Show coin notification dialog with Referral Passed message if coins were earned
-            if (coinsEarned != null && coinsEarned! > 0 && mounted) {
-              await CoinNotificationDialog.show(
-                context,
-                coinsEarned: coinsEarned!,
-                message: 'Peers Global Coins for Referral Passed',
-              );
-            }
-          } catch (e) {
-            // CoinBloc might not be available, ignore
-          }
-          
-          if (mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text('Referral submitted successfully!'),
-                backgroundColor: Colors.green,
-              ),
-            );
-            
-            // Close the form (form data will persist until form is manually closed)
-            Navigator.pop(context);
-          }
+          });
         } else {
           String errorMessage = 'Failed to submit referral';
           try {
@@ -559,9 +543,20 @@ class _ReferralPassedFormScreenState extends State<ReferralPassedFormScreen> {
                 controller: _phoneController,
                 hint: 'Enter Phone Number',
                 keyboardType: TextInputType.phone,
+                inputFormatters: [
+                  FilteringTextInputFormatter.digitsOnly,
+                  LengthLimitingTextInputFormatter(10),
+                ],
                 validator: (value) {
                   if (value == null || value.isEmpty) {
                     return 'Please enter phone number';
+                  }
+                  final trimmedValue = value.trim().replaceAll(RegExp(r'[^0-9]'), '');
+                  if (trimmedValue.length != 10) {
+                    return 'Mobile number must be exactly 10 digits';
+                  }
+                  if (!RegExp(r'^[0-9]{10}$').hasMatch(trimmedValue)) {
+                    return 'Please enter a valid 10-digit mobile number';
                   }
                   return null;
                 },
@@ -579,7 +574,9 @@ class _ReferralPassedFormScreenState extends State<ReferralPassedFormScreen> {
                   if (value == null || value.isEmpty) {
                     return 'Please enter email address';
                   }
-                  if (!value.contains('@')) {
+                  final trimmedValue = value.trim();
+                  final emailRegex = RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$');
+                  if (!emailRegex.hasMatch(trimmedValue)) {
                     return 'Please enter a valid email address';
                   }
                   return null;
@@ -659,8 +656,41 @@ class _ReferralPassedFormScreenState extends State<ReferralPassedFormScreen> {
         ),
       ),
       bottomNavigationBar: BottomNavBar(
-        currentIndex: 2,
-        onTap: (index) {},
+        currentIndex: 3,
+        onTap: (index) {
+          switch (index) {
+            case 0:
+              Navigator.pushReplacement(
+                context,
+                MaterialPageRoute(builder: (context) => const HomeScreen()),
+              );
+              break;
+            case 1:
+              Navigator.pushReplacement(
+                context,
+                MaterialPageRoute(builder: (context) => const MyConnectionsScreen()),
+              );
+              break;
+            case 2:
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (context) => const CreatePostScreen()),
+              );
+              break;
+            case 3:
+              Navigator.pushReplacement(
+                context,
+                MaterialPageRoute(builder: (context) => const MyActivityScreen()),
+              );
+              break;
+            case 4:
+              Navigator.pushReplacement(
+                context,
+                MaterialPageRoute(builder: (context) => const ProfileScreen()),
+              );
+              break;
+          }
+        },
       ),
     );
   }
@@ -1010,10 +1040,17 @@ class _ReferralPassedFormScreenState extends State<ReferralPassedFormScreen> {
         ),
       ),
       items: _referralTypes.map((type) {
-        // Display with proper formatting
+        // Display with proper formatting - handle acronyms like B2B, B2G
         final displayText = type
             .split('_')
-            .map((word) => word[0].toUpperCase() + word.substring(1))
+            .map((word) {
+              // Check if word contains numbers (like b2b, b2g) - make it fully uppercase
+              if (word.contains(RegExp(r'[0-9]'))) {
+                return word.toUpperCase();
+              }
+              // Otherwise capitalize first letter
+              return word[0].toUpperCase() + word.substring(1);
+            })
             .join(' ');
         return DropdownMenuItem<String>(
           value: type,
@@ -1145,10 +1182,12 @@ class _ReferralPassedFormScreenState extends State<ReferralPassedFormScreen> {
     required String hint,
     TextInputType? keyboardType,
     String? Function(String?)? validator,
+    List<TextInputFormatter>? inputFormatters,
   }) {
     return TextFormField(
       controller: controller,
       keyboardType: keyboardType,
+      inputFormatters: inputFormatters,
       decoration: InputDecoration(
         hintText: hint,
         border: OutlineInputBorder(

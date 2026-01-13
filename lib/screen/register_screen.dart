@@ -10,6 +10,8 @@ import 'package:unity/screen/home_screen.dart';
 import 'package:unity/screen/welcomescreen.dart';
 import 'package:unity/screen/auth_guard.dart';
 import 'package:unity/theme/color/app_color.dart';
+import 'package:unity/services/auth_storage.dart';
+import 'package:unity/utils/token_helper.dart';
 
 /// RegisterScreen - User registration screen
 /// 
@@ -373,8 +375,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
             if (value == null || value.trim().isEmpty) {
               return 'Email is required';
             }
-            if (!value.contains('@') || !value.contains('.')) {
-              return 'Please enter a valid email';
+            final trimmedValue = value.trim();
+            final emailRegex = RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$');
+            if (!emailRegex.hasMatch(trimmedValue)) {
+              return 'Please enter a valid email address';
             }
             return null;
           },
@@ -399,6 +403,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
           validator: (value) {
             if (value == null || value.trim().isEmpty) {
               return 'Phone number is required';
+            }
+            final trimmedValue = value.trim().replaceAll(RegExp(r'[^0-9]'), '');
+            if (trimmedValue.length != 10) {
+              return 'Mobile number must be exactly 10 digits';
+            }
+            if (!RegExp(r'^[0-9]{10}$').hasMatch(trimmedValue)) {
+              return 'Please enter a valid 10-digit mobile number';
             }
             return null;
           },
@@ -667,33 +678,89 @@ class _RegisterScreenState extends State<RegisterScreen> {
     }
 
     return BlocConsumer<RegisterBloc, RegisterState>(
-      listener: (context, state) {
+      listener: (context, state) async {
         if (state is RegisterSuccess) {
-          // Save token and update auth state
+          // CRITICAL: Save token using AuthStorage (used by ApiService) with verification
+          // This ensures the token is properly saved and available for all API calls
           if (state.token != null && state.token!.isNotEmpty) {
-            context.read<AuthBloc>().add(AuthLoggedIn(state.token!));
-          }
-          
-          // Navigate to HomeScreen immediately
-          Navigator.pushAndRemoveUntil(
-            context,
-            MaterialPageRoute(builder: (context) => const HomeScreen()),
-            (route) => false, // Remove all previous routes
-          );
-          
-          // Show success message on HomeScreen
-          Future.delayed(const Duration(milliseconds: 300), () {
+            try {
+              // Save token using AuthStorage with verification
+              // This is the same storage that ApiService uses to get tokens
+              final authStorage = AuthStorage();
+              await authStorage.saveToken(state.token!);
+              
+              // Verify token was saved correctly
+              final savedToken = await authStorage.getToken();
+              if (savedToken == null || savedToken.isEmpty) {
+                // Token save failed - show error
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Failed to save authentication token. Please try logging in.'),
+                      backgroundColor: Colors.red,
+                      behavior: SnackBarBehavior.floating,
+                      duration: Duration(seconds: 3),
+                    ),
+                  );
+                }
+                return;
+              }
+              
+              // Also update AuthBloc state for consistency
+              context.read<AuthBloc>().add(AuthLoggedIn(state.token!));
+              
+              // Wait a moment to ensure token is fully persisted
+              await Future.delayed(const Duration(milliseconds: 200));
+              
+              // Navigate to HomeScreen
+              if (context.mounted) {
+                Navigator.pushAndRemoveUntil(
+                  context,
+                  MaterialPageRoute(builder: (context) => const HomeScreen()),
+                  (route) => false, // Remove all previous routes
+                );
+                
+                // Show success message on HomeScreen
+                Future.delayed(const Duration(milliseconds: 300), () {
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('Registration Successful!'),
+                        backgroundColor: Colors.green,
+                        behavior: SnackBarBehavior.floating,
+                        duration: Duration(seconds: 3),
+                      ),
+                    );
+                  }
+                });
+              }
+            } catch (e) {
+              // Error saving token
+              if (context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text('Error saving authentication: ${e.toString()}'),
+                    backgroundColor: Colors.red,
+                    behavior: SnackBarBehavior.floating,
+                    duration: const Duration(seconds: 3),
+                  ),
+                );
+              }
+            }
+          } else {
+            // No token in response - registration succeeded but no token
+            // User might need to login separately
             if (context.mounted) {
               ScaffoldMessenger.of(context).showSnackBar(
                 const SnackBar(
-                  content: Text('Registration Successful!'),
-                  backgroundColor: Colors.green,
+                  content: Text('Registration successful, but no token received. Please login.'),
+                  backgroundColor: Colors.orange,
                   behavior: SnackBarBehavior.floating,
                   duration: Duration(seconds: 3),
                 ),
               );
             }
-          });
+          }
         } else if (state is RegisterFailure) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(

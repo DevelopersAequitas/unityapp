@@ -600,7 +600,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               SizedBox(height: scaleFor(12)),
               Row(
                 children: [
-                  // Image Preview
+                  // Image Preview - Round Shape
                   Container(
                     width: scaleFor(100),
                     height: scaleFor(100),
@@ -622,17 +622,23 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                                   widget.profile.avatar,
                                   fit: BoxFit.cover,
                                   errorBuilder: (context, error, stackTrace) {
-                                    return Icon(
-                                      Icons.person,
-                                      size: scaleFor(50),
-                                      color: Colors.grey.shade400,
+                                    return Container(
+                                      color: Colors.grey.shade200,
+                                      child: Icon(
+                                        Icons.person,
+                                        size: scaleFor(50),
+                                        color: Colors.grey.shade400,
+                                      ),
                                     );
                                   },
                                 )
-                              : Icon(
-                                  Icons.person,
-                                  size: scaleFor(50),
-                                  color: Colors.grey.shade400,
+                              : Container(
+                                  color: Colors.grey.shade200,
+                                  child: Icon(
+                                    Icons.person,
+                                    size: scaleFor(50),
+                                    color: Colors.grey.shade400,
+                                  ),
                                 )),
                     ),
                   ),
