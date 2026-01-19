@@ -90,7 +90,7 @@ class BottomNavBar extends StatelessWidget {
               Expanded(
                 child: _buildNavItem(
                   icon: Icons.dashboard,
-                  label: 'My Activity',
+                  label: 'Activitys',
                   index: 3,
                   iconSize: iconSize,
                   fontSize: fontSize,

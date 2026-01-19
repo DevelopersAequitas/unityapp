@@ -10,6 +10,7 @@ import 'package:unity/screen/home_screen.dart';
 import 'package:unity/screen/welcomescreen.dart';
 import 'package:unity/screen/auth_guard.dart';
 import 'package:unity/theme/color/app_color.dart';
+import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/services/auth_storage.dart';
 import 'package:unity/utils/token_helper.dart';
 
@@ -260,22 +261,15 @@ class _RegisterScreenState extends State<RegisterScreen> {
       children: [
         Text(
           "Create Account",
-          style: TextStyle(
-            fontSize: getTitleFontSize() * textScaleFactor,
-            fontWeight: FontWeight.w700,
+          style: AppTypography.h1.copyWith(
             color: AppColor.headingtext,
-            letterSpacing: -0.5,
-            height: 1.2,
           ),
         ),
         SizedBox(height: isLandscape && !isDesktop ? h * 0.005 : h * 0.01),
         Text(
           "Fill in your details to get started",
-          style: TextStyle(
-            fontSize: getSubtitleFontSize() * textScaleFactor,
-            fontWeight: FontWeight.w400,
+          style: AppTypography.bodyMedium.copyWith(
             color: Colors.grey.shade600,
-            height: 1.4,
           ),
         ),
       ],
@@ -530,9 +524,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
     return Text(
       text,
-      style: TextStyle(
-        fontSize: getLabelFontSize() * textScaleFactor,
-        fontWeight: FontWeight.w600,
+      style: AppTypography.inputLabel.copyWith(
         color: AppColor.headingtext,
         letterSpacing: 0.2,
       ),
@@ -592,9 +584,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
       keyboardType: keyboardType,
       textCapitalization: textCapitalization,
       validator: validator,
-      style: TextStyle(
-        fontSize: getFieldFontSize() * textScaleFactor,
-        fontWeight: FontWeight.w400,
+      style: AppTypography.input.copyWith(
         color: AppColor.headingtext,
       ),
       onFieldSubmitted: (value) {
@@ -611,10 +601,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
           size: getIconSize(),
         ),
         hintText: hint,
-        hintStyle: TextStyle(
+        hintStyle: AppTypography.inputHint.copyWith(
           color: Colors.grey.shade400,
-          fontSize: getFieldFontSize() * textScaleFactor,
-          fontWeight: FontWeight.w400,
         ),
         filled: true,
         fillColor: Colors.grey.shade50,
@@ -839,9 +827,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   )
                 : Text(
                     "Register",
-                    style: TextStyle(
-                      fontSize: getButtonFontSize() * textScaleFactor,
-                      fontWeight: FontWeight.w600,
+                    style: AppTypography.button.copyWith(
                       color: AppColor.white,
                       letterSpacing: 0.5,
                     ),
@@ -903,9 +889,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
       focusNode: focusNode,
       obscureText: obscureText,
       keyboardType: TextInputType.visiblePassword,
-      style: TextStyle(
-        fontSize: getFieldFontSize() * textScaleFactor,
-        fontWeight: FontWeight.w400,
+      style: AppTypography.input.copyWith(
         color: AppColor.headingtext,
       ),
       validator: (value) {
@@ -944,10 +928,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
           onPressed: onToggleVisibility,
         ),
         hintText: hint,
-        hintStyle: TextStyle(
+        hintStyle: AppTypography.inputHint.copyWith(
           color: Colors.grey.shade400,
-          fontSize: getFieldFontSize() * textScaleFactor,
-          fontWeight: FontWeight.w400,
         ),
         filled: true,
         fillColor: Colors.grey.shade50,

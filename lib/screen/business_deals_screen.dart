@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:unity/theme/color/app_color.dart';
+import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/widgets/bottom_nav_bar.dart';
 import 'package:unity/services/api_service.dart';
 import 'package:unity/services/auth_storage.dart';
@@ -339,9 +340,7 @@ class _BusinessDealsScreenState extends State<BusinessDealsScreen>
                       // Name
                       Text(
                         otherUserName,
-                        style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
+                        style: AppTypography.h5.copyWith(
                           color: AppColor.textPrimary,
                         ),
                         maxLines: 1,
@@ -359,8 +358,7 @@ class _BusinessDealsScreenState extends State<BusinessDealsScreen>
                           const SizedBox(width: 4),
                           Text(
                             _formatDate(dealDate),
-                            style: const TextStyle(
-                              fontSize: 12,
+                            style: AppTypography.caption.copyWith(
                               color: AppColor.textSecondary,
                             ),
                           ),
@@ -371,10 +369,8 @@ class _BusinessDealsScreenState extends State<BusinessDealsScreen>
                         const SizedBox(height: 8),
                         Text(
                           comment,
-                          style: const TextStyle(
-                            fontSize: 13,
+                          style: AppTypography.listSubtitle.copyWith(
                             color: AppColor.textBody,
-                            height: 1.4,
                           ),
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
@@ -402,8 +398,7 @@ class _BusinessDealsScreenState extends State<BusinessDealsScreen>
                       ),
                       child: Text(
                         businessType == 'repeat' ? 'Repeat' : 'New',
-                        style: TextStyle(
-                          fontSize: 11,
+                        style: AppTypography.captionSmall.copyWith(
                           fontWeight: FontWeight.w600,
                           color: businessType == 'repeat'
                               ? AppColor.success
@@ -415,8 +410,7 @@ class _BusinessDealsScreenState extends State<BusinessDealsScreen>
                     // Deal Amount - Below badge
                     Text(
                       _formatCurrency(dealAmount),
-                      style: const TextStyle(
-                        fontSize: 18,
+                      style: AppTypography.h4.copyWith(
                         fontWeight: FontWeight.bold,
                         color: AppColor.primary,
                       ),
@@ -447,8 +441,7 @@ class _BusinessDealsScreenState extends State<BusinessDealsScreen>
             const SizedBox(height: 16),
             Text(
               message,
-              style: const TextStyle(
-                fontSize: 16,
+              style: AppTypography.bodyLarge.copyWith(
                 color: AppColor.textSecondary,
               ),
               textAlign: TextAlign.center,
@@ -474,8 +467,7 @@ class _BusinessDealsScreenState extends State<BusinessDealsScreen>
             const SizedBox(height: 16),
             Text(
               error,
-              style: const TextStyle(
-                fontSize: 14,
+              style: AppTypography.bodySmall.copyWith(
                 color: AppColor.textSecondary,
               ),
               textAlign: TextAlign.center,
@@ -525,12 +517,10 @@ class _BusinessDealsScreenState extends State<BusinessDealsScreen>
             icon: const Icon(Icons.arrow_back, color: AppColor.textPrimary),
             onPressed: _handleBackNavigation,
           ),
-        title: const Text(
+        title: Text(
           'Business Deals',
-          style: TextStyle(
+          style: AppTypography.h4.copyWith(
             color: AppColor.textPrimary,
-            fontWeight: FontWeight.w600,
-            fontSize: 18,
           ),
         ),
         bottom: TabBar(
@@ -565,9 +555,8 @@ class _BusinessDealsScreenState extends State<BusinessDealsScreen>
               controller: _searchController,
               decoration: InputDecoration(
                 hintText: 'Search By Name, Amount, Or Comment...',
-                hintStyle: TextStyle(
+                hintStyle: AppTypography.bodySmall.copyWith(
                   color: AppColor.textTertiary,
-                  fontSize: 14,
                 ),
                 prefixIcon: Icon(
                   Icons.search,
@@ -636,17 +625,14 @@ class _BusinessDealsScreenState extends State<BusinessDealsScreen>
                               const SizedBox(height: 16),
                               Text(
                                 'No deals found',
-                                style: TextStyle(
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.w600,
+                                style: AppTypography.h4.copyWith(
                                   color: AppColor.textHeading,
                                 ),
                               ),
                               const SizedBox(height: 8),
                               Text(
                                 'Try adjusting your search',
-                                style: TextStyle(
-                                  fontSize: 14,
+                                style: AppTypography.bodySmall.copyWith(
                                   color: AppColor.textSecondary,
                                 ),
                               ),
@@ -704,17 +690,14 @@ class _BusinessDealsScreenState extends State<BusinessDealsScreen>
                               const SizedBox(height: 16),
                               Text(
                                 'No deals found',
-                                style: TextStyle(
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.w600,
+                                style: AppTypography.h4.copyWith(
                                   color: AppColor.textHeading,
                                 ),
                               ),
                               const SizedBox(height: 8),
                               Text(
                                 'Try adjusting your search',
-                                style: TextStyle(
-                                  fontSize: 14,
+                                style: AppTypography.bodySmall.copyWith(
                                   color: AppColor.textSecondary,
                                 ),
                               ),
