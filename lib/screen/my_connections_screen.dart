@@ -23,8 +23,19 @@ import 'dart:convert';
 
 class MyConnectionsScreen extends StatefulWidget {
   final int? initialTabIndex;
+  /// When true, show only the Connections list (used for My Peers tab).
+  /// When false or null, show full tabs: Discover, Sent, Requests, Connections.
+  final bool showOnlyConnections;
+  /// Bottom navigation bar index to highlight (0=Home, 1=My Peers, etc.)
+  /// When null, defaults to 1 (My Peers). Set to 0 when opened from Members menu.
+  final int? bottomNavIndex;
   
-  const MyConnectionsScreen({super.key, this.initialTabIndex});
+  const MyConnectionsScreen({
+    super.key,
+    this.initialTabIndex,
+    this.showOnlyConnections = false,
+    this.bottomNavIndex,
+  });
 
   @override
   State<MyConnectionsScreen> createState() => _MyConnectionsScreenState();
@@ -32,7 +43,7 @@ class MyConnectionsScreen extends StatefulWidget {
 
 class _MyConnectionsScreenState extends State<MyConnectionsScreen>
     with SingleTickerProviderStateMixin {
-  int _currentIndex = 1;
+  late int _currentIndex;
   DateTime? _lastBackPressTime;
   late TabController _tabController;
   final TextEditingController _searchController = TextEditingController();
@@ -63,27 +74,43 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
   @override
   void initState() {
     super.initState();
-    final initialIndex = widget.initialTabIndex ?? 0;
-    _tabController = TabController(length: 4, vsync: this, initialIndex: initialIndex);
-    _tabController.addListener(() {
-      if (mounted && !_tabController.indexIsChanging) {
-        _loadTabData(_tabController.index);
-      }
-    });
+    // Set bottom nav index: use provided value, or default to 1 (My Peers) if null
+    _currentIndex = widget.bottomNavIndex ?? 1;
     
-    // Load data for the initial tab
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) {
-        _loadTabData(initialIndex);
-      }
-    });
+    if (widget.showOnlyConnections) {
+      // My Peers mode: only Connections, no tabs needed functionally
+      _tabController = TabController(length: 1, vsync: this);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          _loadConnections();
+        }
+      });
+    } else {
+      // Members / full mode: show Discover, Sent, Requests tabs
+      final initialIndex = (widget.initialTabIndex ?? 0).clamp(0, 2);
+      _tabController =
+          TabController(length: 3, vsync: this, initialIndex: initialIndex);
+
+      _tabController.addListener(() {
+        if (mounted && !_tabController.indexIsChanging) {
+          _loadTabData(_tabController.index);
+        }
+      });
+
+      // Load data for the initial tab
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          _loadTabData(initialIndex);
+        }
+      });
+
+      // Also load requests tab data initially to ensure it's ready
+      _loadRequests();
+    }
     
     // Setup search controller listeners
     _searchMembersController.addListener(_filterSearchMembers);
     _searchController.addListener(_filterConnections);
-    
-    // Also load requests tab data initially to ensure it's ready
-    _loadRequests();
   }
 
   void _filterConnections() {
@@ -870,53 +897,55 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
               letterSpacing: -0.5,
             ),
           ),
-          bottom: PreferredSize(
-            preferredSize: const Size.fromHeight(60),
-            child: Container(
-              decoration: BoxDecoration(
-                color: Colors.white,
-                border: Border(
-                  bottom: BorderSide(
-                    color: AppColor.borderLight,
-                    width: 1,
+          bottom: widget.showOnlyConnections
+              ? null
+              : PreferredSize(
+                  preferredSize: const Size.fromHeight(60),
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      border: Border(
+                        bottom: BorderSide(
+                          color: AppColor.borderLight,
+                          width: 1,
+                        ),
+                      ),
+                    ),
+                    child: TabBar(
+                      controller: _tabController,
+                      labelColor: AppColor.primary,
+                      unselectedLabelColor: AppColor.textSecondary,
+                      indicatorColor: AppColor.primary,
+                      indicatorWeight: 3,
+                      indicatorSize: TabBarIndicatorSize.label,
+                      labelStyle: AppTypography.tabLabelSelected.copyWith(
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.2,
+                      ),
+                      unselectedLabelStyle: AppTypography.tabLabel.copyWith(
+                        fontWeight: FontWeight.w500,
+                        letterSpacing: 0.2,
+                      ),
+                      tabs: const [
+                        Tab(text: 'Discover'),
+                        Tab(text: 'Sent'),
+                        Tab(text: 'Requests'),
+                      ],
+                    ),
                   ),
                 ),
-              ),
-              child: TabBar(
+        ),
+        body: widget.showOnlyConnections
+            ? _buildConnectionsTab()
+            : TabBarView(
                 controller: _tabController,
-                labelColor: AppColor.primary,
-                unselectedLabelColor: AppColor.textSecondary,
-                indicatorColor: AppColor.primary,
-                indicatorWeight: 3,
-                indicatorSize: TabBarIndicatorSize.label,
-                labelStyle: AppTypography.tabLabelSelected.copyWith(
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 0.2,
-                ),
-                unselectedLabelStyle: AppTypography.tabLabel.copyWith(
-                  fontWeight: FontWeight.w500,
-                  letterSpacing: 0.2,
-                ),
-                tabs: const [
-                  Tab(text: 'Discover'),
-                  Tab(text: 'Sent'),
-                  Tab(text: 'Requests'),
-                  Tab(text: 'Connections'),
+                physics: const AlwaysScrollableScrollPhysics(),
+                children: [
+                  _buildDiscoverTab(),
+                  _buildSentTab(),
+                  _buildRequestsTab(),
                 ],
               ),
-            ),
-          ),
-        ),
-        body: TabBarView(
-          controller: _tabController,
-          physics: const AlwaysScrollableScrollPhysics(),
-          children: [
-            _buildDiscoverTab(),
-            _buildSentTab(),
-            _buildRequestsTab(),
-            _buildConnectionsTab(),
-          ],
-        ),
         bottomNavigationBar: BottomNavBar(
           currentIndex: _currentIndex,
           onTap: _onTabTapped,

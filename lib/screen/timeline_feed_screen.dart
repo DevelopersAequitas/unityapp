@@ -8,7 +8,13 @@ import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/widgets/post_card.dart';
 import 'package:unity/widgets/comment_bottom_sheet.dart';
 import 'package:unity/widgets/shimmer_widget.dart';
+import 'package:unity/widgets/bottom_nav_bar.dart';
 import 'package:unity/theme/color/app_color.dart';
+import 'package:unity/screen/home_screen.dart';
+import 'package:unity/screen/my_connections_screen.dart';
+import 'package:unity/screen/create_post_screen.dart';
+import 'package:unity/screen/my_activity_screen.dart';
+import 'package:unity/screen/profile_screen.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'dart:io';
@@ -24,6 +30,7 @@ class TimelineFeedScreen extends StatefulWidget {
 
 class _TimelineFeedScreenState extends State<TimelineFeedScreen> {
   final ScrollController _scrollController = ScrollController();
+  int _currentIndex = 0; // For bottom navigation
 
   @override
   void initState() {
@@ -290,6 +297,50 @@ class _TimelineFeedScreenState extends State<TimelineFeedScreen> {
     );
   }
 
+  void _onTabTapped(int index) {
+    setState(() {
+      _currentIndex = index;
+    });
+
+    switch (index) {
+      case 0:
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (context) => const HomeScreen()),
+        );
+        break;
+      case 1:
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(
+            builder: (context) => const MyConnectionsScreen(
+              showOnlyConnections: true,
+              bottomNavIndex: 1, // Highlight My Peers tab
+            ),
+          ),
+        );
+        break;
+      case 2:
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (context) => const CreatePostScreen()),
+        );
+        break;
+      case 3:
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (context) => const MyActivityScreen()),
+        );
+        break;
+      case 4:
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (context) => const ProfileScreen()),
+        );
+        break;
+    }
+  }
+
   Widget _buildShimmerLoader() {
     return Stack(
       children: [
@@ -372,6 +423,24 @@ class _TimelineFeedScreenState extends State<TimelineFeedScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.white,
+      appBar: AppBar(
+        backgroundColor: Colors.blue.shade50,
+        elevation: 0,
+        leading: IconButton(
+          icon: const Icon(
+            Icons.arrow_back,
+            color: AppColor.headingtext,
+          ),
+          onPressed: () => Navigator.pop(context),
+        ),
+        title: Text(
+          'Timeline',
+          style: AppTypography.h3.copyWith(
+            color: AppColor.headingtext,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ),
       body: BlocConsumer<PostFeedBloc, PostFeedState>(
         listener: (context, state) {
           if (state is PostFeedError) {
@@ -484,6 +553,10 @@ class _TimelineFeedScreenState extends State<TimelineFeedScreen> {
 
           return _buildShimmerLoader();
         },
+      ),
+      bottomNavigationBar: BottomNavBar(
+        currentIndex: _currentIndex,
+        onTap: _onTabTapped,
       ),
     );
   }

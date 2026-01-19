@@ -425,7 +425,10 @@ class _ProfileScreenState extends State<ProfileScreen>
       case 1:
         Navigator.pushReplacement(
           context,
-          MaterialPageRoute(builder: (context) => const MyConnectionsScreen()),
+          MaterialPageRoute(
+            builder: (context) =>
+                const MyConnectionsScreen(showOnlyConnections: true),
+          ),
         );
         break;
       case 2:
@@ -841,7 +844,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                                         Navigator.push(
                                           context,
                                           MaterialPageRoute(
-                                            builder: (context) => const MyConnectionsScreen(initialTabIndex: 3),
+                                            builder: (context) => const MyConnectionsScreen(showOnlyConnections: true),
                                           ),
                                         ).then((_) {
                                           // Reload connection count when returning from connections screen

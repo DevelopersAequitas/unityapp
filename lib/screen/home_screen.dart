@@ -31,11 +31,17 @@ import 'package:unity/screen/events_list_screen.dart';
 import 'package:unity/screen/event_gallery_screen.dart';
 import 'package:unity/screen/p2p_meetings_screen.dart';
 import 'package:unity/services/profile_service.dart';
+import 'package:unity/services/connection_service.dart';
+import 'package:unity/services/api_service.dart';
 import 'package:unity/models/profile_model.dart';
+import 'package:unity/models/member_model.dart';
 import 'package:unity/theme/avatar/app_avatar_sizes.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'dart:io';
+import 'dart:math';
+import 'dart:convert';
 import 'package:share_plus/share_plus.dart';
+import 'dart:async';
 
 /// HomeScreen - Protected screen that requires authentication
 /// 
@@ -49,35 +55,73 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
+  static const int _adItemCount = 3;
+  static const int _adLoopBase = 1000;
   DateTime? _lastBackPressTime;
   int _currentIndex = 0;
-  // For advertisement PageView on home banner
-  final PageController _adPageController = PageController();
+  // For advertisement PageView on home banner (infinite-like loop)
+  late final PageController _adPageController;
   int _currentAdPage = 0;
+  Timer? _adAutoScrollTimer;
   UserProfile? _profile;
   bool _isLoadingProfile = true;
   final ProfileService _profileService = ProfileService();
+  final ConnectionService _connectionService = ConnectionService();
+  final ApiService _apiService = ApiService();
+
+  // Recommended meet-ups data
+  List<MemberListItem> _businessMeetUps = [];
+  List<MemberListItem> _interestMeetUps = [];
+  bool _isLoadingMeetUps = false;
+  String? _meetUpsError;
 
   @override
   void initState() {
     super.initState();
+    // Initialize PageController with a high initial page so user can swipe in a loop-like way
+    _adPageController = PageController(
+      initialPage: _adItemCount * _adLoopBase,
+      viewportFraction: 1.0,
+    );
+
     _loadProfileData();
+    _loadRecommendedMeetUps();
     // Fetch coins using BLoC
     context.read<CoinBloc>().add(const FetchCoinsEvent());
 
-    // Listen to advertisement page changes
+    // Listen to advertisement page changes (normalize to logical index)
     _adPageController.addListener(() {
-      final nextPage = _adPageController.page?.round() ?? 0;
-      if (nextPage != _currentAdPage && mounted) {
+      final rawPage = _adPageController.page;
+      if (rawPage == null) return;
+
+      final logicalIndex = rawPage.round() % _adItemCount;
+      if (logicalIndex != _currentAdPage && mounted) {
         setState(() {
-          _currentAdPage = nextPage;
+          _currentAdPage = logicalIndex;
         });
       }
+    });
+
+    // Auto-rotate advertisement pages in an infinite loop
+    _adAutoScrollTimer = Timer.periodic(const Duration(seconds: 4), (_) {
+      if (!_adPageController.hasClients) return;
+
+      // Use controller's current page if available, otherwise fallback to loop base
+      final current = _adPageController.page?.round() ??
+          (_adItemCount * _adLoopBase);
+      final nextPage = current + 1;
+
+      _adPageController.animateToPage(
+        nextPage,
+        duration: const Duration(milliseconds: 450),
+        curve: Curves.easeOutCubic,
+      );
     });
   }
 
   @override
   void dispose() {
+    _adAutoScrollTimer?.cancel();
     _adPageController.dispose();
     super.dispose();
   }
@@ -176,6 +220,79 @@ class _HomeScreenState extends State<HomeScreen> {
           _isLoadingProfile = false;
         });
       }
+    }
+  }
+
+  Future<void> _loadRecommendedMeetUps() async {
+    setState(() {
+      _isLoadingMeetUps = true;
+      _meetUpsError = null;
+    });
+
+    try {
+      // Get current user ID to exclude from recommendations
+      String? currentUserId;
+      try {
+        final response = await _apiService.get('/auth/me', requiresAuth: true);
+        if (response.statusCode == 200 || response.statusCode == 201) {
+          final data = jsonDecode(response.body);
+          final userData = data['data'] ?? data;
+          currentUserId = userData['id']?.toString();
+        }
+      } catch (e) {
+        print('Error getting current user ID: $e');
+      }
+
+      // Fetch all members and connections in parallel
+      final results = await Future.wait([
+        _connectionService.getAllMembers(),
+        _connectionService.getMyConnections(),
+      ]);
+
+      if (!mounted) return;
+
+      final allMembers = results[0] as List<MemberListItem>;
+      final connections = results[1] as List<MemberListItem>;
+
+      // Get connection IDs for filtering
+      final connectionIds = connections.map((c) => c.id).toSet();
+
+      // Filter out current user, existing connections, and members without profile photos
+      final availableMembers = allMembers.where((member) {
+        if (currentUserId != null && member.id == currentUserId) {
+          return false; // Exclude current user
+        }
+        if (connectionIds.contains(member.id)) {
+          return false; // Exclude already connected members
+        }
+        final photo = member.profilePhotoUrl;
+        if (photo == null || photo.isEmpty || !photo.startsWith('http')) {
+          return false; // Temporarily show only members with a valid profile picture
+        }
+        return true;
+      }).toList();
+
+      // Randomly shuffle and select members
+      final random = Random();
+      final shuffled = List<MemberListItem>.from(availableMembers)..shuffle(random);
+
+      // Take up to 8 for Business, then next 8 for Interest
+      final business = shuffled.take(8).toList();
+      final interest = shuffled.skip(8).take(8).toList();
+
+      setState(() {
+        _businessMeetUps = business;
+        // If we don't have enough for interest, reuse business list
+        _interestMeetUps = interest.isNotEmpty ? interest : business;
+        _isLoadingMeetUps = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _isLoadingMeetUps = false;
+        _meetUpsError = 'Could not load recommended meet-ups';
+      });
+      print('Error loading recommended meet-ups: $e');
     }
   }
 
@@ -348,7 +465,12 @@ class _HomeScreenState extends State<HomeScreen> {
       case 1:
         Navigator.pushReplacement(
           context,
-          MaterialPageRoute(builder: (context) => const MyConnectionsScreen()),
+          MaterialPageRoute(
+            builder: (context) => const MyConnectionsScreen(
+              showOnlyConnections: true,
+              bottomNavIndex: 1, // Highlight My Peers tab
+            ),
+          ),
         );
         break;
       case 2:
@@ -616,8 +738,14 @@ class _HomeScreenState extends State<HomeScreen> {
             label: 'Members',
             size: cardWidth,
             onTap: () {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Members feature coming soon!')),
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => const MyConnectionsScreen(
+                    initialTabIndex: 0,
+                    bottomNavIndex: 0, // Keep Home tab active, don't switch to My Peers
+                  ),
+                ),
               );
             },
           ),
@@ -731,16 +859,40 @@ class _HomeScreenState extends State<HomeScreen> {
     return Column(
       children: [
         SizedBox(
-          height: 210,
+          // Extra height to avoid any bottom overflow on small screens
+          height: 250,
           child: PageView.builder(
             controller: _adPageController,
-            itemCount: ads.length,
-            itemBuilder: (context, index) => ads[index],
+            // no itemCount → effectively infinite builder; we map index via modulo
+            itemBuilder: (context, index) {
+              // Advanced carousel effect: center card is bigger and more opaque
+              double page = 0;
+              if (_adPageController.hasClients &&
+                  _adPageController.page != null) {
+                page = _adPageController.page!;
+              } else {
+                page = _currentAdPage.toDouble();
+              }
+
+              final diff = (page - index).abs();
+              final scale = (1 - diff * 0.1).clamp(0.9, 1.0);
+              final opacity = (1 - diff * 0.4).clamp(0.4, 1.0);
+
+              final logicalIndex = index % _adItemCount;
+
+              return Transform.scale(
+                scale: scale,
+                child: Opacity(
+                  opacity: opacity,
+                  child: ads[logicalIndex],
+                ),
+              );
+            },
           ),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 12),
         _buildAdPageIndicator(
-          itemCount: ads.length,
+          itemCount: _adItemCount,
           currentIndex: _currentAdPage,
         ),
         const SizedBox(height: 12),
@@ -757,98 +909,164 @@ class _HomeScreenState extends State<HomeScreen> {
     required String cta,
   }) {
     return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 20),
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      // Smaller horizontal margin so the banner visually appears wider
+      margin: const EdgeInsets.symmetric(horizontal: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
       decoration: BoxDecoration(
-        color: AppColor.secondary,
-        borderRadius: BorderRadius.circular(16),
+        gradient: LinearGradient(
+          colors: [
+            AppColor.buttonbackgroundcolor,
+            AppColor.secondary,
+          ],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.18),
+            blurRadius: 22,
+            offset: const Offset(0, 10),
+          ),
+        ],
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
+      child: Stack(
         children: [
-            // App Logo/Title
-            Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(5),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.2),
-                    borderRadius: BorderRadius.circular(6),
-                  ),
-                  child: Icon(Icons.people, color: Colors.white, size: 16),
-                ),
-                const SizedBox(width: 8),
-                Flexible(
-                  child: Text(
-                    title,
-                    style: AppTypography.h3.copyWith(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w600,
-                      fontSize: 14,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 6),
-            
-            // Main Text
-            Text(
-              line1,
-              style: const TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.w600,
-                fontSize: 13,
-                letterSpacing: 0.5,
-              ),
-            ),
-            const SizedBox(height: 2),
-            Text(
-              highlight,
-              style: TextStyle(
-                color: Colors.yellow.shade300,
-                fontWeight: FontWeight.w600,
-                fontSize: 13,
-                letterSpacing: 0.5,
-              ),
-            ),
-            const SizedBox(height: 6),
-            
-            // Features
-            _buildTripFeature(Icons.handshake_outlined, feature1),
-            const SizedBox(height: 4),
-            _buildTripFeature(Icons.calendar_today_outlined, feature2),
-            
-            const SizedBox(height: 6),
-            
-            // CTA Button
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          // Decorative background circle
+          Positioned(
+            right: -30,
+            top: -20,
+            child: Container(
+              width: 110,
+              height: 110,
               decoration: BoxDecoration(
-                color: AppColor.buttonbackgroundcolor,
-                borderRadius: BorderRadius.circular(8),
+                shape: BoxShape.circle,
+                color: Colors.white.withOpacity(0.10),
               ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
+            ),
+          ),
+          // Content
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // App Logo/Title + small badge
+              Row(
                 children: [
-                  const Icon(Icons.explore, color: Colors.white, size: 14),
-                  const SizedBox(width: 6),
-                  Text(
-                    cta,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w600,
-                      fontSize: 11,
+                  Container(
+                    padding: const EdgeInsets.all(5),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withOpacity(0.18),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: const Icon(Icons.groups_2_rounded,
+                        color: Colors.white, size: 18),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      title,
+                      style: AppTypography.h3.copyWith(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 15,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withOpacity(0.18),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: const Text(
+                      'LIVE',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 10,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: 0.8,
+                      ),
                     ),
                   ),
                 ],
               ),
-            ),
-          ],
-        ),
+              const SizedBox(height: 6),
+
+              // Main Text
+              Text(
+                line1,
+                style: const TextStyle(
+                  color: Colors.white70,
+                  fontWeight: FontWeight.w600,
+                  fontSize: 13,
+                  letterSpacing: 0.7,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                highlight,
+                style: TextStyle(
+                  color: Colors.yellow.shade300,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 18,
+                  letterSpacing: 0.8,
+                ),
+              ),
+              const SizedBox(height: 8),
+
+              // Features as modern chips
+              Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                children: [
+                  _buildTripFeature(Icons.handshake_outlined, feature1),
+                  _buildTripFeature(Icons.calendar_today_outlined, feature2),
+                ],
+              ),
+
+              const SizedBox(height: 8),
+
+              // CTA Button
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.explore_rounded,
+                          color: AppColor.buttonbackgroundcolor, size: 18),
+                      const SizedBox(width: 8),
+                      Text(
+                        cta,
+                        style: TextStyle(
+                          color: AppColor.buttonbackgroundcolor,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 13,
+                          letterSpacing: 0.3,
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Icon(Icons.arrow_forward_rounded,
+                          color: AppColor.buttonbackgroundcolor, size: 18),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 
@@ -856,51 +1074,63 @@ class _HomeScreenState extends State<HomeScreen> {
     required int itemCount,
     required int currentIndex,
   }) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: List.generate(itemCount, (index) {
-        final isActive = index == currentIndex;
-        return AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
-          margin: const EdgeInsets.symmetric(horizontal: 3),
-          width: isActive ? 10 : 6,
-          height: 6,
-          decoration: BoxDecoration(
-            color: isActive
-                ? AppColor.buttonbackgroundcolor
-                : AppColor.borderLight,
-            borderRadius: BorderRadius.circular(4),
-          ),
-        );
-      }),
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+      decoration: BoxDecoration(
+        color: Colors.black.withOpacity(0.05),
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        mainAxisSize: MainAxisSize.min,
+        children: List.generate(itemCount, (index) {
+          final isActive = index == currentIndex;
+          return AnimatedContainer(
+            duration: const Duration(milliseconds: 220),
+            curve: Curves.easeOut,
+            margin: const EdgeInsets.symmetric(horizontal: 3),
+            width: isActive ? 18 : 6,
+            height: 6,
+            decoration: BoxDecoration(
+              gradient: isActive
+                  ? LinearGradient(
+                      colors: [
+                        AppColor.buttonbackgroundcolor,
+                        AppColor.secondary,
+                      ],
+                    )
+                  : null,
+              color: isActive ? null : AppColor.borderLight,
+              borderRadius: BorderRadius.circular(999),
+            ),
+          );
+        }),
+      ),
     );
   }
 
   Widget _buildTripFeature(IconData icon, String text) {
-    return Row(
-      children: [
-        Container(
-          padding: const EdgeInsets.all(4),
-          decoration: BoxDecoration(
-            color: Colors.white.withOpacity(0.15),
-            shape: BoxShape.circle,
-          ),
-          child: Icon(icon, color: Colors.white, size: 12),
-        ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: Text(
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: Colors.white.withOpacity(0.16),
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, color: Colors.white, size: 13),
+          const SizedBox(width: 6),
+          Text(
             text,
-            style: TextStyle(
+            style: const TextStyle(
               color: Colors.white,
-              fontWeight: FontWeight.w400,
-              fontSize: 10,
+              fontWeight: FontWeight.w500,
+              fontSize: 11,
             ),
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 
@@ -940,7 +1170,7 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ],
           ),
-          const SizedBox(height: 12),
+              const SizedBox(height: 10),
           
           // Navigation Cards Grid - Reduced height
           SizedBox(
@@ -1114,43 +1344,207 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _buildRecommendedMeetUps() {
+    final mediaQuery = MediaQuery.of(context);
+    final size = mediaQuery.size;
+    final width = size.width;
+    final isSmallScreen = width < 360;
+    final isTablet = width >= 600;
+    final isLargeTablet = width >= 900;
+
+    // Responsive scaling function
+    double scaleFor(double base) {
+      if (isSmallScreen) {
+        return base * 0.85;
+      } else if (isLargeTablet) {
+        return base * 1.2;
+      } else if (isTablet) {
+        return base * 1.1;
+      }
+      return base;
+    }
+
+    // If still loading, show a soft shimmer-like placeholder
+    if (_isLoadingMeetUps) {
+      return Container(
+        margin: EdgeInsets.symmetric(
+          horizontal: scaleFor(20),
+          vertical: scaleFor(12),
+        ),
+        decoration: BoxDecoration(
+          color: AppColor.primaryUltraLight,
+          borderRadius: BorderRadius.circular(scaleFor(20)),
+        ),
+        padding: EdgeInsets.fromLTRB(
+          scaleFor(20),
+          scaleFor(18),
+          scaleFor(20),
+          scaleFor(18),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              width: scaleFor(180),
+              height: scaleFor(16),
+              decoration: BoxDecoration(
+                color: Colors.white.withOpacity(0.6),
+                borderRadius: BorderRadius.circular(scaleFor(8)),
+              ),
+            ),
+            SizedBox(height: scaleFor(12)),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: List.generate(4, (index) {
+                return Column(
+                  children: [
+                    Container(
+                      width: scaleFor(60),
+                      height: scaleFor(60),
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: Colors.white.withOpacity(0.7),
+                      ),
+                    ),
+                    SizedBox(height: scaleFor(6)),
+                    Container(
+                      width: scaleFor(50),
+                      height: scaleFor(10),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withOpacity(0.7),
+                        borderRadius: BorderRadius.circular(scaleFor(6)),
+                      ),
+                    ),
+                  ],
+                );
+              }),
+            ),
+          ],
+        ),
+      );
+    }
+
+    // If no data, don't render the section
+    if (_businessMeetUps.isEmpty && _interestMeetUps.isEmpty) {
+      return const SizedBox.shrink();
+    }
     return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+      margin: EdgeInsets.symmetric(
+        horizontal: scaleFor(20),
+        vertical: scaleFor(12),
+      ),
       decoration: BoxDecoration(
-        color: AppColor.primaryUltraLight,
-        borderRadius: BorderRadius.circular(16),
+        gradient: LinearGradient(
+          colors: [
+            AppColor.primaryUltraLight,
+            Colors.white,
+          ],
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+        ),
+        borderRadius: BorderRadius.circular(scaleFor(20)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.04),
+            blurRadius: scaleFor(18),
+            offset: Offset(0, scaleFor(8)),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // Title
           Padding(
-            padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
-            child: Text(
-              'Recommended Meet-Ups',
-              style: AppTypography.h3.copyWith(
-                color: AppColor.textHeading,
-                fontWeight: FontWeight.w600,
-                fontSize: 18,
-              ),
+            padding: EdgeInsets.fromLTRB(
+              scaleFor(20),
+              scaleFor(18),
+              scaleFor(20),
+              scaleFor(10),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Recommended Meet-Ups',
+                        style: AppTypography.h3.copyWith(
+                          color: AppColor.textHeading,
+                          fontWeight: FontWeight.w700,
+                          fontSize: scaleFor(18),
+                        ),
+                      ),
+                      SizedBox(height: scaleFor(4)),
+                      Text(
+                        'People you should connect with',
+                        style: AppTypography.bodySmall.copyWith(
+                          color: AppColor.textSecondary,
+                          fontSize: scaleFor(12),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                SizedBox(width: scaleFor(8)),
+                Flexible(
+                  child: Container(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: scaleFor(10),
+                      vertical: scaleFor(6),
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(scaleFor(999)),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.auto_awesome,
+                          size: scaleFor(14),
+                          color: AppColor.buttonbackgroundcolor,
+                        ),
+                        SizedBox(width: scaleFor(4)),
+                        Flexible(
+                          child: Text(
+                            'Smart',
+                            style: AppTypography.bodySmall.copyWith(
+                              fontSize: scaleFor(11),
+                              fontWeight: FontWeight.w600,
+                              color: AppColor.buttonbackgroundcolor,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
           
           // Business Section
-          _buildMeetUpSection(
-            title: 'Business',
-            isBusiness: true,
-          ),
+          if (_businessMeetUps.isNotEmpty)
+            _buildMeetUpSection(
+              title: 'Business',
+              members: _businessMeetUps,
+            ),
           
-          const SizedBox(height: 20),
+          SizedBox(height: scaleFor(20)),
           
           // Interest Section
-          _buildMeetUpSection(
-            title: 'Interest',
-            isBusiness: false,
-          ),
+          if (_interestMeetUps.isNotEmpty)
+            _buildMeetUpSection(
+              title: 'Interest',
+              members: _interestMeetUps,
+            ),
           
-          const SizedBox(height: 20),
+          SizedBox(height: scaleFor(20)),
         ],
       ),
     );
@@ -1158,166 +1552,219 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _buildMeetUpSection({
     required String title,
-    required bool isBusiness,
+    required List<MemberListItem> members,
   }) {
+    final mediaQuery = MediaQuery.of(context);
+    final size = mediaQuery.size;
+    final width = size.width;
+    final isSmallScreen = width < 360;
+    final isTablet = width >= 600;
+    final isLargeTablet = width >= 900;
+
+    // Responsive scaling function
+    double scaleFor(double base) {
+      if (isSmallScreen) {
+        return base * 0.85;
+      } else if (isLargeTablet) {
+        return base * 1.2;
+      } else if (isTablet) {
+        return base * 1.1;
+      }
+      return base;
+    }
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Section Title
+        // Section Title + pill
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20),
-          child: Text(
-            title,
-            style: AppTypography.bodyMedium.copyWith(
-              color: AppColor.textHeading,
-              fontWeight: FontWeight.w600,
-              fontSize: 15,
-            ),
+          padding: EdgeInsets.symmetric(horizontal: scaleFor(20)),
+          child: Row(
+            children: [
+              Text(
+                title,
+                style: AppTypography.bodyMedium.copyWith(
+                  color: AppColor.textHeading,
+                  fontWeight: FontWeight.w700,
+                  fontSize: scaleFor(15),
+                ),
+              ),
+              SizedBox(width: scaleFor(8)),
+              Flexible(
+                child: Container(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: scaleFor(8),
+                    vertical: scaleFor(3),
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(scaleFor(999)),
+                  ),
+                  child: Text(
+                    title == 'Business' ? 'Business Matches' : 'By Interests',
+                    style: AppTypography.bodySmall.copyWith(
+                      fontSize: scaleFor(10),
+                      color: AppColor.textSecondary,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
-        const SizedBox(height: 12),
-        
-        // Profile Cards List
-        SizedBox(
-          height: 120,
-          child: _buildMeetUpList(isBusiness: isBusiness),
-        ),
+        SizedBox(height: scaleFor(12)),
+
+        // Profile row
+        _buildMeetUpList(members: members),
+        SizedBox(height: scaleFor(8)),
       ],
     );
   }
 
-  Widget _buildMeetUpList({required bool isBusiness}) {
-    final List<Map<String, String>> sampleProfiles = isBusiness
-        ? [
-            {'firstName': 'Ixjxjj', 'lastName': 'Jxjxjj', 'avatar': ''},
-            {'firstName': 'Ixjxjj', 'lastName': 'Jxjxjj', 'avatar': ''},
-            {'firstName': 'Yash', 'lastName': 'Soni', 'avatar': ''},
-            {'firstName': 'Amit', 'lastName': 'Parikh', 'avatar': ''},
-          ]
-        : [
-            {'firstName': 'Anuj', 'lastName': 'Tosniwal', 'avatar': ''},
-            {'firstName': 'Ritesh', 'lastName': 'Soni', 'avatar': ''},
-            {'firstName': 'Kuldeep', 'lastName': 'Singh', 'avatar': ''},
-            {'firstName': 'Jaimin', 'lastName': 'Thakkar', 'avatar': ''},
-          ];
+  Widget _buildMeetUpList({required List<MemberListItem> members}) {
+    if (members.isEmpty) {
+      return const SizedBox.shrink();
+    }
 
-    return ListView.builder(
-      scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.symmetric(horizontal: 20),
-      itemCount: sampleProfiles.length,
-      itemBuilder: (context, index) {
-        final profile = sampleProfiles[index];
-        return GestureDetector(
-          onTap: () {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text('View ${profile['firstName']} ${profile['lastName']}\'s profile'),
-                duration: const Duration(seconds: 1),
-              ),
-            );
-          },
-          child: Container(
-            width: 90,
-            margin: const EdgeInsets.only(right: 16),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Container(
-                  width: 70,
-                  height: 70,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: AppColor.buttonbackgroundcolor,
-                      width: 2.5,
-                    ),
-                    color: Colors.white,
+    final mediaQuery = MediaQuery.of(context);
+    final size = mediaQuery.size;
+    final width = size.width;
+    final isSmallScreen = width < 360;
+    final isTablet = width >= 600;
+    final isLargeTablet = width >= 900;
+
+    // Responsive scaling function
+    double scaleFor(double base) {
+      if (isSmallScreen) {
+        return base * 0.85;
+      } else if (isLargeTablet) {
+        return base * 1.2;
+      } else if (isTablet) {
+        return base * 1.1;
+      }
+      return base;
+    }
+
+    // Calculate responsive card width based on screen size
+    double cardWidth = scaleFor(90);
+    if (isSmallScreen) {
+      cardWidth = (width - scaleFor(40)) / 4.5; // Fit more cards on small screens
+    } else if (isTablet) {
+      cardWidth = scaleFor(100);
+    }
+
+    return SizedBox(
+      height: scaleFor(120),
+      child: ListView.builder(
+        scrollDirection: Axis.horizontal,
+        padding: EdgeInsets.symmetric(horizontal: scaleFor(20)),
+        itemCount: members.length,
+        itemBuilder: (context, index) {
+          final member = members[index];
+          return Container(
+            width: cardWidth,
+            margin: EdgeInsets.only(right: scaleFor(12)),
+            child: GestureDetector(
+              onTap: () {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text('View ${member.displayName}\'s profile'),
+                    duration: const Duration(seconds: 1),
                   ),
-                  child: profile['avatar']!.isNotEmpty
-                      ? ClipOval(
-                          child: Image.network(
-                            profile['avatar']!,
-                            fit: BoxFit.cover,
-                            errorBuilder: (context, error, stackTrace) {
-                              return Container(
-                                decoration: const BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  color: Colors.white,
-                                ),
-                                child: Icon(
-                                  Icons.person_outline,
-                                  size: 32,
-                                  color: AppColor.textSecondary,
-                                ),
-                              );
-                            },
-                            loadingBuilder: (context, child, loadingProgress) {
-                              if (loadingProgress == null) return child;
-                              return Container(
-                                decoration: const BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  color: Colors.white,
-                                ),
-                                child: Center(
-                                  child: SizedBox(
-                                    width: 20,
-                                    height: 20,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                      value: loadingProgress.expectedTotalBytes != null
-                                          ? loadingProgress.cumulativeBytesLoaded /
-                                              loadingProgress.expectedTotalBytes!
-                                          : null,
-                                      valueColor: AlwaysStoppedAnimation<Color>(
-                                        AppColor.buttonbackgroundcolor,
+                );
+              },
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Container(
+                    width: scaleFor(70),
+                    height: scaleFor(70),
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: AppColor.buttonbackgroundcolor,
+                        width: scaleFor(2.5),
+                      ),
+                      color: Colors.white,
+                    ),
+                    child: (member.profilePhotoUrl != null &&
+                            member.profilePhotoUrl!.startsWith('http'))
+                        ? ClipOval(
+                            child: Image.network(
+                              member.profilePhotoUrl!,
+                              fit: BoxFit.cover,
+                              errorBuilder: (context, error, stackTrace) {
+                                return Container(
+                                  decoration: const BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    color: Colors.white,
+                                  ),
+                                  child: Icon(
+                                    Icons.person_outline,
+                                    size: scaleFor(32),
+                                    color: AppColor.textSecondary,
+                                  ),
+                                );
+                              },
+                              loadingBuilder: (context, child, loadingProgress) {
+                                if (loadingProgress == null) return child;
+                                return Container(
+                                  decoration: const BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    color: Colors.white,
+                                  ),
+                                  child: Center(
+                                    child: SizedBox(
+                                      width: scaleFor(20),
+                                      height: scaleFor(20),
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: scaleFor(2),
+                                        value: loadingProgress.expectedTotalBytes != null
+                                            ? loadingProgress.cumulativeBytesLoaded /
+                                                loadingProgress.expectedTotalBytes!
+                                            : null,
+                                        valueColor: AlwaysStoppedAnimation<Color>(
+                                          AppColor.buttonbackgroundcolor,
+                                        ),
                                       ),
                                     ),
                                   ),
-                                ),
-                              );
-                            },
+                                );
+                              },
+                            ),
+                          )
+                        : Container(
+                            decoration: const BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: Colors.white,
+                            ),
+                            child: Icon(
+                              Icons.person_outline,
+                              size: scaleFor(32),
+                              color: AppColor.textSecondary,
+                            ),
                           ),
-                        )
-                      : Container(
-                          decoration: const BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: Colors.white,
-                          ),
-                          child: Icon(
-                            Icons.person_outline,
-                            size: 32,
-                            color: AppColor.textSecondary,
-                          ),
-                        ),
-                ),
-                const SizedBox(height: 10),
-                Column(
-                  children: [
-                    Text(
-                      profile['firstName']!,
-                      textAlign: TextAlign.center,
-                      style: AppTypography.bodySmall.copyWith(
-                        color: AppColor.textPrimary,
-                        fontWeight: FontWeight.w500,
-                        fontSize: 12,
-                      ),
+                  ),
+                  SizedBox(height: scaleFor(10)),
+                  Text(
+                    member.displayName,
+                    textAlign: TextAlign.center,
+                    style: AppTypography.bodySmall.copyWith(
+                      color: AppColor.textPrimary,
+                      fontWeight: FontWeight.w500,
+                      fontSize: scaleFor(12),
                     ),
-                    Text(
-                      profile['lastName']!,
-                      textAlign: TextAlign.center,
-                      style: AppTypography.bodySmall.copyWith(
-                        color: AppColor.textPrimary,
-                        fontWeight: FontWeight.w500,
-                        fontSize: 12,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+              ),
             ),
-          ),
-        );
-      },
+          );
+        },
+      ),
     );
   }
 
@@ -1929,4 +2376,5 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 }
+
 
