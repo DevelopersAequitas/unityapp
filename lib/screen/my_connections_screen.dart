@@ -890,12 +890,10 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
                 indicatorWeight: 3,
                 indicatorSize: TabBarIndicatorSize.label,
                 labelStyle: AppTypography.tabLabelSelected.copyWith(
-                  fontSize: 14,
                   fontWeight: FontWeight.w700,
                   letterSpacing: 0.2,
                 ),
                 unselectedLabelStyle: AppTypography.tabLabel.copyWith(
-                  fontSize: 14,
                   fontWeight: FontWeight.w500,
                   letterSpacing: 0.2,
                 ),
@@ -1049,7 +1047,7 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
               : RefreshIndicator(
                   onRefresh: _loadConnections,
                   child: ListView.builder(
-                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    padding: const EdgeInsets.only(top: 12, bottom: 12),
                     itemCount: _filteredConnections.length,
                     itemBuilder: (context, index) {
                       final connection = _filteredConnections[index];
@@ -1070,7 +1068,17 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
     return Column(
       children: [
         Container(
-          color: Colors.white,
+          decoration: BoxDecoration(
+            color: Colors.white,
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.04),
+                blurRadius: 8,
+                offset: const Offset(0, 2),
+                spreadRadius: 0,
+              ),
+            ],
+          ),
           child: Material(
             color: Colors.transparent,
             child: InkWell(
@@ -1090,11 +1098,11 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
                 );
               },
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+                padding: const EdgeInsets.all(16),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
-                    // Avatar with border - long press to open full screen, tap to open profile
+                    // Avatar with attractive border - long press to open full screen, tap to open profile
                     GestureDetector(
                       onLongPress: () {
                         // Open full screen image viewer on long press
@@ -1115,23 +1123,32 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
                         child: Container(
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            border: Border.all(
-                              color: AppColor.primary.withOpacity(0.15),
-                              width: 2.5,
+                            gradient: LinearGradient(
+                              colors: [
+                                AppColor.primary.withOpacity(0.3),
+                                AppColor.primaryLight.withOpacity(0.2),
+                              ],
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
                             ),
                             boxShadow: [
                               BoxShadow(
-                                color: AppColor.primary.withOpacity(0.1),
+                                color: AppColor.primary.withOpacity(0.15),
                                 blurRadius: 8,
                                 spreadRadius: 0,
                               ),
                             ],
                           ),
+                          padding: const EdgeInsets.all(3),
                           child: CircleAvatar(
                             radius: 32,
-                            backgroundImage: isNetworkImage
-                                ? NetworkImage(connection.avatar)
-                                : AssetImage(connection.avatar) as ImageProvider,
+                            backgroundColor: Colors.white,
+                            child: CircleAvatar(
+                              radius: 29,
+                              backgroundImage: isNetworkImage
+                                  ? NetworkImage(connection.avatar)
+                                  : AssetImage(connection.avatar) as ImageProvider,
+                            ),
                           ),
                         ),
                       ),
@@ -1145,10 +1162,11 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
                         children: [
                           Text(
                             connection.name,
-                            style: AppTypography.listTitle.copyWith(
+                            style: AppTypography.h5.copyWith(
                               fontWeight: FontWeight.w700,
-                              fontSize: 16,
+                              fontSize: 17,
                               color: AppColor.textHeading,
+                              letterSpacing: -0.3,
                             ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -1158,9 +1176,9 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
                             Row(
                               children: [
                                 Icon(
-                                  Icons.business_center_outlined,
+                                  Icons.business_center_rounded,
                                   size: 14,
-                                  color: AppColor.textSecondary,
+                                  color: AppColor.primary,
                                 ),
                                 const SizedBox(width: 6),
                                 Expanded(
@@ -1168,7 +1186,8 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
                                     connection.company!,
                                     style: AppTypography.listSubtitle.copyWith(
                                       color: AppColor.textSecondary,
-                                      fontSize: 13,
+                                      fontWeight: FontWeight.w500,
+                                      fontSize: 14,
                                     ),
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
@@ -1180,16 +1199,16 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
                             Row(
                               children: [
                                 Icon(
-                                  Icons.location_on_outlined,
+                                  Icons.location_on_rounded,
                                   size: 14,
-                                  color: AppColor.textSecondary,
+                                  color: AppColor.textTertiary,
                                 ),
                                 const SizedBox(width: 6),
                                 Expanded(
                                   child: Text(
                                     connection.description!,
                                     style: AppTypography.listSubtitle.copyWith(
-                                      color: AppColor.textSecondary,
+                                      color: AppColor.textTertiary,
                                       fontSize: 13,
                                     ),
                                     maxLines: 1,
@@ -1202,7 +1221,7 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
                             Row(
                               children: [
                                 Icon(
-                                  Icons.people_outline,
+                                  Icons.people_rounded,
                                   size: 14,
                                   color: AppColor.primary,
                                 ),
@@ -1211,8 +1230,8 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
                                   '${connection.mutualConnections} mutual connections',
                                   style: AppTypography.listSubtitle.copyWith(
                                     color: AppColor.primary,
-                                    fontSize: 13,
                                     fontWeight: FontWeight.w500,
+                                    fontSize: 13,
                                   ),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
@@ -1226,13 +1245,21 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
                     // Message button aligned to the right
                     Container(
                       decoration: BoxDecoration(
-                        color: AppColor.primary,
+                        gradient: LinearGradient(
+                          colors: [
+                            AppColor.primary,
+                            AppColor.primaryLight,
+                          ],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                        ),
                         borderRadius: BorderRadius.circular(12),
                         boxShadow: [
                           BoxShadow(
                             color: AppColor.primary.withOpacity(0.3),
                             blurRadius: 8,
-                            offset: const Offset(0, 2),
+                            offset: const Offset(0, 3),
+                            spreadRadius: 0,
                           ),
                         ],
                       ),
@@ -1248,13 +1275,14 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                const Icon(Icons.message_outlined, size: 16, color: Colors.white),
+                                const Icon(Icons.message_rounded, size: 18, color: Colors.white),
                                 const SizedBox(width: 6),
                                 Text(
                                   'Message',
                                   style: AppTypography.buttonSmall.copyWith(
                                     color: Colors.white,
-                                    fontSize: 13,
+                                    fontWeight: FontWeight.w600,
+                                    fontSize: 14,
                                   ),
                                 ),
                               ],
@@ -1269,6 +1297,7 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
             ),
           ),
         ),
+        // Separate line between items
         if (!isLastItem)
           Divider(
             height: 1,
@@ -1315,9 +1344,7 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
               // Title
               Text(
                 'Remove Connection',
-                style: TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.w700,
+                style: AppTypography.h3.copyWith(
                   color: AppColor.textHeading,
                 ),
                 textAlign: TextAlign.center,
@@ -1327,9 +1354,7 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
               Text(
                 'Are you sure you want to remove ${connection.name} from your connections?',
                 style: TextStyle(
-                  fontSize: 15,
                   color: AppColor.textSecondary,
-                  height: 1.5,
                 ),
                 textAlign: TextAlign.center,
               ),
@@ -1349,8 +1374,7 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
                       ),
                       child: Text(
                         'Cancel',
-                        style: TextStyle(
-                          fontSize: 15,
+                        style: AppTypography.bodyMedium.copyWith(
                           fontWeight: FontWeight.w600,
                           color: AppColor.textSecondary,
                         ),
@@ -1371,8 +1395,7 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
                       ),
                       child: Text(
                         'Remove',
-                        style: TextStyle(
-                          fontSize: 15,
+                        style: AppTypography.bodyMedium.copyWith(
                           fontWeight: FontWeight.w600,
                           color: Colors.white,
                         ),
@@ -1413,8 +1436,7 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
               const SizedBox(height: 16),
               Text(
                 'Processing...',
-                style: TextStyle(
-                  fontSize: 15,
+                style: AppTypography.bodyMedium.copyWith(
                   color: AppColor.textSecondary,
                   fontWeight: FontWeight.w500,
                 ),
@@ -1588,7 +1610,6 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
                           request.name,
                           style: AppTypography.listTitle.copyWith(
                             fontWeight: FontWeight.w700,
-                            fontSize: 16,
                             color: AppColor.textHeading,
                           ),
                         ),
@@ -1632,7 +1653,6 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
                 style: AppTypography.bodySmall.copyWith(
                   color: AppColor.textSecondary,
                   height: 1.5,
-                  fontSize: 13,
                 ),
               ),
             ),
@@ -1696,7 +1716,6 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
                             style: AppTypography.bodyLarge.copyWith(
                               color: Colors.white,
                               fontWeight: FontWeight.w600,
-                              fontSize: 14,
                             ),
                           ),
                         ),
@@ -1807,9 +1826,7 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
               // Title
               Text(
                 'Cancel Request',
-                style: TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.w700,
+                style: AppTypography.h3.copyWith(
                   color: AppColor.textHeading,
                 ),
                 textAlign: TextAlign.center,
@@ -1819,9 +1836,7 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
               Text(
                 'Are you sure you want to cancel the connection request to ${request.name}?',
                 style: TextStyle(
-                  fontSize: 15,
                   color: AppColor.textSecondary,
-                  height: 1.5,
                 ),
                 textAlign: TextAlign.center,
               ),
@@ -1841,8 +1856,7 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
                       ),
                       child: Text(
                         'No',
-                        style: TextStyle(
-                          fontSize: 15,
+                        style: AppTypography.bodyMedium.copyWith(
                           fontWeight: FontWeight.w600,
                           color: AppColor.textSecondary,
                         ),
@@ -1863,8 +1877,7 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
                       ),
                       child: Text(
                         'Yes, Cancel',
-                        style: TextStyle(
-                          fontSize: 15,
+                        style: AppTypography.bodyMedium.copyWith(
                           fontWeight: FontWeight.w600,
                           color: Colors.white,
                         ),
@@ -1905,8 +1918,7 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
               const SizedBox(height: 16),
               Text(
                 'Processing...',
-                style: TextStyle(
-                  fontSize: 15,
+                style: AppTypography.bodyMedium.copyWith(
                   color: AppColor.textSecondary,
                   fontWeight: FontWeight.w500,
                 ),
@@ -2089,7 +2101,6 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
                           request.name,
                           style: AppTypography.listTitle.copyWith(
                             fontWeight: FontWeight.w700,
-                            fontSize: 16,
                             color: AppColor.textHeading,
                           ),
                         ),
@@ -2109,7 +2120,6 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
                                   request.companyName!,
                                   style: AppTypography.listSubtitle.copyWith(
                                     color: AppColor.textSecondary,
-                                    fontSize: 13,
                                   ),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
@@ -2185,7 +2195,6 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
                               'Cancel',
                               style: AppTypography.buttonSmall.copyWith(
                                 color: AppColor.error,
-                                fontSize: 13,
                               ),
                             ),
                           ),
@@ -2231,7 +2240,6 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
                               'View',
                               style: AppTypography.buttonSmall.copyWith(
                                 color: AppColor.primary,
-                                fontSize: 13,
                               ),
                             ),
                           ),
@@ -2422,7 +2430,7 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
                     return RefreshIndicator(
                       onRefresh: _loadAllMembersForSearch,
                       child: ListView.builder(
-                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        padding: const EdgeInsets.only(top: 12, bottom: 12),
                         itemCount: membersToShow.length,
                         itemBuilder: (context, index) {
                           final member = membersToShow[index];
@@ -2502,14 +2510,24 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
     final isNetworkImage = member.profilePhotoUrl != null &&
         (member.profilePhotoUrl!.startsWith('http://') ||
             member.profilePhotoUrl!.startsWith('https://'));
-    
+
     // Check if request is already sent to this member
     final hasSentRequest = _sentRequests.any((request) => request.memberId == member.id);
 
     return Column(
       children: [
         Container(
-          color: Colors.white,
+          decoration: BoxDecoration(
+            color: Colors.white,
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.04),
+                blurRadius: 8,
+                offset: const Offset(0, 2),
+                spreadRadius: 0,
+              ),
+            ],
+          ),
           child: Material(
             color: Colors.transparent,
             child: InkWell(
@@ -2529,184 +2547,219 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
                 );
               },
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-            child: Row(
-              children: [
-                // Profile Picture
-                Container(
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: AppColor.primary.withOpacity(0.15),
-                      width: 2.5,
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: AppColor.primary.withOpacity(0.1),
-                        blurRadius: 8,
-                        spreadRadius: 0,
+                padding: const EdgeInsets.all(16),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    // Profile Picture with attractive border
+                    Container(
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        gradient: LinearGradient(
+                          colors: [
+                            AppColor.primary.withOpacity(0.3),
+                            AppColor.primaryLight.withOpacity(0.2),
+                          ],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: AppColor.primary.withOpacity(0.15),
+                            blurRadius: 8,
+                            spreadRadius: 0,
+                          ),
+                        ],
                       ),
-                    ],
-                  ),
-                  child: CircleAvatar(
-                    radius: 32,
-                    backgroundImage: isNetworkImage
-                        ? NetworkImage(member.profilePhotoUrl!)
-                        : AssetImage(defaultUserImage) as ImageProvider,
-                    onBackgroundImageError: (exception, stackTrace) {
-                      // Handle image loading error
-                    },
-                  ),
-                ),
-                const SizedBox(width: 16),
-                // Name and Info
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        member.displayName,
-                        style: AppTypography.listTitle.copyWith(
-                          fontWeight: FontWeight.w700,
-                          fontSize: 16,
-                          color: AppColor.textHeading,
+                      padding: const EdgeInsets.all(3),
+                      child: CircleAvatar(
+                        radius: 32,
+                        backgroundColor: Colors.white,
+                        child: CircleAvatar(
+                          radius: 29,
+                          backgroundImage: isNetworkImage
+                              ? NetworkImage(member.profilePhotoUrl!)
+                              : AssetImage(defaultUserImage) as ImageProvider,
+                          onBackgroundImageError: (exception, stackTrace) {
+                            // Handle image loading error
+                          },
                         ),
                       ),
-                      const SizedBox(height: 8),
-                      // Company Name
-                      if (member.companyName != null && member.companyName!.isNotEmpty)
-                        Row(
-                          children: [
-                            Icon(
-                              Icons.business_center_outlined,
-                              size: 14,
-                              color: AppColor.textSecondary,
+                    ),
+                    const SizedBox(width: 16),
+                    // Name and Info
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          // First line: Name
+                          Text(
+                            member.displayName,
+                            style: AppTypography.listTitle.copyWith(
+                              fontWeight: FontWeight.w700,
+                              fontSize: 17,
+                              color: AppColor.textHeading,
+                              letterSpacing: -0.3,
                             ),
-                            const SizedBox(width: 6),
-                            Expanded(
-                              child: Text(
-                                member.companyName!,
-                                style: AppTypography.listSubtitle.copyWith(
-                                  color: AppColor.textSecondary,
-                                  fontSize: 13,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          const SizedBox(height: 6),
+                          // Second line: Company (business info)
+                          if (member.companyName != null && member.companyName!.isNotEmpty)
+                            Row(
+                              children: [
+                                Icon(
+                                  Icons.business_center_rounded,
+                                  size: 14,
+                                  color: AppColor.primary,
                                 ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
+                                const SizedBox(width: 6),
+                                Expanded(
+                                  child: Text(
+                                    member.companyName!,
+                                    style: AppTypography.listSubtitle.copyWith(
+                                      color: AppColor.textSecondary,
+                                      fontWeight: FontWeight.w500,
+                                      fontSize: 14,
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          // Third line: City / location
+                          if (member.city != null && member.city!.isNotEmpty) ...[
+                            const SizedBox(height: 4),
+                            Row(
+                              children: [
+                                Icon(
+                                  Icons.location_on_rounded,
+                                  size: 14,
+                                  color: AppColor.textTertiary,
+                                ),
+                                const SizedBox(width: 6),
+                                Text(
+                                  member.city!,
+                                  style: AppTypography.listSubtitle.copyWith(
+                                    color: AppColor.textTertiary,
+                                    fontSize: 13,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ],
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    // Right side: Connect / Pending button
+                    if (!hasSentRequest)
+                      Container(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            colors: [
+                              AppColor.primary,
+                              AppColor.primaryLight,
+                            ],
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                          ),
+                          borderRadius: BorderRadius.circular(12),
+                          boxShadow: [
+                            BoxShadow(
+                              color: AppColor.primary.withOpacity(0.3),
+                              blurRadius: 8,
+                              offset: const Offset(0, 3),
+                              spreadRadius: 0,
                             ),
                           ],
                         ),
-                      // City Name
-                      if (member.city != null && member.city!.isNotEmpty) ...[
-                        if (member.companyName != null && member.companyName!.isNotEmpty)
-                          const SizedBox(height: 6),
-                        Row(
+                        child: Material(
+                          color: Colors.transparent,
+                          child: InkWell(
+                            onTap: () {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) => MemberProfileScreen(
+                                    memberId: member.id,
+                                    onConnectionStatusChanged: () {
+                                      _loadSentRequests();
+                                      _loadAllMembersForSearch();
+                                    },
+                                  ),
+                                ),
+                              );
+                            },
+                            borderRadius: BorderRadius.circular(12),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(
+                                    Icons.person_add_rounded,
+                                    size: 18,
+                                    color: Colors.white,
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Text(
+                                    'Connect',
+                                    style: AppTypography.buttonSmall.copyWith(
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.w600,
+                                      fontSize: 14,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      )
+                    else
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                        decoration: BoxDecoration(
+                          color: AppColor.primaryUltraLight,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: AppColor.primary.withOpacity(0.25),
+                            width: 1.5,
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
                           children: [
                             Icon(
-                              Icons.location_on_outlined,
-                              size: 14,
-                              color: AppColor.textSecondary,
+                              Icons.check_circle_rounded,
+                              size: 18,
+                              color: AppColor.primary,
                             ),
                             const SizedBox(width: 6),
                             Text(
-                              member.city!,
-                              style: AppTypography.listSubtitle.copyWith(
-                                color: AppColor.textSecondary,
-                                fontSize: 13,
+                              'Pending',
+                              style: AppTypography.buttonSmall.copyWith(
+                                color: AppColor.primary,
+                                fontWeight: FontWeight.w600,
+                                fontSize: 14,
                               ),
                             ),
                           ],
                         ),
-                      ],
-                    ],
-                  ),
+                      ),
+                  ],
                 ),
-                // Connect button if not already sent
-                if (!hasSentRequest)
-                  Container(
-                    decoration: BoxDecoration(
-                      color: AppColor.primary,
-                      borderRadius: BorderRadius.circular(12),
-                      boxShadow: [
-                        BoxShadow(
-                          color: AppColor.primary.withOpacity(0.3),
-                          blurRadius: 8,
-                          offset: const Offset(0, 2),
-                        ),
-                      ],
-                    ),
-                    child: Material(
-                      color: Colors.transparent,
-                      child: InkWell(
-                        onTap: () {
-                          // Navigate to profile to send request
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) => MemberProfileScreen(
-                                memberId: member.id,
-                                onConnectionStatusChanged: () {
-                                  _loadSentRequests();
-                                  _loadAllMembersForSearch();
-                                },
-                              ),
-                            ),
-                          );
-                        },
-                        borderRadius: BorderRadius.circular(12),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Icon(Icons.person_add_outlined, size: 16, color: Colors.white),
-                              const SizedBox(width: 6),
-                              Text(
-                                'Connect',
-                                style: AppTypography.buttonSmall.copyWith(
-                                  color: Colors.white,
-                                  fontSize: 13,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  )
-                else
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                    decoration: BoxDecoration(
-                      color: AppColor.primaryUltraLight,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: AppColor.primary.withOpacity(0.2),
-                        width: 1,
-                      ),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(Icons.check_circle_outline, size: 16, color: AppColor.primary),
-                        const SizedBox(width: 6),
-                        Text(
-                          'Pending',
-                          style: AppTypography.buttonSmall.copyWith(
-                            color: AppColor.primary,
-                            fontSize: 13,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-              ],
+              ),
             ),
           ),
         ),
-          ),
-        ),
-
+        // Separate line between items
         if (!isLastItem)
           Divider(
             height: 1,

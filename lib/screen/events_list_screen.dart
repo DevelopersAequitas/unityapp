@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:unity/theme/color/app_color.dart';
+import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/widgets/bottom_nav_bar.dart';
 import 'package:unity/models/event_model.dart';
 import 'package:unity/screen/event_details_screen.dart';
@@ -135,12 +136,10 @@ class _EventsListScreenState extends State<EventsListScreen>
           icon: const Icon(Icons.arrow_back, color: Colors.black),
           onPressed: () => Navigator.pop(context),
         ),
-        title: const Text(
+        title: Text(
           'Events List',
-          style: TextStyle(
+          style: AppTypography.h4.copyWith(
             color: Colors.black,
-            fontWeight: FontWeight.w600,
-            fontSize: 18,
           ),
         ),
         bottom: TabBar(
@@ -149,12 +148,10 @@ class _EventsListScreenState extends State<EventsListScreen>
           unselectedLabelColor: Colors.grey.shade600,
           indicatorColor: AppColor.buttonbackgroundcolor,
           indicatorWeight: 3,
-          labelStyle: const TextStyle(
-            fontSize: 14,
+          labelStyle: AppTypography.bodySmall.copyWith(
             fontWeight: FontWeight.w600,
           ),
-          unselectedLabelStyle: const TextStyle(
-            fontSize: 14,
+          unselectedLabelStyle: AppTypography.bodySmall.copyWith(
             fontWeight: FontWeight.w500,
           ),
           tabs: const [
@@ -285,8 +282,7 @@ class _EventsListScreenState extends State<EventsListScreen>
           child: Text(
             label,
             textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 12,
+            style: AppTypography.labelSmall.copyWith(
               fontWeight: FontWeight.w600,
               color: isSelected ? Colors.white : Colors.grey.shade700,
             ),
@@ -343,9 +339,8 @@ class _EventsListScreenState extends State<EventsListScreen>
                         ),
                         child: Text(
                           month,
-                          style: const TextStyle(
+                          style: AppTypography.captionSmall.copyWith(
                             color: Colors.white,
-                            fontSize: 11,
                             fontWeight: FontWeight.w700,
                             letterSpacing: 0.5,
                           ),
@@ -361,9 +356,8 @@ class _EventsListScreenState extends State<EventsListScreen>
                         ),
                         child: Text(
                           day,
-                          style: const TextStyle(
+                          style: AppTypography.h4.copyWith(
                             color: Colors.black87,
-                            fontSize: 18,
                             fontWeight: FontWeight.bold,
                           ),
                         ),
@@ -379,11 +373,8 @@ class _EventsListScreenState extends State<EventsListScreen>
                     children: [
                       Text(
                         event.title,
-                        style: const TextStyle(
-                          fontSize: 17,
-                          fontWeight: FontWeight.w700,
+                        style: AppTypography.h3.copyWith(
                           color: Colors.black87,
-                          height: 1.3,
                         ),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
@@ -395,10 +386,8 @@ class _EventsListScreenState extends State<EventsListScreen>
                           const SizedBox(width: 6),
                           Text(
                             event.time,
-                            style: TextStyle(
-                              fontSize: 13,
+                            style: AppTypography.labelMedium.copyWith(
                               color: Colors.grey.shade700,
-                              fontWeight: FontWeight.w500,
                             ),
                           ),
                         ],
@@ -411,10 +400,8 @@ class _EventsListScreenState extends State<EventsListScreen>
                           Expanded(
                             child: Text(
                               event.location,
-                              style: TextStyle(
-                                fontSize: 13,
+                              style: AppTypography.labelMedium.copyWith(
                                 color: Colors.grey.shade700,
-                                fontWeight: FontWeight.w500,
                               ),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
@@ -466,8 +453,7 @@ class _EventsListScreenState extends State<EventsListScreen>
           const SizedBox(height: 24),
           Text(
             isPast ? 'No Past Events' : 'No Upcoming Events',
-            style: TextStyle(
-              fontSize: 20,
+            style: AppTypography.h3.copyWith(
               fontWeight: FontWeight.w600,
               color: Colors.grey.shade700,
             ),
@@ -477,8 +463,7 @@ class _EventsListScreenState extends State<EventsListScreen>
             isPast
                 ? 'You haven\'t attended any events yet'
                 : 'Try adjusting your filters to find events',
-            style: TextStyle(
-              fontSize: 14,
+            style: AppTypography.bodySmall.copyWith(
               color: Colors.grey.shade500,
             ),
             textAlign: TextAlign.center,

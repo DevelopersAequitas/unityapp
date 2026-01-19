@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:unity/models/post_model.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/avatar/app_avatar_sizes.dart';
+import 'package:unity/theme/typography/app_typography.dart';
 import 'package:video_player/video_player.dart';
 
 class PostCard extends StatefulWidget {
@@ -140,16 +141,14 @@ class _PostCardState extends State<PostCard> {
                     children: [
                       Text(
                         widget.post.userName,
-                        style: const TextStyle(
-                          fontSize: 15,
+                        style: AppTypography.listTitle.copyWith(
                           fontWeight: FontWeight.w600,
                           color: AppColor.headingtext,
                         ),
                       ),
                       Text(
                         widget.post.timeAgo,
-                        style: TextStyle(
-                          fontSize: 12,
+                        style: AppTypography.caption.copyWith(
                           color: Colors.grey.shade600,
                         ),
                       ),
@@ -181,10 +180,8 @@ class _PostCardState extends State<PostCard> {
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Text(
                 widget.post.content,
-                style: const TextStyle(
-                  fontSize: 14,
+                style: AppTypography.bodySmall.copyWith(
                   color: AppColor.headingtext,
-                  height: 1.4,
                 ),
               ),
             ),
@@ -210,16 +207,14 @@ class _PostCardState extends State<PostCard> {
               children: [
                 Text(
                   '${widget.post.likes} Likes',
-                  style: TextStyle(
-                    fontSize: 13,
+                  style: AppTypography.labelMedium.copyWith(
                     color: Colors.grey.shade600,
                   ),
                 ),
                 const SizedBox(width: 16),
                 Text(
                   '${widget.post.comments} Comments',
-                  style: TextStyle(
-                    fontSize: 13,
+                  style: AppTypography.labelMedium.copyWith(
                     color: Colors.grey.shade600,
                   ),
                 ),
@@ -429,8 +424,7 @@ class _PostCardState extends State<PostCard> {
                   if (linkPreview.siteName != null)
                     Text(
                       linkPreview.siteName!.toUpperCase(),
-                      style: TextStyle(
-                        fontSize: 11,
+                      style: AppTypography.captionSmall.copyWith(
                         color: Colors.grey.shade600,
                         fontWeight: FontWeight.w500,
                       ),
@@ -438,8 +432,7 @@ class _PostCardState extends State<PostCard> {
                   const SizedBox(height: 4),
                   Text(
                     linkPreview.title,
-                    style: const TextStyle(
-                      fontSize: 14,
+                    style: AppTypography.bodySmall.copyWith(
                       fontWeight: FontWeight.w600,
                       color: AppColor.headingtext,
                     ),
@@ -473,8 +466,7 @@ class _PostCardState extends State<PostCard> {
             const SizedBox(width: 6),
             Text(
               'Like',
-              style: TextStyle(
-                fontSize: 13,
+              style: AppTypography.labelMedium.copyWith(
                 color: isLiked ? Colors.red : Colors.grey.shade700,
                 fontWeight: isLiked ? FontWeight.w600 : FontWeight.normal,
               ),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:unity/theme/color/app_color.dart';
+import 'package:unity/theme/typography/app_typography.dart';
 import 'package:audioplayers/audioplayers.dart';
 
 /// CoinNotificationDialog - Shows a notification when coins increase
@@ -83,10 +84,8 @@ class CoinNotificationDialog extends StatelessWidget {
             // Congratulations message
             Text(
               'Congratulations! You have earned',
-              style: TextStyle(
+              style: AppTypography.bodyLarge.copyWith(
                 color: AppColor.buttonbackgroundcolor,
-                fontSize: 16,
-                fontWeight: FontWeight.w500,
               ),
               textAlign: TextAlign.center,
             ),
@@ -94,7 +93,7 @@ class CoinNotificationDialog extends StatelessWidget {
             // Coin amount
             Text(
               coinsEarned.toString(),
-              style: TextStyle(
+              style: AppTypography.h1.copyWith(
                 color: AppColor.buttonbackgroundcolor,
                 fontSize: 48,
                 fontWeight: FontWeight.bold,
@@ -104,10 +103,8 @@ class CoinNotificationDialog extends StatelessWidget {
             // Message
             Text(
               message,
-              style: TextStyle(
+              style: AppTypography.bodySmall.copyWith(
                 color: AppColor.buttonbackgroundcolor,
-                fontSize: 14,
-                fontWeight: FontWeight.w400,
               ),
               textAlign: TextAlign.center,
             ),

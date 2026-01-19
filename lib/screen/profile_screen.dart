@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity/bloc/auth/auth_bloc.dart';
 import 'package:unity/bloc/auth/auth_event.dart';
 import 'package:unity/theme/color/app_color.dart';
+import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/widgets/bottom_nav_bar.dart';
 import 'package:unity/screen/my_activity_screen.dart';
 import 'package:unity/screen/home_screen.dart';
@@ -503,9 +504,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                 // Title
                 Text(
                   'Logout',
-                  style: TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w700,
+                  style: AppTypography.h3.copyWith(
                     color: AppColor.textHeading,
                   ),
                   textAlign: TextAlign.center,
@@ -514,10 +513,8 @@ class _ProfileScreenState extends State<ProfileScreen>
                 // Content
                 Text(
                   'Are you sure you want to logout?',
-                  style: TextStyle(
-                    fontSize: 15,
+                  style: AppTypography.bodyMedium.copyWith(
                     color: AppColor.textSecondary,
-                    height: 1.5,
                   ),
                   textAlign: TextAlign.center,
                 ),
@@ -537,8 +534,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                         ),
                         child: Text(
                           'Cancel',
-                          style: TextStyle(
-                            fontSize: 15,
+                          style: AppTypography.bodyMedium.copyWith(
                             fontWeight: FontWeight.w600,
                             color: AppColor.textSecondary,
                           ),
@@ -639,10 +635,8 @@ class _ProfileScreenState extends State<ProfileScreen>
             ? null
             : Text(
                 _profile?.fullName ?? 'Profile',
-                style: TextStyle(
+                style: AppTypography.h4.copyWith(
                   color: Colors.black,
-                  fontWeight: FontWeight.w600,
-                  fontSize: scaleFor(18),
                 ),
               ),
         actions: [
@@ -728,8 +722,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                       SizedBox(height: scaleFor(16)),
                       Text(
                         'Failed to load profile',
-                        style: TextStyle(
-                          fontSize: scaleFor(16),
+                        style: AppTypography.bodyLarge.copyWith(
                           color: Colors.grey.shade600,
                         ),
                       ),
@@ -800,8 +793,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                               Text(
                                 _profile!.fullName.isNotEmpty ? _profile!.fullName : 'User',
                                 textAlign: TextAlign.left,
-                                style: TextStyle(
-                                  fontSize: scaleFor(18),
+                                style: AppTypography.h4.copyWith(
                                   fontWeight: FontWeight.w600,
                                   color: Colors.black,
                                 ),
@@ -819,20 +811,16 @@ class _ProfileScreenState extends State<ProfileScreen>
                                       'at ${_profile!.companyName!}',
                                   ].join(' '),
                                   textAlign: TextAlign.left,
-                                  style: TextStyle(
-                                    fontSize: scaleFor(14),
+                                  style: AppTypography.bodySmall.copyWith(
                                     color: Colors.grey.shade700,
-                                    fontWeight: FontWeight.w400,
                                   ),
                                 )
                               else if (_profile!.username.isNotEmpty)
                                 Text(
                                   _profile!.username,
                                   textAlign: TextAlign.left,
-                                  style: TextStyle(
-                                    fontSize: scaleFor(14),
+                                  style: AppTypography.bodySmall.copyWith(
                                     color: Colors.grey.shade700,
-                                    fontWeight: FontWeight.w400,
                                   ),
                                 ),
                               
@@ -889,10 +877,8 @@ class _ProfileScreenState extends State<ProfileScreen>
                       Text(
                         _profile!.bio,
                         textAlign: TextAlign.left,
-                        style: TextStyle(
-                          fontSize: scaleFor(14),
+                        style: AppTypography.bodySmall.copyWith(
                           color: Colors.black87,
-                          height: 1.4,
                         ),
                       ),
                     ],
@@ -906,12 +892,10 @@ class _ProfileScreenState extends State<ProfileScreen>
                       unselectedLabelColor: Colors.grey.shade600,
                       indicatorColor: Colors.black,
                       indicatorWeight: 2,
-                      labelStyle: TextStyle(
-                        fontSize: scaleFor(14),
+                      labelStyle: AppTypography.bodySmall.copyWith(
                         fontWeight: FontWeight.w600,
                       ),
-                      unselectedLabelStyle: TextStyle(
-                        fontSize: scaleFor(14),
+                      unselectedLabelStyle: AppTypography.bodySmall.copyWith(
                         fontWeight: FontWeight.w500,
                       ),
                       tabs: const [
@@ -971,10 +955,8 @@ class _ProfileScreenState extends State<ProfileScreen>
           SizedBox(height: scaleFor(4)),
           Text(
             label,
-            style: TextStyle(
-              fontSize: scaleFor(13),
+            style: AppTypography.labelMedium.copyWith(
               color: Colors.grey.shade700,
-              fontWeight: FontWeight.w500,
               letterSpacing: 0.2,
             ),
           ),
@@ -1368,10 +1350,8 @@ class _ProfileScreenState extends State<ProfileScreen>
                     SizedBox(height: scaleFor(8)),
                     Text(
                       'Article description and summary text goes here...',
-                      style: TextStyle(
-                        fontSize: scaleFor(14),
+                      style: AppTypography.bodySmall.copyWith(
                         color: AppColor.textSecondary,
-                        height: 1.4,
                       ),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,

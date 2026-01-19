@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity/models/post_model.dart';
 import 'package:unity/theme/color/app_color.dart';
+import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/services/post_service.dart';
 import 'package:unity/bloc/post_feed/post_feed_bloc.dart';
 import 'package:unity/bloc/post_feed/post_feed_event.dart';
@@ -220,10 +221,8 @@ class _CommentBottomSheetState extends State<CommentBottomSheet> {
                 // Username and comment text (Instagram style)
                 RichText(
                   text: TextSpan(
-                    style: const TextStyle(
-                      fontSize: 14,
+                    style: AppTypography.bodySmall.copyWith(
                       color: Colors.black87,
-                      height: 1.4,
                     ),
                     children: [
                       TextSpan(
@@ -248,10 +247,8 @@ class _CommentBottomSheetState extends State<CommentBottomSheet> {
                   children: [
                     Text(
                       comment.timeAgo,
-                      style: TextStyle(
-                        fontSize: 12,
+                      style: AppTypography.caption.copyWith(
                         color: Colors.grey.shade600,
-                        fontWeight: FontWeight.w400,
                       ),
                     ),
                     if (comment.likes > 0) ...[
@@ -333,10 +330,9 @@ class _CommentBottomSheetState extends State<CommentBottomSheet> {
               ),
               child: Row(
                 children: [
-                  const Text(
+                  Text(
                     'Comments',
-                    style: TextStyle(
-                      fontSize: 18,
+                    style: AppTypography.h4.copyWith(
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -377,10 +373,8 @@ class _CommentBottomSheetState extends State<CommentBottomSheet> {
                               const SizedBox(height: 16),
                               Text(
                                 'No Comments Yet',
-                                style: TextStyle(
-                                  fontSize: 16,
+                                style: AppTypography.bodyLarge.copyWith(
                                   color: Colors.grey.shade600,
-                                  fontWeight: FontWeight.w500,
                                 ),
                               ),
                               const SizedBox(height: 8),
@@ -423,16 +417,13 @@ class _CommentBottomSheetState extends State<CommentBottomSheet> {
                       textInputAction: TextInputAction.newline,
                       maxLines: null,
                       minLines: 1,
-                      style: const TextStyle(
+                      style: AppTypography.bodyMedium.copyWith(
                         color: Colors.black87,
-                        fontSize: 15,
-                        fontWeight: FontWeight.w400,
                       ),
                       decoration: InputDecoration(
                         hintText: 'Add a comment...',
-                        hintStyle: TextStyle(
+                        hintStyle: AppTypography.bodyMedium.copyWith(
                           color: Colors.grey.shade500,
-                          fontSize: 15,
                         ),
                         filled: true,
                         fillColor: Colors.white,

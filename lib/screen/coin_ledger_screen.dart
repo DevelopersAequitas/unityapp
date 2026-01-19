@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:unity/theme/color/app_color.dart';
+import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/models/coin_model.dart';
 
 class CoinLedgerScreen extends StatefulWidget {
@@ -143,10 +144,8 @@ class _CoinLedgerScreenState extends State<CoinLedgerScreen> {
         ),
         title: Text(
           'Coin Ledger',
-          style: TextStyle(
+          style: AppTypography.h4.copyWith(
             color: Colors.black,
-            fontWeight: FontWeight.w600,
-            fontSize: scaleFor(18),
           ),
         ),
         actions: [
@@ -177,8 +176,7 @@ class _CoinLedgerScreenState extends State<CoinLedgerScreen> {
                   children: [
                     Text(
                       'Total Balance',
-                      style: TextStyle(
-                        fontSize: scaleFor(14),
+                      style: AppTypography.bodySmall.copyWith(
                         color: Colors.white.withOpacity(0.9),
                       ),
                     ),
@@ -196,9 +194,7 @@ class _CoinLedgerScreenState extends State<CoinLedgerScreen> {
                         SizedBox(width: scaleFor(8)),
                         Text(
                           '$_totalBalance',
-                          style: TextStyle(
-                            fontSize: scaleFor(32),
-                            fontWeight: FontWeight.bold,
+                          style: AppTypography.h1.copyWith(
                             color: Colors.white,
                           ),
                         ),
@@ -263,8 +259,7 @@ class _CoinLedgerScreenState extends State<CoinLedgerScreen> {
                             children: [
                               Text(
                                 transaction.title,
-                                style: TextStyle(
-                                  fontSize: scaleFor(14),
+                                style: AppTypography.bodySmall.copyWith(
                                   fontWeight: FontWeight.w600,
                                   color: Colors.black87,
                                 ),
@@ -272,8 +267,7 @@ class _CoinLedgerScreenState extends State<CoinLedgerScreen> {
                               SizedBox(height: scaleFor(4)),
                               Text(
                                 _formatDate(transaction.date),
-                                style: TextStyle(
-                                  fontSize: scaleFor(12),
+                                style: AppTypography.caption.copyWith(
                                   color: Colors.grey.shade600,
                                 ),
                               ),
@@ -282,8 +276,7 @@ class _CoinLedgerScreenState extends State<CoinLedgerScreen> {
                         ),
                         Text(
                           '${isPositive ? '+' : ''}${transaction.amount}',
-                          style: TextStyle(
-                            fontSize: scaleFor(16),
+                          style: AppTypography.bodyLarge.copyWith(
                             fontWeight: FontWeight.bold,
                             color: isPositive ? Colors.green : Colors.red,
                           ),
@@ -325,8 +318,7 @@ class _CoinLedgerScreenState extends State<CoinLedgerScreen> {
           child: Text(
             label,
             textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: scaleFor(13),
+            style: AppTypography.labelMedium.copyWith(
               fontWeight: FontWeight.w600,
               color: isSelected ? Colors.white : Colors.grey.shade600,
             ),

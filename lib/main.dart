@@ -61,37 +61,45 @@ class MyApp extends StatelessWidget {
       child: MaterialApp(
         debugShowCheckedModeBanner: false,
         title: 'Unity App',
-        theme: ThemeData(
-          primaryColor: AppColor.primary,
-          useMaterial3: true,
-          // Typography Theme
-          textTheme: const TextTheme(
-            displayLarge: AppTypography.h1,
-            displayMedium: AppTypography.h2,
-            displaySmall: AppTypography.h3,
-            headlineMedium: AppTypography.h4,
-            headlineSmall: AppTypography.h5,
-            titleLarge: AppTypography.h5,
-            titleMedium: AppTypography.bodyLarge,
-            titleSmall: AppTypography.bodyMedium,
-            bodyLarge: AppTypography.bodyLarge,
-            bodyMedium: AppTypography.bodyMedium,
-            bodySmall: AppTypography.bodySmall,
-            labelLarge: AppTypography.label,
-            labelMedium: AppTypography.labelMedium,
-            labelSmall: AppTypography.labelSmall,
+        builder: (context, child) {
+          // Disable text scaling to ensure consistent font sizes across all devices
+          return MediaQuery(
+            data: MediaQuery.of(context).copyWith(textScaleFactor: 1.0),
+            child: child!,
+          );
+        },
+          theme: ThemeData(
+            primaryColor: AppColor.primary,
+            useMaterial3: true,
+            // Typography Theme
+            textTheme: const TextTheme(
+              displayLarge: AppTypography.h1,
+              displayMedium: AppTypography.h2,
+              displaySmall: AppTypography.h3,
+              headlineMedium: AppTypography.h4,
+              headlineSmall: AppTypography.h5,
+              titleLarge: AppTypography.h5,
+              titleMedium: AppTypography.bodyLarge,
+              titleSmall: AppTypography.bodyMedium,
+              bodyLarge: AppTypography.bodyLarge,
+              bodyMedium: AppTypography.bodyMedium,
+              bodySmall: AppTypography.bodySmall,
+              labelLarge: AppTypography.label,
+              labelMedium: AppTypography.labelMedium,
+              labelSmall: AppTypography.labelSmall,
+            ),
+            // AppBar Theme
+            appBarTheme: const AppBarTheme(
+              titleTextStyle: AppTypography.appBarTitle,
+              elevation: 0,
+              backgroundColor: Colors.white,
+              iconTheme: IconThemeData(color: AppColor.textHeading),
+            ),
           ),
-          // AppBar Theme
-          appBarTheme: const AppBarTheme(
-            titleTextStyle: AppTypography.appBarTitle,
-            elevation: 0,
-            backgroundColor: Colors.white,
-            iconTheme: IconThemeData(color: AppColor.textHeading),
-          ),
+          // SplashScreen checks token and navigates accordingly
+          home: const SplashScreen(),
         ),
-        // SplashScreen checks token and navigates accordingly
-        home: const SplashScreen(),
-      ),
+
     );
-  }
+        }
 }
