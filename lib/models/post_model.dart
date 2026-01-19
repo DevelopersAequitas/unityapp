@@ -74,9 +74,10 @@ class PostModel {
       timestamp = DateTime.now();
     }
 
-    // Parse content
+    // Parse content (API may use content_text, content, or caption)
     final contentText = json['content_text']?.toString() ?? 
                         json['content']?.toString() ?? 
+                        json['caption']?.toString() ?? 
                         '';
 
     // Parse counts
@@ -88,8 +89,8 @@ class PostModel {
         ? json['comments_count'] 
         : (int.tryParse(json['comments_count']?.toString() ?? '0') ?? 0);
 
-    // Parse is_liked_by_me
-    final isLiked = json['is_liked_by_me'] == true;
+    // Parse is_liked_by_me or liked_by_me (API may use either field)
+    final isLiked = json['is_liked_by_me'] == true || json['liked_by_me'] == true;
 
     return PostModel(
       id: json['id']?.toString() ?? '',
@@ -273,6 +274,84 @@ class CommentModel {
       return '${difference.inMinutes}m';
     } else {
       return 'now';
+    }
+  }
+}
+
+class LikeModel {
+  final String id;
+  final String userId;
+  final String userName;
+  final String userAvatar;
+  final DateTime timestamp;
+
+  LikeModel({
+    required this.id,
+    required this.userId,
+    required this.userName,
+    required this.userAvatar,
+    required this.timestamp,
+  });
+
+  /// Factory method to create LikeModel from JSON
+  factory LikeModel.fromJson(Map<String, dynamic> json) {
+    // Parse user information
+    final user = json['user'] as Map<String, dynamic>? ?? {};
+    final userId = user['id']?.toString() ?? json['user_id']?.toString() ?? '';
+    final firstName = user['first_name']?.toString() ?? '';
+    final lastName = user['last_name']?.toString() ?? '';
+    final displayName = user['display_name']?.toString() ?? 
+                       (firstName.isNotEmpty || lastName.isNotEmpty
+                           ? '$firstName $lastName'.trim()
+                           : 'Unknown User');
+    final profilePhotoUrl = user['profile_photo_url']?.toString();
+
+    // Parse timestamp
+    DateTime timestamp;
+    try {
+      final createdAt = json['created_at']?.toString() ?? '';
+      timestamp = DateTime.parse(createdAt);
+    } catch (e) {
+      timestamp = DateTime.now();
+    }
+
+    return LikeModel(
+      id: json['id']?.toString() ?? '',
+      userId: userId,
+      userName: displayName,
+      userAvatar: profilePhotoUrl ?? 'assets/peersuser.png',
+      timestamp: timestamp,
+    );
+  }
+
+  LikeModel copyWith({
+    String? id,
+    String? userId,
+    String? userName,
+    String? userAvatar,
+    DateTime? timestamp,
+  }) {
+    return LikeModel(
+      id: id ?? this.id,
+      userId: userId ?? this.userId,
+      userName: userName ?? this.userName,
+      userAvatar: userAvatar ?? this.userAvatar,
+      timestamp: timestamp ?? this.timestamp,
+    );
+  }
+
+  String get timeAgo {
+    final now = DateTime.now();
+    final difference = now.difference(timestamp);
+
+    if (difference.inDays > 0) {
+      return '${difference.inDays}d ago';
+    } else if (difference.inHours > 0) {
+      return '${difference.inHours}h ago';
+    } else if (difference.inMinutes > 0) {
+      return '${difference.inMinutes}m ago';
+    } else {
+      return 'Just now';
     }
   }
 }

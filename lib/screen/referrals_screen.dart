@@ -6,7 +6,7 @@ import 'package:unity/models/referral_model.dart';
 import 'package:unity/services/api_service.dart';
 import 'package:unity/services/auth_storage.dart';
 import 'package:unity/screen/referral_passed_form_screen.dart';
-import 'package:unity/screen/feed_screen.dart';
+import 'package:unity/screen/my_activity_screen.dart';
 import 'package:unity/screen/home_screen.dart';
 import 'package:unity/screen/my_connections_screen.dart';
 import 'package:unity/screen/profile_screen.dart';
@@ -22,7 +22,7 @@ class ReferralsScreen extends StatefulWidget {
 
 class _ReferralsScreenState extends State<ReferralsScreen>
     with SingleTickerProviderStateMixin {
-  int _currentIndex = 2;
+  int _currentIndex = 3;
   late TabController _tabController;
   final TextEditingController _searchController = TextEditingController();
 
@@ -427,30 +427,49 @@ class _ReferralsScreenState extends State<ReferralsScreen>
   }
 
   Widget _buildCustomTab(String label, int index, bool isSmallScreen) {
-    final isSelected = _tabController.index == index;
     return GestureDetector(
       onTap: () {
         _tabController.animateTo(index);
       },
-      child: Container(
-        padding: EdgeInsets.symmetric(vertical: isSmallScreen ? 10.0 : 12.0),
-        decoration: BoxDecoration(
-          border: Border(
-            bottom: BorderSide(
-              color: isSelected ? AppColor.buttonbackgroundcolor : Colors.transparent,
-              width: 2.5,
+      child: AnimatedBuilder(
+        animation: _tabController,
+        builder: (context, child) {
+          // Calculate the selection value based on animation
+          // TabController animation value ranges from 0.0 to (length-1)
+          final double value = _tabController.animation!.value;
+          // Calculate how "selected" this tab is (1.0 = fully selected, 0.0 = not selected)
+          final double selectionValue = 1.0 - (value - index).abs().clamp(0.0, 1.0);
+          final isSelected = selectionValue > 0.5;
+          
+          return Container(
+            padding: EdgeInsets.symmetric(vertical: isSmallScreen ? 10.0 : 12.0),
+            decoration: BoxDecoration(
+              border: Border(
+                bottom: BorderSide(
+                  color: Color.lerp(
+                    Colors.transparent,
+                    AppColor.buttonbackgroundcolor,
+                    selectionValue,
+                  )!,
+                  width: 2.5,
+                ),
+              ),
             ),
-          ),
-        ),
-        child: Text(
-          label,
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            color: isSelected ? AppColor.buttonbackgroundcolor : AppColor.textSecondary,
-            fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
-            fontSize: isSmallScreen ? 13.0 : 14.0,
-          ),
-        ),
+            child: Text(
+              label,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: Color.lerp(
+                  AppColor.textSecondary,
+                  AppColor.buttonbackgroundcolor,
+                  selectionValue,
+                ),
+                fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+                fontSize: isSmallScreen ? 13.0 : 14.0,
+              ),
+            ),
+          );
+        },
       ),
     );
   }
@@ -754,16 +773,19 @@ class _ReferralsScreenState extends State<ReferralsScreen>
             case 1:
               Navigator.pushReplacement(
                 context,
-                MaterialPageRoute(builder: (context) => const FeedScreen()),
+                MaterialPageRoute(builder: (context) => const MyConnectionsScreen()),
               );
               break;
             case 2:
-              // Already on referrals screen
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (context) => const CreatePostScreen()),
+              );
               break;
             case 3:
               Navigator.pushReplacement(
                 context,
-                MaterialPageRoute(builder: (context) => const MyConnectionsScreen()),
+                MaterialPageRoute(builder: (context) => const MyActivityScreen()),
               );
               break;
             case 4:

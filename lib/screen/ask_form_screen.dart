@@ -4,6 +4,11 @@ import 'package:image_picker/image_picker.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/widgets/bottom_nav_bar.dart';
 import 'package:unity/services/profile_service.dart';
+import 'package:unity/screen/home_screen.dart';
+import 'package:unity/screen/my_connections_screen.dart';
+import 'package:unity/screen/create_post_screen.dart';
+import 'package:unity/screen/my_activity_screen.dart';
+import 'package:unity/screen/profile_screen.dart';
 
 class AskFormScreen extends StatefulWidget {
   const AskFormScreen({super.key});
@@ -348,8 +353,41 @@ class _AskFormScreenState extends State<AskFormScreen> {
         ),
       ),
       bottomNavigationBar: BottomNavBar(
-        currentIndex: 2,
-        onTap: (index) {},
+        currentIndex: 3,
+        onTap: (index) {
+          switch (index) {
+            case 0:
+              Navigator.pushReplacement(
+                context,
+                MaterialPageRoute(builder: (context) => const HomeScreen()),
+              );
+              break;
+            case 1:
+              Navigator.pushReplacement(
+                context,
+                MaterialPageRoute(builder: (context) => const MyConnectionsScreen()),
+              );
+              break;
+            case 2:
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (context) => const CreatePostScreen()),
+              );
+              break;
+            case 3:
+              Navigator.pushReplacement(
+                context,
+                MaterialPageRoute(builder: (context) => const MyActivityScreen()),
+              );
+              break;
+            case 4:
+              Navigator.pushReplacement(
+                context,
+                MaterialPageRoute(builder: (context) => const ProfileScreen()),
+              );
+              break;
+          }
+        },
       ),
     );
   }

@@ -6,7 +6,7 @@ import 'package:unity/models/testimonial_model.dart';
 import 'package:unity/services/api_service.dart';
 import 'package:unity/services/auth_storage.dart';
 import 'package:unity/screen/testimonial_form_screen.dart';
-import 'package:unity/screen/feed_screen.dart';
+import 'package:unity/screen/my_activity_screen.dart';
 import 'package:unity/screen/home_screen.dart';
 import 'package:unity/screen/my_connections_screen.dart';
 import 'package:unity/screen/profile_screen.dart';
@@ -22,7 +22,7 @@ class TestimonialsScreen extends StatefulWidget {
 
 class _TestimonialsScreenState extends State<TestimonialsScreen>
     with SingleTickerProviderStateMixin {
-  int _currentIndex = 2;
+  int _currentIndex = 3;
   late TabController _tabController;
   final TextEditingController _searchController = TextEditingController();
 
@@ -611,16 +611,19 @@ class _TestimonialsScreenState extends State<TestimonialsScreen>
             case 1:
               Navigator.pushReplacement(
                 context,
-                MaterialPageRoute(builder: (context) => const FeedScreen()),
+                MaterialPageRoute(builder: (context) => const MyConnectionsScreen()),
               );
               break;
             case 2:
-              // Already on testimonials screen
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (context) => const CreatePostScreen()),
+              );
               break;
             case 3:
               Navigator.pushReplacement(
                 context,
-                MaterialPageRoute(builder: (context) => const MyConnectionsScreen()),
+                MaterialPageRoute(builder: (context) => const MyActivityScreen()),
               );
               break;
             case 4:

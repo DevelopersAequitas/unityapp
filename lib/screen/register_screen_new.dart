@@ -104,8 +104,12 @@ class _RegisterScreenNewState extends State<RegisterScreenNew> {
     if (value == null || value.isEmpty) {
       return 'Phone number is required';
     }
-    if (value.length < 10) {
-      return 'Phone number must be at least 10 digits';
+    final trimmedValue = value.trim().replaceAll(RegExp(r'[^0-9]'), '');
+    if (trimmedValue.length != 10) {
+      return 'Mobile number must be exactly 10 digits';
+    }
+    if (!RegExp(r'^[0-9]{10}$').hasMatch(trimmedValue)) {
+      return 'Please enter a valid 10-digit mobile number';
     }
     return null;
   }

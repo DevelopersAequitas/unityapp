@@ -7,6 +7,7 @@ import 'package:unity/bloc/coin/coin_event.dart';
 import 'package:unity/bloc/coin/coin_state.dart';
 import 'package:unity/widgets/coin_notification_dialog.dart';
 import 'package:unity/services/coin_service.dart';
+import 'package:unity/utils/string_utils.dart';
 
 class CoinsScreen extends StatefulWidget {
   const CoinsScreen({super.key});
@@ -109,7 +110,7 @@ class _CoinsScreenState extends State<CoinsScreen> {
     
     if (lowerActivityTypeForTitle.contains('p2p') || 
         lowerActivityTypeForTitle.contains('meeting')) {
-      // For p2p meetings: "p2p meeting with {related_user.display_name}"
+      // For P2P meetings
       if (relatedUserName != null && relatedUserName.isNotEmpty) {
         title = 'p2p meeting with $relatedUserName';
       } else {
@@ -117,25 +118,25 @@ class _CoinsScreenState extends State<CoinsScreen> {
       }
     } else if (lowerActivityTypeForTitle.contains('referral') || 
                lowerActivityTypeForTitle.contains('refer')) {
-      // For referral: "referral given {related_user.display_name}"
+      // For referral
       if (relatedUserName != null && relatedUserName.isNotEmpty) {
         title = 'referral given $relatedUserName';
       } else {
         title = 'referral given';
       }
     } else if (lowerActivityTypeForTitle.contains('testimonial')) {
-      // For testimonial: "testimonial given to {related_user.display_name}"
+      // For testimonial
       if (relatedUserName != null && relatedUserName.isNotEmpty) {
         title = 'testimonial given to $relatedUserName';
       } else {
         title = 'testimonial given';
       }
     } else if (lowerActivityTypeForTitle.contains('requirement')) {
-      // For requirement: "my requirement shared"
+      // For requirement
       title = 'my requirement shared';
     } else if (lowerActivityTypeForTitle.contains('business') && 
                lowerActivityTypeForTitle.contains('deal')) {
-      // For business deal: "business deal with {related_user.display_name}"
+      // For business deal
       if (relatedUserName != null && relatedUserName.isNotEmpty) {
         title = 'business deal with $relatedUserName';
       } else {
@@ -147,16 +148,17 @@ class _CoinsScreenState extends State<CoinsScreen> {
               (activityTitle.isNotEmpty ? activityTitle : 'Coin Transaction');
     }
 
-    // Capitalize first letter of title
-    if (title.isNotEmpty) {
-      title = title[0].toUpperCase() + title.substring(1);
-    }
+    // Title-case the title and ensure description starts with a capital letter
+    title = StringUtils.capitalizeEachWord(title);
+    final formattedDescription = StringUtils.capitalizeFirstLetter(
+      activityTitle.isNotEmpty ? activityTitle : reasonLabel,
+    );
 
     return CoinTransaction(
       id: id,
       type: type,
       title: title,
-      description: activityTitle.isNotEmpty ? activityTitle : reasonLabel,
+      description: formattedDescription,
       amount: coinsDelta,
       date: date,
       icon: icon,

@@ -11,6 +11,11 @@ import 'package:unity/bloc/coin/coin_bloc.dart';
 import 'package:unity/bloc/coin/coin_event.dart';
 import 'package:unity/bloc/coin/coin_state.dart';
 import 'package:unity/screen/business_deals_screen.dart';
+import 'package:unity/screen/home_screen.dart';
+import 'package:unity/screen/my_connections_screen.dart';
+import 'package:unity/screen/create_post_screen.dart';
+import 'package:unity/screen/my_activity_screen.dart';
+import 'package:unity/screen/profile_screen.dart';
 import 'dart:convert';
 import 'package:intl/intl.dart';
 
@@ -342,55 +347,31 @@ class _DealFormScreenState extends State<DealFormScreen> {
 
       if (mounted) {
         if (response.statusCode == 200 || response.statusCode == 201) {
-          // Get current balance before refreshing
-          int? previousBalance;
-          final coinState = context.read<CoinBloc>().state;
-          if (coinState is CoinLoaded) {
-            previousBalance = coinState.coinsBalance;
-          }
+          // Clear form data
+          _dealAmountController.clear();
+          _commentController.clear();
+          _searchController.clear();
+          setState(() {
+            _selectedDate = null;
+            _selectedToUserId = null;
+            _selectedBusinessType = null;
+          });
+
+          // Close the form screen first
+          Navigator.pop(context, true);
           
-          // Refresh coins after successful submission
-          context.read<CoinBloc>().add(const RefreshCoinsEvent());
-          
-          // Wait for coin state to update (check multiple times with delay)
-          int? coinsEarned;
-          for (int i = 0; i < 10; i++) {
-            await Future.delayed(const Duration(milliseconds: 100));
-            if (!mounted) break;
-            
-            final updatedState = context.read<CoinBloc>().state;
-            if (updatedState is CoinLoaded && previousBalance != null) {
-              final earned = updatedState.coinsBalance - previousBalance;
-              if (earned > 0) {
-                coinsEarned = earned;
-                break;
+          // Refresh coins after closing (BlocListener will handle showing the notification)
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            try {
+              final rootNavigator = Navigator.of(context, rootNavigator: true);
+              final rootContext = rootNavigator.context;
+              if (rootContext.mounted) {
+                rootContext.read<CoinBloc>().add(const RefreshCoinsEvent());
               }
+            } catch (e) {
+              // Ignore errors
             }
-          }
-          
-          // Show coin notification dialog with Business Deal message if coins were earned
-          if (coinsEarned != null && coinsEarned! > 0 && mounted) {
-            await CoinNotificationDialog.show(
-              context,
-              coinsEarned: coinsEarned!,
-              message: 'Peers Global Coins for Business Deal',
-            );
-          }
-          
-          if (mounted) {
-            // Clear form data
-            _dealAmountController.clear();
-            _commentController.clear();
-            _searchController.clear();
-            setState(() {
-              _selectedDate = null;
-              _selectedToUserId = null;
-              _selectedBusinessType = null;
-            });
-            
-            // Go back to previous screen
-            Navigator.pop(context);
-          }
+          });
         } else {
           String errorMessage = 'Failed to submit deal';
           try {
@@ -547,8 +528,41 @@ class _DealFormScreenState extends State<DealFormScreen> {
         ),
       ),
       bottomNavigationBar: BottomNavBar(
-        currentIndex: 2,
-        onTap: (index) {},
+        currentIndex: 3,
+        onTap: (index) {
+          switch (index) {
+            case 0:
+              Navigator.pushReplacement(
+                context,
+                MaterialPageRoute(builder: (context) => const HomeScreen()),
+              );
+              break;
+            case 1:
+              Navigator.pushReplacement(
+                context,
+                MaterialPageRoute(builder: (context) => const MyConnectionsScreen()),
+              );
+              break;
+            case 2:
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (context) => const CreatePostScreen()),
+              );
+              break;
+            case 3:
+              Navigator.pushReplacement(
+                context,
+                MaterialPageRoute(builder: (context) => const MyActivityScreen()),
+              );
+              break;
+            case 4:
+              Navigator.pushReplacement(
+                context,
+                MaterialPageRoute(builder: (context) => const ProfileScreen()),
+              );
+              break;
+          }
+        },
       ),
     );
   }

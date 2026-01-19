@@ -7,6 +7,7 @@ import 'package:unity/services/api_service.dart';
 import 'package:unity/models/member_model.dart';
 import 'package:unity/models/connection_model.dart';
 import 'package:unity/widgets/shimmer_widget.dart';
+import 'package:unity/widgets/full_screen_image_viewer.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'dart:convert';
 
@@ -42,6 +43,22 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
     _loadMemberDetails();
   }
 
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Re-check connection status when screen becomes visible again
+    // This ensures status is updated when navigating back from other screens
+    if (_member != null) {
+      // Small delay to ensure any pending requests are saved
+      Future.delayed(const Duration(milliseconds: 300), () {
+        if (mounted) {
+          // Always check connection status to ensure it's up to date
+          _checkConnectionStatus();
+        }
+      });
+    }
+  }
+
   Future<void> _checkConnectionStatus() async {
     try {
       // Check if this member is in the current user's connections
@@ -71,28 +88,55 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
         if (response.statusCode == 200 || response.statusCode == 201) {
           final data = jsonDecode(response.body);
           List<dynamic> items = [];
+          
+          // Extract items from various response structures
           if (data is Map<String, dynamic>) {
-            if (data.containsKey('data') && data['data'] is List) {
-              items = data['data'] as List<dynamic>;
-            } else if (data.containsKey('items') && data['items'] is List) {
+            if (data.containsKey('data')) {
+              if (data['data'] is List) {
+                items = data['data'] as List<dynamic>;
+              } else if (data['data'] is Map && data['data'].containsKey('items')) {
+                items = data['data']['items'] as List<dynamic>;
+              } else if (data['data'] is Map && data['data'].containsKey('data')) {
+                final nestedData = data['data']['data'];
+                if (nestedData is List) {
+                  items = nestedData;
+                }
+              }
+            } else if (data.containsKey('items')) {
               items = data['items'] as List<dynamic>;
             }
+          } else if (data is List) {
+            items = data;
           }
+          
           hasSentRequest = items.any((item) {
             if (item is Map<String, dynamic>) {
               // Check addressee (person who received the request) - this is the member we sent to
               final addressee = item['addressee'];
               if (addressee != null && addressee is Map<String, dynamic>) {
-                return addressee['id']?.toString() == widget.memberId;
+                final addresseeId = addressee['id']?.toString();
+                if (addresseeId == widget.memberId) {
+                  return true;
+                }
               }
               // Fallback to old structure
               final toUser = item['to_user'] ?? item['user'];
               if (toUser != null && toUser is Map<String, dynamic>) {
-                return toUser['id']?.toString() == widget.memberId;
+                final toUserId = toUser['id']?.toString();
+                if (toUserId == widget.memberId) {
+                  return true;
+                }
+              }
+              // Also check direct id field if structure is different
+              final directId = item['id']?.toString();
+              if (directId == widget.memberId) {
+                return true;
               }
             }
             return false;
           });
+          
+          print('Checked sent requests for member ${widget.memberId}: hasSentRequest = $hasSentRequest');
         }
       } catch (e) {
         print('Error checking sent requests: $e');
@@ -141,6 +185,11 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
 
   Future<void> _handleConnect() async {
     if (_member == null) return;
+    
+    // Prevent sending duplicate requests
+    if (_connectionStatus == 'pending' || _connectionStatus == 'connected') {
+      return;
+    }
 
     setState(() {
       _isConnecting = true;
@@ -154,30 +203,20 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
           _isConnecting = false;
         });
         
+        // Re-check connection status to ensure it's properly set
+        await _checkConnectionStatus();
+        
         // Notify parent screen to refresh sent requests
         if (widget.onConnectionStatusChanged != null) {
           widget.onConnectionStatusChanged!();
         }
-        
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Connection request sent to ${_member!.displayName}'),
-            backgroundColor: AppColor.success,
-            duration: const Duration(seconds: 3),
-          ),
-        );
       }
     } catch (e) {
       if (mounted) {
         setState(() {
           _isConnecting = false;
         });
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(e.toString().replaceAll('Exception: ', '')),
-            backgroundColor: AppColor.error,
-          ),
-        );
+        // Error handled silently - no message shown
       }
     }
   }
@@ -206,27 +245,226 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
         
         // Also notify via Navigator result
         Navigator.of(context).pop({'action': 'cancelled', 'memberId': widget.memberId});
-        
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Connection request cancelled'),
-            backgroundColor: AppColor.success,
-            duration: const Duration(seconds: 2),
-          ),
-        );
       }
     } catch (e) {
       if (mounted) {
         setState(() {
           _isConnecting = false;
         });
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(e.toString().replaceAll('Exception: ', '')),
-            backgroundColor: AppColor.error,
-          ),
-        );
+        // Error handled silently - no message shown
       }
+    }
+  }
+
+  Future<void> _handleMessage() async {
+    // TODO: Wire this up to chat screen when available
+    // For now, show a placeholder message
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Messaging feature coming soon!'),
+          backgroundColor: AppColor.buttonbackgroundcolor,
+        ),
+      );
+    }
+  }
+
+  Future<void> _handleRemoveConnection() async {
+    if (_member == null) return;
+    
+    // Show confirmation dialog
+    final confirm = await showDialog<bool>(
+      context: context,
+      barrierColor: Colors.black.withOpacity(0.5),
+      builder: (context) => Dialog(
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Container(
+          padding: const EdgeInsets.all(24),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(20),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // Icon
+              Container(
+                width: 64,
+                height: 64,
+                decoration: BoxDecoration(
+                  color: AppColor.errorLight,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  Icons.person_remove_outlined,
+                  color: AppColor.error,
+                  size: 32,
+                ),
+              ),
+              const SizedBox(height: 20),
+              // Title
+              Text(
+                'Remove Connection',
+                style: TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w700,
+                  color: AppColor.textHeading,
+                ),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 12),
+              // Content
+              Text(
+                'Are you sure you want to remove ${_member!.displayName} from your connections?',
+                style: TextStyle(
+                  fontSize: 15,
+                  color: AppColor.textSecondary,
+                  height: 1.5,
+                ),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 24),
+              // Buttons
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: () => Navigator.of(context).pop(false),
+                      style: OutlinedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        side: BorderSide(color: AppColor.borderMedium, width: 1.5),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      child: Text(
+                        'Cancel',
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                          color: AppColor.textSecondary,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: ElevatedButton(
+                      onPressed: () => Navigator.of(context).pop(true),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColor.error,
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      child: Text(
+                        'Remove',
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    if (confirm != true) return;
+
+    // Show loading indicator
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      barrierColor: Colors.black.withOpacity(0.3),
+      builder: (context) => Dialog(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        child: Container(
+          padding: const EdgeInsets.all(24),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(20),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              CircularProgressIndicator(
+                valueColor: AlwaysStoppedAnimation<Color>(AppColor.buttonbackgroundcolor),
+                strokeWidth: 3,
+              ),
+              const SizedBox(height: 16),
+              Text(
+                'Processing...',
+                style: TextStyle(
+                  fontSize: 15,
+                  color: AppColor.textSecondary,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    try {
+      // Delete the connection
+      await _connectionService.deleteConnection(widget.memberId);
+      
+      if (!mounted) return;
+      
+      // Update connection status
+      setState(() {
+        _connectionStatus = 'none';
+      });
+
+      // Close loading dialog
+      Navigator.of(context).pop();
+
+      // Notify parent screen to refresh connections
+      if (widget.onConnectionStatusChanged != null) {
+        widget.onConnectionStatusChanged!();
+      }
+
+      // Show success message
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Connection with ${_member!.displayName} has been removed'),
+          backgroundColor: AppColor.success,
+          duration: const Duration(seconds: 2),
+        ),
+      );
+
+      // Navigate back after a short delay
+      Future.delayed(const Duration(milliseconds: 500), () {
+        if (mounted) {
+          Navigator.of(context).pop();
+        }
+      });
+    } catch (e) {
+      if (!mounted) return;
+      
+      // Close loading dialog
+      Navigator.of(context).pop();
+
+      // Show error message
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Failed to remove connection: ${e.toString().replaceAll('Exception: ', '')}'),
+          backgroundColor: AppColor.error,
+          duration: const Duration(seconds: 3),
+        ),
+      );
     }
   }
 
@@ -278,6 +516,44 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
           _member?.displayName ?? 'Member Profile',
           style: AppTypography.appBarTitle,
         ),
+        actions: [
+          // Show menu button only when connected
+          if (_connectionStatus == 'connected')
+            PopupMenuButton<String>(
+              icon: const Icon(Icons.more_vert, color: Colors.black),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+              onSelected: (value) {
+                if (value == 'remove') {
+                  _handleRemoveConnection();
+                }
+              },
+              itemBuilder: (BuildContext context) => [
+                PopupMenuItem<String>(
+                  value: 'remove',
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.person_remove_outlined,
+                        size: 20,
+                        color: AppColor.error,
+                      ),
+                      const SizedBox(width: 12),
+                      Text(
+                        'Remove Connection',
+                        style: TextStyle(
+                          color: AppColor.error,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+        ],
       ),
       body: _isLoading
           ? _buildShimmer(scaleFor)
@@ -609,7 +885,7 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
                   
                   SizedBox(height: scaleFor(20)),
                   
-                  // Connect Button with Enhanced Styling
+                  // Connect/Message Button with Enhanced Styling
                   Container(
                     width: double.infinity,
                     decoration: BoxDecoration(
@@ -617,7 +893,7 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
                       boxShadow: [
                         BoxShadow(
                           color: (_connectionStatus == 'connected'
-                              ? Colors.green.shade600
+                              ? AppColor.buttonbackgroundcolor
                               : _connectionStatus == 'pending' 
                                   ? Colors.grey.shade400 
                                   : AppColor.buttonbackgroundcolor).withOpacity(0.3),
@@ -629,7 +905,7 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
                     child: ElevatedButton(
                       style: ElevatedButton.styleFrom(
                         backgroundColor: _connectionStatus == 'connected'
-                            ? Colors.green.shade600
+                            ? AppColor.buttonbackgroundcolor
                             : _connectionStatus == 'pending'
                                 ? Colors.grey.shade400
                                 : AppColor.buttonbackgroundcolor,
@@ -639,11 +915,13 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
                         ),
                         elevation: 0,
                       ),
-                      onPressed: _connectionStatus == 'connected' || _isConnecting
+                      onPressed: _isConnecting
                           ? null
-                          : _connectionStatus == 'pending'
-                              ? _handleCancelRequest
-                              : _handleConnect,
+                          : _connectionStatus == 'connected'
+                              ? _handleMessage
+                              : _connectionStatus == 'pending'
+                                  ? _handleCancelRequest
+                                  : _handleConnect,
                       child: _isConnecting
                           ? SizedBox(
                               height: scaleFor(18),
@@ -653,18 +931,32 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
                                 valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
                               ),
                             )
-                          : Text(
-                              _connectionStatus == 'connected'
-                                  ? 'Connected'
-                                  : _connectionStatus == 'pending'
-                                      ? 'Cancel Request'
-                                      : 'Connect',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontWeight: FontWeight.w600,
-                                fontSize: scaleFor(15),
-                                letterSpacing: 0.3,
-                              ),
+                          : Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                if (_connectionStatus == 'connected') ...[
+                                  Icon(
+                                    Icons.chat_bubble_outline,
+                                    size: scaleFor(18),
+                                    color: Colors.white,
+                                  ),
+                                  SizedBox(width: scaleFor(8)),
+                                ],
+                                Text(
+                                  _connectionStatus == 'connected'
+                                      ? 'Message'
+                                      : _connectionStatus == 'pending'
+                                          ? 'Cancel Request'
+                                          : 'Connect',
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.w600,
+                                    fontSize: scaleFor(15),
+                                    letterSpacing: 0.3,
+                                  ),
+                                ),
+                              ],
                             ),
                     ),
                   ),
@@ -684,30 +976,50 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
     bool isNetworkImage,
     double Function(double) scaleFor,
   ) {
-    return Container(
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        border: Border.all(
-          color: Colors.white,
-          width: 3, // Reduced border width
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.15),
-            blurRadius: 10, // Reduced shadow
-            offset: const Offset(0, 3), // Reduced offset
+    final profileImageUrl = member.profilePhotoUrl ?? defaultUserImage;
+    
+    return GestureDetector(
+      onTap: () {
+        // Open full screen image viewer when profile picture is clicked
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => FullScreenImageViewer(
+              imageUrl: profileImageUrl,
+              heroTag: 'profile_detail_${widget.memberId}',
+              isNetworkImage: isNetworkImage && member.profilePhotoUrl != null,
+            ),
           ),
-        ],
-      ),
-      child: CircleAvatar(
-        radius: scaleFor(45), // Slightly smaller to reduce space
-        backgroundColor: Colors.white,
-        backgroundImage: isNetworkImage
-            ? NetworkImage(member.profilePhotoUrl!)
-            : AssetImage(defaultUserImage) as ImageProvider,
-        onBackgroundImageError: (exception, stackTrace) {
-          // Handle error
-        },
+        );
+      },
+      child: Hero(
+        tag: 'profile_detail_${widget.memberId}',
+        child: Container(
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            border: Border.all(
+              color: Colors.white,
+              width: 3, // Reduced border width
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.15),
+                blurRadius: 10, // Reduced shadow
+                offset: const Offset(0, 3), // Reduced offset
+              ),
+            ],
+          ),
+          child: CircleAvatar(
+            radius: scaleFor(45), // Slightly smaller to reduce space
+            backgroundColor: Colors.white,
+            backgroundImage: isNetworkImage
+                ? NetworkImage(member.profilePhotoUrl!)
+                : AssetImage(defaultUserImage) as ImageProvider,
+            onBackgroundImageError: (exception, stackTrace) {
+              // Handle error
+            },
+          ),
+        ),
       ),
     );
   }
@@ -896,6 +1208,7 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
   /// Build social media links section
   Widget _buildSocialLinks(SocialLinks socialLinks, double Function(double) scaleFor) {
     final links = <Map<String, dynamic>>[];
+    final isConnected = _connectionStatus == 'connected';
     
     if (socialLinks.facebook != null && socialLinks.facebook!.isNotEmpty) {
       links.add({'icon': Icons.facebook, 'url': socialLinks.facebook!, 'label': 'Facebook'});
@@ -923,36 +1236,98 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
       runSpacing: scaleFor(12),
       children: links.map((link) {
         return InkWell(
-          onTap: _connectionStatus == 'connected'
+          onTap: isConnected
               ? () async {
-                  // Only open links when connected
+                  // Open links when connected
                   try {
-                    final urlString = link['url'] as String;
-                    final url = Uri.parse(urlString);
-                    if (await canLaunchUrl(url)) {
-                      await launchUrl(url, mode: LaunchMode.externalApplication);
-                    } else {
+                    String? urlString = link['url'] as String?;
+                    
+                    // Validate URL string
+                    if (urlString == null || urlString.trim().isEmpty) {
                       if (mounted) {
                         ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text('Could not open link'),
+                          SnackBar(
+                            content: Text('${link['label']} link is not available'),
                             backgroundColor: AppColor.error,
+                            duration: const Duration(seconds: 2),
                           ),
                         );
+                      }
+                      return;
+                    }
+                    
+                    urlString = urlString.trim();
+                    
+                    // Ensure URL has a protocol
+                    if (!urlString.startsWith('http://') && !urlString.startsWith('https://')) {
+                      // Add https:// if no protocol is present
+                      urlString = 'https://$urlString';
+                    }
+                    
+                    final url = Uri.parse(urlString);
+                    
+                    // Validate URI - must have a scheme and either authority or path
+                    if (!url.hasScheme || (!url.hasAuthority && url.path.isEmpty)) {
+                      if (mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text('Invalid ${link['label']} URL format'),
+                            backgroundColor: AppColor.error,
+                            duration: const Duration(seconds: 2),
+                          ),
+                        );
+                      }
+                      return;
+                    }
+                    
+                    // Try to launch the URL
+                    try {
+                      // First try with external application mode (opens in browser)
+                      await launchUrl(
+                        url,
+                        mode: LaunchMode.externalApplication,
+                      );
+                    } catch (launchError) {
+                      // If external application fails, try with platform default mode
+                      try {
+                        await launchUrl(url, mode: LaunchMode.platformDefault);
+                      } catch (e) {
+                        // If both modes fail, show error
+                        if (mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text('Could not open ${link['label']}. Please check if the URL is valid.'),
+                              backgroundColor: AppColor.error,
+                              duration: const Duration(seconds: 3),
+                            ),
+                          );
+                        }
                       }
                     }
                   } catch (e) {
                     if (mounted) {
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
-                          content: Text('Error opening link: ${e.toString()}'),
+                          content: Text('Error opening ${link['label']}: ${e.toString()}'),
                           backgroundColor: AppColor.error,
+                          duration: const Duration(seconds: 3),
                         ),
                       );
                     }
                   }
                 }
-              : null, // Disable if not connected
+              : () {
+                  // Show message when not connected
+                  if (mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('Connect to view social media links'),
+                        backgroundColor: AppColor.buttonbackgroundcolor,
+                        duration: Duration(seconds: 2),
+                      ),
+                    );
+                  }
+                },
           borderRadius: BorderRadius.circular(scaleFor(10)),
           child: Container(
             padding: EdgeInsets.symmetric(
@@ -960,12 +1335,23 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
               vertical: scaleFor(8),
             ),
             decoration: BoxDecoration(
-              color: AppColor.primaryUltraLight,
+              color: isConnected 
+                  ? AppColor.primaryUltraLight 
+                  : AppColor.primaryUltraLight.withOpacity(0.5),
               borderRadius: BorderRadius.circular(scaleFor(10)),
               border: Border.all(
-                color: AppColor.primary.withOpacity(0.2),
-                width: 1,
+                color: isConnected 
+                    ? AppColor.primary.withOpacity(0.3)
+                    : AppColor.primary.withOpacity(0.1),
+                width: isConnected ? 1.5 : 1,
               ),
+              boxShadow: isConnected ? [
+                BoxShadow(
+                  color: AppColor.primary.withOpacity(0.1),
+                  blurRadius: 4,
+                  offset: const Offset(0, 2),
+                ),
+              ] : null,
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
@@ -973,14 +1359,18 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
                 Icon(
                   link['icon'] as IconData,
                   size: scaleFor(16),
-                  color: AppColor.primary,
+                  color: isConnected 
+                      ? AppColor.primary 
+                      : AppColor.primary.withOpacity(0.5),
                 ),
                 SizedBox(width: scaleFor(6)),
                 Text(
                   link['label'] as String,
                   style: TextStyle(
                     fontSize: scaleFor(12),
-                    color: AppColor.primary,
+                    color: isConnected 
+                        ? AppColor.primary 
+                        : AppColor.primary.withOpacity(0.5),
                     fontWeight: FontWeight.w600,
                   ),
                 ),
