@@ -31,17 +31,17 @@ import 'package:unity/screen/events_list_screen.dart';
 import 'package:unity/screen/event_gallery_screen.dart';
 import 'package:unity/screen/p2p_meetings_screen.dart';
 import 'package:unity/services/profile_service.dart';
-import 'package:unity/services/connection_service.dart';
-import 'package:unity/services/api_service.dart';
 import 'package:unity/models/profile_model.dart';
-import 'package:unity/models/member_model.dart';
+import 'package:unity/screen/member_profile_screen.dart';
 import 'package:unity/theme/avatar/app_avatar_sizes.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'dart:io';
-import 'dart:math';
-import 'dart:convert';
 import 'package:share_plus/share_plus.dart';
 import 'dart:async';
+import 'package:unity/services/api_service.dart';
+import 'package:unity/services/connection_service.dart';
+import 'dart:convert';
+import 'dart:math';
 
 /// HomeScreen - Protected screen that requires authentication
 /// 
@@ -54,7 +54,7 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> {
+class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   static const int _adItemCount = 3;
   static const int _adLoopBase = 1000;
   DateTime? _lastBackPressTime;
@@ -66,18 +66,23 @@ class _HomeScreenState extends State<HomeScreen> {
   UserProfile? _profile;
   bool _isLoadingProfile = true;
   final ProfileService _profileService = ProfileService();
-  final ConnectionService _connectionService = ConnectionService();
   final ApiService _apiService = ApiService();
-
-  // Recommended meet-ups data
-  List<MemberListItem> _businessMeetUps = [];
-  List<MemberListItem> _interestMeetUps = [];
-  bool _isLoadingMeetUps = false;
-  String? _meetUpsError;
+  final ConnectionService _connectionService = ConnectionService();
+  
+  // Recommendations data
+  List<Map<String, String>> _businessRecommendations = [];
+  List<Map<String, String>> _interestRecommendations = [];
+  bool _isLoadingRecommendations = false;
+  static const String defaultUserImage = 'assets/unity.png';
+  DateTime? _lastRecommendationLoad;
+  static const Duration _recommendationRefreshInterval = Duration(seconds: 30);
 
   @override
   void initState() {
     super.initState();
+    // Add observer to listen to app lifecycle changes
+    WidgetsBinding.instance.addObserver(this);
+    
     // Initialize PageController with a high initial page so user can swipe in a loop-like way
     _adPageController = PageController(
       initialPage: _adItemCount * _adLoopBase,
@@ -85,7 +90,7 @@ class _HomeScreenState extends State<HomeScreen> {
     );
 
     _loadProfileData();
-    _loadRecommendedMeetUps();
+    _loadRecommendations();
     // Fetch coins using BLoC
     context.read<CoinBloc>().add(const FetchCoinsEvent());
 
@@ -121,9 +126,19 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _adAutoScrollTimer?.cancel();
     _adPageController.dispose();
     super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // Reload recommendations when app comes back to foreground
+    // Always refresh to show different profiles when app reopens
+    if (state == AppLifecycleState.resumed) {
+      _refreshRecommendationsIfNeeded(appReopened: true);
+    }
   }
 
   Future<void> _loadProfileData() async {
@@ -223,79 +238,6 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
-  Future<void> _loadRecommendedMeetUps() async {
-    setState(() {
-      _isLoadingMeetUps = true;
-      _meetUpsError = null;
-    });
-
-    try {
-      // Get current user ID to exclude from recommendations
-      String? currentUserId;
-      try {
-        final response = await _apiService.get('/auth/me', requiresAuth: true);
-        if (response.statusCode == 200 || response.statusCode == 201) {
-          final data = jsonDecode(response.body);
-          final userData = data['data'] ?? data;
-          currentUserId = userData['id']?.toString();
-        }
-      } catch (e) {
-        print('Error getting current user ID: $e');
-      }
-
-      // Fetch all members and connections in parallel
-      final results = await Future.wait([
-        _connectionService.getAllMembers(),
-        _connectionService.getMyConnections(),
-      ]);
-
-      if (!mounted) return;
-
-      final allMembers = results[0] as List<MemberListItem>;
-      final connections = results[1] as List<MemberListItem>;
-
-      // Get connection IDs for filtering
-      final connectionIds = connections.map((c) => c.id).toSet();
-
-      // Filter out current user, existing connections, and members without profile photos
-      final availableMembers = allMembers.where((member) {
-        if (currentUserId != null && member.id == currentUserId) {
-          return false; // Exclude current user
-        }
-        if (connectionIds.contains(member.id)) {
-          return false; // Exclude already connected members
-        }
-        final photo = member.profilePhotoUrl;
-        if (photo == null || photo.isEmpty || !photo.startsWith('http')) {
-          return false; // Temporarily show only members with a valid profile picture
-        }
-        return true;
-      }).toList();
-
-      // Randomly shuffle and select members
-      final random = Random();
-      final shuffled = List<MemberListItem>.from(availableMembers)..shuffle(random);
-
-      // Take up to 8 for Business, then next 8 for Interest
-      final business = shuffled.take(8).toList();
-      final interest = shuffled.skip(8).take(8).toList();
-
-      setState(() {
-        _businessMeetUps = business;
-        // If we don't have enough for interest, reuse business list
-        _interestMeetUps = interest.isNotEmpty ? interest : business;
-        _isLoadingMeetUps = false;
-      });
-    } catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _isLoadingMeetUps = false;
-        _meetUpsError = 'Could not load recommended meet-ups';
-      });
-      print('Error loading recommended meet-ups: $e');
-    }
-  }
-
   /// Extract profile photo URL from API response
   String _extractProfilePhotoUrl(Map<String, dynamic> profileData) {
     // Try to get URL from nested profile_photo object
@@ -319,6 +261,97 @@ class _HomeScreenState extends State<HomeScreen> {
     return 'assets/peersuser.png';
   }
 
+  /// Load recommendations for Business and Interest sections
+  Future<void> _loadRecommendations({bool forceRefresh = false}) async {
+    // Check if we need to refresh (avoid excessive API calls)
+    if (!forceRefresh && _lastRecommendationLoad != null) {
+      final timeSinceLastLoad = DateTime.now().difference(_lastRecommendationLoad!);
+      if (timeSinceLastLoad < _recommendationRefreshInterval) {
+        // Too soon to refresh, skip
+        return;
+      }
+    }
+
+    setState(() {
+      _isLoadingRecommendations = true;
+    });
+
+    try {
+      // Fetch all members (or recommendations if endpoint exists)
+      final members = await _connectionService.getAllMembers();
+      
+      if (!mounted) return;
+
+      // Filter members to only include those with profile images
+      final membersWithImages = members.where((member) {
+        final avatar = member.profilePhotoUrl ?? '';
+        return avatar.isNotEmpty && 
+               (avatar.startsWith('http://') || avatar.startsWith('https://'));
+      }).toList();
+
+      // Shuffle the list to get different profiles each time
+      final shuffledMembers = List.from(membersWithImages);
+      shuffledMembers.shuffle(Random());
+
+      // Convert to Map format for display
+      final allProfiles = <Map<String, String>>[];
+
+      for (var member in shuffledMembers) {
+        final nameParts = member.displayName.split(' ');
+        final profile = <String, String>{
+          'id': member.id.toString(),
+          'firstName': nameParts.isNotEmpty ? nameParts.first : 'User',
+          'lastName': nameParts.length > 1 
+              ? nameParts.sublist(1).join(' ')
+              : '',
+          'avatar': member.profilePhotoUrl ?? '',
+        };
+        allProfiles.add(    profile);
+      }
+
+      // Split shuffled profiles into Business and Interest
+      // Take first half for Business, second half for Interest
+      final businessProfiles = <Map<String, String>>[];
+      final interestProfiles = <Map<String, String>>[];
+      
+      if (allProfiles.isNotEmpty) {
+        final midPoint = (allProfiles.length / 2).ceil();
+        businessProfiles.addAll(allProfiles.sublist(0, midPoint.clamp(0, allProfiles.length)));
+        if (midPoint < allProfiles.length) {
+          interestProfiles.addAll(allProfiles.sublist(midPoint));
+        }
+      }
+
+      // Limit to 4 profiles per section for display
+      if (mounted) {
+        setState(() {
+          _businessRecommendations = businessProfiles.take(4).toList();
+          _interestRecommendations = interestProfiles.take(4).toList();
+          _isLoadingRecommendations = false;
+          _lastRecommendationLoad = DateTime.now();
+        });
+      }
+    } catch (e) {
+      print('Error loading recommendations: $e');
+      if (mounted) {
+        setState(() {
+          _isLoadingRecommendations = false;
+          // Keep empty lists on error
+          _businessRecommendations = [];
+          _interestRecommendations = [];
+        });
+      }
+    }
+  }
+
+  /// Refresh recommendations only when app reopens
+  /// This ensures profiles change only when app is reopened, not on navigation
+  void _refreshRecommendationsIfNeeded({bool appReopened = false}) {
+    // Only refresh when app is reopened to show different profiles
+    if (appReopened) {
+      _loadRecommendations(forceRefresh: true);
+    }
+  }
 
   Future<bool> _onWillPop() async {
     final now = DateTime.now();
@@ -496,6 +529,9 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // Don't refresh recommendations on every build
+    // Only refresh when app reopens (handled in didChangeAppLifecycleState)
+    
     return PopScope(
       canPop: false,
       onPopInvoked: (didPop) async {
@@ -1344,94 +1380,8 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _buildRecommendedMeetUps() {
-    final mediaQuery = MediaQuery.of(context);
-    final size = mediaQuery.size;
-    final width = size.width;
-    final isSmallScreen = width < 360;
-    final isTablet = width >= 600;
-    final isLargeTablet = width >= 900;
-
-    // Responsive scaling function
-    double scaleFor(double base) {
-      if (isSmallScreen) {
-        return base * 0.85;
-      } else if (isLargeTablet) {
-        return base * 1.2;
-      } else if (isTablet) {
-        return base * 1.1;
-      }
-      return base;
-    }
-
-    // If still loading, show a soft shimmer-like placeholder
-    if (_isLoadingMeetUps) {
-      return Container(
-        margin: EdgeInsets.symmetric(
-          horizontal: scaleFor(20),
-          vertical: scaleFor(12),
-        ),
-        decoration: BoxDecoration(
-          color: AppColor.primaryUltraLight,
-          borderRadius: BorderRadius.circular(scaleFor(20)),
-        ),
-        padding: EdgeInsets.fromLTRB(
-          scaleFor(20),
-          scaleFor(18),
-          scaleFor(20),
-          scaleFor(18),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              width: scaleFor(180),
-              height: scaleFor(16),
-              decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.6),
-                borderRadius: BorderRadius.circular(scaleFor(8)),
-              ),
-            ),
-            SizedBox(height: scaleFor(12)),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: List.generate(4, (index) {
-                return Column(
-                  children: [
-                    Container(
-                      width: scaleFor(60),
-                      height: scaleFor(60),
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: Colors.white.withOpacity(0.7),
-                      ),
-                    ),
-                    SizedBox(height: scaleFor(6)),
-                    Container(
-                      width: scaleFor(50),
-                      height: scaleFor(10),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withOpacity(0.7),
-                        borderRadius: BorderRadius.circular(scaleFor(6)),
-                      ),
-                    ),
-                  ],
-                );
-              }),
-            ),
-          ],
-        ),
-      );
-    }
-
-    // If no data, don't render the section
-    if (_businessMeetUps.isEmpty && _interestMeetUps.isEmpty) {
-      return const SizedBox.shrink();
-    }
     return Container(
-      margin: EdgeInsets.symmetric(
-        horizontal: scaleFor(20),
-        vertical: scaleFor(12),
-      ),
+      margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
       decoration: BoxDecoration(
         gradient: LinearGradient(
           colors: [
@@ -1441,12 +1391,12 @@ class _HomeScreenState extends State<HomeScreen> {
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
         ),
-        borderRadius: BorderRadius.circular(scaleFor(20)),
+        borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withOpacity(0.04),
-            blurRadius: scaleFor(18),
-            offset: Offset(0, scaleFor(8)),
+            blurRadius: 18,
+            offset: const Offset(0, 8),
           ),
         ],
       ),
@@ -1455,73 +1405,53 @@ class _HomeScreenState extends State<HomeScreen> {
         children: [
           // Title
           Padding(
-            padding: EdgeInsets.fromLTRB(
-              scaleFor(20),
-              scaleFor(18),
-              scaleFor(20),
-              scaleFor(10),
-            ),
+            padding: const EdgeInsets.fromLTRB(20, 18, 20, 10),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Recommended Meet-Ups',
-                        style: AppTypography.h3.copyWith(
-                          color: AppColor.textHeading,
-                          fontWeight: FontWeight.w700,
-                          fontSize: scaleFor(18),
-                        ),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Recommended Meet-Ups',
+                      style: AppTypography.h3.copyWith(
+                        color: AppColor.textHeading,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 18,
                       ),
-                      SizedBox(height: scaleFor(4)),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'People you should connect with',
+                      style: AppTypography.bodySmall.copyWith(
+                        color: AppColor.textSecondary,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: 10, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.auto_awesome,
+                          size: 14, color: AppColor.buttonbackgroundcolor),
+                      const SizedBox(width: 4),
                       Text(
-                        'People you should connect with',
+                        'Smart',
                         style: AppTypography.bodySmall.copyWith(
-                          color: AppColor.textSecondary,
-                          fontSize: scaleFor(12),
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          color: AppColor.buttonbackgroundcolor,
                         ),
                       ),
                     ],
-                  ),
-                ),
-                SizedBox(width: scaleFor(8)),
-                Flexible(
-                  child: Container(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: scaleFor(10),
-                      vertical: scaleFor(6),
-                    ),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(scaleFor(999)),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Icons.auto_awesome,
-                          size: scaleFor(14),
-                          color: AppColor.buttonbackgroundcolor,
-                        ),
-                        SizedBox(width: scaleFor(4)),
-                        Flexible(
-                          child: Text(
-                            'Smart',
-                            style: AppTypography.bodySmall.copyWith(
-                              fontSize: scaleFor(11),
-                              fontWeight: FontWeight.w600,
-                              color: AppColor.buttonbackgroundcolor,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                      ],
-                    ),
                   ),
                 ),
               ],
@@ -1529,22 +1459,20 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
           
           // Business Section
-          if (_businessMeetUps.isNotEmpty)
-            _buildMeetUpSection(
-              title: 'Business',
-              members: _businessMeetUps,
-            ),
+          _buildMeetUpSection(
+            title: 'Business',
+            isBusiness: true,
+          ),
           
-          SizedBox(height: scaleFor(20)),
+          const SizedBox(height: 20),
           
           // Interest Section
-          if (_interestMeetUps.isNotEmpty)
-            _buildMeetUpSection(
-              title: 'Interest',
-              members: _interestMeetUps,
-            ),
+          _buildMeetUpSection(
+            title: 'Interest',
+            isBusiness: false,
+          ),
           
-          SizedBox(height: scaleFor(20)),
+          const SizedBox(height: 20),
         ],
       ),
     );
@@ -1552,33 +1480,14 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _buildMeetUpSection({
     required String title,
-    required List<MemberListItem> members,
+    required bool isBusiness,
   }) {
-    final mediaQuery = MediaQuery.of(context);
-    final size = mediaQuery.size;
-    final width = size.width;
-    final isSmallScreen = width < 360;
-    final isTablet = width >= 600;
-    final isLargeTablet = width >= 900;
-
-    // Responsive scaling function
-    double scaleFor(double base) {
-      if (isSmallScreen) {
-        return base * 0.85;
-      } else if (isLargeTablet) {
-        return base * 1.2;
-      } else if (isTablet) {
-        return base * 1.1;
-      }
-      return base;
-    }
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         // Section Title + pill
         Padding(
-          padding: EdgeInsets.symmetric(horizontal: scaleFor(20)),
+          padding: const EdgeInsets.symmetric(horizontal: 20),
           child: Row(
             children: [
               Text(
@@ -1586,114 +1495,133 @@ class _HomeScreenState extends State<HomeScreen> {
                 style: AppTypography.bodyMedium.copyWith(
                   color: AppColor.textHeading,
                   fontWeight: FontWeight.w700,
-                  fontSize: scaleFor(15),
+                  fontSize: 15,
                 ),
+
               ),
-              SizedBox(width: scaleFor(8)),
-              Flexible(
-                child: Container(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: scaleFor(8),
-                    vertical: scaleFor(3),
-                  ),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(scaleFor(999)),
-                  ),
-                  child: Text(
-                    title == 'Business' ? 'Business Matches' : 'By Interests',
-                    style: AppTypography.bodySmall.copyWith(
-                      fontSize: scaleFor(10),
-                      color: AppColor.textSecondary,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+              const SizedBox(width: 8),
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text(
+                  isBusiness ? 'Business Matches' : 'By Interests',
+                  style: AppTypography.bodySmall.copyWith(
+                    fontSize: 10,
+                    color: AppColor.textSecondary,
                   ),
                 ),
               ),
             ],
           ),
         ),
-        SizedBox(height: scaleFor(12)),
+        const SizedBox(height: 12),
 
-        // Profile row
-        _buildMeetUpList(members: members),
-        SizedBox(height: scaleFor(8)),
+        // Profile Cards - Simple horizontal row (no scrolling)
+        _buildMeetUpList(isBusiness: isBusiness),
+        const SizedBox(height: 8),
       ],
     );
   }
 
-  Widget _buildMeetUpList({required List<MemberListItem> members}) {
-    if (members.isEmpty) {
+  Widget _buildMeetUpList({required bool isBusiness}) {
+    // Use real data from API
+    final profiles = isBusiness ? _businessRecommendations : _interestRecommendations;
+
+    // Filter to only show profiles with available profile images
+    final profilesWithImages = profiles.where((profile) {
+      final avatar = profile['avatar'] ?? '';
+      return avatar.isNotEmpty && 
+             (avatar.startsWith('http://') || avatar.startsWith('https://'));
+    }).toList();
+
+    // Show loading state
+    if (_isLoadingRecommendations) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+          children: List.generate(4, (index) {
+            return Expanded(
+              child: Column(
+                children: [
+                  ShimmerContainer(
+                    width: 70,
+                    height: 70,
+                    borderRadius: 35,
+                  ),
+                  const SizedBox(height: 10),
+                  ShimmerContainer(
+                    width: 50,
+                    height: 12,
+                    borderRadius: 6,
+                  ),
+                  const SizedBox(height: 4),
+                  ShimmerContainer(
+                    width: 50,
+                    height: 12,
+                    borderRadius: 6,
+                  ),
+                ],
+              ),
+            );
+          }),
+        ),
+      );
+    }
+
+    // If no profiles with images, return empty container
+    if (profilesWithImages.isEmpty) {
       return const SizedBox.shrink();
     }
 
-    final mediaQuery = MediaQuery.of(context);
-    final size = mediaQuery.size;
-    final width = size.width;
-    final isSmallScreen = width < 360;
-    final isTablet = width >= 600;
-    final isLargeTablet = width >= 900;
-
-    // Responsive scaling function
-    double scaleFor(double base) {
-      if (isSmallScreen) {
-        return base * 0.85;
-      } else if (isLargeTablet) {
-        return base * 1.2;
-      } else if (isTablet) {
-        return base * 1.1;
-      }
-      return base;
-    }
-
-    // Calculate responsive card width based on screen size
-    double cardWidth = scaleFor(90);
-    if (isSmallScreen) {
-      cardWidth = (width - scaleFor(40)) / 4.5; // Fit more cards on small screens
-    } else if (isTablet) {
-      cardWidth = scaleFor(100);
-    }
-
-    return SizedBox(
-      height: scaleFor(120),
-      child: ListView.builder(
-        scrollDirection: Axis.horizontal,
-        padding: EdgeInsets.symmetric(horizontal: scaleFor(20)),
-        itemCount: members.length,
-        itemBuilder: (context, index) {
-          final member = members[index];
-          return Container(
-            width: cardWidth,
-            margin: EdgeInsets.only(right: scaleFor(12)),
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+        children: profilesWithImages.map((profile) {
+          return Expanded(
             child: GestureDetector(
               onTap: () {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text('View ${member.displayName}\'s profile'),
-                    duration: const Duration(seconds: 1),
-                  ),
-                );
+                final memberId = profile['id'] ?? '';
+                if (memberId.isNotEmpty) {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => MemberProfileScreen(memberId: memberId),
+                    ),
+                  );
+                } else {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(
+                          'View ${profile['firstName']} ${profile['lastName']}\'s profile'),
+                      duration: const Duration(seconds: 1),
+                    ),
+                  );
+                }
               },
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Container(
-                    width: scaleFor(70),
-                    height: scaleFor(70),
+                    width: 70,
+                    height: 70,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       border: Border.all(
                         color: AppColor.buttonbackgroundcolor,
-                        width: scaleFor(2.5),
+                        width: 2.5,
                       ),
                       color: Colors.white,
                     ),
-                    child: (member.profilePhotoUrl != null &&
-                            member.profilePhotoUrl!.startsWith('http'))
+                    child: profile['avatar']!.isNotEmpty
                         ? ClipOval(
                             child: Image.network(
-                              member.profilePhotoUrl!,
+                              profile['avatar']!,
                               fit: BoxFit.cover,
                               errorBuilder: (context, error, stackTrace) {
                                 return Container(
@@ -1703,7 +1631,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                   ),
                                   child: Icon(
                                     Icons.person_outline,
-                                    size: scaleFor(32),
+                                    size: 32,
                                     color: AppColor.textSecondary,
                                   ),
                                 );
@@ -1717,10 +1645,10 @@ class _HomeScreenState extends State<HomeScreen> {
                                   ),
                                   child: Center(
                                     child: SizedBox(
-                                      width: scaleFor(20),
-                                      height: scaleFor(20),
+                                      width: 20,
+                                      height: 20,
                                       child: CircularProgressIndicator(
-                                        strokeWidth: scaleFor(2),
+                                        strokeWidth: 2,
                                         value: loadingProgress.expectedTotalBytes != null
                                             ? loadingProgress.cumulativeBytesLoaded /
                                                 loadingProgress.expectedTotalBytes!
@@ -1742,28 +1670,35 @@ class _HomeScreenState extends State<HomeScreen> {
                             ),
                             child: Icon(
                               Icons.person_outline,
-                              size: scaleFor(32),
+                              size: 32,
                               color: AppColor.textSecondary,
                             ),
                           ),
                   ),
-                  SizedBox(height: scaleFor(10)),
+                  const SizedBox(height: 10),
                   Text(
-                    member.displayName,
+                    profile['firstName']!,
                     textAlign: TextAlign.center,
                     style: AppTypography.bodySmall.copyWith(
                       color: AppColor.textPrimary,
                       fontWeight: FontWeight.w500,
-                      fontSize: scaleFor(12),
+                      fontSize: 12,
                     ),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
+                  ),
+                  Text(
+                    profile['lastName']!,
+                    textAlign: TextAlign.center,
+                    style: AppTypography.bodySmall.copyWith(
+                      color: AppColor.textPrimary,
+                      fontWeight: FontWeight.w500,
+                      fontSize: 12,
+                    ),
                   ),
                 ],
               ),
             ),
           );
-        },
+        }).toList(),
       ),
     );
   }

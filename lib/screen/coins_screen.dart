@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:lottie/lottie.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/models/coin_model.dart';
 import 'package:unity/bloc/coin/coin_bloc.dart';
@@ -21,6 +22,7 @@ class _CoinsScreenState extends State<CoinsScreen> {
   final CoinService _coinService = CoinService();
   bool _isLoadingTransactions = false;
   String? _transactionError;
+  bool _showConfetti = false;
 
   @override
   void initState() {
@@ -200,18 +202,18 @@ class _CoinsScreenState extends State<CoinsScreen> {
   }
 
   String _formatDate(DateTime date) {
-    final now = DateTime.now();
-    final difference = now.difference(date);
+    final months = [
+      'January', 'February', 'March', 'April', 'May', 'June',
+      'July', 'August', 'September', 'October', 'November', 'December'
+    ];
+    return '${date.day}, ${months[date.month - 1]} ${date.year}';
+  }
 
-    if (difference.inDays == 0) {
-      return 'Today';
-    } else if (difference.inDays == 1) {
-      return 'Yesterday, ${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}';
-    } else if (difference.inDays < 7) {
-      return '${difference.inDays} days ago';
-    } else {
-      return '${date.day}/${date.month}/${date.year}';
-    }
+  String _formatNumber(int number) {
+    return number.toString().replaceAllMapped(
+      RegExp(r'(\d)(?=(\d{3})+(?!\d))'),
+      (Match m) => '${m[1]},',
+    );
   }
 
   String _formatActivityType(String activityType) {
@@ -223,6 +225,17 @@ class _CoinsScreenState extends State<CoinsScreen> {
             ? word[0].toUpperCase() + word.substring(1).toLowerCase()
             : '')
         .join(' ');
+  }
+
+  bool _isDescriptionDuplicate(String title, String description) {
+    final t = title.trim().toLowerCase();
+    final d = description.trim().toLowerCase();
+    if (t.isEmpty || d.isEmpty) return false;
+
+    if (t == d) return true;
+    if (t.contains(d) || d.contains(t)) return true;
+
+    return false;
   }
 
   IconData _getIcon(String iconName) {
@@ -292,6 +305,17 @@ class _CoinsScreenState extends State<CoinsScreen> {
           }
           
           if (mounted) {
+            // Trigger Lottie confetti overlay
+            setState(() {
+              _showConfetti = true;
+            });
+            Future.delayed(const Duration(seconds: 2), () {
+              if (!mounted) return;
+              setState(() {
+                _showConfetti = false;
+              });
+            });
+
             CoinNotificationDialog.show(
               context,
               coinsEarned: state.increaseAmount!,
@@ -362,219 +386,320 @@ class _CoinsScreenState extends State<CoinsScreen> {
             // Get coins balance from state
             final coinsBalance = state is CoinLoaded ? state.coinsBalance : 0;
 
-            return SingleChildScrollView(
-              child: Padding(
-                padding: EdgeInsets.all(padding),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // Balance Card
-                    Container(
-                      width: double.infinity,
-                      padding: EdgeInsets.all(scaleFor(24)),
-                      decoration: BoxDecoration(
-                        color: Colors.grey.shade100,
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Available Balance',
-                            style: TextStyle(
-                              fontSize: scaleFor(14),
-                              color: Colors.grey.shade600,
-                            ),
+            return Stack(
+              children: [
+                SingleChildScrollView(
+                  child: Padding(
+                    padding: EdgeInsets.all(padding),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        // Balance Card
+                        Container(
+                          width: double.infinity,
+                          padding: EdgeInsets.all(scaleFor(24)),
+                          decoration: BoxDecoration(
+                            color: Colors.grey.shade100,
+                            borderRadius: BorderRadius.circular(16),
                           ),
-                          SizedBox(height: scaleFor(8)),
-                          Row(
-                            crossAxisAlignment: CrossAxisAlignment.center,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              SizedBox(
-                                width: scaleFor(90),
-                                height: scaleFor(90),
-                                child: Image.asset(
-                                  'assets/coin.png',
-                                  fit: BoxFit.contain,
-                                ),
-                              ),
-                              SizedBox(width: scaleFor(12)),
                               Text(
-                                coinsBalance.toString(),
+                                'Available Balance',
                                 style: TextStyle(
-                                  fontSize: scaleFor(32),
-                                  fontWeight: FontWeight.w700,
-                                  color: Colors.black87,
+                                  fontSize: scaleFor(14),
+                                  color: Colors.grey.shade600,
                                 ),
                               ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                    SizedBox(height: scaleFor(16)),
-
-                    // Tab Header
-                    Padding(
-                      padding: EdgeInsets.only(left: scaleFor(16)),
-                      child: Text(
-                        'Coin History',
-                        style: TextStyle(
-                          fontSize: scaleFor(18),
-                          fontWeight: FontWeight.w600,
-                          color: Colors.black87,
-                        ),
-                      ),
-                    ),
-                    SizedBox(height: scaleFor(12)),
-
-                    // Earned Coin History List
-                    _isLoadingTransactions
-                        ? Container(
-                            padding: EdgeInsets.all(scaleFor(32)),
-                            child: const Center(
-                              child: CircularProgressIndicator(),
-                            ),
-                          )
-                        : _transactionError != null
-                            ? Container(
-                                padding: EdgeInsets.all(scaleFor(32)),
-                                child: Center(
-                                  child: Column(
+                              SizedBox(height: scaleFor(8)),
+                              Stack(
+                                alignment: Alignment.center,
+                                children: [
+                                  Row(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.center,
                                     children: [
-                                      Icon(
-                                        Icons.error_outline,
-                                        size: scaleFor(48),
-                                        color: Colors.grey.shade400,
-                                      ),
-                                      SizedBox(height: scaleFor(16)),
-                                      Text(
-                                        _transactionError!,
-                                        style: TextStyle(
-                                          fontSize: scaleFor(14),
-                                          color: Colors.grey.shade600,
+                                      SizedBox(
+                                        width: scaleFor(90),
+                                        height: scaleFor(90),
+                                        child: Image.asset(
+                                          'assets/coin.png',
+                                          fit: BoxFit.contain,
                                         ),
-                                        textAlign: TextAlign.center,
                                       ),
-                                      SizedBox(height: scaleFor(16)),
-                                      ElevatedButton(
-                                        onPressed: _loadTransactions,
-                                        child: const Text('Retry'),
+                                      SizedBox(width: scaleFor(12)),
+                                      TweenAnimationBuilder<double>(
+                                        tween: Tween<double>(
+                                          begin: 0,
+                                          end: coinsBalance.toDouble(),
+                                        ),
+                                        duration:
+                                            const Duration(milliseconds: 700),
+                                        curve: Curves.easeOutCubic,
+                                        builder: (context, value, child) {
+                                          return Text(
+                                            _formatNumber(value.round()),
+                                            style: TextStyle(
+                                              fontSize: scaleFor(32),
+                                              fontWeight: FontWeight.w700,
+                                              color: Colors.black87,
+                                            ),
+                                          );
+                                        },
                                       ),
                                     ],
                                   ),
+                                  if (_showConfetti)
+                                    IgnorePointer(
+                                      ignoring: true,
+                                      child: SizedBox(
+                                        height: scaleFor(120),
+                                        child: Lottie.asset(
+                                          'assets/animations/confetti_ubii.json',
+                                          repeat: false,
+                                        ),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                        SizedBox(height: scaleFor(16)),
+
+                        // Tab Header
+                        Padding(
+                          padding: EdgeInsets.only(left: scaleFor(16)),
+                          child: Text(
+                            'Coin History',
+                            style: TextStyle(
+                              fontSize: scaleFor(18),
+                              fontWeight: FontWeight.w600,
+                              color: Colors.black87,
+                            ),
+                          ),
+                        ),
+                        SizedBox(height: scaleFor(12)),
+
+                        // Earned Coin History List
+                        _isLoadingTransactions
+                            ? Container(
+                                padding: EdgeInsets.all(scaleFor(32)),
+                                child: const Center(
+                                  child: CircularProgressIndicator(),
                                 ),
                               )
-                            : _earnedTransactions.isEmpty
+                            : _transactionError != null
                                 ? Container(
                                     padding: EdgeInsets.all(scaleFor(32)),
                                     child: Center(
                                       child: Column(
                                         children: [
                                           Icon(
-                                            Icons.history,
+                                            Icons.error_outline,
                                             size: scaleFor(48),
                                             color: Colors.grey.shade400,
                                           ),
                                           SizedBox(height: scaleFor(16)),
                                           Text(
-                                            'No Earned Coins Yet',
+                                            _transactionError!,
                                             style: TextStyle(
-                                              fontSize: scaleFor(16),
+                                              fontSize: scaleFor(14),
                                               color: Colors.grey.shade600,
                                             ),
+                                            textAlign: TextAlign.center,
+                                          ),
+                                          SizedBox(height: scaleFor(16)),
+                                          ElevatedButton(
+                                            onPressed: _loadTransactions,
+                                            child: const Text('Retry'),
                                           ),
                                         ],
                                       ),
                                     ),
                                   )
-                                : ListView.builder(
-                                    shrinkWrap: true,
-                                    physics: const NeverScrollableScrollPhysics(),
-                                    itemCount: _earnedTransactions.length,
-                                    itemBuilder: (context, index) {
-                                      final transaction = _earnedTransactions[index];
-                                      return Container(
-                                        margin: EdgeInsets.only(bottom: scaleFor(6)),
-                                        padding: EdgeInsets.symmetric(horizontal: scaleFor(16), vertical: scaleFor(12)),
-                                        decoration: BoxDecoration(
-                                          color: Colors.white,
-                                          boxShadow: [
-                                            BoxShadow(
-                                              color: Colors.black.withOpacity(0.05),
-                                              blurRadius: 8,
-                                              offset: const Offset(0, 2),
-                                            ),
-                                          ],
-                                          border: Border.all(color: Colors.grey.shade100),
-                                        ),
-                                        child: Row(
-                                          crossAxisAlignment: CrossAxisAlignment.center,
-                                          children: [
-                                            Expanded(
-                                              child: Text(
-                                                transaction.title,
-                                                style: TextStyle(
-                                                  fontSize: scaleFor(15),
-                                                  fontWeight: FontWeight.w600,
-                                                  color: Colors.black87,
-                                                ),
-                                                maxLines: 2,
-                                                overflow: TextOverflow.ellipsis,
+                                : _earnedTransactions.isEmpty
+                                    ? Container(
+                                        padding:
+                                            EdgeInsets.all(scaleFor(32)),
+                                        child: Center(
+                                          child: Column(
+                                            children: [
+                                              Icon(
+                                                Icons.history,
+                                                size: scaleFor(48),
+                                                color: Colors.grey.shade400,
                                               ),
-                                            ),
-                                            SizedBox(width: scaleFor(12)),
-                                            Row(
-                                              mainAxisSize: MainAxisSize.min,
-                                              crossAxisAlignment: CrossAxisAlignment.center,
-                                              children: [
-                                                SizedBox(
-                                                  width: scaleFor(36),
-                                                  height: scaleFor(36),
-                                                  child: Image.asset(
-                                                    'assets/coin.png',
-                                                    fit: BoxFit.contain,
-                                                  ),
+                                              SizedBox(
+                                                  height: scaleFor(16)),
+                                              Text(
+                                                'No Earned Coins Yet',
+                                                style: TextStyle(
+                                                  fontSize: scaleFor(16),
+                                                  color: Colors.grey.shade600,
                                                 ),
-                                                SizedBox(width: scaleFor(6)),
-                                                Text(
-                                                  '${transaction.amount}',
-                                                  style: TextStyle(
-                                                    fontSize: scaleFor(17),
-                                                    fontWeight: FontWeight.bold,
-                                                    color: Colors.green.shade700,
-                                                  ),
-                                                ),
-                                              ],
-                                            ),
-                                            SizedBox(width: scaleFor(12)),
-                                            Row(
-                                              mainAxisSize: MainAxisSize.min,
-                                              crossAxisAlignment: CrossAxisAlignment.center,
-                                              children: [
-                                                Icon(
-                                                  Icons.access_time,
-                                                  size: scaleFor(14),
-                                                  color: Colors.grey.shade500,
-                                                ),
-                                                SizedBox(width: scaleFor(4)),
-                                                Text(
-                                                  _formatDate(transaction.date),
-                                                  style: TextStyle(
-                                                    fontSize: scaleFor(12),
-                                                    color: Colors.grey.shade600,
-                                                  ),
-                                                ),
-                                              ],
-                                            ),
-                                          ],
+                                              ),
+                                            ],
+                                          ),
                                         ),
+                                      )
+                                    : ListView.builder(
+                                        shrinkWrap: true,
+                                        physics:
+                                            const NeverScrollableScrollPhysics(),
+                                        itemCount:
+                                            _earnedTransactions.length,
+                                        itemBuilder: (context, index) {
+                                          final transaction =
+                                              _earnedTransactions[index];
+                                          final bool isLast =
+                                              index ==
+                                                  _earnedTransactions
+                                                          .length -
+                                                      1;
+
+                                          final description =
+                                              transaction.description;
+                                          final bool showDescription =
+                                              description.isNotEmpty &&
+                                                  !_isDescriptionDuplicate(
+                                                    transaction.title,
+                                                    description,
+                                                  );
+
+                                          return Column(
+                                            children: [
+                                              Padding(
+                                                padding:
+                                                    EdgeInsets.symmetric(
+                                                  horizontal: scaleFor(4),
+                                                  vertical: scaleFor(10),
+                                                ),
+                                                child: Row(
+                                                  crossAxisAlignment:
+                                                      CrossAxisAlignment
+                                                          .center,
+                                                  children: [
+                                                    // Left: title and optional description
+                                                    Expanded(
+                                                      child: Column(
+                                                        crossAxisAlignment:
+                                                            CrossAxisAlignment
+                                                                .start,
+                                                        children: [
+                                                          Text(
+                                                            transaction
+                                                                .title,
+                                                            style:
+                                                                TextStyle(
+                                                              fontSize:
+                                                                  scaleFor(
+                                                                      15),
+                                                              fontWeight:
+                                                                  FontWeight
+                                                                      .w600,
+                                                              color: Colors
+                                                                  .black87,
+                                                            ),
+                                                            maxLines: 2,
+                                                            overflow:
+                                                                TextOverflow
+                                                                    .ellipsis,
+                                                          ),
+                                                          if (showDescription)
+                                                            ...[
+                                                              SizedBox(
+                                                                  height:
+                                                                      scaleFor(
+                                                                          2)),
+                                                              Text(
+                                                                description,
+                                                                style:
+                                                                    TextStyle(
+                                                                  fontSize:
+                                                                      scaleFor(
+                                                                          12),
+                                                                  color: Colors
+                                                                      .grey
+                                                                      .shade600,
+                                                                ),
+                                                                maxLines: 1,
+                                                                overflow:
+                                                                    TextOverflow
+                                                                        .ellipsis,
+                                                              ),
+                                                            ],
+                                                        ],
+                                                      ),
+                                                    ),
+
+                                                    SizedBox(
+                                                        width:
+                                                            scaleFor(12)),
+
+                                                    // Right: amount (top) and date (bottom)
+                                                    Column(
+                                                      crossAxisAlignment:
+                                                          CrossAxisAlignment
+                                                              .end,
+                                                      mainAxisSize:
+                                                          MainAxisSize.min,
+                                                      children: [
+                                                        Text(
+                                                          '+${_formatNumber(transaction.amount)}',
+                                                          style:
+                                                              TextStyle(
+                                                            fontSize:
+                                                                scaleFor(
+                                                                    16),
+                                                            fontWeight:
+                                                                FontWeight
+                                                                    .w700,
+                                                            color: Colors
+                                                                .green
+                                                                .shade700,
+                                                          ),
+                                                        ),
+                                                        SizedBox(
+                                                            height:
+                                                                scaleFor(
+                                                                    2)),
+                                                        Text(
+                                                          _formatDate(
+                                                              transaction
+                                                                  .date),
+                                                          style:
+                                                              TextStyle(
+                                                            fontSize:
+                                                                scaleFor(
+                                                                    11),
+                                                            color: Colors
+                                                                .grey
+                                                                .shade500,
+                                                          ),
+                                                        ),
+                                                      ],
+                                                    ),
+                                                  ],
+                                                ),
+                                              ),
+                                              if (!isLast)
+                                                Divider(
+                                                  height: 0,
+                                                  thickness: 0.6,
+                                                  color: Colors
+                                                      .grey.shade300,
+                                                ),
+                                            ],
                                       );
                                     },
                                   ),
-                  ],
+                      ],
+                    ),
+                  ),
                 ),
-              ),
+              ],
             );
           }
           ),
