@@ -277,10 +277,18 @@ class _CoinsScreenState extends State<CoinsScreen> {
           if (_allTransactions.isNotEmpty) {
             final latestTransaction = _allTransactions.first;
             final activityType = latestTransaction.activityType?.toLowerCase() ?? '';
-            if (activityType.contains('business') && activityType.contains('deal')) {
+            final combined = activityType;
+
+            if (combined.contains('business') && combined.contains('deal')) {
               message = 'Peers Global Coins for Business Deal';
-            } else if (activityType.contains('p2p') || activityType.contains('meeting')) {
+            } else if (combined.contains('p2p') || combined.contains('meeting')) {
               message = 'Peers Global Coins for P2P Meeting';
+            } else if (combined.contains('referral')) {
+              message = 'Peers Global Coins for Referral Passed';
+            } else if (combined.contains('testimonial')) {
+              message = 'Peers Global Coins for Testimonial';
+            } else if (combined.contains('requirement')) {
+              message = 'Peers Global Coins for Requirement';
             }
           } else {
             // If transactions not loaded, fetch coin history to get latest activity
@@ -292,10 +300,20 @@ class _CoinsScreenState extends State<CoinsScreen> {
                 if (items.isNotEmpty) {
                   final latestItem = items.first as Map<String, dynamic>;
                   final activityType = latestItem['activity_type']?.toString().toLowerCase() ?? '';
-                  if (activityType.contains('business') && activityType.contains('deal')) {
+                  final reasonLabel = latestItem['reason_label']?.toString().toLowerCase() ?? '';
+                  final activityTitle = latestItem['activity_title']?.toString().toLowerCase() ?? '';
+                  final combined = '$activityType $reasonLabel $activityTitle';
+
+                  if (combined.contains('business') && combined.contains('deal')) {
                     message = 'Peers Global Coins for Business Deal';
-                  } else if (activityType.contains('p2p') || activityType.contains('meeting')) {
+                  } else if (combined.contains('p2p') || combined.contains('meeting')) {
                     message = 'Peers Global Coins for P2P Meeting';
+                  } else if (combined.contains('referral')) {
+                    message = 'Peers Global Coins for Referral Passed';
+                  } else if (combined.contains('testimonial')) {
+                    message = 'Peers Global Coins for Testimonial';
+                  } else if (combined.contains('requirement')) {
+                    message = 'Peers Global Coins for Requirement';
                   }
                 }
               }

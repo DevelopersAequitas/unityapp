@@ -22,6 +22,19 @@ class LoginLoading extends LoginState {
   const LoginLoading();
 }
 
+/// OtpSent - State when OTP has been successfully sent
+/// 
+/// Contains the email that OTP was sent to.
+/// UI should show OTP input field when this state is emitted.
+class OtpSent extends LoginState {
+  final String email;
+
+  const OtpSent({required this.email});
+
+  @override
+  List<Object?> get props => [email];
+}
+
 /// LoginSuccess - State when login is successful
 /// 
 /// Contains the response data and token from the API.

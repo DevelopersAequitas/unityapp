@@ -78,18 +78,30 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
     _currentIndex = widget.bottomNavIndex ?? 1;
     
     if (widget.showOnlyConnections) {
-      // My Peers mode: only Connections, no tabs needed functionally
-      _tabController = TabController(length: 1, vsync: this);
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) {
-          _loadConnections();
+      // My Peers mode: show Discover, Sent, Requests, Discover tabs
+      final initialIndex = (widget.initialTabIndex ?? 0).clamp(0, 3);
+      _tabController = TabController(length: 4, vsync: this, initialIndex: initialIndex);
+      
+      _tabController.addListener(() {
+        if (mounted && !_tabController.indexIsChanging) {
+          _loadTabData(_tabController.index);
         }
       });
+
+      // Load data for the initial tab
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          _loadTabData(initialIndex);
+        }
+      });
+
+      // Also load requests tab data initially to ensure it's ready
+      _loadRequests();
     } else {
-      // Members / full mode: show Discover, Sent, Requests tabs
-      final initialIndex = (widget.initialTabIndex ?? 0).clamp(0, 2);
+      // Members / full mode: show Discover, Sent, Requests, Discover tabs
+      final initialIndex = (widget.initialTabIndex ?? 0).clamp(0, 3);
       _tabController =
-          TabController(length: 3, vsync: this, initialIndex: initialIndex);
+          TabController(length: 4, vsync: this, initialIndex: initialIndex);
 
       _tabController.addListener(() {
         if (mounted && !_tabController.indexIsChanging) {
@@ -891,15 +903,13 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
             ),
           ),
           title: Text(
-            'My Connections',
+            widget.showOnlyConnections ? 'My Peers' : 'My Connections',
             style: AppTypography.appBarTitle.copyWith(
               fontWeight: FontWeight.w700,
               letterSpacing: -0.5,
             ),
           ),
-          bottom: widget.showOnlyConnections
-              ? null
-              : PreferredSize(
+          bottom: PreferredSize(
                   preferredSize: const Size.fromHeight(60),
                   child: Container(
                     decoration: BoxDecoration(
@@ -930,20 +940,20 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
                         Tab(text: 'Discover'),
                         Tab(text: 'Sent'),
                         Tab(text: 'Requests'),
+                        Tab(text: 'Connections'),
                       ],
                     ),
                   ),
                 ),
         ),
-        body: widget.showOnlyConnections
-            ? _buildConnectionsTab()
-            : TabBarView(
+        body: TabBarView(
                 controller: _tabController,
                 physics: const AlwaysScrollableScrollPhysics(),
                 children: [
                   _buildDiscoverTab(),
                   _buildSentTab(),
                   _buildRequestsTab(),
+                  _buildConnectionsTab(),
                 ],
               ),
         bottomNavigationBar: BottomNavBar(

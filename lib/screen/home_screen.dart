@@ -33,15 +33,15 @@ import 'package:unity/screen/p2p_meetings_screen.dart';
 import 'package:unity/services/profile_service.dart';
 import 'package:unity/models/profile_model.dart';
 import 'package:unity/screen/member_profile_screen.dart';
+import 'package:unity/screen/circulars_screen.dart';
 import 'package:unity/theme/avatar/app_avatar_sizes.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'dart:io';
 import 'package:share_plus/share_plus.dart';
 import 'dart:async';
-import 'package:unity/services/api_service.dart';
-import 'package:unity/services/connection_service.dart';
-import 'dart:convert';
-import 'dart:math';
+import 'package:http/http.dart' as http;
+import 'package:path_provider/path_provider.dart';
+import 'package:image_picker/image_picker.dart';
 
 /// HomeScreen - Protected screen that requires authentication
 /// 
@@ -55,89 +55,52 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
-  static const int _adItemCount = 3;
-  static const int _adLoopBase = 1000;
   DateTime? _lastBackPressTime;
   int _currentIndex = 0;
-  // For advertisement PageView on home banner (infinite-like loop)
-  late final PageController _adPageController;
-  int _currentAdPage = 0;
-  Timer? _adAutoScrollTimer;
+  final ScrollController _scrollController = ScrollController();
   UserProfile? _profile;
   bool _isLoadingProfile = true;
   final ProfileService _profileService = ProfileService();
-  final ApiService _apiService = ApiService();
-  final ConnectionService _connectionService = ConnectionService();
-  
-  // Recommendations data
-  List<Map<String, String>> _businessRecommendations = [];
-  List<Map<String, String>> _interestRecommendations = [];
-  bool _isLoadingRecommendations = false;
-  static const String defaultUserImage = 'assets/unity.png';
-  DateTime? _lastRecommendationLoad;
-  static const Duration _recommendationRefreshInterval = Duration(seconds: 30);
 
   @override
   void initState() {
     super.initState();
     // Add observer to listen to app lifecycle changes
     WidgetsBinding.instance.addObserver(this);
-    
-    // Initialize PageController with a high initial page so user can swipe in a loop-like way
-    _adPageController = PageController(
-      initialPage: _adItemCount * _adLoopBase,
-      viewportFraction: 1.0,
-    );
 
     _loadProfileData();
-    _loadRecommendations();
     // Fetch coins using BLoC
     context.read<CoinBloc>().add(const FetchCoinsEvent());
-
-    // Listen to advertisement page changes (normalize to logical index)
-    _adPageController.addListener(() {
-      final rawPage = _adPageController.page;
-      if (rawPage == null) return;
-
-      final logicalIndex = rawPage.round() % _adItemCount;
-      if (logicalIndex != _currentAdPage && mounted) {
-        setState(() {
-          _currentAdPage = logicalIndex;
-        });
-      }
-    });
-
-    // Auto-rotate advertisement pages in an infinite loop
-    _adAutoScrollTimer = Timer.periodic(const Duration(seconds: 4), (_) {
-      if (!_adPageController.hasClients) return;
-
-      // Use controller's current page if available, otherwise fallback to loop base
-      final current = _adPageController.page?.round() ??
-          (_adItemCount * _adLoopBase);
-      final nextPage = current + 1;
-
-      _adPageController.animateToPage(
-        nextPage,
-        duration: const Duration(milliseconds: 450),
-        curve: Curves.easeOutCubic,
-      );
-    });
+    // Fetch posts using BLoC
+    context.read<PostFeedBloc>().add(const FetchPostsEvent());
+    
+    // Setup scroll listener for pagination
+    _scrollController.addListener(_onScroll);
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    _adAutoScrollTimer?.cancel();
-    _adPageController.dispose();
+    _scrollController.dispose();
     super.dispose();
+  }
+
+  void _onScroll() {
+    if (_scrollController.position.pixels >= 
+        _scrollController.position.maxScrollExtent * 0.8) {
+      // Load more when user scrolls to 80% of the list
+      final state = context.read<PostFeedBloc>().state;
+      if (state is PostFeedLoaded && state.hasMore && !state.isLoadingMore) {
+        context.read<PostFeedBloc>().add(const LoadMorePostsEvent());
+      }
+    }
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    // Reload recommendations when app comes back to foreground
-    // Always refresh to show different profiles when app reopens
+    // Reload posts when app comes back to foreground
     if (state == AppLifecycleState.resumed) {
-      _refreshRecommendationsIfNeeded(appReopened: true);
+      context.read<PostFeedBloc>().add(const RefreshPostsEvent());
     }
   }
 
@@ -261,96 +224,242 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     return 'assets/peersuser.png';
   }
 
-  /// Load recommendations for Business and Interest sections
-  Future<void> _loadRecommendations({bool forceRefresh = false}) async {
-    // Check if we need to refresh (avoid excessive API calls)
-    if (!forceRefresh && _lastRecommendationLoad != null) {
-      final timeSinceLastLoad = DateTime.now().difference(_lastRecommendationLoad!);
-      if (timeSinceLastLoad < _recommendationRefreshInterval) {
-        // Too soon to refresh, skip
-        return;
-      }
+  Future<void> _handleLike(PostModel post) async {
+    // Dispatch ToggleLikeEvent to BLoC for optimistic update
+    context.read<PostFeedBloc>().add(
+      ToggleLikeEvent(
+        postId: post.id,
+        isLiked: post.isLiked,
+      ),
+    );
+  }
+
+  Future<void> _handleComment(PostModel post) async {
+    final updatedPost = await showModalBottomSheet<PostModel>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (context) => CommentBottomSheet(post: post),
+    );
+
+    // Immediately update the post with new comment count
+    if (updatedPost != null && updatedPost.comments != post.comments) {
+      // Refresh posts to get updated comment count and any new comments
+      context.read<PostFeedBloc>().add(const RefreshPostsEvent());
     }
+  }
 
-    setState(() {
-      _isLoadingRecommendations = true;
-    });
-
+  Future<void> _handleShare(PostModel post) async {
     try {
-      // Fetch all members (or recommendations if endpoint exists)
-      final members = await _connectionService.getAllMembers();
-      
-      if (!mounted) return;
+      // Build share text using post content and optional link
+      final buffer = StringBuffer();
 
-      // Filter members to only include those with profile images
-      final membersWithImages = members.where((member) {
-        final avatar = member.profilePhotoUrl ?? '';
-        return avatar.isNotEmpty && 
-               (avatar.startsWith('http://') || avatar.startsWith('https://'));
-      }).toList();
-
-      // Shuffle the list to get different profiles each time
-      final shuffledMembers = List.from(membersWithImages);
-      shuffledMembers.shuffle(Random());
-
-      // Convert to Map format for display
-      final allProfiles = <Map<String, String>>[];
-
-      for (var member in shuffledMembers) {
-        final nameParts = member.displayName.split(' ');
-        final profile = <String, String>{
-          'id': member.id.toString(),
-          'firstName': nameParts.isNotEmpty ? nameParts.first : 'User',
-          'lastName': nameParts.length > 1 
-              ? nameParts.sublist(1).join(' ')
-              : '',
-          'avatar': member.profilePhotoUrl ?? '',
-        };
-        allProfiles.add(    profile);
+      if (post.content.isNotEmpty) {
+        buffer.writeln(post.content);
+        buffer.writeln();
       }
 
-      // Split shuffled profiles into Business and Interest
-      // Take first half for Business, second half for Interest
-      final businessProfiles = <Map<String, String>>[];
-      final interestProfiles = <Map<String, String>>[];
-      
-      if (allProfiles.isNotEmpty) {
-        final midPoint = (allProfiles.length / 2).ceil();
-        businessProfiles.addAll(allProfiles.sublist(0, midPoint.clamp(0, allProfiles.length)));
-        if (midPoint < allProfiles.length) {
-          interestProfiles.addAll(allProfiles.sublist(midPoint));
+      // If the post has a link preview, prefer sharing that URL
+      if (post.linkPreview != null && post.linkPreview!.url.isNotEmpty) {
+        buffer.writeln(post.linkPreview!.url);
+      }
+
+      final shareText = buffer.toString().trim().isNotEmpty
+          ? buffer.toString().trim()
+          : 'Check out this post from ${post.userName}';
+
+      // If post has an image, share both text and image
+      if (post.imageUrl != null && post.imageUrl!.isNotEmpty) {
+        final imageUrl = post.imageUrl!;
+        
+        // Check if it's a network image
+        if (imageUrl.startsWith('http://') || imageUrl.startsWith('https://')) {
+          // Download and share image with text
+          try {
+            final response = await http.get(Uri.parse(imageUrl));
+            if (response.statusCode == 200) {
+              final bytes = response.bodyBytes;
+              final tempDir = await getTemporaryDirectory();
+              final file = File('${tempDir.path}/share_image_${DateTime.now().millisecondsSinceEpoch}.jpg');
+              await file.writeAsBytes(bytes);
+              
+              await Share.shareXFiles(
+                [XFile(file.path)],
+                text: shareText,
+                subject: 'Post from ${post.userName}',
+              );
+              
+              // Clean up temporary file after a delay
+              Future.delayed(const Duration(seconds: 5), () {
+                try {
+                  if (file.existsSync()) {
+                    file.deleteSync();
+                  }
+                } catch (e) {
+                  // Ignore cleanup errors
+                }
+              });
+              
+              return;
+            }
+          } catch (e) {
+            // If image download fails, fall back to text-only share
+            print('Error downloading image for share: $e');
+          }
         }
       }
-
-      // Limit to 4 profiles per section for display
-      if (mounted) {
-        setState(() {
-          _businessRecommendations = businessProfiles.take(4).toList();
-          _interestRecommendations = interestProfiles.take(4).toList();
-          _isLoadingRecommendations = false;
-          _lastRecommendationLoad = DateTime.now();
-        });
-      }
+      
+      // Fallback to text-only share
+      await Share.share(
+        shareText,
+        subject: 'Post from ${post.userName}',
+      );
     } catch (e) {
-      print('Error loading recommendations: $e');
-      if (mounted) {
-        setState(() {
-          _isLoadingRecommendations = false;
-          // Keep empty lists on error
-          _businessRecommendations = [];
-          _interestRecommendations = [];
-        });
+      // Handle any errors gracefully
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Error sharing post: $e')),
+        );
       }
     }
   }
 
-  /// Refresh recommendations only when app reopens
-  /// This ensures profiles change only when app is reopened, not on navigation
-  void _refreshRecommendationsIfNeeded({bool appReopened = false}) {
-    // Only refresh when app is reopened to show different profiles
-    if (appReopened) {
-      _loadRecommendations(forceRefresh: true);
-    }
+  void _handleReport(PostModel post) {
+    String? selectedReason;
+    final TextEditingController detailsController = TextEditingController();
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setModalState) => Container(
+          decoration: const BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+          ),
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    'Report Post',
+                    style: AppTypography.h2.copyWith(
+                      color: AppColor.headingtext,
+                    ),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.close),
+                    onPressed: () => Navigator.pop(context),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Why are you reporting this? Your feedback is important to us.',
+                style: AppTypography.bodySmall.copyWith(
+                  color: Colors.grey,
+                ),
+              ),
+              const SizedBox(height: 20),
+              // Radio buttons
+              _buildReportOption(
+                'Spam or Misleading',
+                selectedReason,
+                (value) => setModalState(() => selectedReason = value),
+              ),
+              _buildReportOption(
+                'Harassment or Hate Speech',
+                selectedReason,
+                (value) => setModalState(() => selectedReason = value),
+              ),
+              _buildReportOption(
+                'Inappropriate Content',
+                selectedReason,
+                (value) => setModalState(() => selectedReason = value),
+              ),
+              _buildReportOption(
+                'Violence or Self-Harm',
+                selectedReason,
+                (value) => setModalState(() => selectedReason = value),
+              ),
+              _buildReportOption(
+                'Something Else',
+                selectedReason,
+                (value) => setModalState(() => selectedReason = value),
+              ),
+              const SizedBox(height: 16),
+              // Details input
+              TextField(
+                controller: detailsController,
+                maxLines: 3,
+                decoration: InputDecoration(
+                  hintText: 'Please Provide More Details...',
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide(color: Colors.grey.shade300),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide(color: Colors.grey.shade300),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide(color: AppColor.buttonbackgroundcolor),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 24),
+              // Submit button
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColor.buttonbackgroundcolor,
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  onPressed: () {
+                    Navigator.pop(context);
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('Report Submitted. Thank You!')),
+                    );
+                  },
+                  child: Text(
+                    'Submit Report',
+                    style: AppTypography.bodyLarge.copyWith(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildReportOption(
+    String label,
+    String? selectedValue,
+    Function(String?) onChanged,
+  ) {
+    return RadioListTile<String>(
+      title: Text(label),
+      value: label,
+      groupValue: selectedValue,
+      onChanged: onChanged,
+      activeColor: AppColor.buttonbackgroundcolor,
+      contentPadding: EdgeInsets.zero,
+    );
   }
 
   Future<bool> _onWillPop() async {
@@ -559,14 +668,20 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 if (items.isNotEmpty) {
                   final latestItem = items.first as Map<String, dynamic>;
                   final activityType = latestItem['activity_type']?.toString().toLowerCase() ?? '';
-                  if (activityType.contains('business') && activityType.contains('deal')) {
+                  final reasonLabel = latestItem['reason_label']?.toString().toLowerCase() ?? '';
+                  final activityTitle = latestItem['activity_title']?.toString().toLowerCase() ?? '';
+                  final combined = '$activityType $reasonLabel $activityTitle';
+
+                  if (combined.contains('business') && combined.contains('deal')) {
                     message = 'Peers Global Coins for Business Deal';
-                  } else if (activityType.contains('p2p') || activityType.contains('meeting')) {
+                  } else if (combined.contains('p2p') || combined.contains('meeting')) {
                     message = 'Peers Global Coins for P2P Meeting';
-                  } else if (activityType.contains('referral')) {
+                  } else if (combined.contains('referral')) {
                     message = 'Peers Global Coins for Referral Passed';
-                  } else if (activityType.contains('testimonial')) {
+                  } else if (combined.contains('testimonial')) {
                     message = 'Peers Global Coins for Testimonial';
+                  } else if (combined.contains('requirement')) {
+                    message = 'Peers Global Coins for Requirement';
                   }
                 }
               }
@@ -672,26 +787,183 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   Widget _buildHomeBody() {
-    return SingleChildScrollView(
+    return BlocConsumer<PostFeedBloc, PostFeedState>(
+      listener: (context, state) {
+        if (state is PostFeedError) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(state.message),
+              backgroundColor: Colors.red,
+            ),
+          );
+        }
+      },
+      builder: (context, state) {
+        if (state is PostFeedLoading) {
+          return _buildShimmerLoader();
+        } else if (state is PostFeedLoaded) {
+          if (state.posts.isEmpty) {
+            return RefreshIndicator(
+              onRefresh: () async {
+                context.read<PostFeedBloc>().add(const RefreshPostsEvent());
+              },
+              child: ListView(
+                children: [
+                  SizedBox(
+                    height: MediaQuery.of(context).size.height * 0.7,
+                    child: Center(
+                      child: Text(
+                        'No Posts Yet.',
+                        style: AppTypography.bodyLarge.copyWith(
+                          color: Colors.grey,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            );
+          }
+
+          return RefreshIndicator(
+            onRefresh: () async {
+              context.read<PostFeedBloc>().add(const RefreshPostsEvent());
+            },
+            child: ListView.builder(
+              controller: _scrollController,
+              padding: const EdgeInsets.only(bottom: 16),
+              itemCount: state.posts.length + (state.isLoadingMore ? 1 : 0),
+              itemBuilder: (context, index) {
+                if (index == state.posts.length) {
+                  // Loading indicator for pagination
+                  return const Padding(
+                    padding: EdgeInsets.all(16.0),
+                    child: Center(
+                      child: CircularProgressIndicator(),
+                    ),
+                  );
+                }
+
+                final post = state.posts[index];
+                return PostCard(
+                  post: post,
+                  onLike: () => _handleLike(post),
+                  onComment: () => _handleComment(post),
+                  onShare: () => _handleShare(post),
+                  onReport: () => _handleReport(post),
+                );
+              },
+            ),
+          );
+        } else if (state is PostFeedError) {
+          return RefreshIndicator(
+            onRefresh: () async {
+              context.read<PostFeedBloc>().add(const FetchPostsEvent());
+            },
+            child: ListView(
+              children: [
+                SizedBox(
+                  height: MediaQuery.of(context).size.height * 0.7,
+                  child: Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Icon(
+                          Icons.error_outline,
+                          size: 64,
+                          color: Colors.grey,
+                        ),
+                        const SizedBox(height: 16),
+                        Text(
+                          state.message,
+                          style: AppTypography.bodyLarge.copyWith(
+                            color: Colors.grey,
+                          ),
+                          textAlign: TextAlign.center,
+                        ),
+                        const SizedBox(height: 16),
+                        ElevatedButton(
+                          onPressed: () {
+                            context.read<PostFeedBloc>().add(const FetchPostsEvent());
+                          },
+                          child: const Text('Retry'),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          );
+        }
+
+        return _buildShimmerLoader();
+      },
+    );
+  }
+
+  Widget _buildShimmerLoader() {
+    return Stack(
+      children: [
+        ListView(
+          padding: const EdgeInsets.only(bottom: 80),
+          children: [
+            // Top circular avatars section
+            _buildTopAvatarsShimmer(),
+            const SizedBox(height: 24),
+            // First content block
+            _buildContentBlockShimmer(),
+            const SizedBox(height: 24),
+            // Second content block
+            _buildContentBlockShimmer(),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildTopAvatarsShimmer() {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+        children: List.generate(5, (index) {
+          return ShimmerContainer(
+            width: 64,
+            height: 64,
+            borderRadius: 32,
+          );
+        }),
+      ),
+    );
+  }
+
+  Widget _buildContentBlockShimmer() {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Greeting Banner
-          _buildGreetingBanner(),
-          
-          // Feature Icons Section
-          _buildFeatureIcons(),
-          
-          // Trip Factory Advertisement
-          _buildTripFactoryBanner(),
-          
-          // Navigation Cards
-          _buildNavigationCards(),
-          
-          // Recommended Meet-Ups Section
-          _buildRecommendedMeetUps(),
-          
+          // Large rounded content block
+          ShimmerContainer(
+            width: double.infinity,
+            height: 220,
+            borderRadius: 16,
+          ),
           const SizedBox(height: 16),
+          // First text line
+          ShimmerContainer(
+            width: double.infinity,
+            height: 14,
+            borderRadius: 7,
+          ),
+          const SizedBox(height: 12),
+          // Second text line
+          ShimmerContainer(
+            width: 220,
+            height: 14,
+            borderRadius: 7,
+          ),
         ],
       ),
     );
@@ -863,78 +1135,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     );
   }
 
-  Widget _buildTripFactoryBanner() {
-    // Swipeable advertisement cards using PageView
-    final ads = [
-      _buildTripFactorySlide(
-        title: 'Unity Network',
-        line1: 'CONNECT WITH',
-        highlight: 'BUSINESS PEERS',
-        feature1: 'Business Deals & Opportunities',
-        feature2: 'P2P Meetings & Connections',
-        cta: 'Explore Now',
-      ),
-      _buildTripFactorySlide(
-        title: 'Grow Your Business',
-        line1: 'DISCOVER',
-        highlight: 'NEW OPPORTUNITIES',
-        feature1: 'Quality Referrals From Peers',
-        feature2: 'Events, Meets & More',
-        cta: 'Get Started',
-      ),
-      _buildTripFactorySlide(
-        title: 'Build Connections',
-        line1: 'EXPAND YOUR',
-        highlight: 'BUSINESS NETWORK',
-        feature1: 'Members Across Communities',
-        feature2: 'Instant P2P Meets',
-        cta: 'Connect Now',
-      ),
-    ];
-
-    return Column(
-      children: [
-        SizedBox(
-          // Extra height to avoid any bottom overflow on small screens
-          height: 250,
-          child: PageView.builder(
-            controller: _adPageController,
-            // no itemCount → effectively infinite builder; we map index via modulo
-            itemBuilder: (context, index) {
-              // Advanced carousel effect: center card is bigger and more opaque
-              double page = 0;
-              if (_adPageController.hasClients &&
-                  _adPageController.page != null) {
-                page = _adPageController.page!;
-              } else {
-                page = _currentAdPage.toDouble();
-              }
-
-              final diff = (page - index).abs();
-              final scale = (1 - diff * 0.1).clamp(0.9, 1.0);
-              final opacity = (1 - diff * 0.4).clamp(0.4, 1.0);
-
-              final logicalIndex = index % _adItemCount;
-
-              return Transform.scale(
-                scale: scale,
-                child: Opacity(
-                  opacity: opacity,
-                  child: ads[logicalIndex],
-                ),
-              );
-            },
-          ),
-        ),
-        const SizedBox(height: 12),
-        _buildAdPageIndicator(
-          itemCount: _adItemCount,
-          currentIndex: _currentAdPage,
-        ),
-        const SizedBox(height: 12),
-      ],
-    );
-  }
 
   Widget _buildTripFactorySlide({
     required String title,
@@ -1528,8 +1728,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   Widget _buildMeetUpList({required bool isBusiness}) {
-    // Use real data from API
-    final profiles = isBusiness ? _businessRecommendations : _interestRecommendations;
+    // Use empty list since recommendations are no longer used
+    final profiles = <Map<String, String>>[];
 
     // Filter to only show profiles with available profile images
     final profilesWithImages = profiles.where((profile) {
@@ -1538,8 +1738,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
              (avatar.startsWith('http://') || avatar.startsWith('https://'));
     }).toList();
 
-    // Show loading state
-    if (_isLoadingRecommendations) {
+    // Show loading state (always false since we're not loading)
+    if (false) {
       return Padding(
         padding: const EdgeInsets.symmetric(horizontal: 20),
         child: Row(
@@ -1832,19 +2032,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             title: 'Circulars',
             onTap: () {
               Navigator.pop(context);
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Circulars Feature Coming Soon!')),
-              );
-            },
-          ),
-          const Divider(height: 1, thickness: 1, indent: 16, endIndent: 16),
-          _buildDrawerMenuItem(
-            icon: Icons.feedback_outlined,
-            title: 'Feedback',
-            onTap: () {
-              Navigator.pop(context);
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Feedback Feature Coming Soon!')),
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (context) => const CircularsScreen()),
               );
             },
           ),
@@ -1864,17 +2054,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             onTap: () {
               Navigator.pop(context);
               _shareApp();
-            },
-          ),
-          const Divider(height: 1, thickness: 1, indent: 16, endIndent: 16),
-          _buildDrawerMenuItem(
-            icon: Icons.contact_support_outlined,
-            title: 'Contact Us',
-            onTap: () {
-              Navigator.pop(context);
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Contact Us Feature Coming Soon!')),
-              );
             },
           ),
           const Divider(height: 1, thickness: 1),
