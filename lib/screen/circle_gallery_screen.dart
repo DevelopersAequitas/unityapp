@@ -188,33 +188,46 @@ class _CircleGalleryScreenState extends State<CircleGalleryScreen>
   }
 
   Widget _buildGalleryItem(GalleryItem item, double Function(double) scaleFor) {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(8),
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          if (item.type == 'image' && item.imageUrl != null)
-            Image.asset(
-              item.imageUrl!,
-              fit: BoxFit.cover,
-            )
-          else if (item.type == 'video' && item.videoUrl != null)
-            Image.asset(
-              item.videoUrl!,
-              fit: BoxFit.cover,
-            ),
-          if (item.type == 'video')
-            Container(
-              color: Colors.black.withOpacity(0.3),
-              child: const Center(
-                child: Icon(
-                  Icons.play_circle_outline,
-                  color: Colors.white,
-                  size: 40,
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.04),
+            blurRadius: 6,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(12),
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            if (item.type == 'image' && item.imageUrl != null)
+              Image.asset(
+                item.imageUrl!,
+                fit: BoxFit.contain, // Show full image without cutting corners
+              )
+            else if (item.type == 'video' && item.videoUrl != null)
+              Image.asset(
+                item.videoUrl!,
+                fit: BoxFit.contain, // Show full thumbnail without cropping
+              ),
+            if (item.type == 'video')
+              Container(
+                color: Colors.black.withOpacity(0.3),
+                child: const Center(
+                  child: Icon(
+                    Icons.play_circle_outline,
+                    color: Colors.white,
+                    size: 40,
+                  ),
                 ),
               ),
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }

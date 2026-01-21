@@ -30,16 +30,109 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
   String? _uploadedFileId;
   String? _uploadProgressMessage;
 
+  // User profile data
+  String? _userName;
+  String? _profileImageUrl;
+  bool _isLoadingProfile = true;
+
   final ImagePicker _picker = ImagePicker();
   final ProfileService _profileService = ProfileService();
   final AuthStorage _authStorage = AuthStorage();
   final ApiService _apiService = ApiService();
 
   @override
+  void initState() {
+    super.initState();
+    _loadProfileData();
+  }
+
+  @override
   void dispose() {
     _textController.dispose();
     _linkController.dispose();
     super.dispose();
+  }
+
+  Future<void> _loadProfileData() async {
+    setState(() {
+      _isLoadingProfile = true;
+    });
+
+    try {
+      final result = await _profileService.getProfile();
+      
+      if (mounted) {
+        if (result['success'] == true) {
+          final data = result['data'];
+          
+          // Extract profile data from API response
+          Map<String, dynamic> profileData;
+          if (data is Map<String, dynamic>) {
+            if (data.containsKey('data') && data['data'] is Map) {
+              profileData = data['data'] as Map<String, dynamic>;
+            } else {
+              profileData = data;
+            }
+          } else {
+            profileData = {};
+          }
+
+          // Extract display name
+          final displayName = profileData['display_name']?.toString() ?? 
+                             (profileData['first_name'] != null || profileData['last_name'] != null
+                                 ? '${profileData['first_name'] ?? ''} ${profileData['last_name'] ?? ''}'.trim()
+                                 : 'User');
+          
+          // Extract profile photo URL
+          final profilePhotoUrl = _extractProfilePhotoUrl(profileData);
+
+          setState(() {
+            _userName = displayName;
+            _profileImageUrl = profilePhotoUrl;
+            _isLoadingProfile = false;
+          });
+        } else {
+          // Use default values if API call fails
+          setState(() {
+            _userName = 'User';
+            _profileImageUrl = 'assets/peersuser.png';
+            _isLoadingProfile = false;
+          });
+        }
+      }
+    } catch (e) {
+      // On error, use default values
+      if (mounted) {
+        setState(() {
+          _userName = 'User';
+          _profileImageUrl = 'assets/peersuser.png';
+          _isLoadingProfile = false;
+        });
+      }
+    }
+  }
+
+  /// Extract profile photo URL from API response
+  String _extractProfilePhotoUrl(Map<String, dynamic> profileData) {
+    // Try to get URL from nested profile_photo object
+    if (profileData['profile_photo'] is Map<String, dynamic>) {
+      final profilePhoto = profileData['profile_photo'] as Map<String, dynamic>;
+      final url = profilePhoto['url']?.toString();
+      if (url != null && url.isNotEmpty && url.startsWith('http')) {
+        return url;
+      }
+    }
+
+    // Try direct URL fields
+    final url = profileData['profile_photo_url']?.toString() ?? 
+                profileData['avatar_url']?.toString() ??
+                profileData['avatar']?.toString();
+    if (url != null && url.isNotEmpty && url.startsWith('http')) {
+      return url;
+    }
+
+    // Default fallback
+    return 'assets/peersuser.png';
   }
 
   Future<void> _showImageSourceDialog() async {
@@ -795,11 +888,36 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                               width: 2.5,
                             ),
                           ),
-                          child: CircleAvatar(
-                            radius: scaleFor(28),
-                            backgroundColor: Colors.transparent,
-                            backgroundImage: const AssetImage('assets/unity.png'),
-                          ),
+                          child: _isLoadingProfile
+                              ? Container(
+                                  width: scaleFor(56),
+                                  height: scaleFor(56),
+                                  alignment: Alignment.center,
+                                  child: SizedBox(
+                                    width: scaleFor(24),
+                                    height: scaleFor(24),
+                                    child: const CircularProgressIndicator(
+                                      strokeWidth: 2.5,
+                                      valueColor: AlwaysStoppedAnimation<Color>(AppColor.buttonbackgroundcolor),
+                                    ),
+                                  ),
+                                )
+                              : CircleAvatar(
+                                  radius: scaleFor(28),
+                                  backgroundColor: Colors.transparent,
+                                  backgroundImage: _profileImageUrl != null && 
+                                                  _profileImageUrl!.startsWith('http')
+                                      ? NetworkImage(_profileImageUrl!)
+                                      : (_profileImageUrl != null 
+                                          ? AssetImage(_profileImageUrl!) as ImageProvider
+                                          : const AssetImage('assets/peersuser.png')),
+                                  onBackgroundImageError: (exception, stackTrace) {
+                                    // Handle error by using default image
+                                    setState(() {
+                                      _profileImageUrl = 'assets/peersuser.png';
+                                    });
+                                  },
+                                ),
                         ),
                         SizedBox(width: scaleFor(16)),
                         Expanded(
@@ -807,7 +925,9 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'You',
+                                _isLoadingProfile 
+                                    ? 'Loading...'
+                                    : 'hey ${_userName ?? 'User'} !',
                                 style: TextStyle(
                                   fontSize: scaleFor(18),
                                   fontWeight: FontWeight.w700,

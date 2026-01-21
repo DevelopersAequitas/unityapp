@@ -95,6 +95,7 @@ flutter:
     - assets/linkdin.png
     - assets/instagram.png
     - assets/sounds/coin_reward.mp3
+    - assets/animations/confetti_ubii.json    
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images

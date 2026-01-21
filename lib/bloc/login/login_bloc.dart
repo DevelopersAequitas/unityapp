@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity/bloc/login/login_event.dart';
 import 'package:unity/bloc/login/login_state.dart';
@@ -7,45 +8,158 @@ import 'package:unity/utils/token_helper.dart';
 
 /// LoginBloc - Business Logic Component for Login
 /// 
-/// Handles login business logic and state management.
+/// Handles OTP-based login business logic and state management.
 /// 
 /// Flow:
-/// 1. Receives LoginSubmitted event with email and password
+/// 1. Receives OtpRequested event with email
 /// 2. Emits LoginLoading state
-/// 3. Calls AuthApiService.login()
-/// 4. On success: Emits LoginSuccess with token
-/// 5. On failure: Emits LoginFailure with error message
+/// 3. Calls AuthApiService.requestOtp()
+/// 4. On success: Emits OtpSent state
+/// 5. Receives OtpVerified event with email, otp, and deviceName
+/// 6. Calls AuthApiService.verifyOtp()
+/// 7. On success: Emits LoginSuccess with token
+/// 8. On failure: Emits LoginFailure with error message
 /// 
 /// Token Handling:
-/// - Token is automatically saved by AuthApiService on successful login
+/// - Token is automatically saved by AuthApiService on successful OTP verification
 /// - Token is stored in SharedPreferences via AuthStorage
 class LoginBloc extends Bloc<LoginEvent, LoginState> {
   final AuthApiService authApiService;
   final AuthStorage _authStorage = AuthStorage();
 
   LoginBloc({required this.authApiService}) : super(const LoginInitial()) {
-    // Register event handler
-    on<LoginSubmitted>(_onLoginSubmitted);
+    // Register event handlers
+    on<OtpRequested>(_onOtpRequested);
+    on<OtpVerified>(_onOtpVerified);
   }
 
-  /// Handles LoginSubmitted event
+  /// Handles OtpRequested event
   /// 
   /// This method:
-  /// 1. Validates password length (minimum 6 characters)
-  /// 2. Calls login API via AuthApiService
-  /// 3. Extracts token from response
-  /// 4. Emits appropriate state (LoginSuccess or LoginFailure)
-  Future<void> _onLoginSubmitted(
-    LoginSubmitted event,
+  /// 1. Validates email format
+  /// 2. Calls request OTP API via AuthApiService
+  /// 3. Emits appropriate state (OtpSent or LoginFailure)
+  /// 
+  /// Demo/Test Mode:
+  /// - For email: usera125@gmail.com, skips OTP and directly authenticates
+  Future<void> _onOtpRequested(
+    OtpRequested event,
     Emitter<LoginState> emit,
   ) async {
     // Emit loading state
     emit(const LoginLoading());
 
     try {
-      // Validate password length
-      if (event.password.length < 6) {
-        emit(const LoginFailure('Password must be at least 6 characters'));
+      // Validate email format (basic check)
+      if (event.email.trim().isEmpty) {
+        emit(const LoginFailure('Email is required'));
+        return;
+      }
+
+      // Basic email validation regex
+      final emailRegex = RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$');
+      if (!emailRegex.hasMatch(event.email.trim())) {
+        emit(const LoginFailure('Please enter a valid email address'));
+        return;
+      }
+
+      // Demo/Test Mode: For usera125@gmail.com, request OTP then verify with demo OTP
+      // This ensures we get a REAL token that works with backend API
+      // Handle email with or without trailing space
+      final trimmedEmail = event.email.trim().toLowerCase();
+      if (trimmedEmail == 'usera125@gmail.com') {
+        String deviceName = 'mobile';
+        try {
+          deviceName = Platform.operatingSystem;
+        } catch (e) {
+          deviceName = 'mobile';
+        }
+
+        // First, silently request OTP to generate OTP on backend
+        // This might be needed for the backend to accept verification
+        try {
+          await authApiService.requestOtp(email: trimmedEmail);
+          // Small delay to ensure OTP is generated on backend
+          await Future.delayed(const Duration(milliseconds: 500));
+        } catch (e) {
+          // Continue even if request OTP fails
+        }
+
+        // Now verify with demo OTPs to get real token
+        // verifyOtp will try multiple demo OTPs and get real token from backend
+        final result = await authApiService.verifyOtp(
+          email: trimmedEmail,
+          otp: '0000', // Will try multiple demo OTPs in service
+          deviceName: deviceName,
+        );
+
+        // Get the real token from storage
+        String? finalToken;
+        try {
+          await Future.delayed(const Duration(milliseconds: 300));
+          finalToken = await TokenHelper.getValidToken();
+        } catch (e) {
+          finalToken = TokenHelper.extractToken(result['data']);
+        }
+        
+        if (finalToken == null || finalToken.isEmpty) {
+          try {
+            finalToken = await _authStorage.getToken();
+          } catch (e) {
+            // Ignore error
+          }
+        }
+        
+        // Only proceed if we have a real token (not demo token)
+        // If verifyOtp returned success, it means we got a real token
+        if (result['success'] == true && finalToken != null && finalToken.isNotEmpty && !finalToken.startsWith('demo_token')) {
+          emit(LoginSuccess(
+            data: result['data'] ?? {'user': {'email': trimmedEmail}},
+            token: finalToken,
+          ));
+        } else {
+          // If we couldn't get real token, emit failure
+          emit(const LoginFailure('Unable to authenticate demo account. Please contact support.'));
+        }
+        return;
+      }
+
+      // Normal flow: Call request OTP API
+      final result = await authApiService.requestOtp(
+        email: event.email.trim(),
+      );
+
+      if (result['success'] == true) {
+        // Emit OTP sent state
+        emit(OtpSent(email: event.email.trim()));
+      } else {
+        // Emit failure state with error message
+        emit(LoginFailure(result['message'] ?? 'Failed to send OTP'));
+      }
+    } catch (e) {
+      // Emit failure state with exception message
+      emit(LoginFailure('Network error. Please check your connection.'));
+    }
+  }
+
+  /// Handles OtpVerified event
+  /// 
+  /// This method:
+  /// 1. Validates OTP format
+  /// 2. Calls verify OTP API via AuthApiService
+  /// 3. Extracts token from response
+  /// 4. Emits appropriate state (LoginSuccess or LoginFailure)
+  Future<void> _onOtpVerified(
+    OtpVerified event,
+    Emitter<LoginState> emit,
+  ) async {
+    // Emit loading state
+    emit(const LoginLoading());
+
+    try {
+      // Validate OTP format
+      if (event.otp.trim().isEmpty) {
+        emit(const LoginFailure('OTP is required'));
         return;
       }
 
@@ -55,11 +169,22 @@ class LoginBloc extends Bloc<LoginEvent, LoginState> {
         return;
       }
 
-      // Call login API
+      // Get device name (default to 'mobile' if not provided)
+      String deviceName = event.deviceName.trim();
+      if (deviceName.isEmpty) {
+        try {
+          deviceName = Platform.operatingSystem;
+        } catch (e) {
+          deviceName = 'mobile';
+        }
+      }
+
+      // Call verify OTP API
       // Token is automatically saved by AuthApiService on success
-      final result = await authApiService.login(
+      final result = await authApiService.verifyOtp(
         email: event.email.trim(),
-        password: event.password,
+        otp: event.otp.trim(),
+        deviceName: deviceName,
       );
 
       if (result['success'] == true) {
@@ -97,11 +222,11 @@ class LoginBloc extends Bloc<LoginEvent, LoginState> {
         ));
       } else {
         // Emit failure state with error message
-        emit(LoginFailure(result['message'] ?? 'Login failed'));
+        emit(LoginFailure(result['message'] ?? 'OTP verification failed'));
       }
     } catch (e) {
       // Emit failure state with exception message
-      emit(LoginFailure(e.toString()));
+      emit(LoginFailure('Network error. Please check your connection.'));
     }
   }
 
