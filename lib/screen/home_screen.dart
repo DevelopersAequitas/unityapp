@@ -29,12 +29,15 @@ import 'package:unity/screen/timeline_feed_screen.dart';
 import 'package:unity/screen/requirements_screen.dart';
 import 'package:unity/screen/events_list_screen.dart';
 import 'package:unity/screen/event_gallery_screen.dart';
+import 'package:unity/screen/feed_screen.dart';
 import 'package:unity/screen/p2p_meetings_screen.dart';
 import 'package:unity/services/profile_service.dart';
 import 'package:unity/models/profile_model.dart';
 import 'package:unity/screen/member_profile_screen.dart';
 import 'package:unity/screen/circulars_screen.dart';
+import 'package:unity/screen/latest_updates_screen.dart';
 import 'package:unity/theme/avatar/app_avatar_sizes.dart';
+import 'package:unity/widgets/activities_bottom_sheet.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'dart:io';
 import 'package:share_plus/share_plus.dart';
@@ -519,12 +522,20 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   Future<void> _shareApp() async {
     try {
-      const appName = 'Unity App';
-      const appDescription = 'Check out this amazing app!';
-      String shareText = '$appName\n$appDescription\n\n';
-      
+      const appName = 'Peers Global Unity';
+
+      const baseMessage = '''Hey,
+How are you doing?
+I am Entrepreneur at Peers Global, a trusted entrepreneur community focused on growth, collaboration, and long-term relationships.
+
+I felt this platform could add value to your journey, so sharing this with you.
+Just explore and see if it resonates.''';
+
+      String shareText = '$baseMessage\n\n';
+
       if (Platform.isAndroid) {
-        shareText += 'https://play.google.com/store/apps/details?id=com.peers.peersunity';
+        shareText +=
+            'https://play.google.com/store/apps/details?id=com.peers.peersunity';
       } else if (Platform.isIOS) {
         // Note: Replace with actual App Store URL when app is published
         shareText += 'https://apps.apple.com/app/id1234567890';
@@ -616,10 +627,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         );
         break;
       case 2:
-        Navigator.push(
-          context,
-          MaterialPageRoute(builder: (context) => const CreatePostScreen()),
-        );
+        // Open unified activities bottom sheet from center (+) button
+        showActivitiesBottomSheet(context);
         break;
       case 3:
         Navigator.pushReplacement(
@@ -832,9 +841,24 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             child: ListView.builder(
               controller: _scrollController,
               padding: const EdgeInsets.only(bottom: 16),
-              itemCount: state.posts.length + (state.isLoadingMore ? 1 : 0),
+              itemCount: state.posts.length + 1 + (state.isLoadingMore ? 1 : 0),
               itemBuilder: (context, index) {
-                if (index == state.posts.length) {
+                // Top menu + "What's on your mind?" card as the first item
+                if (index == 0) {
+                  return Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      _buildTopMenu(),
+                      const SizedBox(height: 8),
+                      _buildWhatsOnYourMindCard(),
+                    ],
+                  );
+                }
+
+                final bool hasLoadingMore = state.isLoadingMore;
+                final int lastIndex = state.posts.length + (hasLoadingMore ? 1 : 0);
+
+                if (hasLoadingMore && index == lastIndex) {
                   // Loading indicator for pagination
                   return const Padding(
                     padding: EdgeInsets.all(16.0),
@@ -844,13 +868,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   );
                 }
 
-                final post = state.posts[index];
+                final post = state.posts[index - 1];
                 return PostCard(
                   post: post,
                   onLike: () => _handleLike(post),
                   onComment: () => _handleComment(post),
                   onShare: () => _handleShare(post),
                   onReport: () => _handleReport(post),
+                  currentUserId: _profile?.id,
                 );
               },
             ),
@@ -899,6 +924,217 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
         return _buildShimmerLoader();
       },
+    );
+  }
+
+  /// Top quick-access menu for Circles, Gallery, Latest & Videos
+  Widget _buildTopMenu() {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.03),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: _buildTopMenuItem(
+              icon: Icons.groups_2_outlined,
+              label: 'Circles',
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (context) => const FeedScreen()),
+                );
+              },
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: _buildTopMenuItem(
+              icon: Icons.photo_library_outlined,
+              label: 'Gallery',
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => const EventGalleryScreen(),
+                  ),
+                );
+              },
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: _buildTopMenuItem(
+              icon: Icons.timeline_outlined,
+              label: 'Latest',
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => const LatestUpdatesScreen(),
+                  ),
+                );
+              },
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: _buildTopMenuItem(
+              icon: Icons.play_circle_outline,
+              label: 'Videos',
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => const TimelineFeedScreen(
+                      showOnlyVideos: true,
+                      title: 'Videos',
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// "What's on your mind?" pill below the top menu
+  Widget _buildWhatsOnYourMindCard() {
+    final avatar = _profile?.avatar ?? 'assets/peersuser.png';
+
+    return Container(
+      margin: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(
+          color: AppColor.borderLight,
+          width: 1,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.03),
+            blurRadius: 10,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(20),
+        onTap: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => const CreatePostScreen(),
+            ),
+          );
+        },
+        child: Row(
+          children: [
+            // User avatar
+            ClipOval(
+              child: avatar.startsWith('http')
+                  ? Image.network(
+                      avatar,
+                      width: 36,
+                      height: 36,
+                      fit: BoxFit.cover,
+                      errorBuilder: (context, error, stackTrace) {
+                        return Image.asset(
+                          'assets/peersuser.png',
+                          width: 36,
+                          height: 36,
+                          fit: BoxFit.cover,
+                        );
+                      },
+                    )
+                  : Image.asset(
+                      avatar,
+                      width: 36,
+                      height: 36,
+                      fit: BoxFit.cover,
+                    ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                decoration: BoxDecoration(
+                  color: AppColor.backgroundLight,
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(
+                    color: AppColor.borderLight,
+                    width: 1,
+                  ),
+                ),
+                child: Text(
+                  "What's on your mind?",
+                  style: AppTypography.bodySmall.copyWith(
+                    color: AppColor.textSecondary,
+                    fontSize: 13,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildTopMenuItem({
+    required IconData icon,
+    required String label,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(14),
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 10),
+        decoration: BoxDecoration(
+          color: AppColor.backgroundLight,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(
+            color: AppColor.borderLight,
+            width: 1,
+          ),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              icon,
+              size: 22,
+              color: AppColor.buttonbackgroundcolor,
+            ),
+            const SizedBox(height: 6),
+            Text(
+              label,
+              style: AppTypography.bodySmall.copyWith(
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+                color: AppColor.textPrimary,
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ],
+        ),
+      ),
     );
   }
 

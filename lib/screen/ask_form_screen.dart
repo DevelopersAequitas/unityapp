@@ -9,6 +9,7 @@ import 'package:unity/screen/my_connections_screen.dart';
 import 'package:unity/screen/create_post_screen.dart';
 import 'package:unity/screen/my_activity_screen.dart';
 import 'package:unity/screen/profile_screen.dart';
+import 'package:unity/widgets/activities_bottom_sheet.dart';
 
 class AskFormScreen extends StatefulWidget {
   const AskFormScreen({super.key});
@@ -353,7 +354,8 @@ class _AskFormScreenState extends State<AskFormScreen> {
         ),
       ),
       bottomNavigationBar: BottomNavBar(
-        currentIndex: 3,
+        // Keep Home tab highlighted even on activity screens
+        currentIndex: 0,
         onTap: (index) {
           switch (index) {
             case 0:
@@ -369,10 +371,8 @@ class _AskFormScreenState extends State<AskFormScreen> {
               );
               break;
             case 2:
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (context) => const CreatePostScreen()),
-              );
+              // Open unified activities bottom sheet from center (+) button
+              showActivitiesBottomSheet(context);
               break;
             case 3:
               Navigator.pushReplacement(

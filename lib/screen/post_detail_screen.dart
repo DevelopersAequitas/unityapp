@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:unity/models/post_model.dart';
 import 'package:unity/services/post_service.dart';
+import 'package:unity/services/api_service.dart';
 import 'package:unity/widgets/post_card.dart';
 import 'package:unity/theme/color/app_color.dart';
+import 'dart:convert';
 
 class PostDetailScreen extends StatefulWidget {
   final PostModel post;
@@ -18,6 +20,7 @@ class PostDetailScreen extends StatefulWidget {
 
 class _PostDetailScreenState extends State<PostDetailScreen> {
   final PostService _postService = PostService();
+  final ApiService _apiService = ApiService();
   final TextEditingController _commentController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
   late PostModel _post;
@@ -28,6 +31,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
   List<LikeModel> _likes = [];
   bool _isLoadingLikes = false;
   bool _showLikesList = false;
+  String? _currentUserId;
 
   @override
   void initState() {
@@ -38,6 +42,25 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
     });
     _loadComments();
     _loadLikes();
+    _getCurrentUserId();
+  }
+
+  /// Get current user ID from auth/me endpoint
+  Future<void> _getCurrentUserId() async {
+    try {
+      final response = await _apiService.get('/auth/me', requiresAuth: true);
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        final data = jsonDecode(response.body);
+        final userData = data['data'] ?? data;
+        if (mounted) {
+          setState(() {
+            _currentUserId = userData['id']?.toString();
+          });
+        }
+      }
+    } catch (e) {
+      // If fails, leave as null
+    }
   }
 
   @override
@@ -261,6 +284,41 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
     );
   }
 
+  Future<void> _handleDelete() async {
+    try {
+      final result = await _postService.deletePost(_post.id);
+      
+      if (mounted) {
+        if (result['success'] == true) {
+          // Navigate back with result indicating post was deleted
+          Navigator.pop(context, true); // Return true to indicate post was deleted
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Post deleted successfully'),
+              backgroundColor: Colors.green,
+            ),
+          );
+        } else {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(result['message'] ?? 'Failed to delete post'),
+              backgroundColor: Colors.red,
+            ),
+          );
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error deleting post: ${e.toString()}'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    }
+  }
+
   void _handleReport() {
     // TODO: Implement report functionality
     showDialog(
@@ -328,6 +386,8 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                     onComment: _handleComment,
                     onShare: _handleShare,
                     onReport: _handleReport,
+                    onDelete: _handleDelete,
+                    currentUserId: _currentUserId,
                   ),
                   const Divider(height: 1),
                   _buildLikesSection(),

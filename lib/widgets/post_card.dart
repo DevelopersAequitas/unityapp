@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/gestures.dart';
 import 'package:unity/models/post_model.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/avatar/app_avatar_sizes.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:video_player/video_player.dart';
+import 'package:url_launcher/url_launcher.dart';
+import 'package:unity/screen/member_profile_screen.dart';
 
 class PostCard extends StatefulWidget {
   final PostModel post;
@@ -11,6 +14,8 @@ class PostCard extends StatefulWidget {
   final VoidCallback onComment;
   final VoidCallback onShare;
   final VoidCallback onReport;
+  final VoidCallback? onDelete;
+  final String? currentUserId;
 
   const PostCard({
     super.key,
@@ -19,6 +24,8 @@ class PostCard extends StatefulWidget {
     required this.onComment,
     required this.onShare,
     required this.onReport,
+    this.onDelete,
+    this.currentUserId,
   });
 
   @override
@@ -124,48 +131,104 @@ class _PostCardState extends State<PostCard> {
             padding: const EdgeInsets.all(16),
             child: Row(
               children: [
-                CircleAvatar(
-                  radius: AppAvatarSizes.medium,
-                  backgroundColor: Colors.grey.shade200,
-                  backgroundImage: widget.post.userAvatar.startsWith('http://') ||
-                          widget.post.userAvatar.startsWith('https://')
-                      ? NetworkImage(widget.post.userAvatar)
-                      : (widget.post.userAvatar.startsWith('assets/')
-                          ? AssetImage(widget.post.userAvatar)
-                          : const AssetImage('assets/peersuser.png')) as ImageProvider,
+                InkWell(
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => MemberProfileScreen(memberId: widget.post.userId),
+                      ),
+                    );
+                  },
+                  borderRadius: BorderRadius.circular(AppAvatarSizes.medium),
+                  child: CircleAvatar(
+                    radius: AppAvatarSizes.medium,
+                    backgroundColor: Colors.grey.shade200,
+                    backgroundImage: widget.post.userAvatar.startsWith('http://') ||
+                            widget.post.userAvatar.startsWith('https://')
+                        ? NetworkImage(widget.post.userAvatar)
+                        : (widget.post.userAvatar.startsWith('assets/')
+                            ? AssetImage(widget.post.userAvatar)
+                            : const AssetImage('assets/peersuser.png')) as ImageProvider,
+                  ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        widget.post.userName,
-                        style: AppTypography.listTitle.copyWith(
-                          fontWeight: FontWeight.w600,
-                          color: AppColor.headingtext,
+                  child: InkWell(
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => MemberProfileScreen(memberId: widget.post.userId),
                         ),
-                      ),
-                      Text(
-                        widget.post.timeAgo,
-                        style: AppTypography.caption.copyWith(
-                          color: Colors.grey.shade600,
+                      );
+                    },
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          widget.post.userName,
+                          style: AppTypography.listTitle.copyWith(
+                            fontWeight: FontWeight.w600,
+                            color: AppColor.headingtext,
+                          ),
                         ),
-                      ),
-                    ],
+                        Text(
+                          widget.post.timeAgo,
+                          style: AppTypography.caption.copyWith(
+                            color: Colors.grey.shade600,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
                 PopupMenuButton(
                   icon: const Icon(Icons.more_vert, color: Colors.grey),
-                  itemBuilder: (context) => [
-                    const PopupMenuItem(
-                      value: 'report',
-                      child: Text('Report'),
-                    ),
-                  ],
+                  itemBuilder: (context) {
+                    final isOwnPost = widget.currentUserId != null && 
+                                     widget.post.userId == widget.currentUserId;
+                    
+                    final items = <PopupMenuEntry<String>>[];
+                    
+                    if (isOwnPost && widget.onDelete != null) {
+                      items.add(
+                        const PopupMenuItem(
+                          value: 'delete',
+                          child: Row(
+                            children: [
+                              Icon(Icons.delete_outline, color: Colors.red, size: 20),
+                              SizedBox(width: 8),
+                              Text('Delete', style: TextStyle(color: Colors.red)),
+                            ],
+                          ),
+                        ),
+                      );
+                    }
+                    
+                    // Only show report option if it's NOT the user's own post
+                    if (!isOwnPost) {
+                      items.add(
+                        const PopupMenuItem(
+                          value: 'report',
+                          child: Row(
+                            children: [
+                              Icon(Icons.flag_outlined, size: 20),
+                              SizedBox(width: 8),
+                              Text('Report'),
+                            ],
+                          ),
+                        ),
+                      );
+                    }
+                    
+                    return items;
+                  },
                   onSelected: (value) {
                     if (value == 'report') {
                       widget.onReport();
+                    } else if (value == 'delete' && widget.onDelete != null) {
+                      _showDeleteConfirmation(context);
                     }
                   },
                 ),
@@ -178,12 +241,7 @@ class _PostCardState extends State<PostCard> {
           if (widget.post.content.isNotEmpty)
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Text(
-                widget.post.content,
-                style: AppTypography.bodySmall.copyWith(
-                  color: AppColor.headingtext,
-                ),
-              ),
+              child: _buildClickableText(widget.post.content),
             ),
           if (widget.post.content.isNotEmpty) const SizedBox(height: 12),
 
@@ -379,71 +437,172 @@ class _PostCardState extends State<PostCard> {
     );
   }
 
-  Widget _buildLinkPreview(LinkPreview linkPreview) {
-    return Container(
-      decoration: BoxDecoration(
-        border: Border.all(color: Colors.grey.shade300),
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Row(
-        children: [
-          if (linkPreview.imageUrl != null)
-            ClipRRect(
-              borderRadius: const BorderRadius.only(
-                topLeft: Radius.circular(8),
-                bottomLeft: Radius.circular(8),
-              ),
-              child: linkPreview.imageUrl!.startsWith('http://') || linkPreview.imageUrl!.startsWith('https://')
-                  ? Image.network(
-                      linkPreview.imageUrl!,
-                      width: 100,
-                      height: 100,
-                      fit: BoxFit.cover,
-                      errorBuilder: (context, error, stackTrace) {
-                        return Container(
-                          width: 100,
-                          height: 100,
-                          color: Colors.grey.shade200,
-                          child: const Icon(Icons.broken_image, color: Colors.grey),
-                        );
-                      },
-                    )
-                  : Image.asset(
-                      linkPreview.imageUrl!,
-                      width: 100,
-                      height: 100,
-                      fit: BoxFit.cover,
-                    ),
-            ),
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (linkPreview.siteName != null)
-                    Text(
-                      linkPreview.siteName!.toUpperCase(),
-                      style: AppTypography.captionSmall.copyWith(
-                        color: Colors.grey.shade600,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                  const SizedBox(height: 4),
-                  Text(
-                    linkPreview.title,
-                    style: AppTypography.bodySmall.copyWith(
-                      fontWeight: FontWeight.w600,
-                      color: AppColor.headingtext,
-                    ),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ],
-              ),
+  Future<void> _openLink(String url) async {
+    try {
+      String urlString = url.trim();
+      
+      // Ensure URL has a protocol
+      if (!urlString.startsWith('http://') && !urlString.startsWith('https://')) {
+        urlString = 'https://$urlString';
+      }
+      
+      final uri = Uri.parse(urlString);
+      
+      if (await canLaunchUrl(uri)) {
+        await launchUrl(uri, mode: LaunchMode.externalApplication);
+      } else {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Could not open link: $url')),
+          );
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not open link: $url')),
+        );
+      }
+    }
+  }
+
+  Widget _buildClickableText(String text) {
+    // Regex to detect URLs
+    final urlRegex = RegExp(
+      r'(https?://[^\s]+|www\.[^\s]+|[a-zA-Z0-9-]+\.[a-zA-Z]{2,}[^\s]*)',
+      caseSensitive: false,
+    );
+
+    final matches = urlRegex.allMatches(text);
+    if (matches.isEmpty) {
+      // No URLs found, return regular text
+      return Text(
+        text,
+        style: AppTypography.bodySmall.copyWith(
+          color: AppColor.headingtext,
+        ),
+      );
+    }
+
+    // Build TextSpans with clickable URLs
+    final spans = <TextSpan>[];
+    int lastEnd = 0;
+
+    for (final match in matches) {
+      // Add text before the URL
+      if (match.start > lastEnd) {
+        spans.add(
+          TextSpan(
+            text: text.substring(lastEnd, match.start),
+            style: AppTypography.bodySmall.copyWith(
+              color: AppColor.headingtext,
             ),
           ),
-        ],
+        );
+      }
+
+      // Add clickable URL
+      final url = match.group(0)!;
+      spans.add(
+        TextSpan(
+          text: url,
+          style: AppTypography.bodySmall.copyWith(
+            color: AppColor.headingtext,
+          ),
+          recognizer: TapGestureRecognizer()
+            ..onTap = () => _openLink(url),
+        ),
+      );
+
+      lastEnd = match.end;
+    }
+
+    // Add remaining text after the last URL
+    if (lastEnd < text.length) {
+      spans.add(
+        TextSpan(
+          text: text.substring(lastEnd),
+          style: AppTypography.bodySmall.copyWith(
+            color: AppColor.headingtext,
+          ),
+        ),
+      );
+    }
+
+    return RichText(
+      text: TextSpan(children: spans),
+    );
+  }
+
+  Widget _buildLinkPreview(LinkPreview linkPreview) {
+    return InkWell(
+      onTap: () => _openLink(linkPreview.url),
+      borderRadius: BorderRadius.circular(8),
+      child: Container(
+        decoration: BoxDecoration(
+          border: Border.all(color: Colors.grey.shade300),
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Row(
+          children: [
+            if (linkPreview.imageUrl != null)
+              ClipRRect(
+                borderRadius: const BorderRadius.only(
+                  topLeft: Radius.circular(8),
+                  bottomLeft: Radius.circular(8),
+                ),
+                child: linkPreview.imageUrl!.startsWith('http://') || linkPreview.imageUrl!.startsWith('https://')
+                    ? Image.network(
+                        linkPreview.imageUrl!,
+                        width: 100,
+                        height: 100,
+                        fit: BoxFit.cover,
+                        errorBuilder: (context, error, stackTrace) {
+                          return Container(
+                            width: 100,
+                            height: 100,
+                            color: Colors.grey.shade200,
+                            child: const Icon(Icons.broken_image, color: Colors.grey),
+                          );
+                        },
+                      )
+                    : Image.asset(
+                        linkPreview.imageUrl!,
+                        width: 100,
+                        height: 100,
+                        fit: BoxFit.cover,
+                      ),
+              ),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (linkPreview.siteName != null)
+                      Text(
+                        linkPreview.siteName!.toUpperCase(),
+                        style: AppTypography.captionSmall.copyWith(
+                          color: Colors.grey.shade600,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    const SizedBox(height: 4),
+                    Text(
+                      linkPreview.title,
+                      style: AppTypography.bodySmall.copyWith(
+                        fontWeight: FontWeight.w600,
+                        color: AppColor.headingtext,
+                      ),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -503,6 +662,38 @@ class _PostCardState extends State<PostCard> {
           ),
         ],
       ),
+    );
+  }
+
+  void _showDeleteConfirmation(BuildContext context) {
+    showDialog(
+      context: context,
+      builder: (BuildContext dialogContext) {
+        return AlertDialog(
+          title: const Text('Delete Post'),
+          content: const Text('Are you sure you want to delete this post? This action cannot be undone.'),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.of(dialogContext).pop();
+              },
+              child: const Text('Cancel'),
+            ),
+            TextButton(
+              onPressed: () {
+                Navigator.of(dialogContext).pop();
+                if (widget.onDelete != null) {
+                  widget.onDelete!();
+                }
+              },
+              style: TextButton.styleFrom(
+                foregroundColor: Colors.red,
+              ),
+              child: const Text('Delete'),
+            ),
+          ],
+        );
+      },
     );
   }
 }

@@ -11,6 +11,7 @@ import 'package:unity/screen/home_screen.dart';
 import 'package:unity/screen/my_connections_screen.dart';
 import 'package:unity/screen/profile_screen.dart';
 import 'package:unity/screen/create_post_screen.dart';
+import 'package:unity/widgets/activities_bottom_sheet.dart';
 import 'dart:convert';
 
 class TestimonialsScreen extends StatefulWidget {
@@ -596,7 +597,8 @@ class _TestimonialsScreenState extends State<TestimonialsScreen>
         ),
       ),
       bottomNavigationBar: BottomNavBar(
-        currentIndex: _currentIndex,
+        // Keep Home tab highlighted even on activity screens
+        currentIndex: 0,
         onTap: (index) {
           setState(() {
             _currentIndex = index;
@@ -615,10 +617,8 @@ class _TestimonialsScreenState extends State<TestimonialsScreen>
               );
               break;
             case 2:
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (context) => const CreatePostScreen()),
-              );
+              // Open unified activities bottom sheet from center (+) button
+              showActivitiesBottomSheet(context);
               break;
             case 3:
               Navigator.pushReplacement(

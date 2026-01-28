@@ -9,6 +9,7 @@ import 'package:unity/widgets/bottom_nav_bar.dart';
 import 'package:unity/widgets/post_card.dart';
 import 'package:unity/widgets/comment_bottom_sheet.dart';
 import 'package:unity/services/post_service.dart';
+import 'package:unity/widgets/activities_bottom_sheet.dart';
 
 class CommunityFeedScreen extends StatefulWidget {
   const CommunityFeedScreen({super.key});
@@ -102,14 +103,8 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
         );
         break;
       case 2:
-        // Create post
-        Navigator.push(
-          context,
-          MaterialPageRoute(builder: (context) => const CreatePostScreen()),
-        ).then((_) {
-          // Refresh posts after creating new one
-          _loadPosts();
-        });
+        // Open unified activities bottom sheet from center (+) button
+        showActivitiesBottomSheet(context);
         break;
       case 3:
         // Already on feed screen

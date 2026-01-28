@@ -9,6 +9,7 @@ import 'package:unity/screen/my_activity_screen.dart';
 import 'package:unity/screen/home_screen.dart';
 import 'package:unity/screen/profile_screen.dart';
 import 'package:unity/screen/create_post_screen.dart';
+import 'package:unity/widgets/activities_bottom_sheet.dart';
 import 'package:unity/models/connection_model.dart';
 import 'package:unity/services/api_service.dart';
 import 'package:unity/services/connection_service.dart';
@@ -835,10 +836,8 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
         // Already on connections
         break;
       case 2:
-        Navigator.push(
-          context,
-          MaterialPageRoute(builder: (context) => const CreatePostScreen()),
-        );
+        // Open unified activities bottom sheet from center (+) button
+        showActivitiesBottomSheet(context);
         break;
       case 3:
         Navigator.pushReplacement(
