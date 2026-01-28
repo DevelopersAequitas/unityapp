@@ -2726,5 +2726,3 @@ Just explore and see if it resonates.''';
     );
   }
 }
-
-
