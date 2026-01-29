@@ -5,6 +5,7 @@ import 'package:unity/screen/home_screen.dart';
 import 'package:unity/screen/my_connections_screen.dart';
 import 'package:unity/screen/my_activity_screen.dart';
 import 'package:unity/screen/profile_screen.dart';
+import 'package:unity/screen/leadership_interest_form_screen.dart';
 import 'package:unity/widgets/activities_bottom_sheet.dart';
 
 /// Simple placeholder screen for "Latest" menu from Home.
@@ -125,35 +126,140 @@ class _LatestUpdatesScreenState extends State<LatestUpdatesScreen> {
     );
   }
 
+  void _openLeadershipInterestForm() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => const LeadershipInterestFormScreen(),
+      ),
+    );
+  }
+
+  double scaleFor(double base) {
+    final screenWidth = MediaQuery.of(context).size.width;
+    final isSmallPhone = screenWidth < 360;
+    final isTablet = screenWidth >= 600 && screenWidth < 900;
+    final isLargeScreen = screenWidth >= 900;
+    if (isSmallPhone) return base * 0.85;
+    if (isLargeScreen) return base * 1.2;
+    if (isTablet) return base * 1.1;
+    return base;
+  }
+
   Widget _buildBody(double Function(double) scaleFor) {
-    // For now this is a simple empty-state style screen.
-    // You can later replace this with real "Latest" content or API data.
-    return Center(
+    return SingleChildScrollView(
+      padding: EdgeInsets.symmetric(horizontal: scaleFor(20), vertical: scaleFor(16)),
       child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(
-            Icons.timeline_outlined,
-            size: 100,
-            color: AppColor.iconSecondary,
-          ),
-          const SizedBox(height: 24),
           Text(
-            'Latest Updates',
+            'Latest',
             style: TextStyle(
-              fontSize: scaleFor(20),
-              fontWeight: FontWeight.bold,
-              color: AppColor.textHeading,
-            ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'Your latest community updates will appear here.',
-            style: TextStyle(
-              fontSize: scaleFor(14),
+              fontSize: scaleFor(16),
+              fontWeight: FontWeight.w600,
               color: AppColor.textSecondary,
             ),
-            textAlign: TextAlign.center,
+          ),
+          SizedBox(height: scaleFor(12)),
+          // Leadership Interest form card
+          Material(
+            color: Colors.transparent,
+            child: InkWell(
+              onTap: _openLeadershipInterestForm,
+              borderRadius: BorderRadius.circular(scaleFor(16)),
+              child: Container(
+                padding: EdgeInsets.all(scaleFor(16)),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(scaleFor(16)),
+                  border: Border.all(
+                    color: Colors.grey.shade100.withOpacity(0.8),
+                    width: 1.2,
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withOpacity(0.04),
+                      blurRadius: scaleFor(12),
+                      offset: Offset(0, scaleFor(4)),
+                    ),
+                  ],
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      width: scaleFor(48),
+                      height: scaleFor(48),
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [
+                            Color(0xFF6366F1),
+                            Color(0xFF8B5CF6),
+                          ],
+                        ),
+                        borderRadius: BorderRadius.circular(scaleFor(12)),
+                      ),
+                      child: Icon(
+                        Icons.leaderboard_rounded,
+                        color: Colors.white,
+                        size: scaleFor(24),
+                      ),
+                    ),
+                    SizedBox(width: scaleFor(16)),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Leadership Interest',
+                            style: TextStyle(
+                              fontSize: scaleFor(16),
+                              fontWeight: FontWeight.w700,
+                              color: AppColor.textHeading,
+                            ),
+                          ),
+                          SizedBox(height: scaleFor(4)),
+                          Text(
+                            'Share your interest in leadership roles',
+                            style: TextStyle(
+                              fontSize: scaleFor(13),
+                              color: AppColor.textSecondary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Icon(
+                      Icons.chevron_right_rounded,
+                      color: AppColor.textSecondary,
+                      size: scaleFor(24),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          SizedBox(height: scaleFor(24)),
+          // Placeholder for more latest content
+          Center(
+            child: Column(
+              children: [
+                Icon(
+                  Icons.timeline_outlined,
+                  size: scaleFor(64),
+                  color: AppColor.iconSecondary,
+                ),
+                SizedBox(height: scaleFor(16)),
+                Text(
+                  'More updates coming soon',
+                  style: TextStyle(
+                    fontSize: scaleFor(14),
+                    color: AppColor.textSecondary,
+                  ),
+                ),
+              ],
+            ),
           ),
         ],
       ),
