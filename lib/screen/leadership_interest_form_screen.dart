@@ -8,7 +8,9 @@ import 'package:unity/screen/home_screen.dart';
 import 'package:unity/screen/my_connections_screen.dart';
 import 'package:unity/screen/my_activity_screen.dart';
 import 'package:unity/screen/profile_screen.dart';
+import 'package:unity/screen/leadership_form_history_screen.dart';
 import 'package:unity/widgets/activities_bottom_sheet.dart';
+import 'package:unity/services/leader_form_history_storage.dart';
 
 /// Leadership Interest form – clean, card-based layout.
 /// Submits to https://peersunity.com/api/v1/forms/leader-interest
@@ -148,13 +150,16 @@ class _LeadershipInterestFormScreenState
       if (!mounted) return;
 
       if (response.statusCode == 200 || response.statusCode == 201) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Submitted successfully!'),
-            backgroundColor: AppColor.success,
-          ),
-        );
-        Navigator.pop(context);
+        await LeaderFormHistoryStorage.addSubmission(body);
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Submitted successfully!'),
+              backgroundColor: AppColor.success,
+            ),
+          );
+          Navigator.pop(context);
+        }
       } else {
         final data = jsonDecode(response.body);
         final msg = data['message'] ?? data['error'] ?? 'Failed to submit.';
@@ -198,6 +203,20 @@ class _LeadershipInterestFormScreenState
           ),
         ),
         centerTitle: true,
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.history_rounded, color: AppColor.textPrimary, size: 22),
+            tooltip: 'We keep your applications safe.',
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => const LeadershipFormHistoryScreen(),
+                ),
+              );
+            },
+          ),
+        ],
       ),
       body: Form(
         key: _formKey,

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:unity/constants/app_assets.dart';
 import 'package:unity/screen/welcomescreen.dart';
 import 'package:unity/theme/color/app_color.dart';
 
@@ -250,7 +251,7 @@ class _LoginOtpScreenState extends State<LoginOtpScreen> {
       padding: const EdgeInsets.all(8),
       alignment: Alignment.center,
       child: Image.asset(
-        "assets/Peers Global Unity Logo.png",
+        AppAssets.peersGlobalLogo,
         fit: BoxFit.contain,
         alignment: Alignment.center,
       ),

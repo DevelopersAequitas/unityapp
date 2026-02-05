@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Backup rules to persist user login across app updates.
+  Includes SharedPreferences so auth token is restored when user
+  updates the app or restores to a new device.
+-->
+<full-backup-content>
+    <!-- Include SharedPreferences for auth token persistence -->
+    <include domain="sharedpref" path="." />
+</full-backup-content>

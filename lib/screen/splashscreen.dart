@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:unity/constants/app_assets.dart';
 import 'package:unity/bloc/auth/auth_bloc.dart';
 import 'package:unity/bloc/auth/auth_event.dart';
 import 'package:unity/bloc/auth/auth_state.dart';
@@ -58,7 +59,7 @@ class _SplashscreenState extends State<Splashscreen> {
             padding: const EdgeInsets.all(16),
             alignment: Alignment.center,
             child: Image.asset(
-              'assets/Peers Global Unity Logo.png',
+              AppAssets.peersGlobalLogo,
               fit: BoxFit.contain,
               alignment: Alignment.center,
             ),

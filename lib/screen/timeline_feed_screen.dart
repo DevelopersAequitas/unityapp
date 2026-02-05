@@ -44,6 +44,38 @@ class _TimelineFeedScreenState extends State<TimelineFeedScreen> {
   String? _currentUserId;
   final ApiService _apiService = ApiService();
 
+  /// Fetch available report reasons from the API.
+  ///
+  /// API Endpoint: GET /posts/report-reasons
+  Future<List<Map<String, dynamic>>> _fetchReportReasons() async {
+    try {
+      final response =
+          await _apiService.get('/posts/report-reasons', requiresAuth: true);
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        final data = jsonDecode(response.body);
+        final root = data is Map<String, dynamic> ? (data['data'] ?? data) : data;
+        final items = (root is Map<String, dynamic> ? root['items'] : null)
+                as List<dynamic>? ??
+            [];
+
+        final list = items
+            .whereType<Map<String, dynamic>>()
+            .toList(growable: true);
+        list.sort((a, b) {
+          final orderA = a['sort_order'] as int? ?? 0;
+          final orderB = b['sort_order'] as int? ?? 0;
+          return orderA.compareTo(orderB);
+        });
+        return list;
+      } else {
+        throw Exception(_apiService.extractErrorMessage(response));
+      }
+    } catch (e) {
+      throw Exception('Failed to load report reasons');
+    }
+  }
+
   @override
   void initState() {
     super.initState();
@@ -117,8 +149,21 @@ class _TimelineFeedScreenState extends State<TimelineFeedScreen> {
     }
   }
 
+  /// Returns a non-zero Rect for iOS share sheet origin (required on iPad/iPhone).
+  Rect? _sharePositionOrigin() {
+    if (!Platform.isIOS || !mounted) return null;
+    final size = MediaQuery.sizeOf(context);
+    return Rect.fromCenter(
+      center: Offset(size.width / 2, size.height / 2),
+      width: 100,
+      height: 100,
+    );
+  }
+
   Future<void> _handleShare(PostModel post) async {
     try {
+      final sharePositionOrigin = _sharePositionOrigin();
+
       // Build share text using post content and optional link
       final buffer = StringBuffer();
 
@@ -155,6 +200,7 @@ class _TimelineFeedScreenState extends State<TimelineFeedScreen> {
                 [XFile(file.path)],
                 text: shareText,
                 subject: 'Post from ${post.userName}',
+                sharePositionOrigin: sharePositionOrigin,
               );
               
               // Clean up temporary file after a delay
@@ -181,6 +227,7 @@ class _TimelineFeedScreenState extends State<TimelineFeedScreen> {
       await Share.share(
         shareText,
         subject: 'Post from ${post.userName}',
+        sharePositionOrigin: sharePositionOrigin,
       );
     } catch (e) {
       // Handle any errors gracefully
@@ -193,140 +240,226 @@ class _TimelineFeedScreenState extends State<TimelineFeedScreen> {
   }
 
   void _handleReport(PostModel post) {
-    String? selectedReason;
     final TextEditingController detailsController = TextEditingController();
+    int? selectedReasonId;
 
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (context) => StatefulBuilder(
-        builder: (context, setModalState) => Container(
-          decoration: const BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-          ),
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    'Report Post',
-                    style: AppTypography.h2.copyWith(
-                      color: AppColor.headingtext,
-                    ),
-                  ),
-                  IconButton(
-                    icon: const Icon(Icons.close),
-                    onPressed: () => Navigator.pop(context),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'Why are you reporting this? Your feedback is important to us.',
-                style: AppTypography.bodySmall.copyWith(
-                  color: Colors.grey,
+      builder: (context) {
+        return FutureBuilder<List<Map<String, dynamic>>>(
+          future: _fetchReportReasons(),
+          builder: (context, snapshot) {
+            if (snapshot.connectionState == ConnectionState.waiting) {
+              return Container(
+                decoration: const BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
                 ),
-              ),
-              const SizedBox(height: 20),
-              // Radio buttons
-              _buildReportOption(
-                'Spam or Misleading',
-                selectedReason,
-                (value) => setModalState(() => selectedReason = value),
-              ),
-              _buildReportOption(
-                'Harassment or Hate Speech',
-                selectedReason,
-                (value) => setModalState(() => selectedReason = value),
-              ),
-              _buildReportOption(
-                'Inappropriate Content',
-                selectedReason,
-                (value) => setModalState(() => selectedReason = value),
-              ),
-              _buildReportOption(
-                'Violence or Self-Harm',
-                selectedReason,
-                (value) => setModalState(() => selectedReason = value),
-              ),
-              _buildReportOption(
-                'Something Else',
-                selectedReason,
-                (value) => setModalState(() => selectedReason = value),
-              ),
-              const SizedBox(height: 16),
-              // Details input
-              TextField(
-                controller: detailsController,
-                maxLines: 3,
-                decoration: InputDecoration(
-                  hintText: 'Please Provide More Details...',
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide(color: Colors.grey.shade300),
-                  ),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide(color: Colors.grey.shade300),
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide(color: AppColor.buttonbackgroundcolor),
-                  ),
+                padding: const EdgeInsets.all(24),
+                child: const Center(
+                  child: CircularProgressIndicator(),
                 ),
-              ),
-              const SizedBox(height: 24),
-              // Submit button
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColor.buttonbackgroundcolor,
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                  onPressed: () {
-                    Navigator.pop(context);
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Report Submitted. Thank You!')),
-                    );
-                  },
-                  child: Text(
-                    'Submit Report',
-                    style: AppTypography.bodyLarge.copyWith(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
+              );
+            }
 
-  Widget _buildReportOption(
-    String label,
-    String? selectedValue,
-    Function(String?) onChanged,
-  ) {
-    return RadioListTile<String>(
-      title: Text(label),
-      value: label,
-      groupValue: selectedValue,
-      onChanged: onChanged,
-      activeColor: AppColor.buttonbackgroundcolor,
-      contentPadding: EdgeInsets.zero,
+            if (snapshot.hasError || !snapshot.hasData) {
+              return Container(
+                decoration: const BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+                ),
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      'Unable to load report reasons.',
+                      style: AppTypography.bodyLarge.copyWith(
+                        color: AppColor.headingtext,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    ElevatedButton(
+                      onPressed: () {
+                        Navigator.pop(context);
+                      },
+                      child: const Text('Close'),
+                    ),
+                  ],
+                ),
+              );
+            }
+
+            final reasons = snapshot.data!;
+
+            return StatefulBuilder(
+              builder: (context, setModalState) => Container(
+                decoration: const BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+                ),
+                padding: const EdgeInsets.only(
+                  left: 24,
+                  right: 24,
+                  top: 24,
+                  bottom: 24,
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          'Report Post',
+                          style: AppTypography.h2.copyWith(
+                            color: AppColor.headingtext,
+                          ),
+                        ),
+                        IconButton(
+                          icon: const Icon(Icons.close),
+                          onPressed: () => Navigator.pop(context),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Why are you reporting this? Your feedback is important to us.',
+                      style: AppTypography.bodySmall.copyWith(
+                        color: Colors.grey,
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                    // Dynamic radio buttons from API
+                    Flexible(
+                      child: SingleChildScrollView(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: reasons.map((reason) {
+                            final id = reason['id'];
+                            final title =
+                                (reason['title'] ?? '').toString().trim();
+                            if (id == null || title.isEmpty) {
+                              return const SizedBox.shrink();
+                            }
+                            return RadioListTile<int>(
+                              title: Text(title),
+                              value: id as int,
+                              groupValue: selectedReasonId,
+                              onChanged: (value) {
+                                setModalState(() {
+                                  selectedReasonId = value;
+                                });
+                              },
+                              activeColor: AppColor.buttonbackgroundcolor,
+                              contentPadding: EdgeInsets.zero,
+                            );
+                          }).toList(),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    // Details input
+                    TextField(
+                      controller: detailsController,
+                      maxLines: 3,
+                      decoration: InputDecoration(
+                        hintText: 'Please Provide More Details...',
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: BorderSide(color: Colors.grey.shade300),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: BorderSide(color: Colors.grey.shade300),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: BorderSide(
+                            color: AppColor.buttonbackgroundcolor,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+                    // Submit button
+                    SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColor.buttonbackgroundcolor,
+                          padding: const EdgeInsets.symmetric(vertical: 16),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                        onPressed: () async {
+                          if (selectedReasonId == null) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text(
+                                  'Please select a reason to continue.',
+                                ),
+                              ),
+                            );
+                            return;
+                          }
+
+                          try {
+                            final response = await _apiService.post(
+                              '/posts/${post.id}/report',
+                              body: {'reason_id': selectedReasonId},
+                              requiresAuth: true,
+                            );
+
+                            if (!mounted) return;
+
+                            if (response.statusCode == 200 ||
+                                response.statusCode == 201) {
+                              Navigator.pop(context);
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content:
+                                      Text('Report submitted. Thank you!'),
+                                ),
+                              );
+                            } else {
+                              final message =
+                                  _apiService.extractErrorMessage(response);
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(content: Text(message)),
+                              );
+                            }
+                          } catch (e) {
+                            if (!mounted) return;
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text(
+                                  'Failed to submit report. Please try again.',
+                                ),
+                              ),
+                            );
+                          }
+                        },
+                        child: Text(
+                          'Submit Report',
+                          style: AppTypography.bodyLarge.copyWith(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
     );
   }
 

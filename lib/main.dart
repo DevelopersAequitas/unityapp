@@ -12,8 +12,13 @@ import 'package:unity/screen/splash_screen.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:sizer/sizer.dart';
+import 'package:unity/http_overrides_stub.dart'
+    if (dart.library.io) 'package:unity/http_overrides_io.dart' as http_overrides;
 
 void main() {
+  // Allow self-signed certs for peersunity.com API (fixes CERTIFICATE_VERIFY_FAILED)
+  http_overrides.initHttpOverrides();
+
   runApp(
     Sizer(
       builder: (context, orientation, deviceType) {
