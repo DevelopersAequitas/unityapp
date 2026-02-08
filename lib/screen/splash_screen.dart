@@ -1,20 +1,23 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:unity/bloc/auth/auth_bloc.dart';
+import 'package:unity/bloc/auth/auth_event.dart';
+import 'package:unity/constants/app_assets.dart';
 import 'package:unity/services/auth_storage.dart';
 import 'package:unity/screen/home_screen.dart';
 import 'package:unity/screen/welcomescreen.dart';
 
 /// SplashScreen - Initial screen that checks authentication state
-/// 
+///
 /// Navigation Flow:
 /// 1. App starts → SplashScreen is shown
-/// 2. Check if token exists in AuthStorage
-/// 3. If token exists → Navigate to HomeScreen (user is logged in)
+/// 2. Check if token exists in AuthStorage (persists across app updates)
+/// 3. If token exists → Sync AuthBloc, navigate to HomeScreen
 /// 4. If no token → Navigate to WelcomeScreen (user needs to login)
-/// 
-/// Token Check:
-/// - Uses AuthStorage.isLoggedIn() to check if user has valid token
-/// - Token is stored in SharedPreferences and persists across app restarts
-/// - This ensures users stay logged in even after closing the app
+///
+/// Token Persistence:
+/// - Uses dual storage (secure storage + SharedPreferences)
+/// - Survives app updates - user stays logged in when new version is installed
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
 
@@ -56,13 +59,11 @@ class _SplashScreenState extends State<SplashScreen> {
       if (!mounted) return;
 
       // User is logged in if token exists and is valid
-      // This is the primary check - if token exists, user is logged in
-      // Token persistence ensures user stays logged in across app restarts
       if (hasValidToken) {
+        // Sync AuthBloc so state is consistent across the app
+        context.read<AuthBloc>().add(AuthLoggedIn(token!));
         // ✅ USER IS LOGGED IN → Navigate directly to HomeScreen
-        // This is the key functionality: logged-in users skip login screen
-        // Using pushAndRemoveUntil to clear entire navigation stack
-        // This ensures user cannot go back to splash/login screens
+        // Token persists across app updates - no re-login needed
         Navigator.of(context).pushAndRemoveUntil(
           MaterialPageRoute(builder: (context) => const HomeScreen()),
           (Route<dynamic> route) => false, // Remove all previous routes
@@ -103,7 +104,7 @@ class _SplashScreenState extends State<SplashScreen> {
               padding: const EdgeInsets.all(16),
               alignment: Alignment.center,
               child: Image.asset(
-                'assets/Peers Global Unity Logo.png',
+                AppAssets.peersGlobalLogo,
                 fit: BoxFit.contain,
                 alignment: Alignment.center,
               ),

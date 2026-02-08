@@ -642,4 +642,92 @@ class PostService {
       };
     }
   }
+
+  /// Deletes a post
+  /// 
+  /// API Endpoint: DELETE /posts/{postId}
+  /// 
+  /// [postId] - The ID of the post to delete
+  /// 
+  /// Returns: Map with 'success' boolean and 'message' string
+  Future<Map<String, dynamic>> deletePost(String postId) async {
+    try {
+      final response = await _apiService.delete(
+        '/posts/$postId',
+        requiresAuth: true,
+      );
+
+      // Check for HTML response (authentication error page)
+      if (_isHtmlResponse(response.body)) {
+        return {
+          'success': false,
+          'message': 'Please login again to continue',
+        };
+      }
+
+      if (response.statusCode == 200 || response.statusCode == 201 || response.statusCode == 204) {
+        final responseBody = response.body;
+        if (responseBody.isNotEmpty) {
+          try {
+            final data = jsonDecode(responseBody);
+            return {
+              'success': true,
+              'message': data['message'] ?? 'Post deleted successfully',
+            };
+          } catch (e) {
+            // If JSON parsing fails but status is success, still return success
+            return {
+              'success': true,
+              'message': 'Post deleted successfully',
+            };
+          }
+        } else {
+          // Some APIs return 204 No Content on successful delete
+          return {
+            'success': true,
+            'message': 'Post deleted successfully',
+          };
+        }
+      } else {
+        // Check if response is HTML before trying to parse JSON
+        if (_isHtmlResponse(response.body)) {
+          return {
+            'success': false,
+            'message': 'Please login again to continue',
+          };
+        }
+        
+        try {
+          final errorData = response.body.isNotEmpty 
+              ? jsonDecode(response.body) 
+              : <String, dynamic>{};
+          return {
+            'success': false,
+            'message': errorData['message'] ?? 
+                      errorData['error'] ?? 
+                      'Failed to delete post',
+          };
+        } catch (e) {
+          return {
+            'success': false,
+            'message': _apiService.extractErrorMessage(response),
+          };
+        }
+      }
+    } catch (e) {
+      // Check if error is due to HTML response
+      if (e.toString().contains('FormatException') || 
+          e.toString().contains('DOCTYPE') ||
+          e.toString().contains('Unexpected character')) {
+        return {
+          'success': false,
+          'message': 'Please login again to continue',
+        };
+      }
+      return {
+        'success': false,
+        'message': 'Error deleting post: ${e.toString()}',
+      };
+    }
+  }
 }

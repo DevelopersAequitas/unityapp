@@ -10,6 +10,7 @@ import 'package:unity/screen/my_activity_screen.dart';
 import 'package:unity/screen/home_screen.dart';
 import 'package:unity/screen/my_connections_screen.dart';
 import 'package:unity/screen/create_post_screen.dart';
+import 'package:unity/widgets/activities_bottom_sheet.dart';
 import 'package:unity/screen/edit_profile_screen.dart';
 import 'package:unity/screen/social_links_screen.dart';
 import 'package:unity/screen/badges_screen.dart';
@@ -432,10 +433,8 @@ class _ProfileScreenState extends State<ProfileScreen>
         );
         break;
       case 2:
-        Navigator.push(
-          context,
-          MaterialPageRoute(builder: (context) => const CreatePostScreen()),
-        );
+        // Open unified activities bottom sheet from center (+) button
+        showActivitiesBottomSheet(context);
         break;
       case 3:
         Navigator.pushReplacement(
@@ -1096,13 +1095,19 @@ class _ProfileScreenState extends State<ProfileScreen>
     return Material(
       color: Colors.transparent,
       child: InkWell(
-        onTap: () {
-          Navigator.push(
+        onTap: () async {
+          // Navigate to post detail and wait for result
+          final result = await Navigator.push(
             context,
             MaterialPageRoute(
               builder: (context) => PostDetailScreen(post: post),
             ),
           );
+          
+          // If post was deleted (result is true), refresh the posts list
+          if (result == true && mounted) {
+            _loadUserPosts();
+          }
         },
         child: Stack(
           fit: StackFit.expand,

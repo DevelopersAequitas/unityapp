@@ -9,6 +9,7 @@ import 'package:unity/screen/my_activity_screen.dart';
 import 'package:unity/screen/home_screen.dart';
 import 'package:unity/screen/profile_screen.dart';
 import 'package:unity/screen/create_post_screen.dart';
+import 'package:unity/widgets/activities_bottom_sheet.dart';
 import 'package:unity/models/connection_model.dart';
 import 'package:unity/services/api_service.dart';
 import 'package:unity/services/connection_service.dart';
@@ -16,6 +17,9 @@ import 'package:unity/services/profile_service.dart';
 import 'package:unity/models/member_model.dart';
 import 'package:unity/screen/members_list_screen.dart';
 import 'package:unity/screen/member_profile_screen.dart';
+import 'package:unity/services/chat_service.dart';
+import 'package:unity/screen/chat_screen.dart';
+import 'package:unity/models/chat_models.dart';
 import 'package:lottie/lottie.dart';
 import 'package:unity/widgets/coin_notification_dialog.dart';
 import 'package:unity/widgets/full_screen_image_viewer.dart';
@@ -64,9 +68,12 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
   final TextEditingController _searchMembersController = TextEditingController();
   String? _errorMessage;
   String? _currentUserId;
+  /// User IDs with whom a chat conversation has already started (has messages)
+  final Set<String> _connectionIdsWithStartedChat = {};
   final ApiService _apiService = ApiService();
   final ConnectionService _connectionService = ConnectionService();
   final ProfileService _profileService = ProfileService();
+  final ChatService _chatService = ChatService();
   
   // Default user image path - replace with your default user image
   static const String defaultUserImage = 'assets/unity.png';
@@ -510,7 +517,11 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
       }
 
       print('Info: Successfully processed ${_connections.length} connections');
-      
+
+      // Check which connections have started chat conversations
+      await _loadChatConversationStatus();
+
+      if (!mounted) return;
       setState(() {
         _isLoadingConnections = false;
         _errorMessage = null;
@@ -529,6 +540,21 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
           _errorMessage = e.toString().replaceAll('Exception: ', '');
         });
       }
+    }
+  }
+
+  /// Load which connections have started chat conversations (have at least one message)
+  Future<void> _loadChatConversationStatus() async {
+    try {
+      final chats = await _chatService.getChats();
+      _connectionIdsWithStartedChat.clear();
+      for (final chat in chats) {
+        if (chat.lastMessage != null && chat.otherUser != null) {
+          _connectionIdsWithStartedChat.add(chat.otherUser!.id);
+        }
+      }
+    } catch (_) {
+      // Silently ignore - button will show "Message"
     }
   }
 
@@ -835,10 +861,8 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
         // Already on connections
         break;
       case 2:
-        Navigator.push(
-          context,
-          MaterialPageRoute(builder: (context) => const CreatePostScreen()),
-        );
+        // Open unified activities bottom sheet from center (+) button
+        showActivitiesBottomSheet(context);
         break;
       case 3:
         Navigator.pushReplacement(
@@ -1305,8 +1329,36 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
                       child: Material(
                         color: Colors.transparent,
                         child: InkWell(
-                          onTap: () {
-                            // TODO: Wire this up to chat screen when available
+                          onTap: () async {
+                            try {
+                              // Create or get chat with this connection's user
+                              final Chat chat = await _chatService
+                                  .createOrGetChatWithUser(connection.id);
+
+                              if (!mounted) return;
+
+                              await Navigator.of(context).push(
+                                MaterialPageRoute(
+                                  builder: (context) => ChatScreen(chat: chat),
+                                ),
+                              );
+                              // Refresh chat status when returning (conversation may have started)
+                              if (mounted) {
+                                await _loadChatConversationStatus();
+                                if (mounted) setState(() {});
+                              }
+                            } catch (e) {
+                              if (!mounted) return;
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: const Text(
+                                    'Unable to open chat. Please try again.',
+                                  ),
+                                  backgroundColor:
+                                      AppColor.buttonbackgroundcolor,
+                                ),
+                              );
+                            }
                           },
                           borderRadius: BorderRadius.circular(12),
                           child: Padding(
@@ -1317,7 +1369,9 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
                                 const Icon(Icons.message_rounded, size: 18, color: Colors.white),
                                 const SizedBox(width: 6),
                                 Text(
-                                  'Message',
+                                  _connectionIdsWithStartedChat.contains(connection.id)
+                                      ? 'Continue conversation'
+                                      : 'Message',
                                   style: AppTypography.buttonSmall.copyWith(
                                     color: Colors.white,
                                     fontWeight: FontWeight.w600,

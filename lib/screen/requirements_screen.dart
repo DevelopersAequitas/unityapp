@@ -9,6 +9,7 @@ import 'package:unity/screen/my_activity_screen.dart';
 import 'package:unity/screen/create_post_screen.dart';
 import 'package:unity/screen/my_connections_screen.dart';
 import 'package:unity/screen/profile_screen.dart';
+import 'package:unity/widgets/activities_bottom_sheet.dart';
 import 'dart:convert';
 import 'package:intl/intl.dart';
 
@@ -743,7 +744,8 @@ class _RequirementsScreenState extends State<RequirementsScreen> {
         ),
       ),
       bottomNavigationBar: BottomNavBar(
-        currentIndex: 3,
+        // Keep Home tab highlighted even on activity screens
+        currentIndex: 0,
         onTap: (index) {
           // Close drawer if it's open before navigation
           try {
@@ -783,10 +785,8 @@ class _RequirementsScreenState extends State<RequirementsScreen> {
         );
         break;
       case 2:
-        Navigator.push(
-          context,
-          MaterialPageRoute(builder: (context) => const CreatePostScreen()),
-        );
+        // Open unified activities bottom sheet from center (+) button
+        showActivitiesBottomSheet(context);
         break;
       case 3:
         Navigator.pushReplacement(

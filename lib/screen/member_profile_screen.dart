@@ -10,6 +10,9 @@ import 'package:unity/widgets/shimmer_widget.dart';
 import 'package:unity/widgets/full_screen_image_viewer.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'dart:convert';
+import 'package:unity/services/chat_service.dart';
+import 'package:unity/screen/chat_screen.dart';
+import 'package:unity/models/chat_models.dart';
 
 class MemberProfileScreen extends StatefulWidget {
   final String memberId;
@@ -28,6 +31,7 @@ class MemberProfileScreen extends StatefulWidget {
 class _MemberProfileScreenState extends State<MemberProfileScreen> {
   final ConnectionService _connectionService = ConnectionService();
   final ApiService _apiService = ApiService();
+  final ChatService _chatService = ChatService();
   
   MemberDetail? _member;
   bool _isLoading = true;
@@ -257,13 +261,40 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
   }
 
   Future<void> _handleMessage() async {
-    // TODO: Wire this up to chat screen when available
-    // For now, show a placeholder message
-    if (mounted) {
+    // Only allow messaging if users are already connected
+    if (_connectionStatus != 'connected') {
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Messaging feature coming soon!'),
+          content: Text('You can message only your connections. Please connect first.'),
           backgroundColor: AppColor.buttonbackgroundcolor,
+        ),
+      );
+      return;
+    }
+
+    try {
+      // Create or get existing chat with this member
+      final Chat chat =
+          await _chatService.createOrGetChatWithUser(widget.memberId);
+
+      if (!mounted) return;
+
+      // Open chat screen
+      await Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (context) => ChatScreen(chat: chat),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Unable to open chat. Please try again.',
+            style: AppTypography.bodySmall.copyWith(color: Colors.white),
+          ),
+          backgroundColor: AppColor.error,
         ),
       );
     }

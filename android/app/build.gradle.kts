@@ -40,17 +40,17 @@ android {
     }
 
     signingConfigs {
-        // Only create release signing config if keystore properties file exists and has valid values
         val keyAlias = keystoreProperties.getProperty("keyAlias")
         val keyPassword = keystoreProperties.getProperty("keyPassword")
         val storeFile = keystoreProperties.getProperty("storeFile")
         val storePassword = keystoreProperties.getProperty("storePassword")
-        
-        if (keystorePropertiesFile.exists() && 
+        val hasValidKeystore = keystorePropertiesFile.exists() &&
             keyAlias != null && keyAlias.isNotEmpty() &&
             keyPassword != null && keyPassword.isNotEmpty() &&
             storeFile != null && storeFile.isNotEmpty() &&
-            storePassword != null && storePassword.isNotEmpty()) {
+            storePassword != null && storePassword.isNotEmpty()
+
+        if (hasValidKeystore) {
             create("release") {
                 this.keyAlias = keyAlias
                 this.keyPassword = keyPassword
@@ -61,9 +61,13 @@ android {
     }
 
     buildTypes {
+        debug {
+            // Use release keystore for debug too - enables update without uninstall (like Play Store apps)
+            if (signingConfigs.findByName("release") != null) {
+                signingConfig = signingConfigs.getByName("release")
+            }
+        }
         release {
-            // Only use release signing config if it exists
-            // Otherwise, use debug signing (for development/testing)
             if (signingConfigs.findByName("release") != null) {
                 signingConfig = signingConfigs.getByName("release")
             }
