@@ -29,19 +29,27 @@ import 'package:unity/screen/timeline_feed_screen.dart';
 import 'package:unity/screen/requirements_screen.dart';
 import 'package:unity/screen/events_list_screen.dart';
 import 'package:unity/screen/event_gallery_screen.dart';
+import 'package:unity/screen/feed_screen.dart';
 import 'package:unity/screen/p2p_meetings_screen.dart';
 import 'package:unity/services/profile_service.dart';
 import 'package:unity/models/profile_model.dart';
 import 'package:unity/screen/member_profile_screen.dart';
 import 'package:unity/screen/circulars_screen.dart';
+import 'package:unity/screen/latest_updates_screen.dart';
 import 'package:unity/theme/avatar/app_avatar_sizes.dart';
+import 'package:unity/widgets/activities_bottom_sheet.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'dart:io';
+import 'dart:convert';
 import 'package:share_plus/share_plus.dart';
 import 'dart:async';
 import 'package:http/http.dart' as http;
+import 'package:unity/services/api_service.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:unity/screen/chat_list_screen.dart';
+import 'package:unity/services/connection_service.dart';
+import 'package:unity/services/chat_service.dart';
 
 /// HomeScreen - Protected screen that requires authentication
 /// 
@@ -61,6 +69,40 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   UserProfile? _profile;
   bool _isLoadingProfile = true;
   final ProfileService _profileService = ProfileService();
+  final ApiService _apiService = ApiService();
+  final ConnectionService _connectionService = ConnectionService();
+  final ChatService _chatService = ChatService();
+
+  /// Pending connection requests count (who can connect with you)
+  int _connectionRequestsCount = 0;
+  /// Total unread messages across all chats
+  int _chatUnreadCount = 0;
+
+  /// Fetch report reasons from API: GET /posts/report-reasons
+  Future<List<Map<String, dynamic>>> _fetchReportReasons() async {
+    try {
+      final response =
+          await _apiService.get('/posts/report-reasons', requiresAuth: true);
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        final data = jsonDecode(response.body);
+        final root = data is Map<String, dynamic> ? (data['data'] ?? data) : data;
+        final items = (root is Map<String, dynamic> ? root['items'] : null)
+                as List<dynamic>? ??
+            [];
+        final list = items.whereType<Map<String, dynamic>>().toList(growable: true);
+        list.sort((a, b) {
+          final orderA = a['sort_order'] as int? ?? 0;
+          final orderB = b['sort_order'] as int? ?? 0;
+          return orderA.compareTo(orderB);
+        });
+        return list;
+      } else {
+        throw Exception(_apiService.extractErrorMessage(response));
+      }
+    } catch (e) {
+      throw Exception('Failed to load report reasons');
+    }
+  }
 
   @override
   void initState() {
@@ -71,11 +113,44 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     _loadProfileData();
     // Fetch coins using BLoC
     context.read<CoinBloc>().add(const FetchCoinsEvent());
-    // Fetch posts using BLoC
+    // Fetch posts using BLoC (records/feed)
     context.read<PostFeedBloc>().add(const FetchPostsEvent());
-    
+    // Load connection requests count (who can connect with you)
+    _loadConnectionRequestsCount();
+    // Load chat unread count (conversation status)
+    _loadChatUnreadCount();
+
     // Setup scroll listener for pagination
     _scrollController.addListener(_onScroll);
+  }
+
+  /// Load pending connection requests count - people who want to connect with you
+  Future<void> _loadConnectionRequestsCount() async {
+    try {
+      final requests = await _connectionService.getConnectionRequests();
+      if (mounted) {
+        setState(() {
+          _connectionRequestsCount = requests.length;
+        });
+      }
+    } catch (_) {
+      // Silently ignore - badge will show 0
+    }
+  }
+
+  /// Load total unread messages across all chats
+  Future<void> _loadChatUnreadCount() async {
+    try {
+      final chats = await _chatService.getChats();
+      final total = chats.fold<int>(0, (sum, c) => sum + c.unreadCount);
+      if (mounted) {
+        setState(() {
+          _chatUnreadCount = total;
+        });
+      }
+    } catch (_) {
+      // Silently ignore - badge will show 0
+    }
   }
 
   @override
@@ -98,9 +173,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    // Reload posts when app comes back to foreground
+    // Reload posts and badges when app comes back to foreground
     if (state == AppLifecycleState.resumed) {
       context.read<PostFeedBloc>().add(const RefreshPostsEvent());
+      _loadConnectionRequestsCount();
+      _loadChatUnreadCount();
     }
   }
 
@@ -249,8 +326,21 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     }
   }
 
+  /// Returns a non-zero Rect for iOS share sheet origin (required on iPad/iPhone).
+  Rect? _sharePositionOrigin() {
+    if (!Platform.isIOS || !mounted) return null;
+    final size = MediaQuery.sizeOf(context);
+    return Rect.fromCenter(
+      center: Offset(size.width / 2, size.height / 2),
+      width: 100,
+      height: 100,
+    );
+  }
+
   Future<void> _handleShare(PostModel post) async {
     try {
+      final sharePositionOrigin = _sharePositionOrigin();
+
       // Build share text using post content and optional link
       final buffer = StringBuffer();
 
@@ -287,6 +377,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 [XFile(file.path)],
                 text: shareText,
                 subject: 'Post from ${post.userName}',
+                sharePositionOrigin: sharePositionOrigin,
               );
               
               // Clean up temporary file after a delay
@@ -313,6 +404,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       await Share.share(
         shareText,
         subject: 'Post from ${post.userName}',
+        sharePositionOrigin: sharePositionOrigin,
       );
     } catch (e) {
       // Handle any errors gracefully
@@ -325,140 +417,213 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   void _handleReport(PostModel post) {
-    String? selectedReason;
     final TextEditingController detailsController = TextEditingController();
+    int? selectedReasonId;
 
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (context) => StatefulBuilder(
-        builder: (context, setModalState) => Container(
-          decoration: const BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-          ),
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    'Report Post',
-                    style: AppTypography.h2.copyWith(
-                      color: AppColor.headingtext,
+      builder: (context) {
+        return FutureBuilder<List<Map<String, dynamic>>>(
+          future: _fetchReportReasons(),
+          builder: (context, snapshot) {
+            if (snapshot.connectionState == ConnectionState.waiting) {
+              return Container(
+                decoration: const BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+                ),
+                padding: const EdgeInsets.all(24),
+                child: const Center(child: CircularProgressIndicator()),
+              );
+            }
+            if (snapshot.hasError || !snapshot.hasData) {
+              return Container(
+                decoration: const BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+                ),
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      'Unable to load report reasons.',
+                      style: AppTypography.bodyLarge.copyWith(
+                        color: AppColor.headingtext,
+                      ),
                     ),
-                  ),
-                  IconButton(
-                    icon: const Icon(Icons.close),
-                    onPressed: () => Navigator.pop(context),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'Why are you reporting this? Your feedback is important to us.',
-                style: AppTypography.bodySmall.copyWith(
-                  color: Colors.grey,
+                    const SizedBox(height: 12),
+                    ElevatedButton(
+                      onPressed: () => Navigator.pop(context),
+                      child: const Text('Close'),
+                    ),
+                  ],
+                ),
+              );
+            }
+            final reasons = snapshot.data!;
+            return StatefulBuilder(
+              builder: (context, setModalState) => Container(
+                decoration: const BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+                ),
+                padding: const EdgeInsets.only(
+                  left: 24,
+                  right: 24,
+                  top: 24,
+                  bottom: 24,
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          'Report Post',
+                          style: AppTypography.h2.copyWith(
+                            color: AppColor.headingtext,
+                          ),
+                        ),
+                        IconButton(
+                          icon: const Icon(Icons.close),
+                          onPressed: () => Navigator.pop(context),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Why are you reporting this? Your feedback is important to us.',
+                      style: AppTypography.bodySmall.copyWith(
+                        color: Colors.grey,
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                    Flexible(
+                      child: SingleChildScrollView(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: reasons.map((reason) {
+                            final id = reason['id'];
+                            final title =
+                                (reason['title'] ?? '').toString().trim();
+                            if (id == null || title.isEmpty) {
+                              return const SizedBox.shrink();
+                            }
+                            return RadioListTile<int>(
+                              title: Text(title),
+                              value: id as int,
+                              groupValue: selectedReasonId,
+                              onChanged: (value) {
+                                setModalState(() {
+                                  selectedReasonId = value;
+                                });
+                              },
+                              activeColor: AppColor.buttonbackgroundcolor,
+                              contentPadding: EdgeInsets.zero,
+                            );
+                          }).toList(),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    TextField(
+                      controller: detailsController,
+                      maxLines: 3,
+                      decoration: InputDecoration(
+                        hintText: 'Please Provide More Details...',
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: BorderSide(color: Colors.grey.shade300),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: BorderSide(color: Colors.grey.shade300),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: BorderSide(
+                              color: AppColor.buttonbackgroundcolor),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+                    SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColor.buttonbackgroundcolor,
+                          padding: const EdgeInsets.symmetric(vertical: 16),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                        onPressed: () async {
+                          if (selectedReasonId == null) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text(
+                                  'Please select a reason to continue.',
+                                ),
+                              ),
+                            );
+                            return;
+                          }
+                          try {
+                            final response = await _apiService.post(
+                              '/posts/${post.id}/report',
+                              body: {'reason_id': selectedReasonId},
+                              requiresAuth: true,
+                            );
+                            if (!mounted) return;
+                            if (response.statusCode == 200 ||
+                                response.statusCode == 201) {
+                              Navigator.pop(context);
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text(
+                                    'Report submitted. Thank you!',
+                                  ),
+                                ),
+                              );
+                            } else {
+                              final message =
+                                  _apiService.extractErrorMessage(response);
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(content: Text(message)),
+                              );
+                            }
+                          } catch (e) {
+                            if (!mounted) return;
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text(
+                                  'Failed to submit report. Please try again.',
+                                ),
+                              ),
+                            );
+                          }
+                        },
+                        child: Text(
+                          'Submit Report',
+                          style: AppTypography.bodyLarge.copyWith(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(height: 20),
-              // Radio buttons
-              _buildReportOption(
-                'Spam or Misleading',
-                selectedReason,
-                (value) => setModalState(() => selectedReason = value),
-              ),
-              _buildReportOption(
-                'Harassment or Hate Speech',
-                selectedReason,
-                (value) => setModalState(() => selectedReason = value),
-              ),
-              _buildReportOption(
-                'Inappropriate Content',
-                selectedReason,
-                (value) => setModalState(() => selectedReason = value),
-              ),
-              _buildReportOption(
-                'Violence or Self-Harm',
-                selectedReason,
-                (value) => setModalState(() => selectedReason = value),
-              ),
-              _buildReportOption(
-                'Something Else',
-                selectedReason,
-                (value) => setModalState(() => selectedReason = value),
-              ),
-              const SizedBox(height: 16),
-              // Details input
-              TextField(
-                controller: detailsController,
-                maxLines: 3,
-                decoration: InputDecoration(
-                  hintText: 'Please Provide More Details...',
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide(color: Colors.grey.shade300),
-                  ),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide(color: Colors.grey.shade300),
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide(color: AppColor.buttonbackgroundcolor),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 24),
-              // Submit button
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColor.buttonbackgroundcolor,
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                  onPressed: () {
-                    Navigator.pop(context);
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Report Submitted. Thank You!')),
-                    );
-                  },
-                  child: Text(
-                    'Submit Report',
-                    style: AppTypography.bodyLarge.copyWith(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildReportOption(
-    String label,
-    String? selectedValue,
-    Function(String?) onChanged,
-  ) {
-    return RadioListTile<String>(
-      title: Text(label),
-      value: label,
-      groupValue: selectedValue,
-      onChanged: onChanged,
-      activeColor: AppColor.buttonbackgroundcolor,
-      contentPadding: EdgeInsets.zero,
+            );
+          },
+        );
+      },
     );
   }
 
@@ -519,12 +684,20 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   Future<void> _shareApp() async {
     try {
-      const appName = 'Unity App';
-      const appDescription = 'Check out this amazing app!';
-      String shareText = '$appName\n$appDescription\n\n';
-      
+      const appName = 'Peers Global Unity';
+
+      const baseMessage = '''Hey,
+How are you doing?
+I am Entrepreneur at Peers Global, a trusted entrepreneur community focused on growth, collaboration, and long-term relationships.
+
+I felt this platform could add value to your journey, so sharing this with you.
+Just explore and see if it resonates.''';
+
+      String shareText = '$baseMessage\n\n';
+
       if (Platform.isAndroid) {
-        shareText += 'https://play.google.com/store/apps/details?id=com.peers.peersunity';
+        shareText +=
+            'https://play.google.com/store/apps/details?id=com.peers.peersunity';
       } else if (Platform.isIOS) {
         // Note: Replace with actual App Store URL when app is published
         shareText += 'https://apps.apple.com/app/id1234567890';
@@ -533,6 +706,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       await Share.share(
         shareText,
         subject: appName,
+        sharePositionOrigin: _sharePositionOrigin(),
       );
     } catch (e) {
       if (mounted) {
@@ -616,10 +790,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         );
         break;
       case 2:
-        Navigator.push(
-          context,
-          MaterialPageRoute(builder: (context) => const CreatePostScreen()),
-        );
+        // Open unified activities bottom sheet from center (+) button
+        showActivitiesBottomSheet(context);
         break;
       case 3:
         Navigator.pushReplacement(
@@ -774,6 +946,107 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                         );
                       },
                     ),
+                    // Connection requests badge - who can connect with you
+                    if (_connectionRequestsCount > 0)
+                      Stack(
+                        clipBehavior: Clip.none,
+                        children: [
+                          IconButton(
+                            icon: const Icon(
+                              Icons.people_outline,
+                              color: AppColor.headingtext,
+                            ),
+                            onPressed: () {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) => MyConnectionsScreen(
+                                    showOnlyConnections: true,
+                                    initialTabIndex: 2, // Requests tab
+                                    bottomNavIndex: 1,
+                                  ),
+                                ),
+                              ).then((_) {
+                                _loadConnectionRequestsCount();
+                              });
+                            },
+                          ),
+                          Positioned(
+                            right: 4,
+                            top: 4,
+                            child: Container(
+                              padding: const EdgeInsets.all(4),
+                              decoration: const BoxDecoration(
+                                color: Colors.red,
+                                shape: BoxShape.circle,
+                              ),
+                              constraints: const BoxConstraints(
+                                minWidth: 18,
+                                minHeight: 18,
+                              ),
+                              child: Text(
+                                _connectionRequestsCount > 99
+                                    ? '99+'
+                                    : _connectionRequestsCount.toString(),
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                                textAlign: TextAlign.center,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    // Messages icon with unread badge
+                    Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        IconButton(
+                          icon: const Icon(
+                            Icons.message_outlined,
+                            color: AppColor.headingtext,
+                          ),
+                          onPressed: () async {
+                            await Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) => const ChatListScreen(),
+                              ),
+                            );
+                            _loadChatUnreadCount();
+                          },
+                        ),
+                        if (_chatUnreadCount > 0)
+                          Positioned(
+                            right: 4,
+                            top: 4,
+                            child: Container(
+                              padding: const EdgeInsets.all(4),
+                              decoration: const BoxDecoration(
+                                color: Colors.red,
+                                shape: BoxShape.circle,
+                              ),
+                              constraints: const BoxConstraints(
+                                minWidth: 18,
+                                minHeight: 18,
+                              ),
+                              child: Text(
+                                _chatUnreadCount > 99
+                                    ? '99+'
+                                    : _chatUnreadCount.toString(),
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                                textAlign: TextAlign.center,
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
                   ],
                 ),
           body: _buildHomeBody(),
@@ -832,9 +1105,24 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             child: ListView.builder(
               controller: _scrollController,
               padding: const EdgeInsets.only(bottom: 16),
-              itemCount: state.posts.length + (state.isLoadingMore ? 1 : 0),
+              itemCount: state.posts.length + 1 + (state.isLoadingMore ? 1 : 0),
               itemBuilder: (context, index) {
-                if (index == state.posts.length) {
+                // Top menu + "What's on your mind?" card as the first item
+                if (index == 0) {
+                  return Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      _buildTopMenu(),
+                      const SizedBox(height: 8),
+                      _buildWhatsOnYourMindCard(),
+                    ],
+                  );
+                }
+
+                final bool hasLoadingMore = state.isLoadingMore;
+                final int lastIndex = state.posts.length + (hasLoadingMore ? 1 : 0);
+
+                if (hasLoadingMore && index == lastIndex) {
                   // Loading indicator for pagination
                   return const Padding(
                     padding: EdgeInsets.all(16.0),
@@ -844,13 +1132,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   );
                 }
 
-                final post = state.posts[index];
+                final post = state.posts[index - 1];
                 return PostCard(
                   post: post,
                   onLike: () => _handleLike(post),
                   onComment: () => _handleComment(post),
                   onShare: () => _handleShare(post),
                   onReport: () => _handleReport(post),
+                  currentUserId: _profile?.id,
                 );
               },
             ),
@@ -899,6 +1188,217 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
         return _buildShimmerLoader();
       },
+    );
+  }
+
+  /// Top quick-access menu for Circles, Gallery, Latest & Videos
+  Widget _buildTopMenu() {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.03),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: _buildTopMenuItem(
+              icon: Icons.groups_2_outlined,
+              label: 'Circles',
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (context) => const FeedScreen()),
+                );
+              },
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: _buildTopMenuItem(
+              icon: Icons.photo_library_outlined,
+              label: 'Gallery',
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => const EventGalleryScreen(),
+                  ),
+                );
+              },
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: _buildTopMenuItem(
+              icon: Icons.timeline_outlined,
+              label: 'Latest',
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => const LatestUpdatesScreen(),
+                  ),
+                );
+              },
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: _buildTopMenuItem(
+              icon: Icons.play_circle_outline,
+              label: 'Videos',
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => const TimelineFeedScreen(
+                      showOnlyVideos: true,
+                      title: 'Videos',
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// "What's on your mind?" pill below the top menu
+  Widget _buildWhatsOnYourMindCard() {
+    final avatar = _profile?.avatar ?? 'assets/peersuser.png';
+
+    return Container(
+      margin: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(
+          color: AppColor.borderLight,
+          width: 1,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.03),
+            blurRadius: 10,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(20),
+        onTap: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => const CreatePostScreen(),
+            ),
+          );
+        },
+        child: Row(
+          children: [
+            // User avatar
+            ClipOval(
+              child: avatar.startsWith('http')
+                  ? Image.network(
+                      avatar,
+                      width: 36,
+                      height: 36,
+                      fit: BoxFit.cover,
+                      errorBuilder: (context, error, stackTrace) {
+                        return Image.asset(
+                          'assets/peersuser.png',
+                          width: 36,
+                          height: 36,
+                          fit: BoxFit.cover,
+                        );
+                      },
+                    )
+                  : Image.asset(
+                      avatar,
+                      width: 36,
+                      height: 36,
+                      fit: BoxFit.cover,
+                    ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                decoration: BoxDecoration(
+                  color: AppColor.backgroundLight,
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(
+                    color: AppColor.borderLight,
+                    width: 1,
+                  ),
+                ),
+                child: Text(
+                  "What's on your mind?",
+                  style: AppTypography.bodySmall.copyWith(
+                    color: AppColor.textSecondary,
+                    fontSize: 13,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildTopMenuItem({
+    required IconData icon,
+    required String label,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(14),
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 10),
+        decoration: BoxDecoration(
+          color: AppColor.backgroundLight,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(
+            color: AppColor.borderLight,
+            width: 1,
+          ),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              icon,
+              size: 22,
+              color: AppColor.buttonbackgroundcolor,
+            ),
+            const SizedBox(height: 6),
+            Text(
+              label,
+              style: AppTypography.bodySmall.copyWith(
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+                color: AppColor.textPrimary,
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ],
+        ),
+      ),
     );
   }
 

@@ -17,6 +17,7 @@ import 'package:unity/screen/home_screen.dart';
 import 'package:unity/screen/my_connections_screen.dart';
 import 'package:unity/screen/create_post_screen.dart';
 import 'package:unity/screen/profile_screen.dart';
+import 'package:unity/widgets/activities_bottom_sheet.dart';
 
 class MyActivityScreen extends StatefulWidget {
   const MyActivityScreen({super.key});
@@ -48,10 +49,8 @@ class _MyActivityScreenState extends State<MyActivityScreen> {
         );
         break;
       case 2:
-        Navigator.push(
-          context,
-          MaterialPageRoute(builder: (context) => const CreatePostScreen()),
-        );
+        // Open unified activities bottom sheet from center (+) button
+        showActivitiesBottomSheet(context);
         break;
       case 3:
         // Already on My Activity
@@ -236,68 +235,39 @@ class _MyActivityScreenState extends State<MyActivityScreen> {
               ),
             ),
           ),
-          body: CustomScrollView(
-            physics: const BouncingScrollPhysics(),
-            slivers: [
-              // Activities Grid - Horizontally Centered
-              SliverPadding(
-                padding: EdgeInsets.fromLTRB(
-                  isSmallPhone ? scale(12) : scale(16),
-                  isSmallPhone ? scale(16) : scale(20),
-                  isSmallPhone ? scale(12) : scale(16),
-                  scale(24) +
-                      MediaQuery.of(context).padding.bottom +
-                      80, // Bottom nav bar height + safe area
-                ),
-                sliver: SliverGrid(
-                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: _getCrossAxisCount(context),
-                    crossAxisSpacing: isSmallPhone ? scale(12) : scale(16),
-                    mainAxisSpacing: isSmallPhone ? scale(12) : scale(16),
-                    childAspectRatio: _getCardAspectRatio(context),
+          body: Center(
+            child: Padding(
+              padding: EdgeInsets.symmetric(horizontal: scale(24)),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Container(
+                    padding: EdgeInsets.all(scale(18)),
+                    decoration: BoxDecoration(
+                      color: AppColor.primaryUltraLight,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      Icons.groups_2_outlined,
+                      color: AppColor.buttonbackgroundcolor,
+                      size: scale(32),
+                    ),
                   ),
-                  delegate: SliverChildBuilderDelegate(
-                    (context, index) {
-                      return TweenAnimationBuilder<double>(
-                        tween: Tween(begin: 0.0, end: 1.0),
-                        duration: Duration(milliseconds: 400 + (index * 60)),
-                        curve: Curves.easeOutCubic,
-                        builder: (context, value, child) {
-                          return Transform.scale(
-                            scale: 0.8 + (0.2 * value),
-                            child: Opacity(opacity: value, child: child),
-                          );
-                        },
-                        child: _buildEnhancedActivityCard(
-                          context,
-                          icon: _activities[index]['icon'],
-                          title: _activities[index]['title'],
-                          gradientColors: _activities[index]['gradientColors'],
-                          onTap: () {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (context) =>
-                                    _activities[index]['screen'],
-                              ),
-                            ).then((_) {
-                              if (_activities[index]['refreshCoins'] == true) {
-                                try {
-                                  context
-                                      .read<CoinBloc>()
-                                      .add(const RefreshCoinsEvent());
-                                } catch (_) {}
-                              }
-                            });
-                          },
-                        ),
-                      );
-                    },
-                    childCount: _activities.length,
+                  SizedBox(height: scale(16)),
+                  Text(
+                    'Explore and join circle that matches your interests.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: scale(16),
+                      color: AppColor.textSecondary,
+                      fontWeight: FontWeight.w500,
+                      height: 1.4,
+                    ),
                   ),
-                ),
+                ],
               ),
-            ],
+            ),
           ),
           bottomNavigationBar: BottomNavBar(
             currentIndex: _currentIndex,

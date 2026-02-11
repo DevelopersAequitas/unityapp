@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:unity/theme/color/app_color.dart';
+import 'package:sizer/sizer.dart';
 
 class BottomNavBar extends StatelessWidget {
   final int currentIndex;
@@ -13,31 +14,12 @@ class BottomNavBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final mediaQuery = MediaQuery.of(context);
-    final size = mediaQuery.size;
-    final width = size.width;
-    final isSmallScreen = width < 360;
-    final isTablet = width >= 600;
-    final isLargeTablet = width >= 900;
-
-    // Responsive scaling function
-    double scaleFor(double base) {
-      if (isSmallScreen) {
-        return base * 0.9;
-      } else if (isLargeTablet) {
-        return base * 1.2;
-      } else if (isTablet) {
-        return base * 1.1;
-      }
-      return base;
-    }
-
-    // Responsive dimensions
-    final double barHeight = scaleFor(70);
-    final double iconSize = scaleFor(24);
-    final double fontSize = scaleFor(11);
-    final double centerButtonSize = scaleFor(56);
-    final double horizontalPadding = scaleFor(16);
+    // Responsive dimensions using Sizer
+    final double barHeight = 8.5.h;
+    final double iconSize = 15.sp;
+    final double fontSize = 8.sp;
+    final double centerButtonSize = 5.5.h;
+    final double horizontalPadding = 4.w;
 
     return Container(
       decoration: BoxDecoration(
@@ -67,10 +49,9 @@ class BottomNavBar extends StatelessWidget {
                   index: 0,
                   iconSize: iconSize,
                   fontSize: fontSize,
-                  scaleFor: scaleFor,
                 ),
               ),
-              SizedBox(width: scaleFor(4)),
+              SizedBox(width: 1.w),
               Expanded(
                 child: _buildNavItem(
                   icon: Icons.people,
@@ -78,26 +59,23 @@ class BottomNavBar extends StatelessWidget {
                   index: 1,
                   iconSize: iconSize,
                   fontSize: fontSize,
-                  scaleFor: scaleFor,
                 ),
               ),
-              SizedBox(width: scaleFor(8)),
+              SizedBox(width: 2.w),
               _buildCenterButton(
                 centerButtonSize: centerButtonSize,
-                scaleFor: scaleFor,
               ),
-              SizedBox(width: scaleFor(8)),
+              SizedBox(width: 2.w),
               Expanded(
                 child: _buildNavItem(
-                  icon: Icons.dashboard,
-                  label: 'Activities',
+                  icon: Icons.circle,
+                  label: 'My Circles',
                   index: 3,
                   iconSize: iconSize,
                   fontSize: fontSize,
-                  scaleFor: scaleFor,
                 ),
               ),
-              SizedBox(width: scaleFor(4)),
+              SizedBox(width: 1.w),
               Expanded(
                 child: _buildNavItem(
                   icon: Icons.person,
@@ -105,7 +83,6 @@ class BottomNavBar extends StatelessWidget {
                   index: 4,
                   iconSize: iconSize,
                   fontSize: fontSize,
-                  scaleFor: scaleFor,
                 ),
               ),
             ],
@@ -121,7 +98,6 @@ class BottomNavBar extends StatelessWidget {
     required int index,
     required double iconSize,
     required double fontSize,
-    required double Function(double) scaleFor,
   }) {
     final isActive = currentIndex == index;
 
@@ -129,33 +105,34 @@ class BottomNavBar extends StatelessWidget {
       color: Colors.transparent,
       child: InkWell(
         onTap: () => onTap(index),
-        borderRadius: BorderRadius.circular(scaleFor(12)),
+        borderRadius: BorderRadius.circular(1.5.h),
         splashColor: AppColor.buttonbackgroundcolor.withOpacity(0.1),
         highlightColor: AppColor.buttonbackgroundcolor.withOpacity(0.05),
         child: Container(
           padding: EdgeInsets.symmetric(
-            vertical: scaleFor(8),
-            horizontal: scaleFor(4),
+            vertical: 1.h,
+            horizontal: 1.w,
           ),
           decoration: BoxDecoration(
             color: isActive
                 ? Colors.grey.shade100
                 : Colors.transparent,
-            borderRadius: BorderRadius.circular(scaleFor(12)),
+            borderRadius: BorderRadius.circular(1.5.h),
           ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(
-                  icon,
-                  color: isActive
-                      ? AppColor.buttonbackgroundcolor
-                      : Colors.grey.shade600,
-                  size: iconSize,
-                ),
-                SizedBox(height: scaleFor(4)),
-                Text(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                icon,
+                color: isActive
+                    ? AppColor.buttonbackgroundcolor
+                    : Colors.grey.shade600,
+                size: iconSize,
+              ),
+              SizedBox(height: 0.5.h),
+              Flexible(
+                child: Text(
                   label,
                   style: TextStyle(
                     fontSize: fontSize,
@@ -163,26 +140,26 @@ class BottomNavBar extends StatelessWidget {
                     color: isActive
                         ? AppColor.buttonbackgroundcolor
                         : Colors.grey.shade600,
-                    letterSpacing: 0.2,
+                    letterSpacing: 0.1,
                     height: 1.0,
                   ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   textAlign: TextAlign.center,
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
-        )
+        ),
+      ),
     );
   }
 
   Widget _buildCenterButton({
     required double centerButtonSize,
-    required double Function(double) scaleFor,
   }) {
     return Container(
-      margin: EdgeInsets.only(bottom: scaleFor(8)),
+      margin: EdgeInsets.only(bottom: 1.h),
       child: Material(
         color: Colors.transparent,
         elevation: 0,
@@ -200,14 +177,14 @@ class BottomNavBar extends StatelessWidget {
               boxShadow: [
                 BoxShadow(
                   color: Colors.black.withOpacity(0.1),
-                  blurRadius: scaleFor(12),
-                  offset: Offset(0, scaleFor(4)),
+                  blurRadius: 1.5.h,
+                  offset: Offset(0, 0.5.h),
                   spreadRadius: 0,
                 ),
                 BoxShadow(
                   color: Colors.black.withOpacity(0.05),
-                  blurRadius: scaleFor(6),
-                  offset: Offset(0, scaleFor(2)),
+                  blurRadius: 0.8.h,
+                  offset: Offset(0, 0.25.h),
                   spreadRadius: 0,
                 ),
               ],
@@ -215,7 +192,7 @@ class BottomNavBar extends StatelessWidget {
             child: Icon(
               Icons.add,
               color: AppColor.buttonbackgroundcolor,
-              size: scaleFor(28),
+              size: 28.sp,
             ),
           ),
         ),

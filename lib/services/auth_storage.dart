@@ -1,154 +1,94 @@
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// AuthStorage - Helper class for managing authentication tokens
-/// 
-/// This class handles all token-related operations using SharedPreferences.
-/// Tokens are stored securely on the device and persist across app restarts.
-/// 
-/// Token Storage Flow:
-/// 1. When user registers/logs in successfully, token is saved via saveToken()
-/// 2. Token is retrieved automatically for API calls via getToken()
-/// 3. On logout, token is cleared via clearToken()
+/// AuthStorage - Manages authentication tokens with persistence across app updates
+///
+/// Uses DUAL storage for maximum reliability:
+/// 1. flutter_secure_storage (primary) - Uses Keychain (iOS) / Keystore (Android)
+///    - Persists across app updates
+///    - Encrypted storage for sensitive data
+/// 2. SharedPreferences (fallback) - Backup for migration and compatibility
+///
+/// When new app version is installed, tokens are preserved from both storages.
 class AuthStorage {
-  // Key for storing the authentication token
   static const String _tokenKey = 'auth_token';
   static const String _isLoggedInKey = 'is_logged_in';
 
-  /// Saves the authentication token to SharedPreferences
-  /// 
-  /// This method is called after successful login/registration.
-  /// The token is stored securely and will be used for all subsequent API calls.
-  /// 
-  /// [token] - The JWT or access token received from the API
-  /// 
-  /// Example:
-  /// ```dart
-  /// await AuthStorage().saveToken('eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...');
-  /// ```
+  final FlutterSecureStorage _secureStorage = const FlutterSecureStorage(
+    aOptions: AndroidOptions(), // Uses Keychain/Keystore - persists across updates
+  );
+
+  /// Saves the authentication token to BOTH secure storage and SharedPreferences
+  /// Ensures token survives app updates and provides redundancy
   Future<void> saveToken(String token) async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      
-      // Trim token to remove any whitespace
-      final trimmedToken = token.trim();
-      
-      if (trimmedToken.isEmpty) {
-        throw Exception('Cannot save empty token');
-      }
-      
-      // Save token first
-      final tokenSaved = await prefs.setString(_tokenKey, trimmedToken);
-      if (!tokenSaved) {
-        throw Exception('Failed to save token to SharedPreferences');
-      }
-      
-      // Save login flag
-      final flagSaved = await prefs.setBool(_isLoggedInKey, true);
-      if (!flagSaved) {
-        throw Exception('Failed to save login flag to SharedPreferences');
-      }
-      
-      // Force commit to ensure data is persisted
-      // This is critical for ensuring token is saved to disk
-      await prefs.reload();
-      
-      // Verify it was saved correctly
-      final savedToken = prefs.getString(_tokenKey);
-      if (savedToken == null || savedToken.isEmpty) {
-        throw Exception('Token verification failed: token is null or empty after save');
-      }
-      
-      if (savedToken.trim() != trimmedToken) {
-        throw Exception('Token verification failed: saved token does not match');
-      }
-    } catch (e) {
-      throw Exception('Failed to save token: $e');
+    final trimmedToken = token.trim();
+    if (trimmedToken.isEmpty) {
+      throw Exception('Cannot save empty token');
+    }
+
+    // Save to secure storage (primary - persists across updates)
+    await _secureStorage.write(key: _tokenKey, value: trimmedToken);
+
+    // Also save to SharedPreferences (backup + for Android backup/restore)
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_tokenKey, trimmedToken);
+    await prefs.setBool(_isLoggedInKey, true);
+    await prefs.reload();
+
+    // Verify at least one save succeeded
+    final fromSecure = await _secureStorage.read(key: _tokenKey);
+    final fromPrefs = prefs.getString(_tokenKey);
+    if ((fromSecure == null || fromSecure.isEmpty) &&
+        (fromPrefs == null || fromPrefs.isEmpty)) {
+      throw Exception('Token verification failed: could not verify save');
     }
   }
 
-  /// Retrieves the stored authentication token
-  /// 
-  /// Returns null if no token is stored (user is not logged in).
-  /// This method is used by ApiService to automatically add Authorization header.
-  /// 
-  /// Returns: The stored token string, or null if not found
-  /// 
-  /// Example:
-  /// ```dart
-  /// String? token = await AuthStorage().getToken();
-  /// if (token != null) {
-  ///   // User is authenticated
-  /// }
-  /// ```
+  /// Retrieves token - tries secure storage first, then SharedPreferences
+  /// Migrates from SharedPreferences to secure storage if found there (old installs)
   Future<String?> getToken() async {
     try {
+      // 1. Try secure storage first (primary)
+      var token = await _secureStorage.read(key: _tokenKey);
+      if (token != null && token.trim().isNotEmpty) {
+        return token.trim();
+      }
+
+      // 2. Fallback: check SharedPreferences (migration from old version)
       final prefs = await SharedPreferences.getInstance();
-      // Reload to ensure we have latest data from disk
       await prefs.reload();
-      final token = prefs.getString(_tokenKey);
-      // Return token only if it's not empty
-      if (token != null && token.isNotEmpty && token.trim().isNotEmpty) {
-        return token;
+      token = prefs.getString(_tokenKey);
+      if (token != null && token.trim().isNotEmpty) {
+        // Migrate to secure storage for future reads
+        await _secureStorage.write(key: _tokenKey, value: token.trim());
+        return token.trim();
       }
       return null;
-    } catch (e) {
+    } catch (_) {
+      // Fallback to SharedPreferences on any secure storage error
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.reload();
+        final token = prefs.getString(_tokenKey);
+        if (token != null && token.trim().isNotEmpty) {
+          return token.trim();
+        }
+      } catch (_) {}
       return null;
     }
   }
 
-  /// Clears the stored authentication token
-  /// 
-  /// This method is called when user logs out.
-  /// After clearing, the user will need to login again to access protected routes.
-  /// 
-  /// Example:
-  /// ```dart
-  /// await AuthStorage().clearToken();
-  /// // User is now logged out
-  /// ```
+  /// Clears token from BOTH storages
   Future<void> clearToken() async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.remove(_tokenKey);
-      await prefs.setBool(_isLoggedInKey, false);
-    } catch (e) {
-      throw Exception('Failed to clear token: $e');
-    }
+    await _secureStorage.delete(key: _tokenKey);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_tokenKey);
+    await prefs.setBool(_isLoggedInKey, false);
   }
 
-  /// Checks if user is currently logged in
-  /// 
-  /// Returns true if a valid token exists, false otherwise.
-  /// This is used by splash screen to determine initial navigation.
-  /// 
-  /// Returns: Boolean indicating login status
+  /// Checks if user is logged in
   Future<bool> isLoggedIn() async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      
-      // Reload to ensure we have latest data from disk
-      // This is critical for accurate token checking
-      await prefs.reload();
-      
-      // Check token first (most reliable indicator)
-      final token = prefs.getString(_tokenKey);
-      final hasValidToken = token != null && token.isNotEmpty && token.trim().isNotEmpty;
-      
-      // If token exists, user is logged in (regardless of flag)
-      // This ensures token persistence works even if flag is incorrect
-      if (hasValidToken) {
-        return true;
-      }
-      
-      // If no token, check flag as secondary indicator
-      final isLoggedInFlag = prefs.getBool(_isLoggedInKey) ?? false;
-      
-      // Return true only if both flag is true and token exists
-      return isLoggedInFlag && hasValidToken;
-    } catch (e) {
-      // On any error, return false (user is not logged in)
-      return false;
-    }
+    final token = await getToken();
+    return token != null && token.isNotEmpty;
   }
 }
-

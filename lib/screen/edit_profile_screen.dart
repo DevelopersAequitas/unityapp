@@ -8,6 +8,8 @@ import 'package:unity/services/profile_service.dart';
 import 'package:unity/services/auth_storage.dart';
 import 'package:unity/models/profile_model.dart';
 import 'package:intl/intl.dart';
+import 'package:http/http.dart' as http;
+import 'package:sizer/sizer.dart';
 
 /// EditProfileScreen - Form to edit user profile
 /// 
@@ -64,6 +66,34 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   File? _selectedProfileImage;
   final ImagePicker _imagePicker = ImagePicker();
   bool _isUploadingImage = false;
+  String? _coverPhotoId; // Store cover photo ID after upload
+  File? _selectedCoverImage;
+  bool _isUploadingCoverImage = false;
+  String? _coverPhotoUrl; // Store existing cover photo URL
+  String? _selectedDefaultCoverUrl; // Store selected default cover image URL
+
+  // Default cover images list
+  static const List<String> _defaultCoverImages = [
+    'https://peersunity.com/storage/uploads/2026/01/23/c06b8060-51af-43db-9799-e938360789ef.webp',
+    'https://peersunity.com/storage/uploads/2026/01/23/2c40a74f-1d9e-4d74-b712-c7244c8a92fe.webp',
+    'https://peersunity.com/storage/uploads/2026/01/23/98327b16-eed0-47a0-926c-eeb5b0277969.webp',
+    'https://peersunity.com/storage/uploads/2026/01/23/961165a7-6644-4c8f-972c-fd1a727e3685.webp',
+    'https://peersunity.com/storage/uploads/2026/01/23/f29cb68c-e614-43ab-9a89-e256518a8650.webp',
+    'https://peersunity.com/storage/uploads/2026/01/23/35d022b5-39b7-40bc-9869-80368b15d914.webp',
+    'https://peersunity.com/storage/uploads/2026/01/23/23bc4807-adb2-4268-878f-ee8863d084ab.webp',
+    'https://peersunity.com/storage/uploads/2026/01/23/defb8b63-5a58-4f9e-b00f-9065ae14cc0e.webp',
+    'https://peersunity.com/storage/uploads/2026/01/23/ebbb8eff-a6d8-4f4d-8294-7d80f80ad890.webp',
+    'https://peersunity.com/storage/uploads/2026/01/23/cb464d51-d8aa-4100-9a2f-f3cc368d078a.webp',
+    'https://peersunity.com/storage/uploads/2026/01/23/196a9d4f-0132-4051-8d8b-d84791c53d99.webp',
+    'https://peersunity.com/storage/uploads/2026/01/23/314b496f-c2a6-4a14-862c-3651290f8929.webp',
+    'https://peersunity.com/storage/uploads/2026/01/23/3266a654-24b6-4827-aa9b-583c4375976c.webp',
+    'https://peersunity.com/storage/uploads/2026/01/23/94ccca24-e5da-47e3-a146-d2f72a2b42c4.webp',
+    'https://peersunity.com/storage/uploads/2026/01/23/95c11c22-7973-4fa0-93f1-ad709df9c2c1.webp',
+    'https://peersunity.com/storage/uploads/2026/01/23/d8dc3679-b4ec-4940-afff-f7083aabcf00.webp',
+    'https://peersunity.com/storage/uploads/2026/01/23/c1b902dc-17f8-472a-a3ea-ed0232981d1c.webp',
+    'https://peersunity.com/storage/uploads/2026/01/23/ae34a0f7-70dc-462d-9baf-6aaf798504fb.webp',
+    'https://peersunity.com/storage/uploads/2026/01/23/4e92e9c8-1d9f-49ef-9ec7-19f78b141112.webp',
+  ];
 
   @override
   void initState() {
@@ -167,6 +197,10 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             _instagramController.text = socialLinks['instagram']?.toString() ?? _instagramController.text;
             _websiteController.text = socialLinks['website']?.toString() ?? _websiteController.text;
           }
+          
+          // Cover Photo URL
+          _coverPhotoUrl = profileData['cover_photo_url']?.toString() ?? 
+                          profileData['cover_photo']?.toString();
         });
       }
     } catch (e) {
@@ -276,36 +310,315 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     }
   }
 
+  Future<void> _pickCoverImage(ImageSource source) async {
+    try {
+      final XFile? image = await _imagePicker.pickImage(
+        source: source,
+        maxWidth: 1920,
+        maxHeight: 1080,
+        imageQuality: 85,
+      );
+      
+      if (image != null) {
+        setState(() {
+          _selectedCoverImage = File(image.path);
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error Picking Cover Image: ${e.toString()}'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    }
+  }
+
   Future<void> _showImageSourceDialog() async {
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
       builder: (context) => Container(
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+          borderRadius: BorderRadius.vertical(top: Radius.circular(2.5.h)),
         ),
         child: SafeArea(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               ListTile(
-                leading: const Icon(Icons.photo_library, color: AppColor.buttonbackgroundcolor),
-                title: const Text('Choose from Gallery'),
+                leading: Icon(Icons.photo_library, color: AppColor.buttonbackgroundcolor, size: 24.sp),
+                title: Text('Choose from Gallery', style: TextStyle(fontSize: 16.sp)),
                 onTap: () {
                   Navigator.pop(context);
                   _pickProfileImage(ImageSource.gallery);
                 },
               ),
               ListTile(
-                leading: const Icon(Icons.camera_alt, color: AppColor.buttonbackgroundcolor),
-                title: const Text('Take a Photo'),
+                leading: Icon(Icons.camera_alt, color: AppColor.buttonbackgroundcolor, size: 24.sp),
+                title: Text('Take a Photo', style: TextStyle(fontSize: 16.sp)),
                 onTap: () {
                   Navigator.pop(context);
                   _pickProfileImage(ImageSource.camera);
                 },
               ),
-              const SizedBox(height: 8),
+              SizedBox(height: 1.h),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _showCoverImageSourceDialog() async {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (context) => Container(
+        height: 85.h,
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(2.5.h)),
+        ),
+        child: SafeArea(
+          child: Column(
+            children: [
+              // Header
+              Container(
+                padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.5.h),
+                decoration: BoxDecoration(
+                  border: Border(
+                    bottom: BorderSide(color: Colors.grey.shade200),
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'Select Cover Photo',
+                        style: TextStyle(
+                          fontSize: 18.sp,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.black87,
+                        ),
+                      ),
+                    ),
+                    IconButton(
+                      icon: Icon(Icons.close, size: 24.sp),
+                      onPressed: () => Navigator.pop(context),
+                    ),
+                  ],
+                ),
+              ),
+              // Content
+              Expanded(
+                child: SingleChildScrollView(
+                  padding: EdgeInsets.all(4.w),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // Upload Custom Image Section
+                      Text(
+                        'Upload your own',
+                        style: TextStyle(
+                          fontSize: 14.sp,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.black87,
+                        ),
+                      ),
+                      SizedBox(height: 1.5.h),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: GestureDetector(
+                              onTap: () {
+                                Navigator.pop(context);
+                                _pickCoverImage(ImageSource.gallery);
+                              },
+                              child: Container(
+                                padding: EdgeInsets.symmetric(
+                                  horizontal: 4.w,
+                                  vertical: 1.2.h,
+                                ),
+                                constraints: BoxConstraints(
+                                  minHeight: 5.h,
+                                ),
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(30),
+                                  border: Border.all(
+                                    color: AppColor.buttonbackgroundcolor,
+                                    width: 1.5,
+                                  ),
+                                  color: AppColor.buttonbackgroundcolor.withOpacity(0.06),
+                                ),
+                                child: Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Icon(
+                                      Icons.photo_library,
+                                      size: 16.sp,
+                                      color: AppColor.buttonbackgroundcolor,
+                                    ),
+                                    SizedBox(width: 2.w),
+                                    Flexible(
+                                      child: Text(
+                                        'Choose from Gallery',
+                                        textAlign: TextAlign.center,
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          fontSize: 9.sp,
+                                          fontWeight: FontWeight.w600,
+                                          color: AppColor.buttonbackgroundcolor,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                          SizedBox(width: 3.w),
+                          Expanded(
+                            child: GestureDetector(
+                              onTap: () {
+                                Navigator.pop(context);
+                                _pickCoverImage(ImageSource.camera);
+                              },
+                              child: Container(
+                                padding: EdgeInsets.symmetric(
+                                  horizontal: 4.w,
+                                  vertical: 1.2.h,
+                                ),
+                                constraints: BoxConstraints(
+                                  minHeight: 5.h,
+                                ),
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(30),
+                                  border: Border.all(
+                                    color: AppColor.buttonbackgroundcolor,
+                                    width: 1.5,
+                                  ),
+                                  color: AppColor.buttonbackgroundcolor.withOpacity(0.06),
+                                ),
+                                child: Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Icon(
+                                      Icons.camera_alt,
+                                      size: 16.sp,
+                                      color: AppColor.buttonbackgroundcolor,
+                                    ),
+                                    SizedBox(width: 2.w),
+                                    Flexible(
+                                      child: Text(
+                                        'Take Photo',
+                                        textAlign: TextAlign.center,
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          fontSize: 9.sp,
+                                          fontWeight: FontWeight.w600,
+                                          color: AppColor.buttonbackgroundcolor,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      SizedBox(height: 3.h),
+                      // Default Images Section
+                      Text(
+                        'Suggested photos',
+                        style: TextStyle(
+                          fontSize: 14.sp,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.black87,
+                        ),
+                      ),
+                      SizedBox(height: 1.5.h),
+                      // Grid of default images
+                      GridView.builder(
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: 100.w > 600 ? 4 : 3,
+                          crossAxisSpacing: 2.w,
+                          mainAxisSpacing: 2.w,
+                          childAspectRatio: 1.6,
+                        ),
+                        itemCount: _defaultCoverImages.length,
+                        itemBuilder: (context, index) {
+                          final imageUrl = _defaultCoverImages[index];
+                          final isSelected = _selectedDefaultCoverUrl == imageUrl;
+                          
+                          return GestureDetector(
+                            onTap: () {
+                              setState(() {
+                                _selectedDefaultCoverUrl = imageUrl;
+                                _selectedCoverImage = null; // Clear custom image if default is selected
+                                _coverPhotoId = null; // Clear uploaded ID
+                              });
+                              Navigator.pop(context);
+                            },
+                            child: Container(
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(1.h),
+                                border: Border.all(
+                                  color: isSelected 
+                                      ? AppColor.buttonbackgroundcolor 
+                                      : Colors.grey.shade300,
+                                  width: isSelected ? 0.4.w : 0.15.w,
+                                ),
+                              ),
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(7),
+                                child: Stack(
+                                  fit: StackFit.expand,
+                                  children: [
+                                    Image.network(
+                                      imageUrl,
+                                      fit: BoxFit.cover,
+                                      errorBuilder: (context, error, stackTrace) {
+                                        return Container(
+                                          color: Colors.grey.shade200,
+                                          child: Icon(
+                                            Icons.broken_image,
+                                            color: Colors.grey.shade400,
+                                          ),
+                                        );
+                                      },
+                                    ),
+                                    if (isSelected)
+                                      Container(
+                                        color: AppColor.buttonbackgroundcolor.withOpacity(0.3),
+                                        child: const Center(
+                                          child: Icon(
+                                            Icons.check_circle,
+                                            color: Colors.white,
+                                            size: 32,
+                                          ),
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    ],
+                  ),
+                ),
+              ),
             ],
           ),
         ),
@@ -382,6 +695,129 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     }
   }
 
+  Future<File?> _downloadImageFromUrl(String url) async {
+    try {
+      final response = await http.get(Uri.parse(url));
+      if (response.statusCode == 200) {
+        final bytes = response.bodyBytes;
+        // Create a temporary file
+        final tempDir = Directory.systemTemp;
+        final fileName = url.split('/').last;
+        final file = File('${tempDir.path}/cover_$fileName');
+        await file.writeAsBytes(bytes);
+        return file;
+      }
+      return null;
+    } catch (e) {
+      print('Error downloading image: $e');
+      return null;
+    }
+  }
+
+  Future<void> _uploadCoverImage() async {
+    if (_selectedCoverImage == null && _selectedDefaultCoverUrl == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please Select A Cover Image First'),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
+    }
+
+    setState(() {
+      _isUploadingCoverImage = true;
+    });
+
+    try {
+      File? imageFile;
+      
+      // If custom image is selected, use it
+      if (_selectedCoverImage != null) {
+        imageFile = _selectedCoverImage;
+      } 
+      // If default image URL is selected, download it first
+      else if (_selectedDefaultCoverUrl != null) {
+        imageFile = await _downloadImageFromUrl(_selectedDefaultCoverUrl!);
+        if (imageFile == null) {
+          if (mounted) {
+            setState(() {
+              _isUploadingCoverImage = false;
+            });
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('Failed to download selected image'),
+                backgroundColor: Colors.red,
+                duration: Duration(seconds: 4),
+              ),
+            );
+          }
+          return;
+        }
+      }
+
+      if (imageFile == null) {
+        if (mounted) {
+          setState(() {
+            _isUploadingCoverImage = false;
+          });
+        }
+        return;
+      }
+
+      // Upload image to /files/upload endpoint
+      final result = await _profileService.uploadFile(imageFile);
+
+      if (mounted) {
+        setState(() {
+          _isUploadingCoverImage = false;
+        });
+
+        if (result['success'] == true) {
+          // Store the file ID for profile update
+          final uploadedId = result['file_id'] as String?;
+          setState(() {
+            _coverPhotoId = uploadedId;
+          });
+
+          // Debug: Print stored ID
+          print('Stored cover photo ID: $_coverPhotoId');
+
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(result['message'] ?? 'Cover Image Uploaded Successfully'),
+              backgroundColor: Colors.green,
+              duration: const Duration(seconds: 3),
+            ),
+          );
+        } else {
+          // Show detailed error message
+          final errorMessage = result['message'] ?? 'Failed To Upload Cover Image';
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(errorMessage),
+              backgroundColor: Colors.red,
+              duration: const Duration(seconds: 4),
+            ),
+          );
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _isUploadingCoverImage = false;
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error Uploading Cover Image: ${e.toString()}'),
+            backgroundColor: Colors.red,
+            duration: const Duration(seconds: 4),
+          ),
+        );
+      }
+    }
+  }
+
   Future<void> _submitProfile() async {
     if (!_formKey.currentState!.validate()) {
       return;
@@ -429,7 +865,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         return;
       }
 
-      // Upload image first if a new image is selected but not yet uploaded
+      // Upload profile image first if a new image is selected but not yet uploaded
       if (_selectedProfileImage != null && _profilePhotoId == null) {
         setState(() {
           _isUploadingImage = true;
@@ -444,7 +880,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               _profilePhotoId = uploadedId;
               _isUploadingImage = false;
             });
-            print('Image uploaded successfully. File ID: $_profilePhotoId');
+            print('Profile image uploaded successfully. File ID: $_profilePhotoId');
           } else {
             setState(() {
               _isUploadingImage = false;
@@ -469,7 +905,86 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           if (mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
-                content: Text('Error Uploading Image: ${e.toString()}'),
+                content: Text('Error Uploading Profile Image: ${e.toString()}'),
+                backgroundColor: Colors.red,
+                duration: const Duration(seconds: 4),
+              ),
+            );
+          }
+          return;
+        }
+      }
+
+      // Upload cover image first if a new image is selected but not yet uploaded
+      if ((_selectedCoverImage != null || _selectedDefaultCoverUrl != null) && _coverPhotoId == null) {
+        setState(() {
+          _isUploadingCoverImage = true;
+        });
+
+        try {
+          File? imageFile;
+          
+          // If custom image is selected, use it
+          if (_selectedCoverImage != null) {
+            imageFile = _selectedCoverImage;
+          } 
+          // If default image URL is selected, download it first
+          else if (_selectedDefaultCoverUrl != null) {
+            imageFile = await _downloadImageFromUrl(_selectedDefaultCoverUrl!);
+            if (imageFile == null) {
+              setState(() {
+                _isUploadingCoverImage = false;
+                _isLoading = false;
+              });
+              if (mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Failed to download selected cover image'),
+                    backgroundColor: Colors.red,
+                    duration: Duration(seconds: 4),
+                  ),
+                );
+              }
+              return;
+            }
+          }
+
+          if (imageFile != null) {
+            final uploadResult = await _profileService.uploadFile(imageFile);
+            
+            if (uploadResult['success'] == true) {
+              final uploadedId = uploadResult['file_id'] as String?;
+              setState(() {
+                _coverPhotoId = uploadedId;
+                _isUploadingCoverImage = false;
+              });
+              print('Cover image uploaded successfully. File ID: $_coverPhotoId');
+            } else {
+              setState(() {
+                _isUploadingCoverImage = false;
+                _isLoading = false;
+              });
+              if (mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(uploadResult['message'] ?? 'Failed To Upload Cover Image'),
+                    backgroundColor: Colors.red,
+                    duration: const Duration(seconds: 4),
+                  ),
+                );
+              }
+              return;
+            }
+          }
+        } catch (e) {
+          setState(() {
+            _isUploadingCoverImage = false;
+            _isLoading = false;
+          });
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text('Error Uploading Cover Image: ${e.toString()}'),
                 backgroundColor: Colors.red,
                 duration: const Duration(seconds: 4),
               ),
@@ -480,8 +995,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       }
 
       // Call API to update profile
-      // Include profile photo ID if it was uploaded
-      print('Submitting profile with photo ID: $_profilePhotoId');
+      // Include profile photo ID and cover photo ID if they were uploaded
+      print('Submitting profile with profile photo ID: $_profilePhotoId, cover photo ID: $_coverPhotoId');
       
       final result = await _profileService.updateProfile(
         firstName: _firstNameController.text.trim(),
@@ -501,6 +1016,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         instagram: _instagramController.text.trim().isNotEmpty ? _instagramController.text.trim() : null,
         website: _websiteController.text.trim().isNotEmpty ? _websiteController.text.trim() : null,
         profilePhotoId: _profilePhotoId, // Include profile photo ID if uploaded
+        coverPhotoId: _coverPhotoId, // Include cover photo ID if uploaded
       );
 
       if (mounted) {
@@ -541,32 +1057,13 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final mediaQuery = MediaQuery.of(context);
-    final screenWidth = mediaQuery.size.width;
-    final screenHeight = mediaQuery.size.height;
-    final isSmallPhone = screenWidth < 360;
-    final isTablet = screenWidth >= 600;
-    final isLargeTablet = screenWidth >= 900;
-
-    // Responsive scaling function
-    double scaleFor(double base) {
-      if (isSmallPhone) {
-        return base * 0.85;
-      } else if (isLargeTablet) {
-        return base * 1.2;
-      } else if (isTablet) {
-        return base * 1.1;
-      }
-      return base;
-    }
-
     return Scaffold(
       backgroundColor: Colors.white,
       appBar: AppBar(
         backgroundColor: Colors.white,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.black),
+          icon: Icon(Icons.arrow_back, color: Colors.black, size: 24.sp),
           onPressed: () => Navigator.pop(context),
         ),
         title: Text(
@@ -574,41 +1071,202 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           style: TextStyle(
             color: Colors.black,
             fontWeight: FontWeight.w600,
-            fontSize: scaleFor(20),
+            fontSize: 20.sp,
           ),
         ),
       ),
       body: SingleChildScrollView(
         padding: EdgeInsets.symmetric(
-          horizontal: isTablet ? scaleFor(24) : scaleFor(16),
-          vertical: scaleFor(16),
+          horizontal: 4.w,
+          vertical: 2.h,
         ),
         child: Form(
           key: _formKey,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Profile Picture Upload Section
+              // Cover Image Upload Section
               Text(
-                'Profile Picture',
+                'Cover Image',
                 style: TextStyle(
-                  fontSize: scaleFor(16),
+                  fontSize: 16.sp,
                   fontWeight: FontWeight.w500,
                   color: AppColor.headingtext,
                 ),
               ),
-              SizedBox(height: scaleFor(12)),
+              SizedBox(height: 1.5.h),
+              Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  // Banner container with fixed aspect ratio similar to LinkedIn cover
+                  Container(
+                    width: double.infinity,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(1.5.h),
+                      border: Border.all(
+                        color: Colors.grey.shade300,
+                        width: 0.15.w,
+                      ),
+                    ),
+                    child: AspectRatio(
+                      // Approximate LinkedIn-style cover ratio (wide banner)
+                      aspectRatio: 720 / 304,
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(1.4.h),
+                        child: _selectedCoverImage != null
+                            ? Image.file(
+                                _selectedCoverImage!,
+                                fit: BoxFit.fitWidth,
+                                alignment: Alignment.center,
+                              )
+                            : _selectedDefaultCoverUrl != null
+                                ? Image.network(
+                                    _selectedDefaultCoverUrl!,
+                                    fit: BoxFit.fitWidth,
+                                    alignment: Alignment.center,
+                                    errorBuilder: (context, error, stackTrace) {
+                                      return Container(
+                                        decoration: BoxDecoration(
+                                          gradient: LinearGradient(
+                                            begin: Alignment.topLeft,
+                                            end: Alignment.bottomRight,
+                                            colors: [
+                                              AppColor.primaryUltraLight,
+                                              AppColor.primaryUltraLight.withOpacity(0.8),
+                                              Colors.white.withOpacity(0.5),
+                                            ],
+                                          ),
+                                        ),
+                                        child: Icon(
+                                          Icons.image,
+                                          size: 6.h,
+                                          color: Colors.grey.shade400,
+                                        ),
+                                      );
+                                    },
+                                  )
+                                : (_coverPhotoUrl != null &&
+                                        _coverPhotoUrl!.isNotEmpty &&
+                                        _coverPhotoUrl!.startsWith('http'))
+                                    ? Image.network(
+                                        _coverPhotoUrl!,
+                                        fit: BoxFit.fitWidth,
+                                        alignment: Alignment.center,
+                                        errorBuilder: (context, error, stackTrace) {
+                                          return Container(
+                                            decoration: BoxDecoration(
+                                              gradient: LinearGradient(
+                                                begin: Alignment.topLeft,
+                                                end: Alignment.bottomRight,
+                                                colors: [
+                                                  AppColor.primaryUltraLight,
+                                                  AppColor.primaryUltraLight.withOpacity(0.8),
+                                                  Colors.white.withOpacity(0.5),
+                                                ],
+                                              ),
+                                            ),
+                                            child: Icon(
+                                              Icons.image,
+                                              size: 6.h,
+                                              color: Colors.grey.shade400,
+                                            ),
+                                          );
+                                        },
+                                      )
+                                    : Container(
+                                        decoration: BoxDecoration(
+                                          gradient: LinearGradient(
+                                            begin: Alignment.topLeft,
+                                            end: Alignment.bottomRight,
+                                            colors: [
+                                              AppColor.primaryUltraLight,
+                                              AppColor.primaryUltraLight.withOpacity(0.8),
+                                              Colors.white.withOpacity(0.5),
+                                            ],
+                                          ),
+                                        ),
+                                        child: Icon(
+                                          Icons.image,
+                                          size: 6.h,
+                                          color: Colors.grey.shade400,
+                                        ),
+                                      ),
+                      ),
+                    ),
+                  ),
+                  // Edit Button Overlay - positioned at top right
+                  Positioned(
+                    top: 1.5.h,
+                    right: 3.w,
+                    child: GestureDetector(
+                      onTap: _isUploadingCoverImage ? null : _showCoverImageSourceDialog,
+                      child: Container(
+                        padding: EdgeInsets.all(1.2.h),
+                        decoration: BoxDecoration(
+                          color: Colors.black.withOpacity(0.6),
+                          shape: BoxShape.circle,
+                          border: Border.all(color: Colors.white, width: 0.25.w),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withOpacity(0.3),
+                              blurRadius: 1.h,
+                              offset: Offset(0, 0.25.h),
+                            ),
+                          ],
+                        ),
+                        child: _isUploadingCoverImage
+                            ? SizedBox(
+                                width: 2.5.h,
+                                height: 2.5.h,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 0.25.w,
+                                  valueColor: const AlwaysStoppedAnimation<Color>(Colors.white),
+                                ),
+                              )
+                            : Icon(
+                                Icons.edit,
+                                size: 2.5.h,
+                                color: Colors.white,
+                              ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              if (_selectedCoverImage != null || _selectedDefaultCoverUrl != null) ...[
+                SizedBox(height: 1.h),
+                Text(
+                  '✓ Cover image selected (will be saved on submit)',
+                  style: TextStyle(
+                    fontSize: 12.sp,
+                    color: Colors.green,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ],
+              SizedBox(height: 2.5.h),
+
+              // Profile Picture Upload Section
+              Text(
+                'Profile Picture',
+                style: TextStyle(
+                  fontSize: 16.sp,
+                  fontWeight: FontWeight.w500,
+                  color: AppColor.headingtext,
+                ),
+              ),
+              SizedBox(height: 1.5.h),
               Row(
                 children: [
                   // Image Preview - Round Shape
                   Container(
-                    width: scaleFor(100),
-                    height: scaleFor(100),
+                    width: 12.h,
+                    height: 12.h,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       border: Border.all(
                         color: AppColor.buttonbackgroundcolor,
-                        width: 2,
+                        width: 0.25.w,
                       ),
                     ),
                     child: ClipOval(
@@ -626,7 +1284,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                                       color: Colors.grey.shade200,
                                       child: Icon(
                                         Icons.person,
-                                        size: scaleFor(50),
+                                        size: 6.h,
                                         color: Colors.grey.shade400,
                                       ),
                                     );
@@ -636,13 +1294,13 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                                   color: Colors.grey.shade200,
                                   child: Icon(
                                     Icons.person,
-                                    size: scaleFor(50),
+                                    size: 6.h,
                                     color: Colors.grey.shade400,
                                   ),
                                 )),
                     ),
                   ),
-                  SizedBox(width: scaleFor(16)),
+                  SizedBox(width: 4.w),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -651,30 +1309,30 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                           onPressed: _isUploadingImage ? null : _showImageSourceDialog,
                           icon: Icon(
                             Icons.camera_alt,
-                            size: scaleFor(18),
+                            size: 18.sp,
                             color: Colors.white,
                           ),
                           label: Text(
                             'Select Image',
                             style: TextStyle(
                               color: Colors.white,
-                              fontSize: scaleFor(14),
+                              fontSize: 14.sp,
                             ),
                           ),
                           style: ElevatedButton.styleFrom(
                             backgroundColor: AppColor.buttonbackgroundcolor,
                             padding: EdgeInsets.symmetric(
-                              horizontal: scaleFor(12),
-                              vertical: scaleFor(10),
+                              horizontal: 3.w,
+                              vertical: 1.2.h,
                             ),
                           ),
                         ),
                         if (_selectedProfileImage != null) ...[
-                          SizedBox(height: scaleFor(8)),
+                          SizedBox(height: 1.h),
                           Text(
                             '✓ Image selected (will be uploaded on save)',
                             style: TextStyle(
-                              fontSize: scaleFor(12),
+                              fontSize: 12.sp,
                               color: Colors.green,
                               fontWeight: FontWeight.w500,
                             ),
@@ -685,7 +1343,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   ),
                 ],
               ),
-              SizedBox(height: scaleFor(20)),
+              SizedBox(height: 2.5.h),
 
               // First Name
               CustomTextField(
@@ -699,7 +1357,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   return null;
                 },
               ),
-              SizedBox(height: scaleFor(20)),
+              SizedBox(height: 2.5.h),
 
               // Last Name
               CustomTextField(
@@ -713,7 +1371,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   return null;
                 },
               ),
-              SizedBox(height: scaleFor(20)),
+              SizedBox(height: 2.5.h),
 
               // Company Name
               CustomTextField(
@@ -727,7 +1385,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   return null;
                 },
               ),
-              SizedBox(height: scaleFor(20)),
+              SizedBox(height: 2.5.h),
 
               // Designation
               CustomTextField(
@@ -741,7 +1399,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   return null;
                 },
               ),
-              SizedBox(height: screenHeight * 0.025),
+              SizedBox(height: 3.h),
 
               // About Section
               CustomTextField(
@@ -760,18 +1418,18 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   return null;
                 },
               ),
-              SizedBox(height: scaleFor(20)),
+              SizedBox(height: 2.5.h),
 
               // Gender Section
               Text(
                 'Gender',
                 style: TextStyle(
-                  fontSize: scaleFor(16),
+                  fontSize: 16.sp,
                   fontWeight: FontWeight.w500,
                   color: AppColor.headingtext,
                 ),
               ),
-              SizedBox(height: scaleFor(12)),
+              SizedBox(height: 1.5.h),
               // Always horizontal gender selection
               Row(
                 children: [
@@ -779,64 +1437,61 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                     child: _buildGenderRadioTile(
                       'Male',
                       'male',
-                      scaleFor,
                     ),
                   ),
-                  SizedBox(width: scaleFor(8)),
+                  SizedBox(width: 2.w),
                   Expanded(
                     child: _buildGenderRadioTile(
                       'Female',
                       'female',
-                      scaleFor,
                     ),
                   ),
-                  SizedBox(width: scaleFor(8)),
+                  SizedBox(width: 2.w),
                   Expanded(
                     child: _buildGenderRadioTile(
                       'Other',
                       'other',
-                      scaleFor,
                     ),
                   ),
                 ],
               ),
-              SizedBox(height: scaleFor(20)),
+              SizedBox(height: 2.5.h),
 
               // Date of Birth
               Text(
                 'Date of Birth',
                 style: TextStyle(
-                  fontSize: scaleFor(16),
+                  fontSize: 16.sp,
                   fontWeight: FontWeight.w500,
                   color: AppColor.headingtext,
                 ),
               ),
-              SizedBox(height: scaleFor(12)),
+              SizedBox(height: 1.5.h),
               InkWell(
                 onTap: () => _selectDate(context),
                 child: Container(
                   padding: EdgeInsets.symmetric(
-                    horizontal: scaleFor(16),
-                    vertical: scaleFor(12),
+                    horizontal: 4.w,
+                    vertical: 1.5.h,
                   ),
                   decoration: BoxDecoration(
                     border: Border.all(color: Colors.grey.shade300),
-                    borderRadius: BorderRadius.circular(scaleFor(10)),
+                    borderRadius: BorderRadius.circular(1.2.h),
                   ),
                   child: Row(
                     children: [
                       Icon(
                         Icons.calendar_today,
                         color: Colors.grey.shade600,
-                        size: scaleFor(20),
+                        size: 20.sp,
                       ),
-                      SizedBox(width: scaleFor(12)),
+                      SizedBox(width: 3.w),
                       Text(
                         _selectedDate != null
                             ? DateFormat('yyyy-MM-dd').format(_selectedDate!)
                             : 'Select date of birth',
                         style: TextStyle(
-                          fontSize: scaleFor(16),
+                          fontSize: 16.sp,
                           color: _selectedDate != null ? Colors.black : Colors.grey.shade500,
                         ),
                       ),
@@ -844,7 +1499,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   ),
                 ),
               ),
-              SizedBox(height: scaleFor(20)),
+              SizedBox(height: 2.5.h),
 
               // Experience Years
               CustomTextField(
@@ -863,7 +1518,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   return null;
                 },
               ),
-              SizedBox(height: scaleFor(20)),
+              SizedBox(height: 2.5.h),
 
               // Experience Summary
               CustomTextField(
@@ -882,7 +1537,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   return null;
                 },
               ),
-              SizedBox(height: scaleFor(20)),
+              SizedBox(height: 2.5.h),
 
               // City
               CustomTextField(
@@ -891,18 +1546,18 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 hint: 'Enter your city',
                 keyboardType: TextInputType.text,
               ),
-              SizedBox(height: scaleFor(20)),
+              SizedBox(height: 2.5.h),
 
               // Skills Section
               Text(
                 'Skills',
                 style: TextStyle(
-                  fontSize: scaleFor(16),
+                  fontSize: 16.sp,
                   fontWeight: FontWeight.w500,
                   color: AppColor.headingtext,
                 ),
               ),
-              SizedBox(height: scaleFor(12)),
+              SizedBox(height: 1.5.h),
               Row(
                 children: [
                   Expanded(
@@ -913,56 +1568,56 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                       onSubmitted: (_) => _addSkill(),
                     ),
                   ),
-                  SizedBox(width: scaleFor(8)),
+                  SizedBox(width: 2.w),
                   ElevatedButton(
                     onPressed: _addSkill,
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppColor.buttonbackgroundcolor,
                       padding: EdgeInsets.symmetric(
-                        horizontal: scaleFor(20),
-                        vertical: scaleFor(16),
+                        horizontal: 5.w,
+                        vertical: 2.h,
                       ),
                     ),
                     child: Text(
                       'Add',
                       style: TextStyle(
                         color: Colors.white,
-                        fontSize: scaleFor(14),
+                        fontSize: 14.sp,
                       ),
                     ),
                   ),
                 ],
               ),
               if (_skills.isNotEmpty) ...[
-                SizedBox(height: scaleFor(12)),
+                SizedBox(height: 1.5.h),
                 Wrap(
-                  spacing: scaleFor(8),
-                  runSpacing: scaleFor(8),
+                  spacing: 2.w,
+                  runSpacing: 1.h,
                   children: _skills.asMap().entries.map((entry) {
                     return Chip(
                       label: Text(
                         entry.value,
-                        style: TextStyle(fontSize: scaleFor(14)),
+                        style: TextStyle(fontSize: 14.sp),
                       ),
                       onDeleted: () => _removeSkill(entry.key),
-                      deleteIcon: Icon(Icons.close, size: scaleFor(18)),
+                      deleteIcon: Icon(Icons.close, size: 18.sp),
                       backgroundColor: AppColor.buttonbackgroundcolor.withOpacity(0.1),
                     );
                   }).toList(),
                 ),
               ],
-              SizedBox(height: scaleFor(20)),
+              SizedBox(height: 2.5.h),
 
               // Interests Section
               Text(
                 'Interests',
                 style: TextStyle(
-                  fontSize: scaleFor(16),
+                  fontSize: 16.sp,
                   fontWeight: FontWeight.w500,
                   color: AppColor.headingtext,
                 ),
               ),
-              SizedBox(height: scaleFor(12)),
+              SizedBox(height: 1.5.h),
               Row(
                 children: [
                   Expanded(
@@ -973,56 +1628,56 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                       onSubmitted: (_) => _addInterest(),
                     ),
                   ),
-                  SizedBox(width: scaleFor(8)),
+                  SizedBox(width: 2.w),
                   ElevatedButton(
                     onPressed: _addInterest,
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppColor.buttonbackgroundcolor,
                       padding: EdgeInsets.symmetric(
-                        horizontal: scaleFor(20),
-                        vertical: scaleFor(16),
+                        horizontal: 5.w,
+                        vertical: 2.h,
                       ),
                     ),
                     child: Text(
                       'Add',
                       style: TextStyle(
                         color: Colors.white,
-                        fontSize: scaleFor(14),
+                        fontSize: 14.sp,
                       ),
                     ),
                   ),
                 ],
               ),
               if (_interests.isNotEmpty) ...[
-                SizedBox(height: scaleFor(12)),
+                SizedBox(height: 1.5.h),
                 Wrap(
-                  spacing: scaleFor(8),
-                  runSpacing: scaleFor(8),
+                  spacing: 2.w,
+                  runSpacing: 1.h,
                   children: _interests.asMap().entries.map((entry) {
                     return Chip(
                       label: Text(
                         entry.value,
-                        style: TextStyle(fontSize: scaleFor(14)),
+                        style: TextStyle(fontSize: 14.sp),
                       ),
                       onDeleted: () => _removeInterest(entry.key),
-                      deleteIcon: Icon(Icons.close, size: scaleFor(18)),
+                      deleteIcon: Icon(Icons.close, size: 18.sp),
                       backgroundColor: AppColor.buttonbackgroundcolor.withOpacity(0.1),
                     );
                   }).toList(),
                 ),
               ],
-              SizedBox(height: scaleFor(20)),
+              SizedBox(height: 2.5.h),
 
               // Social Links Section (Optional)
               Text(
                 'Social Links (Optional)',
                 style: TextStyle(
-                  fontSize: scaleFor(18),
+                  fontSize: 18.sp,
                   fontWeight: FontWeight.w600,
                   color: AppColor.headingtext,
                 ),
               ),
-              SizedBox(height: scaleFor(16)),
+              SizedBox(height: 2.h),
               CustomTextField(
                 controller: _linkedinController,
                 label: 'LinkedIn (Optional)',
@@ -1039,7 +1694,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   return null;
                 },
               ),
-              SizedBox(height: scaleFor(16)),
+              SizedBox(height: 2.h),
               CustomTextField(
                 controller: _facebookController,
                 label: 'Facebook (Optional)',
@@ -1056,7 +1711,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   return null;
                 },
               ),
-              SizedBox(height: scaleFor(16)),
+              SizedBox(height: 2.h),
               CustomTextField(
                 controller: _instagramController,
                 label: 'Instagram (Optional)',
@@ -1073,7 +1728,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   return null;
                 },
               ),
-              SizedBox(height: scaleFor(16)),
+              SizedBox(height: 2.h),
               CustomTextField(
                 controller: _websiteController,
                 label: 'Website (Optional)',
@@ -1090,7 +1745,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   return null;
                 },
               ),
-              SizedBox(height: scaleFor(32)),
+              SizedBox(height: 4.h),
 
               // Submit Button
               CustomButton(
@@ -1098,10 +1753,10 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 onPressed: _submitProfile,
                 isLoading: _isLoading,
                 backgroundColor: AppColor.buttonbackgroundcolor,
-                height: scaleFor(50),
-                fontSize: scaleFor(16),
+                height: 6.h,
+                fontSize: 16.sp,
               ),
-              SizedBox(height: scaleFor(16)),
+              SizedBox(height: 2.h),
             ],
           ),
         ),
@@ -1112,7 +1767,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   Widget _buildGenderRadioTile(
     String label,
     String value,
-    double Function(double) scaleFor,
   ) {
     return InkWell(
       onTap: () {
@@ -1120,22 +1774,22 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           _selectedGender = value;
         });
       },
-      borderRadius: BorderRadius.circular(scaleFor(12)),
+      borderRadius: BorderRadius.circular(1.5.h),
       child: Container(
         padding: EdgeInsets.symmetric(
-          horizontal: scaleFor(12),
-          vertical: scaleFor(14),
+          horizontal: 3.w,
+          vertical: 1.7.h,
         ),
         decoration: BoxDecoration(
           color: _selectedGender == value
               ? AppColor.buttonbackgroundcolor.withOpacity(0.1)
               : Colors.grey.shade50,
-          borderRadius: BorderRadius.circular(scaleFor(12)),
+          borderRadius: BorderRadius.circular(1.5.h),
           border: Border.all(
             color: _selectedGender == value
                 ? AppColor.buttonbackgroundcolor
                 : Colors.grey.shade300,
-            width: _selectedGender == value ? 2 : 1,
+            width: _selectedGender == value ? 0.25.w : 0.15.w,
           ),
         ),
         child: Row(
@@ -1156,7 +1810,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               child: Text(
                 label,
                 style: TextStyle(
-                  fontSize: scaleFor(14),
+                  fontSize: 14.sp,
                   fontWeight: _selectedGender == value
                       ? FontWeight.w600
                       : FontWeight.w500,

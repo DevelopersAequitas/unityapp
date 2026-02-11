@@ -9,6 +9,7 @@ import 'package:unity/screen/create_post_screen.dart';
 import 'package:unity/screen/my_connections_screen.dart';
 import 'package:unity/screen/circle_details_screen.dart';
 import 'package:unity/models/circle_model.dart';
+import 'package:unity/widgets/activities_bottom_sheet.dart';
 
 class FeedScreen extends StatefulWidget {
   const FeedScreen({super.key});
@@ -137,10 +138,8 @@ class _FeedScreenState extends State<FeedScreen> {
         );
         break;
       case 2:
-        Navigator.push(
-          context,
-          MaterialPageRoute(builder: (context) => const CreatePostScreen()),
-        );
+        // Open unified activities bottom sheet from center (+) button
+        showActivitiesBottomSheet(context);
         break;
       case 3:
         // Already on feed
@@ -245,88 +244,20 @@ class _FeedScreenState extends State<FeedScreen> {
           ),
           centerTitle: false,
         ),
-        body: _isLoading
-            ? _buildShimmerLoader(scaleFor, horizontalPadding, verticalPadding)
-            : Column(
-                children: [
-                  // Header Section with Search Bar
-                  Container(
-                    padding: EdgeInsets.fromLTRB(
-                      horizontalPadding,
-                      verticalPadding,
-                      horizontalPadding,
-                      scaleFor(12),
-                    ),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withOpacity(0.05),
-                          blurRadius: 10,
-                          offset: const Offset(0, 2),
-                        ),
-                      ],
-                    ),
-                    child: Column(
-                      children: [
-                        // Search Bar
-                        Container(
-                          decoration: BoxDecoration(
-                            color: Colors.grey.shade50,
-                            borderRadius: BorderRadius.circular(16),
-                            border: Border.all(
-                              color: Colors.grey.shade200,
-                              width: 1,
-                            ),
-                          ),
-                          child: TextField(
-                            controller: _searchController,
-                            decoration: InputDecoration(
-                              hintText: 'Search circles...',
-                              hintStyle: TextStyle(
-                                color: Colors.grey.shade500,
-                                fontSize: scaleFor(14),
-                              ),
-                              prefixIcon: Icon(
-                                Icons.search,
-                                color: Colors.grey.shade600,
-                                size: scaleFor(20),
-                              ),
-                              border: InputBorder.none,
-                              enabledBorder: InputBorder.none,
-                              focusedBorder: InputBorder.none,
-                              contentPadding: EdgeInsets.symmetric(
-                                horizontal: scaleFor(16),
-                                vertical: scaleFor(14),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-
-                  SizedBox(height: scaleFor(8)),
-
-                  // Circles Grid
-                  Expanded(
-                    child: GridView.builder(
-                      padding: EdgeInsets.all(horizontalPadding),
-                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: 1,
-                        childAspectRatio: 2.2,
-                        crossAxisSpacing: scaleFor(16),
-                        mainAxisSpacing: scaleFor(16),
-                      ),
-                      itemCount: _circles.length,
-                      itemBuilder: (context, index) {
-                        final circle = _circles[index];
-                        return _buildCircleCard(circle, scaleFor, index);
-                      },
-                    ),
-                  ),
-                ],
+        body: Center(
+          child: Padding(
+            padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
+            child: Text(
+              'Explore and join a circle that matches your interests.',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: scaleFor(16),
+                color: Colors.grey.shade700,
+                fontWeight: FontWeight.w500,
               ),
+            ),
+          ),
+        ),
         bottomNavigationBar: BottomNavBar(
           currentIndex: _currentIndex,
           onTap: _onTabTapped,

@@ -15,6 +15,7 @@ class PostFeedBloc extends Bloc<PostFeedEvent, PostFeedState> {
     on<RefreshPostsEvent>(_onRefreshPosts);
     on<LoadMorePostsEvent>(_onLoadMorePosts);
     on<ToggleLikeEvent>(_onToggleLike);
+    on<DeletePostEvent>(_onDeletePost);
   }
 
   /// Handles FetchPostsEvent
@@ -221,6 +222,43 @@ class PostFeedBloc extends Bloc<PostFeedEvent, PostFeedState> {
       final revertedPosts = List<PostModel>.from(currentState.posts);
       revertedPosts[postIndex] = post; // Restore original post
       emit(currentState.copyWith(posts: revertedPosts));
+    }
+  }
+
+  /// Handles DeletePostEvent
+  Future<void> _onDeletePost(
+    DeletePostEvent event,
+    Emitter<PostFeedState> emit,
+  ) async {
+    if (state is! PostFeedLoaded) return;
+
+    final currentState = state as PostFeedLoaded;
+    
+    // Find the post to delete
+    final postIndex = currentState.posts.indexWhere((p) => p.id == event.postId);
+    if (postIndex == -1) return;
+
+    // Optimistically remove the post from the list
+    final updatedPosts = List<PostModel>.from(currentState.posts);
+    updatedPosts.removeAt(postIndex);
+    
+    // Immediately emit updated state (optimistic update)
+    emit(currentState.copyWith(posts: updatedPosts));
+
+    // Make API call in background
+    try {
+      final result = await _postService.deletePost(event.postId);
+
+      // If API call fails, restore the post
+      if (result['success'] != true) {
+        final restoredPosts = List<PostModel>.from(currentState.posts);
+        emit(currentState.copyWith(posts: restoredPosts));
+      }
+      // If successful, the post remains removed (already done optimistically)
+    } catch (e) {
+      // On error, restore the post
+      final restoredPosts = List<PostModel>.from(currentState.posts);
+      emit(currentState.copyWith(posts: restoredPosts));
     }
   }
 }

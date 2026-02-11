@@ -13,6 +13,7 @@ import 'package:unity/screen/auth_guard.dart';
 import 'package:unity/screen/login_otp_verification_screen.dart';
 import 'package:unity/widgets/custom_textfield.dart';
 import 'package:unity/widgets/custom_button.dart';
+import 'package:unity/constants/app_assets.dart';
 import 'package:unity/theme/color/app_color.dart';
 
 /// LoginScreen - User authentication screen with OTP-based login
@@ -203,7 +204,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         padding: const EdgeInsets.all(8),
                         alignment: Alignment.center,
                         child: Image.asset(
-                          "assets/Peers Global Unity Logo.png",
+                          AppAssets.peersGlobalLogo,
                           fit: BoxFit.contain,
                           alignment: Alignment.center,
                         ),

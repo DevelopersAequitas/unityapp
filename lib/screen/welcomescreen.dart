@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:unity/constants/app_assets.dart';
 import 'package:unity/screen/login_screen.dart';
 import 'package:unity/screen/register_screen.dart';
 import 'package:unity/screen/auth_guard.dart';
@@ -33,7 +34,7 @@ class WelcomeScreen extends StatelessWidget {
                     padding: const EdgeInsets.all(12),
                     alignment: Alignment.center,
                     child: Image.asset(
-                      'assets/Peers Global Unity Logo.png',
+                      AppAssets.peersGlobalLogo,
                       fit: BoxFit.contain,
                       alignment: Alignment.center,
                     ),

@@ -17,6 +17,7 @@ import 'package:unity/screen/create_post_screen.dart';
 import 'package:lottie/lottie.dart';
 import 'dart:convert';
 import 'package:intl/intl.dart';
+import 'package:unity/widgets/activities_bottom_sheet.dart';
 
 class P2PMeetingsScreen extends StatefulWidget {
   const P2PMeetingsScreen({super.key});
@@ -441,10 +442,8 @@ class _P2PMeetingsScreenState extends State<P2PMeetingsScreen>
         );
         break;
       case 2:
-        Navigator.push(
-          context,
-          MaterialPageRoute(builder: (context) => const CreatePostScreen()),
-        );
+        // Open unified activities bottom sheet from center (+) button
+        showActivitiesBottomSheet(context);
         break;
       case 3:
         Navigator.pushReplacement(
@@ -544,7 +543,8 @@ class _P2PMeetingsScreenState extends State<P2PMeetingsScreen>
           ],
         ),
         bottomNavigationBar: BottomNavBar(
-          currentIndex: _currentIndex,
+          // Keep Home tab highlighted even on activity screens
+          currentIndex: 0,
           onTap: _onTabTapped,
         ),
 

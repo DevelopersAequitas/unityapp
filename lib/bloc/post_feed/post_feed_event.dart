@@ -42,5 +42,17 @@ class ToggleLikeEvent extends PostFeedEvent {
   List<Object?> get props => [postId, isLiked];
 }
 
+/// DeletePostEvent - Event to delete a post
+class DeletePostEvent extends PostFeedEvent {
+  final String postId;
+  
+  const DeletePostEvent({
+    required this.postId,
+  });
+
+  @override
+  List<Object?> get props => [postId];
+}
+
 
 
