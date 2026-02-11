@@ -4,6 +4,8 @@ import 'package:unity/services/post_service.dart';
 import 'package:unity/services/api_service.dart';
 import 'package:unity/widgets/post_card.dart';
 import 'package:unity/theme/color/app_color.dart';
+import 'package:unity/theme/typography/app_typography.dart';
+import 'package:unity/theme/avatar/app_avatar_sizes.dart';
 import 'dart:convert';
 
 class PostDetailScreen extends StatefulWidget {
@@ -358,13 +360,9 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
           icon: const Icon(Icons.arrow_back, color: Colors.black),
           onPressed: () => Navigator.pop(context),
         ),
-        title: const Text(
+        title: Text(
           'Post',
-          style: TextStyle(
-            color: Colors.black,
-            fontWeight: FontWeight.w600,
-            fontSize: 18,
-          ),
+          style: AppTypography.title.withColor(Colors.black),
         ),
         actions: [
           IconButton(
@@ -438,11 +436,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                 const SizedBox(width: 8),
                 Text(
                   '${_likes.length} ${_likes.length == 1 ? 'like' : 'likes'}',
-                  style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    color: Colors.black,
-                  ),
+                  style: AppTypography.listTitle.semiBold.withColor(Colors.black),
                 ),
                 const Spacer(),
                 Icon(
@@ -475,7 +469,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
         children: [
           // Avatar
           CircleAvatar(
-            radius: 20,
+            radius: AppAvatarSizes.medium,
             backgroundColor: Colors.grey.shade300,
             backgroundImage: like.userAvatar.startsWith('http')
                 ? NetworkImage(like.userAvatar) as ImageProvider
@@ -490,19 +484,12 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
               children: [
                 Text(
                   like.userName,
-                  style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    color: Colors.black,
-                  ),
+                  style: AppTypography.listTitle.semiBold.withColor(Colors.black),
                 ),
                 const SizedBox(height: 2),
                 Text(
                   like.timeAgo,
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: Colors.grey.shade600,
-                  ),
+                  style: AppTypography.caption.withColor(Colors.grey.shade600),
                 ),
               ],
             ),
@@ -541,19 +528,12 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
             const SizedBox(height: 16),
             Text(
               'No comments yet',
-              style: TextStyle(
-                fontSize: 16,
-                color: Colors.grey.shade600,
-                fontWeight: FontWeight.w500,
-              ),
+              style: AppTypography.titleSmall.medium.withColor(Colors.grey.shade600),
             ),
             const SizedBox(height: 8),
             Text(
               'Be the first to comment!',
-              style: TextStyle(
-                fontSize: 14,
-                color: Colors.grey.shade500,
-              ),
+              style: AppTypography.body.withColor(Colors.grey.shade500),
             ),
           ],
         ),
@@ -567,13 +547,9 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
         children: [
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 12.0),
-            child: Text(
+            child:             Text(
               'Comments (${_comments.length})',
-              style: const TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w600,
-                color: Colors.black,
-              ),
+              style: AppTypography.titleSmall.withColor(Colors.black),
             ),
           ),
           ListView.builder(
@@ -621,20 +597,12 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                     children: [
                       Text(
                         comment.userName,
-                        style: const TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                          color: Colors.black,
-                        ),
+                        style: AppTypography.listTitle.semiBold.withColor(Colors.black),
                       ),
                       const SizedBox(height: 4),
                       Text(
                         comment.content,
-                        style: const TextStyle(
-                          fontSize: 14,
-                          color: Colors.black87,
-                          height: 1.4,
-                        ),
+                        style: AppTypography.body.withColor(Colors.black87).copyWith(height: 1.4),
                       ),
                     ],
                   ),
@@ -644,10 +612,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                   padding: const EdgeInsets.only(left: 4.0),
                   child: Text(
                     comment.timeAgo,
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: Colors.grey.shade600,
-                    ),
+                    style: AppTypography.caption.withColor(Colors.grey.shade600),
                   ),
                 ),
               ],
@@ -672,7 +637,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
           children: [
             // Avatar
             CircleAvatar(
-              radius: 18,
+              radius: AppAvatarSizes.small,
               backgroundColor: Colors.grey.shade300,
               backgroundImage: _post.userAvatar.startsWith('http')
                   ? NetworkImage(_post.userAvatar) as ImageProvider

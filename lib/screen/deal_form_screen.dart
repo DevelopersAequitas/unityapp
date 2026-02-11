@@ -422,13 +422,9 @@ class _DealFormScreenState extends State<DealFormScreen> {
           icon: const Icon(Icons.arrow_back, color: Colors.black),
           onPressed: () => Navigator.pop(context),
         ),
-          title: const Text(
+          title: Text(
             'Add Business Deal',
-            style: TextStyle(
-              color: Colors.black,
-              fontWeight: FontWeight.w600,
-              fontSize: 18,
-            ),
+            style: AppTypography.title.withColor(Colors.black),
           ),
         ),
       body: Form(
@@ -515,11 +511,7 @@ class _DealFormScreenState extends State<DealFormScreen> {
                       : const Icon(Icons.add_business, color: Colors.white),
                   label: Text(
                     _isSubmitting ? 'Submitting...' : 'Add Business Deal',
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                    ),
+                    style: AppTypography.button.withColor(Colors.white),
                   ),
                 ),
               ),
@@ -584,11 +576,7 @@ class _DealFormScreenState extends State<DealFormScreen> {
       child: Text(
         _toTitleCase(title),
         textAlign: TextAlign.left,
-        style: const TextStyle(
-          fontWeight: FontWeight.w600,
-          fontSize: 14,
-          color: Colors.black87,
-        ),
+        style: AppTypography.inputLabel.withColor(Colors.black87),
       ),
     );
   }
@@ -766,19 +754,12 @@ class _DealFormScreenState extends State<DealFormScreen> {
                         children: [
                           Text(
                             selectedMemberName!,
-                            style: const TextStyle(
-                              color: AppColor.textPrimary,
-                              fontWeight: FontWeight.w600,
-                              fontSize: 14,
-                            ),
+                            style: AppTypography.listTitle.semiBold,
                           ),
                           if (companyName != null && companyName.isNotEmpty)
                             Text(
                               companyName,
-                              style: const TextStyle(
-                                color: AppColor.textSecondary,
-                                fontSize: 12,
-                              ),
+                              style: AppTypography.listSubtitle,
                             ),
                         ],
                       ),
@@ -991,10 +972,9 @@ class _DealFormScreenState extends State<DealFormScreen> {
           _selectedDate == null
               ? 'Select deal date'
               : DateFormat('yyyy-MM-dd').format(_selectedDate!),
-          style: TextStyle(
-            color: _selectedDate == null ? Colors.grey.shade600 : Colors.black87,
-            fontSize: 16,
-          ),
+          style: _selectedDate == null
+              ? AppTypography.inputHint
+              : AppTypography.input.withColor(Colors.black87),
         ),
       ),
     );

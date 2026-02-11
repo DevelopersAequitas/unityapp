@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity/theme/color/app_color.dart';
+import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/widgets/bottom_nav_bar.dart';
 import 'package:unity/widgets/coin_notification_dialog.dart';
 import 'package:unity/services/api_service.dart';
@@ -487,13 +488,9 @@ class _ReferralPassedFormScreenState extends State<ReferralPassedFormScreen> {
           icon: const Icon(Icons.arrow_back, color: Colors.black),
           onPressed: () => Navigator.pop(context),
         ),
-        title: const Text(
+        title: Text(
           'Submit a Referral',
-          style: TextStyle(
-            color: Colors.black,
-            fontWeight: FontWeight.w600,
-            fontSize: 18,
-          ),
+          style: AppTypography.title.withColor(Colors.black),
         ),
       ),
       body: Form(
@@ -641,13 +638,9 @@ class _ReferralPassedFormScreenState extends State<ReferralPassedFormScreen> {
                             valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
                           ),
                         )
-                      : const Text(
+                      : Text(
                           'Submit Referral',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
-                          ),
+                          style: AppTypography.button,
                         ),
                 ),
               ),
@@ -698,11 +691,7 @@ class _ReferralPassedFormScreenState extends State<ReferralPassedFormScreen> {
   Widget _buildSectionHeader(String title) {
     return Text(
       title,
-      style: const TextStyle(
-        fontWeight: FontWeight.w600,
-        fontSize: 14,
-        color: Colors.black87,
-      ),
+      style: AppTypography.label.withColor(Colors.black87),
     );
   }
 
@@ -956,20 +945,13 @@ class _ReferralPassedFormScreenState extends State<ReferralPassedFormScreen> {
                             children: [
                               Text(
                                 displayName,
-                                style: const TextStyle(
-                                  color: Colors.black87,
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w600,
-                                ),
+                                style: AppTypography.listTitle.semiBold,
                               ),
                               if (companyName != null && companyName.isNotEmpty) ...[
                                 const SizedBox(height: 4),
                                 Text(
                                   companyName,
-                                  style: TextStyle(
-                                    color: Colors.grey.shade600,
-                                    fontSize: 12,
-                                  ),
+                                  style: AppTypography.caption.withColor(Colors.grey.shade600),
                                 ),
                               ],
                             ],
@@ -1168,9 +1150,8 @@ class _ReferralPassedFormScreenState extends State<ReferralPassedFormScreen> {
           _selectedDate == null
               ? 'Select referral date'
               : DateFormat('yyyy-MM-dd').format(_selectedDate!),
-          style: TextStyle(
-            color: _selectedDate == null ? Colors.grey.shade600 : Colors.black87,
-            fontSize: 16,
+          style: AppTypography.body.withColor(
+            _selectedDate == null ? Colors.grey.shade600 : Colors.black87,
           ),
         ),
       ),

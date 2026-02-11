@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:unity/theme/color/app_color.dart';
+import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/widgets/bottom_nav_bar.dart';
 import 'package:unity/screen/home_screen.dart';
 import 'package:unity/screen/my_connections_screen.dart';
@@ -70,13 +71,9 @@ class _ReferralReceivedFormScreenState extends State<ReferralReceivedFormScreen>
           icon: const Icon(Icons.arrow_back, color: Colors.black),
           onPressed: () => Navigator.pop(context),
         ),
-        title: const Text(
+        title: Text(
           'Acknowledge Referral',
-          style: TextStyle(
-            color: Colors.black,
-            fontWeight: FontWeight.w600,
-            fontSize: 18,
-          ),
+          style: AppTypography.title.withColor(Colors.black),
         ),
       ),
       body: Form(
@@ -86,13 +83,9 @@ class _ReferralReceivedFormScreenState extends State<ReferralReceivedFormScreen>
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
+              Text(
                 'Referrer Information',
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 18,
-                  color: Colors.black87,
-                ),
+                style: AppTypography.title.withColor(Colors.black87),
               ),
               const SizedBox(height: 16),
               _buildTextField(
@@ -101,13 +94,9 @@ class _ReferralReceivedFormScreenState extends State<ReferralReceivedFormScreen>
                 hint: 'Enter referrer\'s name or ID',
               ),
               const SizedBox(height: 24),
-              const Text(
+              Text(
                 'Referred Party Information',
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 18,
-                  color: Colors.black87,
-                ),
+                style: AppTypography.title.withColor(Colors.black87),
               ),
               const SizedBox(height: 16),
               _buildTextField(
@@ -116,13 +105,9 @@ class _ReferralReceivedFormScreenState extends State<ReferralReceivedFormScreen>
                 hint: 'Enter the name of the person/organization',
               ),
               const SizedBox(height: 24),
-              const Text(
+              Text(
                 'Referral Details',
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 18,
-                  color: Colors.black87,
-                ),
+                style: AppTypography.title.withColor(Colors.black87),
               ),
               const SizedBox(height: 16),
               _buildReferralTypeDropdown(),
@@ -135,13 +120,9 @@ class _ReferralReceivedFormScreenState extends State<ReferralReceivedFormScreen>
                 onTap: _selectDate,
               ),
               const SizedBox(height: 24),
-              const Text(
+              Text(
                 'Outcomes & Actions',
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 18,
-                  color: Colors.black87,
-                ),
+                style: AppTypography.title.withColor(Colors.black87),
               ),
               const SizedBox(height: 16),
               _buildTextArea(
@@ -169,13 +150,9 @@ class _ReferralReceivedFormScreenState extends State<ReferralReceivedFormScreen>
                       Navigator.pop(context);
                     }
                   },
-                  child: const Text(
+                  child: Text(
                     'Confirm Referral',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                    ),
+                    style: AppTypography.button,
                   ),
                 ),
               ),
@@ -237,11 +214,7 @@ class _ReferralReceivedFormScreenState extends State<ReferralReceivedFormScreen>
       children: [
         Text(
           label,
-          style: const TextStyle(
-            fontWeight: FontWeight.w600,
-            fontSize: 14,
-            color: Colors.black87,
-          ),
+          style: AppTypography.label.withColor(Colors.black87),
         ),
         const SizedBox(height: 8),
         TextFormField(
@@ -291,11 +264,7 @@ class _ReferralReceivedFormScreenState extends State<ReferralReceivedFormScreen>
       children: [
         Text(
           label,
-          style: const TextStyle(
-            fontWeight: FontWeight.w600,
-            fontSize: 14,
-            color: Colors.black87,
-          ),
+          style: AppTypography.label.withColor(Colors.black87),
         ),
         const SizedBox(height: 8),
         TextFormField(
@@ -327,13 +296,9 @@ class _ReferralReceivedFormScreenState extends State<ReferralReceivedFormScreen>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
+        Text(
           'Referral Type',
-          style: TextStyle(
-            fontWeight: FontWeight.w600,
-            fontSize: 14,
-            color: Colors.black87,
-          ),
+          style: AppTypography.label.withColor(Colors.black87),
         ),
         const SizedBox(height: 8),
         DropdownButtonFormField<String>(

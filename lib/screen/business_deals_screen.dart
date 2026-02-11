@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
+import 'package:unity/theme/avatar/app_avatar_sizes.dart';
 import 'package:unity/widgets/bottom_nav_bar.dart';
 import 'package:unity/services/api_service.dart';
 import 'package:unity/services/auth_storage.dart';
@@ -314,7 +315,7 @@ class _BusinessDealsScreenState extends State<BusinessDealsScreen>
                     }
                   },
                   child: CircleAvatar(
-                    radius: 24,
+                    radius: AppAvatarSizes.medium,
                     backgroundColor: AppColor.primaryUltraLight,
                     backgroundImage: profilePhotoUrl != null &&
                             profilePhotoUrl.isNotEmpty &&
@@ -827,12 +828,9 @@ class _BusinessDealsScreenState extends State<BusinessDealsScreen>
                           color: Colors.white70,
                         ),
                         const SizedBox(height: 16),
-                        const Text(
+                        Text(
                           'Failed to load image',
-                          style: TextStyle(
-                            color: Colors.white70,
-                            fontSize: 16,
-                          ),
+                          style: AppTypography.body.withColor(Colors.white70),
                         ),
                       ],
                     ),

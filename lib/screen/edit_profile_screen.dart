@@ -2,6 +2,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:unity/theme/color/app_color.dart';
+import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/widgets/custom_textfield.dart';
 import 'package:unity/widgets/custom_button.dart';
 import 'package:unity/services/profile_service.dart';
@@ -351,7 +352,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             children: [
               ListTile(
                 leading: Icon(Icons.photo_library, color: AppColor.buttonbackgroundcolor, size: 24.sp),
-                title: Text('Choose from Gallery', style: TextStyle(fontSize: 16.sp)),
+                title: Text('Choose from Gallery', style: AppTypography.body),
                 onTap: () {
                   Navigator.pop(context);
                   _pickProfileImage(ImageSource.gallery);
@@ -359,7 +360,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               ),
               ListTile(
                 leading: Icon(Icons.camera_alt, color: AppColor.buttonbackgroundcolor, size: 24.sp),
-                title: Text('Take a Photo', style: TextStyle(fontSize: 16.sp)),
+                title: Text('Take a Photo', style: AppTypography.body),
                 onTap: () {
                   Navigator.pop(context);
                   _pickProfileImage(ImageSource.camera);
@@ -400,11 +401,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                     Expanded(
                       child: Text(
                         'Select Cover Photo',
-                        style: TextStyle(
-                          fontSize: 18.sp,
-                          fontWeight: FontWeight.w600,
-                          color: Colors.black87,
-                        ),
+                        style: AppTypography.title.withColor(Colors.black87),
                       ),
                     ),
                     IconButton(
@@ -424,11 +421,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                       // Upload Custom Image Section
                       Text(
                         'Upload your own',
-                        style: TextStyle(
-                          fontSize: 14.sp,
-                          fontWeight: FontWeight.w600,
-                          color: Colors.black87,
-                        ),
+                        style: AppTypography.body.semiBold.withColor(Colors.black87),
                       ),
                       SizedBox(height: 1.5.h),
                       Row(
@@ -470,11 +463,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                                         textAlign: TextAlign.center,
                                         maxLines: 2,
                                         overflow: TextOverflow.ellipsis,
-                                        style: TextStyle(
-                                          fontSize: 9.sp,
-                                          fontWeight: FontWeight.w600,
-                                          color: AppColor.buttonbackgroundcolor,
-                                        ),
+                                        style: AppTypography.captionSmall.semiBold.withColor(AppColor.buttonbackgroundcolor),
                                       ),
                                     ),
                                   ],
@@ -520,11 +509,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                                         textAlign: TextAlign.center,
                                         maxLines: 2,
                                         overflow: TextOverflow.ellipsis,
-                                        style: TextStyle(
-                                          fontSize: 9.sp,
-                                          fontWeight: FontWeight.w600,
-                                          color: AppColor.buttonbackgroundcolor,
-                                        ),
+                                        style: AppTypography.captionSmall.semiBold.withColor(AppColor.buttonbackgroundcolor),
                                       ),
                                     ),
                                   ],
@@ -538,11 +523,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                       // Default Images Section
                       Text(
                         'Suggested photos',
-                        style: TextStyle(
-                          fontSize: 14.sp,
-                          fontWeight: FontWeight.w600,
-                          color: Colors.black87,
-                        ),
+                        style: AppTypography.body.semiBold.withColor(Colors.black87),
                       ),
                       SizedBox(height: 1.5.h),
                       // Grid of default images
@@ -1068,11 +1049,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         ),
         title: Text(
           'Edit Profile',
-          style: TextStyle(
-            color: Colors.black,
-            fontWeight: FontWeight.w600,
-            fontSize: 20.sp,
-          ),
+          style: AppTypography.headingMedium.withColor(Colors.black),
         ),
       ),
       body: SingleChildScrollView(
@@ -1088,11 +1065,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               // Cover Image Upload Section
               Text(
                 'Cover Image',
-                style: TextStyle(
-                  fontSize: 16.sp,
-                  fontWeight: FontWeight.w500,
-                  color: AppColor.headingtext,
-                ),
+                style: AppTypography.titleSmall.medium.withColor(AppColor.headingtext),
               ),
               SizedBox(height: 1.5.h),
               Stack(
@@ -1237,11 +1210,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 SizedBox(height: 1.h),
                 Text(
                   '✓ Cover image selected (will be saved on submit)',
-                  style: TextStyle(
-                    fontSize: 12.sp,
-                    color: Colors.green,
-                    fontWeight: FontWeight.w500,
-                  ),
+                  style: AppTypography.labelMedium.withColor(Colors.green),
                 ),
               ],
               SizedBox(height: 2.5.h),
@@ -1249,11 +1218,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               // Profile Picture Upload Section
               Text(
                 'Profile Picture',
-                style: TextStyle(
-                  fontSize: 16.sp,
-                  fontWeight: FontWeight.w500,
-                  color: AppColor.headingtext,
-                ),
+                style: AppTypography.titleSmall.medium.withColor(AppColor.headingtext),
               ),
               SizedBox(height: 1.5.h),
               Row(
@@ -1314,10 +1279,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                           ),
                           label: Text(
                             'Select Image',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 14.sp,
-                            ),
+                            style: AppTypography.body.withColor(Colors.white),
                           ),
                           style: ElevatedButton.styleFrom(
                             backgroundColor: AppColor.buttonbackgroundcolor,
@@ -1331,11 +1293,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                           SizedBox(height: 1.h),
                           Text(
                             '✓ Image selected (will be uploaded on save)',
-                            style: TextStyle(
-                              fontSize: 12.sp,
-                              color: Colors.green,
-                              fontWeight: FontWeight.w500,
-                            ),
+                            style: AppTypography.caption.medium.withColor(Colors.green),
                           ),
                         ],
                       ],
@@ -1423,11 +1381,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               // Gender Section
               Text(
                 'Gender',
-                style: TextStyle(
-                  fontSize: 16.sp,
-                  fontWeight: FontWeight.w500,
-                  color: AppColor.headingtext,
-                ),
+                style: AppTypography.titleSmall.medium.withColor(AppColor.headingtext),
               ),
               SizedBox(height: 1.5.h),
               // Always horizontal gender selection
@@ -1460,11 +1414,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               // Date of Birth
               Text(
                 'Date of Birth',
-                style: TextStyle(
-                  fontSize: 16.sp,
-                  fontWeight: FontWeight.w500,
-                  color: AppColor.headingtext,
-                ),
+                style: AppTypography.titleSmall.medium.withColor(AppColor.headingtext),
               ),
               SizedBox(height: 1.5.h),
               InkWell(
@@ -1490,10 +1440,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                         _selectedDate != null
                             ? DateFormat('yyyy-MM-dd').format(_selectedDate!)
                             : 'Select date of birth',
-                        style: TextStyle(
-                          fontSize: 16.sp,
-                          color: _selectedDate != null ? Colors.black : Colors.grey.shade500,
-                        ),
+                        style: AppTypography.body.withColor(_selectedDate != null ? Colors.black : Colors.grey.shade500),
                       ),
                     ],
                   ),
@@ -1551,11 +1498,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               // Skills Section
               Text(
                 'Skills',
-                style: TextStyle(
-                  fontSize: 16.sp,
-                  fontWeight: FontWeight.w500,
-                  color: AppColor.headingtext,
-                ),
+                style: AppTypography.titleSmall.medium.withColor(AppColor.headingtext),
               ),
               SizedBox(height: 1.5.h),
               Row(
@@ -1580,10 +1523,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                     ),
                     child: Text(
                       'Add',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 14.sp,
-                      ),
+                      style: AppTypography.body.withColor(Colors.white),
                     ),
                   ),
                 ],
@@ -1597,7 +1537,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                     return Chip(
                       label: Text(
                         entry.value,
-                        style: TextStyle(fontSize: 14.sp),
+                        style: AppTypography.body,
                       ),
                       onDeleted: () => _removeSkill(entry.key),
                       deleteIcon: Icon(Icons.close, size: 18.sp),
@@ -1611,11 +1551,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               // Interests Section
               Text(
                 'Interests',
-                style: TextStyle(
-                  fontSize: 16.sp,
-                  fontWeight: FontWeight.w500,
-                  color: AppColor.headingtext,
-                ),
+                style: AppTypography.titleSmall.medium.withColor(AppColor.headingtext),
               ),
               SizedBox(height: 1.5.h),
               Row(
@@ -1640,10 +1576,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                     ),
                     child: Text(
                       'Add',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 14.sp,
-                      ),
+                      style: AppTypography.body.withColor(Colors.white),
                     ),
                   ),
                 ],
@@ -1657,7 +1590,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                     return Chip(
                       label: Text(
                         entry.value,
-                        style: TextStyle(fontSize: 14.sp),
+                        style: AppTypography.body,
                       ),
                       onDeleted: () => _removeInterest(entry.key),
                       deleteIcon: Icon(Icons.close, size: 18.sp),
@@ -1671,11 +1604,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               // Social Links Section (Optional)
               Text(
                 'Social Links (Optional)',
-                style: TextStyle(
-                  fontSize: 18.sp,
-                  fontWeight: FontWeight.w600,
-                  color: AppColor.headingtext,
-                ),
+                style: AppTypography.title.withColor(AppColor.headingtext),
               ),
               SizedBox(height: 2.h),
               CustomTextField(
@@ -1754,7 +1683,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 isLoading: _isLoading,
                 backgroundColor: AppColor.buttonbackgroundcolor,
                 height: 6.h,
-                fontSize: 16.sp,
               ),
               SizedBox(height: 2.h),
             ],
@@ -1809,15 +1737,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             Flexible(
               child: Text(
                 label,
-                style: TextStyle(
-                  fontSize: 14.sp,
-                  fontWeight: _selectedGender == value
-                      ? FontWeight.w600
-                      : FontWeight.w500,
-                  color: _selectedGender == value
-                      ? AppColor.buttonbackgroundcolor
-                      : Colors.grey.shade700,
-                ),
+                style: _selectedGender == value
+                    ? AppTypography.body.semiBold.withColor(AppColor.buttonbackgroundcolor)
+                    : AppTypography.body.medium.withColor(Colors.grey.shade700),
                 textAlign: TextAlign.center,
               ),
             ),

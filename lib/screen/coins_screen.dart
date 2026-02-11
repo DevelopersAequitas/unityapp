@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:unity/theme/typography/app_typography.dart';
 import 'package:lottie/lottie.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/models/coin_model.dart';
@@ -353,11 +354,7 @@ class _CoinsScreenState extends State<CoinsScreen> {
           ),
           title: Text(
             'Coin Wallet',
-            style: TextStyle(
-              color: Colors.black,
-              fontWeight: FontWeight.w600,
-              fontSize: scaleFor(18),
-            ),
+            style: AppTypography.title.withColor(Colors.black),
           ),
         ),
         body: BlocBuilder<CoinBloc, CoinState>(
@@ -383,10 +380,7 @@ class _CoinsScreenState extends State<CoinsScreen> {
                     SizedBox(height: scaleFor(16)),
                     Text(
                       state.message,
-                      style: TextStyle(
-                        fontSize: scaleFor(16),
-                        color: Colors.red,
-                      ),
+                      style: AppTypography.titleSmall.withColor(Colors.red),
                       textAlign: TextAlign.center,
                     ),
                     SizedBox(height: scaleFor(16)),
@@ -425,10 +419,7 @@ class _CoinsScreenState extends State<CoinsScreen> {
                             children: [
                               Text(
                                 'Available Balance',
-                                style: TextStyle(
-                                  fontSize: scaleFor(14),
-                                  color: Colors.grey.shade600,
-                                ),
+                                style: AppTypography.body.withColor(Colors.grey.shade600),
                               ),
                               SizedBox(height: scaleFor(8)),
                               Stack(
@@ -458,11 +449,7 @@ class _CoinsScreenState extends State<CoinsScreen> {
                                         builder: (context, value, child) {
                                           return Text(
                                             _formatNumber(value.round()),
-                                            style: TextStyle(
-                                              fontSize: scaleFor(32),
-                                              fontWeight: FontWeight.w700,
-                                              color: Colors.black87,
-                                            ),
+                                            style: AppTypography.headingLarge.withColor(Colors.black87).withSize(scaleFor(32)),
                                           );
                                         },
                                       ),
@@ -487,17 +474,13 @@ class _CoinsScreenState extends State<CoinsScreen> {
                         SizedBox(height: scaleFor(16)),
 
                         // Tab Header
-                        Padding(
-                          padding: EdgeInsets.only(left: scaleFor(16)),
-                          child: Text(
-                            'Coin History',
-                            style: TextStyle(
-                              fontSize: scaleFor(18),
-                              fontWeight: FontWeight.w600,
-                              color: Colors.black87,
+                          Padding(
+                            padding: EdgeInsets.only(left: scaleFor(16)),
+                            child: Text(
+                              'Coin History',
+                              style: AppTypography.title.withColor(Colors.black87),
                             ),
                           ),
-                        ),
                         SizedBox(height: scaleFor(12)),
 
                         // Earned Coin History List
@@ -520,14 +503,11 @@ class _CoinsScreenState extends State<CoinsScreen> {
                                             color: Colors.grey.shade400,
                                           ),
                                           SizedBox(height: scaleFor(16)),
-                                          Text(
-                                            _transactionError!,
-                                            style: TextStyle(
-                                              fontSize: scaleFor(14),
-                                              color: Colors.grey.shade600,
-                                            ),
-                                            textAlign: TextAlign.center,
-                                          ),
+                                                      Text(
+                                                        _transactionError!,
+                                                        style: AppTypography.body.withColor(Colors.grey.shade600),
+                                                        textAlign: TextAlign.center,
+                                                      ),
                                           SizedBox(height: scaleFor(16)),
                                           ElevatedButton(
                                             onPressed: _loadTransactions,
@@ -553,10 +533,7 @@ class _CoinsScreenState extends State<CoinsScreen> {
                                                   height: scaleFor(16)),
                                               Text(
                                                 'No Earned Coins Yet',
-                                                style: TextStyle(
-                                                  fontSize: scaleFor(16),
-                                                  color: Colors.grey.shade600,
-                                                ),
+                                                style: AppTypography.titleSmall.withColor(Colors.grey.shade600),
                                               ),
                                             ],
                                           ),
@@ -610,16 +587,7 @@ class _CoinsScreenState extends State<CoinsScreen> {
                                                             transaction
                                                                 .title,
                                                             style:
-                                                                TextStyle(
-                                                              fontSize:
-                                                                  scaleFor(
-                                                                      15),
-                                                              fontWeight:
-                                                                  FontWeight
-                                                                      .w600,
-                                                              color: Colors
-                                                                  .black87,
-                                                            ),
+                                                                AppTypography.cardTitle.withColor(Colors.black87),
                                                             maxLines: 2,
                                                             overflow:
                                                                 TextOverflow
@@ -634,14 +602,7 @@ class _CoinsScreenState extends State<CoinsScreen> {
                                                               Text(
                                                                 description,
                                                                 style:
-                                                                    TextStyle(
-                                                                  fontSize:
-                                                                      scaleFor(
-                                                                          12),
-                                                                  color: Colors
-                                                                      .grey
-                                                                      .shade600,
-                                                                ),
+                                                                    AppTypography.caption.withColor(Colors.grey.shade600),
                                                                 maxLines: 1,
                                                                 overflow:
                                                                     TextOverflow
@@ -667,17 +628,7 @@ class _CoinsScreenState extends State<CoinsScreen> {
                                                         Text(
                                                           '+${_formatNumber(transaction.amount)}',
                                                           style:
-                                                              TextStyle(
-                                                            fontSize:
-                                                                scaleFor(
-                                                                    16),
-                                                            fontWeight:
-                                                                FontWeight
-                                                                    .w700,
-                                                            color: Colors
-                                                                .green
-                                                                .shade700,
-                                                          ),
+                                                              AppTypography.titleSmall.bold.withColor(Colors.green.shade700),
                                                         ),
                                                         SizedBox(
                                                             height:
@@ -688,14 +639,7 @@ class _CoinsScreenState extends State<CoinsScreen> {
                                                               transaction
                                                                   .date),
                                                           style:
-                                                              TextStyle(
-                                                            fontSize:
-                                                                scaleFor(
-                                                                    11),
-                                                            color: Colors
-                                                                .grey
-                                                                .shade500,
-                                                          ),
+                                                              AppTypography.labelSmall.withColor(Colors.grey.shade500),
                                                         ),
                                                       ],
                                                     ),

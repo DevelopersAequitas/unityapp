@@ -471,9 +471,9 @@ class _P2PMeetingsScreenState extends State<P2PMeetingsScreen>
           title: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
+              Text(
                 'P2P Meetings',
-                style: AppTypography.h2,
+                style: AppTypography.headingMedium,
               ),
               Text(
                 'Manage your peer meetings',
@@ -525,13 +525,9 @@ class _P2PMeetingsScreenState extends State<P2PMeetingsScreen>
             backgroundColor: AppColor.buttonbackgroundcolor,
             elevation: 4,
             icon: const Icon(Icons.add, color: Colors.white),
-            label: const Text(
+            label: Text(
               'Add P2P Meeting',
-              style: TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.w600,
-                fontSize: 16,
-              ),
+              style: AppTypography.button,
             ),
           ),
         ),
@@ -583,11 +579,7 @@ class _P2PMeetingsScreenState extends State<P2PMeetingsScreen>
             controller: _searchController,
             decoration: InputDecoration(
               hintText: 'Search by name or location...',
-              hintStyle: TextStyle(
-                color: AppColor.textTertiary,
-                fontSize: 15,
-                fontWeight: FontWeight.w400,
-              ),
+              hintStyle: AppTypography.body.withColor(AppColor.textTertiary),
               prefixIcon: Icon(
                 Icons.search_rounded,
                 color: AppColor.iconSecondary,
@@ -642,19 +634,12 @@ class _P2PMeetingsScreenState extends State<P2PMeetingsScreen>
                         const SizedBox(height: 16),
                         Text(
                           'No meetings found',
-                          style: TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.w600,
-                            color: AppColor.textHeading,
-                          ),
+                          style: AppTypography.title,
                         ),
                         const SizedBox(height: 8),
                         Text(
                           'Try adjusting your search',
-                          style: TextStyle(
-                            fontSize: 14,
-                            color: AppColor.textSecondary,
-                          ),
+                          style: AppTypography.body.withColor(AppColor.textSecondary),
                         ),
                       ],
                     ),
@@ -731,11 +716,7 @@ class _P2PMeetingsScreenState extends State<P2PMeetingsScreen>
             controller: _searchController,
             decoration: InputDecoration(
               hintText: 'Search meetings...',
-              hintStyle: TextStyle(
-                color: AppColor.textTertiary,
-                fontSize: 15,
-                fontWeight: FontWeight.w400,
-              ),
+              hintStyle: AppTypography.body.withColor(AppColor.textTertiary),
               prefixIcon: Container(
                 margin: const EdgeInsets.all(12),
                 padding: const EdgeInsets.all(8),
@@ -798,19 +779,12 @@ class _P2PMeetingsScreenState extends State<P2PMeetingsScreen>
                         const SizedBox(height: 16),
                         Text(
                           'No meetings found',
-                          style: TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.w600,
-                            color: AppColor.textHeading,
-                          ),
+                          style: AppTypography.title,
                         ),
                         const SizedBox(height: 8),
                         Text(
                           'Try adjusting your search',
-                          style: TextStyle(
-                            fontSize: 14,
-                            color: AppColor.textSecondary,
-                          ),
+                          style: AppTypography.body.withColor(AppColor.textSecondary),
                         ),
                       ],
                     ),
@@ -923,11 +897,7 @@ class _P2PMeetingsScreenState extends State<P2PMeetingsScreen>
                           children: [
                             Text(
                               meeting.displayName,
-                              style: const TextStyle(
-                                fontSize: 18,
-                                fontWeight: FontWeight.bold,
-                                color: AppColor.textHeading,
-                              ),
+                              style: AppTypography.title.bold.withColor(AppColor.textHeading),
                             ),
                             const SizedBox(height: 4),
                             Row(
@@ -936,11 +906,7 @@ class _P2PMeetingsScreenState extends State<P2PMeetingsScreen>
                                 const SizedBox(width: 6),
                                 Text(
                                   meeting.formattedDate,
-                                  style: TextStyle(
-                                    fontSize: 13,
-                                    color: AppColor.textSecondary,
-                                    fontWeight: FontWeight.w500,
-                                  ),
+                                  style: AppTypography.bodyMedium.medium.withColor(AppColor.textSecondary),
                                 ),
                               ],
                             ),
@@ -961,11 +927,7 @@ class _P2PMeetingsScreenState extends State<P2PMeetingsScreen>
                       Expanded(
                         child: Text(
                           meeting.meetingPlace,
-                          style: const TextStyle(
-                            fontSize: 14,
-                            color: AppColor.textBody,
-                            fontWeight: FontWeight.w500,
-                          ),
+                          style: AppTypography.listTitle.withColor(AppColor.textBody),
                         ),
                       ),
                     ],
@@ -981,11 +943,7 @@ class _P2PMeetingsScreenState extends State<P2PMeetingsScreen>
                         Expanded(
                           child: Text(
                             meeting.remarks,
-                            style: TextStyle(
-                              fontSize: 14,
-                              color: AppColor.textSecondary,
-                              fontWeight: FontWeight.w400,
-                            ),
+                            style: AppTypography.body.withColor(AppColor.textSecondary),
                           ),
                         ),
                       ],
@@ -1074,19 +1032,12 @@ class _P2PMeetingsScreenState extends State<P2PMeetingsScreen>
           const SizedBox(height: 24),
           Text(
             title,
-            style: const TextStyle(
-              fontSize: 20,
-              fontWeight: FontWeight.bold,
-              color: AppColor.textHeading,
-            ),
+            style: AppTypography.headingMedium,
           ),
           const SizedBox(height: 8),
             Text(
               message,
-              style: TextStyle(
-                fontSize: 14,
-                color: AppColor.textSecondary,
-              ),
+              style: AppTypography.body.withColor(AppColor.textSecondary),
             textAlign: TextAlign.center,
           ),
         ],
@@ -1134,12 +1085,9 @@ class _P2PMeetingsScreenState extends State<P2PMeetingsScreen>
                           color: Colors.white70,
                         ),
                         const SizedBox(height: 16),
-                        const Text(
+                        Text(
                           'Failed to load image',
-                          style: TextStyle(
-                            color: Colors.white70,
-                            fontSize: 16,
-                          ),
+                          style: AppTypography.body.withColor(Colors.white70),
                         ),
                       ],
                     ),

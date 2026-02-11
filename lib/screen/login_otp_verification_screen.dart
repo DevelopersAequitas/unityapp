@@ -9,6 +9,7 @@ import 'package:unity/bloc/auth/auth_event.dart';
 import 'package:unity/services/auth_storage.dart';
 import 'package:unity/screen/home_screen.dart';
 import 'package:unity/theme/color/app_color.dart';
+import 'package:unity/theme/typography/app_typography.dart';
 import 'dart:io';
 
 /// LoginOtpVerificationScreen - Modern OTP verification screen for login
@@ -243,13 +244,7 @@ class _LoginOtpVerificationScreenState extends State<LoginOtpVerificationScreen>
             textAlignVertical: TextAlignVertical.center,
             maxLength: 1,
             showCursor: true,
-            style: const TextStyle(
-              fontSize: 24,
-              fontWeight: FontWeight.w700,
-              color: Colors.black87,
-              letterSpacing: 0,
-              height: 1.0,
-            ),
+            style: AppTypography.headingLarge.withColor(Colors.black87),
             inputFormatters: [
               FilteringTextInputFormatter.digitsOnly,
             ],
@@ -437,13 +432,7 @@ class _LoginOtpVerificationScreenState extends State<LoginOtpVerificationScreen>
                             Text(
                               "Verify OTP",
                               textAlign: TextAlign.center,
-                              style: TextStyle(
-                                fontSize: 28 * textScaleFactor,
-                                fontWeight: FontWeight.w700,
-                                color: Colors.grey.shade900,
-                                letterSpacing: -0.3,
-                                height: 1.3,
-                              ),
+                              style: AppTypography.headingLarge.withColor(Colors.grey.shade900),
                             ),
 
                             SizedBox(height: 16),
@@ -452,12 +441,7 @@ class _LoginOtpVerificationScreenState extends State<LoginOtpVerificationScreen>
                             Text(
                               "We've sent a verification code to",
                               textAlign: TextAlign.center,
-                              style: TextStyle(
-                                fontSize: 14 * textScaleFactor,
-                                fontWeight: FontWeight.w400,
-                                color: Colors.grey.shade600,
-                                height: 1.5,
-                              ),
+                              style: AppTypography.body.withColor(Colors.grey.shade600),
                             ),
 
                             SizedBox(height: 8),
@@ -466,12 +450,7 @@ class _LoginOtpVerificationScreenState extends State<LoginOtpVerificationScreen>
                             Text(
                               widget.email,
                               textAlign: TextAlign.center,
-                              style: TextStyle(
-                                fontSize: 15 * textScaleFactor,
-                                fontWeight: FontWeight.w600,
-                                color: AppColor.buttonbackgroundcolor,
-                                height: 1.4,
-                              ),
+                              style: AppTypography.body.semiBold.withColor(AppColor.buttonbackgroundcolor),
                             ),
 
                             SizedBox(height: 48),
@@ -501,12 +480,7 @@ class _LoginOtpVerificationScreenState extends State<LoginOtpVerificationScreen>
                                     child: Text(
                                       otpError,
                                       textAlign: TextAlign.center,
-                                      style: TextStyle(
-                                        fontSize: 13 * textScaleFactor,
-                                        fontWeight: FontWeight.w500,
-                                        color: Colors.red.shade600,
-                                        height: 1.4,
-                                      ),
+                                      style: AppTypography.caption.medium.withColor(Colors.red.shade600),
                                     ),
                                   );
                                 }
@@ -530,15 +504,8 @@ class _LoginOtpVerificationScreenState extends State<LoginOtpVerificationScreen>
                                 ),
                                 child: Text(
                                   "Resend OTP",
-                                  style: TextStyle(
-                                    fontSize: 15 * textScaleFactor,
-                                    fontWeight: FontWeight.w600,
-                                    color: isLoading
-                                        ? Colors.grey.shade400
-                                        : AppColor.buttonbackgroundcolor,
-                                    decoration: TextDecoration.underline,
-                                    decorationThickness: 1.5,
-                                    decorationColor: isLoading
+                                  style: AppTypography.body.semiBold.underlined.withColor(
+                                    isLoading
                                         ? Colors.grey.shade400
                                         : AppColor.buttonbackgroundcolor,
                                   ),
@@ -577,11 +544,7 @@ class _LoginOtpVerificationScreenState extends State<LoginOtpVerificationScreen>
                                       )
                                     : Text(
                                         "Verify OTP",
-                                        style: TextStyle(
-                                          fontSize: 16 * textScaleFactor,
-                                          fontWeight: FontWeight.w600,
-                                          letterSpacing: 0.3,
-                                        ),
+                                        style: AppTypography.button,
                                       ),
                               ),
                             ),

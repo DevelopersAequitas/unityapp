@@ -86,9 +86,9 @@ class _CommentDialogState extends State<CommentDialog> {
               ),
               child: Row(
                 children: [
-                  const Text(
+                  Text(
                     'Comments',
-                    style: AppTypography.h4,
+                    style: AppTypography.title,
                   ),
                   const Spacer(),
                   IconButton(

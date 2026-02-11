@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:unity/theme/color/app_color.dart';
+import 'package:unity/theme/typography/app_typography.dart';
+import 'package:unity/theme/avatar/app_avatar_sizes.dart';
 import 'package:unity/widgets/bottom_nav_bar.dart';
 import 'package:unity/models/event_model.dart';
 import 'package:unity/screen/rsvp_screen.dart';
@@ -23,13 +25,9 @@ class EventDetailsScreen extends StatelessWidget {
           icon: const Icon(Icons.arrow_back, color: Colors.black),
           onPressed: () => Navigator.pop(context),
         ),
-        title: const Text(
+        title: Text(
           'Event Details',
-          style: TextStyle(
-            color: Colors.black,
-            fontWeight: FontWeight.w600,
-            fontSize: 18,
-          ),
+          style: AppTypography.title.withColor(Colors.black),
         ),
       ),
       body: SingleChildScrollView(
@@ -64,11 +62,7 @@ class EventDetailsScreen extends StatelessWidget {
                   // Event Title
                   Text(
                     event.title,
-                    style: const TextStyle(
-                      fontSize: 24,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.black87,
-                    ),
+                    style: AppTypography.headingLarge.withColor(Colors.black87),
                   ),
                   const SizedBox(height: 20),
 
@@ -80,10 +74,7 @@ class EventDetailsScreen extends StatelessWidget {
                       Expanded(
                         child: Text(
                           '${_formatDate(event.date)} | ${event.time}',
-                          style: TextStyle(
-                            fontSize: 14,
-                            color: Colors.grey.shade700,
-                          ),
+                          style: AppTypography.body.withColor(Colors.grey.shade700),
                         ),
                       ),
                       IconButton(
@@ -118,18 +109,12 @@ class EventDetailsScreen extends StatelessWidget {
                           children: [
                             Text(
                               event.location,
-                              style: TextStyle(
-                                fontSize: 14,
-                                color: Colors.grey.shade700,
-                              ),
+                              style: AppTypography.body.withColor(Colors.grey.shade700),
                             ),
                             if (event.address != null)
                               Text(
                                 event.address!,
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: Colors.grey.shade500,
-                                ),
+                                style: AppTypography.caption.withColor(Colors.grey.shade500),
                               ),
                           ],
                         ),
@@ -140,22 +125,14 @@ class EventDetailsScreen extends StatelessWidget {
 
                   // About Section
                   if (event.description != null) ...[
-                    const Text(
+                    Text(
                       'About this event',
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w600,
-                        color: Colors.black87,
-                      ),
+                      style: AppTypography.title.withColor(Colors.black87),
                     ),
                     const SizedBox(height: 12),
                     Text(
                       event.description!,
-                      style: TextStyle(
-                        fontSize: 14,
-                        color: Colors.grey.shade700,
-                        height: 1.5,
-                      ),
+                      style: AppTypography.body.withColor(Colors.grey.shade700).copyWith(height: 1.5),
                     ),
                     const SizedBox(height: 8),
                     TextButton(
@@ -170,13 +147,9 @@ class EventDetailsScreen extends StatelessWidget {
 
                   // Speakers Section
                   if (event.speakers != null && event.speakers!.isNotEmpty) ...[
-                    const Text(
+                    Text(
                       'Speakers',
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w600,
-                        color: Colors.black87,
-                      ),
+                      style: AppTypography.title.withColor(Colors.black87),
                     ),
                     const SizedBox(height: 16),
                     Row(
@@ -185,7 +158,7 @@ class EventDetailsScreen extends StatelessWidget {
                           child: Column(
                             children: [
                               CircleAvatar(
-                                radius: 30,
+                                radius: AppAvatarSizes.large,
                                 backgroundColor: Colors.grey.shade300,
                                 backgroundImage: speaker.avatarUrl != null
                                     ? AssetImage(speaker.avatarUrl!)
@@ -203,19 +176,12 @@ class EventDetailsScreen extends StatelessWidget {
                               const SizedBox(height: 8),
                               Text(
                                 speaker.name,
-                                style: const TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w600,
-                                  color: Colors.black87,
-                                ),
+                                style: AppTypography.labelMedium.semiBold.withColor(Colors.black87),
                                 textAlign: TextAlign.center,
                               ),
                               Text(
                                 '${speaker.title}${speaker.company != null ? ', ${speaker.company}' : ''}',
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  color: Colors.grey.shade600,
-                                ),
+                                style: AppTypography.labelSmall.withColor(Colors.grey.shade600),
                                 textAlign: TextAlign.center,
                               ),
                             ],
@@ -246,13 +212,9 @@ class EventDetailsScreen extends StatelessWidget {
                             borderRadius: BorderRadius.circular(12),
                           ),
                         ),
-                        child: const Text(
+                        child: Text(
                           'Join Online',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
-                          ),
+                          style: AppTypography.button.withColor(Colors.white),
                         ),
                       ),
                     )
@@ -275,13 +237,9 @@ class EventDetailsScreen extends StatelessWidget {
                             borderRadius: BorderRadius.circular(12),
                           ),
                         ),
-                        child: const Text(
+                        child: Text(
                           'Register Now',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
-                          ),
+                          style: AppTypography.button.withColor(Colors.white),
                         ),
                       ),
                     ),

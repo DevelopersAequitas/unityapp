@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:unity/theme/color/app_color.dart';
+import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/widgets/bottom_nav_bar.dart';
 import 'package:unity/services/api_service.dart';
 import 'package:unity/services/auth_storage.dart';
@@ -170,13 +171,9 @@ class _RecommendPeerFormScreenState extends State<RecommendPeerFormScreen> {
           icon: const Icon(Icons.arrow_back_ios_new, size: 20, color: AppColor.textPrimary),
           onPressed: () => Navigator.pop(context),
         ),
-        title: const Text(
+        title: Text(
           'Recommend A Peer',
-          style: TextStyle(
-            color: AppColor.textHeading,
-            fontWeight: FontWeight.w600,
-            fontSize: 18,
-          ),
+          style: AppTypography.title.withColor(AppColor.textHeading),
         ),
         centerTitle: true,
         actions: [
@@ -262,12 +259,12 @@ class _RecommendPeerFormScreenState extends State<RecommendPeerFormScreen> {
                 child: DropdownButtonFormField<String>(
                   value: _peerIndustry,
                   dropdownColor: Colors.white,
-                  style: const TextStyle(color: AppColor.textPrimary, fontSize: 14),
+                  style: AppTypography.body.withColor(AppColor.textPrimary),
                   decoration: _decoration(hint: 'Select industry'),
                   items: _industryOptions
                       .map((o) => DropdownMenuItem<String>(
                             value: o['value']!,
-                            child: Text(o['label']!, style: const TextStyle(color: AppColor.textPrimary, fontSize: 14)),
+                            child: Text(o['label']!, style: AppTypography.body.withColor(AppColor.textPrimary)),
                           ))
                       .toList(),
                   onChanged: (v) => setState(() => _peerIndustry = v),
@@ -353,7 +350,7 @@ class _RecommendPeerFormScreenState extends State<RecommendPeerFormScreen> {
                           width: 22,
                           child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                         )
-                      : const Text('Submit', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+                      : Text('Submit', style: AppTypography.button),
                 ),
               ),
             ],
@@ -398,10 +395,10 @@ class _RecommendPeerFormScreenState extends State<RecommendPeerFormScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: AppColor.textHeading)),
+          Text(title, style: AppTypography.cardTitle),
           if (subtitle != null) ...[
             const SizedBox(height: 2),
-            Text(subtitle, style: TextStyle(fontSize: 12, color: AppColor.textSecondary)),
+            Text(subtitle, style: AppTypography.caption),
           ],
           const SizedBox(height: 12),
           child,
@@ -428,7 +425,7 @@ class _RecommendPeerFormScreenState extends State<RecommendPeerFormScreen> {
             children: [
               Icon(selected ? Icons.radio_button_checked : Icons.radio_button_off, size: 22, color: selected ? AppColor.primary : AppColor.textTertiary),
               const SizedBox(width: 12),
-              Text(label, style: TextStyle(fontSize: 14, color: AppColor.textPrimary, fontWeight: selected ? FontWeight.w500 : FontWeight.normal)),
+              Text(label, style: selected ? AppTypography.listTitle.withColor(AppColor.textPrimary) : AppTypography.body.withColor(AppColor.textPrimary)),
             ],
           ),
         ),
@@ -449,7 +446,7 @@ class _RecommendPeerFormScreenState extends State<RecommendPeerFormScreen> {
             borderRadius: BorderRadius.circular(20),
             border: Border.all(color: selected ? AppColor.primary : AppColor.borderLight, width: selected ? 1.5 : 1),
           ),
-          child: Text(label, style: TextStyle(fontSize: 13, color: selected ? AppColor.primary : AppColor.textPrimary, fontWeight: selected ? FontWeight.w600 : FontWeight.normal)),
+          child: Text(label, style: selected ? AppTypography.label.withColor(AppColor.primary) : AppTypography.bodyMedium.withColor(AppColor.textPrimary)),
         ),
       ),
     );
@@ -458,7 +455,7 @@ class _RecommendPeerFormScreenState extends State<RecommendPeerFormScreen> {
   InputDecoration _decoration({String? hint}) {
     return InputDecoration(
       hintText: hint,
-      hintStyle: TextStyle(color: AppColor.inputPlaceholder, fontSize: 14),
+      hintStyle: AppTypography.inputHint,
       filled: true,
       fillColor: AppColor.inputBackground,
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -479,7 +476,7 @@ class _RecommendPeerFormScreenState extends State<RecommendPeerFormScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: AppColor.textPrimary)),
+        Text(label, style: AppTypography.inputLabel),
         const SizedBox(height: 6),
         TextFormField(
           controller: controller,

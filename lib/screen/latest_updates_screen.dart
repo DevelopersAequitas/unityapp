@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:unity/theme/color/app_color.dart';
+import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/widgets/bottom_nav_bar.dart';
 import 'package:unity/screen/home_screen.dart';
 import 'package:unity/screen/my_connections_screen.dart';
@@ -107,12 +108,7 @@ class _LatestUpdatesScreenState extends State<LatestUpdatesScreen> {
         ),
         title: Text(
           'Latest',
-          style: TextStyle(
-            color: AppColor.textHeading,
-            fontWeight: FontWeight.w700,
-            fontSize: scaleFor(24),
-            letterSpacing: -0.8,
-          ),
+          style: AppTypography.headingLarge.withColor(AppColor.textHeading),
         ),
         centerTitle: false,
         bottom: PreferredSize(
@@ -159,19 +155,12 @@ class _LatestUpdatesScreenState extends State<LatestUpdatesScreen> {
               SizedBox(height: scaleFor(20)),
               Text(
                 'Recommend A Peer',
-                style: TextStyle(
-                  fontSize: scaleFor(18),
-                  fontWeight: FontWeight.w700,
-                  color: AppColor.textHeading,
-                ),
+                style: AppTypography.title.bold.withColor(AppColor.textHeading),
               ),
               SizedBox(height: scaleFor(8)),
               Text(
                 'Fill a new form or view your past recommendations.',
-                style: TextStyle(
-                  fontSize: scaleFor(14),
-                  color: AppColor.textSecondary,
-                ),
+                style: AppTypography.body.withColor(AppColor.textSecondary),
               ),
               SizedBox(height: scaleFor(20)),
               Material(
@@ -215,19 +204,12 @@ class _LatestUpdatesScreenState extends State<LatestUpdatesScreen> {
                             children: [
                               Text(
                                 'Fill new form',
-                                style: TextStyle(
-                                  fontSize: scaleFor(16),
-                                  fontWeight: FontWeight.w600,
-                                  color: AppColor.textHeading,
-                                ),
+                                style: AppTypography.titleSmall.withColor(AppColor.textHeading),
                               ),
                               SizedBox(height: scaleFor(2)),
                               Text(
                                 'Recommend a friend or connection to Peers Global',
-                                style: TextStyle(
-                                  fontSize: scaleFor(13),
-                                  color: AppColor.textSecondary,
-                                ),
+                                style: AppTypography.bodyMedium.withColor(AppColor.textSecondary),
                               ),
                             ],
                           ),
@@ -280,19 +262,12 @@ class _LatestUpdatesScreenState extends State<LatestUpdatesScreen> {
                             children: [
                               Text(
                                 'We keep your applications safe.',
-                                style: TextStyle(
-                                  fontSize: scaleFor(16),
-                                  fontWeight: FontWeight.w600,
-                                  color: AppColor.textHeading,
-                                ),
+                                style: AppTypography.titleSmall.withColor(AppColor.textHeading),
                               ),
                               SizedBox(height: scaleFor(2)),
                               Text(
                                 'View history of your recommendations',
-                                style: TextStyle(
-                                  fontSize: scaleFor(13),
-                                  color: AppColor.textSecondary,
-                                ),
+                                style: AppTypography.bodyMedium.withColor(AppColor.textSecondary),
                               ),
                             ],
                           ),
@@ -339,19 +314,12 @@ class _LatestUpdatesScreenState extends State<LatestUpdatesScreen> {
               SizedBox(height: scaleFor(20)),
               Text(
                 'Register A Visitor',
-                style: TextStyle(
-                  fontSize: scaleFor(18),
-                  fontWeight: FontWeight.w700,
-                  color: AppColor.textHeading,
-                ),
+                style: AppTypography.title.bold.withColor(AppColor.textHeading),
               ),
               SizedBox(height: scaleFor(8)),
               Text(
                 'Fill a new form or view your past registrations.',
-                style: TextStyle(
-                  fontSize: scaleFor(14),
-                  color: AppColor.textSecondary,
-                ),
+                style: AppTypography.body.withColor(AppColor.textSecondary),
               ),
               SizedBox(height: scaleFor(20)),
               Material(
@@ -395,19 +363,12 @@ class _LatestUpdatesScreenState extends State<LatestUpdatesScreen> {
                             children: [
                               Text(
                                 'Fill new form',
-                                style: TextStyle(
-                                  fontSize: scaleFor(16),
-                                  fontWeight: FontWeight.w600,
-                                  color: AppColor.textHeading,
-                                ),
+                                style: AppTypography.titleSmall.withColor(AppColor.textHeading),
                               ),
                               SizedBox(height: scaleFor(2)),
                               Text(
                                 'Register a visitor for an event',
-                                style: TextStyle(
-                                  fontSize: scaleFor(13),
-                                  color: AppColor.textSecondary,
-                                ),
+                                style: AppTypography.bodyMedium.withColor(AppColor.textSecondary),
                               ),
                             ],
                           ),
@@ -460,19 +421,12 @@ class _LatestUpdatesScreenState extends State<LatestUpdatesScreen> {
                             children: [
                               Text(
                                 'We keep your applications safe.',
-                                style: TextStyle(
-                                  fontSize: scaleFor(16),
-                                  fontWeight: FontWeight.w600,
-                                  color: AppColor.textHeading,
-                                ),
+                                style: AppTypography.titleSmall.withColor(AppColor.textHeading),
                               ),
                               SizedBox(height: scaleFor(2)),
                               Text(
                                 'View history of your registrations',
-                                style: TextStyle(
-                                  fontSize: scaleFor(13),
-                                  color: AppColor.textSecondary,
-                                ),
+                                style: AppTypography.bodyMedium.withColor(AppColor.textSecondary),
                               ),
                             ],
                           ),
@@ -519,19 +473,12 @@ class _LatestUpdatesScreenState extends State<LatestUpdatesScreen> {
               SizedBox(height: scaleFor(20)),
               Text(
                 'Leadership Interest',
-                style: TextStyle(
-                  fontSize: scaleFor(18),
-                  fontWeight: FontWeight.w700,
-                  color: AppColor.textHeading,
-                ),
+                style: AppTypography.title.bold.withColor(AppColor.textHeading),
               ),
               SizedBox(height: scaleFor(8)),
               Text(
                 'Fill a new form or view your past submissions.',
-                style: TextStyle(
-                  fontSize: scaleFor(14),
-                  color: AppColor.textSecondary,
-                ),
+                style: AppTypography.body.withColor(AppColor.textSecondary),
               ),
               SizedBox(height: scaleFor(20)),
               // Fill new form
@@ -576,19 +523,12 @@ class _LatestUpdatesScreenState extends State<LatestUpdatesScreen> {
                             children: [
                               Text(
                                 'Fill new form',
-                                style: TextStyle(
-                                  fontSize: scaleFor(16),
-                                  fontWeight: FontWeight.w600,
-                                  color: AppColor.textHeading,
-                                ),
+                                style: AppTypography.titleSmall.withColor(AppColor.textHeading),
                               ),
                               SizedBox(height: scaleFor(2)),
                               Text(
                                 'Submit a new leadership interest',
-                                style: TextStyle(
-                                  fontSize: scaleFor(13),
-                                  color: AppColor.textSecondary,
-                                ),
+                                style: AppTypography.bodyMedium.withColor(AppColor.textSecondary),
                               ),
                             ],
                           ),
@@ -642,19 +582,12 @@ class _LatestUpdatesScreenState extends State<LatestUpdatesScreen> {
                             children: [
                               Text(
                                 'We keep your applications safe.',
-                                style: TextStyle(
-                                  fontSize: scaleFor(16),
-                                  fontWeight: FontWeight.w600,
-                                  color: AppColor.textHeading,
-                                ),
+                                style: AppTypography.titleSmall.withColor(AppColor.textHeading),
                               ),
                               SizedBox(height: scaleFor(2)),
                               Text(
                                 'View history of your submissions',
-                                style: TextStyle(
-                                  fontSize: scaleFor(13),
-                                  color: AppColor.textSecondary,
-                                ),
+                                style: AppTypography.bodyMedium.withColor(AppColor.textSecondary),
                               ),
                             ],
                           ),
@@ -692,11 +625,7 @@ class _LatestUpdatesScreenState extends State<LatestUpdatesScreen> {
         children: [
           Text(
             'Latest',
-            style: TextStyle(
-              fontSize: scaleFor(16),
-              fontWeight: FontWeight.w600,
-              color: AppColor.textSecondary,
-            ),
+            style: AppTypography.titleSmall.withColor(AppColor.textSecondary),
           ),
           SizedBox(height: scaleFor(12)),
           // Leadership Interest form card
@@ -751,19 +680,12 @@ class _LatestUpdatesScreenState extends State<LatestUpdatesScreen> {
                         children: [
                           Text(
                             'Leadership Interest',
-                            style: TextStyle(
-                              fontSize: scaleFor(16),
-                              fontWeight: FontWeight.w700,
-                              color: AppColor.textHeading,
-                            ),
+                            style: AppTypography.titleSmall.bold.withColor(AppColor.textHeading),
                           ),
                           SizedBox(height: scaleFor(4)),
                           Text(
                             'Share your interest in leadership roles',
-                            style: TextStyle(
-                              fontSize: scaleFor(13),
-                              color: AppColor.textSecondary,
-                            ),
+                            style: AppTypography.bodyMedium.withColor(AppColor.textSecondary),
                           ),
                         ],
                       ),
@@ -831,19 +753,12 @@ class _LatestUpdatesScreenState extends State<LatestUpdatesScreen> {
                         children: [
                           Text(
                             'Recommend A Peer',
-                            style: TextStyle(
-                              fontSize: scaleFor(16),
-                              fontWeight: FontWeight.w700,
-                              color: AppColor.textHeading,
-                            ),
+                            style: AppTypography.titleSmall.bold.withColor(AppColor.textHeading),
                           ),
                           SizedBox(height: scaleFor(4)),
                           Text(
                             'Refer a friend or connection to Peers Global',
-                            style: TextStyle(
-                              fontSize: scaleFor(13),
-                              color: AppColor.textSecondary,
-                            ),
+                            style: AppTypography.bodyMedium.withColor(AppColor.textSecondary),
                           ),
                         ],
                       ),
@@ -911,19 +826,12 @@ class _LatestUpdatesScreenState extends State<LatestUpdatesScreen> {
                         children: [
                           Text(
                             'Register A Visitor',
-                            style: TextStyle(
-                              fontSize: scaleFor(16),
-                              fontWeight: FontWeight.w700,
-                              color: AppColor.textHeading,
-                            ),
+                            style: AppTypography.titleSmall.bold.withColor(AppColor.textHeading),
                           ),
                           SizedBox(height: scaleFor(4)),
                           Text(
                             'Register a visitor for a physical or online event',
-                            style: TextStyle(
-                              fontSize: scaleFor(13),
-                              color: AppColor.textSecondary,
-                            ),
+                            style: AppTypography.bodyMedium.withColor(AppColor.textSecondary),
                           ),
                         ],
                       ),
@@ -951,10 +859,7 @@ class _LatestUpdatesScreenState extends State<LatestUpdatesScreen> {
                 SizedBox(height: scaleFor(16)),
                 Text(
                   'More updates coming soon',
-                  style: TextStyle(
-                    fontSize: scaleFor(14),
-                    color: AppColor.textSecondary,
-                  ),
+                  style: AppTypography.body.withColor(AppColor.textSecondary),
                 ),
               ],
             ),

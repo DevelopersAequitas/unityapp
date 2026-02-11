@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:unity/theme/color/app_color.dart';
+import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/widgets/bottom_nav_bar.dart';
 import 'package:unity/services/api_service.dart';
 import 'package:unity/services/auth_storage.dart';
@@ -153,13 +154,9 @@ class _RegisterVisitorFormScreenState extends State<RegisterVisitorFormScreen> {
           icon: const Icon(Icons.arrow_back_ios_new, size: 20, color: AppColor.textPrimary),
           onPressed: () => Navigator.pop(context),
         ),
-        title: const Text(
+        title: Text(
           'Register A Visitor',
-          style: TextStyle(
-            color: AppColor.textHeading,
-            fontWeight: FontWeight.w600,
-            fontSize: 18,
-          ),
+          style: AppTypography.title.withColor(AppColor.textHeading),
         ),
         centerTitle: true,
         actions: [
@@ -232,12 +229,9 @@ class _RegisterVisitorFormScreenState extends State<RegisterVisitorFormScreen> {
                       _eventDate == null
                           ? 'Select date'
                           : DateFormat('MMM d, y').format(_eventDate!),
-                      style: TextStyle(
-                        fontSize: 14,
-                        color: _eventDate == null
-                            ? AppColor.inputPlaceholder
-                            : AppColor.textPrimary,
-                      ),
+                      style: _eventDate == null
+                          ? AppTypography.inputHint
+                          : AppTypography.body.withColor(AppColor.textPrimary),
                     ),
                   ),
                 ),
@@ -304,7 +298,7 @@ class _RegisterVisitorFormScreenState extends State<RegisterVisitorFormScreen> {
                           width: 22,
                           child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                         )
-                      : const Text('Submit', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+                      : Text('Submit', style: AppTypography.button),
                 ),
               ),
             ],
@@ -349,10 +343,10 @@ class _RegisterVisitorFormScreenState extends State<RegisterVisitorFormScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: AppColor.textHeading)),
+          Text(title, style: AppTypography.body.semiBold.withColor(AppColor.textHeading)),
           if (subtitle != null) ...[
             const SizedBox(height: 2),
-            Text(subtitle, style: TextStyle(fontSize: 12, color: AppColor.textSecondary)),
+            Text(subtitle, style: AppTypography.caption.withColor(AppColor.textSecondary)),
           ],
           const SizedBox(height: 12),
           child,
@@ -379,7 +373,7 @@ class _RegisterVisitorFormScreenState extends State<RegisterVisitorFormScreen> {
             children: [
               Icon(selected ? Icons.radio_button_checked : Icons.radio_button_off, size: 22, color: selected ? AppColor.primary : AppColor.textTertiary),
               const SizedBox(width: 12),
-              Text(label, style: TextStyle(fontSize: 14, color: AppColor.textPrimary, fontWeight: selected ? FontWeight.w500 : FontWeight.normal)),
+              Text(label, style: selected ? AppTypography.body.withColor(AppColor.textPrimary).medium : AppTypography.body.withColor(AppColor.textPrimary)),
             ],
           ),
         ),
@@ -390,7 +384,7 @@ class _RegisterVisitorFormScreenState extends State<RegisterVisitorFormScreen> {
   InputDecoration _decoration({String? hint}) {
     return InputDecoration(
       hintText: hint,
-      hintStyle: TextStyle(color: AppColor.inputPlaceholder, fontSize: 14),
+      hintStyle: AppTypography.body.withColor(AppColor.inputPlaceholder),
       filled: true,
       fillColor: AppColor.inputBackground,
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -411,7 +405,7 @@ class _RegisterVisitorFormScreenState extends State<RegisterVisitorFormScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: AppColor.textPrimary)),
+        Text(label, style: AppTypography.inputLabel),
         const SizedBox(height: 6),
         TextFormField(
           controller: controller,

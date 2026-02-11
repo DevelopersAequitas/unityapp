@@ -4,6 +4,9 @@ import 'package:unity/models/member_model.dart';
 import 'package:unity/screen/chat_screen.dart';
 import 'package:unity/services/chat_service.dart';
 import 'package:unity/services/connection_service.dart';
+import 'package:unity/theme/color/app_color.dart';
+import 'package:unity/theme/typography/app_typography.dart';
+import 'package:unity/theme/avatar/app_avatar_sizes.dart';
 
 class ChatListScreen extends StatefulWidget {
   const ChatListScreen({super.key});
@@ -107,29 +110,17 @@ class _ChatListScreenState extends State<ChatListScreen> {
         Scaffold(
       backgroundColor: _bg,
       appBar: AppBar(
-        flexibleSpace: Container(
-          decoration: const BoxDecoration(gradient: _appBarGradient),
-        ),
+        backgroundColor: AppColor.primary,
         elevation: 0,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
           onPressed: () => Navigator.pop(context),
         ),
-        title: const Text(
+        title: Text(
           'Message',
-          style: TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.w600,
-            color: Colors.white,
-          ),
+          style: AppTypography.appBarTitle.withColor(Colors.white),
         ),
         centerTitle: true,
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.search_rounded, color: Colors.white),
-            onPressed: () {},
-          ),
-        ],
       ),
       body: Column(
         children: [
@@ -138,10 +129,10 @@ class _ChatListScreenState extends State<ChatListScreen> {
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             child: TextField(
               controller: _searchController,
-              style: const TextStyle(fontSize: 15, color: _textPrimary),
+              style: AppTypography.body.withColor(_textPrimary),
               decoration: InputDecoration(
                 hintText: 'Search',
-                hintStyle: const TextStyle(color: _textMuted, fontSize: 15),
+                hintStyle: AppTypography.body.withColor(_textMuted),
                 prefixIcon: const Icon(Icons.search_rounded, color: _textMuted, size: 22),
                 filled: true,
                 fillColor: const Color(0xFFF1F5F9),
@@ -158,11 +149,6 @@ class _ChatListScreenState extends State<ChatListScreen> {
           ),
           Expanded(child: _buildBody()),
         ],
-      ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: () {},
-        backgroundColor: _accentBlue,
-        child: const Icon(Icons.add, color: Colors.white, size: 28),
       ),
         ),
         if (_isOpeningChat)
@@ -191,9 +177,9 @@ class _ChatListScreenState extends State<ChatListScreen> {
               ),
             ),
             const SizedBox(height: 16),
-            const Text(
+            Text(
               'Loading',
-              style: TextStyle(fontSize: 14, color: _textMuted),
+              style: AppTypography.bodySmall.withColor(_textMuted),
             ),
           ],
         ),
@@ -201,10 +187,10 @@ class _ChatListScreenState extends State<ChatListScreen> {
     }
 
     if (_error != null) {
-      return const Center(
+      return Center(
         child: Text(
           'Something went wrong',
-          style: TextStyle(fontSize: 15, color: _textSecondary),
+          style: AppTypography.body.withColor(_textSecondary),
           textAlign: TextAlign.center,
         ),
       );
@@ -217,21 +203,17 @@ class _ChatListScreenState extends State<ChatListScreen> {
           children: [
             Icon(Icons.forum_outlined, size: 56, color: _textMuted),
             const SizedBox(height: 20),
-            const Text(
+            Text(
               'No connections yet',
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w600,
-                color: _textPrimary,
-              ),
+              style: AppTypography.titleSmall.withColor(_textPrimary),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 8),
-            const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 40),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 40),
               child: Text(
                 'Connect with members from My Peers to message them.',
-                style: TextStyle(fontSize: 14, color: _textMuted),
+                style: AppTypography.bodySmall.withColor(_textMuted),
                 textAlign: TextAlign.center,
               ),
             ),
@@ -268,7 +250,7 @@ class _ChatListScreenState extends State<ChatListScreen> {
               clipBehavior: Clip.none,
               children: [
                 CircleAvatar(
-                  radius: 28,
+                  radius: AppAvatarSizes.large,
                   backgroundColor: const Color(0xFFE2E8F0),
                   backgroundImage: (user.profilePhotoUrl != null &&
                           (user.profilePhotoUrl ?? '').isNotEmpty)
@@ -278,11 +260,7 @@ class _ChatListScreenState extends State<ChatListScreen> {
                           (user.profilePhotoUrl ?? '').isEmpty)
                       ? Text(
                           title.isNotEmpty ? title[0].toUpperCase() : '?',
-                          style: const TextStyle(
-                            color: _textSecondary,
-                            fontWeight: FontWeight.w600,
-                            fontSize: 20,
-                          ),
+                          style: AppTypography.headingMedium.withColor(_textSecondary),
                         )
                       : null,
                 ),
@@ -308,11 +286,7 @@ class _ChatListScreenState extends State<ChatListScreen> {
                 children: [
                   Text(
                     title,
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                      color: _textPrimary,
-                    ),
+                    style: AppTypography.listTitle.semiBold.withColor(_textPrimary),
                     overflow: TextOverflow.ellipsis,
                   ),
                   const SizedBox(height: 2),
@@ -320,10 +294,7 @@ class _ChatListScreenState extends State<ChatListScreen> {
                     subtitle,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 14,
-                      color: _textSecondary,
-                    ),
+                    style: AppTypography.listSubtitle.withColor(_textSecondary),
                   ),
                 ],
               ),
@@ -335,10 +306,7 @@ class _ChatListScreenState extends State<ChatListScreen> {
                 if (time.isNotEmpty)
                   Text(
                     time,
-                    style: const TextStyle(
-                      fontSize: 12,
-                      color: _textMuted,
-                    ),
+                    style: AppTypography.caption.withColor(_textMuted),
                   ),
                 if (hasUnread) ...[
                   const SizedBox(height: 6),
@@ -373,23 +341,72 @@ class _ChatListScreenState extends State<ChatListScreen> {
           _isOpeningChat = false;
         });
       } catch (e) {
-        if (!mounted) return;
-        setState(() => _isOpeningChat = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Failed to open chat: ${e.toString()}'),
-            backgroundColor: Colors.red,
-          ),
-        );
-        return;
+        // Some backend issues can still create the chat successfully but
+        // respond with a generic "Server Error". In that case, a second tap
+        // usually works because the chat already exists. To avoid forcing the
+        // user to tap twice, try to recover by reloading chats and checking
+        // if the conversation was actually created.
+        try {
+          final allChats = await _chatService.getChats();
+          final recoveredChat = allChats.firstWhere(
+            (c) =>
+                c.otherUser?.id == user.id ||
+                c.user1Id == user.id ||
+                c.user2Id == user.id,
+            orElse: () => Chat(
+              id: '',
+              user1Id: '',
+              user2Id: '',
+              createdAt: DateTime.now(),
+              updatedAt: DateTime.now(),
+            ),
+          );
+
+          if (recoveredChat.id.isNotEmpty) {
+            if (!mounted) return;
+            setState(() {
+              _chatByUserId[user.id] = recoveredChat;
+              _isOpeningChat = false;
+            });
+            chat = recoveredChat;
+          } else {
+            if (!mounted) return;
+            setState(() => _isOpeningChat = false);
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('Unable to open chat. Please try again.'),
+                backgroundColor: Colors.red,
+              ),
+            );
+            return;
+          }
+        } catch (_) {
+          if (!mounted) return;
+          setState(() => _isOpeningChat = false);
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Unable to open chat. Please try again.'),
+              backgroundColor: Colors.red,
+            ),
+          );
+          return;
+        }
       }
     }
 
     if (!mounted) return;
 
     // Ensure chat has otherUser for display (API may not return it for new chats)
+    // and make sure we carry over the latest profile photo from the member list.
     Chat chatToShow = chat!;
-    if (chatToShow.otherUser == null) {
+    final existingOther = chatToShow.otherUser;
+    final shouldUpdateOtherUser =
+        existingOther == null ||
+        (existingOther.profilePhotoUrl == null ||
+            existingOther.profilePhotoUrl!.isEmpty) &&
+            (user.profilePhotoUrl != null && user.profilePhotoUrl!.isNotEmpty);
+
+    if (shouldUpdateOtherUser) {
       chatToShow = Chat(
         id: chatToShow.id,
         user1Id: chatToShow.user1Id,

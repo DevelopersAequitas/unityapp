@@ -338,22 +338,14 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
               // Title
               Text(
                 'Remove Connection',
-                style: TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.w700,
-                  color: AppColor.textHeading,
-                ),
+                style: AppTypography.headingMedium.withColor(AppColor.textHeading),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 12),
               // Content
               Text(
                 'Are you sure you want to remove ${_member!.displayName} from your connections?',
-                style: TextStyle(
-                  fontSize: 15,
-                  color: AppColor.textSecondary,
-                  height: 1.5,
-                ),
+                style: AppTypography.button.regular.withColor(AppColor.textSecondary),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 24),
@@ -372,11 +364,7 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
                       ),
                       child: Text(
                         'Cancel',
-                        style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w600,
-                          color: AppColor.textSecondary,
-                        ),
+                        style: AppTypography.button.withColor(AppColor.textSecondary),
                       ),
                     ),
                   ),
@@ -394,11 +382,7 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
                       ),
                       child: Text(
                         'Remove',
-                        style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w600,
-                          color: Colors.white,
-                        ),
+                        style: AppTypography.button.withColor(Colors.white),
                       ),
                     ),
                   ),
@@ -436,11 +420,7 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
               const SizedBox(height: 16),
               Text(
                 'Processing...',
-                style: TextStyle(
-                  fontSize: 15,
-                  color: AppColor.textSecondary,
-                  fontWeight: FontWeight.w500,
-                ),
+                style: AppTypography.button.medium.withColor(AppColor.textSecondary),
               ),
             ],
           ),
@@ -573,11 +553,7 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
                       const SizedBox(width: 12),
                       Text(
                         'Remove Connection',
-                        style: TextStyle(
-                          color: AppColor.error,
-                          fontSize: 14,
-                          fontWeight: FontWeight.w500,
-                        ),
+                        style: AppTypography.body.medium.withColor(AppColor.error),
                       ),
                     ],
                   ),
@@ -903,11 +879,7 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
                     SizedBox(height: scaleFor(8)),
                     Text(
                       'Social Media',
-                      style: TextStyle(
-                        fontSize: scaleFor(16),
-                        fontWeight: FontWeight.w700,
-                        color: Colors.grey.shade900,
-                      ),
+                      style: AppTypography.titleSmall.bold.withColor(Colors.grey.shade900),
                     ),
                     SizedBox(height: scaleFor(12)),
                     _buildSocialLinks(member.socialLinks!, scaleFor),
@@ -980,12 +952,7 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
                                       : _connectionStatus == 'pending'
                                           ? 'Cancel Request'
                                           : 'Connect',
-                                  style: TextStyle(
-                                    color: Colors.white,
-                                    fontWeight: FontWeight.w600,
-                                    fontSize: scaleFor(15),
-                                    letterSpacing: 0.3,
-                                  ),
+                                  style: AppTypography.button.withColor(Colors.white),
                                 ),
                               ],
                             ),
@@ -1094,21 +1061,7 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
         // Display Name with Better Typography
         Text(
           member.displayName,
-          style: TextStyle(
-            fontSize: scaleFor(20),
-            fontWeight: FontWeight.w700,
-            color: hasCoverImage ? Colors.white : Colors.grey.shade900,
-            letterSpacing: -0.3,
-            shadows: hasCoverImage
-                ? [
-                    Shadow(
-                      color: Colors.black.withOpacity(0.5),
-                      blurRadius: 4,
-                      offset: const Offset(0, 2),
-                    ),
-                  ]
-                : null,
-          ),
+          style: AppTypography.headingMedium.withColor(hasCoverImage ? Colors.white : Colors.grey.shade900),
           textAlign: TextAlign.center,
         ),
         // Company Name / Designation with Refined Styling
@@ -1127,21 +1080,7 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
             ),
             child: Text(
               member.companyName!,
-              style: TextStyle(
-                fontSize: scaleFor(13),
-                color: hasCoverImage ? Colors.white : AppColor.primary,
-                fontWeight: FontWeight.w600,
-                letterSpacing: 0.1,
-                shadows: hasCoverImage
-                    ? [
-                        Shadow(
-                          color: Colors.black.withOpacity(0.5),
-                          blurRadius: 4,
-                          offset: const Offset(0, 2),
-                        ),
-                      ]
-                    : null,
-              ),
+              style: AppTypography.label.withColor(hasCoverImage ? Colors.white : AppColor.primary),
               textAlign: TextAlign.center,
             ),
           ),
@@ -1182,12 +1121,7 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
               child: Text(
                 value,
                 textAlign: TextAlign.left, // Left aligned horizontally
-                style: TextStyle(
-                  fontSize: scaleFor(14),
-                  color: Colors.black87,
-                  fontWeight: FontWeight.w400,
-                  height: 1.4,
-                ),
+                style: AppTypography.body.withColor(Colors.black87),
                 maxLines: 3,
                 overflow: TextOverflow.ellipsis,
               ),
@@ -1397,12 +1331,8 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
                 SizedBox(width: scaleFor(6)),
                 Text(
                   link['label'] as String,
-                  style: TextStyle(
-                    fontSize: scaleFor(12),
-                    color: isConnected 
-                        ? AppColor.primary 
-                        : AppColor.primary.withOpacity(0.5),
-                    fontWeight: FontWeight.w600,
+                  style: AppTypography.caption.semiBold.withColor(
+                    isConnected ? AppColor.primary : AppColor.primary.withOpacity(0.5),
                   ),
                 ),
               ],

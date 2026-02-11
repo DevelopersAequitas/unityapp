@@ -5,6 +5,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:unity/models/post_model.dart';
 import 'package:unity/theme/color/app_color.dart';
+import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/services/profile_service.dart';
 import 'package:unity/services/auth_storage.dart';
 import 'package:unity/services/api_service.dart';
@@ -161,13 +162,9 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                 child: Row(
                   children: [
-                    const Text(
+                    Text(
                       'Select Photo',
-                      style: TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.w700,
-                        color: Colors.black87,
-                      ),
+                      style: AppTypography.headingMedium.withColor(Colors.black87),
                     ),
                   ],
                 ),
@@ -251,13 +248,9 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                 child: Row(
                   children: [
-                    const Text(
+                    Text(
                       'Select Video',
-                      style: TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.w700,
-                        color: Colors.black87,
-                      ),
+                      style: AppTypography.headingMedium.withColor(Colors.black87),
                     ),
                   ],
                 ),
@@ -334,21 +327,14 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                   children: [
                     Text(
                       title,
-                      style: const TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.w700,
-                        color: Color(0xFF1A1A1A),
+                      style: AppTypography.titleSmall.bold.withColor(const Color(0xFF1A1A1A)).copyWith(
                         letterSpacing: -0.3,
                       ),
                     ),
                     const SizedBox(height: 4),
                     Text(
                       subtitle,
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: Colors.grey.shade600,
-                        fontWeight: FontWeight.w500,
-                      ),
+                      style: AppTypography.labelMedium.withColor(Colors.grey.shade600),
                     ),
                   ],
                 ),
@@ -753,12 +739,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
         ),
         title: Text(
           'Create Post',
-          style: TextStyle(
-            color: const Color(0xFF1A1A1A),
-            fontWeight: FontWeight.w700,
-            fontSize: scaleFor(22),
-            letterSpacing: -0.5,
-          ),
+          style: AppTypography.appBarTitle.bold.withColor(const Color(0xFF1A1A1A)),
         ),
         centerTitle: false,
         actions: [
@@ -808,12 +789,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                         )
                       : Text(
                           'Publish',
-                          style: TextStyle(
-                            fontWeight: FontWeight.w700,
-                            fontSize: scaleFor(15),
-                            color: Colors.white,
-                            letterSpacing: 0.5,
-                          ),
+                          style: AppTypography.button.bold.withColor(Colors.white),
                         ),
                 ),
               ),
@@ -833,11 +809,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                   const SizedBox(height: 20),
                   Text(
                     'Publishing your post...',
-                    style: TextStyle(
-                      color: Colors.grey.shade600,
-                      fontSize: 15,
-                      fontWeight: FontWeight.w500,
-                    ),
+                    style: AppTypography.body.withColor(Colors.grey.shade600),
                   ),
                 ],
               ),
@@ -928,21 +900,12 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                                 _isLoadingProfile 
                                     ? 'Loading...'
                                     : 'hey ${_userName ?? 'User'} !',
-                                style: TextStyle(
-                                  fontSize: scaleFor(18),
-                                  fontWeight: FontWeight.w700,
-                                  color: const Color(0xFF1A1A1A),
-                                  letterSpacing: -0.3,
-                                ),
+                                style: AppTypography.title.bold.withColor(const Color(0xFF1A1A1A)),
                               ),
                               SizedBox(height: scaleFor(4)),
                               Text(
                                 'Share your thoughts with the community',
-                                style: TextStyle(
-                                  fontSize: scaleFor(13),
-                                  color: const Color(0xFF6B7280),
-                                  fontWeight: FontWeight.w500,
-                                ),
+                                style: AppTypography.body.medium.withColor(const Color(0xFF6B7280)),
                               ),
                             ],
                           ),
@@ -976,19 +939,9 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                       decoration: InputDecoration(
                         hintText: "What's on your mind?",
                         border: InputBorder.none,
-                        hintStyle: TextStyle(
-                          color: Colors.grey.shade400,
-                          fontSize: scaleFor(17),
-                          fontWeight: FontWeight.w400,
-                        ),
+                        hintStyle: AppTypography.inputHint.withColor(Colors.grey.shade400),
                       ),
-                      style: TextStyle(
-                        fontSize: scaleFor(17),
-                        height: 1.6,
-                        color: const Color(0xFF1A1A1A),
-                        fontWeight: FontWeight.w400,
-                        letterSpacing: -0.2,
-                      ),
+                      style: AppTypography.input.withColor(const Color(0xFF1A1A1A)),
                     ),
                         ),
 
@@ -1062,12 +1015,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                                           ),
                                           child: Text(
                                             _uploadProgressMessage!,
-                                            style: TextStyle(
-                                              color: Colors.white,
-                                              fontSize: scaleFor(15),
-                                              fontWeight: FontWeight.w700,
-                                              letterSpacing: 0.5,
-                                            ),
+                                            style: AppTypography.button,
                                           ),
                                         ),
                                     ],
@@ -1109,12 +1057,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                                     SizedBox(width: scaleFor(8)),
                                     Text(
                                       'Uploaded',
-                                      style: TextStyle(
-                                        color: Colors.white,
-                                        fontSize: scaleFor(14),
-                                        fontWeight: FontWeight.w700,
-                                        letterSpacing: 0.3,
-                                      ),
+                                      style: AppTypography.listTitle.bold.withColor(Colors.white),
                                     ),
                                   ],
                                 ),
@@ -1240,12 +1183,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                                           ),
                                           child: Text(
                                             _uploadProgressMessage!,
-                                            style: TextStyle(
-                                              color: Colors.white,
-                                              fontSize: scaleFor(15),
-                                              fontWeight: FontWeight.w700,
-                                              letterSpacing: 0.5,
-                                            ),
+                                            style: AppTypography.button,
                                           ),
                                         ),
                                     ],
@@ -1287,12 +1225,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                                     SizedBox(width: scaleFor(8)),
                                     Text(
                                       'Uploaded',
-                                      style: TextStyle(
-                                        color: Colors.white,
-                                        fontSize: scaleFor(14),
-                                        fontWeight: FontWeight.w700,
-                                        letterSpacing: 0.3,
-                                      ),
+                                      style: AppTypography.listTitle.bold.withColor(Colors.white),
                                     ),
                                   ],
                                 ),
@@ -1385,22 +1318,12 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                                 children: [
                                   Text(
                                     _linkPreview!.siteName ?? '',
-                                    style: TextStyle(
-                                      fontSize: scaleFor(11),
-                                      color: Colors.grey.shade600,
-                                      fontWeight: FontWeight.w600,
-                                      letterSpacing: 0.5,
-                                    ),
+                                    style: AppTypography.labelSmall.withColor(Colors.grey.shade600),
                                   ),
                                   SizedBox(height: scaleFor(6)),
                                   Text(
                                     _linkPreview!.title,
-                                    style: TextStyle(
-                                      fontSize: scaleFor(15),
-                                      fontWeight: FontWeight.w700,
-                                      color: const Color(0xFF1A1A1A),
-                                      letterSpacing: -0.3,
-                                    ),
+                                    style: AppTypography.cardTitle.withColor(const Color(0xFF1A1A1A)),
                                     maxLines: 2,
                                     overflow: TextOverflow.ellipsis,
                                   ),
@@ -1538,12 +1461,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                                     SizedBox(width: scaleFor(12)),
                                     Text(
                                       'Upload Media',
-                                      style: TextStyle(
-                                        color: Colors.white,
-                                        fontWeight: FontWeight.w700,
-                                        fontSize: scaleFor(16),
-                                        letterSpacing: 0.5,
-                                      ),
+                                      style: AppTypography.button.bold.withColor(Colors.white),
                                     ),
                                   ],
                                 ),
@@ -1605,12 +1523,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                     Text(
                       label,
                       textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: AppColor.buttonbackgroundcolor,
-                        fontWeight: FontWeight.w600,
-                        fontSize: scaleFor(13),
-                        letterSpacing: -0.1,
-                      ),
+                      style: AppTypography.label.withColor(AppColor.buttonbackgroundcolor),
                     ),
                   ],
                 )
@@ -1634,12 +1547,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                     SizedBox(width: scaleFor(8)),
                     Text(
                       label,
-                      style: TextStyle(
-                        color: AppColor.buttonbackgroundcolor,
-                        fontWeight: FontWeight.w700,
-                        fontSize: scaleFor(15),
-                        letterSpacing: -0.2,
-                      ),
+                      style: AppTypography.cardTitle.withColor(AppColor.buttonbackgroundcolor),
                     ),
                   ],
                 ),

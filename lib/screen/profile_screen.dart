@@ -568,11 +568,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                         ),
                         child: Text(
                           'Logout',
-                          style: TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w600,
-                            color: Colors.white,
-                          ),
+                          style: AppTypography.button.withColor(Colors.white),
                         ),
                       ),
                     ),
@@ -947,20 +943,12 @@ class _ProfileScreenState extends State<ProfileScreen>
         children: [
           Text(
             value,
-            style: TextStyle(
-              fontSize: scaleFor(18),
-              fontWeight: FontWeight.w700,
-              color: Colors.black,
-              letterSpacing: 0.3,
-            ),
+            style: AppTypography.title.bold.withColor(Colors.black),
           ),
           SizedBox(height: scaleFor(4)),
           Text(
             label,
-            style: AppTypography.labelMedium.copyWith(
-              color: Colors.grey.shade700,
-              letterSpacing: 0.2,
-            ),
+            style: AppTypography.labelMedium.withColor(Colors.grey.shade700),
           ),
         ],
       ),
@@ -973,20 +961,12 @@ class _ProfileScreenState extends State<ProfileScreen>
       children: [
         Text(
           value,
-          style: TextStyle(
-            fontSize: scaleFor(16),
-            fontWeight: FontWeight.w700,
-            color: Colors.white,
-          ),
+          style: AppTypography.titleSmall.bold.withColor(Colors.white),
         ),
         SizedBox(height: scaleFor(4)),
         Text(
           label,
-          style: TextStyle(
-            fontSize: scaleFor(12),
-            color: Colors.white.withOpacity(0.8),
-            fontWeight: FontWeight.w400,
-          ),
+          style: AppTypography.caption.withColor(Colors.white.withOpacity(0.8)),
         ),
       ],
     );
@@ -1000,21 +980,13 @@ class _ProfileScreenState extends State<ProfileScreen>
         Text(
           value,
           textAlign: TextAlign.center,
-          style: TextStyle(
-            fontSize: scaleFor(16),
-            fontWeight: FontWeight.w700,
-            color: Colors.black,
-          ),
+          style: AppTypography.titleSmall.bold.withColor(Colors.black),
         ),
         SizedBox(height: scaleFor(2)),
         Text(
           label,
           textAlign: TextAlign.center,
-          style: TextStyle(
-            fontSize: scaleFor(12),
-            color: Colors.grey.shade600,
-            fontWeight: FontWeight.w400,
-          ),
+          style: AppTypography.caption.withColor(Colors.grey.shade600),
         ),
       ],
     );
@@ -1050,20 +1022,13 @@ class _ProfileScreenState extends State<ProfileScreen>
             Text(
               'No Posts Yet',
               textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: scaleFor(16),
-                color: Colors.grey.shade600,
-                fontWeight: FontWeight.w500,
-              ),
+              style: AppTypography.titleSmall.medium.withColor(Colors.grey.shade600),
             ),
             SizedBox(height: scaleFor(8)),
             Text(
               'When You Share Photos And Videos, They\'ll Appear Here.',
               textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: scaleFor(14),
-                color: Colors.grey.shade500,
-              ),
+              style: AppTypography.body.withColor(Colors.grey.shade500),
             ),
           ],
         ),
@@ -1232,20 +1197,13 @@ class _ProfileScreenState extends State<ProfileScreen>
             Text(
               'No Saved Posts',
               textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: scaleFor(16),
-                color: Colors.grey.shade600,
-                fontWeight: FontWeight.w500,
-              ),
+              style: AppTypography.titleSmall.medium.withColor(Colors.grey.shade600),
             ),
             SizedBox(height: scaleFor(8)),
             Text(
               'Posts you save will appear here.',
               textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: scaleFor(14),
-                color: Colors.grey.shade500,
-              ),
+              style: AppTypography.body.withColor(Colors.grey.shade500),
             ),
           ],
         ),
@@ -1349,11 +1307,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                   children: [
                     Text(
                       'Article Title ${index + 1}',
-                      style: TextStyle(
-                        fontSize: scaleFor(16),
-                        fontWeight: FontWeight.w700,
-                        color: AppColor.headingtext,
-                      ),
+                      style: AppTypography.titleSmall.bold.withColor(AppColor.headingtext),
                     ),
                     SizedBox(height: scaleFor(8)),
                     Text(
@@ -1408,22 +1362,14 @@ class _ProfileScreenState extends State<ProfileScreen>
               children: [
                 Text(
                   title,
-                  style: TextStyle(
-                    fontSize: scaleFor(15),
-                    fontWeight: FontWeight.w700,
-                    color: AppColor.headingtext,
-                  ),
+                  style: AppTypography.cardTitle.bold.withColor(AppColor.headingtext),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
                 SizedBox(height: scaleFor(4)),
                 Text(
                   description,
-                  style: TextStyle(
-                    fontSize: scaleFor(12),
-                    color: AppColor.textSecondary,
-                    height: 1.3,
-                  ),
+                  style: AppTypography.caption.withColor(AppColor.textSecondary),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -1442,11 +1388,7 @@ class _ProfileScreenState extends State<ProfileScreen>
             child: Center(
               child: Text(
                 badge,
-                style: TextStyle(
-                  fontSize: scaleFor(14),
-                  fontWeight: FontWeight.w700,
-                  color: Colors.white,
-                ),
+                style: AppTypography.body.bold.withColor(Colors.white),
               ),
             ),
           ),
@@ -1536,11 +1478,7 @@ class _ProfileScreenState extends State<ProfileScreen>
               SizedBox(width: scaleFor(6)),
               Text(
                 label,
-                style: TextStyle(
-                  fontSize: scaleFor(12),
-                  color: AppColor.headingtext,
-                  fontWeight: FontWeight.w600,
-                ),
+                style: AppTypography.caption.semiBold.withColor(AppColor.headingtext),
               ),
             ],
           ),

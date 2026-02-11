@@ -988,11 +988,7 @@ Just explore and see if it resonates.''';
                                 _connectionRequestsCount > 99
                                     ? '99+'
                                     : _connectionRequestsCount.toString(),
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w600,
-                                ),
+                                style: AppTypography.captionSmall.withColor(Colors.white).semiBold,
                                 textAlign: TextAlign.center,
                               ),
                             ),
@@ -1036,11 +1032,7 @@ Just explore and see if it resonates.''';
                                 _chatUnreadCount > 99
                                     ? '99+'
                                     : _chatUnreadCount.toString(),
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w600,
-                                ),
+                                style: AppTypography.captionSmall.withColor(Colors.white).semiBold,
                                 textAlign: TextAlign.center,
                               ),
                             ),
@@ -1345,10 +1337,7 @@ Just explore and see if it resonates.''';
                 ),
                 child: Text(
                   "What's on your mind?",
-                  style: AppTypography.bodySmall.copyWith(
-                    color: AppColor.textSecondary,
-                    fontSize: 13,
-                  ),
+                  style: AppTypography.bodyMedium.withColor(AppColor.textSecondary),
                 ),
               ),
             ),
@@ -1388,11 +1377,7 @@ Just explore and see if it resonates.''';
             const SizedBox(height: 6),
             Text(
               label,
-              style: AppTypography.bodySmall.copyWith(
-                fontSize: 11,
-                fontWeight: FontWeight.w600,
-                color: AppColor.textPrimary,
-              ),
+              style: AppTypography.labelSmall.semiBold.withColor(AppColor.textPrimary),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
@@ -1480,11 +1465,7 @@ Just explore and see if it resonates.''';
       padding: const EdgeInsets.fromLTRB(20, 28, 20, 20),
       child: Text(
         'Hi $userName !',
-        style: AppTypography.h2.copyWith(
-          fontWeight: FontWeight.w600,
-          color: AppColor.textHeading,
-          fontSize: 22,
-        ),
+        style: AppTypography.headingMedium.semiBold.withColor(AppColor.textHeading),
       ),
     );
   }
@@ -1506,11 +1487,7 @@ Just explore and see if it resonates.''';
           Expanded(
             child: Text(
               'Renew Zoobiz subscription to access all premium features',
-              style: AppTypography.bodyMedium.copyWith(
-                color: AppColor.textPrimary,
-                fontWeight: FontWeight.w500,
-                fontSize: 14,
-              ),
+              style: AppTypography.body.medium.withColor(AppColor.textPrimary),
             ),
           ),
           const SizedBox(width: 12),
@@ -1522,11 +1499,7 @@ Just explore and see if it resonates.''';
             ),
             child: Text(
               'RENEW',
-              style: AppTypography.bodySmall.copyWith(
-                fontWeight: FontWeight.w600,
-                color: Colors.white,
-                fontSize: 12,
-              ),
+              style: AppTypography.caption.semiBold.withColor(Colors.white),
             ),
           ),
         ],
@@ -1621,11 +1594,7 @@ Just explore and see if it resonates.''';
             Text(
               label,
               textAlign: TextAlign.center,
-              style: AppTypography.bodySmall.copyWith(
-                color: AppColor.textPrimary,
-                fontWeight: FontWeight.w500,
-                fontSize: 11,
-              ),
+              style: AppTypography.labelSmall.medium.withColor(AppColor.textPrimary),
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
             ),
@@ -1702,11 +1671,7 @@ Just explore and see if it resonates.''';
                   Expanded(
                     child: Text(
                       title,
-                      style: AppTypography.h3.copyWith(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 15,
-                      ),
+                      style: AppTypography.cardTitle.bold.withColor(Colors.white),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -1719,14 +1684,9 @@ Just explore and see if it resonates.''';
                       color: Colors.white.withOpacity(0.18),
                       borderRadius: BorderRadius.circular(999),
                     ),
-                    child: const Text(
+                    child: Text(
                       'LIVE',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 10,
-                        fontWeight: FontWeight.w600,
-                        letterSpacing: 0.8,
-                      ),
+                      style: AppTypography.captionSmall.semiBold.withColor(Colors.white).withLetterSpacing(0.8),
                     ),
                   ),
                 ],
@@ -1736,22 +1696,12 @@ Just explore and see if it resonates.''';
               // Main Text
               Text(
                 line1,
-                style: const TextStyle(
-                  color: Colors.white70,
-                  fontWeight: FontWeight.w600,
-                  fontSize: 13,
-                  letterSpacing: 0.7,
-                ),
+                style: AppTypography.bodyMedium.semiBold.withColor(Colors.white70).withLetterSpacing(0.7),
               ),
               const SizedBox(height: 2),
               Text(
                 highlight,
-                style: TextStyle(
-                  color: Colors.yellow.shade300,
-                  fontWeight: FontWeight.w700,
-                  fontSize: 18,
-                  letterSpacing: 0.8,
-                ),
+                style: AppTypography.title.bold.withColor(Colors.yellow.shade300).withLetterSpacing(0.8),
               ),
               const SizedBox(height: 8),
 
@@ -1785,12 +1735,7 @@ Just explore and see if it resonates.''';
                       const SizedBox(width: 8),
                       Text(
                         cta,
-                        style: TextStyle(
-                          color: AppColor.buttonbackgroundcolor,
-                          fontWeight: FontWeight.w700,
-                          fontSize: 13,
-                          letterSpacing: 0.3,
-                        ),
+                        style: AppTypography.bodyMedium.bold.withColor(AppColor.buttonbackgroundcolor).withLetterSpacing(0.3),
                       ),
                       const SizedBox(width: 6),
                       Icon(Icons.arrow_forward_rounded,
@@ -1859,11 +1804,7 @@ Just explore and see if it resonates.''';
           const SizedBox(width: 6),
           Text(
             text,
-            style: const TextStyle(
-              color: Colors.white,
-              fontWeight: FontWeight.w500,
-              fontSize: 11,
-            ),
+            style: AppTypography.labelSmall.medium.withColor(Colors.white),
           ),
         ],
       ),
@@ -2045,11 +1986,7 @@ Just explore and see if it resonates.''';
                   child: Text(
                     label,
                     textAlign: TextAlign.center,
-                    style: AppTypography.bodySmall.copyWith(
-                      color: AppColor.textPrimary,
-                      fontWeight: FontWeight.w600,
-                      fontSize: 11,
-                    ),
+                    style: AppTypography.labelSmall.semiBold.withColor(AppColor.textPrimary),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -2114,19 +2051,12 @@ Just explore and see if it resonates.''';
                   children: [
                     Text(
                       'Recommended Meet-Ups',
-                      style: AppTypography.h3.copyWith(
-                        color: AppColor.textHeading,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 18,
-                      ),
+                      style: AppTypography.title.bold.withColor(AppColor.textHeading),
                     ),
                     const SizedBox(height: 4),
                     Text(
                       'People you should connect with',
-                      style: AppTypography.bodySmall.copyWith(
-                        color: AppColor.textSecondary,
-                        fontSize: 12,
-                      ),
+                      style: AppTypography.caption.withColor(AppColor.textSecondary),
                     ),
                   ],
                 ),
@@ -2145,11 +2075,7 @@ Just explore and see if it resonates.''';
                       const SizedBox(width: 4),
                       Text(
                         'Smart',
-                        style: AppTypography.bodySmall.copyWith(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                          color: AppColor.buttonbackgroundcolor,
-                        ),
+                        style: AppTypography.labelSmall.semiBold.withColor(AppColor.buttonbackgroundcolor),
                       ),
                     ],
                   ),
@@ -2192,12 +2118,7 @@ Just explore and see if it resonates.''';
             children: [
               Text(
                 title,
-                style: AppTypography.bodyMedium.copyWith(
-                  color: AppColor.textHeading,
-                  fontWeight: FontWeight.w700,
-                  fontSize: 15,
-                ),
-
+                style: AppTypography.cardTitle.bold.withColor(AppColor.textHeading),
               ),
               const SizedBox(width: 8),
               Container(
@@ -2209,10 +2130,7 @@ Just explore and see if it resonates.''';
                 ),
                 child: Text(
                   isBusiness ? 'Business Matches' : 'By Interests',
-                  style: AppTypography.bodySmall.copyWith(
-                    fontSize: 10,
-                    color: AppColor.textSecondary,
-                  ),
+                  style: AppTypography.captionSmall.withColor(AppColor.textSecondary),
                 ),
               ),
             ],
@@ -2379,20 +2297,12 @@ Just explore and see if it resonates.''';
                   Text(
                     profile['firstName']!,
                     textAlign: TextAlign.center,
-                    style: AppTypography.bodySmall.copyWith(
-                      color: AppColor.textPrimary,
-                      fontWeight: FontWeight.w500,
-                      fontSize: 12,
-                    ),
+                    style: AppTypography.caption.medium.withColor(AppColor.textPrimary),
                   ),
                   Text(
                     profile['lastName']!,
                     textAlign: TextAlign.center,
-                    style: AppTypography.bodySmall.copyWith(
-                      color: AppColor.textPrimary,
-                      fontWeight: FontWeight.w500,
-                      fontSize: 12,
-                    ),
+                    style: AppTypography.caption.medium.withColor(AppColor.textPrimary),
                   ),
                 ],
               ),

@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:unity/constants/app_assets.dart';
 import 'package:unity/screen/welcomescreen.dart';
 import 'package:unity/theme/color/app_color.dart';
+import 'package:unity/theme/typography/app_typography.dart';
 
 class LoginOtpScreen extends StatefulWidget {
   const LoginOtpScreen({super.key});
@@ -287,24 +288,13 @@ class _LoginOtpScreenState extends State<LoginOtpScreen> {
         Text(
           "Welcome to Unity",
           textAlign: TextAlign.center,
-          style: TextStyle(
-            fontSize: getTitleFontSize() * textScaleFactor,
-            fontWeight: FontWeight.w700,
-            color: AppColor.headingtext,
-            letterSpacing: -0.5,
-            height: 1.2,
-          ),
+          style: AppTypography.headingLarge.withColor(AppColor.headingtext),
         ),
         SizedBox(height: isLandscape && !isDesktop ? h * 0.005 : h * 0.01),
         Text(
           "Login to connect with your community",
           textAlign: TextAlign.center,
-          style: TextStyle(
-            fontSize: getSubtitleFontSize() * textScaleFactor,
-            fontWeight: FontWeight.w400,
-            color: Colors.grey.shade600,
-            height: 1.4,
-          ),
+          style: AppTypography.body.withColor(Colors.grey.shade600),
         ),
       ],
     );
@@ -412,12 +402,7 @@ class _LoginOtpScreenState extends State<LoginOtpScreen> {
 
     return Text(
       text,
-      style: TextStyle(
-        fontSize: getLabelFontSize() * textScaleFactor,
-        fontWeight: FontWeight.w600,
-        color: AppColor.headingtext,
-        letterSpacing: 0.2,
-      ),
+      style: AppTypography.inputLabel.withColor(AppColor.headingtext),
     );
   }
 
@@ -465,11 +450,7 @@ class _LoginOtpScreenState extends State<LoginOtpScreen> {
       focusNode: _phoneFocus,
       keyboardType: TextInputType.phone,
       enabled: !_otpSent,
-      style: TextStyle(
-        fontSize: getFieldFontSize() * textScaleFactor,
-        fontWeight: FontWeight.w400,
-        color: AppColor.headingtext,
-      ),
+      style: AppTypography.input.withColor(AppColor.headingtext),
       validator: (value) {
         if (value == null || value.trim().isEmpty) {
           return 'Phone number is required';
@@ -490,11 +471,7 @@ class _LoginOtpScreenState extends State<LoginOtpScreen> {
           size: getIconSize(),
         ),
         hintText: "Enter Your Phone Number",
-        hintStyle: TextStyle(
-          color: Colors.grey.shade400,
-          fontSize: getFieldFontSize() * textScaleFactor,
-          fontWeight: FontWeight.w400,
-        ),
+        hintStyle: AppTypography.inputHint.withColor(Colors.grey.shade400),
         filled: true,
         fillColor: Colors.grey.shade50,
         contentPadding: EdgeInsets.symmetric(
@@ -570,11 +547,7 @@ class _LoginOtpScreenState extends State<LoginOtpScreen> {
       maxLength: 6,
       enabled: _otpSent,
       obscureText: false,
-      style: TextStyle(
-        fontSize: getFieldFontSize() * textScaleFactor,
-        fontWeight: FontWeight.w400,
-        color: AppColor.headingtext,
-      ),
+      style: AppTypography.input.withColor(AppColor.headingtext),
       onChanged: (value) {
         setState(() {}); // Update button state
       },
@@ -585,11 +558,7 @@ class _LoginOtpScreenState extends State<LoginOtpScreen> {
           size: getIconSize(),
         ),
         hintText: "Enter 6-Digit Code",
-        hintStyle: TextStyle(
-          color: Colors.grey.shade400,
-          fontSize: getFieldFontSize() * textScaleFactor,
-          fontWeight: FontWeight.w400,
-        ),
+        hintStyle: AppTypography.inputHint.withColor(Colors.grey.shade400),
         counterText: "",
         filled: true,
         fillColor: Colors.grey.shade50,
@@ -646,11 +615,7 @@ class _LoginOtpScreenState extends State<LoginOtpScreen> {
           padding: const EdgeInsets.symmetric(horizontal: 12.0),
           child: Text(
             "Enter OTP below",
-            style: TextStyle(
-              fontSize: getDividerFontSize() * textScaleFactor,
-              color: Colors.grey.shade600,
-              fontWeight: FontWeight.w400,
-            ),
+            style: AppTypography.caption.withColor(Colors.grey.shade600),
           ),
         ),
         Expanded(
@@ -706,12 +671,7 @@ class _LoginOtpScreenState extends State<LoginOtpScreen> {
         onPressed: _otpSent ? null : _handleSendOtp,
         child: Text(
           "Send OTP",
-          style: TextStyle(
-            fontSize: getButtonFontSize() * textScaleFactor,
-            fontWeight: FontWeight.w600,
-            color: AppColor.white,
-            letterSpacing: 0.5,
-          ),
+          style: AppTypography.button,
         ),
       ),
     );
@@ -773,12 +733,7 @@ class _LoginOtpScreenState extends State<LoginOtpScreen> {
               )
             : Text(
                 "Verify",
-                style: TextStyle(
-                  fontSize: getButtonFontSize() * textScaleFactor,
-                  fontWeight: FontWeight.w600,
-                  color: AppColor.headingtext,
-                  letterSpacing: 0.5,
-                ),
+                style: AppTypography.button.withColor(AppColor.headingtext),
               ),
       ),
     );
@@ -801,12 +756,7 @@ class _LoginOtpScreenState extends State<LoginOtpScreen> {
     return Text(
       "By continuing, you agree to our Terms of Service.",
       textAlign: TextAlign.center,
-      style: TextStyle(
-        fontSize: getTermsFontSize() * textScaleFactor,
-        fontWeight: FontWeight.w400,
-        color: Colors.grey.shade500,
-        height: 1.4,
-      ),
+      style: AppTypography.caption.withColor(Colors.grey.shade500),
     );
   }
 }

@@ -8,28 +8,28 @@ class AppAvatarSizes {
   AppAvatarSizes._(); // Private constructor to prevent instantiation
 
   // ============================================
-  // AVATAR RADIUS SIZES
+  // AVATAR RADIUS SIZES (Compact sizing)
   // ============================================
 
   /// Small Avatar - For comments, small list items
-  /// Radius: 16px (32px diameter)
-  static const double small = 16.0;
+  /// Radius: 12px (24px diameter)
+  static const double small = 12.0;
 
   /// Medium Avatar - For post cards, list items, connection cards
-  /// Radius: 24px (48px diameter) - STANDARD SIZE
-  static const double medium = 24.0;
+  /// Radius: 18px (36px diameter) - STANDARD SIZE
+  static const double medium = 18.0;
 
   /// Large Avatar - For profile cards, detail views, connection requests
-  /// Radius: 28px (56px diameter)
-  static const double large = 28.0;
+  /// Radius: 22px (44px diameter)
+  static const double large = 22.0;
 
   /// Extra Large Avatar - For profile headers, featured profiles
-  /// Radius: 32px (64px diameter)
-  static const double extraLarge = 32.0;
+  /// Radius: 26px (52px diameter)
+  static const double extraLarge = 26.0;
 
   /// Profile Header Avatar - For main profile pages
-  /// Radius: 40px (80px diameter)
-  static const double profileHeader = 40.0;
+  /// Radius: 32px (64px diameter)
+  static const double profileHeader = 32.0;
 
   // ============================================
   // LEGACY SIZES (for backward compatibility mapping)

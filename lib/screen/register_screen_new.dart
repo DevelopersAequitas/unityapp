@@ -5,6 +5,7 @@ import 'package:unity/services/auth_api_service.dart';
 import 'package:unity/widgets/custom_textfield.dart';
 import 'package:unity/widgets/custom_button.dart';
 import 'package:unity/theme/color/app_color.dart';
+import 'package:unity/theme/typography/app_typography.dart';
 
 /// RegisterScreen - User registration screen
 /// 
@@ -256,9 +257,8 @@ class _RegisterScreenNewState extends State<RegisterScreenNew> {
         ),
         title: Text(
           'Register',
-          style: TextStyle(
+          style: AppTypography.appBarTitle.copyWith(
             color: AppColor.headingtext,
-            fontWeight: FontWeight.w600,
           ),
         ),
       ),

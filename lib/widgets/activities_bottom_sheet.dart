@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity/theme/color/app_color.dart';
+import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/bloc/coin/coin_bloc.dart';
 import 'package:unity/bloc/coin/coin_event.dart';
 import 'package:unity/screen/business_deals_screen.dart';
@@ -49,13 +50,9 @@ Future<void> showActivitiesBottomSheet(BuildContext context) async {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Text(
+                  Text(
                     'Activities',
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w700,
-                      color: AppColor.textHeading,
-                    ),
+                    style: AppTypography.title.bold.withColor(AppColor.textHeading),
                   ),
                   IconButton(
                     icon: const Icon(Icons.close, color: AppColor.textPrimary),
@@ -255,9 +252,7 @@ class _ActivityCard extends StatelessWidget {
                   Text(
                     title,
                     textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: scale(12),
-                      fontWeight: FontWeight.w700,
+                    style: AppTypography.labelMedium.bold.copyWith(
                       color: AppColor.textHeading,
                       letterSpacing: -0.2,
                     ),

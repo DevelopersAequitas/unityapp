@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:unity/theme/color/app_color.dart';
+import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/widgets/bottom_nav_bar.dart';
 import 'package:unity/widgets/shimmer_widget.dart';
 import 'package:unity/models/referral_model.dart';
@@ -463,14 +464,12 @@ class _ReferralsScreenState extends State<ReferralsScreen>
                 textAlign: TextAlign.center,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(
+                style: (isSelected ? AppTypography.tabLabelSelected : AppTypography.tabLabel).copyWith(
                   color: Color.lerp(
                     AppColor.textSecondary,
                     AppColor.buttonbackgroundcolor,
                     selectionValue,
                   ),
-                  fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
-                  fontSize: 13.sp,
                 ),
               ),
             ),
@@ -520,12 +519,9 @@ class _ReferralsScreenState extends State<ReferralsScreen>
                           color: Colors.white70,
                         ),
                         const SizedBox(height: 16),
-                        const Text(
+                        Text(
                           'Failed to load image',
-                          style: TextStyle(
-                            color: Colors.white70,
-                            fontSize: 16,
-                          ),
+                          style: AppTypography.body.withColor(Colors.white70),
                         ),
                       ],
                     ),
@@ -564,19 +560,12 @@ class _ReferralsScreenState extends State<ReferralsScreen>
               children: [
                 Text(
                   'Referrals',
-                  style: TextStyle(
-                    color: AppColor.textHeading,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 28.sp,
-                  ),
+                  style: AppTypography.headingLarge,
                 ),
                 SizedBox(height: 0.8.h),
                 Text(
                   'Manage your referral network',
-                  style: TextStyle(
-                    color: AppColor.textSecondary,
-                    fontSize: 14.sp,
-                  ),
+                  style: AppTypography.body.withColor(AppColor.textSecondary),
                 ),
                 SizedBox(height: 2.5.h),
                 // Custom Tabs with Underline Indicator
@@ -607,10 +596,7 @@ class _ReferralsScreenState extends State<ReferralsScreen>
               controller: _searchController,
               decoration: InputDecoration(
                 hintText: 'Search by name or location...',
-                hintStyle: TextStyle(
-                  color: AppColor.textTertiary,
-                  fontSize: 13.sp,
-                ),
+                hintStyle: AppTypography.bodyMedium.withColor(AppColor.textTertiary),
                 prefixIcon: Icon(
                   Icons.search,
                   color: AppColor.iconSecondary,
@@ -719,11 +705,7 @@ class _ReferralsScreenState extends State<ReferralsScreen>
                       'Add Referral',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w600,
-                        fontSize: 15.sp,
-                      ),
+                      style: AppTypography.button,
                     ),
                   ),
                 ],
@@ -911,11 +893,7 @@ class _ReferralsScreenState extends State<ReferralsScreen>
                             referral.otherUserName,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 16.sp,
-                              fontWeight: FontWeight.w600,
-                              color: AppColor.textHeading,
-                            ),
+                            style: AppTypography.titleSmall,
                           ),
                           SizedBox(height: 0.8.h),
                           Row(
@@ -931,10 +909,7 @@ class _ReferralsScreenState extends State<ReferralsScreen>
                                   referral.formattedReferralDate,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontSize: 12.sp,
-                                    color: AppColor.textSecondary,
-                                  ),
+                                  style: AppTypography.caption,
                                 ),
                               ),
                             ],
@@ -968,11 +943,7 @@ class _ReferralsScreenState extends State<ReferralsScreen>
                               referral.isGiven ? 'Given' : 'Received',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 11.sp,
-                                fontWeight: FontWeight.w600,
-                                color: Colors.white,
-                              ),
+                              style: AppTypography.labelSmall.semiBold.withColor(Colors.white),
                             ),
                           ),
                         ],
@@ -1006,22 +977,14 @@ class _ReferralsScreenState extends State<ReferralsScreen>
                           children: [
                             Text(
                               'Referral Type',
-                              style: TextStyle(
-                                fontSize: 11.sp,
-                                color: AppColor.textSecondary,
-                                fontWeight: FontWeight.w500,
-                              ),
+                              style: AppTypography.labelSmall,
                             ),
                             SizedBox(height: 0.5.h),
                             Text(
                               referral.referralTypeDisplay,
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 14.sp,
-                                color: AppColor.textPrimary,
-                                fontWeight: FontWeight.w600,
-                              ),
+                              style: AppTypography.listTitle.semiBold,
                             ),
                           ],
                         ),
@@ -1048,22 +1011,14 @@ class _ReferralsScreenState extends State<ReferralsScreen>
                             children: [
                               Text(
                                 'Phone',
-                                style: TextStyle(
-                                  fontSize: 11.sp,
-                                  color: AppColor.textSecondary,
-                                  fontWeight: FontWeight.w500,
-                                ),
+                                style: AppTypography.labelSmall,
                               ),
                               SizedBox(height: 0.5.h),
                               Text(
                                 referral.phone,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 14.sp,
-                                  color: AppColor.textPrimary,
-                                  fontWeight: FontWeight.w600,
-                                ),
+                                style: AppTypography.listTitle.semiBold,
                               ),
                             ],
                           ),
@@ -1090,22 +1045,14 @@ class _ReferralsScreenState extends State<ReferralsScreen>
                             children: [
                               Text(
                                 'Email',
-                                style: TextStyle(
-                                  fontSize: 11.sp,
-                                  color: AppColor.textSecondary,
-                                  fontWeight: FontWeight.w500,
-                                ),
+                                style: AppTypography.labelSmall,
                               ),
                               SizedBox(height: 0.5.h),
                               Text(
                                 referral.email,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 14.sp,
-                                  color: AppColor.textPrimary,
-                                  fontWeight: FontWeight.w600,
-                                ),
+                                style: AppTypography.listTitle.semiBold,
                               ),
                             ],
                           ),
@@ -1135,25 +1082,17 @@ class _ReferralsScreenState extends State<ReferralsScreen>
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                label,
-                style: TextStyle(
-                  fontSize: 11.sp,
-                  color: AppColor.textSecondary,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-              SizedBox(height: 0.5.h),
-              Text(
-                value,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 14.sp,
-                  color: AppColor.textPrimary,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
+            Text(
+              label,
+              style: AppTypography.labelSmall,
+            ),
+            SizedBox(height: 0.5.h),
+            Text(
+              value,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: AppTypography.listTitle.semiBold,
+            ),
             ],
           ),
         ),
@@ -1201,20 +1140,13 @@ class _ReferralsScreenState extends State<ReferralsScreen>
             SizedBox(height: 3.h),
             Text(
               title,
-              style: TextStyle(
-                fontSize: 20.sp,
-                fontWeight: FontWeight.bold,
-                color: AppColor.textHeading,
-              ),
+              style: AppTypography.headingMedium,
               textAlign: TextAlign.center,
             ),
             SizedBox(height: 1.h),
             Text(
               message,
-              style: TextStyle(
-                fontSize: 14.sp,
-                color: AppColor.textSecondary,
-              ),
+              style: AppTypography.body.withColor(AppColor.textSecondary),
               textAlign: TextAlign.center,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
@@ -1240,19 +1172,12 @@ class _ReferralsScreenState extends State<ReferralsScreen>
             SizedBox(height: 2.h),
             Text(
               'Error',
-              style: TextStyle(
-                fontSize: 20.sp,
-                fontWeight: FontWeight.bold,
-                color: AppColor.error,
-              ),
+              style: AppTypography.headingMedium.withColor(AppColor.error),
             ),
             SizedBox(height: 1.h),
             Text(
               message,
-              style: TextStyle(
-                fontSize: 14.sp,
-                color: AppColor.textSecondary,
-              ),
+              style: AppTypography.body.withColor(AppColor.textSecondary),
               textAlign: TextAlign.center,
               maxLines: 3,
               overflow: TextOverflow.ellipsis,
@@ -1260,8 +1185,8 @@ class _ReferralsScreenState extends State<ReferralsScreen>
             SizedBox(height: 3.h),
             ElevatedButton.icon(
               onPressed: onRetry,
-              icon: Icon(Icons.refresh, size: 20.sp),
-              label: Text('Retry', style: TextStyle(fontSize: 14.sp)),
+              icon: Icon(Icons.refresh, size: 20),
+              label: Text('Retry', style: AppTypography.body.withColor(Colors.white)),
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColor.buttonbackgroundcolor,
                 foregroundColor: Colors.white,

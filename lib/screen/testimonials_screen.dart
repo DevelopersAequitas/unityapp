@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:unity/theme/color/app_color.dart';
+import 'package:unity/theme/typography/app_typography.dart';
+import 'package:unity/theme/avatar/app_avatar_sizes.dart';
 import 'package:unity/widgets/bottom_nav_bar.dart';
 import 'package:unity/widgets/shimmer_widget.dart';
 import 'package:unity/models/testimonial_model.dart';
@@ -387,12 +389,9 @@ class _TestimonialsScreenState extends State<TestimonialsScreen>
                           color: Colors.white70,
                         ),
                         const SizedBox(height: 16),
-                        const Text(
+                        Text(
                           'Failed to load image',
-                          style: TextStyle(
-                            color: Colors.white70,
-                            fontSize: 16,
-                          ),
+                          style: AppTypography.body.withColor(Colors.white70),
                         ),
                       ],
                     ),
@@ -420,14 +419,9 @@ class _TestimonialsScreenState extends State<TestimonialsScreen>
         backgroundColor: Colors.white,
         elevation: 0,
         shadowColor: Colors.black.withOpacity(0.05),
-        title: const Text(
+        title: Text(
           'Testimonials',
-          style: TextStyle(
-            color: AppColor.textHeading,
-            fontWeight: FontWeight.w700,
-            fontSize: 22,
-            letterSpacing: -0.5,
-          ),
+          style: AppTypography.headingMedium,
         ),
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(56),
@@ -448,14 +442,8 @@ class _TestimonialsScreenState extends State<TestimonialsScreen>
               indicatorWeight: 3,
               labelColor: AppColor.buttonbackgroundcolor,
               unselectedLabelColor: AppColor.textSecondary,
-              labelStyle: const TextStyle(
-                fontWeight: FontWeight.w600,
-                fontSize: 15,
-              ),
-              unselectedLabelStyle: const TextStyle(
-                fontWeight: FontWeight.w500,
-                fontSize: 15,
-              ),
+              labelStyle: AppTypography.body.semiBold,
+              unselectedLabelStyle: AppTypography.body.medium,
               dividerColor: Colors.transparent,
               tabs: const [
                 Tab(text: 'Given'),
@@ -484,10 +472,7 @@ class _TestimonialsScreenState extends State<TestimonialsScreen>
               controller: _searchController,
               decoration: InputDecoration(
                 hintText: 'Search Testimonials...',
-                hintStyle: TextStyle(
-                  color: AppColor.textTertiary,
-                  fontSize: 15,
-                ),
+                hintStyle: AppTypography.body.withColor(AppColor.textTertiary),
                 prefixIcon: Icon(
                   Icons.search_rounded,
                   color: AppColor.iconSecondary,
@@ -585,12 +570,9 @@ class _TestimonialsScreenState extends State<TestimonialsScreen>
             color: Colors.white,
             size: 24,
           ),
-          label: const Text(
+          label: Text(
             'Add Testimonial',
-            style: TextStyle(
-              color: Colors.white,
-              fontWeight: FontWeight.w700,
-              fontSize: 15,
+            style: AppTypography.button.bold.withColor(Colors.white).copyWith(
               letterSpacing: 0.3,
             ),
           ),
@@ -664,19 +646,12 @@ class _TestimonialsScreenState extends State<TestimonialsScreen>
               const SizedBox(height: 16),
               Text(
                 'No testimonials found',
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w600,
-                  color: AppColor.textHeading,
-                ),
+                style: AppTypography.title,
               ),
               const SizedBox(height: 8),
               Text(
                 'Try adjusting your search',
-                style: TextStyle(
-                  fontSize: 14,
-                  color: AppColor.textSecondary,
-                ),
+                style: AppTypography.body.withColor(AppColor.textSecondary),
               ),
             ],
           ),
@@ -731,19 +706,12 @@ class _TestimonialsScreenState extends State<TestimonialsScreen>
               const SizedBox(height: 16),
               Text(
                 'No testimonials found',
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w600,
-                  color: AppColor.textHeading,
-                ),
+                style: AppTypography.title,
               ),
               const SizedBox(height: 8),
               Text(
                 'Try adjusting your search',
-                style: TextStyle(
-                  fontSize: 14,
-                  color: AppColor.textSecondary,
-                ),
+                style: AppTypography.body.withColor(AppColor.textSecondary),
               ),
             ],
           ),
@@ -822,7 +790,7 @@ class _TestimonialsScreenState extends State<TestimonialsScreen>
                               }
                             },
                             child: CircleAvatar(
-                              radius: 22,
+                              radius: AppAvatarSizes.medium,
                               backgroundColor: AppColor.primaryUltraLight,
                               backgroundImage: photoUrl != null &&
                                       photoUrl.isNotEmpty &&
@@ -850,11 +818,7 @@ class _TestimonialsScreenState extends State<TestimonialsScreen>
                           children: [
                             Text(
                               testimonial.otherUserName,
-                              style: const TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w600,
-                                color: AppColor.textHeading,
-                              ),
+                              style: AppTypography.cardTitle,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                             ),
@@ -869,10 +833,7 @@ class _TestimonialsScreenState extends State<TestimonialsScreen>
                                 const SizedBox(width: 4),
                                 Text(
                                   testimonial.formattedDate,
-                                  style: const TextStyle(
-                                    fontSize: 12,
-                                    color: AppColor.textSecondary,
-                                  ),
+                                  style: AppTypography.caption,
                                 ),
                               ],
                             ),
@@ -907,11 +868,7 @@ class _TestimonialsScreenState extends State<TestimonialsScreen>
                             const SizedBox(width: 4),
                             Text(
                               testimonial.isGiven ? 'Given' : 'Received',
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w600,
-                                color: AppColor.buttonbackgroundcolor,
-                              ),
+                              style: AppTypography.labelSmall.semiBold.withColor(AppColor.buttonbackgroundcolor),
                             ),
                           ],
                         ),
@@ -922,11 +879,7 @@ class _TestimonialsScreenState extends State<TestimonialsScreen>
                   // Content text
                   Text(
                     testimonial.content,
-                    style: const TextStyle(
-                      fontSize: 14,
-                      height: 1.5,
-                      color: AppColor.textPrimary,
-                    ),
+                    style: AppTypography.body,
                   ),
                   // Media preview if exists
                   if (testimonial.mediaItems.isNotEmpty) ...[
@@ -1047,19 +1000,12 @@ class _TestimonialsScreenState extends State<TestimonialsScreen>
           const SizedBox(height: 24),
           Text(
             title,
-            style: const TextStyle(
-              fontSize: 20,
-              fontWeight: FontWeight.bold,
-              color: AppColor.textHeading,
-            ),
+            style: AppTypography.headingMedium,
           ),
           const SizedBox(height: 8),
           Text(
             message,
-            style: TextStyle(
-              fontSize: 14,
-              color: AppColor.textSecondary,
-            ),
+            style: AppTypography.body.withColor(AppColor.textSecondary),
             textAlign: TextAlign.center,
           ),
         ],
@@ -1082,19 +1028,12 @@ class _TestimonialsScreenState extends State<TestimonialsScreen>
             const SizedBox(height: 16),
             Text(
               'Error',
-              style: TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.bold,
-                color: AppColor.error,
-              ),
+              style: AppTypography.headingMedium.withColor(AppColor.error),
             ),
             const SizedBox(height: 8),
             Text(
               message,
-              style: TextStyle(
-                fontSize: 14,
-                color: AppColor.textSecondary,
-              ),
+              style: AppTypography.body.withColor(AppColor.textSecondary),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 24),
