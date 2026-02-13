@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity/theme/color/app_color.dart';
+import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/bloc/coin/coin_bloc.dart';
 import 'package:unity/bloc/coin/coin_event.dart';
 import 'package:unity/screen/business_deals_screen.dart';
@@ -9,6 +10,7 @@ import 'package:unity/screen/requirements_screen.dart';
 import 'package:unity/screen/referrals_screen.dart';
 import 'package:unity/screen/testimonials_screen.dart';
 import 'package:unity/screen/ask_form_screen.dart';
+import 'package:unity/services/access_control_service.dart';
 
 /// Shows a bottom sheet with all key activities.
 ///
@@ -49,13 +51,9 @@ Future<void> showActivitiesBottomSheet(BuildContext context) async {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Text(
+                  Text(
                     'Activities',
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w700,
-                      color: AppColor.textHeading,
-                    ),
+                    style: AppTypography.title.bold.withColor(AppColor.textHeading),
                   ),
                   IconButton(
                     icon: const Icon(Icons.close, color: AppColor.textPrimary),
@@ -83,6 +81,36 @@ Future<void> showActivitiesBottomSheet(BuildContext context) async {
                       title: activity.title,
                       gradientColors: activity.gradientColors,
                       onTap: () {
+                        // Access control for free_peer users:
+                        // They are allowed: Referral, Testimonial, Submit Feedback.
+                        if (AccessControlService.isFreePeer) {
+                          final allowedTitles = {
+                            'Referral',
+                            'Testimonial',
+                            'Submit Feedback',
+                          };
+                          if (!allowedTitles.contains(activity.title)) {
+                            showDialog(
+                              context: context,
+                              builder: (dialogContext) {
+                                return AlertDialog(
+                                  title: const Text('Premium feature'),
+                                  content: const Text(
+                                    'This activity is available for premium members only.',
+                                  ),
+                                  actions: [
+                                    TextButton(
+                                      onPressed: () => Navigator.of(dialogContext).pop(),
+                                      child: const Text('OK'),
+                                    ),
+                                  ],
+                                );
+                              },
+                            );
+                            return;
+                          }
+                        }
+
                         // Close sheet first
                         Navigator.of(sheetContext).pop();
 
@@ -255,9 +283,7 @@ class _ActivityCard extends StatelessWidget {
                   Text(
                     title,
                     textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: scale(12),
-                      fontWeight: FontWeight.w700,
+                    style: AppTypography.labelMedium.bold.copyWith(
                       color: AppColor.textHeading,
                       letterSpacing: -0.2,
                     ),

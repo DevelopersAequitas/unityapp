@@ -2,6 +2,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:unity/theme/color/app_color.dart';
+import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/widgets/custom_textfield.dart';
 import 'package:unity/widgets/custom_button.dart';
 import 'package:unity/services/profile_service.dart';
@@ -393,10 +394,8 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
         ),
         title: Text(
           'Complete Your Profile',
-          style: TextStyle(
+          style: AppTypography.appBarTitle.copyWith(
             color: Colors.black,
-            fontWeight: FontWeight.w600,
-            fontSize: screenWidth * 0.045,
           ),
         ),
       ),
@@ -429,8 +428,7 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
                       Expanded(
                         child: Text(
                           'Basic information (${widget.firstName ?? ''} ${widget.lastName ?? ''}, ${widget.companyName ?? ''}, ${widget.designation ?? ''}) is already saved.',
-                          style: TextStyle(
-                            fontSize: screenWidth * 0.035,
+                          style: AppTypography.caption.copyWith(
                             color: Colors.grey.shade700,
                           ),
                         ),
@@ -442,9 +440,7 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
               // Profile Picture Upload Section
               Text(
                 'Profile Picture',
-                style: TextStyle(
-                  fontSize: screenWidth * 0.035,
-                  fontWeight: FontWeight.w500,
+                style: AppTypography.inputLabel.copyWith(
                   color: AppColor.headingtext,
                 ),
               ),
@@ -514,8 +510,7 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
                           const SizedBox(height: 4),
                           Text(
                             '✓ Image uploaded',
-                            style: TextStyle(
-                              fontSize: screenWidth * 0.03,
+                            style: AppTypography.captionSmall.copyWith(
                               color: Colors.green,
                               fontWeight: FontWeight.w500,
                             ),
@@ -550,9 +545,7 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
               // Gender Section
               Text(
                 'Gender *',
-                style: TextStyle(
-                  fontSize: screenWidth * 0.035,
-                  fontWeight: FontWeight.w500,
+                style: AppTypography.inputLabel.copyWith(
                   color: AppColor.headingtext,
                 ),
               ),
@@ -605,9 +598,7 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
               // Date of Birth
               Text(
                 'Date of Birth *',
-                style: TextStyle(
-                  fontSize: screenWidth * 0.035,
-                  fontWeight: FontWeight.w500,
+                style: AppTypography.inputLabel.copyWith(
                   color: AppColor.headingtext,
                 ),
               ),
@@ -628,10 +619,9 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
                         _selectedDate != null
                             ? DateFormat('yyyy-MM-dd').format(_selectedDate!)
                             : 'Select date of birth',
-                        style: TextStyle(
-                          fontSize: screenWidth * 0.04,
-                          color: _selectedDate != null ? Colors.black : Colors.grey.shade500,
-                        ),
+                        style: _selectedDate != null 
+                            ? AppTypography.input.copyWith(color: Colors.black)
+                            : AppTypography.inputHint.copyWith(color: Colors.grey.shade500),
                       ),
                     ],
                   ),
@@ -689,9 +679,7 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
               // Skills Section
               Text(
                 'Skills *',
-                style: TextStyle(
-                  fontSize: screenWidth * 0.035,
-                  fontWeight: FontWeight.w500,
+                style: AppTypography.inputLabel.copyWith(
                   color: AppColor.headingtext,
                 ),
               ),
@@ -737,9 +725,7 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
               // Interests Section
               Text(
                 'Interests *',
-                style: TextStyle(
-                  fontSize: screenWidth * 0.035,
-                  fontWeight: FontWeight.w500,
+                style: AppTypography.inputLabel.copyWith(
                   color: AppColor.headingtext,
                 ),
               ),
@@ -785,9 +771,7 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
               // Social Links Section (Optional)
               Text(
                 'Social Links (Optional)',
-                style: TextStyle(
-                  fontSize: screenWidth * 0.04,
-                  fontWeight: FontWeight.w600,
+                style: AppTypography.titleSmall.copyWith(
                   color: AppColor.headingtext,
                 ),
               ),
@@ -868,7 +852,6 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
                 isLoading: _isLoading,
                 backgroundColor: AppColor.buttonbackgroundcolor,
                 height: screenHeight * 0.065,
-                fontSize: screenWidth * 0.045,
               ),
               SizedBox(height: screenHeight * 0.02),
             ],

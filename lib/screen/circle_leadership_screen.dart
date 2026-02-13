@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:unity/theme/color/app_color.dart';
+import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/models/circle_model.dart';
 
 class CircleLeadershipScreen extends StatelessWidget {
@@ -33,9 +34,9 @@ class CircleLeadershipScreen extends StatelessWidget {
           icon: const Icon(Icons.arrow_back, color: Colors.black),
           onPressed: () => Navigator.pop(context),
         ),
-        title: const Text(
+        title: Text(
           'Leadership Tab',
-          style: TextStyle(color: Colors.black, fontWeight: FontWeight.w600),
+          style: AppTypography.appBarTitle,
         ),
       ),
       body: SingleChildScrollView(
@@ -46,10 +47,7 @@ class CircleLeadershipScreen extends StatelessWidget {
             // Leaders Section
             Text(
               'Leaders (${leaders.length})',
-              style: TextStyle(
-                fontSize: titleFontSize,
-                fontWeight: FontWeight.bold,
-              ),
+              style: AppTypography.title.bold,
             ),
             SizedBox(height: scaleFor(12)),
             ...leaders.map((leader) => _buildLeaderCard(leader, scaleFor, nameFontSize, roleFontSize)),
@@ -58,10 +56,7 @@ class CircleLeadershipScreen extends StatelessWidget {
             // Administrators Section
             Text(
               'Administrators (${admins.length})',
-              style: TextStyle(
-                fontSize: titleFontSize,
-                fontWeight: FontWeight.bold,
-              ),
+              style: AppTypography.title.bold,
             ),
             SizedBox(height: scaleFor(12)),
             if (admins.isEmpty)
@@ -69,10 +64,7 @@ class CircleLeadershipScreen extends StatelessWidget {
                 padding: EdgeInsets.only(bottom: scaleFor(12)),
                 child: Text(
                   'No Administrators Assigned',
-                  style: TextStyle(
-                    fontSize: roleFontSize,
-                    color: Colors.grey.shade600,
-                  ),
+                  style: AppTypography.body.withColor(Colors.grey.shade600),
                 ),
               )
             else
@@ -82,19 +74,13 @@ class CircleLeadershipScreen extends StatelessWidget {
             // Moderators Section
             Text(
               'Moderators (${moderators.length})',
-              style: TextStyle(
-                fontSize: titleFontSize,
-                fontWeight: FontWeight.bold,
-              ),
+              style: AppTypography.title.bold,
             ),
             SizedBox(height: scaleFor(12)),
             if (moderators.isEmpty)
               Text(
                 'No Moderators Assigned',
-                style: TextStyle(
-                  fontSize: roleFontSize,
-                  color: Colors.grey.shade600,
-                ),
+                style: AppTypography.body.withColor(Colors.grey.shade600),
               )
             else
               ...moderators.map((mod) => _buildLeaderCard(mod, scaleFor, nameFontSize, roleFontSize)),
@@ -125,10 +111,7 @@ class CircleLeadershipScreen extends StatelessWidget {
         ),
         title: Text(
           '${leader.name} - ${leader.role}',
-          style: TextStyle(
-            fontSize: nameFontSize,
-            fontWeight: FontWeight.w600,
-          ),
+          style: AppTypography.titleSmall,
         ),
         trailing: Container(
           padding: EdgeInsets.all(scaleFor(6)),

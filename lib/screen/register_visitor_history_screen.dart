@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:unity/theme/color/app_color.dart';
+import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/widgets/bottom_nav_bar.dart';
 import 'package:unity/services/api_service.dart';
 import 'package:unity/services/register_visitor_history_storage.dart';
@@ -105,13 +106,9 @@ class _RegisterVisitorHistoryScreenState extends State<RegisterVisitorHistoryScr
           icon: const Icon(Icons.arrow_back_ios_new, size: 20, color: AppColor.textPrimary),
           onPressed: () => Navigator.pop(context),
         ),
-        title: const Text(
+        title: Text(
           'Past visitor registrations',
-          style: TextStyle(
-            color: AppColor.textHeading,
-            fontWeight: FontWeight.w600,
-            fontSize: 18,
-          ),
+          style: AppTypography.title.withColor(AppColor.textHeading),
         ),
         centerTitle: true,
       ),
@@ -186,21 +183,13 @@ class _RegisterVisitorHistoryScreenState extends State<RegisterVisitorHistoryScr
             const SizedBox(height: 24),
             Text(
               'No past registrations',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w600,
-                color: AppColor.textHeading,
-              ),
+              style: AppTypography.emptyStateTitle,
             ),
             const SizedBox(height: 10),
             Text(
               'Visitor registrations you submit from the Register A Visitor screen will appear here.',
               textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 14,
-                height: 1.4,
-                color: AppColor.textSecondary,
-              ),
+              style: AppTypography.emptyStateBody,
             ),
           ],
         ),
@@ -247,22 +236,14 @@ class _RegisterVisitorHistoryScreenState extends State<RegisterVisitorHistoryScr
                     children: [
                       Text(
                         _summary(s),
-                        style: const TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w600,
-                          color: AppColor.textHeading,
-                          height: 1.3,
-                        ),
+                        style: AppTypography.cardTitle,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                       ),
                       const SizedBox(height: 6),
                       Text(
                         _formatDate(submittedAt),
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: AppColor.textSecondary,
-                        ),
+                        style: AppTypography.caption,
                       ),
                     ],
                   ),
@@ -316,11 +297,7 @@ class _RegisterVisitorHistoryScreenState extends State<RegisterVisitorHistoryScr
                     children: [
                       Text(
                         'Registration details',
-                        style: TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.w600,
-                          color: AppColor.textHeading,
-                        ),
+                        style: AppTypography.headingMedium,
                       ),
                       IconButton(
                         icon: Icon(Icons.close_rounded, color: AppColor.textSecondary),
@@ -346,6 +323,32 @@ class _RegisterVisitorHistoryScreenState extends State<RegisterVisitorHistoryScr
                       _detailRow('Mobile', s['visitor_mobile']?.toString() ?? '—'),
                       _detailRow('City', s['visitor_city']?.toString() ?? '—'),
                       _detailRow('Business / Profession', s['visitor_business']?.toString() ?? '—'),
+                      _detailRow('Email', s['visitor_email']?.toString() ?? '—'),
+                      _detailRow(
+                        'How known',
+                        () {
+                          final raw = s['how_known']?.toString() ?? '';
+                          switch (raw) {
+                            case 'friend':
+                              return 'Friend';
+                            case 'family':
+                              return 'Family';
+                            case 'colleague':
+                              return 'Colleague / Business contact';
+                            case 'social_media':
+                              return 'Social media';
+                            case 'other':
+                              return 'Other';
+                            default:
+                              return raw.isEmpty ? '—' : raw;
+                          }
+                        }(),
+                      ),
+                      _detailRow(
+                        'Note',
+                        s['note']?.toString() ?? '—',
+                        isMessage: true,
+                      ),
                     ],
                   ),
                 ),
@@ -362,12 +365,7 @@ class _RegisterVisitorHistoryScreenState extends State<RegisterVisitorHistoryScr
       padding: const EdgeInsets.only(top: 16, bottom: 8),
       child: Text(
         label,
-        style: TextStyle(
-          fontSize: 13,
-          fontWeight: FontWeight.w600,
-          color: AppColor.primary,
-          letterSpacing: 0.3,
-        ),
+        style: AppTypography.label.withColor(AppColor.primary),
       ),
     );
   }
@@ -384,21 +382,14 @@ class _RegisterVisitorHistoryScreenState extends State<RegisterVisitorHistoryScr
               padding: const EdgeInsets.only(bottom: 6),
               child: Text(
                 label,
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: AppColor.textSecondary,
-                ),
+                style: AppTypography.labelMedium.withColor(AppColor.textSecondary).semiBold,
               ),
             ),
           Text(
             value.isEmpty ? '—' : value,
-            style: TextStyle(
-              fontSize: isMessage ? 15 : 14,
-              height: isMessage ? 1.45 : 1.35,
-              color: isEmpty && !isMessage ? AppColor.textTertiary : AppColor.textPrimary,
-              fontStyle: isEmpty && !isMessage ? FontStyle.italic : null,
-            ),
+            style: isMessage 
+                ? AppTypography.cardTitle.withColor(isEmpty && !isMessage ? AppColor.textTertiary : AppColor.textPrimary)
+                : AppTypography.body.withColor(isEmpty && !isMessage ? AppColor.textTertiary : AppColor.textPrimary),
           ),
         ],
       ),

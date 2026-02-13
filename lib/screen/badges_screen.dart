@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:unity/theme/color/app_color.dart';
+import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/models/profile_model.dart';
 
 class BadgesScreen extends StatelessWidget {
@@ -79,11 +80,7 @@ class BadgesScreen extends StatelessWidget {
         ),
         title: Text(
           'My Achievements',
-          style: TextStyle(
-            color: Colors.black,
-            fontWeight: FontWeight.w600,
-            fontSize: titleFontSize,
-          ),
+          style: AppTypography.title.withColor(Colors.black),
         ),
         actions: [
           IconButton(
@@ -189,11 +186,7 @@ class BadgesScreen extends StatelessWidget {
             Flexible(
               child: Text(
                 badge.title,
-                style: TextStyle(
-                  fontSize: titleFontSize,
-                  fontWeight: FontWeight.w600,
-                  color: badge.isUnlocked ? Colors.black : Colors.grey.shade600,
-                ),
+                style: AppTypography.body.semiBold.withColor(badge.isUnlocked ? Colors.black : Colors.grey.shade600),
                 textAlign: TextAlign.center,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
@@ -204,10 +197,7 @@ class BadgesScreen extends StatelessWidget {
             Flexible(
               child: Text(
                 badge.description,
-                style: TextStyle(
-                  fontSize: descriptionFontSize,
-                  color: badge.isUnlocked ? Colors.grey.shade600 : Colors.grey.shade400,
-                ),
+                style: AppTypography.caption.withColor(badge.isUnlocked ? Colors.grey.shade600 : Colors.grey.shade400),
                 textAlign: TextAlign.center,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,

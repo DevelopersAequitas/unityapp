@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:unity/models/post_model.dart';
+import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/screen/create_post_screen.dart';
 import 'package:unity/screen/home_screen.dart';
 import 'package:unity/screen/profile_screen.dart';
@@ -216,13 +217,9 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Text(
+            Text(
               'Share Post',
-              style: TextStyle(
-                fontSize: 24,
-                fontWeight: FontWeight.bold,
-                color: AppColor.buttonbackgroundcolor,
-              ),
+              style: AppTypography.headingLarge.withColor(AppColor.buttonbackgroundcolor),
             ),
             const SizedBox(height: 24),
             // 2x2 Grid
@@ -303,18 +300,14 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
                     const SnackBar(content: Text('Link copied!')),
                   );
                 },
-                child: const Row(
+                child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(Icons.link, color: Colors.white),
-                    SizedBox(width: 8),
+                    const Icon(Icons.link, color: Colors.white),
+                    const SizedBox(width: 8),
                     Text(
                       'Copy Link ',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                      ),
+                      style: AppTypography.body.semiBold.withColor(Colors.white),
                     ),
                   ],
                 ),
@@ -335,11 +328,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
                 onPressed: () => Navigator.pop(context),
                 child: Text(
                   'Close',
-                  style: TextStyle(
-                    color: AppColor.buttonbackgroundcolor,
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                  ),
+                  style: AppTypography.button.withColor(AppColor.buttonbackgroundcolor),
                 ),
               ),
             ),
@@ -369,10 +358,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
             Text(
               label,
               textAlign: TextAlign.center,
-              style: const TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w500,
-              ),
+              style: AppTypography.caption.medium,
             ),
           ],
         ),
@@ -402,13 +388,9 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Text(
+                  Text(
                     'Report Post',
-                    style: TextStyle(
-                      fontSize: 24,
-                      fontWeight: FontWeight.bold,
-                      color: AppColor.headingtext,
-                    ),
+                    style: AppTypography.headingLarge.withColor(AppColor.headingtext),
                   ),
                   IconButton(
                     icon: const Icon(Icons.close),
@@ -417,12 +399,9 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
                 ],
               ),
               const SizedBox(height: 8),
-              const Text(
+              Text(
                 'Why are you reporting this? Your feedback is important to us.',
-                style: TextStyle(
-                  fontSize: 14,
-                  color: Colors.grey,
-                ),
+                style: AppTypography.body.withColor(Colors.grey),
               ),
               const SizedBox(height: 20),
               // Radio buttons
@@ -489,13 +468,9 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
                       const SnackBar(content: Text('Report submitted. Thank you!')),
                     );
                   },
-                  child: const Text(
+                  child: Text(
                     'Submit Report',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                    ),
+                    style: AppTypography.button.withColor(Colors.white),
                   ),
                 ),
               ),
@@ -537,13 +512,9 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
               height: 32,
             ),
             const SizedBox(width: 8),
-            const Text(
+            Text(
               'CommunityFeed',
-              style: TextStyle(
-                color: AppColor.headingtext,
-                fontSize: 18,
-                fontWeight: FontWeight.w600,
-              ),
+              style: AppTypography.title.withColor(AppColor.headingtext),
             ),
           ],
         ),

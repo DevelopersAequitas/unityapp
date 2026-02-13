@@ -3,7 +3,8 @@ import 'package:unity/constants/app_assets.dart';
 import 'package:unity/screen/login_screen.dart';
 import 'package:unity/screen/register_screen.dart';
 import 'package:unity/screen/auth_guard.dart';
-import '../theme/color/app_color.dart';
+import 'package:unity/theme/color/app_color.dart';
+import 'package:unity/theme/typography/app_typography.dart';
 
 /// WelcomeScreen - Guest screen that redirects logged-in users to HomeScreen
 /// 
@@ -40,24 +41,19 @@ class WelcomeScreen extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 30),
-                  const Text(
+                  Text(
                     "Welcome!",
                     textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 40,
+                    style: AppTypography.headingLarge.copyWith(
                       fontWeight: FontWeight.bold,
                       color: AppColor.headingtext,
                     ),
                   ),
                   const SizedBox(height: 12),
-                  const Text(
+                  Text(
                     "Peers Global builds ecosystems where collaboration, trust, and growth thrive",
                     textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 16,
-                      height: 1.4,
-                      color: Colors.black54,
-                    ),
+                    style: AppTypography.body.withColor(AppColor.textSecondary),
                   ),
                   const SizedBox(height: 60),
                   SizedBox(
@@ -76,13 +72,9 @@ class WelcomeScreen extends StatelessWidget {
                           MaterialPageRoute(builder: (context) => LoginScreen()),
                         );
                       },
-                      child: const Text(
+                      child: Text(
                         "Login",
-                        style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w600,
-                          color: Colors.white,
-                        ),
+                        style: AppTypography.button,
                       ),
                     ),
                   ),
@@ -106,13 +98,9 @@ class WelcomeScreen extends StatelessWidget {
                           MaterialPageRoute(builder: (context) => RegisterScreen()),
                         );
                       },
-                      child: const Text(
+                      child: Text(
                         "Register Now",
-                        style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w600,
-                          color: AppColor.buttonbackgroundcolor,
-                        ),
+                        style: AppTypography.button.withColor(AppColor.primary),
                       ),
                     ),
                   ),

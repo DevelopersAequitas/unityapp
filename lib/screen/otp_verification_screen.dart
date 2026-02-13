@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:unity/screen/reset_password_screen.dart';
 import 'package:unity/services/api_service.dart';
 import 'package:unity/theme/color/app_color.dart';
+import 'package:unity/theme/typography/app_typography.dart';
 
 class OtpVerificationScreen extends StatefulWidget {
   final String email;
@@ -301,23 +302,16 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
         Text(
           "Verify OTP",
           textAlign: TextAlign.center,
-          style: TextStyle(
-            fontSize: getHeadingFontSize() * textScaleFactor,
-            fontWeight: FontWeight.w700,
+          style: AppTypography.headingLarge.copyWith(
             color: AppColor.headingtext,
-            letterSpacing: -0.5,
-            height: 1.2,
           ),
         ),
         SizedBox(height: h * 0.015),
         Text(
           "We have sent an OTP to ${widget.email}",
           textAlign: TextAlign.center,
-          style: TextStyle(
-            fontSize: getSubtitleFontSize() * textScaleFactor,
-            fontWeight: FontWeight.w400,
+          style: AppTypography.body.copyWith(
             color: Colors.grey.shade600,
-            height: 1.4,
           ),
         ),
       ],
@@ -343,11 +337,8 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
       alignment: Alignment.centerLeft,
       child: Text(
         text,
-        style: TextStyle(
-          fontSize: getLabelFontSize() * textScaleFactor,
-          fontWeight: FontWeight.w600,
+        style: AppTypography.inputLabel.copyWith(
           color: AppColor.headingtext,
-          letterSpacing: 0.2,
         ),
       ),
     );
@@ -376,9 +367,7 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
       inputFormatters: [
         FilteringTextInputFormatter.digitsOnly,
       ],
-      style: TextStyle(
-        fontSize: getInputFontSize() * textScaleFactor,
-        fontWeight: FontWeight.w600,
+      style: AppTypography.title.copyWith(
         color: AppColor.headingtext,
         letterSpacing: 8,
       ),
@@ -389,9 +378,8 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
       },
       decoration: InputDecoration(
         hintText: "0000",
-        hintStyle: TextStyle(
+        hintStyle: AppTypography.inputHint.copyWith(
           color: Colors.grey.shade400,
-          fontSize: getInputFontSize() * textScaleFactor,
           letterSpacing: 8,
         ),
         filled: true,
@@ -467,11 +455,8 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
       },
       child: Text(
         "Didn't receive OTP? Resend",
-        style: TextStyle(
-          fontSize: getLinkFontSize() * textScaleFactor,
-          fontWeight: FontWeight.w500,
+        style: AppTypography.link.copyWith(
           color: AppColor.buttonbackgroundcolor,
-          decoration: TextDecoration.underline,
           decorationColor: AppColor.buttonbackgroundcolor,
         ),
       ),
@@ -524,11 +509,8 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
               )
             : Text(
                 "Verify OTP",
-                style: TextStyle(
-                  fontSize: getButtonFontSize() * textScaleFactor,
-                  fontWeight: FontWeight.w600,
+                style: AppTypography.button.copyWith(
                   color: AppColor.white,
-                  letterSpacing: 0.3,
                 ),
               ),
       ),

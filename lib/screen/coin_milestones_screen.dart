@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:unity/theme/color/app_color.dart';
+import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/models/coin_model.dart';
 
 class CoinMilestonesScreen extends StatefulWidget {
@@ -123,11 +124,7 @@ class _CoinMilestonesScreenState extends State<CoinMilestonesScreen> {
         ),
         title: Text(
           'Milestones',
-          style: TextStyle(
-            color: Colors.black,
-            fontWeight: FontWeight.w600,
-            fontSize: scaleFor(18),
-          ),
+          style: AppTypography.appBarTitle.semiBold.withColor(Colors.black),
         ),
       ),
       body: SingleChildScrollView(
@@ -150,21 +147,14 @@ class _CoinMilestonesScreenState extends State<CoinMilestonesScreen> {
                   SizedBox(width: scaleFor(8)),
                   Text(
                     '$_totalCoins',
-                    style: TextStyle(
-                      fontSize: scaleFor(24),
-                      fontWeight: FontWeight.bold,
-                      color: Colors.black87,
-                    ),
+                    style: AppTypography.headingLarge.bold.withColor(Colors.black87),
                   ),
                 ],
               ),
               SizedBox(height: scaleFor(4)),
               Text(
                 'Unlock achievements and earn coins!',
-                style: TextStyle(
-                  fontSize: scaleFor(14),
-                  color: Colors.grey.shade600,
-                ),
+                style: AppTypography.body.withColor(Colors.grey.shade600),
               ),
               SizedBox(height: scaleFor(24)),
 
@@ -214,11 +204,7 @@ class _CoinMilestonesScreenState extends State<CoinMilestonesScreen> {
                   },
                   child: Text(
                     'Learn more about coins',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: scaleFor(16),
-                      fontWeight: FontWeight.w600,
-                    ),
+                    style: AppTypography.button.semiBold.withColor(Colors.white),
                   ),
                 ),
               ),
@@ -253,10 +239,8 @@ class _CoinMilestonesScreenState extends State<CoinMilestonesScreen> {
         child: Text(
           label,
           textAlign: TextAlign.center,
-          style: TextStyle(
-            fontSize: scaleFor(14),
-            fontWeight: FontWeight.w600,
-            color: isSelected ? Colors.white : Colors.grey.shade600,
+          style: AppTypography.body.semiBold.withColor(
+            isSelected ? Colors.white : Colors.grey.shade600,
           ),
         ),
       ),
@@ -298,20 +282,13 @@ class _CoinMilestonesScreenState extends State<CoinMilestonesScreen> {
               children: [
                 Text(
                   milestone.title,
-                  style: TextStyle(
-                    fontSize: scaleFor(16),
-                    fontWeight: FontWeight.w600,
-                    color: Colors.black87,
-                  ),
+                  style: AppTypography.title.semiBold.withColor(Colors.black87),
                 ),
                 SizedBox(height: scaleFor(4)),
                 if (!milestone.isCompleted) ...[
                   Text(
                     _getProgressText(milestone),
-                    style: TextStyle(
-                      fontSize: scaleFor(12),
-                      color: Colors.grey.shade600,
-                    ),
+                    style: AppTypography.caption.withColor(Colors.grey.shade600),
                   ),
                   SizedBox(height: scaleFor(8)),
                   ClipRRect(
@@ -328,11 +305,7 @@ class _CoinMilestonesScreenState extends State<CoinMilestonesScreen> {
                 ] else
                   Text(
                     _getProgressText(milestone),
-                    style: TextStyle(
-                      fontSize: scaleFor(12),
-                      color: Colors.green,
-                      fontWeight: FontWeight.w600,
-                    ),
+                    style: AppTypography.caption.semiBold.withColor(Colors.green),
                   ),
               ],
             ),
@@ -351,11 +324,7 @@ class _CoinMilestonesScreenState extends State<CoinMilestonesScreen> {
               SizedBox(width: scaleFor(4)),
               Text(
                 '+${milestone.coinReward}',
-                style: TextStyle(
-                  fontSize: scaleFor(16),
-                  fontWeight: FontWeight.bold,
-                  color: Colors.amber.shade700,
-                ),
+                style: AppTypography.title.bold.withColor(Colors.amber.shade700),
               ),
             ],
           ),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity/theme/color/app_color.dart';
+import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/widgets/bottom_nav_bar.dart';
 import 'package:unity/bloc/coin/coin_bloc.dart';
 import 'package:unity/bloc/coin/coin_event.dart';
@@ -219,12 +220,7 @@ class _MyActivityScreenState extends State<MyActivityScreen> {
             ),
             title: Text(
               'My Activities',
-              style: TextStyle(
-                color: AppColor.textHeading,
-                fontWeight: FontWeight.w700,
-                fontSize: scale(24),
-                letterSpacing: -0.8,
-              ),
+              style: AppTypography.headingLarge,
             ),
             centerTitle: false,
             bottom: PreferredSize(
@@ -258,12 +254,7 @@ class _MyActivityScreenState extends State<MyActivityScreen> {
                   Text(
                     'Explore and join circle that matches your interests.',
                     textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: scale(16),
-                      color: AppColor.textSecondary,
-                      fontWeight: FontWeight.w500,
-                      height: 1.4,
-                    ),
+                    style: AppTypography.body.medium.withColor(AppColor.textSecondary),
                   ),
                 ],
               ),
@@ -447,13 +438,7 @@ class _MyActivityScreenState extends State<MyActivityScreen> {
                           child: Text(
                             title,
                             textAlign: TextAlign.center,
-                            style: TextStyle(
-                              fontSize: isSmallPhone ? scale(10) : scale(12),
-                              fontWeight: FontWeight.w700,
-                              color: AppColor.textHeading,
-                              letterSpacing: -0.2,
-                              height: 1.2,
-                            ),
+                            style: AppTypography.caption.bold,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                           ),

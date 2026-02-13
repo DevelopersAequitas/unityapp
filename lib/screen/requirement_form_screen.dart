@@ -1,8 +1,9 @@
-﻿import 'dart:io';
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity/theme/color/app_color.dart';
+import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/widgets/bottom_nav_bar.dart';
 import 'package:unity/services/api_service.dart';
 import 'package:unity/services/auth_storage.dart';
@@ -324,13 +325,9 @@ class _RequirementFormScreenState extends State<RequirementFormScreen> {
           icon: const Icon(Icons.arrow_back, color: AppColor.buttonbackgroundcolor),
           onPressed: () => Navigator.pop(context),
         ),
-        title: const Text(
+        title: Text(
           'Add Requirement',
-          style: TextStyle(
-            color: AppColor.buttonbackgroundcolor,
-            fontWeight: FontWeight.bold,
-            fontSize: 18,
-          ),
+          style: AppTypography.title.withColor(AppColor.buttonbackgroundcolor),
         ),
         centerTitle: true,
       ),
@@ -386,10 +383,7 @@ class _RequirementFormScreenState extends State<RequirementFormScreen> {
                       const SizedBox(width: 8),
                       Text(
                         'Uploading image...',
-                        style: TextStyle(
-                          color: Colors.grey.shade600,
-                          fontSize: 12,
-                        ),
+                        style: AppTypography.caption.withColor(Colors.grey.shade600),
                       ),
                     ],
                   ),
@@ -403,10 +397,7 @@ class _RequirementFormScreenState extends State<RequirementFormScreen> {
                       const SizedBox(width: 8),
                       Text(
                         'Image uploaded successfully',
-                        style: TextStyle(
-                          color: Colors.green,
-                          fontSize: 12,
-                        ),
+                        style: AppTypography.caption.withColor(Colors.green),
                       ),
                     ],
                   ),
@@ -453,13 +444,9 @@ class _RequirementFormScreenState extends State<RequirementFormScreen> {
                             valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
                           ),
                         )
-                      : const Text(
+                      : Text(
                           'Submit',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
-                          ),
+                          style: AppTypography.button.withColor(Colors.white),
                         ),
                 ),
               ),
@@ -497,11 +484,7 @@ class _RequirementFormScreenState extends State<RequirementFormScreen> {
   Widget _buildSectionHeader(String title) {
     return Text(
       title,
-      style: const TextStyle(
-        color: Colors.black87,
-        fontWeight: FontWeight.bold,
-        fontSize: 16,
-      ),
+      style: AppTypography.titleSmall.withColor(Colors.black87),
     );
   }
 
@@ -516,19 +499,15 @@ class _RequirementFormScreenState extends State<RequirementFormScreen> {
       children: [
         Text(
           label,
-          style: const TextStyle(
-            fontWeight: FontWeight.w600,
-            fontSize: 14,
-            color: Colors.black87,
-          ),
+          style: AppTypography.inputLabel.withColor(Colors.black87),
         ),
         const SizedBox(height: 8),
         TextFormField(
           controller: controller,
-          style: const TextStyle(color: Colors.black87),
+          style: AppTypography.input.withColor(Colors.black87),
           decoration: InputDecoration(
             hintText: hint,
-            hintStyle: TextStyle(color: Colors.grey.shade400),
+            hintStyle: AppTypography.inputHint,
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
               borderSide: BorderSide(color: Colors.grey.shade300),
@@ -573,20 +552,16 @@ class _RequirementFormScreenState extends State<RequirementFormScreen> {
       children: [
         Text(
           label,
-          style: const TextStyle(
-            fontWeight: FontWeight.w600,
-            fontSize: 14,
-            color: Colors.black87,
-          ),
+          style: AppTypography.inputLabel.withColor(Colors.black87),
         ),
         const SizedBox(height: 8),
         TextFormField(
           controller: controller,
           maxLines: 5,
-          style: const TextStyle(color: Colors.black87),
+          style: AppTypography.input.withColor(Colors.black87),
           decoration: InputDecoration(
             hintText: hint,
-            hintStyle: TextStyle(color: Colors.grey.shade400),
+            hintStyle: AppTypography.inputHint,
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
               borderSide: BorderSide(color: Colors.grey.shade300),
@@ -804,21 +779,14 @@ class _RequirementFormScreenState extends State<RequirementFormScreen> {
                 color: AppColor.buttonbackgroundcolor,
               ),
             const SizedBox(height: 12),
-            const Text(
+            Text(
               'Click to upload image',
-              style: TextStyle(
-                color: AppColor.buttonbackgroundcolor,
-                fontSize: 14,
-                fontWeight: FontWeight.w500,
-              ),
+              style: AppTypography.body.withColor(AppColor.buttonbackgroundcolor).medium,
             ),
             const SizedBox(height: 8),
             Text(
               'PNG, JPG or JPEG (MAX. 10MB)',
-              style: TextStyle(
-                color: Colors.grey.shade600,
-                fontSize: 12,
-              ),
+              style: AppTypography.caption.withColor(Colors.grey.shade600),
             ),
             if (_selectedImage != null)
               Padding(

@@ -2,6 +2,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:unity/theme/color/app_color.dart';
+import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/widgets/bottom_nav_bar.dart';
 import 'package:unity/services/profile_service.dart';
 import 'package:unity/screen/home_screen.dart';
@@ -209,13 +210,9 @@ class _AskFormScreenState extends State<AskFormScreen> {
           icon: const Icon(Icons.arrow_back, color: Colors.black),
           onPressed: () => Navigator.pop(context),
         ),
-        title: const Text(
+        title: Text(
           'Ask Form',
-          style: TextStyle(
-            color: AppColor.buttonbackgroundcolor,
-            fontWeight: FontWeight.bold,
-            fontSize: 18,
-          ),
+          style: AppTypography.title.withColor(AppColor.buttonbackgroundcolor),
         ),
         centerTitle: true,
       ),
@@ -294,10 +291,7 @@ class _AskFormScreenState extends State<AskFormScreen> {
                               const SizedBox(width: 8),
                               Text(
                                 'Uploading image...',
-                                style: TextStyle(
-                                  color: Colors.grey.shade600,
-                                  fontSize: 12,
-                                ),
+                                style: AppTypography.caption.withColor(Colors.grey.shade600),
                               ),
                             ],
                           ),
@@ -311,10 +305,7 @@ class _AskFormScreenState extends State<AskFormScreen> {
                               const SizedBox(width: 8),
                               Text(
                                 '${_uploadedMediaIds.where((id) => id.isNotEmpty).length} image(s) uploaded successfully',
-                                style: TextStyle(
-                                  color: Colors.green,
-                                  fontSize: 12,
-                                ),
+                                style: AppTypography.caption.withColor(Colors.green),
                               ),
                             ],
                           ),
@@ -335,13 +326,9 @@ class _AskFormScreenState extends State<AskFormScreen> {
                             ),
                             elevation: 0,
                           ),
-                          child: const Text(
+                          child: Text(
                             'Submit Question',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 16,
-                              fontWeight: FontWeight.w600,
-                            ),
+                            style: AppTypography.button.withColor(Colors.white),
                           ),
                         ),
                       ),
@@ -403,18 +390,14 @@ class _AskFormScreenState extends State<AskFormScreen> {
       children: [
         Text(
           label,
-          style: const TextStyle(
-            fontWeight: FontWeight.w600,
-            fontSize: 14,
-            color: Colors.black87,
-          ),
+          style: AppTypography.inputLabel.withColor(Colors.black87),
         ),
         const SizedBox(height: 8),
         TextFormField(
           controller: controller,
           decoration: InputDecoration(
             hintText: hint,
-            hintStyle: TextStyle(color: Colors.grey.shade400),
+            hintStyle: AppTypography.inputHint,
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
               borderSide: BorderSide(color: Colors.grey.shade300),
@@ -452,13 +435,9 @@ class _AskFormScreenState extends State<AskFormScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
+        Text(
           'Category',
-          style: TextStyle(
-            fontWeight: FontWeight.w600,
-            fontSize: 14,
-            color: Colors.black87,
-          ),
+          style: AppTypography.inputLabel.withColor(Colors.black87),
         ),
         const SizedBox(height: 8),
         DropdownButtonFormField<String>(
@@ -525,11 +504,7 @@ class _AskFormScreenState extends State<AskFormScreen> {
       children: [
         Text(
           label,
-          style: const TextStyle(
-            fontWeight: FontWeight.w600,
-            fontSize: 14,
-            color: Colors.black87,
-          ),
+          style: AppTypography.inputLabel.withColor(Colors.black87),
         ),
         const SizedBox(height: 8),
         TextFormField(
@@ -537,7 +512,7 @@ class _AskFormScreenState extends State<AskFormScreen> {
           maxLines: 6,
           decoration: InputDecoration(
             hintText: hint,
-            hintStyle: TextStyle(color: Colors.grey.shade400),
+            hintStyle: AppTypography.inputHint,
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
               borderSide: BorderSide(color: Colors.grey.shade300),
@@ -616,13 +591,9 @@ class _AskFormScreenState extends State<AskFormScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
+        Text(
           'Attachments',
-          style: TextStyle(
-            fontWeight: FontWeight.w600,
-            fontSize: 14,
-            color: Colors.black87,
-          ),
+          style: AppTypography.inputLabel.withColor(Colors.black87),
         ),
         const SizedBox(height: 8),
         Wrap(

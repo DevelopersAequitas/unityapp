@@ -38,6 +38,11 @@ dependencies:
   image_picker: ^1.0.7
   video_player: ^2.8.2
 
+  # Firebase
+  firebase_core: ^3.9.0
+  # Push notifications (FCM)
+  firebase_messaging: ^15.2.10
+
   # State Management
   flutter_bloc: ^8.1.6
   equatable: ^2.0.5
@@ -45,6 +50,9 @@ dependencies:
   # HTTP Client
   dio: ^5.4.0
   http: ^1.1.0
+
+  # Realtime (Laravel Reverb – Pusher protocol)
+  pusher_reverb_flutter: ^0.0.4
   
   # Local Storage
   shared_preferences: 2.2.2
@@ -64,6 +72,10 @@ dependencies:
   # System share sheet
   share_plus: ^10.0.0
   sizer: ^2.0.15
+  # Check and request runtime permissions
+  permission_handler: ^11.3.1
+  # Read device contacts (name, phone numbers)
+  flutter_contacts: ^1.1.9
 
 dev_dependencies:
   flutter_test:
@@ -98,7 +110,8 @@ flutter:
     - assets/linkdin.png
     - assets/instagram.png
     - assets/sounds/coin_reward.mp3
-    - assets/animations/confetti_ubii.json    
+    - assets/animations/confetti_ubii.json
+    - assets/typing.json    
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images

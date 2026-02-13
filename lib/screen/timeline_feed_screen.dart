@@ -276,9 +276,7 @@ class _TimelineFeedScreenState extends State<TimelineFeedScreen> {
                   children: [
                     Text(
                       'Unable to load report reasons.',
-                      style: AppTypography.bodyLarge.copyWith(
-                        color: AppColor.headingtext,
-                      ),
+                      style: AppTypography.body.withColor(AppColor.headingtext),
                     ),
                     const SizedBox(height: 12),
                     ElevatedButton(
@@ -315,9 +313,7 @@ class _TimelineFeedScreenState extends State<TimelineFeedScreen> {
                       children: [
                         Text(
                           'Report Post',
-                          style: AppTypography.h2.copyWith(
-                            color: AppColor.headingtext,
-                          ),
+                          style: AppTypography.headingMedium.withColor(AppColor.headingtext),
                         ),
                         IconButton(
                           icon: const Icon(Icons.close),
@@ -328,9 +324,7 @@ class _TimelineFeedScreenState extends State<TimelineFeedScreen> {
                     const SizedBox(height: 8),
                     Text(
                       'Why are you reporting this? Your feedback is important to us.',
-                      style: AppTypography.bodySmall.copyWith(
-                        color: Colors.grey,
-                      ),
+                      style: AppTypography.caption.withColor(Colors.grey),
                     ),
                     const SizedBox(height: 20),
                     // Dynamic radio buttons from API
@@ -446,7 +440,7 @@ class _TimelineFeedScreenState extends State<TimelineFeedScreen> {
                         },
                         child: Text(
                           'Submit Report',
-                          style: AppTypography.bodyLarge.copyWith(
+                          style: AppTypography.button.copyWith(
                             color: Colors.white,
                             fontWeight: FontWeight.w600,
                           ),
@@ -599,10 +593,7 @@ class _TimelineFeedScreenState extends State<TimelineFeedScreen> {
         ),
         title: Text(
           widget.title ?? 'Timeline',
-          style: AppTypography.h3.copyWith(
-            color: AppColor.headingtext,
-            fontWeight: FontWeight.w600,
-          ),
+          style: AppTypography.title.withColor(AppColor.headingtext),
         ),
       ),
       body: BlocConsumer<PostFeedBloc, PostFeedState>(
@@ -642,9 +633,7 @@ class _TimelineFeedScreenState extends State<TimelineFeedScreen> {
                           widget.showOnlyVideos
                               ? 'No Videos Yet.'
                               : 'No Posts Yet.',
-                          style: AppTypography.bodyLarge.copyWith(
-                            color: Colors.grey,
-                          ),
+                          style: AppTypography.body.withColor(Colors.grey),
                         ),
                       ),
                     ),
@@ -706,9 +695,7 @@ class _TimelineFeedScreenState extends State<TimelineFeedScreen> {
                           const SizedBox(height: 16),
                           Text(
                             state.message,
-                            style: AppTypography.bodyLarge.copyWith(
-                              color: Colors.grey,
-                            ),
+                            style: AppTypography.body.withColor(Colors.grey),
                             textAlign: TextAlign.center,
                           ),
                           const SizedBox(height: 16),

@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:unity/theme/color/app_color.dart';
+import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/widgets/bottom_nav_bar.dart';
 import 'package:unity/services/api_service.dart';
 import 'package:unity/services/auth_storage.dart';
@@ -194,13 +195,9 @@ class _LeadershipInterestFormScreenState
               size: 20, color: AppColor.textPrimary),
           onPressed: () => Navigator.pop(context),
         ),
-        title: const Text(
+        title: Text(
           'Leadership Interest',
-          style: TextStyle(
-            color: AppColor.textHeading,
-            fontWeight: FontWeight.w600,
-            fontSize: 18,
-          ),
+          style: AppTypography.title.withColor(AppColor.textHeading),
         ),
         centerTitle: true,
         actions: [
@@ -286,20 +283,14 @@ class _LeadershipInterestFormScreenState
                   child: DropdownButtonFormField<String>(
                     value: _selectedLeadershipRole,
                     dropdownColor: Colors.white,
-                    style: const TextStyle(
-                      color: AppColor.textPrimary,
-                      fontSize: 14,
-                    ),
+                    style: AppTypography.body.withColor(AppColor.textPrimary),
                     decoration: _decoration(hint: 'Select role'),
                     items: _leadershipRoles
                         .map((r) => DropdownMenuItem<String>(
                               value: r['code']!,
                               child: Text(
                                 r['label']!,
-                                style: const TextStyle(
-                                  color: AppColor.textPrimary,
-                                  fontSize: 14,
-                                ),
+                                style: AppTypography.body.withColor(AppColor.textPrimary),
                               ),
                             ))
                         .toList(),
@@ -464,12 +455,9 @@ class _LeadershipInterestFormScreenState
                             color: Colors.white,
                           ),
                         )
-                      : const Text(
+                      : Text(
                           'Submit',
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
-                          ),
+                          style: AppTypography.button,
                         ),
                 ),
               ),
@@ -541,20 +529,13 @@ class _LeadershipInterestFormScreenState
         children: [
           Text(
             title,
-            style: const TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.w600,
-              color: AppColor.textHeading,
-            ),
+            style: AppTypography.cardTitle.withColor(AppColor.textHeading),
           ),
           if (subtitle != null) ...[
             const SizedBox(height: 2),
             Text(
               subtitle,
-              style: TextStyle(
-                fontSize: 12,
-                color: AppColor.textSecondary,
-              ),
+              style: AppTypography.caption.withColor(AppColor.textSecondary),
             ),
           ],
           const SizedBox(height: 12),
@@ -600,22 +581,16 @@ class _LeadershipInterestFormScreenState
               centerLabel
                   ? Text(
                       label,
-                      style: TextStyle(
-                        fontSize: 14,
-                        color: AppColor.textPrimary,
-                        fontWeight:
-                            selected ? FontWeight.w500 : FontWeight.normal,
-                      ),
+                      style: selected
+                          ? AppTypography.body.withColor(AppColor.textPrimary).medium
+                          : AppTypography.body.withColor(AppColor.textPrimary),
                     )
                   : Expanded(
                       child: Text(
                         label,
-                        style: TextStyle(
-                          fontSize: 14,
-                          color: AppColor.textPrimary,
-                          fontWeight:
-                              selected ? FontWeight.w500 : FontWeight.normal,
-                        ),
+                        style: selected
+                            ? AppTypography.body.withColor(AppColor.textPrimary).medium
+                            : AppTypography.body.withColor(AppColor.textPrimary),
                       ),
                     ),
             ],
@@ -649,11 +624,9 @@ class _LeadershipInterestFormScreenState
           ),
           child: Text(
             label,
-            style: TextStyle(
-              fontSize: 13,
-              color: selected ? AppColor.primary : AppColor.textPrimary,
-              fontWeight: selected ? FontWeight.w600 : FontWeight.normal,
-            ),
+            style: selected
+                ? AppTypography.label.withColor(AppColor.primary)
+                : AppTypography.bodyMedium.withColor(AppColor.textPrimary),
           ),
         ),
       ),
@@ -663,18 +636,14 @@ class _LeadershipInterestFormScreenState
   Widget _dropdownLabel(String text) {
     return Text(
       text,
-      style: TextStyle(
-        fontSize: 13,
-        fontWeight: FontWeight.w500,
-        color: AppColor.textPrimary,
-      ),
+      style: AppTypography.inputLabel.withColor(AppColor.textPrimary),
     );
   }
 
   InputDecoration _decoration({String? hint}) {
     return InputDecoration(
       hintText: hint,
-      hintStyle: TextStyle(color: AppColor.inputPlaceholder, fontSize: 14),
+      hintStyle: AppTypography.inputHint,
       filled: true,
       fillColor: AppColor.inputBackground,
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),

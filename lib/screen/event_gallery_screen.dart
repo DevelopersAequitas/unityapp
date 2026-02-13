@@ -94,10 +94,7 @@ class _EventGalleryScreenState extends State<EventGalleryScreen> {
             const SizedBox(height: 2),
             Text(
               'Relive your favourite community moments',
-              style: AppTypography.bodySmall.copyWith(
-                fontSize: 11,
-                color: AppColor.textSecondary,
-              ),
+              style: AppTypography.captionSmall.withColor(AppColor.textSecondary),
             ),
           ],
         ),
@@ -181,9 +178,7 @@ class _EventGalleryScreenState extends State<EventGalleryScreen> {
                 const SizedBox(height: 16),
                 Text(
                   'Could not load event galleries',
-                  style: AppTypography.h4.copyWith(
-                    color: Colors.grey.shade800,
-                  ),
+                  style: AppTypography.title.withColor(Colors.grey.shade800),
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 8),
@@ -226,9 +221,7 @@ class _EventGalleryScreenState extends State<EventGalleryScreen> {
                 const SizedBox(height: 16),
                 Text(
                   'No Event Galleries',
-                  style: AppTypography.h4.copyWith(
-                    color: Colors.grey.shade800,
-                  ),
+                  style: AppTypography.title.withColor(Colors.grey.shade800),
                 ),
                 const SizedBox(height: 8),
                 Text(
@@ -433,20 +426,14 @@ class _EventGalleryScreenState extends State<EventGalleryScreen> {
                           children: [
                             Text(
                               event.eventName,
-                              style: AppTypography.h5.copyWith(
-                                color: Colors.white,
-                                fontWeight: FontWeight.w700,
-                              ),
+                              style: AppTypography.titleSmall.bold.withColor(Colors.white),
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                             ),
                             const SizedBox(height: 4),
                             Text(
                               'Tap to view all memories',
-                              style: AppTypography.bodySmall.copyWith(
-                                color: Colors.white70,
-                                fontSize: 11,
-                              ),
+                              style: AppTypography.captionSmall.withColor(Colors.white70),
                             ),
                           ],
                         ),
@@ -589,9 +576,7 @@ class _EventGalleryDetailScreenState extends State<EventGalleryDetailScreen> {
                 const SizedBox(height: 16),
                 Text(
                   'Could not load event',
-                  style: AppTypography.h4.copyWith(
-                    color: Colors.grey.shade800,
-                  ),
+                  style: AppTypography.title.withColor(Colors.grey.shade800),
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 8),
@@ -641,9 +626,7 @@ class _EventGalleryDetailScreenState extends State<EventGalleryDetailScreen> {
                 const SizedBox(height: 16),
                 Text(
                   'No Media Yet',
-                  style: AppTypography.h4.copyWith(
-                    color: Colors.grey.shade800,
-                  ),
+                  style: AppTypography.title.withColor(Colors.grey.shade800),
                 ),
                 const SizedBox(height: 8),
                 Text(
@@ -705,11 +688,7 @@ class _EventGalleryDetailScreenState extends State<EventGalleryDetailScreen> {
                         const SizedBox(width: 6),
                         Text(
                           '${event.imageCount} Photos',
-                          style: AppTypography.bodySmall.copyWith(
-                            color: Colors.grey.shade600,
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                          ),
+                          style: AppTypography.labelMedium.semiBold.withColor(Colors.grey.shade600),
                         ),
                         if (event.videoCount > 0) ...[
                           const SizedBox(width: 16),
@@ -721,11 +700,7 @@ class _EventGalleryDetailScreenState extends State<EventGalleryDetailScreen> {
                           const SizedBox(width: 6),
                           Text(
                             '${event.videoCount} Videos',
-                            style: AppTypography.bodySmall.copyWith(
-                              color: Colors.grey.shade600,
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
-                            ),
+                            style: AppTypography.labelMedium.semiBold.withColor(Colors.grey.shade600),
                           ),
                         ],
                       ],
@@ -852,10 +827,7 @@ class _EventGalleryDetailScreenState extends State<EventGalleryDetailScreen> {
                                 const SizedBox(height: 4),
                                 Text(
                                   'Failed to load',
-                                  style: TextStyle(
-                                    color: Colors.grey.shade500,
-                                    fontSize: 10,
-                                  ),
+                                  style: AppTypography.captionSmall.withColor(Colors.grey.shade500),
                                 ),
                               ],
                             ),
@@ -875,10 +847,7 @@ class _EventGalleryDetailScreenState extends State<EventGalleryDetailScreen> {
                             const SizedBox(height: 4),
                             Text(
                               isVideo ? 'Video' : 'Image',
-                              style: TextStyle(
-                                color: Colors.grey.shade500,
-                                fontSize: 10,
-                              ),
+                              style: AppTypography.captionSmall.withColor(Colors.grey.shade500),
                             ),
                           ],
                         ),
@@ -967,12 +936,9 @@ class _FullScreenImageViewer extends StatelessWidget {
                       strokeWidth: 3,
                     ),
                     const SizedBox(height: 16),
-                    const Text(
+                    Text(
                       'Loading image...',
-                      style: TextStyle(
-                        color: Colors.white70,
-                        fontSize: 14,
-                      ),
+                      style: AppTypography.body.withColor(Colors.white70),
                     ),
                   ],
                 ),
@@ -989,12 +955,9 @@ class _FullScreenImageViewer extends StatelessWidget {
                       size: 64,
                     ),
                     const SizedBox(height: 16),
-                    const Text(
+                    Text(
                       'Failed to load image',
-                      style: TextStyle(
-                        color: Colors.white70,
-                        fontSize: 14,
-                      ),
+                      style: AppTypography.body.withColor(Colors.white70),
                     ),
                   ],
                 ),

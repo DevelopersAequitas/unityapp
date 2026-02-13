@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:unity/theme/typography/app_typography.dart';
 
 /// CustomButton - Reusable button widget
 /// 
@@ -66,9 +67,8 @@ class CustomButton extends StatelessWidget {
                   ],
                   Text(
                     text,
-                    style: TextStyle(
-                      fontSize: fontSize ?? 16,
-                      fontWeight: FontWeight.w600,
+                    style: AppTypography.button.copyWith(
+                      fontSize: fontSize,
                       color: isDisabled
                           ? Colors.grey.shade600
                           : (textColor ?? Colors.white),

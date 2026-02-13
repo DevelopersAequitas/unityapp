@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:unity/theme/color/app_color.dart';
+import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/widgets/bottom_nav_bar.dart';
 import 'package:unity/models/event_model.dart';
 
@@ -27,13 +28,9 @@ class _RSVPScreenState extends State<RSVPScreen> {
           icon: const Icon(Icons.arrow_back, color: Colors.black),
           onPressed: () => Navigator.pop(context),
         ),
-        title: const Text(
+        title: Text(
           'RSVP',
-          style: TextStyle(
-            color: Colors.black,
-            fontWeight: FontWeight.w600,
-            fontSize: 18,
-          ),
+          style: AppTypography.title.withColor(Colors.black),
         ),
       ),
       body: SingleChildScrollView(
@@ -67,11 +64,7 @@ class _RSVPScreenState extends State<RSVPScreen> {
                   // Event Title
                   Text(
                     widget.event.title,
-                    style: const TextStyle(
-                      fontSize: 22,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.black87,
-                    ),
+                    style: AppTypography.headingMedium.withColor(Colors.black87),
                   ),
                   const SizedBox(height: 20),
 
@@ -83,10 +76,7 @@ class _RSVPScreenState extends State<RSVPScreen> {
                       Expanded(
                         child: Text(
                           '${_formatDate(widget.event.date)} | ${widget.event.time}',
-                          style: TextStyle(
-                            fontSize: 14,
-                            color: Colors.grey.shade700,
-                          ),
+                          style: AppTypography.body.withColor(Colors.grey.shade700),
                         ),
                       ),
                     ],
@@ -99,10 +89,7 @@ class _RSVPScreenState extends State<RSVPScreen> {
                       Expanded(
                         child: Text(
                           widget.event.address ?? widget.event.location,
-                          style: TextStyle(
-                            fontSize: 14,
-                            color: Colors.grey.shade700,
-                          ),
+                          style: AppTypography.body.withColor(Colors.grey.shade700),
                         ),
                       ),
                     ],
@@ -110,13 +97,9 @@ class _RSVPScreenState extends State<RSVPScreen> {
                   const SizedBox(height: 32),
 
                   // Attendance Question
-                  const Text(
+                  Text(
                     'Will you be attending?',
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                      color: Colors.black87,
-                    ),
+                    style: AppTypography.titleSmall.withColor(Colors.black87),
                   ),
                   const SizedBox(height: 16),
                   Row(
@@ -146,13 +129,9 @@ class _RSVPScreenState extends State<RSVPScreen> {
                       children: [
                         Icon(Icons.person, size: 20, color: Colors.grey.shade600),
                         const SizedBox(width: 8),
-                        const Text(
+                        Text(
                           'Additional Guests',
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
-                            color: Colors.black87,
-                          ),
+                          style: AppTypography.titleSmall.withColor(Colors.black87),
                         ),
                       ],
                     ),
@@ -177,11 +156,7 @@ class _RSVPScreenState extends State<RSVPScreen> {
                         const SizedBox(width: 16),
                         Text(
                           '$_additionalGuests',
-                          style: const TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.w600,
-                            color: Colors.black87,
-                          ),
+                          style: AppTypography.title.withColor(Colors.black87),
                         ),
                         const SizedBox(width: 16),
                         IconButton(
@@ -226,13 +201,9 @@ class _RSVPScreenState extends State<RSVPScreen> {
                           borderRadius: BorderRadius.circular(12),
                         ),
                       ),
-                      child: const Text(
+                      child: Text(
                         'Confirm RSVP',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
-                        ),
+                        style: AppTypography.button,
                       ),
                     ),
                   ),
@@ -271,10 +242,8 @@ class _RSVPScreenState extends State<RSVPScreen> {
         child: Text(
           label,
           textAlign: TextAlign.center,
-          style: TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.w600,
-            color: isSelected ? Colors.white : AppColor.buttonbackgroundcolor,
+          style: AppTypography.body.semiBold.withColor(
+            isSelected ? Colors.white : AppColor.buttonbackgroundcolor,
           ),
         ),
       ),

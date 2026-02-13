@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
@@ -427,7 +427,7 @@ class _PeerMeetingFormScreenState extends State<PeerMeetingFormScreen> {
           icon: const Icon(Icons.arrow_back, color: Colors.black),
           onPressed: () => Navigator.pop(context),
         ),
-        title: const Text(
+        title: Text(
           'Log a Peer Meeting',
           style: AppTypography.appBarTitle,
         ),
@@ -500,7 +500,7 @@ class _PeerMeetingFormScreenState extends State<PeerMeetingFormScreen> {
                             valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
                           ),
                         )
-                      : const Text(
+                      : Text(
                           'Submit Meeting',
                           style: AppTypography.button,
                         ),
@@ -669,7 +669,7 @@ class _PeerMeetingFormScreenState extends State<PeerMeetingFormScreen> {
                         children: [
                           Text(
                             _selectedPeerUserName!,
-                            style: AppTypography.withColor(AppTypography.label, AppColor.buttonbackgroundcolor),
+                            style: AppTypography.label.withColor(AppColor.buttonbackgroundcolor),
                           ),
                           if (selectedMember['company_name'] != null && 
                               selectedMember['company_name'].toString().isNotEmpty)
@@ -785,8 +785,7 @@ class _PeerMeetingFormScreenState extends State<PeerMeetingFormScreen> {
           _selectedDate == null
               ? 'Select meeting date'
               : DateFormat('yyyy-MM-dd').format(_selectedDate!),
-          style: AppTypography.withColor(
-            AppTypography.input,
+          style: AppTypography.input.withColor(
             _selectedDate == null ? AppColor.textTertiary : AppColor.textPrimary,
           ),
         ),

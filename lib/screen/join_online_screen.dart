@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:unity/theme/color/app_color.dart';
+import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/widgets/bottom_nav_bar.dart';
 import 'package:unity/models/event_model.dart';
 
@@ -19,13 +20,9 @@ class JoinOnlineScreen extends StatelessWidget {
           icon: const Icon(Icons.arrow_back, color: Colors.black),
           onPressed: () => Navigator.pop(context),
         ),
-        title: const Text(
+        title: Text(
           'Join Online',
-          style: TextStyle(
-            color: Colors.black,
-            fontWeight: FontWeight.w600,
-            fontSize: 18,
-          ),
+          style: AppTypography.title.withColor(Colors.black),
         ),
       ),
       body: SingleChildScrollView(
@@ -64,11 +61,7 @@ class JoinOnlineScreen extends StatelessWidget {
                 children: [
                   Text(
                     event.title,
-                    style: const TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.black87,
-                    ),
+                    style: AppTypography.headingMedium.withColor(Colors.black87),
                   ),
                   const SizedBox(height: 12),
                   Row(
@@ -77,10 +70,7 @@ class JoinOnlineScreen extends StatelessWidget {
                       const SizedBox(width: 8),
                       Text(
                         '${_formatDate(event.date)}, ${event.time} EST',
-                        style: TextStyle(
-                          fontSize: 14,
-                          color: Colors.grey.shade700,
-                        ),
+                        style: AppTypography.body.withColor(Colors.grey.shade700),
                       ),
                     ],
                   ),
@@ -109,13 +99,9 @@ class JoinOnlineScreen extends StatelessWidget {
                     borderRadius: BorderRadius.circular(12),
                   ),
                 ),
-                child: const Text(
+                child: Text(
                   'Join Now',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                  ),
+                  style: AppTypography.button,
                 ),
               ),
             ),
@@ -131,13 +117,9 @@ class JoinOnlineScreen extends StatelessWidget {
                   ),
                 );
               },
-              child: const Text(
+              child: Text(
                 'Copy Meeting Link',
-                style: TextStyle(
-                  color: AppColor.buttonbackgroundcolor,
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                ),
+                style: AppTypography.button.withColor(AppColor.buttonbackgroundcolor),
               ),
             ),
           ],

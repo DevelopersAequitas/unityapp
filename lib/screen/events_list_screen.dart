@@ -138,9 +138,7 @@ class _EventsListScreenState extends State<EventsListScreen>
         ),
         title: Text(
           'Events List',
-          style: AppTypography.h4.copyWith(
-            color: Colors.black,
-          ),
+          style: AppTypography.title.withColor(Colors.black),
         ),
         bottom: TabBar(
           controller: _tabController,
@@ -356,10 +354,7 @@ class _EventsListScreenState extends State<EventsListScreen>
                         ),
                         child: Text(
                           day,
-                          style: AppTypography.h4.copyWith(
-                            color: Colors.black87,
-                            fontWeight: FontWeight.bold,
-                          ),
+                          style: AppTypography.title.bold.withColor(Colors.black87),
                         ),
                       ),
                     ],
@@ -453,10 +448,7 @@ class _EventsListScreenState extends State<EventsListScreen>
           const SizedBox(height: 24),
           Text(
             isPast ? 'No Past Events' : 'No Upcoming Events',
-            style: AppTypography.h3.copyWith(
-              fontWeight: FontWeight.w600,
-              color: Colors.grey.shade700,
-            ),
+            style: AppTypography.title.withColor(Colors.grey.shade700),
           ),
           const SizedBox(height: 8),
           Text(

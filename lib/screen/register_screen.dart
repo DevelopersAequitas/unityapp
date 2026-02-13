@@ -261,7 +261,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
       children: [
         Text(
           "Create Account",
-          style: AppTypography.h1.copyWith(
+          style: AppTypography.headingLarge.copyWith(
             color: AppColor.headingtext,
           ),
         ),

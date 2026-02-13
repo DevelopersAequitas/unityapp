@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:unity/theme/color/app_color.dart';
+import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/widgets/bottom_nav_bar.dart';
 import 'package:unity/services/api_service.dart';
 import 'package:unity/services/auth_storage.dart';
@@ -9,6 +10,7 @@ import 'package:unity/screen/my_activity_screen.dart';
 import 'package:unity/screen/create_post_screen.dart';
 import 'package:unity/screen/my_connections_screen.dart';
 import 'package:unity/screen/profile_screen.dart';
+import 'package:unity/services/access_control_service.dart';
 import 'package:unity/widgets/activities_bottom_sheet.dart';
 import 'dart:convert';
 import 'package:intl/intl.dart';
@@ -250,11 +252,7 @@ class _RequirementsScreenState extends State<RequirementsScreen> {
                     children: [
                       Text(
                         subject,
-                        style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
-                          color: AppColor.textPrimary,
-                        ),
+                        style: AppTypography.titleSmall,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -270,10 +268,7 @@ class _RequirementsScreenState extends State<RequirementsScreen> {
                           const SizedBox(width: 4),
                           Text(
                             _formatDate(createdAt),
-                            style: const TextStyle(
-                              fontSize: 12,
-                              color: AppColor.textSecondary,
-                            ),
+                            style: AppTypography.caption,
                           ),
                         ],
                       ),
@@ -292,12 +287,8 @@ class _RequirementsScreenState extends State<RequirementsScreen> {
                   ),
                   child: Text(
                     status.toUpperCase(),
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                      color: status == 'open'
-                          ? AppColor.success
-                          : AppColor.textSecondary,
+                    style: AppTypography.labelSmall.semiBold.withColor(
+                      status == 'open' ? AppColor.success : AppColor.textSecondary,
                     ),
                   ),
                 ),
@@ -308,11 +299,7 @@ class _RequirementsScreenState extends State<RequirementsScreen> {
               const SizedBox(height: 10),
               Text(
                 description,
-                style: const TextStyle(
-                  fontSize: 14,
-                  color: AppColor.textBody,
-                  height: 1.5,
-                ),
+                style: AppTypography.body,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
               ),
@@ -342,11 +329,7 @@ class _RequirementsScreenState extends State<RequirementsScreen> {
                           const SizedBox(width: 4),
                           Text(
                             category,
-                            style: const TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w500,
-                              color: AppColor.primary,
-                            ),
+                            style: AppTypography.labelSmall.medium.withColor(AppColor.primary),
                           ),
                         ],
                       ),
@@ -370,11 +353,7 @@ class _RequirementsScreenState extends State<RequirementsScreen> {
                           Flexible(
                             child: Text(
                               region,
-                              style: const TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w500,
-                                color: AppColor.info,
-                              ),
+                              style: AppTypography.labelSmall.medium.withColor(AppColor.info),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                             ),
@@ -485,12 +464,9 @@ class _RequirementsScreenState extends State<RequirementsScreen> {
                           color: Colors.white70,
                         ),
                         const SizedBox(height: 16),
-                        const Text(
+                        Text(
                           'Failed to load image',
-                          style: TextStyle(
-                            color: Colors.white70,
-                            fontSize: 16,
-                          ),
+                          style: AppTypography.body.withColor(Colors.white70),
                         ),
                       ],
                     ),
@@ -519,10 +495,7 @@ class _RequirementsScreenState extends State<RequirementsScreen> {
             const SizedBox(height: 16),
             Text(
               message,
-              style: const TextStyle(
-                fontSize: 16,
-                color: AppColor.textSecondary,
-              ),
+              style: AppTypography.body.withColor(AppColor.textSecondary),
               textAlign: TextAlign.center,
             ),
           ],
@@ -546,10 +519,7 @@ class _RequirementsScreenState extends State<RequirementsScreen> {
             const SizedBox(height: 16),
             Text(
               error,
-              style: const TextStyle(
-                fontSize: 14,
-                color: AppColor.textSecondary,
-              ),
+              style: AppTypography.body.withColor(AppColor.textSecondary),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 16),
@@ -579,13 +549,9 @@ class _RequirementsScreenState extends State<RequirementsScreen> {
           icon: const Icon(Icons.arrow_back, color: AppColor.textPrimary),
           onPressed: () => Navigator.pop(context),
         ),
-        title: const Text(
+        title: Text(
           'My Requirements',
-          style: TextStyle(
-            color: AppColor.textPrimary,
-            fontWeight: FontWeight.w600,
-            fontSize: 18,
-          ),
+          style: AppTypography.title.withColor(AppColor.textPrimary),
         ),
       ),
       body: Column(
@@ -608,10 +574,7 @@ class _RequirementsScreenState extends State<RequirementsScreen> {
               controller: _searchController,
               decoration: InputDecoration(
                 hintText: 'Search By Subject, Description, Category...',
-                hintStyle: TextStyle(
-                  color: AppColor.textTertiary,
-                  fontSize: 14,
-                ),
+                hintStyle: AppTypography.body.withColor(AppColor.textTertiary),
                 prefixIcon: Icon(
                   Icons.search,
                   color: AppColor.iconSecondary,
@@ -675,19 +638,12 @@ class _RequirementsScreenState extends State<RequirementsScreen> {
                           const SizedBox(height: 16),
                           Text(
                             'No requirements found',
-                            style: TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.w600,
-                              color: AppColor.textHeading,
-                            ),
+                            style: AppTypography.title.withColor(AppColor.textHeading),
                           ),
                           const SizedBox(height: 8),
                           Text(
                             'Try adjusting your search',
-                            style: TextStyle(
-                              fontSize: 14,
-                              color: AppColor.textSecondary,
-                            ),
+                            style: AppTypography.body.withColor(AppColor.textSecondary),
                           ),
                         ],
                       ),
@@ -723,6 +679,28 @@ class _RequirementsScreenState extends State<RequirementsScreen> {
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () {
+          // For free_peer users, block opening the Requirement form and show message.
+          if (AccessControlService.isFreePeer) {
+            showDialog(
+              context: context,
+              builder: (dialogContext) {
+                return AlertDialog(
+                  title: const Text('Premium feature'),
+                  content: const Text(
+                    'Adding requirements is available for premium members only.',
+                  ),
+                  actions: [
+                    TextButton(
+                      onPressed: () => Navigator.of(dialogContext).pop(),
+                      child: const Text('OK'),
+                    ),
+                  ],
+                );
+              },
+            );
+            return;
+          }
+
           Navigator.push(
             context,
             MaterialPageRoute(
@@ -735,12 +713,9 @@ class _RequirementsScreenState extends State<RequirementsScreen> {
         },
         backgroundColor: AppColor.primary,
         icon: const Icon(Icons.add, color: Colors.white),
-        label: const Text(
+        label: Text(
           'Add Requirement',
-          style: TextStyle(
-            color: Colors.white,
-            fontWeight: FontWeight.w600,
-          ),
+          style: AppTypography.button,
         ),
       ),
       bottomNavigationBar: BottomNavBar(
