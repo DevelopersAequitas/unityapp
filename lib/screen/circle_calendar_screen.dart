@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:unity/theme/color/app_color.dart';
+import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/models/circle_model.dart';
 
 class CircleCalendarScreen extends StatefulWidget {
@@ -99,7 +100,7 @@ class _CircleCalendarScreenState extends State<CircleCalendarScreen> {
         ),
         title: Text(
           '${widget.circle.name} Calendar',
-          style: const TextStyle(color: Colors.black, fontWeight: FontWeight.w600),
+          style: AppTypography.appBarTitle,
         ),
         actions: [
           IconButton(
@@ -119,10 +120,7 @@ class _CircleCalendarScreenState extends State<CircleCalendarScreen> {
               children: [
                 Text(
                   '${monthNames[_currentMonth.month - 1]} ${_currentMonth.year}',
-                  style: TextStyle(
-                    fontSize: titleFontSize,
-                    fontWeight: FontWeight.bold,
-                  ),
+                  style: AppTypography.title.bold,
                 ),
                 Row(
                   children: [
@@ -184,11 +182,7 @@ class _CircleCalendarScreenState extends State<CircleCalendarScreen> {
                         child: Center(
                           child: Text(
                             day,
-                            style: TextStyle(
-                              fontSize: scaleFor(12),
-                              fontWeight: FontWeight.w600,
-                              color: Colors.grey.shade700,
-                            ),
+                            style: AppTypography.caption.semiBold.withColor(Colors.grey.shade700),
                           ),
                         ),
                       );
@@ -238,8 +232,7 @@ class _CircleCalendarScreenState extends State<CircleCalendarScreen> {
                               child: Center(
                                 child: Text(
                                   '${date.day}',
-                                  style: TextStyle(
-                                    fontSize: scaleFor(14),
+                                  style: AppTypography.body.copyWith(
                                     fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
                                     color: isSelected
                                         ? Colors.white
@@ -264,10 +257,7 @@ class _CircleCalendarScreenState extends State<CircleCalendarScreen> {
             if (selectedDateEvents.isNotEmpty) ...[
               Text(
                 'Upcoming on ${monthNames[_selectedDate.month - 1]} ${_selectedDate.day}',
-                style: TextStyle(
-                  fontSize: titleFontSize,
-                  fontWeight: FontWeight.bold,
-                ),
+                style: AppTypography.title.bold,
               ),
               SizedBox(height: scaleFor(12)),
               ...selectedDateEvents.map((event) => Card(
@@ -290,17 +280,11 @@ class _CircleCalendarScreenState extends State<CircleCalendarScreen> {
                       ),
                       title: Text(
                         event.title,
-                        style: TextStyle(
-                          fontSize: eventTitleFontSize,
-                          fontWeight: FontWeight.w600,
-                        ),
+                        style: AppTypography.titleSmall,
                       ),
                       subtitle: Text(
                         event.time,
-                        style: TextStyle(
-                          fontSize: eventTimeFontSize,
-                          color: Colors.grey.shade600,
-                        ),
+                        style: AppTypography.body.withColor(Colors.grey.shade600),
                       ),
                       trailing: Container(
                         padding: EdgeInsets.all(scaleFor(6)),

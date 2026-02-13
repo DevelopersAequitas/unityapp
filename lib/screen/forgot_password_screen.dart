@@ -4,6 +4,7 @@ import 'package:unity/screen/login_screen.dart';
 import 'package:unity/screen/otp_verification_screen.dart';
 import 'package:unity/services/api_service.dart';
 import 'package:unity/theme/color/app_color.dart';
+import 'package:unity/theme/typography/app_typography.dart';
 
 class ForgotPasswordScreen extends StatefulWidget {
   const ForgotPasswordScreen({super.key});
@@ -353,23 +354,16 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
         Text(
           "Forgot Password?",
           textAlign: TextAlign.center,
-          style: TextStyle(
-            fontSize: getHeadingFontSize() * textScaleFactor,
-            fontWeight: FontWeight.w700,
+          style: AppTypography.headingLarge.copyWith(
             color: AppColor.headingtext,
-            letterSpacing: -0.5,
-            height: 1.2,
           ),
         ),
         SizedBox(height: h * 0.015),
         Text(
           "Enter your email address and we will send you an OTP.",
           textAlign: TextAlign.center,
-          style: TextStyle(
-            fontSize: getSubtitleFontSize() * textScaleFactor,
-            fontWeight: FontWeight.w400,
+          style: AppTypography.body.copyWith(
             color: Colors.grey.shade600,
-            height: 1.4,
           ),
         ),
       ],
@@ -395,11 +389,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       alignment: Alignment.centerLeft,
       child: Text(
         text,
-        style: TextStyle(
-          fontSize: getLabelFontSize() * textScaleFactor,
-          fontWeight: FontWeight.w600,
+        style: AppTypography.inputLabel.copyWith(
           color: AppColor.headingtext,
-          letterSpacing: 0.2,
         ),
       ),
     );
@@ -428,9 +419,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       focusNode: focusNode,
       keyboardType: keyboardType,
       textInputAction: TextInputAction.done,
-      style: TextStyle(
-        fontSize: getInputFontSize() * textScaleFactor,
-        fontWeight: FontWeight.w400,
+      style: AppTypography.input.copyWith(
         color: AppColor.headingtext,
       ),
       validator: _validateEmail,
@@ -440,9 +429,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       },
       decoration: InputDecoration(
         hintText: hint,
-        hintStyle: TextStyle(
+        hintStyle: AppTypography.inputHint.copyWith(
           color: Colors.grey.shade500,
-          fontSize: getInputFontSize() * textScaleFactor,
         ),
         filled: true,
         fillColor: Colors.grey.shade50,
@@ -535,11 +523,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
               )
             : Text(
                 "Send OTP",
-                style: TextStyle(
-                  fontSize: getButtonFontSize() * textScaleFactor,
-                  fontWeight: FontWeight.w600,
+                style: AppTypography.button.copyWith(
                   color: AppColor.white,
-                  letterSpacing: 0.3,
                 ),
               ),
       ),
@@ -571,11 +556,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       },
       child: Text(
         "Back to Login",
-        style: TextStyle(
-          fontSize: getLinkFontSize() * textScaleFactor,
-          fontWeight: FontWeight.w500,
+        style: AppTypography.link.copyWith(
           color: AppColor.buttonbackgroundcolor,
-          decoration: TextDecoration.underline,
           decorationColor: AppColor.buttonbackgroundcolor,
         ),
       ),
@@ -655,11 +637,8 @@ class _SuccessAlertDialog extends StatelessWidget {
             // Title
             Text(
               'OTP Sent Successfully!',
-              style: TextStyle(
-                fontSize: isDesktop ? 24 : (isTablet ? 22 : 20),
-                fontWeight: FontWeight.w700,
+              style: AppTypography.dialogTitle.copyWith(
                 color: AppColor.headingtext,
-                letterSpacing: -0.5,
               ),
               textAlign: TextAlign.center,
             ),
@@ -668,11 +647,8 @@ class _SuccessAlertDialog extends StatelessWidget {
             // Message
             Text(
               'Your OTP is sent in email\nplease check',
-              style: TextStyle(
-                fontSize: isDesktop ? 16 : (isTablet ? 15 : 14),
-                fontWeight: FontWeight.w400,
+              style: AppTypography.dialogBody.copyWith(
                 color: Colors.grey.shade700,
-                height: 1.5,
               ),
               textAlign: TextAlign.center,
             ),
@@ -704,10 +680,9 @@ class _SuccessAlertDialog extends StatelessWidget {
                   Flexible(
                     child: Text(
                       email,
-                      style: TextStyle(
-                        fontSize: isDesktop ? 14 : (isTablet ? 13 : 12),
-                        fontWeight: FontWeight.w500,
+                      style: AppTypography.caption.copyWith(
                         color: AppColor.headingtext,
+                        fontWeight: FontWeight.w500,
                       ),
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -735,11 +710,8 @@ class _SuccessAlertDialog extends StatelessWidget {
                 onPressed: onClose,
                 child: Text(
                   'Continue',
-                  style: TextStyle(
-                    fontSize: isDesktop ? 16 : (isTablet ? 15 : 14),
-                    fontWeight: FontWeight.w600,
+                  style: AppTypography.button.copyWith(
                     color: Colors.white,
-                    letterSpacing: 0.3,
                   ),
                 ),
               ),

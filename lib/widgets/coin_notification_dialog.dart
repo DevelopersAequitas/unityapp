@@ -84,7 +84,7 @@ class CoinNotificationDialog extends StatelessWidget {
             // Congratulations message
             Text(
               'Congratulations! You have earned',
-              style: AppTypography.bodyLarge.copyWith(
+              style: AppTypography.body.copyWith(
                 color: AppColor.buttonbackgroundcolor,
               ),
               textAlign: TextAlign.center,
@@ -93,11 +93,7 @@ class CoinNotificationDialog extends StatelessWidget {
             // Coin amount
             Text(
               coinsEarned.toString(),
-              style: AppTypography.h1.copyWith(
-                color: AppColor.buttonbackgroundcolor,
-                fontSize: 48,
-                fontWeight: FontWeight.bold,
-              ),
+              style: AppTypography.headingLarge.bold.withColor(AppColor.buttonbackgroundcolor).withSize(48),
             ),
             const SizedBox(height: 8),
             // Message

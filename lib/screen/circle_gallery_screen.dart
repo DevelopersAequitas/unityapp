@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:unity/theme/color/app_color.dart';
+import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/models/circle_model.dart';
 
 class CircleGalleryScreen extends StatefulWidget {
@@ -146,9 +147,9 @@ class _CircleGalleryScreenState extends State<CircleGalleryScreen>
           icon: const Icon(Icons.arrow_back, color: Colors.black),
           onPressed: () => Navigator.pop(context),
         ),
-        title: const Text(
+        title: Text(
           'Gallery',
-          style: TextStyle(color: Colors.black, fontWeight: FontWeight.w600),
+          style: AppTypography.title.withColor(Colors.black),
         ),
         actions: [
           IconButton(

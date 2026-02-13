@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:unity/theme/color/app_color.dart';
+import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/screen/circle_leadership_screen.dart';
 import 'package:unity/screen/circle_members_screen.dart';
 import 'package:unity/screen/circle_calendar_screen.dart';
@@ -155,9 +156,9 @@ class _CircleDetailsScreenState extends State<CircleDetailsScreen>
           icon: const Icon(Icons.arrow_back, color: Colors.black),
           onPressed: () => Navigator.pop(context),
         ),
-        title: const Text(
+        title: Text(
           'Circle Details',
-          style: TextStyle(color: Colors.black, fontWeight: FontWeight.w600),
+          style: AppTypography.title.withColor(Colors.black),
         ),
       ),
       body: Column(
@@ -200,18 +201,12 @@ class _CircleDetailsScreenState extends State<CircleDetailsScreen>
               children: [
                 Text(
                   _circle.name,
-                  style: TextStyle(
-                    fontSize: titleFontSize,
-                    fontWeight: FontWeight.bold,
-                  ),
+                  style: AppTypography.headingLarge,
                 ),
                 SizedBox(height: scaleFor(4)),
                 Text(
                   _circle.tagline,
-                  style: TextStyle(
-                    fontSize: subtitleFontSize,
-                    color: Colors.grey.shade600,
-                  ),
+                  style: AppTypography.body.withColor(Colors.grey.shade600),
                 ),
                 SizedBox(height: scaleFor(16)),
                 Row(
@@ -222,10 +217,7 @@ class _CircleDetailsScreenState extends State<CircleDetailsScreen>
                         SizedBox(width: scaleFor(4)),
                         Text(
                           '${_circle.memberCount} Members',
-                          style: TextStyle(
-                            fontSize: subtitleFontSize,
-                            color: Colors.grey.shade600,
-                          ),
+                          style: AppTypography.body.withColor(Colors.grey.shade600),
                         ),
                       ],
                     ),
@@ -236,10 +228,7 @@ class _CircleDetailsScreenState extends State<CircleDetailsScreen>
                         SizedBox(width: scaleFor(4)),
                         Text(
                           _circle.activityFrequency,
-                          style: TextStyle(
-                            fontSize: subtitleFontSize,
-                            color: Colors.grey.shade600,
-                          ),
+                          style: AppTypography.body.withColor(Colors.grey.shade600),
                         ),
                       ],
                     ),
@@ -298,11 +287,7 @@ class _CircleDetailsScreenState extends State<CircleDetailsScreen>
                   },
                   child: Text(
                     '+ Join Circle',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: scaleFor(16),
-                      fontWeight: FontWeight.w600,
-                    ),
+                    style: AppTypography.button,
                   ),
                 ),
               ),
@@ -320,27 +305,17 @@ class _CircleDetailsScreenState extends State<CircleDetailsScreen>
         children: [
           Text(
             'About this Circle',
-            style: TextStyle(
-              fontSize: scaleFor(18),
-              fontWeight: FontWeight.bold,
-            ),
+            style: AppTypography.title.bold,
           ),
           SizedBox(height: scaleFor(12)),
           Text(
             _circle.description,
-            style: TextStyle(
-              fontSize: scaleFor(14),
-              color: Colors.grey.shade700,
-              height: 1.5,
-            ),
+            style: AppTypography.body.withColor(Colors.grey.shade700),
           ),
           SizedBox(height: scaleFor(24)),
           Text(
             'Upcoming Activities',
-            style: TextStyle(
-              fontSize: scaleFor(18),
-              fontWeight: FontWeight.bold,
-            ),
+            style: AppTypography.title.bold,
           ),
           SizedBox(height: scaleFor(12)),
           ..._circle.activities.map((activity) => _buildActivityCard(activity, scaleFor)),
@@ -396,10 +371,7 @@ class _CircleDetailsScreenState extends State<CircleDetailsScreen>
             children: [
               Text(
                 'Members (${_circle.memberCount})',
-                style: TextStyle(
-                  fontSize: scaleFor(18),
-                  fontWeight: FontWeight.bold,
-                ),
+                style: AppTypography.title.bold,
               ),
               TextButton(
                 onPressed: () {
@@ -444,10 +416,7 @@ class _CircleDetailsScreenState extends State<CircleDetailsScreen>
                     child: Center(
                       child: Text(
                         '+${_circle.memberCount - 5}',
-                        style: TextStyle(
-                          fontSize: scaleFor(12),
-                          fontWeight: FontWeight.w600,
-                        ),
+                        style: AppTypography.caption.semiBold,
                       ),
                     ),
                   ),
@@ -467,10 +436,7 @@ class _CircleDetailsScreenState extends State<CircleDetailsScreen>
         children: [
           Text(
             'Activities',
-            style: TextStyle(
-              fontSize: scaleFor(18),
-              fontWeight: FontWeight.bold,
-            ),
+            style: AppTypography.title.bold,
           ),
           SizedBox(height: scaleFor(16)),
           ..._circle.activities.map((activity) => _buildActivityCard(activity, scaleFor)),
@@ -504,19 +470,11 @@ class _CircleDetailsScreenState extends State<CircleDetailsScreen>
                 children: [
                   Text(
                     monthNames[activity.date.month - 1],
-                    style: TextStyle(
-                      fontSize: scaleFor(12),
-                      fontWeight: FontWeight.w600,
-                      color: AppColor.buttonbackgroundcolor,
-                    ),
+                    style: AppTypography.caption.semiBold.withColor(AppColor.buttonbackgroundcolor),
                   ),
                   Text(
                     '${activity.date.day}',
-                    style: TextStyle(
-                      fontSize: scaleFor(20),
-                      fontWeight: FontWeight.bold,
-                      color: AppColor.buttonbackgroundcolor,
-                    ),
+                    style: AppTypography.headingMedium.withColor(AppColor.buttonbackgroundcolor),
                   ),
                 ],
               ),
@@ -528,18 +486,12 @@ class _CircleDetailsScreenState extends State<CircleDetailsScreen>
                 children: [
                   Text(
                     activity.title,
-                    style: TextStyle(
-                      fontSize: scaleFor(16),
-                      fontWeight: FontWeight.w600,
-                    ),
+                    style: AppTypography.titleSmall,
                   ),
                   SizedBox(height: scaleFor(4)),
                   Text(
                     activity.description,
-                    style: TextStyle(
-                      fontSize: scaleFor(14),
-                      color: Colors.grey.shade600,
-                    ),
+                    style: AppTypography.body.withColor(Colors.grey.shade600),
                   ),
                 ],
               ),
@@ -642,11 +594,7 @@ class _CircleDetailsScreenState extends State<CircleDetailsScreen>
             SizedBox(height: scaleFor(4)),
             Text(
               label,
-              style: TextStyle(
-                fontSize: scaleFor(12),
-                color: AppColor.buttonbackgroundcolor,
-                fontWeight: FontWeight.w600,
-              ),
+              style: AppTypography.caption.semiBold.withColor(AppColor.buttonbackgroundcolor),
             ),
           ],
         ),

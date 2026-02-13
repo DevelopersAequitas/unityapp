@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
+import 'package:unity/theme/avatar/app_avatar_sizes.dart';
 import 'package:unity/widgets/bottom_nav_bar.dart';
 import 'package:unity/services/api_service.dart';
 import 'package:unity/services/auth_storage.dart';
@@ -10,6 +11,7 @@ import 'package:unity/screen/my_activity_screen.dart';
 import 'package:unity/screen/create_post_screen.dart';
 import 'package:unity/screen/my_connections_screen.dart';
 import 'package:unity/screen/profile_screen.dart';
+import 'package:unity/services/access_control_service.dart';
 import 'package:unity/widgets/activities_bottom_sheet.dart';
 import 'dart:convert';
 import 'package:intl/intl.dart';
@@ -314,7 +316,7 @@ class _BusinessDealsScreenState extends State<BusinessDealsScreen>
                     }
                   },
                   child: CircleAvatar(
-                    radius: 24,
+                    radius: AppAvatarSizes.medium,
                     backgroundColor: AppColor.primaryUltraLight,
                     backgroundImage: profilePhotoUrl != null &&
                             profilePhotoUrl.isNotEmpty &&
@@ -738,6 +740,28 @@ class _BusinessDealsScreenState extends State<BusinessDealsScreen>
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () {
+          // For free_peer users, block opening the Business Deal form and show message.
+          if (AccessControlService.isFreePeer) {
+            showDialog(
+              context: context,
+              builder: (dialogContext) {
+                return AlertDialog(
+                  title: const Text('Premium feature'),
+                  content: const Text(
+                    'Adding business deals is available for premium members only.',
+                  ),
+                  actions: [
+                    TextButton(
+                      onPressed: () => Navigator.of(dialogContext).pop(),
+                      child: const Text('OK'),
+                    ),
+                  ],
+                );
+              },
+            );
+            return;
+          }
+
           Navigator.push(
             context,
             MaterialPageRoute(
@@ -827,12 +851,9 @@ class _BusinessDealsScreenState extends State<BusinessDealsScreen>
                           color: Colors.white70,
                         ),
                         const SizedBox(height: 16),
-                        const Text(
+                        Text(
                           'Failed to load image',
-                          style: TextStyle(
-                            color: Colors.white70,
-                            fontSize: 16,
-                          ),
+                          style: AppTypography.body.withColor(Colors.white70),
                         ),
                       ],
                     ),

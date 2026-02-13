@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:unity/theme/color/app_color.dart';
+import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/widgets/bottom_nav_bar.dart';
 import 'package:unity/screen/peer_meeting_form_screen.dart';
 import 'package:unity/screen/deal_form_screen.dart';
@@ -21,24 +22,16 @@ class ActivityTypeListScreen extends StatelessWidget {
           icon: const Icon(Icons.arrow_back, color: Colors.black),
           onPressed: () => Navigator.pop(context),
         ),
-        title: const Text(
+        title: Text(
           'Activity Type List',
-          style: TextStyle(
-            color: Colors.black,
-            fontWeight: FontWeight.w600,
-            fontSize: 18,
-          ),
+          style: AppTypography.title.withColor(Colors.black),
         ),
         actions: [
           TextButton(
             onPressed: () {},
             child: Text(
               'Create Post',
-              style: TextStyle(
-                color: AppColor.buttonbackgroundcolor,
-                fontWeight: FontWeight.w600,
-                fontSize: 16,
-              ),
+              style: AppTypography.buttonOutline.withColor(AppColor.buttonbackgroundcolor),
             ),
           ),
         ],
@@ -171,19 +164,13 @@ class ActivityTypeListScreen extends StatelessWidget {
         ),
         title: Text(
           title,
-          style: const TextStyle(
-            fontWeight: FontWeight.w600,
-            fontSize: 16,
-          ),
+          style: AppTypography.titleSmall,
         ),
         subtitle: Padding(
           padding: const EdgeInsets.only(top: 4),
           child: Text(
             description,
-            style: TextStyle(
-              fontSize: 13,
-              color: Colors.grey.shade600,
-            ),
+            style: AppTypography.bodyMedium.withColor(Colors.grey.shade600),
           ),
         ),
         trailing: Container(

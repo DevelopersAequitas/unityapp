@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:unity/theme/color/app_color.dart';
+import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/widgets/bottom_nav_bar.dart';
 import 'package:unity/widgets/shimmer_widget.dart';
 import 'package:unity/screen/home_screen.dart';
@@ -236,11 +237,7 @@ class _FeedScreenState extends State<FeedScreen> {
           ),
           title: Text(
             'My Circles',
-            style: TextStyle(
-              color: Colors.black,
-              fontWeight: FontWeight.bold,
-              fontSize: titleFontSize,
-            ),
+            style: AppTypography.appBarTitle.bold.withColor(Colors.black),
           ),
           centerTitle: false,
         ),
@@ -250,11 +247,7 @@ class _FeedScreenState extends State<FeedScreen> {
             child: Text(
               'Explore and join a circle that matches your interests.',
               textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: scaleFor(16),
-                color: Colors.grey.shade700,
-                fontWeight: FontWeight.w500,
-              ),
+              style: AppTypography.body.medium.withColor(Colors.grey.shade700),
             ),
           ),
         ),
@@ -361,12 +354,7 @@ class _FeedScreenState extends State<FeedScreen> {
                           // Circle Name
                           Text(
                             circle.name,
-                            style: TextStyle(
-                              fontSize: scaleFor(18),
-                              fontWeight: FontWeight.bold,
-                              color: Colors.grey.shade900,
-                              height: 1.2,
-                            ),
+                            style: AppTypography.title.bold.withColor(Colors.grey.shade900),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
@@ -375,11 +363,7 @@ class _FeedScreenState extends State<FeedScreen> {
                           if (circle.tagline.isNotEmpty)
                             Text(
                               circle.tagline,
-                              style: TextStyle(
-                                fontSize: scaleFor(13),
-                                color: Colors.grey.shade600,
-                                fontWeight: FontWeight.w500,
-                              ),
+                              style: AppTypography.bodyMedium.medium.withColor(Colors.grey.shade600),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                             ),
@@ -411,11 +395,7 @@ class _FeedScreenState extends State<FeedScreen> {
                                     SizedBox(width: scaleFor(4)),
                                     Text(
                                       '${circle.memberCount}',
-                                      style: TextStyle(
-                                        fontSize: scaleFor(12),
-                                        fontWeight: FontWeight.bold,
-                                        color: Colors.grey.shade800,
-                                      ),
+                                      style: AppTypography.caption.bold.withColor(Colors.grey.shade800),
                                     ),
                                   ],
                                 ),
@@ -445,11 +425,7 @@ class _FeedScreenState extends State<FeedScreen> {
                                     SizedBox(width: scaleFor(4)),
                                     Text(
                                       circle.activityFrequency,
-                                      style: TextStyle(
-                                        fontSize: scaleFor(12),
-                                        fontWeight: FontWeight.bold,
-                                        color: Colors.grey.shade800,
-                                      ),
+                                      style: AppTypography.caption.bold.withColor(Colors.grey.shade800),
                                     ),
                                   ],
                                 ),

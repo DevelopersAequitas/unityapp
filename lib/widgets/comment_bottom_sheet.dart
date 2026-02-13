@@ -255,11 +255,7 @@ class _CommentBottomSheetState extends State<CommentBottomSheet> {
                       const SizedBox(width: 12),
                       Text(
                         '${comment.likes} ${comment.likes == 1 ? 'like' : 'likes'}',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: Colors.grey.shade600,
-                          fontWeight: FontWeight.w400,
-                        ),
+                        style: AppTypography.caption.withColor(Colors.grey.shade600),
                       ),
                     ],
                     const Spacer(),
@@ -332,7 +328,7 @@ class _CommentBottomSheetState extends State<CommentBottomSheet> {
                 children: [
                   Text(
                     'Comments',
-                    style: AppTypography.h4.copyWith(
+                    style: AppTypography.title.copyWith(
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -373,17 +369,14 @@ class _CommentBottomSheetState extends State<CommentBottomSheet> {
                               const SizedBox(height: 16),
                               Text(
                                 'No Comments Yet',
-                                style: AppTypography.bodyLarge.copyWith(
+                                style: AppTypography.body.copyWith(
                                   color: Colors.grey.shade600,
                                 ),
                               ),
                               const SizedBox(height: 8),
                               Text(
                                 'Be the first to comment!',
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  color: Colors.grey.shade500,
-                                ),
+                                style: AppTypography.body.withColor(Colors.grey.shade500),
                               ),
                             ],
                           ),

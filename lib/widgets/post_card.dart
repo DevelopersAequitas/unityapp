@@ -654,8 +654,7 @@ class _PostCardState extends State<PostCard> {
           const SizedBox(width: 6),
           Text(
             label,
-            style: TextStyle(
-              fontSize: 13,
+            style: AppTypography.labelMedium.copyWith(
               color: isActive ? AppColor.buttonbackgroundcolor : Colors.grey.shade700,
               fontWeight: isActive ? FontWeight.w600 : FontWeight.normal,
             ),

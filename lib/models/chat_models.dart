@@ -28,6 +28,50 @@ class ChatUser {
   }
 }
 
+bool _parseIsRead(dynamic value) {
+  if (value is bool) return value;
+  if (value is int) return value != 0;
+  final s = value?.toString().toLowerCase();
+  if (s == null) return false;
+  return s == 'true' || s == '1';
+}
+
+/// Attachment model for chat messages (images, videos, files)
+class ChatAttachment {
+  final String fileId;
+  final String kind; // 'image', 'video', 'file'
+  final String name;
+  final String mime;
+  final int size;
+  final String url;
+
+  ChatAttachment({
+    required this.fileId,
+    required this.kind,
+    required this.name,
+    required this.mime,
+    required this.size,
+    required this.url,
+  });
+
+  factory ChatAttachment.fromJson(Map<String, dynamic> json) {
+    return ChatAttachment(
+      fileId: json['file_id']?.toString() ?? '',
+      kind: json['kind']?.toString() ?? 'file',
+      name: json['name']?.toString() ?? '',
+      mime: json['mime']?.toString() ?? '',
+      size: json['size'] is int ? json['size'] : int.tryParse(json['size']?.toString() ?? '0') ?? 0,
+      url: json['url']?.toString() ?? '',
+    );
+  }
+
+  /// Check if this attachment is an image
+  bool get isImage => kind == 'image' || mime.startsWith('image/');
+
+  /// Check if this attachment is a video
+  bool get isVideo => kind == 'video' || mime.startsWith('video/');
+}
+
 /// Single chat message
 class ChatMessage {
   final String id;
@@ -37,6 +81,7 @@ class ChatMessage {
   final bool isRead;
   final DateTime createdAt;
   final ChatUser? sender;
+  final List<ChatAttachment> attachments;
 
   ChatMessage({
     required this.id,
@@ -46,25 +91,45 @@ class ChatMessage {
     required this.isRead,
     required this.createdAt,
     this.sender,
+    this.attachments = const [],
   });
 
   factory ChatMessage.fromJson(Map<String, dynamic> json) {
+    List<ChatAttachment> attachments = [];
+    if (json['attachments'] is List) {
+      attachments = (json['attachments'] as List)
+          .whereType<Map<String, dynamic>>()
+          .map((a) => ChatAttachment.fromJson(a))
+          .toList();
+    }
+
     return ChatMessage(
       id: json['id']?.toString() ?? '',
       chatId: json['chat_id']?.toString() ?? '',
       senderId: json['sender_id']?.toString() ?? '',
       content: json['content']?.toString() ?? '',
-      isRead: json['is_read'] as bool? ?? false,
+      isRead: _parseIsRead(json['is_read']),
       createdAt: DateTime.tryParse(json['created_at']?.toString() ?? '') ??
           DateTime.now(),
       sender: json['sender'] is Map<String, dynamic>
           ? ChatUser.fromJson(json['sender'] as Map<String, dynamic>)
           : null,
+      attachments: attachments,
     );
   }
 
+  /// Check if message has any attachments
+  bool get hasAttachments => attachments.isNotEmpty;
+
+  /// Check if message has image attachments
+  bool get hasImages => attachments.any((a) => a.isImage);
+
+  /// Check if message has video attachments
+  bool get hasVideos => attachments.any((a) => a.isVideo);
+
+  /// Returns time in 12‑hour format with am/pm (e.g. 1:38 PM).
   String formattedTime() {
-    return DateFormat('HH:mm').format(createdAt.toLocal());
+    return DateFormat('h:mm a').format(createdAt.toLocal());
   }
 }
 

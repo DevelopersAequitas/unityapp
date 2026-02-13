@@ -15,6 +15,7 @@ import 'package:unity/widgets/custom_textfield.dart';
 import 'package:unity/widgets/custom_button.dart';
 import 'package:unity/constants/app_assets.dart';
 import 'package:unity/theme/color/app_color.dart';
+import 'package:unity/theme/typography/app_typography.dart';
 
 /// LoginScreen - User authentication screen with OTP-based login
 /// 
@@ -214,20 +215,13 @@ class _LoginScreenState extends State<LoginScreen> {
                       /// Heading
                       Text(
                         "Welcome Back",
-                        style: TextStyle(
-                          fontSize: screenWidth * 0.065,
-                          fontWeight: FontWeight.w700,
-                          color: AppColor.headingtext,
-                        ),
+                        style: AppTypography.headingLarge.withColor(AppColor.headingtext),
                       ),
                       SizedBox(height: screenHeight * 0.008),
 
                       Text(
                         "Log in to your account",
-                        style: TextStyle(
-                          fontSize: screenWidth * 0.035,
-                          color: Colors.grey.shade600,
-                        ),
+                        style: AppTypography.body.withColor(Colors.grey.shade600),
                       ),
                       SizedBox(height: screenHeight * 0.05),
 
@@ -253,7 +247,6 @@ class _LoginScreenState extends State<LoginScreen> {
                         isLoading: isLoading,
                         backgroundColor: AppColor.buttonbackgroundcolor,
                         height: screenHeight * 0.065,
-                        fontSize: screenWidth * 0.045,
                       ),
 
                       SizedBox(height: screenHeight * 0.03),
@@ -264,7 +257,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         children: [
                           Text(
                             "Don't have an account? ",
-                            style: TextStyle(fontSize: screenWidth * 0.035),
+                            style: AppTypography.body,
                           ),
                           GestureDetector(
                             onTap: () {
@@ -277,11 +270,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             },
                             child: Text(
                               "Sign up",
-                              style: TextStyle(
-                                fontSize: screenWidth * 0.038,
-                                color: AppColor.buttonbackgroundcolor,
-                                fontWeight: FontWeight.w700,
-                              ),
+                              style: AppTypography.body.bold.withColor(AppColor.buttonbackgroundcolor),
                             ),
                           ),
                         ],

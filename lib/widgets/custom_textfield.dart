@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:unity/theme/typography/app_typography.dart';
 
 /// CustomTextField - Reusable text input widget
 /// 
@@ -53,11 +54,7 @@ class _CustomTextFieldState extends State<CustomTextField> {
         // Label
         Text(
           widget.label,
-          style: TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.w500,
-            color: Colors.grey.shade700,
-          ),
+          style: AppTypography.inputLabel.withColor(Colors.grey.shade700),
         ),
         const SizedBox(height: 8),
         
@@ -74,7 +71,7 @@ class _CustomTextFieldState extends State<CustomTextField> {
           enabled: widget.enabled,
           decoration: InputDecoration(
             hintText: widget.hint,
-            hintStyle: TextStyle(color: Colors.grey.shade400),
+            hintStyle: AppTypography.inputHint.withColor(Colors.grey.shade400),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(10),
               borderSide: BorderSide(color: Colors.grey.shade300),

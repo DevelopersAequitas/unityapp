@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:unity/theme/color/app_color.dart';
+import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/widgets/bottom_nav_bar.dart';
 import 'package:unity/services/api_service.dart';
 import 'package:unity/services/auth_storage.dart';
@@ -28,8 +29,11 @@ class _RegisterVisitorFormScreenState extends State<RegisterVisitorFormScreen> {
   final _eventNameController = TextEditingController();
   final _visitorFullNameController = TextEditingController();
   final _visitorMobileController = TextEditingController();
+  final _visitorEmailController = TextEditingController();
   final _visitorCityController = TextEditingController();
   final _visitorBusinessController = TextEditingController();
+  final _noteController = TextEditingController();
+  String? _howKnown = 'friend';
   String _eventType = 'physical';
   DateTime? _eventDate;
 
@@ -41,8 +45,10 @@ class _RegisterVisitorFormScreenState extends State<RegisterVisitorFormScreen> {
     _eventNameController.dispose();
     _visitorFullNameController.dispose();
     _visitorMobileController.dispose();
+    _visitorEmailController.dispose();
     _visitorCityController.dispose();
     _visitorBusinessController.dispose();
+    _noteController.dispose();
     super.dispose();
   }
 
@@ -95,11 +101,17 @@ class _RegisterVisitorFormScreenState extends State<RegisterVisitorFormScreen> {
         'event_date': DateFormat('yyyy-MM-dd').format(_eventDate!),
         'visitor_full_name': _visitorFullNameController.text.trim(),
         'visitor_mobile': _visitorMobileController.text.trim(),
+        'visitor_email': _visitorEmailController.text.trim(),
+        'how_known': (_howKnown ?? 'friend').trim(),
       };
       final city = _visitorCityController.text.trim();
       if (city.isNotEmpty) body['visitor_city'] = city;
       final business = _visitorBusinessController.text.trim();
       if (business.isNotEmpty) body['visitor_business'] = business;
+      final note = _noteController.text.trim();
+      if (note.isNotEmpty) {
+        body['note'] = note;
+      }
 
       final response = await _apiService.post(
         '/forms/register-visitor',
@@ -153,13 +165,9 @@ class _RegisterVisitorFormScreenState extends State<RegisterVisitorFormScreen> {
           icon: const Icon(Icons.arrow_back_ios_new, size: 20, color: AppColor.textPrimary),
           onPressed: () => Navigator.pop(context),
         ),
-        title: const Text(
+        title: Text(
           'Register A Visitor',
-          style: TextStyle(
-            color: AppColor.textHeading,
-            fontWeight: FontWeight.w600,
-            fontSize: 18,
-          ),
+          style: AppTypography.title.withColor(AppColor.textHeading),
         ),
         centerTitle: true,
         actions: [
@@ -232,12 +240,9 @@ class _RegisterVisitorFormScreenState extends State<RegisterVisitorFormScreen> {
                       _eventDate == null
                           ? 'Select date'
                           : DateFormat('MMM d, y').format(_eventDate!),
-                      style: TextStyle(
-                        fontSize: 14,
-                        color: _eventDate == null
-                            ? AppColor.inputPlaceholder
-                            : AppColor.textPrimary,
-                      ),
+                      style: _eventDate == null
+                          ? AppTypography.inputHint
+                          : AppTypography.body.withColor(AppColor.textPrimary),
                     ),
                   ),
                 ),
@@ -270,6 +275,27 @@ class _RegisterVisitorFormScreenState extends State<RegisterVisitorFormScreen> {
               ),
               const SizedBox(height: 16),
               _sectionCard(
+                title: 'Visitor email',
+                child: _input(
+                  controller: _visitorEmailController,
+                  label: 'Email',
+                  hint: 'visitor@example.com',
+                  keyboardType: TextInputType.emailAddress,
+                  validator: (v) {
+                    if (v == null || v.trim().isEmpty) {
+                      return 'Enter email';
+                    }
+                    final value = v.trim();
+                    final emailRegex = RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$');
+                    if (!emailRegex.hasMatch(value)) {
+                      return 'Enter valid email';
+                    }
+                    return null;
+                  },
+                ),
+              ),
+              const SizedBox(height: 16),
+              _sectionCard(
                 title: 'Visitor city',
                 child: _input(
                   controller: _visitorCityController,
@@ -284,6 +310,65 @@ class _RegisterVisitorFormScreenState extends State<RegisterVisitorFormScreen> {
                   controller: _visitorBusinessController,
                   label: 'Business / Profession',
                   hint: 'e.g. Textile, IT',
+                ),
+              ),
+              const SizedBox(height: 16),
+              _sectionCard(
+                title: 'How do you know this visitor?',
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Select one option',
+                      style: AppTypography.caption.withColor(AppColor.textSecondary),
+                    ),
+                    const SizedBox(height: 8),
+                    DropdownButtonFormField<String>(
+                      value: _howKnown,
+                      decoration: _decoration(hint: 'Select how you know them'),
+                      items: const [
+                        DropdownMenuItem(value: 'friend', child: Text('Friend')),
+                        DropdownMenuItem(value: 'family', child: Text('Family')),
+                        DropdownMenuItem(
+                          value: 'colleague',
+                          child: Text('Colleague / Business contact'),
+                        ),
+                        DropdownMenuItem(
+                          value: 'social_media',
+                          child: Text('Social media'),
+                        ),
+                        DropdownMenuItem(value: 'other', child: Text('Other')),
+                      ],
+                      onChanged: (value) => setState(() => _howKnown = value),
+                      validator: (value) {
+                        if (value == null || value.isEmpty) {
+                          return 'Please select how you know this visitor';
+                        }
+                        return null;
+                      },
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+              _sectionCard(
+                title: 'Note for the Unity team',
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Anything we should know?',
+                      style: AppTypography.caption.withColor(AppColor.textSecondary),
+                    ),
+                    const SizedBox(height: 8),
+                    TextFormField(
+                      controller: _noteController,
+                      maxLines: 4,
+                      decoration: _decoration(
+                        hint: 'e.g. Please welcome this visitor.',
+                      ),
+                    ),
+                  ],
                 ),
               ),
               const SizedBox(height: 24),
@@ -304,7 +389,7 @@ class _RegisterVisitorFormScreenState extends State<RegisterVisitorFormScreen> {
                           width: 22,
                           child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                         )
-                      : const Text('Submit', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+                      : Text('Submit', style: AppTypography.button),
                 ),
               ),
             ],
@@ -349,10 +434,10 @@ class _RegisterVisitorFormScreenState extends State<RegisterVisitorFormScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: AppColor.textHeading)),
+          Text(title, style: AppTypography.body.semiBold.withColor(AppColor.textHeading)),
           if (subtitle != null) ...[
             const SizedBox(height: 2),
-            Text(subtitle, style: TextStyle(fontSize: 12, color: AppColor.textSecondary)),
+            Text(subtitle, style: AppTypography.caption.withColor(AppColor.textSecondary)),
           ],
           const SizedBox(height: 12),
           child,
@@ -379,7 +464,7 @@ class _RegisterVisitorFormScreenState extends State<RegisterVisitorFormScreen> {
             children: [
               Icon(selected ? Icons.radio_button_checked : Icons.radio_button_off, size: 22, color: selected ? AppColor.primary : AppColor.textTertiary),
               const SizedBox(width: 12),
-              Text(label, style: TextStyle(fontSize: 14, color: AppColor.textPrimary, fontWeight: selected ? FontWeight.w500 : FontWeight.normal)),
+              Text(label, style: selected ? AppTypography.body.withColor(AppColor.textPrimary).medium : AppTypography.body.withColor(AppColor.textPrimary)),
             ],
           ),
         ),
@@ -390,7 +475,7 @@ class _RegisterVisitorFormScreenState extends State<RegisterVisitorFormScreen> {
   InputDecoration _decoration({String? hint}) {
     return InputDecoration(
       hintText: hint,
-      hintStyle: TextStyle(color: AppColor.inputPlaceholder, fontSize: 14),
+      hintStyle: AppTypography.body.withColor(AppColor.inputPlaceholder),
       filled: true,
       fillColor: AppColor.inputBackground,
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -411,7 +496,7 @@ class _RegisterVisitorFormScreenState extends State<RegisterVisitorFormScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: AppColor.textPrimary)),
+        Text(label, style: AppTypography.inputLabel),
         const SizedBox(height: 6),
         TextFormField(
           controller: controller,

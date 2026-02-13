@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity/theme/color/app_color.dart';
+import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/widgets/bottom_nav_bar.dart';
 import 'package:unity/services/api_service.dart';
 import 'package:unity/services/auth_storage.dart';
@@ -278,7 +279,7 @@ class _TestimonialFormScreenState extends State<TestimonialFormScreen> {
                 ),
                 title: Text(
                   'Choose from Gallery',
-                  style: TextStyle(fontSize: isSmallScreen ? 14.0 : 16.0),
+                  style: AppTypography.body,
                 ),
                 contentPadding: EdgeInsets.symmetric(
                   horizontal: isSmallScreen ? 16.0 : 24.0,
@@ -297,7 +298,7 @@ class _TestimonialFormScreenState extends State<TestimonialFormScreen> {
                 ),
                 title: Text(
                   'Take a Photo',
-                  style: TextStyle(fontSize: isSmallScreen ? 14.0 : 16.0),
+                  style: AppTypography.body,
                 ),
                 contentPadding: EdgeInsets.symmetric(
                   horizontal: isSmallScreen ? 16.0 : 24.0,
@@ -572,11 +573,7 @@ class _TestimonialFormScreenState extends State<TestimonialFormScreen> {
         ),
         title: Text(
           'Write a Testimonial',
-          style: TextStyle(
-            color: AppColor.textHeading,
-            fontWeight: FontWeight.bold,
-            fontSize: isSmallScreen ? 18.0 : 20.0,
-          ),
+          style: AppTypography.headingMedium,
         ),
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(1),
@@ -650,11 +647,7 @@ class _TestimonialFormScreenState extends State<TestimonialFormScreen> {
                           Flexible(
                             child: Text(
                               'Uploading image...',
-                              style: TextStyle(
-                                color: AppColor.textSecondary,
-                                fontSize: isSmallScreen ? 12.0 : 13.0,
-                                fontWeight: FontWeight.w500,
-                              ),
+                              style: AppTypography.caption.medium.withColor(AppColor.textSecondary),
                             ),
                           ),
                         ],
@@ -678,11 +671,7 @@ class _TestimonialFormScreenState extends State<TestimonialFormScreen> {
                           Flexible(
                             child: Text(
                               'Image uploaded successfully',
-                              style: TextStyle(
-                                color: Colors.green.shade700,
-                                fontSize: isSmallScreen ? 12.0 : 13.0,
-                                fontWeight: FontWeight.w600,
-                              ),
+                              style: AppTypography.caption.semiBold.withColor(Colors.green.shade700),
                             ),
                           ),
                         ],
@@ -733,11 +722,7 @@ class _TestimonialFormScreenState extends State<TestimonialFormScreen> {
                                   SizedBox(width: isSmallScreen ? 6.0 : 8.0),
                                   Text(
                                     'Submit Testimonial',
-                                    style: TextStyle(
-                                      color: Colors.white,
-                                      fontSize: isSmallScreen ? 14.0 : 16.0,
-                                      fontWeight: FontWeight.w600,
-                                    ),
+                                    style: AppTypography.button,
                                   ),
                                 ],
                               ),
@@ -809,11 +794,7 @@ class _TestimonialFormScreenState extends State<TestimonialFormScreen> {
         Flexible(
           child: Text(
             title,
-            style: TextStyle(
-              fontWeight: FontWeight.bold,
-              fontSize: isSmallScreen ? 14.0 : (isTablet ? 18.0 : 16.0),
-              color: AppColor.textHeading,
-            ),
+            style: AppTypography.titleSmall.bold,
             overflow: TextOverflow.ellipsis,
           ),
         ),
@@ -850,10 +831,7 @@ class _TestimonialFormScreenState extends State<TestimonialFormScreen> {
             Flexible(
               child: Text(
                 'Loading Members...',
-                style: TextStyle(
-                  color: AppColor.textSecondary,
-                  fontSize: isSmallScreen ? 12.0 : 14.0,
-                ),
+                style: AppTypography.body.withColor(AppColor.textSecondary),
               ),
             ),
           ],
@@ -875,17 +853,13 @@ class _TestimonialFormScreenState extends State<TestimonialFormScreen> {
             SizedBox(height: isSmallScreen ? 8.0 : 12.0),
             Text(
               'No members found',
-              style: TextStyle(
-                color: AppColor.textSecondary,
-                fontSize: isSmallScreen ? 12.0 : 14.0,
-                fontWeight: FontWeight.w500,
-              ),
+              style: AppTypography.body.medium.withColor(AppColor.textSecondary),
             ),
             SizedBox(height: isSmallScreen ? 8.0 : 12.0),
             TextButton.icon(
               onPressed: _loadMembers,
               icon: Icon(Icons.refresh, size: isSmallScreen ? 16.0 : 18.0),
-              label: Text('Retry', style: TextStyle(fontSize: isSmallScreen ? 12.0 : 14.0)),
+              label: Text('Retry', style: AppTypography.body),
               style: TextButton.styleFrom(
                 foregroundColor: AppColor.buttonbackgroundcolor,
               ),
@@ -901,10 +875,10 @@ class _TestimonialFormScreenState extends State<TestimonialFormScreen> {
         TextFormField(
           controller: _searchController,
           focusNode: _searchFocusNode,
-          style: TextStyle(color: AppColor.textPrimary, fontSize: fontSize),
+          style: AppTypography.input.withColor(AppColor.textPrimary),
           decoration: InputDecoration(
             hintText: _selectedMemberName ?? 'Search member to thank',
-            hintStyle: TextStyle(color: AppColor.textTertiary, fontSize: fontSize),
+            hintStyle: AppTypography.inputHint.withColor(AppColor.textTertiary),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(borderRadius),
               borderSide: BorderSide(color: AppColor.borderLight),
@@ -1058,11 +1032,7 @@ class _TestimonialFormScreenState extends State<TestimonialFormScreen> {
                             children: [
                               Text(
                                 displayName,
-                                style: TextStyle(
-                                  color: AppColor.textPrimary,
-                                  fontSize: fontSize,
-                                  fontWeight: FontWeight.w600,
-                                ),
+                                style: AppTypography.body.semiBold.withColor(AppColor.textPrimary),
                                 overflow: TextOverflow.ellipsis,
                               ),
                               if (member['company_name'] != null && 
@@ -1071,10 +1041,7 @@ class _TestimonialFormScreenState extends State<TestimonialFormScreen> {
                                   padding: EdgeInsets.only(top: isSmallScreen ? 2.0 : 4.0),
                                   child: Text(
                                     member['company_name'].toString(),
-                                    style: TextStyle(
-                                      color: AppColor.textSecondary,
-                                      fontSize: isSmallScreen ? 11.0 : 12.0,
-                                    ),
+                                    style: AppTypography.caption.withColor(AppColor.textSecondary),
                                     overflow: TextOverflow.ellipsis,
                                   ),
                                 ),
@@ -1106,10 +1073,7 @@ class _TestimonialFormScreenState extends State<TestimonialFormScreen> {
             ),
             child: Text(
               'No members found',
-              style: TextStyle(
-                color: AppColor.textSecondary,
-                fontSize: fontSize,
-              ),
+              style: AppTypography.body.withColor(AppColor.textSecondary),
             ),
           ),
       ],
@@ -1123,7 +1087,6 @@ class _TestimonialFormScreenState extends State<TestimonialFormScreen> {
     required bool isTablet,
     String? Function(String?)? validator,
   }) {
-    final fontSize = isSmallScreen ? 14.0 : (isTablet ? 16.0 : 15.0);
     final borderRadius = isSmallScreen ? 12.0 : 16.0;
     final padding = isSmallScreen ? 14.0 : (isTablet ? 20.0 : 18.0);
     final maxLines = isSmallScreen ? 6 : (isTablet ? 10 : 8);
@@ -1131,17 +1094,10 @@ class _TestimonialFormScreenState extends State<TestimonialFormScreen> {
     return TextFormField(
       controller: controller,
       maxLines: maxLines,
-      style: TextStyle(
-        fontSize: fontSize,
-        color: AppColor.textPrimary,
-        height: 1.5,
-      ),
+      style: AppTypography.input.withColor(AppColor.textPrimary),
       decoration: InputDecoration(
         hintText: hint,
-        hintStyle: TextStyle(
-          color: AppColor.textTertiary,
-          fontSize: fontSize,
-        ),
+        hintStyle: AppTypography.inputHint.withColor(AppColor.textTertiary),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(borderRadius),
           borderSide: BorderSide(color: AppColor.borderLight),
@@ -1247,19 +1203,12 @@ class _TestimonialFormScreenState extends State<TestimonialFormScreen> {
                   SizedBox(height: isSmallScreen ? 8.0 : 12.0),
                   Text(
                     'Tap to add media',
-                    style: TextStyle(
-                      color: AppColor.textSecondary,
-                      fontSize: titleFontSize,
-                      fontWeight: FontWeight.w500,
-                    ),
+                    style: AppTypography.body.medium.withColor(AppColor.textSecondary),
                   ),
                   SizedBox(height: isSmallScreen ? 2.0 : 4.0),
                   Text(
                     'Photo or image',
-                    style: TextStyle(
-                      color: AppColor.textTertiary,
-                      fontSize: subtitleFontSize,
-                    ),
+                    style: AppTypography.caption.withColor(AppColor.textTertiary),
                   ),
                 ],
               ),

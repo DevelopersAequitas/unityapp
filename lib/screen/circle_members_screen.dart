@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:unity/theme/color/app_color.dart';
+import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/screen/member_profile_screen.dart';
 import 'package:unity/models/circle_model.dart';
 
@@ -62,9 +63,9 @@ class _CircleMembersScreenState extends State<CircleMembersScreen> {
           icon: const Icon(Icons.arrow_back, color: Colors.black),
           onPressed: () => Navigator.pop(context),
         ),
-        title: const Text(
+        title: Text(
           'Members',
-          style: TextStyle(color: Colors.black, fontWeight: FontWeight.w600),
+          style: AppTypography.title.withColor(Colors.black),
         ),
       ),
       body: Column(
@@ -121,17 +122,11 @@ class _CircleMembersScreenState extends State<CircleMembersScreen> {
                     ),
                     title: Text(
                       member.name,
-                      style: TextStyle(
-                        fontSize: scaleFor(16),
-                        fontWeight: FontWeight.w600,
-                      ),
+                      style: AppTypography.titleSmall,
                     ),
                     subtitle: Text(
                       member.username,
-                      style: TextStyle(
-                        fontSize: scaleFor(14),
-                        color: Colors.grey.shade600,
-                      ),
+                      style: AppTypography.body.withColor(Colors.grey.shade600),
                     ),
                     trailing: Container(
                       padding: EdgeInsets.all(scaleFor(6)),

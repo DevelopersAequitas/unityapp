@@ -35,6 +35,7 @@ import 'package:unity/services/profile_service.dart';
 import 'package:unity/models/profile_model.dart';
 import 'package:unity/screen/member_profile_screen.dart';
 import 'package:unity/screen/circulars_screen.dart';
+import 'package:unity/screen/settings_screen.dart';
 import 'package:unity/screen/latest_updates_screen.dart';
 import 'package:unity/theme/avatar/app_avatar_sizes.dart';
 import 'package:unity/widgets/activities_bottom_sheet.dart';
@@ -50,6 +51,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:unity/screen/chat_list_screen.dart';
 import 'package:unity/services/connection_service.dart';
 import 'package:unity/services/chat_service.dart';
+import 'package:unity/services/access_control_service.dart';
 
 /// HomeScreen - Protected screen that requires authentication
 /// 
@@ -72,6 +74,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   final ApiService _apiService = ApiService();
   final ConnectionService _connectionService = ConnectionService();
   final ChatService _chatService = ChatService();
+
+  /// Periodic timer to keep badges (connections + chat unread) in sync
+  /// without requiring manual refresh or navigation.
+  Timer? _badgesTimer;
 
   /// Pending connection requests count (who can connect with you)
   int _connectionRequestsCount = 0;
@@ -110,6 +116,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     // Add observer to listen to app lifecycle changes
     WidgetsBinding.instance.addObserver(this);
 
+    // Load cached membership_status (if any) so access control works ASAP.
+    AccessControlService.loadFromStorage();
+
     _loadProfileData();
     // Fetch coins using BLoC
     context.read<CoinBloc>().add(const FetchCoinsEvent());
@@ -119,6 +128,15 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     _loadConnectionRequestsCount();
     // Load chat unread count (conversation status)
     _loadChatUnreadCount();
+
+    // Keep badges up to date automatically while the user is on HomeScreen,
+    // so they do not need to manually refresh or leave/return to see updates.
+    _badgesTimer = Timer.periodic(const Duration(seconds: 5), (_) {
+      // Avoid calling setState after dispose
+      if (!mounted) return;
+      _loadConnectionRequestsCount();
+      _loadChatUnreadCount();
+    });
 
     // Setup scroll listener for pagination
     _scrollController.addListener(_onScroll);
@@ -157,6 +175,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _scrollController.dispose();
+    _badgesTimer?.cancel();
     super.dispose();
   }
 
@@ -204,6 +223,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           } else {
             profileData = {};
           }
+
+          // Persist membership_status for access control
+          await AccessControlService.initFromProfile(profileData);
 
           // Create UserProfile from API data
           setState(() {
@@ -779,6 +801,8 @@ Just explore and see if it resonates.''';
         // Already on home
         break;
       case 1:
+        // My Peers tab: for free_peer users allow only follow-style connections,
+        // but still navigate to connections list (MyConnectionsScreen enforces details).
         Navigator.pushReplacement(
           context,
           MaterialPageRoute(
@@ -794,12 +818,34 @@ Just explore and see if it resonates.''';
         showActivitiesBottomSheet(context);
         break;
       case 3:
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(builder: (context) => const MyActivityScreen()),
-        );
+        // My Circles / My Activity - NOT allowed for free_peer
+        if (AccessControlService.isFreePeer) {
+          showDialog(
+            context: context,
+            builder: (dialogContext) {
+              return AlertDialog(
+                title: const Text('Premium feature'),
+                content: const Text(
+                  'This feature is available for premium members only.',
+                ),
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.of(dialogContext).pop(),
+                    child: const Text('OK'),
+                  ),
+                ],
+              );
+            },
+          );
+        } else {
+          Navigator.pushReplacement(
+            context,
+            MaterialPageRoute(builder: (context) => const MyActivityScreen()),
+          );
+        }
         break;
       case 4:
+        // Profile is visible to all, keep allowed
         Navigator.pushReplacement(
           context,
           MaterialPageRoute(builder: (context) => const ProfileScreen()),
@@ -910,6 +956,28 @@ Just explore and see if it resonates.''';
                             color: Colors.transparent,
                             child: InkWell(
                               onTap: () {
+                                // For free_peer users, block opening the Coins screen and show alert.
+                                if (AccessControlService.isFreePeer) {
+                                  showDialog(
+                                    context: context,
+                                    builder: (dialogContext) {
+                                      return AlertDialog(
+                                        title: const Text('Premium feature'),
+                                        content: const Text(
+                                          'Coin history is available for premium members only.',
+                                        ),
+                                        actions: [
+                                          TextButton(
+                                            onPressed: () => Navigator.of(dialogContext).pop(),
+                                            child: const Text('OK'),
+                                          ),
+                                        ],
+                                      );
+                                    },
+                                  );
+                                  return;
+                                }
+
                                 Navigator.push(
                                   context,
                                   MaterialPageRoute(
@@ -957,6 +1025,28 @@ Just explore and see if it resonates.''';
                               color: AppColor.headingtext,
                             ),
                             onPressed: () {
+                              // For free_peer users, block opening full connection requests and show alert.
+                              if (AccessControlService.isFreePeer) {
+                                showDialog(
+                                  context: context,
+                                  builder: (dialogContext) {
+                                    return AlertDialog(
+                                      title: const Text('Premium feature'),
+                                      content: const Text(
+                                        'Connection requests are available for premium members only.',
+                                      ),
+                                      actions: [
+                                        TextButton(
+                                          onPressed: () => Navigator.of(dialogContext).pop(),
+                                          child: const Text('OK'),
+                                        ),
+                                      ],
+                                    );
+                                  },
+                                );
+                                return;
+                              }
+
                               Navigator.push(
                                 context,
                                 MaterialPageRoute(
@@ -988,11 +1078,7 @@ Just explore and see if it resonates.''';
                                 _connectionRequestsCount > 99
                                     ? '99+'
                                     : _connectionRequestsCount.toString(),
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w600,
-                                ),
+                                style: AppTypography.captionSmall.withColor(Colors.white).semiBold,
                                 textAlign: TextAlign.center,
                               ),
                             ),
@@ -1036,11 +1122,7 @@ Just explore and see if it resonates.''';
                                 _chatUnreadCount > 99
                                     ? '99+'
                                     : _chatUnreadCount.toString(),
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w600,
-                                ),
+                                style: AppTypography.captionSmall.withColor(Colors.white).semiBold,
                                 textAlign: TextAlign.center,
                               ),
                             ),
@@ -1345,10 +1427,7 @@ Just explore and see if it resonates.''';
                 ),
                 child: Text(
                   "What's on your mind?",
-                  style: AppTypography.bodySmall.copyWith(
-                    color: AppColor.textSecondary,
-                    fontSize: 13,
-                  ),
+                  style: AppTypography.bodyMedium.withColor(AppColor.textSecondary),
                 ),
               ),
             ),
@@ -1388,11 +1467,7 @@ Just explore and see if it resonates.''';
             const SizedBox(height: 6),
             Text(
               label,
-              style: AppTypography.bodySmall.copyWith(
-                fontSize: 11,
-                fontWeight: FontWeight.w600,
-                color: AppColor.textPrimary,
-              ),
+              style: AppTypography.labelSmall.semiBold.withColor(AppColor.textPrimary),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
@@ -1480,11 +1555,7 @@ Just explore and see if it resonates.''';
       padding: const EdgeInsets.fromLTRB(20, 28, 20, 20),
       child: Text(
         'Hi $userName !',
-        style: AppTypography.h2.copyWith(
-          fontWeight: FontWeight.w600,
-          color: AppColor.textHeading,
-          fontSize: 22,
-        ),
+        style: AppTypography.headingMedium.semiBold.withColor(AppColor.textHeading),
       ),
     );
   }
@@ -1506,11 +1577,7 @@ Just explore and see if it resonates.''';
           Expanded(
             child: Text(
               'Renew Zoobiz subscription to access all premium features',
-              style: AppTypography.bodyMedium.copyWith(
-                color: AppColor.textPrimary,
-                fontWeight: FontWeight.w500,
-                fontSize: 14,
-              ),
+              style: AppTypography.body.medium.withColor(AppColor.textPrimary),
             ),
           ),
           const SizedBox(width: 12),
@@ -1522,11 +1589,7 @@ Just explore and see if it resonates.''';
             ),
             child: Text(
               'RENEW',
-              style: AppTypography.bodySmall.copyWith(
-                fontWeight: FontWeight.w600,
-                color: Colors.white,
-                fontSize: 12,
-              ),
+              style: AppTypography.caption.semiBold.withColor(Colors.white),
             ),
           ),
         ],
@@ -1621,11 +1684,7 @@ Just explore and see if it resonates.''';
             Text(
               label,
               textAlign: TextAlign.center,
-              style: AppTypography.bodySmall.copyWith(
-                color: AppColor.textPrimary,
-                fontWeight: FontWeight.w500,
-                fontSize: 11,
-              ),
+              style: AppTypography.labelSmall.medium.withColor(AppColor.textPrimary),
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
             ),
@@ -1702,11 +1761,7 @@ Just explore and see if it resonates.''';
                   Expanded(
                     child: Text(
                       title,
-                      style: AppTypography.h3.copyWith(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 15,
-                      ),
+                      style: AppTypography.cardTitle.bold.withColor(Colors.white),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -1719,14 +1774,9 @@ Just explore and see if it resonates.''';
                       color: Colors.white.withOpacity(0.18),
                       borderRadius: BorderRadius.circular(999),
                     ),
-                    child: const Text(
+                    child: Text(
                       'LIVE',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 10,
-                        fontWeight: FontWeight.w600,
-                        letterSpacing: 0.8,
-                      ),
+                      style: AppTypography.captionSmall.semiBold.withColor(Colors.white).withLetterSpacing(0.8),
                     ),
                   ),
                 ],
@@ -1736,22 +1786,12 @@ Just explore and see if it resonates.''';
               // Main Text
               Text(
                 line1,
-                style: const TextStyle(
-                  color: Colors.white70,
-                  fontWeight: FontWeight.w600,
-                  fontSize: 13,
-                  letterSpacing: 0.7,
-                ),
+                style: AppTypography.bodyMedium.semiBold.withColor(Colors.white70).withLetterSpacing(0.7),
               ),
               const SizedBox(height: 2),
               Text(
                 highlight,
-                style: TextStyle(
-                  color: Colors.yellow.shade300,
-                  fontWeight: FontWeight.w700,
-                  fontSize: 18,
-                  letterSpacing: 0.8,
-                ),
+                style: AppTypography.title.bold.withColor(Colors.yellow.shade300).withLetterSpacing(0.8),
               ),
               const SizedBox(height: 8),
 
@@ -1785,12 +1825,7 @@ Just explore and see if it resonates.''';
                       const SizedBox(width: 8),
                       Text(
                         cta,
-                        style: TextStyle(
-                          color: AppColor.buttonbackgroundcolor,
-                          fontWeight: FontWeight.w700,
-                          fontSize: 13,
-                          letterSpacing: 0.3,
-                        ),
+                        style: AppTypography.bodyMedium.bold.withColor(AppColor.buttonbackgroundcolor).withLetterSpacing(0.3),
                       ),
                       const SizedBox(width: 6),
                       Icon(Icons.arrow_forward_rounded,
@@ -1859,11 +1894,7 @@ Just explore and see if it resonates.''';
           const SizedBox(width: 6),
           Text(
             text,
-            style: const TextStyle(
-              color: Colors.white,
-              fontWeight: FontWeight.w500,
-              fontSize: 11,
-            ),
+            style: AppTypography.labelSmall.medium.withColor(Colors.white),
           ),
         ],
       ),
@@ -2045,11 +2076,7 @@ Just explore and see if it resonates.''';
                   child: Text(
                     label,
                     textAlign: TextAlign.center,
-                    style: AppTypography.bodySmall.copyWith(
-                      color: AppColor.textPrimary,
-                      fontWeight: FontWeight.w600,
-                      fontSize: 11,
-                    ),
+                    style: AppTypography.labelSmall.semiBold.withColor(AppColor.textPrimary),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -2114,19 +2141,12 @@ Just explore and see if it resonates.''';
                   children: [
                     Text(
                       'Recommended Meet-Ups',
-                      style: AppTypography.h3.copyWith(
-                        color: AppColor.textHeading,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 18,
-                      ),
+                      style: AppTypography.title.bold.withColor(AppColor.textHeading),
                     ),
                     const SizedBox(height: 4),
                     Text(
                       'People you should connect with',
-                      style: AppTypography.bodySmall.copyWith(
-                        color: AppColor.textSecondary,
-                        fontSize: 12,
-                      ),
+                      style: AppTypography.caption.withColor(AppColor.textSecondary),
                     ),
                   ],
                 ),
@@ -2145,11 +2165,7 @@ Just explore and see if it resonates.''';
                       const SizedBox(width: 4),
                       Text(
                         'Smart',
-                        style: AppTypography.bodySmall.copyWith(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                          color: AppColor.buttonbackgroundcolor,
-                        ),
+                        style: AppTypography.labelSmall.semiBold.withColor(AppColor.buttonbackgroundcolor),
                       ),
                     ],
                   ),
@@ -2192,12 +2208,7 @@ Just explore and see if it resonates.''';
             children: [
               Text(
                 title,
-                style: AppTypography.bodyMedium.copyWith(
-                  color: AppColor.textHeading,
-                  fontWeight: FontWeight.w700,
-                  fontSize: 15,
-                ),
-
+                style: AppTypography.cardTitle.bold.withColor(AppColor.textHeading),
               ),
               const SizedBox(width: 8),
               Container(
@@ -2209,10 +2220,7 @@ Just explore and see if it resonates.''';
                 ),
                 child: Text(
                   isBusiness ? 'Business Matches' : 'By Interests',
-                  style: AppTypography.bodySmall.copyWith(
-                    fontSize: 10,
-                    color: AppColor.textSecondary,
-                  ),
+                  style: AppTypography.captionSmall.withColor(AppColor.textSecondary),
                 ),
               ),
             ],
@@ -2379,20 +2387,12 @@ Just explore and see if it resonates.''';
                   Text(
                     profile['firstName']!,
                     textAlign: TextAlign.center,
-                    style: AppTypography.bodySmall.copyWith(
-                      color: AppColor.textPrimary,
-                      fontWeight: FontWeight.w500,
-                      fontSize: 12,
-                    ),
+                    style: AppTypography.caption.medium.withColor(AppColor.textPrimary),
                   ),
                   Text(
                     profile['lastName']!,
                     textAlign: TextAlign.center,
-                    style: AppTypography.bodySmall.copyWith(
-                      color: AppColor.textPrimary,
-                      fontWeight: FontWeight.w500,
-                      fontSize: 12,
-                    ),
+                    style: AppTypography.caption.medium.withColor(AppColor.textPrimary),
                   ),
                 ],
               ),
@@ -2554,6 +2554,20 @@ Just explore and see if it resonates.''';
             onTap: () {
               Navigator.pop(context);
               _shareApp();
+            },
+          ),
+          const Divider(height: 1, thickness: 1, indent: 16, endIndent: 16),
+          _buildDrawerMenuItem(
+            icon: Icons.settings_outlined,
+            title: 'Settings',
+            onTap: () {
+              Navigator.pop(context);
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => const SettingsScreen(),
+                ),
+              );
             },
           ),
           const Divider(height: 1, thickness: 1),

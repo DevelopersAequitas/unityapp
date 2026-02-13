@@ -93,7 +93,7 @@ class _MembersListScreenState extends State<MembersListScreen> {
           icon: const Icon(Icons.arrow_back, color: Colors.black),
           onPressed: () => Navigator.pop(context),
         ),
-        title: const Text(
+        title: Text(
           'All Members',
           style: AppTypography.appBarTitle,
         ),
@@ -268,7 +268,7 @@ class _MembersListScreenState extends State<MembersListScreen> {
             const SizedBox(height: 16),
             Text(
               'No members found',
-              style: AppTypography.h3,
+              style: AppTypography.title,
             ),
             const SizedBox(height: 8),
             Text(

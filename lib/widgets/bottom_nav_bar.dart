@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:unity/theme/color/app_color.dart';
+import 'package:unity/theme/typography/app_typography.dart';
 import 'package:sizer/sizer.dart';
 
 class BottomNavBar extends StatelessWidget {
@@ -17,7 +18,6 @@ class BottomNavBar extends StatelessWidget {
     // Responsive dimensions using Sizer
     final double barHeight = 8.5.h;
     final double iconSize = 15.sp;
-    final double fontSize = 8.sp;
     final double centerButtonSize = 5.5.h;
     final double horizontalPadding = 4.w;
 
@@ -48,7 +48,6 @@ class BottomNavBar extends StatelessWidget {
                   label: 'Home',
                   index: 0,
                   iconSize: iconSize,
-                  fontSize: fontSize,
                 ),
               ),
               SizedBox(width: 1.w),
@@ -58,7 +57,6 @@ class BottomNavBar extends StatelessWidget {
                   label: 'My Peers',
                   index: 1,
                   iconSize: iconSize,
-                  fontSize: fontSize,
                 ),
               ),
               SizedBox(width: 2.w),
@@ -72,7 +70,6 @@ class BottomNavBar extends StatelessWidget {
                   label: 'My Circles',
                   index: 3,
                   iconSize: iconSize,
-                  fontSize: fontSize,
                 ),
               ),
               SizedBox(width: 1.w),
@@ -82,7 +79,6 @@ class BottomNavBar extends StatelessWidget {
                   label: 'Profile',
                   index: 4,
                   iconSize: iconSize,
-                  fontSize: fontSize,
                 ),
               ),
             ],
@@ -97,7 +93,6 @@ class BottomNavBar extends StatelessWidget {
     required String label,
     required int index,
     required double iconSize,
-    required double fontSize,
   }) {
     final isActive = currentIndex == index;
 
@@ -134,8 +129,7 @@ class BottomNavBar extends StatelessWidget {
               Flexible(
                 child: Text(
                   label,
-                  style: TextStyle(
-                    fontSize: fontSize,
+                  style: AppTypography.bottomNavLabel.copyWith(
                     fontWeight: isActive ? FontWeight.w600 : FontWeight.w500,
                     color: isActive
                         ? AppColor.buttonbackgroundcolor

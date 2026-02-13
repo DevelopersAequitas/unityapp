@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:unity/theme/color/app_color.dart';
+import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/models/profile_model.dart';
 
 class SocialLinksScreen extends StatefulWidget {
@@ -56,11 +57,7 @@ class _SocialLinksScreenState extends State<SocialLinksScreen> {
         ),
         title: Text(
           'Social Links',
-          style: TextStyle(
-            color: Colors.black,
-            fontWeight: FontWeight.w600,
-            fontSize: titleFontSize,
-          ),
+          style: AppTypography.title.withColor(Colors.black),
         ),
       ),
       body: SingleChildScrollView(
@@ -70,10 +67,7 @@ class _SocialLinksScreenState extends State<SocialLinksScreen> {
           children: [
             Text(
               'Connect your social media to share with the community.',
-              style: TextStyle(
-                fontSize: descriptionFontSize,
-                color: Colors.grey.shade600,
-              ),
+              style: AppTypography.body.withColor(Colors.grey.shade600),
             ),
             SizedBox(height: scaleFor(24)),
 
@@ -102,17 +96,11 @@ class _SocialLinksScreenState extends State<SocialLinksScreen> {
                     ),
                     title: Text(
                       link.platform,
-                      style: TextStyle(
-                        fontSize: scaleFor(16),
-                        fontWeight: FontWeight.w600,
-                      ),
+                      style: AppTypography.titleSmall,
                     ),
                     subtitle: Text(
                       link.username,
-                      style: TextStyle(
-                        fontSize: scaleFor(14),
-                        color: Colors.grey.shade600,
-                      ),
+                      style: AppTypography.body.withColor(Colors.grey.shade600),
                     ),
                     trailing: Row(
                       mainAxisSize: MainAxisSize.min,
@@ -154,11 +142,7 @@ class _SocialLinksScreenState extends State<SocialLinksScreen> {
                 },
                 child: Text(
                   'Add New Social Link',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: buttonFontSize,
-                    fontWeight: FontWeight.w600,
-                  ),
+                  style: AppTypography.button,
                 ),
               ),
             ),

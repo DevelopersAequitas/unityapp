@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:unity/theme/color/app_color.dart';
+import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/widgets/bottom_nav_bar.dart';
 import 'package:unity/models/event_model.dart';
 
@@ -37,13 +38,9 @@ class _AddToCalendarScreenState extends State<AddToCalendarScreen> {
           icon: const Icon(Icons.close, color: Colors.black),
           onPressed: () => Navigator.pop(context),
         ),
-        title: const Text(
+        title: Text(
           'Add to Calendar',
-          style: TextStyle(
-            color: Colors.black,
-            fontWeight: FontWeight.w600,
-            fontSize: 18,
-          ),
+          style: AppTypography.title.withColor(Colors.black),
         ),
       ),
       body: SingleChildScrollView(
@@ -69,19 +66,12 @@ class _AddToCalendarScreenState extends State<AddToCalendarScreen> {
                       children: [
                         Text(
                           widget.event.title,
-                          style: const TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
-                            color: Colors.black87,
-                          ),
+                          style: AppTypography.titleSmall.withColor(Colors.black87),
                         ),
                         const SizedBox(height: 4),
                         Text(
                           '${_formatDate(widget.event.date)}, ${widget.event.time}',
-                          style: TextStyle(
-                            fontSize: 13,
-                            color: Colors.grey.shade600,
-                          ),
+                          style: AppTypography.bodyMedium.withColor(Colors.grey.shade600),
                         ),
                       ],
                     ),
@@ -171,13 +161,9 @@ class _AddToCalendarScreenState extends State<AddToCalendarScreen> {
                     borderRadius: BorderRadius.circular(12),
                   ),
                 ),
-                child: const Text(
+                child: Text(
                   'Add to Calendar',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                  ),
+                  style: AppTypography.button,
                 ),
               ),
             ),
@@ -188,13 +174,9 @@ class _AddToCalendarScreenState extends State<AddToCalendarScreen> {
               width: double.infinity,
               child: TextButton(
                 onPressed: () => Navigator.pop(context),
-                child: const Text(
+                child: Text(
                   'Cancel',
-                  style: TextStyle(
-                    color: AppColor.buttonbackgroundcolor,
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                  ),
+                  style: AppTypography.button.withColor(AppColor.buttonbackgroundcolor),
                 ),
               ),
             ),
@@ -220,11 +202,7 @@ class _AddToCalendarScreenState extends State<AddToCalendarScreen> {
         Expanded(
           child: Text(
             label,
-            style: const TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.w500,
-              color: Colors.black87,
-            ),
+            style: AppTypography.titleSmall.medium.withColor(Colors.black87),
           ),
         ),
         const SizedBox(width: 16),

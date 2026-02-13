@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:unity/theme/color/app_color.dart';
+import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/models/circle_model.dart';
 
 class JoinCircleFormScreen extends StatefulWidget {
@@ -91,11 +92,7 @@ class _JoinCircleFormScreenState extends State<JoinCircleFormScreen> {
         ),
         title: Text(
           'Join ${widget.circle.name}',
-          style: TextStyle(
-            color: Colors.black,
-            fontWeight: FontWeight.w600,
-            fontSize: titleFontSize,
-          ),
+          style: AppTypography.headingMedium.withColor(Colors.black),
         ),
       ),
       body: Form(
@@ -448,11 +445,7 @@ class _JoinCircleFormScreenState extends State<JoinCircleFormScreen> {
                   onPressed: _submitForm,
                   child: Text(
                     'Submit',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: inputFontSize,
-                      fontWeight: FontWeight.w600,
-                    ),
+                    style: AppTypography.button,
                   ),
                 ),
               ),
@@ -479,7 +472,7 @@ class _JoinCircleFormScreenState extends State<JoinCircleFormScreen> {
       controller: controller,
       keyboardType: keyboardType,
       maxLines: maxLines,
-      style: TextStyle(fontSize: inputFontSize, color: Colors.black),
+      style: AppTypography.input.withColor(Colors.black),
       validator: validator ??
           (isRequired
               ? (value) {
@@ -491,7 +484,7 @@ class _JoinCircleFormScreenState extends State<JoinCircleFormScreen> {
               : null),
       decoration: InputDecoration(
         labelText: label,
-        labelStyle: TextStyle(fontSize: labelFontSize, color: textColor),
+        labelStyle: AppTypography.inputLabel.withColor(textColor),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide(color: Colors.grey.shade300),
@@ -531,10 +524,10 @@ class _JoinCircleFormScreenState extends State<JoinCircleFormScreen> {
   }) {
     return DropdownButtonFormField<String>(
       value: value,
-      style: TextStyle(fontSize: inputFontSize, color: Colors.black),
+      style: AppTypography.input.withColor(Colors.black),
       decoration: InputDecoration(
         labelText: label,
-        labelStyle: TextStyle(fontSize: labelFontSize, color: textColor),
+        labelStyle: AppTypography.inputLabel.withColor(textColor),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide(color: Colors.grey.shade300),

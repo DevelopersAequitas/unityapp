@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:unity/screen/home_screen.dart';
 import 'package:unity/screen/welcomescreen.dart';
 import 'package:unity/services/auth_api_service.dart';
+import 'package:unity/services/push_notification_service.dart';
 import 'package:unity/widgets/custom_textfield.dart';
 import 'package:unity/widgets/custom_button.dart';
 import 'package:unity/theme/color/app_color.dart';
+import 'package:unity/theme/typography/app_typography.dart';
 
 /// RegisterScreen - User registration screen
 /// 
@@ -199,6 +201,9 @@ class _RegisterScreenNewState extends State<RegisterScreenNew> {
             ),
           );
 
+          // Send FCM token to backend so push notifications can target this device
+          PushNotificationService.instance.sendTokenToBackendIfLoggedIn();
+
           // Navigate to HomeScreen and remove all previous routes
           // This ensures user cannot go back to register screen
           Navigator.of(context).pushAndRemoveUntil(
@@ -256,9 +261,8 @@ class _RegisterScreenNewState extends State<RegisterScreenNew> {
         ),
         title: Text(
           'Register',
-          style: TextStyle(
+          style: AppTypography.appBarTitle.copyWith(
             color: AppColor.headingtext,
-            fontWeight: FontWeight.w600,
           ),
         ),
       ),

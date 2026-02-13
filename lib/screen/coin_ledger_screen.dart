@@ -144,9 +144,7 @@ class _CoinLedgerScreenState extends State<CoinLedgerScreen> {
         ),
         title: Text(
           'Coin Ledger',
-          style: AppTypography.h4.copyWith(
-            color: Colors.black,
-          ),
+          style: AppTypography.title.withColor(Colors.black),
         ),
         actions: [
           IconButton(
@@ -176,9 +174,7 @@ class _CoinLedgerScreenState extends State<CoinLedgerScreen> {
                   children: [
                     Text(
                       'Total Balance',
-                      style: AppTypography.bodySmall.copyWith(
-                        color: Colors.white.withOpacity(0.9),
-                      ),
+                      style: AppTypography.caption.withColor(Colors.white.withOpacity(0.9)),
                     ),
                     SizedBox(height: scaleFor(8)),
                     Row(
@@ -194,9 +190,7 @@ class _CoinLedgerScreenState extends State<CoinLedgerScreen> {
                         SizedBox(width: scaleFor(8)),
                         Text(
                           '$_totalBalance',
-                          style: AppTypography.h1.copyWith(
-                            color: Colors.white,
-                          ),
+                          style: AppTypography.headingLarge.withColor(Colors.white),
                         ),
                       ],
                     ),
@@ -259,27 +253,19 @@ class _CoinLedgerScreenState extends State<CoinLedgerScreen> {
                             children: [
                               Text(
                                 transaction.title,
-                                style: AppTypography.bodySmall.copyWith(
-                                  fontWeight: FontWeight.w600,
-                                  color: Colors.black87,
-                                ),
+                                style: AppTypography.body.semiBold.withColor(Colors.black87),
                               ),
                               SizedBox(height: scaleFor(4)),
                               Text(
                                 _formatDate(transaction.date),
-                                style: AppTypography.caption.copyWith(
-                                  color: Colors.grey.shade600,
-                                ),
+                                style: AppTypography.caption.withColor(Colors.grey.shade600),
                               ),
                             ],
                           ),
                         ),
                         Text(
                           '${isPositive ? '+' : ''}${transaction.amount}',
-                          style: AppTypography.bodyLarge.copyWith(
-                            fontWeight: FontWeight.bold,
-                            color: isPositive ? Colors.green : Colors.red,
-                          ),
+                          style: AppTypography.body.bold.withColor(isPositive ? Colors.green : Colors.red),
                         ),
                       ],
                     ),
@@ -318,10 +304,7 @@ class _CoinLedgerScreenState extends State<CoinLedgerScreen> {
           child: Text(
             label,
             textAlign: TextAlign.center,
-            style: AppTypography.labelMedium.copyWith(
-              fontWeight: FontWeight.w600,
-              color: isSelected ? Colors.white : Colors.grey.shade600,
-            ),
+            style: AppTypography.labelMedium.semiBold.withColor(isSelected ? Colors.white : Colors.grey.shade600),
           ),
         ),
       ),

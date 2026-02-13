@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:unity/theme/color/app_color.dart';
+import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/widgets/bottom_nav_bar.dart';
 import 'package:unity/screen/home_screen.dart';
 import 'package:unity/screen/my_connections_screen.dart';
@@ -98,12 +99,7 @@ class _CircularsScreenState extends State<CircularsScreen> {
         ),
         title: Text(
           'Circulars',
-          style: TextStyle(
-            color: AppColor.textHeading,
-            fontWeight: FontWeight.w700,
-            fontSize: scaleFor(24),
-            letterSpacing: -0.8,
-          ),
+          style: AppTypography.headingLarge,
         ),
         centerTitle: false,
         bottom: PreferredSize(
@@ -162,19 +158,12 @@ class _CircularsScreenState extends State<CircularsScreen> {
           const SizedBox(height: 24),
           Text(
             'No Circulars',
-            style: TextStyle(
-              fontSize: scaleFor(20),
-              fontWeight: FontWeight.bold,
-              color: AppColor.textHeading,
-            ),
+            style: AppTypography.emptyStateTitle,
           ),
           const SizedBox(height: 8),
           Text(
             'There are no circulars available',
-            style: TextStyle(
-              fontSize: scaleFor(14),
-              color: AppColor.textSecondary,
-            ),
+            style: AppTypography.emptyStateBody,
             textAlign: TextAlign.center,
           ),
         ],

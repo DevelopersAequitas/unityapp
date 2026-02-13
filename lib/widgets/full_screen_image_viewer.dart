@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:unity/theme/typography/app_typography.dart';
 
 class FullScreenImageViewer extends StatelessWidget {
   final String imageUrl;
@@ -48,10 +49,7 @@ class FullScreenImageViewer extends StatelessWidget {
                                     const SizedBox(height: 16),
                                     Text(
                                       'Failed to load image',
-                                      style: TextStyle(
-                                        color: Colors.white.withOpacity(0.7),
-                                        fontSize: 16,
-                                      ),
+                                      style: AppTypography.body.withColor(Colors.white.withOpacity(0.7)),
                                     ),
                                   ],
                                 ),
@@ -86,10 +84,7 @@ class FullScreenImageViewer extends StatelessWidget {
                                     const SizedBox(height: 16),
                                     Text(
                                       'Failed to load image',
-                                      style: TextStyle(
-                                        color: Colors.white.withOpacity(0.7),
-                                        fontSize: 16,
-                                      ),
+                                      style: AppTypography.body.withColor(Colors.white.withOpacity(0.7)),
                                     ),
                                   ],
                                 ),

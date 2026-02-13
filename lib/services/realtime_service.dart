@@ -1,0 +1,160 @@
+import 'dart:convert';
+
+import 'package:pusher_reverb_flutter/pusher_reverb_flutter.dart';
+import 'package:unity/services/auth_storage.dart';
+
+typedef TypingEventCallback = void Function({
+  required String chatId,
+  required String userId,
+  required bool isTyping,
+});
+
+/// RealtimeService
+///
+/// Central singleton for connecting to Laravel Reverb using the
+/// Pusher protocol. We use this only for chat typing-indicator
+/// right now, but it can be reused for other realtime features.
+class RealtimeService {
+  RealtimeService._internal();
+  static final RealtimeService _instance = RealtimeService._internal();
+  factory RealtimeService() => _instance;
+
+  ReverbClient? _client;
+  bool _isConnecting = false;
+
+  final Map<String, Channel> _chatChannels = {};
+  final AuthStorage _authStorage = AuthStorage();
+
+  /// Lazily initializes and connects the Reverb client.
+  ///
+  /// Configuration matches your backend description:
+  /// - Reverb speaks Pusher protocol
+  /// - Auth endpoint: https://peersunity.com/broadcasting/auth
+  /// - Uses Authorization: Bearer <token> for private channels
+  Future<ReverbClient?> _ensureConnected() async {
+    if (_client != null) return _client;
+    if (_isConnecting) return _client;
+
+    _isConnecting = true;
+    try {
+      // NOTE: Values taken from your Laravel .env (live server):
+      // REVERB_APP_KEY=z8hlmhiqxac2alirbdtx
+      // REVERB_HOST=peersunity.com
+      // REVERB_PORT=8080
+      final client = ReverbClient.instance(
+        host: 'peersunity.com',
+        port: 8080,
+        appKey: 'z8hlmhiqxac2alirbdtx',
+        useTLS: false,
+        // Auth still goes against your HTTPS API host so Bearer
+        // token + broadcasting auth keep working.
+        authEndpoint: 'https://peersunity.com/broadcasting/auth',
+        authorizer: _authorizer,
+        // Optional: keep simple callbacks for debugging while testing.
+        onError: (error) {
+          // Typing is non‑critical; ignore connection errors in UI.
+        },
+      );
+
+      await client.connect();
+      _client = client;
+      return _client;
+    } catch (_) {
+      // If realtime connection fails, the rest of the chat still works
+      // over HTTP; just skip typing indicator.
+      return null;
+    } finally {
+      _isConnecting = false;
+    }
+  }
+
+  /// Authorizer used by private channels. Sends the same Bearer token
+  /// that your HTTP APIs use.
+  Future<Map<String, String>> _authorizer(
+    String channelName,
+    String socketId,
+  ) async {
+    final token = await _authStorage.getToken();
+    if (token == null || token.isEmpty) {
+      return {};
+    }
+    return {
+      'Authorization': 'Bearer $token',
+    };
+  }
+
+  /// Subscribes to the private chat channel for typing events.
+  ///
+  /// Backend:
+  /// - Event: chat.typing
+  /// - Channel (server): chat.{chatId} via PrivateChannel
+  /// - Channel (client): private-chat.{chatId}
+  Future<void> subscribeToTyping({
+    required String chatId,
+    required TypingEventCallback onTyping,
+  }) async {
+    final client = await _ensureConnected();
+    if (client == null) return;
+
+    if (_chatChannels.containsKey(chatId)) {
+      // Already subscribed.
+      return;
+    }
+
+    try {
+      final channelName = 'private-chat.$chatId';
+      // Private channel via Laravel Reverb (Pusher protocol). The
+      // "private-" prefix plus authorizer/authEndpoint handles auth.
+      final channel = client.subscribeToPrivateChannel(channelName);
+      _chatChannels[chatId] = channel;
+
+      channel.bind('chat.typing', (String eventName, dynamic data) {
+        try {
+          dynamic payload = data;
+          if (payload is String) {
+            payload = jsonDecode(payload);
+          }
+          if (payload is! Map<String, dynamic>) return;
+
+          final chatIdValue = payload['chat_id']?.toString() ?? '';
+          final userIdValue = payload['user_id']?.toString() ?? '';
+          final rawTyping = payload['is_typing'];
+          final isTyping = rawTyping is bool
+              ? rawTyping
+              : rawTyping is int
+                  ? rawTyping != 0
+                  : rawTyping
+                          ?.toString()
+                          .toLowerCase()
+                          .contains('true') ??
+                      false;
+
+          if (chatIdValue.isEmpty || userIdValue.isEmpty) return;
+
+          onTyping(
+            chatId: chatIdValue,
+            userId: userIdValue,
+            isTyping: isTyping,
+          );
+        } catch (_) {
+          // Ignore malformed events to keep UI stable.
+        }
+      });
+    } catch (_) {
+      // Ignore subscription errors; chat still works without typing.
+    }
+  }
+
+  /// Unsubscribes from the typing channel for this chat.
+  Future<void> unsubscribeFromChat(String chatId) async {
+    final channel = _chatChannels.remove(chatId);
+    if (channel == null) return;
+
+    try {
+      await channel.unsubscribe();
+    } catch (_) {
+      // Ignore
+    }
+  }
+}
+
