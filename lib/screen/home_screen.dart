@@ -35,6 +35,7 @@ import 'package:unity/services/profile_service.dart';
 import 'package:unity/models/profile_model.dart';
 import 'package:unity/screen/member_profile_screen.dart';
 import 'package:unity/screen/circulars_screen.dart';
+import 'package:unity/screen/settings_screen.dart';
 import 'package:unity/screen/latest_updates_screen.dart';
 import 'package:unity/theme/avatar/app_avatar_sizes.dart';
 import 'package:unity/widgets/activities_bottom_sheet.dart';
@@ -73,6 +74,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   final ApiService _apiService = ApiService();
   final ConnectionService _connectionService = ConnectionService();
   final ChatService _chatService = ChatService();
+
+  /// Periodic timer to keep badges (connections + chat unread) in sync
+  /// without requiring manual refresh or navigation.
+  Timer? _badgesTimer;
 
   /// Pending connection requests count (who can connect with you)
   int _connectionRequestsCount = 0;
@@ -124,6 +129,15 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     // Load chat unread count (conversation status)
     _loadChatUnreadCount();
 
+    // Keep badges up to date automatically while the user is on HomeScreen,
+    // so they do not need to manually refresh or leave/return to see updates.
+    _badgesTimer = Timer.periodic(const Duration(seconds: 5), (_) {
+      // Avoid calling setState after dispose
+      if (!mounted) return;
+      _loadConnectionRequestsCount();
+      _loadChatUnreadCount();
+    });
+
     // Setup scroll listener for pagination
     _scrollController.addListener(_onScroll);
   }
@@ -161,6 +175,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _scrollController.dispose();
+    _badgesTimer?.cancel();
     super.dispose();
   }
 
@@ -2539,6 +2554,20 @@ Just explore and see if it resonates.''';
             onTap: () {
               Navigator.pop(context);
               _shareApp();
+            },
+          ),
+          const Divider(height: 1, thickness: 1, indent: 16, endIndent: 16),
+          _buildDrawerMenuItem(
+            icon: Icons.settings_outlined,
+            title: 'Settings',
+            onTap: () {
+              Navigator.pop(context);
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => const SettingsScreen(),
+                ),
+              );
             },
           ),
           const Divider(height: 1, thickness: 1),

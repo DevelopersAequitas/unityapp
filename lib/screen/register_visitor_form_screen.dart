@@ -29,8 +29,11 @@ class _RegisterVisitorFormScreenState extends State<RegisterVisitorFormScreen> {
   final _eventNameController = TextEditingController();
   final _visitorFullNameController = TextEditingController();
   final _visitorMobileController = TextEditingController();
+  final _visitorEmailController = TextEditingController();
   final _visitorCityController = TextEditingController();
   final _visitorBusinessController = TextEditingController();
+  final _noteController = TextEditingController();
+  String? _howKnown = 'friend';
   String _eventType = 'physical';
   DateTime? _eventDate;
 
@@ -42,8 +45,10 @@ class _RegisterVisitorFormScreenState extends State<RegisterVisitorFormScreen> {
     _eventNameController.dispose();
     _visitorFullNameController.dispose();
     _visitorMobileController.dispose();
+    _visitorEmailController.dispose();
     _visitorCityController.dispose();
     _visitorBusinessController.dispose();
+    _noteController.dispose();
     super.dispose();
   }
 
@@ -96,11 +101,17 @@ class _RegisterVisitorFormScreenState extends State<RegisterVisitorFormScreen> {
         'event_date': DateFormat('yyyy-MM-dd').format(_eventDate!),
         'visitor_full_name': _visitorFullNameController.text.trim(),
         'visitor_mobile': _visitorMobileController.text.trim(),
+        'visitor_email': _visitorEmailController.text.trim(),
+        'how_known': (_howKnown ?? 'friend').trim(),
       };
       final city = _visitorCityController.text.trim();
       if (city.isNotEmpty) body['visitor_city'] = city;
       final business = _visitorBusinessController.text.trim();
       if (business.isNotEmpty) body['visitor_business'] = business;
+      final note = _noteController.text.trim();
+      if (note.isNotEmpty) {
+        body['note'] = note;
+      }
 
       final response = await _apiService.post(
         '/forms/register-visitor',
@@ -264,6 +275,27 @@ class _RegisterVisitorFormScreenState extends State<RegisterVisitorFormScreen> {
               ),
               const SizedBox(height: 16),
               _sectionCard(
+                title: 'Visitor email',
+                child: _input(
+                  controller: _visitorEmailController,
+                  label: 'Email',
+                  hint: 'visitor@example.com',
+                  keyboardType: TextInputType.emailAddress,
+                  validator: (v) {
+                    if (v == null || v.trim().isEmpty) {
+                      return 'Enter email';
+                    }
+                    final value = v.trim();
+                    final emailRegex = RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$');
+                    if (!emailRegex.hasMatch(value)) {
+                      return 'Enter valid email';
+                    }
+                    return null;
+                  },
+                ),
+              ),
+              const SizedBox(height: 16),
+              _sectionCard(
                 title: 'Visitor city',
                 child: _input(
                   controller: _visitorCityController,
@@ -278,6 +310,65 @@ class _RegisterVisitorFormScreenState extends State<RegisterVisitorFormScreen> {
                   controller: _visitorBusinessController,
                   label: 'Business / Profession',
                   hint: 'e.g. Textile, IT',
+                ),
+              ),
+              const SizedBox(height: 16),
+              _sectionCard(
+                title: 'How do you know this visitor?',
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Select one option',
+                      style: AppTypography.caption.withColor(AppColor.textSecondary),
+                    ),
+                    const SizedBox(height: 8),
+                    DropdownButtonFormField<String>(
+                      value: _howKnown,
+                      decoration: _decoration(hint: 'Select how you know them'),
+                      items: const [
+                        DropdownMenuItem(value: 'friend', child: Text('Friend')),
+                        DropdownMenuItem(value: 'family', child: Text('Family')),
+                        DropdownMenuItem(
+                          value: 'colleague',
+                          child: Text('Colleague / Business contact'),
+                        ),
+                        DropdownMenuItem(
+                          value: 'social_media',
+                          child: Text('Social media'),
+                        ),
+                        DropdownMenuItem(value: 'other', child: Text('Other')),
+                      ],
+                      onChanged: (value) => setState(() => _howKnown = value),
+                      validator: (value) {
+                        if (value == null || value.isEmpty) {
+                          return 'Please select how you know this visitor';
+                        }
+                        return null;
+                      },
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+              _sectionCard(
+                title: 'Note for the Unity team',
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Anything we should know?',
+                      style: AppTypography.caption.withColor(AppColor.textSecondary),
+                    ),
+                    const SizedBox(height: 8),
+                    TextFormField(
+                      controller: _noteController,
+                      maxLines: 4,
+                      decoration: _decoration(
+                        hint: 'e.g. Please welcome this visitor.',
+                      ),
+                    ),
+                  ],
                 ),
               ),
               const SizedBox(height: 24),

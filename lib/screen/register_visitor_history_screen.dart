@@ -323,6 +323,32 @@ class _RegisterVisitorHistoryScreenState extends State<RegisterVisitorHistoryScr
                       _detailRow('Mobile', s['visitor_mobile']?.toString() ?? '—'),
                       _detailRow('City', s['visitor_city']?.toString() ?? '—'),
                       _detailRow('Business / Profession', s['visitor_business']?.toString() ?? '—'),
+                      _detailRow('Email', s['visitor_email']?.toString() ?? '—'),
+                      _detailRow(
+                        'How known',
+                        () {
+                          final raw = s['how_known']?.toString() ?? '';
+                          switch (raw) {
+                            case 'friend':
+                              return 'Friend';
+                            case 'family':
+                              return 'Family';
+                            case 'colleague':
+                              return 'Colleague / Business contact';
+                            case 'social_media':
+                              return 'Social media';
+                            case 'other':
+                              return 'Other';
+                            default:
+                              return raw.isEmpty ? '—' : raw;
+                          }
+                        }(),
+                      ),
+                      _detailRow(
+                        'Note',
+                        s['note']?.toString() ?? '—',
+                        isMessage: true,
+                      ),
                     ],
                   ),
                 ),

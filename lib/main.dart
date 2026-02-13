@@ -2,22 +2,32 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
-import 'package:unity/firebase_options.dart';
-import 'package:unity/bloc/auth/auth_bloc.dart';
-import 'package:unity/bloc/login/login_bloc.dart';
-import 'package:unity/bloc/register/register_bloc.dart';
-import 'package:unity/bloc/post_feed/post_feed_bloc.dart';
-import 'package:unity/bloc/coin/coin_bloc.dart';
-import 'package:unity/services/auth_api_service.dart';
-import 'package:unity/services/auth_service.dart';
-import 'package:unity/services/push_notification_service.dart';
-import 'package:unity/services/storage_service.dart';
-import 'package:unity/screen/splash_screen.dart';
-import 'package:unity/theme/color/app_color.dart';
-import 'package:unity/theme/typography/app_typography.dart';
 import 'package:sizer/sizer.dart';
+
+import 'package:unity/bloc/auth/auth_bloc.dart';
+import 'package:unity/bloc/coin/coin_bloc.dart';
+import 'package:unity/bloc/login/login_bloc.dart';
+import 'package:unity/bloc/post_feed/post_feed_bloc.dart';
+import 'package:unity/bloc/register/register_bloc.dart';
+import 'package:unity/firebase_options.dart';
 import 'package:unity/http_overrides_stub.dart'
     if (dart.library.io) 'package:unity/http_overrides_io.dart' as http_overrides;
+import 'package:unity/models/chat_models.dart';
+import 'package:unity/screen/chat_screen.dart';
+import 'package:unity/screen/splash_screen.dart';
+import 'package:unity/services/auth_api_service.dart';
+import 'package:unity/services/auth_service.dart';
+import 'package:unity/services/chat_service.dart';
+import 'package:unity/services/push_notification_service.dart';
+import 'package:unity/services/storage_service.dart';
+import 'package:unity/theme/avatar/app_avatar_sizes.dart';
+import 'package:unity/theme/color/app_color.dart';
+import 'package:unity/theme/typography/app_typography.dart';
+import 'package:unity/widgets/coin_notification_dialog.dart';
+
+/// Global navigator key so we can show in‑app notification banners and
+/// navigate to chat screens from anywhere (including FCM listeners).
+final GlobalKey<NavigatorState> rootNavigatorKey = GlobalKey<NavigatorState>();
 
 /// Top-level background message handler for Firebase Cloud Messaging (FCM).
 ///
@@ -26,8 +36,7 @@ import 'package:unity/http_overrides_stub.dart'
 /// re-initialize Firebase here.
 Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   await Firebase.initializeApp(
-    options:
-    DefaultFirebaseOptions.currentPlatform,
+    options: DefaultFirebaseOptions.currentPlatform,
   );
 
   debugPrint(
@@ -56,6 +65,33 @@ void main() async {
 
   // Initialize FCM permissions, token handling, and foreground listeners.
   await PushNotificationService.instance.init();
+
+  // Listen for foreground FCM messages and show a WhatsApp-style
+  // in‑app banner when a chat message arrives while the app is open.
+  FirebaseMessaging.onMessage.listen((RemoteMessage message) {
+    final notification = message.notification;
+    final data = message.data;
+
+    final title =
+        notification?.title ?? data['title']?.toString() ?? 'New message';
+    final body = notification?.body ?? data['body']?.toString() ?? '';
+
+    // Try to detect chat-related payload keys used by your backend.
+    final chatId = data['chat_id']?.toString();
+    final userId =
+        data['user_id']?.toString() ?? data['sender_id']?.toString();
+    final avatarUrl = data['sender_avatar']?.toString();
+
+    if (title.isEmpty && body.isEmpty) return;
+
+    _showInAppChatNotificationBanner(
+      title: title,
+      body: body,
+      chatId: chatId,
+      userId: userId,
+      avatarUrl: avatarUrl,
+    );
+  });
 
   runApp(
     Sizer(
@@ -111,6 +147,7 @@ class MyApp extends StatelessWidget {
       child: MaterialApp(
         debugShowCheckedModeBanner: false,
         title: 'Unity App',
+        navigatorKey: rootNavigatorKey,
         builder: (context, child) {
           // Clamp text scaling to prevent extreme sizes while maintaining accessibility
           // Minimum: 0.85 (slightly smaller than default)
@@ -318,3 +355,204 @@ class MyApp extends StatelessWidget {
     );
   }
 }
+
+/// Shows a WhatsApp-style in‑app notification banner at the top of the
+/// current screen when a new chat message arrives while the app is open.
+void _showInAppChatNotificationBanner({
+  required String title,
+  required String body,
+  String? chatId,
+  String? userId,
+  String? avatarUrl,
+}) {
+  final navigator = rootNavigatorKey.currentState;
+  if (navigator == null) return;
+
+  final overlay = navigator.overlay;
+  if (overlay == null) return;
+
+  late OverlayEntry entry;
+
+  // Play the same coin sound used for coin rewards when the banner appears.
+  CoinNotificationDialog.playSoundOnly();
+
+  entry = OverlayEntry(
+    builder: (context) {
+      final mediaQuery = MediaQuery.of(context);
+      final topPadding = mediaQuery.padding.top + 8;
+
+      return Positioned(
+        top: topPadding,
+        left: 8,
+        right: 8,
+        child: Material(
+          color: Colors.transparent,
+          child: Dismissible(
+            key: UniqueKey(),
+            direction: DismissDirection.horizontal,
+            onDismissed: (_) {
+              if (entry.mounted) {
+                entry.remove();
+              }
+            },
+            child: GestureDetector(
+              onTap: () {
+                if (entry.mounted) {
+                  entry.remove();
+                }
+                _handleChatNotificationTap(
+                  chatId: chatId,
+                  userId: userId,
+                );
+              },
+              child: AnimatedOpacity(
+                opacity: 1.0,
+                duration: const Duration(milliseconds: 150),
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF075E54), // WhatsApp-style green
+                    borderRadius: BorderRadius.circular(18),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withOpacity(0.28),
+                        blurRadius: 14,
+                        offset: const Offset(0, 6),
+                      ),
+                    ],
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      CircleAvatar(
+                        radius: AppAvatarSizes.large,
+                        backgroundColor: Colors.white24,
+                        backgroundImage: (avatarUrl != null &&
+                                avatarUrl.isNotEmpty)
+                            ? NetworkImage(avatarUrl)
+                            : null,
+                        child: (avatarUrl == null || avatarUrl.isEmpty)
+                            ? Text(
+                                title.isNotEmpty
+                                    ? title[0].toUpperCase()
+                                    : '?',
+                                style: AppTypography.titleSmall
+                                    .withColor(Colors.white),
+                              )
+                            : null,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              'New message',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppTypography.captionSmall
+                                  .withColor(Colors.white70),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppTypography.bodyMedium
+                                  .withColor(Colors.white)
+                                  .semiBold,
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              body,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppTypography.bodySmall
+                                  .withColor(Colors.white),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      const Icon(
+                        Icons.chat_bubble_rounded,
+                        color: Colors.white70,
+                        size: 22,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    },
+  );
+
+  overlay.insert(entry);
+
+  // Auto-dismiss a little after 3 seconds to ensure the banner is
+  // fully visible for at least 3 seconds on screen unless the user
+  // swipes it away manually.
+  Future.delayed(const Duration(milliseconds: 3200), () {
+    if (entry.mounted) {
+      entry.remove();
+    }
+  });
+}
+
+/// Handles tapping the in‑app chat notification banner by navigating
+/// to the appropriate `ChatScreen`.
+Future<void> _handleChatNotificationTap({
+  String? chatId,
+  String? userId,
+}) async {
+  final navigator = rootNavigatorKey.currentState;
+  if (navigator == null) return;
+
+  try {
+    final chatService = ChatService();
+    Chat? chat;
+
+    // 1) If we have a chat id, try to find it from the chat list.
+    if (chatId != null && chatId.isNotEmpty) {
+      final chats = await chatService.getChats(perPage: 200);
+      chat = chats.firstWhere(
+        (c) => c.id == chatId,
+        orElse: () => Chat(
+          id: '',
+          user1Id: '',
+          user2Id: '',
+          createdAt: DateTime.now(),
+          updatedAt: DateTime.now(),
+        ),
+      );
+      if (chat.id.isEmpty) {
+        chat = null;
+      }
+    }
+
+    // 2) Fallback: if we only know the other user's id, create/fetch chat.
+    if (chat == null &&
+        userId != null &&
+        userId.isNotEmpty) {
+      chat = await chatService.createOrGetChatWithUser(userId);
+    }
+
+    if (chat == null) {
+      return;
+    }
+
+    await navigator.push(
+      MaterialPageRoute(
+        builder: (_) => ChatScreen(chat: chat!),
+      ),
+    );
+  } catch (_) {
+    // Silently ignore navigation errors so they do not crash the app.
+  }
+}
+

@@ -7,6 +7,7 @@ import 'package:unity/widgets/bottom_nav_bar.dart';
 import 'package:unity/widgets/coin_notification_dialog.dart';
 import 'package:unity/services/api_service.dart';
 import 'package:unity/services/auth_storage.dart';
+import 'package:unity/services/contacts_service.dart';
 import 'package:unity/bloc/coin/coin_bloc.dart';
 import 'package:unity/bloc/coin/coin_event.dart';
 import 'package:unity/bloc/coin/coin_state.dart';
@@ -106,6 +107,56 @@ class _ReferralPassedFormScreenState extends State<ReferralPassedFormScreen> {
       _showSearchResults = false;
     });
     _thankYouToFocusNode.unfocus();
+  }
+
+  /// Picks a contact from device and fills Referral Of + Phone.
+  Future<void> _pickFromContacts() async {
+    final granted = await ContactsService.requestPermission();
+    if (!granted && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Contacts access is required. Enable it in Settings if needed.',
+          ),
+        ),
+      );
+      return;
+    }
+    List<ContactPickResult> contacts = [];
+    try {
+      contacts = await ContactsService.getContactsWithPhone();
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not load contacts: $e')),
+        );
+      }
+      return;
+    }
+    if (!mounted) return;
+    if (contacts.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('No contacts with phone numbers found.')),
+      );
+      return;
+    }
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+      ),
+      builder: (ctx) => _ContactPickerSheet(
+        contacts: contacts,
+        onSelect: (result) {
+          _referralOfController.text = result.displayName;
+          _phoneController.text = result.phone;
+          setState(() {});
+          Navigator.pop(ctx);
+        },
+      ),
+    );
   }
 
   /// Clear all form fields and reset form state
@@ -518,7 +569,7 @@ class _ReferralPassedFormScreenState extends State<ReferralPassedFormScreen> {
               _buildDateField(),
               const SizedBox(height: 16),
 
-              // Referral Of
+              // Referral Of & Phone — with "Pick from contacts"
               _buildSectionHeader('Referral Of'),
               const SizedBox(height: 8),
               _buildTextField(
@@ -530,6 +581,27 @@ class _ReferralPassedFormScreenState extends State<ReferralPassedFormScreen> {
                   }
                   return null;
                 },
+              ),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Text(
+                    'From your phone contacts',
+                    style: AppTypography.bodySmall.copyWith(
+                      color: AppColor.textSecondary,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  OutlinedButton.icon(
+                    onPressed: _pickFromContacts,
+                    icon: const Icon(Icons.contacts_outlined, size: 18),
+                    label: const Text('Pick contact'),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: AppColor.primary,
+                      side: const BorderSide(color: AppColor.primary),
+                    ),
+                  ),
+                ],
               ),
               const SizedBox(height: 16),
 
@@ -1237,6 +1309,123 @@ class _ReferralPassedFormScreenState extends State<ReferralPassedFormScreen> {
         contentPadding: const EdgeInsets.all(16),
       ),
       validator: validator,
+    );
+  }
+}
+
+/// Bottom sheet to pick a contact (name + phone) from device contacts.
+class _ContactPickerSheet extends StatefulWidget {
+  const _ContactPickerSheet({
+    required this.contacts,
+    required this.onSelect,
+  });
+
+  final List<ContactPickResult> contacts;
+  final void Function(ContactPickResult) onSelect;
+
+  @override
+  State<_ContactPickerSheet> createState() => _ContactPickerSheetState();
+}
+
+class _ContactPickerSheetState extends State<_ContactPickerSheet> {
+  final TextEditingController _searchController = TextEditingController();
+  String _query = '';
+
+  @override
+  void initState() {
+    super.initState();
+    _searchController.addListener(() {
+      setState(() => _query = _searchController.text.trim().toLowerCase());
+    });
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  List<ContactPickResult> get _filtered {
+    if (_query.isEmpty) return widget.contacts;
+    return widget.contacts.where((c) {
+      return c.displayName.toLowerCase().contains(_query) ||
+          c.phone.contains(_query);
+    }).toList();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return DraggableScrollableSheet(
+      initialChildSize: 0.6,
+      minChildSize: 0.3,
+      maxChildSize: 0.95,
+      expand: false,
+      builder: (context, scrollController) {
+        return Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+              child: Text(
+                'Pick a contact',
+                style: AppTypography.bodyLarge.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: AppColor.headingtext,
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              child: TextField(
+                controller: _searchController,
+                decoration: InputDecoration(
+                  hintText: 'Search by name or number',
+                  prefixIcon: const Icon(Icons.search, color: Colors.grey),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 12,
+                  ),
+                ),
+              ),
+            ),
+            Expanded(
+              child: ListView.builder(
+                controller: scrollController,
+                itemCount: _filtered.length,
+                itemBuilder: (context, index) {
+                  final c = _filtered[index];
+                  return ListTile(
+                    leading: CircleAvatar(
+                      backgroundColor: AppColor.primaryUltraLight,
+                      child: Icon(
+                        Icons.person_outline,
+                        color: AppColor.primary,
+                      ),
+                    ),
+                    title: Text(
+                      c.displayName,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w600,
+                        color: AppColor.textPrimary,
+                      ),
+                    ),
+                    subtitle: Text(
+                      c.phone,
+                      style: TextStyle(
+                        color: AppColor.textSecondary,
+                        fontSize: 13,
+                      ),
+                    ),
+                    onTap: () => widget.onSelect(c),
+                  );
+                },
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 }

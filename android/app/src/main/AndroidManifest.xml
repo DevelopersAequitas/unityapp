@@ -12,6 +12,9 @@
 
     <!-- Runtime notifications permission (Android 13+) for FCM -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+
+    <!-- Contacts: pick contact name & number for referrals (must be declared for system App permissions to show it) -->
+    <uses-permission android:name="android.permission.READ_CONTACTS"/>
     
     <!-- Camera feature (optional) -->
     <uses-feature android:name="android.hardware.camera" android:required="false"/>

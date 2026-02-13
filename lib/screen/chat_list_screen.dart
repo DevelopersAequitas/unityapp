@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:unity/models/chat_models.dart';
 import 'package:unity/models/member_model.dart';
@@ -27,24 +29,42 @@ class _ChatListScreenState extends State<ChatListScreen> {
   bool _isOpeningChat = false;
   String? _error;
 
+  /// Lightweight periodic refresh so that new messages and unread
+  /// counts appear automatically while the user is on the messages
+  /// list, without needing to manually refresh.
+  Timer? _refreshTimer;
+  bool _isRefreshingSilently = false;
+
   @override
   void initState() {
     super.initState();
     _loadData();
     _searchController.addListener(_applySearch);
+
+    // Periodically refresh chats/unread counts while this screen is open.
+    _refreshTimer = Timer.periodic(const Duration(seconds: 5), (_) {
+      if (!mounted || _isLoading || _isRefreshingSilently) return;
+      _isRefreshingSilently = true;
+      _loadData(showLoading: false).whenComplete(() {
+        _isRefreshingSilently = false;
+      });
+    });
   }
 
   @override
   void dispose() {
     _searchController.dispose();
+    _refreshTimer?.cancel();
     super.dispose();
   }
 
-  Future<void> _loadData() async {
-    setState(() {
-      _isLoading = true;
-      _error = null;
-    });
+  Future<void> _loadData({bool showLoading = true}) async {
+    if (showLoading) {
+      setState(() {
+        _isLoading = true;
+        _error = null;
+      });
+    }
 
     try {
       final connections = await _connectionService.getMyConnections();
@@ -65,13 +85,16 @@ class _ChatListScreenState extends State<ChatListScreen> {
         _users = _sortUsersByChatActivity(connections, _chatByUserId);
         _filteredUsers = _users;
         _isLoading = false;
+        _error = null;
       });
     } catch (e) {
       if (!mounted) return;
-      setState(() {
-        _error = e.toString();
-        _isLoading = false;
-      });
+      if (showLoading) {
+        setState(() {
+          _error = e.toString();
+          _isLoading = false;
+        });
+      }
     }
   }
 
@@ -287,38 +310,20 @@ class _ChatListScreenState extends State<ChatListScreen> {
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         child: Row(
           children: [
-            Stack(
-              clipBehavior: Clip.none,
-              children: [
-                CircleAvatar(
-                  radius: AppAvatarSizes.large,
-                  backgroundColor: const Color(0xFFE2E8F0),
-                  backgroundImage: (user.profilePhotoUrl != null &&
-                          (user.profilePhotoUrl ?? '').isNotEmpty)
-                      ? NetworkImage(user.profilePhotoUrl!)
-                      : null,
-                  child: (user.profilePhotoUrl == null ||
-                          (user.profilePhotoUrl ?? '').isEmpty)
-                      ? Text(
-                          title.isNotEmpty ? title[0].toUpperCase() : '?',
-                          style: AppTypography.headingMedium.withColor(_textSecondary),
-                        )
-                      : null,
-                ),
-                Positioned(
-                  right: 0,
-                  bottom: 0,
-                  child: Container(
-                    width: 14,
-                    height: 14,
-                    decoration: BoxDecoration(
-                      color: _onlineGreen,
-                      shape: BoxShape.circle,
-                      border: Border.all(color: Colors.white, width: 2),
-                    ),
-                  ),
-                ),
-              ],
+            CircleAvatar(
+              radius: AppAvatarSizes.large,
+              backgroundColor: const Color(0xFFE2E8F0),
+              backgroundImage: (user.profilePhotoUrl != null &&
+                      (user.profilePhotoUrl ?? '').isNotEmpty)
+                  ? NetworkImage(user.profilePhotoUrl!)
+                  : null,
+              child: (user.profilePhotoUrl == null ||
+                      (user.profilePhotoUrl ?? '').isEmpty)
+                  ? Text(
+                      title.isNotEmpty ? title[0].toUpperCase() : '?',
+                      style: AppTypography.headingMedium.withColor(_textSecondary),
+                    )
+                  : null,
             ),
             const SizedBox(width: 14),
             Expanded(
