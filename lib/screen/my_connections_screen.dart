@@ -23,6 +23,7 @@ import 'package:unity/models/chat_models.dart';
 import 'package:lottie/lottie.dart';
 import 'package:unity/widgets/coin_notification_dialog.dart';
 import 'package:unity/widgets/full_screen_image_viewer.dart';
+import 'package:unity/services/access_control_service.dart';
 import 'dart:convert';
 
 class MyConnectionsScreen extends StatefulWidget {
@@ -83,8 +84,11 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
     super.initState();
     // Set bottom nav index: use provided value, or default to 1 (My Peers) if null
     _currentIndex = widget.bottomNavIndex ?? 1;
+
+    // For free_peer users, restrict to Connections tab only (follow / view).
+    final bool isFreePeer = AccessControlService.isFreePeer;
     
-    if (widget.showOnlyConnections) {
+    if (widget.showOnlyConnections && !isFreePeer) {
       // My Peers mode: show Discover, Sent, Requests, Discover tabs
       final initialIndex = (widget.initialTabIndex ?? 0).clamp(0, 3);
       _tabController = TabController(length: 4, vsync: this, initialIndex: initialIndex);

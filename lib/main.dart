@@ -26,7 +26,8 @@ import 'package:unity/http_overrides_stub.dart'
 /// re-initialize Firebase here.
 Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   await Firebase.initializeApp(
-    options: DefaultFirebaseOptions.currentPlatform,
+    options:
+    DefaultFirebaseOptions.currentPlatform,
   );
 
   debugPrint(

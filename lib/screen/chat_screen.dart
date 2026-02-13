@@ -40,8 +40,16 @@ class _ChatScreenState extends State<ChatScreen> {
   bool _isTyping = false;
   bool _otherIsTyping = false;
 
+  // Unread state inside this chat
+  int _unreadFromOtherCount = 0;
+  String? _firstUnreadMessageId;
+  bool _hasInitialScrollDone = false;
+
   /// Selected files to attach to message
   final List<File> _selectedFiles = [];
+
+  /// Keys for each message so we can scroll to "first unread" smoothly.
+  final Map<String, GlobalKey> _messageKeys = {};
 
   /// WhatsApp-style multi-select: when true, messages show checkboxes and tap toggles selection.
   bool _isSelectionMode = false;
@@ -142,6 +150,8 @@ class _ChatScreenState extends State<ChatScreen> {
           ..addAll(msgs);
         _isLoading = false;
       });
+      // When user opens chat, always show the latest message immediately.
+      _scrollToBottom();
 
       // Mark as read once loaded
       await _chatService.markChatRead(widget.chat.id);
@@ -150,8 +160,6 @@ class _ChatScreenState extends State<ChatScreen> {
       // (e.g. ticks) are reflected while the user is still on this screen,
       // instead of only after reopening the chat later.
       await _refreshMessages();
-
-      _scrollToBottom();
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -195,6 +203,8 @@ class _ChatScreenState extends State<ChatScreen> {
           ..clear()
           ..addAll(msgs);
       });
+
+      // Always keep the view pinned to the latest message.
       _scrollToBottom();
     } catch (_) {
       // Silently ignore polling errors so they don't disturb the user
@@ -204,11 +214,65 @@ class _ChatScreenState extends State<ChatScreen> {
   void _scrollToBottom() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!_scrollController.hasClients) return;
-      _scrollController.animateTo(
-        _scrollController.position.maxScrollExtent,
-        duration: const Duration(milliseconds: 250),
-        curve: Curves.easeOut,
-      );
+      // Jump instantly so user does not see scrolling animation.
+      _scrollController.jumpTo(_scrollController.position.maxScrollExtent);
+    });
+  }
+
+  /// Update unread count and first unread marker based on current messages.
+  void _updateUnreadMetadata() {
+    final otherId = widget.chat.otherUser?.id;
+    if (otherId == null || otherId.isEmpty) {
+      _unreadFromOtherCount = 0;
+      _firstUnreadMessageId = null;
+      return;
+    }
+
+    // Primary: trust per-message isRead flags from backend.
+    var unreadFromOther =
+        _messages.where((m) => !m.isRead && m.senderId == otherId).toList();
+
+    // Fallback: if backend does not yet flag individual messages but
+    // Chat.unreadCount is set, assume the last N messages from the other
+    // user are unread. This lets us still show the correct area when the
+    // user first opens the chat.
+    if (unreadFromOther.isEmpty && widget.chat.unreadCount > 0) {
+      final otherMessages =
+          _messages.where((m) => m.senderId == otherId).toList();
+      final n = widget.chat.unreadCount.clamp(0, otherMessages.length);
+      if (n > 0) {
+        unreadFromOther = otherMessages.sublist(otherMessages.length - n);
+      }
+    }
+
+    _unreadFromOtherCount = unreadFromOther.length;
+    _firstUnreadMessageId =
+        unreadFromOther.isNotEmpty ? unreadFromOther.first.id : null;
+  }
+
+  /// On first open, scroll so that the first unread message is visible.
+  /// If there are no unread messages, scroll to the bottom (latest).
+  void _scrollToInitialPosition() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!_scrollController.hasClients) return;
+
+      if (_firstUnreadMessageId != null) {
+        final key = _messageKeys[_firstUnreadMessageId!];
+        if (key?.currentContext != null) {
+          _hasInitialScrollDone = true;
+          // Ensure the first unread is visible IMMEDIATELY (no scroll animation).
+          Scrollable.ensureVisible(
+            key!.currentContext!,
+            alignment: 0.1,
+            duration: Duration.zero,
+            curve: Curves.linear,
+          );
+          return;
+        }
+      }
+
+      _hasInitialScrollDone = true;
+      _scrollToBottom();
     });
   }
 
@@ -599,10 +663,24 @@ class _ChatScreenState extends State<ChatScreen> {
           ),
           const SizedBox(width: 12),
           Expanded(
-            child: Text(
-              title,
-              style: AppTypography.appBarTitle.withColor(Colors.white),
-              overflow: TextOverflow.ellipsis,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  title,
+                  style: AppTypography.appBarTitle.withColor(Colors.white),
+                  overflow: TextOverflow.ellipsis,
+                ),
+                if (_messages.isNotEmpty)
+                  Text(
+                    _unreadFromOtherCount > 0
+                        ? '$_unreadFromOtherCount unread · ${_messages.length} messages'
+                        : '${_messages.length} messages',
+                    style: AppTypography.captionSmall.withColor(Colors.white70),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+              ],
             ),
           ),
         ],
@@ -725,130 +803,190 @@ class _ChatScreenState extends State<ChatScreen> {
 
         final canSelect = !msg.id.startsWith('temp-');
         final isSelected = _selectedMessageIds.contains(msg.id);
+        final isFirstUnread =
+            _firstUnreadMessageId != null && msg.id == _firstUnreadMessageId;
 
-        return Padding(
-          padding: const EdgeInsets.only(bottom: 4),
-          child: Row(
-            mainAxisAlignment:
-                isMine ? MainAxisAlignment.end : MainAxisAlignment.start,
-            crossAxisAlignment: CrossAxisAlignment.end,
+        final key = _messageKeys[msg.id] ??= GlobalKey();
+
+        return KeyedSubtree(
+          key: key,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (_isSelectionMode && canSelect)
-                GestureDetector(
-                  onTap: () => _toggleMessageSelection(msg.id),
-                  child: Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: Icon(
-                      isSelected ? Icons.check_circle : Icons.radio_button_unchecked,
-                      color: isSelected ? _accentBlue : _textMuted,
-                      size: 24,
-                    ),
-                  ),
-                ),
-              if (!_isSelectionMode && !isMine) const SizedBox(width: 4),
-              Flexible(
-                child: Align(
-                  alignment: isMine ? Alignment.centerRight : Alignment.centerLeft,
-                  child: GestureDetector(
-                    onLongPress: () {
-                      if (!canSelect) return;
-                      if (_isSelectionMode) {
-                        _toggleMessageSelection(msg.id);
-                      } else {
-                        setState(() {
-                          _isSelectionMode = true;
-                          _selectedMessageIds.add(msg.id);
-                        });
-                      }
-                    },
-                    onTap: () {
-                      if (_isSelectionMode && canSelect) {
-                        _toggleMessageSelection(msg.id);
-                      }
-                    },
-                    child: LayoutBuilder(
-                    builder: (context, constraints) {
-                      // Make bubbles responsive to available width:
-                      // use up to 80% of row width so they look good
-                      // on both small phones and large devices.
-                      final maxBubbleWidth = constraints.maxWidth * 0.8;
-                      final hasAttachments = msg.hasAttachments;
-                      final hasContent = msg.content.isNotEmpty && !msg.content.startsWith('[Sending');
-
-                      return Container(
-                      constraints: BoxConstraints(
-                        maxWidth: maxBubbleWidth,
-                      ),
-                      decoration: BoxDecoration(
-                        // For your outgoing messages, mimic WhatsApp light green bubble.
-                        color: isMine ? const Color(0xFFE7FFDB) : _bubbleReceived,
-                        borderRadius: BorderRadius.only(
-                          topLeft: const Radius.circular(18),
-                          topRight: const Radius.circular(18),
-                          bottomLeft: Radius.circular(isMine ? 18 : 4),
-                          bottomRight: Radius.circular(isMine ? 4 : 18),
+              if (isFirstUnread && _unreadFromOtherCount > 0)
+                Padding(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 0, vertical: 8),
+                  child: Row(
+                    children: [
+                      const Expanded(
+                        child: Divider(
+                          color: Color(0xFFE2E8F0),
+                          thickness: 1,
                         ),
                       ),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          // Display attachments
-                          if (hasAttachments)
-                            ClipRRect(
-                              borderRadius: BorderRadius.only(
-                                topLeft: const Radius.circular(18),
-                                topRight: const Radius.circular(18),
-                                bottomLeft: hasContent ? Radius.zero : Radius.circular(isMine ? 18 : 4),
-                                bottomRight: hasContent ? Radius.zero : Radius.circular(isMine ? 4 : 18),
-                              ),
-                              child: _buildAttachmentsGrid(msg.attachments),
-                            ),
-                          // Text content and timestamp
-                          Padding(
-                            padding: EdgeInsets.only(
-                              left: 12,
-                              right: 12,
-                              top: hasAttachments ? 8 : 8,
-                              bottom: 8,
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              crossAxisAlignment: CrossAxisAlignment.end,
-                              children: [
-                                if (hasContent)
-                                  Flexible(
-                                    child: Text(
-                                      msg.content,
-                                      style: AppTypography.body.withColor(_textPrimary),
-                                    ),
+                      const SizedBox(width: 8),
+                      Text(
+                        'New messages',
+                        style: AppTypography.captionSmall
+                            .withColor(_textMuted),
+                      ),
+                      const SizedBox(width: 8),
+                      const Expanded(
+                        child: Divider(
+                          color: Color(0xFFE2E8F0),
+                          thickness: 1,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              Padding(
+                padding: const EdgeInsets.only(bottom: 4),
+                child: Row(
+                  mainAxisAlignment:
+                      isMine ? MainAxisAlignment.end : MainAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    if (_isSelectionMode && canSelect)
+                      GestureDetector(
+                        onTap: () => _toggleMessageSelection(msg.id),
+                        child: Padding(
+                          padding: const EdgeInsets.only(right: 8),
+                          child: Icon(
+                            isSelected
+                                ? Icons.check_circle
+                                : Icons.radio_button_unchecked,
+                            color: isSelected ? _accentBlue : _textMuted,
+                            size: 24,
+                          ),
+                        ),
+                      ),
+                    if (!_isSelectionMode && !isMine) const SizedBox(width: 4),
+                    Flexible(
+                      child: Align(
+                        alignment:
+                            isMine ? Alignment.centerRight : Alignment.centerLeft,
+                        child: GestureDetector(
+                          onLongPress: () {
+                            if (!canSelect) return;
+                            if (_isSelectionMode) {
+                              _toggleMessageSelection(msg.id);
+                            } else {
+                              setState(() {
+                                _isSelectionMode = true;
+                                _selectedMessageIds.add(msg.id);
+                              });
+                            }
+                          },
+                          onTap: () {
+                            if (_isSelectionMode && canSelect) {
+                              _toggleMessageSelection(msg.id);
+                            }
+                          },
+                          child: LayoutBuilder(
+                            builder: (context, constraints) {
+                              // Make bubbles responsive to available width:
+                              // use up to 80% of row width so they look good
+                              // on both small phones and large devices.
+                              final maxBubbleWidth = constraints.maxWidth * 0.8;
+                              final hasAttachments = msg.hasAttachments;
+                              final hasContent = msg.content.isNotEmpty &&
+                                  !msg.content.startsWith('[Sending');
+
+                              return Container(
+                                constraints: BoxConstraints(
+                                  maxWidth: maxBubbleWidth,
+                                ),
+                                decoration: BoxDecoration(
+                                  // For your outgoing messages, mimic WhatsApp light green bubble.
+                                  color: isMine
+                                      ? const Color(0xFFE7FFDB)
+                                      : _bubbleReceived,
+                                  borderRadius: BorderRadius.only(
+                                    topLeft: const Radius.circular(18),
+                                    topRight: const Radius.circular(18),
+                                    bottomLeft:
+                                        Radius.circular(isMine ? 18 : 4),
+                                    bottomRight:
+                                        Radius.circular(isMine ? 4 : 18),
                                   ),
-                                if (hasContent) const SizedBox(width: 6),
-                                Row(
+                                ),
+                                child: Column(
                                   mainAxisSize: MainAxisSize.min,
+                                  crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Text(
-                                      msg.formattedTime(),
-                                      style: AppTypography.captionSmall.withColor(_textMuted),
+                                    // Display attachments
+                                    if (hasAttachments)
+                                      ClipRRect(
+                                        borderRadius: BorderRadius.only(
+                                          topLeft: const Radius.circular(18),
+                                          topRight: const Radius.circular(18),
+                                          bottomLeft: hasContent
+                                              ? Radius.zero
+                                              : Radius.circular(
+                                                  isMine ? 18 : 4),
+                                          bottomRight: hasContent
+                                              ? Radius.zero
+                                              : Radius.circular(
+                                                  isMine ? 4 : 18),
+                                        ),
+                                        child: _buildAttachmentsGrid(
+                                            msg.attachments),
+                                      ),
+                                    // Text content and timestamp
+                                    Padding(
+                                      padding: EdgeInsets.only(
+                                        left: 12,
+                                        right: 12,
+                                        top: hasAttachments ? 8 : 8,
+                                        bottom: 8,
+                                      ),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.end,
+                                        children: [
+                                          if (hasContent)
+                                            Flexible(
+                                              child: Text(
+                                                msg.content,
+                                                style: AppTypography.body
+                                                    .withColor(_textPrimary),
+                                              ),
+                                            ),
+                                          if (hasContent)
+                                            const SizedBox(width: 6),
+                                          Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              Text(
+                                                msg.formattedTime(),
+                                                style: AppTypography
+                                                    .captionSmall
+                                                    .withColor(_textMuted),
+                                              ),
+                                              if (isMine) ...[
+                                                const SizedBox(width: 3),
+                                                _buildMessageStatusIcon(msg),
+                                              ],
+                                            ],
+                                          ),
+                                        ],
+                                      ),
                                     ),
-                                    if (isMine) ...[
-                                      const SizedBox(width: 3),
-                                      _buildMessageStatusIcon(msg),
-                                    ],
                                   ],
                                 ),
-                              ],
-                            ),
+                              );
+                            },
                           ),
-                        ],
+                        ),
                       ),
-                    );
-                  },
-                ),
+                    ),
+                    if (isMine) const SizedBox(width: 4),
+                  ],
                 ),
               ),
-            ),
-              if (isMine) const SizedBox(width: 4),
             ],
           ),
         );
@@ -867,6 +1005,11 @@ class _ChatScreenState extends State<ChatScreen> {
     });
   }
 
+  /// WhatsApp-style input bar: single rounded pill, no blue focus line, mic/send toggle.
+  /// Outer strip is light grey, inner field is pure white (like the screenshot).
+  static const _inputBarBg = Color(0xFFF0F2F5); // WhatsApp-like bottom background
+  static const _sendGreen = Color(0xFF25D366);
+
   Widget _buildInputBar() {
     final hasText = _messageController.text.trim().isNotEmpty;
     final hasFiles = _selectedFiles.isNotEmpty;
@@ -874,39 +1017,32 @@ class _ChatScreenState extends State<ChatScreen> {
 
     return Container(
       padding: EdgeInsets.only(
-        left: 12,
-        right: 12,
-        top: 8,
-        bottom: MediaQuery.of(context).padding.bottom + 8,
+        left: 8,
+        right: 8,
+        top: 4,
+        bottom: MediaQuery.of(context).padding.bottom + 4,
       ),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.05),
-            blurRadius: 10,
-            offset: const Offset(0, -2),
-          ),
-        ],
-      ),
+      // Light grey strip across full width (same feel as WhatsApp bottom bar).
+      color: _inputBarBg,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          // Selected files preview
           if (hasFiles) _buildSelectedFilesPreview(),
           Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              // Grey pill with emoji, text, attach and camera – matches your design.
+              // Single rounded pill: emoji + text field + attach + camera (WhatsApp style)
               Expanded(
                 child: Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF1F5F9),
+                    // White rounded pill like WhatsApp input.
+                    color: Colors.white,
                     borderRadius: BorderRadius.circular(24),
+                    border: Border.all(color: Colors.black.withOpacity(0.03)),
                   ),
                   child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
                       GestureDetector(
                         onTap: () {
@@ -919,63 +1055,57 @@ class _ChatScreenState extends State<ChatScreen> {
                             _inputFocusNode.requestFocus();
                           }
                         },
-                        child: const Icon(
-                          Icons.emoji_emotions_outlined,
-                          color: _textMuted,
-                          size: 22,
+                        child: const Padding(
+                          padding: EdgeInsets.only(bottom: 6),
+                          child: Icon(
+                            Icons.emoji_emotions_outlined,
+                            color: _textMuted,
+                            size: 24,
+                          ),
                         ),
                       ),
-                      const SizedBox(width: 8),
+                      const SizedBox(width: 4),
                       Expanded(
                         child: ConstrainedBox(
                           constraints: const BoxConstraints(
-                            minHeight: 24,
-                            maxHeight: 80,
+                            minHeight: 28,
+                            // Allow more vertical space for writing (like WhatsApp).
+                            maxHeight: 140,
                           ),
                           child: TextField(
                             controller: _messageController,
                             focusNode: _inputFocusNode,
                             minLines: 1,
-                            maxLines: 4,
+                            maxLines: 6,
                             textInputAction: TextInputAction.newline,
-                            style: AppTypography.input.withColor(_textPrimary),
+                            style: AppTypography.input.withColor(_textPrimary).copyWith(fontSize: 16),
                             decoration: InputDecoration(
                               hintText: hasFiles ? 'Add a caption...' : 'Message',
-                              hintStyle: AppTypography.inputHint.withColor(_textMuted),
+                              hintStyle: AppTypography.inputHint.withColor(_textMuted).copyWith(fontSize: 16),
                               border: InputBorder.none,
+                              enabledBorder: InputBorder.none,
+                              focusedBorder: InputBorder.none,
+                              errorBorder: InputBorder.none,
+                              focusedErrorBorder: InputBorder.none,
                               isDense: true,
-                              contentPadding: EdgeInsets.zero,
+                              contentPadding: const EdgeInsets.symmetric(vertical: 12),
                             ),
                           ),
                         ),
                       ),
-                      const SizedBox(width: 8),
+                      const SizedBox(width: 4),
                       IconButton(
-                        icon: const Icon(
-                          Icons.attach_file,
-                          color: _textMuted,
-                          size: 20,
-                        ),
-                        splashRadius: 20,
+                        icon: const Icon(Icons.attach_file, color: _textMuted, size: 22),
+                        splashRadius: 22,
                         padding: EdgeInsets.zero,
-                        constraints: const BoxConstraints(
-                          minWidth: 32,
-                          minHeight: 32,
-                        ),
+                        constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
                         onPressed: _showAttachmentOptions,
                       ),
                       IconButton(
-                        icon: const Icon(
-                          Icons.camera_alt_outlined,
-                          color: _textMuted,
-                          size: 20,
-                        ),
-                        splashRadius: 20,
+                        icon: const Icon(Icons.camera_alt_outlined, color: _textMuted, size: 22),
+                        splashRadius: 22,
                         padding: EdgeInsets.zero,
-                        constraints: const BoxConstraints(
-                          minWidth: 32,
-                          minHeight: 32,
-                        ),
+                        constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
                         onPressed: _takePhoto,
                       ),
                     ],
@@ -983,45 +1113,25 @@ class _ChatScreenState extends State<ChatScreen> {
                 ),
               ),
               const SizedBox(width: 8),
-              // Rounded blue mic button
-              Container(
-                width: 40,
-                height: 40,
-                decoration: const BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: Color(0xFF0F6FE5),
-                ),
-                child: IconButton(
-                  icon: const Icon(
-                    Icons.mic,
-                    color: Colors.white,
-                    size: 20,
+              // WhatsApp: one button — mic when empty, green send when has content (no blue line)
+              Material(
+                color: Colors.transparent,
+                child: InkWell(
+                  onTap: canSend ? _sendMessage : () { /* TODO: voice */ },
+                  borderRadius: BorderRadius.circular(24),
+                  child: Container(
+                    width: 48,
+                    height: 48,
+                    decoration: const BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: _sendGreen,
+                    ),
+                    child: Icon(
+                      canSend ? Icons.send_rounded : Icons.mic_rounded,
+                      color: Colors.white,
+                      size: 24,
+                    ),
                   ),
-                  padding: EdgeInsets.zero,
-                  onPressed: () {
-                    // TODO: hook up voice recording
-                  },
-                ),
-              ),
-              const SizedBox(width: 8),
-              // Rounded light-blue send button, disabled when no content
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: canSend
-                      ? const Color(0xFF60A5FA)
-                      : const Color(0xFFE5E7EB),
-                ),
-                child: IconButton(
-                  icon: Icon(
-                    Icons.send_rounded,
-                    color: canSend ? Colors.white : _textMuted,
-                    size: 20,
-                  ),
-                  padding: EdgeInsets.zero,
-                  onPressed: canSend ? _sendMessage : null,
                 ),
               ),
             ],
@@ -1113,8 +1223,7 @@ class _ChatScreenState extends State<ChatScreen> {
     return ['mp4', 'mov', 'avi', 'webm', 'mkv', '3gp'].contains(ext);
   }
 
-  /// Simple emoji picker shown when tapping the emoji icon.
-  /// Tapping an emoji appends it to the message field.
+  /// Simple emoji picker shown when tapping the emoji icon. No border (removes blue line).
   Widget _buildEmojiPicker() {
     const emojis = [
       '😀',
@@ -1134,8 +1243,10 @@ class _ChatScreenState extends State<ChatScreen> {
       '✨',
     ];
 
-    return SizedBox(
+    return Container(
       height: 260,
+      // Transparent so no white/grey rectangle (square) is visible behind emojis.
+      color: Colors.transparent,
       child: GridView.builder(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(

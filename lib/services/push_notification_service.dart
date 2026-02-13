@@ -1,12 +1,19 @@
+import 'dart:io';
+
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'package:unity/services/api_service.dart';
+import 'package:unity/services/auth_storage.dart';
 
 /// PushNotificationService
 ///
 /// Centralized, reusable service that:
 /// - Requests notification permission (Android 13+ and iOS).
 /// - Obtains and logs the current FCM device token.
-/// - Listens for token refresh events.
+/// - Sends the FCM token to the backend (POST /push-tokens) when logged in.
+/// - Listens for token refresh and re-sends the token.
 /// - Listens for foreground messages and logs their contents.
 ///
 /// This service is intentionally UI‑agnostic (no navigation or dialogs)
@@ -14,11 +21,71 @@ import 'package:flutter/foundation.dart';
 class PushNotificationService {
   PushNotificationService._internal();
 
+  static const String _deviceIdKey = 'fcm_device_id';
+
   /// Singleton instance – use `PushNotificationService.instance`.
   static final PushNotificationService instance =
       PushNotificationService._internal();
 
-  final FirebaseMessaging _messaging = FirebaseMessaging.instance;
+  final  FirebaseMessaging _messaging = FirebaseMessaging.instance;
+  final ApiService _apiService = ApiService();
+  final AuthStorage _authStorage = AuthStorage();
+
+  /// Returns a stable device identifier for this app install (stored in SharedPreferences).
+  Future<String> _getOrCreateDeviceId() async {
+    final prefs = await SharedPreferences.getInstance();
+    String? deviceId = prefs.getString(_deviceIdKey);
+    if (deviceId == null || deviceId.isEmpty) {
+      final platform = _getPlatform();
+      deviceId = '${platform}_${DateTime.now().millisecondsSinceEpoch}';
+      await prefs.setString(_deviceIdKey, deviceId);
+    }
+    return deviceId;
+  }
+
+  String _getPlatform() {
+    if (Platform.isAndroid) return 'android';
+    if (Platform.isIOS) return 'ios';
+    return 'unknown';
+  }
+
+  /// Sends the FCM token to the backend (https://peersunity.com/api/v1/push-tokens).
+  /// Only call when user is logged in (auth token present).
+  Future<void> _sendTokenToBackend(String fcmToken) async {
+    try {
+      final deviceId = await _getOrCreateDeviceId();
+      final platform = _getPlatform();
+      final response = await _apiService.post(
+        '/push-tokens',
+        body: {
+          'token': fcmToken,
+          'platform': platform,
+          'device_id': deviceId,
+        },
+        requiresAuth: true,
+      );
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        debugPrint('[FCM] Push token saved successfully on backend.');
+      } else {
+        debugPrint(
+          '[FCM] Push token API error: ${response.statusCode} ${response.body}',
+        );
+      }
+    } catch (e, st) {
+      debugPrint('[FCM] Failed to send push token to backend: $e');
+      debugPrint('[FCM] $st');
+    }
+  }
+
+  /// Sends the current FCM token to the backend if the user is logged in.
+  /// Call this after login/register success so the backend associates the device with the user.
+  Future<void> sendTokenToBackendIfLoggedIn() async {
+    final authToken = await _authStorage.getToken();
+    if (authToken == null || authToken.isEmpty) return;
+    final fcmToken = await _messaging.getToken();
+    if (fcmToken == null || fcmToken.isEmpty) return;
+    await _sendTokenToBackend(fcmToken);
+  }
 
   /// Initializes FCM on the Dart side.
   ///
@@ -46,27 +113,19 @@ class PushNotificationService {
       '[FCM] Notification permission status: ${settings.authorizationStatus}',
     );
 
-    // 2. Get the current FCM device token.
-    //
-    // In production, you should send this token to your backend and associate
-    // it with the authenticated user so you can target this device.
+    // 2. Get the current FCM device token and send to backend if logged in.
     final String? token = await _messaging.getToken();
     if (token != null) {
       debugPrint('[FCM] Initial device token: $token');
+      await sendTokenToBackendIfLoggedIn();
     } else {
       debugPrint('[FCM] No FCM token returned (token is null).');
     }
 
-    // 3. Subscribe to token refresh events.
-    //
-    // Tokens can change:
-    // - When the app is reinstalled.
-    // - When the user clears app data.
-    // - When the security of the existing token is compromised.
+    // 3. Subscribe to token refresh events and re-send token to backend.
     _messaging.onTokenRefresh.listen((String newToken) {
       debugPrint('[FCM] Token refreshed: $newToken');
-
-      // TODO: In production, send the new token to your backend here.
+      sendTokenToBackendIfLoggedIn();
     });
 
     // 4. Listen for foreground messages.

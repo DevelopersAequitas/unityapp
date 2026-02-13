@@ -7,6 +7,7 @@ import 'package:unity/bloc/login/login_state.dart';
 import 'package:unity/bloc/auth/auth_bloc.dart';
 import 'package:unity/bloc/auth/auth_event.dart';
 import 'package:unity/services/auth_storage.dart';
+import 'package:unity/services/push_notification_service.dart';
 import 'package:unity/screen/home_screen.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
@@ -338,6 +339,9 @@ class _LoginOtpVerificationScreenState extends State<LoginOtpVerificationScreen>
               }
             });
           }
+
+          // Send FCM token to backend so push notifications can target this device
+          PushNotificationService.instance.sendTokenToBackendIfLoggedIn();
 
           // Navigate to HomeScreen and remove all previous routes
           Navigator.of(context).pushAndRemoveUntil(

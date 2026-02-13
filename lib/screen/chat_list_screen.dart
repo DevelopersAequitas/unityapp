@@ -60,9 +60,10 @@ class _ChatListScreenState extends State<ChatListScreen> {
       }
 
       setState(() {
-        _users = connections;
-        _filteredUsers = connections;
+        // Sort so that chats with most recent activity appear at the top.
         _chatByUserId = chatByUserId;
+        _users = _sortUsersByChatActivity(connections, _chatByUserId);
+        _filteredUsers = _users;
         _isLoading = false;
       });
     } catch (e) {
@@ -82,11 +83,14 @@ class _ChatListScreenState extends State<ChatListScreen> {
     }
 
     setState(() {
-      _filteredUsers = _users.where((u) {
+      final filtered = _users.where((u) {
         final name = u.displayName.toLowerCase();
         final company = (u.companyName ?? '').toLowerCase();
         return name.contains(query) || company.contains(query);
       }).toList();
+
+      // Preserve "recent chat on top" ordering inside search results.
+      _filteredUsers = _sortUsersByChatActivity(filtered, _chatByUserId);
     });
   }
 
@@ -160,6 +164,43 @@ class _ChatListScreenState extends State<ChatListScreen> {
           ),
       ],
     );
+  }
+
+  /// Sort a list of users so that the ones with the most recent chat
+  /// activity (last message sent/received) appear first.
+  /// Users without a chat are placed at the bottom, sorted by name.
+  List<MemberListItem> _sortUsersByChatActivity(
+    List<MemberListItem> users,
+    Map<String, Chat> chatByUserId,
+  ) {
+    final sorted = List<MemberListItem>.from(users);
+
+    DateTime? _chatTimeFor(Chat? chat) {
+      return chat?.lastMessageAt ?? chat?.updatedAt;
+    }
+
+    sorted.sort((a, b) {
+      final chatA = chatByUserId[a.id];
+      final chatB = chatByUserId[b.id];
+      final timeA = _chatTimeFor(chatA);
+      final timeB = _chatTimeFor(chatB);
+
+      // Both have no chat: sort alphabetically by name
+      if (timeA == null && timeB == null) {
+        return a.displayName.toLowerCase().compareTo(
+              b.displayName.toLowerCase(),
+            );
+      }
+
+      // Users with chats come before users without chats
+      if (timeA == null) return 1;
+      if (timeB == null) return -1;
+
+      // More recent chat first
+      return timeB.compareTo(timeA);
+    });
+
+    return sorted;
   }
 
   Widget _buildBody() {
@@ -311,11 +352,18 @@ class _ChatListScreenState extends State<ChatListScreen> {
                 if (hasUnread) ...[
                   const SizedBox(height: 6),
                   Container(
-                    width: 10,
-                    height: 10,
-                    decoration: const BoxDecoration(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 2,
+                    ),
+                    decoration: BoxDecoration(
                       color: _accentBlue,
-                      shape: BoxShape.circle,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Text(
+                      unreadCount > 99 ? '99+' : unreadCount.toString(),
+                      style:
+                          AppTypography.captionSmall.withColor(Colors.white),
                     ),
                   ),
                 ],
@@ -424,12 +472,18 @@ class _ChatListScreenState extends State<ChatListScreen> {
       );
     }
 
-    Navigator.push(
+    await Navigator.push(
       context,
       MaterialPageRoute(
         builder: (_) => ChatScreen(chat: chatToShow),
       ),
     );
+
+    // When returning from the chat, reload chats so unread counts update
+    // immediately (no blue dot / unread badge after messages are viewed).
+    if (mounted) {
+      _loadData();
+    }
   }
 }
 

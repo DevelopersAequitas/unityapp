@@ -16,6 +16,7 @@ import 'package:unity/screen/my_connections_screen.dart';
 import 'package:unity/screen/create_post_screen.dart';
 import 'package:unity/screen/my_activity_screen.dart';
 import 'package:unity/screen/profile_screen.dart';
+import 'package:unity/services/access_control_service.dart';
 import 'dart:convert';
 import 'package:intl/intl.dart';
 
@@ -71,6 +72,10 @@ class _DealFormScreenState extends State<DealFormScreen> {
       if (response.statusCode == 200 || response.statusCode == 201) {
         final data = jsonDecode(response.body);
         final userData = data['data'] ?? data;
+        // Initialize membership_status for access control
+        await AccessControlService.initFromProfile(
+          userData is Map<String, dynamic> ? userData : <String, dynamic>{},
+        );
         return userData['id']?.toString();
       }
     } catch (e) {

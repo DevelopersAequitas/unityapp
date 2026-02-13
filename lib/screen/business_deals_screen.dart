@@ -11,6 +11,7 @@ import 'package:unity/screen/my_activity_screen.dart';
 import 'package:unity/screen/create_post_screen.dart';
 import 'package:unity/screen/my_connections_screen.dart';
 import 'package:unity/screen/profile_screen.dart';
+import 'package:unity/services/access_control_service.dart';
 import 'package:unity/widgets/activities_bottom_sheet.dart';
 import 'dart:convert';
 import 'package:intl/intl.dart';
@@ -739,6 +740,28 @@ class _BusinessDealsScreenState extends State<BusinessDealsScreen>
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () {
+          // For free_peer users, block opening the Business Deal form and show message.
+          if (AccessControlService.isFreePeer) {
+            showDialog(
+              context: context,
+              builder: (dialogContext) {
+                return AlertDialog(
+                  title: const Text('Premium feature'),
+                  content: const Text(
+                    'Adding business deals is available for premium members only.',
+                  ),
+                  actions: [
+                    TextButton(
+                      onPressed: () => Navigator.of(dialogContext).pop(),
+                      child: const Text('OK'),
+                    ),
+                  ],
+                );
+              },
+            );
+            return;
+          }
+
           Navigator.push(
             context,
             MaterialPageRoute(

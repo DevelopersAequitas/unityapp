@@ -18,6 +18,7 @@ import 'package:lottie/lottie.dart';
 import 'dart:convert';
 import 'package:intl/intl.dart';
 import 'package:unity/widgets/activities_bottom_sheet.dart';
+import 'package:unity/services/access_control_service.dart';
 
 class P2PMeetingsScreen extends StatefulWidget {
   const P2PMeetingsScreen({super.key});
@@ -249,6 +250,10 @@ class _P2PMeetingsScreenState extends State<P2PMeetingsScreen>
       if (response.statusCode == 200 || response.statusCode == 201) {
         final data = jsonDecode(response.body);
         final userData = data['data'] ?? data;
+        // Initialize membership_status for access control
+        await AccessControlService.initFromProfile(
+          userData is Map<String, dynamic> ? userData : <String, dynamic>{},
+        );
         return userData['id']?.toString() ?? '';
       }
     } catch (e) {

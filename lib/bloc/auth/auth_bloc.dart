@@ -2,6 +2,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity/bloc/auth/auth_event.dart';
 import 'package:unity/bloc/auth/auth_state.dart';
 import 'package:unity/services/storage_service.dart';
+import 'package:unity/services/access_control_service.dart';
 
 class AuthBloc extends Bloc<AuthEvent, AuthState> {
   final StorageService storageService;
@@ -48,6 +49,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     Emitter<AuthState> emit,
   ) async {
     await storageService.clearAuth();
+    await AccessControlService.clear();
     emit(const AuthUnauthenticated());
   }
 }

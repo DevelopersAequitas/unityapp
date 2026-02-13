@@ -50,6 +50,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:unity/screen/chat_list_screen.dart';
 import 'package:unity/services/connection_service.dart';
 import 'package:unity/services/chat_service.dart';
+import 'package:unity/services/access_control_service.dart';
 
 /// HomeScreen - Protected screen that requires authentication
 /// 
@@ -109,6 +110,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     super.initState();
     // Add observer to listen to app lifecycle changes
     WidgetsBinding.instance.addObserver(this);
+
+    // Load cached membership_status (if any) so access control works ASAP.
+    AccessControlService.loadFromStorage();
 
     _loadProfileData();
     // Fetch coins using BLoC
@@ -204,6 +208,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           } else {
             profileData = {};
           }
+
+          // Persist membership_status for access control
+          await AccessControlService.initFromProfile(profileData);
 
           // Create UserProfile from API data
           setState(() {
@@ -779,6 +786,8 @@ Just explore and see if it resonates.''';
         // Already on home
         break;
       case 1:
+        // My Peers tab: for free_peer users allow only follow-style connections,
+        // but still navigate to connections list (MyConnectionsScreen enforces details).
         Navigator.pushReplacement(
           context,
           MaterialPageRoute(
@@ -794,12 +803,34 @@ Just explore and see if it resonates.''';
         showActivitiesBottomSheet(context);
         break;
       case 3:
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(builder: (context) => const MyActivityScreen()),
-        );
+        // My Circles / My Activity - NOT allowed for free_peer
+        if (AccessControlService.isFreePeer) {
+          showDialog(
+            context: context,
+            builder: (dialogContext) {
+              return AlertDialog(
+                title: const Text('Premium feature'),
+                content: const Text(
+                  'This feature is available for premium members only.',
+                ),
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.of(dialogContext).pop(),
+                    child: const Text('OK'),
+                  ),
+                ],
+              );
+            },
+          );
+        } else {
+          Navigator.pushReplacement(
+            context,
+            MaterialPageRoute(builder: (context) => const MyActivityScreen()),
+          );
+        }
         break;
       case 4:
+        // Profile is visible to all, keep allowed
         Navigator.pushReplacement(
           context,
           MaterialPageRoute(builder: (context) => const ProfileScreen()),
@@ -910,6 +941,28 @@ Just explore and see if it resonates.''';
                             color: Colors.transparent,
                             child: InkWell(
                               onTap: () {
+                                // For free_peer users, block opening the Coins screen and show alert.
+                                if (AccessControlService.isFreePeer) {
+                                  showDialog(
+                                    context: context,
+                                    builder: (dialogContext) {
+                                      return AlertDialog(
+                                        title: const Text('Premium feature'),
+                                        content: const Text(
+                                          'Coin history is available for premium members only.',
+                                        ),
+                                        actions: [
+                                          TextButton(
+                                            onPressed: () => Navigator.of(dialogContext).pop(),
+                                            child: const Text('OK'),
+                                          ),
+                                        ],
+                                      );
+                                    },
+                                  );
+                                  return;
+                                }
+
                                 Navigator.push(
                                   context,
                                   MaterialPageRoute(
@@ -957,6 +1010,28 @@ Just explore and see if it resonates.''';
                               color: AppColor.headingtext,
                             ),
                             onPressed: () {
+                              // For free_peer users, block opening full connection requests and show alert.
+                              if (AccessControlService.isFreePeer) {
+                                showDialog(
+                                  context: context,
+                                  builder: (dialogContext) {
+                                    return AlertDialog(
+                                      title: const Text('Premium feature'),
+                                      content: const Text(
+                                        'Connection requests are available for premium members only.',
+                                      ),
+                                      actions: [
+                                        TextButton(
+                                          onPressed: () => Navigator.of(dialogContext).pop(),
+                                          child: const Text('OK'),
+                                        ),
+                                      ],
+                                    );
+                                  },
+                                );
+                                return;
+                              }
+
                               Navigator.push(
                                 context,
                                 MaterialPageRoute(
