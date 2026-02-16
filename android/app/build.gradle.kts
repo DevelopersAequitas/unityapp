@@ -81,3 +81,8 @@ android {
 flutter {
     source = "../.."
 }
+
+dependencies {
+    // Zoho SalesIQ Mobilisten SDK for chat + call functionality
+    implementation("com.zoho.salesiq:mobilisten:8.3.1")
+}

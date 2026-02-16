@@ -2,6 +2,10 @@ allprojects {
     repositories {
         google()
         mavenCentral()
+        // Zoho SalesIQ (Mobilisten) Maven repository for chat & call SDK
+        maven {
+            url = uri("https://maven.zohodl.com")
+        }
     }
 }
 

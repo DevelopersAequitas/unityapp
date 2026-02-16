@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
@@ -24,10 +25,15 @@ import 'package:unity/theme/avatar/app_avatar_sizes.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/widgets/coin_notification_dialog.dart';
+import 'package:unity/screen/chat_list_screen.dart';
 
 /// Global navigator key so we can show in‑app notification banners and
 /// navigate to chat screens from anywhere (including FCM listeners).
 final GlobalKey<NavigatorState> rootNavigatorKey = GlobalKey<NavigatorState>();
+
+/// Platform channel to trigger Zoho SalesIQ UI from Flutter.
+const MethodChannel _salesIqChannel =
+    MethodChannel('peers_global_geeni/salesiq');
 
 /// Top-level background message handler for Firebase Cloud Messaging (FCM).
 ///
@@ -149,18 +155,41 @@ class MyApp extends StatelessWidget {
         title: 'Unity App',
         navigatorKey: rootNavigatorKey,
         builder: (context, child) {
-          // Clamp text scaling to prevent extreme sizes while maintaining accessibility
-          // Minimum: 0.85 (slightly smaller than default)
-          // Maximum: 1.3 (allows larger text for accessibility, but prevents UI breaking)
           final mediaQuery = MediaQuery.of(context);
           final clampedTextScaler = mediaQuery.textScaler.clamp(
             minScaleFactor: 0.85,
             maxScaleFactor: 1.3,
           );
-          
-          return MediaQuery(
+
+          // Wrap every screen in a Stack so we can show a single,
+          // global floating Peers Global Geeni button in the
+          // bottom‑right corner without duplicating code per screen.
+          final wrappedChild = MediaQuery(
             data: mediaQuery.copyWith(textScaler: clampedTextScaler),
             child: child!,
+          );
+
+          return Stack(
+            children: [
+              wrappedChild,
+              // Global floating Peers Global Geeni launcher button.
+              // Uses SafeArea + extra bottom padding so it does not
+              // sit directly on top of bottom navigation bars.
+              Align(
+                alignment: Alignment.bottomRight,
+                child: SafeArea(
+                  minimum: const EdgeInsets.only(right: 16),
+                  child: Padding(
+                    padding: const EdgeInsets.only(
+                      // Extra bottom padding so Geeni floats clearly
+                      // above the bottom navigation bar.
+                      bottom: 32.0 + kBottomNavigationBarHeight,
+                    ),
+                    child: const _PeersGlobalGeeniButton(),
+                  ),
+                ),
+              ),
+            ],
           );
         },
         theme: ThemeData(
@@ -351,6 +380,49 @@ class MyApp extends StatelessWidget {
         ),
         // SplashScreen checks token and navigates accordingly
         home: const SplashScreen(),
+      ),
+    );
+  }
+}
+
+/// Global Peers Global Geeni floating button (bottom‑right).
+///
+/// Uses the custom asset `assets/peersglobalgeeni.png`.
+class _PeersGlobalGeeniButton extends StatelessWidget {
+  const _PeersGlobalGeeniButton();
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: () async {
+        // Only open Zoho SalesIQ from here.
+        try {
+          await _salesIqChannel.invokeMethod('openSalesIQ');
+        } catch (e, stack) {
+          debugPrint(
+            'Failed to open Zoho SalesIQ via platform channel: $e',
+          );
+          debugPrint('$stack');
+        }
+      },
+      child: SizedBox(
+        // Slightly larger size so Geeni feels more prominent.
+        width: 72,
+        height: 72,
+        child: Container(
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            // Match HomeScreen app bar background (light blue).
+            color: Colors.blue.shade50,
+          ),
+          padding: const EdgeInsets.all(4),
+          child: ClipOval(
+            child: Image.asset(
+              'assets/peersglobalgeeni.png',
+              fit: BoxFit.cover,
+            ),
+          ),
+        ),
       ),
     );
   }
