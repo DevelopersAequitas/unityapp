@@ -26,10 +26,14 @@ import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/widgets/coin_notification_dialog.dart';
 import 'package:unity/screen/chat_list_screen.dart';
+import 'package:unity/screen/support_options_screen.dart' show showSupportOptionsModal;
 
 /// Global navigator key so we can show in‑app notification banners and
 /// navigate to chat screens from anywhere (including FCM listeners).
 final GlobalKey<NavigatorState> rootNavigatorKey = GlobalKey<NavigatorState>();
+
+/// When true, the Genie floating button is visible. Set to false while the support modal is open.
+final ValueNotifier<bool> genieVisibleNotifier = ValueNotifier<bool>(true);
 
 /// Platform channel to trigger Zoho SalesIQ UI from Flutter.
 const MethodChannel _salesIqChannel =
@@ -173,21 +177,24 @@ class MyApp extends StatelessWidget {
             children: [
               wrappedChild,
               // Global floating Peers Global Geeni launcher button.
-              // Uses SafeArea + extra bottom padding so it does not
-              // sit directly on top of bottom navigation bars.
-              Align(
-                alignment: Alignment.bottomRight,
-                child: SafeArea(
-                  minimum: const EdgeInsets.only(right: 16),
-                  child: Padding(
-                    padding: const EdgeInsets.only(
-                      // Extra bottom padding so Geeni floats clearly
-                      // above the bottom navigation bar.
-                      bottom: 32.0 + kBottomNavigationBarHeight,
+              // Hidden while the support modal is open (genieVisibleNotifier).
+              ValueListenableBuilder<bool>(
+                valueListenable: genieVisibleNotifier,
+                builder: (_, visible, __) {
+                  if (!visible) return const SizedBox.shrink();
+                  return Align(
+                    alignment: Alignment.bottomRight,
+                    child: SafeArea(
+                      minimum: const EdgeInsets.only(right: 16),
+                      child: Padding(
+                        padding: const EdgeInsets.only(
+                          bottom: 32.0 + kBottomNavigationBarHeight,
+                        ),
+                        child: const _PeersGlobalGeeniButton(),
+                      ),
                     ),
-                    child: const _PeersGlobalGeeniButton(),
-                  ),
-                ),
+                  );
+                },
               ),
             ],
           );
@@ -394,15 +401,14 @@ class _PeersGlobalGeeniButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
-      onTap: () async {
-        // Only open Zoho SalesIQ from here.
-        try {
-          await _salesIqChannel.invokeMethod('openSalesIQ');
-        } catch (e, stack) {
-          debugPrint(
-            'Failed to open Zoho SalesIQ via platform channel: $e',
+      onTap: () {
+        final navigatorContext = rootNavigatorKey.currentState?.context;
+        if (navigatorContext != null) {
+          genieVisibleNotifier.value = false;
+          showSupportOptionsModal(
+            navigatorContext,
+            onClosed: () => genieVisibleNotifier.value = true,
           );
-          debugPrint('$stack');
         }
       },
       child: SizedBox(

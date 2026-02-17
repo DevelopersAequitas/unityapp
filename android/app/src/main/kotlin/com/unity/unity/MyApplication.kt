@@ -28,6 +28,13 @@ class MyApplication : Application() {
                     ZohoSalesIQ.Launcher.show(
                         ZohoSalesIQ.Launcher.VisibilityMode.NEVER
                     )
+                    // Show chat conversation UI with offline banner when operators are unavailable,
+                    // instead of only the "operators unavailable" dialog and leave-a-message form.
+                    try {
+                        ZohoSalesIQ.Chat.showOfflineMessage(true)
+                    } catch (_: Throwable) {
+                        // Ignore if not available in this SDK version
+                    }
                 }
 
                 override fun onInitError(errorCode: Int, errorMessage: String) {
