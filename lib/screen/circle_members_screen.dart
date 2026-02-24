@@ -107,6 +107,12 @@ class _CircleMembersScreenState extends State<CircleMembersScreen> {
               itemCount: _filteredMembers.length,
               itemBuilder: (context, index) {
                 final member = _filteredMembers[index];
+                final ImageProvider avatarProvider =
+                    member.avatar.isNotEmpty &&
+                            member.avatar.startsWith('http')
+                        ? NetworkImage(member.avatar)
+                        : const AssetImage('assets/unity.png');
+
                 return Card(
                   margin: EdgeInsets.only(bottom: scaleFor(12)),
                   elevation: 0,
@@ -118,7 +124,7 @@ class _CircleMembersScreenState extends State<CircleMembersScreen> {
                     contentPadding: EdgeInsets.all(scaleFor(12)),
                     leading: CircleAvatar(
                       radius: scaleFor(25),
-                      backgroundImage: AssetImage(member.avatar),
+                      backgroundImage: avatarProvider,
                     ),
                     title: Text(
                       member.name,
@@ -126,7 +132,10 @@ class _CircleMembersScreenState extends State<CircleMembersScreen> {
                     ),
                     subtitle: Text(
                       member.username,
-                      style: AppTypography.body.withColor(Colors.grey.shade600),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.body
+                          .withColor(Colors.grey.shade600),
                     ),
                     trailing: Container(
                       padding: EdgeInsets.all(scaleFor(6)),
@@ -144,7 +153,8 @@ class _CircleMembersScreenState extends State<CircleMembersScreen> {
                       Navigator.push(
                         context,
                         MaterialPageRoute(
-                          builder: (context) => MemberProfileScreen(memberId: member.id),
+                          builder: (context) =>
+                              MemberProfileScreen(memberId: member.id),
                         ),
                       );
                     },

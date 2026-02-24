@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:unity/services/settings_preferences_service.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:audioplayers/audioplayers.dart';
@@ -18,8 +19,11 @@ class CoinNotificationDialog extends StatelessWidget {
     this.message = 'Peers Global Coins for P2P Meeting',
   });
 
-  /// Play only the coin reward sound (no dialog)
+  /// Play only the coin reward sound (no dialog).
+  /// Respects the user's "Notification Sound" setting.
   static Future<void> playSoundOnly() async {
+    final playSound = await SettingsPreferencesService.getNotificationSound();
+    if (!playSound) return;
     try {
       await _audioPlayer.stop();
       await _audioPlayer.play(AssetSource('sounds/coin_reward.mp3'));
@@ -28,13 +32,13 @@ class CoinNotificationDialog extends StatelessWidget {
     }
   }
 
-  /// Show the notification dialog
+  /// Show the notification dialog.
+  /// Sound is played only if "Notification Sound" setting is on.
   static Future<void> show(
     BuildContext context, {
     required int coinsEarned,
     String message = 'Peers Global Coins for P2P Meeting',
   }) async {
-    // Play a short coin reward sound when the dialog appears
     await playSoundOnly();
 
     return showDialog(

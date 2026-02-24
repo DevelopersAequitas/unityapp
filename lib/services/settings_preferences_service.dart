@@ -1,0 +1,51 @@
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// Keys for app settings (General & Privacy). Stored in SharedPreferences.
+class SettingsPreferencesService {
+  static const _prefix = 'settings_';
+
+  // General
+  static const keyNotificationSound = '${_prefix}notification_sound';
+  static const keyRequirementAlerts = '${_prefix}requirement_alerts';
+  static const keyTimelineAlerts = '${_prefix}timeline_alerts';
+  static const keyChatAlerts = '${_prefix}chat_alerts';
+
+  // Privacy (profile visibility)
+  static const keyMobileNumberPrivacy = '${_prefix}mobile_number_privacy';
+  static const keyEmailIdPrivacy = '${_prefix}email_id_privacy';
+
+  static SharedPreferences? _prefs;
+
+  static Future<SharedPreferences> _getPrefs() async {
+    _prefs ??= await SharedPreferences.getInstance();
+    return _prefs!;
+  }
+
+  static Future<bool> getNotificationSound() async =>
+      (await _getPrefs()).getBool(keyNotificationSound) ?? true;
+  static Future<bool> getRequirementAlerts() async =>
+      (await _getPrefs()).getBool(keyRequirementAlerts) ?? true;
+  static Future<bool> getTimelineAlerts() async =>
+      (await _getPrefs()).getBool(keyTimelineAlerts) ?? true;
+  static Future<bool> getChatAlerts() async =>
+      (await _getPrefs()).getBool(keyChatAlerts) ?? true;
+
+  static Future<bool> getMobileNumberPrivacy() async =>
+      (await _getPrefs()).getBool(keyMobileNumberPrivacy) ?? false;
+  static Future<bool> getEmailIdPrivacy() async =>
+      (await _getPrefs()).getBool(keyEmailIdPrivacy) ?? false;
+
+  static Future<void> setNotificationSound(bool value) async =>
+      (await _getPrefs()).setBool(keyNotificationSound, value);
+  static Future<void> setRequirementAlerts(bool value) async =>
+      (await _getPrefs()).setBool(keyRequirementAlerts, value);
+  static Future<void> setTimelineAlerts(bool value) async =>
+      (await _getPrefs()).setBool(keyTimelineAlerts, value);
+  static Future<void> setChatAlerts(bool value) async =>
+      (await _getPrefs()).setBool(keyChatAlerts, value);
+
+  static Future<void> setMobileNumberPrivacy(bool value) async =>
+      (await _getPrefs()).setBool(keyMobileNumberPrivacy, value);
+  static Future<void> setEmailIdPrivacy(bool value) async =>
+      (await _getPrefs()).setBool(keyEmailIdPrivacy, value);
+}

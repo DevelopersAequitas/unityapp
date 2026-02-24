@@ -20,6 +20,7 @@ import 'package:unity/services/auth_api_service.dart';
 import 'package:unity/services/auth_service.dart';
 import 'package:unity/services/chat_service.dart';
 import 'package:unity/services/push_notification_service.dart';
+import 'package:unity/services/settings_preferences_service.dart';
 import 'package:unity/services/storage_service.dart';
 import 'package:unity/theme/avatar/app_avatar_sizes.dart';
 import 'package:unity/theme/color/app_color.dart';
@@ -78,7 +79,11 @@ void main() async {
 
   // Listen for foreground FCM messages and show a WhatsApp-style
   // in‑app banner when a chat message arrives while the app is open.
-  FirebaseMessaging.onMessage.listen((RemoteMessage message) {
+  // Respects the user's "Chat Alerts" setting.
+  FirebaseMessaging.onMessage.listen((RemoteMessage message) async {
+    final chatAlertsOn = await SettingsPreferencesService.getChatAlerts();
+    if (!chatAlertsOn) return;
+
     final notification = message.notification;
     final data = message.data;
 
@@ -86,7 +91,6 @@ void main() async {
         notification?.title ?? data['title']?.toString() ?? 'New message';
     final body = notification?.body ?? data['body']?.toString() ?? '';
 
-    // Try to detect chat-related payload keys used by your backend.
     final chatId = data['chat_id']?.toString();
     final userId =
         data['user_id']?.toString() ?? data['sender_id']?.toString();
@@ -451,7 +455,7 @@ void _showInAppChatNotificationBanner({
 
   late OverlayEntry entry;
 
-  // Play the same coin sound used for coin rewards when the banner appears.
+  // Play sound only if user has Notification Sound on (handled inside playSoundOnly).
   CoinNotificationDialog.playSoundOnly();
 
   entry = OverlayEntry(
