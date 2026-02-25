@@ -10,6 +10,7 @@ import 'package:unity/screen/requirements_screen.dart';
 import 'package:unity/screen/referrals_screen.dart';
 import 'package:unity/screen/testimonials_screen.dart';
 import 'package:unity/screen/ask_form_screen.dart';
+import 'package:unity/screen/find_build_collaborations_screen.dart';
 import 'package:unity/services/access_control_service.dart';
 
 /// Shows a bottom sheet with all key activities.
@@ -159,6 +160,13 @@ class _ActivityDefinition {
 }
 
 const List<_ActivityDefinition> _activities = [
+  _ActivityDefinition(
+    icon: Icons.add_circle_outline,
+    title: 'Find & Build Collaborations',
+    gradientColors: [Color(0xFF2563EB), Color(0xFF7C3AED)],
+    screen: FindBuildCollaborationsScreen(),
+    refreshCoins: false,
+  ),
   _ActivityDefinition(
     icon: Icons.business_center_rounded,
     title: 'Business Deal',

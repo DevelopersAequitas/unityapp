@@ -1751,6 +1751,22 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
                     color: Colors.transparent,
                     child: InkWell(
                       onTap: () async {
+                        // Restrict accepting new connections for free_peer users.
+                        if (AccessControlService.isFreePeer) {
+                          showDialog(
+                            context: context,
+                            builder: (dialogContext) {
+                              return const AlertDialog(
+                                title: Text('Premium feature'),
+                                content: Text(
+                                  'Managing connection requests is available for premium members only.',
+                                ),
+                              );
+                            },
+                          );
+                          return;
+                        }
+
                         final requesterId = _requestRequesterIds[request.id];
                         if (requesterId != null) {
                           try {

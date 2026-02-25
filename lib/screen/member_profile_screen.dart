@@ -13,6 +13,7 @@ import 'dart:convert';
 import 'package:unity/services/chat_service.dart';
 import 'package:unity/screen/chat_screen.dart';
 import 'package:unity/models/chat_models.dart';
+import 'package:unity/services/access_control_service.dart';
 
 class MemberProfileScreen extends StatefulWidget {
   final String memberId;
@@ -189,6 +190,22 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
 
   Future<void> _handleConnect() async {
     if (_member == null) return;
+
+    // Restrict creating new connections for free_peer users.
+    if (AccessControlService.isFreePeer) {
+      showDialog(
+        context: context,
+        builder: (dialogContext) {
+          return const AlertDialog(
+            title: Text('Premium feature'),
+            content: Text(
+              'Creating new connections is available for premium members only.',
+            ),
+          );
+        },
+      );
+      return;
+    }
     
     // Prevent sending duplicate requests
     if (_connectionStatus == 'pending' || _connectionStatus == 'connected') {
