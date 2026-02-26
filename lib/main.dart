@@ -36,6 +36,11 @@ final GlobalKey<NavigatorState> rootNavigatorKey = GlobalKey<NavigatorState>();
 /// When true, the Genie floating button is visible. Set to false while the support modal is open.
 final ValueNotifier<bool> genieVisibleNotifier = ValueNotifier<bool>(true);
 
+/// Current on-screen alignment for the Genie floating button.
+/// Defaults to bottom-right, but is updated as the user drags it.
+final ValueNotifier<Alignment> genieAlignmentNotifier =
+    ValueNotifier<Alignment>(Alignment.bottomRight);
+
 /// Platform channel to trigger Zoho SalesIQ UI from Flutter.
 const MethodChannel _salesIqChannel =
     MethodChannel('peers_global_geeni/salesiq');
@@ -186,17 +191,22 @@ class MyApp extends StatelessWidget {
                 valueListenable: genieVisibleNotifier,
                 builder: (_, visible, __) {
                   if (!visible) return const SizedBox.shrink();
-                  return Align(
-                    alignment: Alignment.bottomRight,
-                    child: SafeArea(
-                      minimum: const EdgeInsets.only(right: 16),
-                      child: Padding(
-                        padding: const EdgeInsets.only(
-                          bottom: 32.0 + kBottomNavigationBarHeight,
+                  return ValueListenableBuilder<Alignment>(
+                    valueListenable: genieAlignmentNotifier,
+                    builder: (_, alignment, __) {
+                      return Align(
+                        alignment: alignment,
+                        child: SafeArea(
+                          minimum: const EdgeInsets.only(right: 16),
+                          child: Padding(
+                            padding: const EdgeInsets.only(
+                              bottom: 32.0 + kBottomNavigationBarHeight,
+                            ),
+                            child: const _PeersGlobalGeeniButton(),
+                          ),
                         ),
-                        child: const _PeersGlobalGeeniButton(),
-                      ),
-                    ),
+                      );
+                    },
                   );
                 },
               ),
@@ -404,7 +414,21 @@ class _PeersGlobalGeeniButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final size = MediaQuery.of(context).size;
+
     return GestureDetector(
+      onPanUpdate: (details) {
+        // Convert pixel drag delta into alignment delta in the [-1, 1] range.
+        final current = genieAlignmentNotifier.value;
+        final dx = current.x + (details.delta.dx / (size.width / 2));
+        final dy = current.y + (details.delta.dy / (size.height / 2));
+
+        // Clamp within the screen bounds so the button stays visible.
+        genieAlignmentNotifier.value = Alignment(
+          dx.clamp(-1.0, 1.0),
+          dy.clamp(-1.0, 1.0),
+        );
+      },
       onTap: () {
         final navigatorContext = rootNavigatorKey.currentState?.context;
         if (navigatorContext != null) {
