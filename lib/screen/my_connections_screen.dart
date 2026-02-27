@@ -1877,6 +1877,11 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
   }
 
   Future<void> _handleCancelSentRequest(SentRequestModel request) async {
+    // Only allow cancelling pending requests; ignore others defensively.
+    if (request.status != 'Pending') {
+      return;
+    }
+
     // Show confirmation dialog
     final confirm = await showDialog<bool>(
       context: context,
@@ -2014,19 +2019,15 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
     );
 
     try {
-      // Cancel the connection request
-      await _connectionService.cancelConnectionRequest(request.memberId);
+      // Cancel the connection request using the same member-based endpoint as send
+      await _connectionService.cancelConnectionRequestByMemberId(request.memberId);
+
+      // After a successful cancel, refresh all related tabs so
+      // Discover, Sent, Requests, and Connections are in sync.
+      await _loadData();
       
       if (!mounted) return;
       
-      // Remove from sent requests list
-      setState(() {
-        _sentRequests.removeWhere((r) => r.id == request.id);
-      });
-
-      // Refresh discover tab to update connection status
-      _loadAllMembersForSearch();
-
       // Close loading dialog
       Navigator.of(context).pop();
     } catch (e) {
