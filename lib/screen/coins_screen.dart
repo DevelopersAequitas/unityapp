@@ -9,6 +9,7 @@ import 'package:unity/bloc/coin/coin_event.dart';
 import 'package:unity/bloc/coin/coin_state.dart';
 import 'package:unity/widgets/coin_notification_dialog.dart';
 import 'package:unity/services/coin_service.dart';
+import 'package:unity/services/settings_preferences_service.dart';
 import 'package:unity/utils/string_utils.dart';
 
 class CoinsScreen extends StatefulWidget {
@@ -322,9 +323,13 @@ class _CoinsScreenState extends State<CoinsScreen> {
               // Use default message if fetch fails
             }
           }
-          
+
+          final isRequirement = message.toLowerCase().contains('requirement');
+          final isTimeline = message.toLowerCase().contains('timeline');
+          if (isRequirement && !(await SettingsPreferencesService.getRequirementAlerts())) return;
+          if (isTimeline && !(await SettingsPreferencesService.getTimelineAlerts())) return;
+
           if (mounted) {
-            // Trigger Lottie confetti overlay
             setState(() {
               _showConfetti = true;
             });

@@ -12,6 +12,7 @@ import 'package:unity/bloc/coin/coin_event.dart';
 import 'package:unity/bloc/coin/coin_state.dart';
 import 'package:unity/widgets/coin_notification_dialog.dart';
 import 'package:unity/services/coin_service.dart';
+import 'package:unity/services/settings_preferences_service.dart';
 import 'package:unity/models/post_model.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
@@ -906,7 +907,12 @@ Just explore and see if it resonates.''';
             } catch (e) {
               // Use default message if fetch fails
             }
-            
+
+            final isRequirement = message.toLowerCase().contains('requirement');
+            final isTimeline = message.toLowerCase().contains('timeline');
+            if (isRequirement && !(await SettingsPreferencesService.getRequirementAlerts())) return;
+            if (isTimeline && !(await SettingsPreferencesService.getTimelineAlerts())) return;
+
             if (context.mounted) {
               CoinNotificationDialog.show(
                 context,
@@ -1353,6 +1359,7 @@ Just explore and see if it resonates.''';
       ),
     );
   }
+
 
   /// "What's on your mind?" pill below the top menu
   Widget _buildWhatsOnYourMindCard() {

@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
-import 'package:permission_handler/permission_handler.dart';
+import 'package:unity/services/settings_preferences_service.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 
-/// Settings screen with a Permissions section.
-/// User can see all permissions used by the app and toggle access (request or open app settings).
+/// Settings screen:
+/// - General Settings (notification sound, alerts)
+/// - Privacy Settings (mobile number, email — profile visibility)
+/// Permissions (camera, photos, notifications) are requested elsewhere in the app; not shown here.
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
 
@@ -12,132 +14,45 @@ class SettingsScreen extends StatefulWidget {
   State<SettingsScreen> createState() => _SettingsScreenState();
 }
 
-class _SettingsScreenState extends State<SettingsScreen>
-    with WidgetsBindingObserver {
-  Map<Permission, PermissionStatus> _status = {};
+class _SettingsScreenState extends State<SettingsScreen> {
+  bool _notificationSound = true;
+  bool _requirementAlerts = true;
+  bool _timelineAlerts = true;
+  bool _chatAlerts = true;
+  bool _mobileNumberPrivacy = false;
+  bool _emailIdPrivacy = false;
   bool _loading = true;
-
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) {
-      _refreshStatuses();
-    }
-  }
-
-  static const List<({
-    Permission permission,
-    String title,
-    String description,
-    IconData icon,
-  })> _permissions = [
-    (
-      permission: Permission.camera,
-      title: 'Camera',
-      description: 'Take photos and record videos',
-      icon: Icons.camera_alt_outlined,
-    ),
-    (
-      permission: Permission.photos,
-      title: 'Photos & media',
-      description: 'Select and share images from your gallery',
-      icon: Icons.photo_library_outlined,
-    ),
-    (
-      permission: Permission.contacts,
-      title: 'Contacts',
-      description: 'Pick contact name and number for referrals',
-      icon: Icons.contacts_outlined,
-    ),
-    (
-      permission: Permission.notification,
-      title: 'Notifications',
-      description: 'Receive push notifications and updates',
-      icon: Icons.notifications_outlined,
-    ),
-  ];
 
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addObserver(this);
-    _refreshStatuses();
+    _loadAll();
   }
 
-  @override
-  void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
-    super.dispose();
-  }
-
-  Future<void> _refreshStatuses() async {
+  Future<void> _loadAll() async {
     setState(() => _loading = true);
-    final Map<Permission, PermissionStatus> status = {};
-    for (final p in _permissions) {
-      status[p.permission] = await p.permission.status;
-    }
-    if (mounted) {
-      setState(() {
-        _status = status;
-        _loading = false;
-      });
-    }
+    _notificationSound = await SettingsPreferencesService.getNotificationSound();
+    _requirementAlerts = await SettingsPreferencesService.getRequirementAlerts();
+    _timelineAlerts = await SettingsPreferencesService.getTimelineAlerts();
+    _chatAlerts = await SettingsPreferencesService.getChatAlerts();
+    _mobileNumberPrivacy = await SettingsPreferencesService.getMobileNumberPrivacy();
+    _emailIdPrivacy = await SettingsPreferencesService.getEmailIdPrivacy();
+    if (mounted) setState(() => _loading = false);
   }
 
-  bool _isGranted(Permission permission) {
-    final status = _status[permission];
-    return status == PermissionStatus.granted ||
-        status == PermissionStatus.limited;
-  }
-
-  Future<void> _onPermissionSwitchChanged(
-    Permission permission,
-    bool value,
-  ) async {
-    if (value) {
-      final status = await permission.request();
-      if (mounted) {
-        setState(() => _status[permission] = status);
-        if (status.isPermanentlyDenied) {
-          _showOpenSettingsSnackBar();
-        } else if (!status.isGranted && !status.isLimited) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                'Permission denied. You can enable it in app settings.',
-              ),
-              action: SnackBarAction(
-                label: 'Open settings',
-                onPressed: () => openAppSettings(),
-              ),
-            ),
-          );
-        }
-      }
-    } else {
-      await openAppSettings();
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(
-              'Use device settings to revoke this permission. Returning here will refresh the status.',
-            ),
-            duration: Duration(seconds: 4),
-          ),
-        );
-      }
-    }
-  }
-
-  void _showOpenSettingsSnackBar() {
+  void _showSnackBar(
+    String message, {
+    Duration duration = const Duration(seconds: 3),
+    VoidCallback? action,
+    String actionLabel = 'Open settings',
+  }) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: const Text(
-          'Permission was permanently denied. Open app settings to enable it.',
-        ),
-        action: SnackBarAction(
-          label: 'Open settings',
-          onPressed: () => openAppSettings(),
-        ),
+        content: Text(message),
+        duration: duration,
+        action: action != null
+            ? SnackBarAction(label: actionLabel, onPressed: action)
+            : null,
       ),
     );
   }
@@ -167,107 +82,85 @@ class _SettingsScreenState extends State<SettingsScreen>
           : ListView(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
               children: [
-                Padding(
-                  padding: const EdgeInsets.only(left: 4, bottom: 6),
-                  child: Text(
-                    'Permissions',
-                    style: AppTypography.bodyMedium.copyWith(
-                      fontWeight: FontWeight.w700,
-                      color: AppColor.headingtext,
-                      letterSpacing: 0.2,
-                    ),
-                  ),
+                _buildSectionCard(
+                  title: 'GENERAL SETTINGS',
+                  children: [
+                    _buildSettingSwitch('Notification Sound', _notificationSound, (v) async {
+                      setState(() => _notificationSound = v);
+                      await SettingsPreferencesService.setNotificationSound(v);
+                    }),
+                    _divider(),
+                    _buildSettingSwitch('Requirement Alerts', _requirementAlerts, (v) async {
+                      setState(() => _requirementAlerts = v);
+                      await SettingsPreferencesService.setRequirementAlerts(v);
+                    }),
+                    _divider(),
+                    _buildSettingSwitch('Timeline Alerts', _timelineAlerts, (v) async {
+                      setState(() => _timelineAlerts = v);
+                      await SettingsPreferencesService.setTimelineAlerts(v);
+                    }),
+                    _divider(),
+                    _buildSettingSwitch('Chat Alerts', _chatAlerts, (v) async {
+                      setState(() => _chatAlerts = v);
+                      await SettingsPreferencesService.setChatAlerts(v);
+                    }),
+                  ],
                 ),
-                Padding(
-                  padding: const EdgeInsets.only(left: 4, bottom: 10),
-                  child: Text(
-                    'Control app access. Disabling may limit some features.',
-                    style: AppTypography.bodySmall.copyWith(
-                      color: AppColor.textSecondary,
-                      height: 1.3,
-                    ),
-                  ),
-                ),
-                Material(
-                  color: AppColor.background,
-                  borderRadius: BorderRadius.circular(12),
-                  elevation: 0,
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(12),
-                    child: Column(
-                      children: [
-                        for (int i = 0; i < _permissions.length; i++) ...[
-                          _buildPermissionTile(_permissions[i]),
-                          if (i < _permissions.length - 1)
-                            Divider(height: 1, indent: 56, endIndent: 12, color: AppColor.dividerLight),
-                        ],
-                      ],
-                    ),
-                  ),
+                const SizedBox(height: 16),
+                _buildSectionCard(
+                  title: 'PRIVACY SETTINGS',
+                  children: [
+                    _buildSettingSwitch('Mobile Number Privacy', _mobileNumberPrivacy, (v) async {
+                      setState(() => _mobileNumberPrivacy = v);
+                      await SettingsPreferencesService.setMobileNumberPrivacy(v);
+                    }),
+                    _divider(),
+                    _buildSettingSwitch('Email ID Privacy', _emailIdPrivacy, (v) async {
+                      setState(() => _emailIdPrivacy = v);
+                      await SettingsPreferencesService.setEmailIdPrivacy(v);
+                    }),
+                  ],
                 ),
               ],
             ),
     );
   }
 
-  Widget _buildPermissionTile(
-    ({
-      Permission permission,
-      String title,
-      String description,
-      IconData icon,
-    }) p,
-  ) {
-    final granted = _isGranted(p.permission);
-    final status = _status[p.permission];
-    final permanentlyDenied = status == PermissionStatus.permanentlyDenied;
+  Widget _divider() => Divider(height: 1, indent: 16, endIndent: 16, color: AppColor.dividerLight);
 
-    return InkWell(
-      onTap: permanentlyDenied
-          ? () => openAppSettings()
-          : null,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        child: Row(
+  Widget _buildSectionCard({
+    required String title,
+    String? subtitle,
+    required List<Widget> children,
+  }) {
+    return Material(
+      color: AppColor.background,
+      borderRadius: BorderRadius.circular(12),
+      elevation: 0,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Container(
-              padding: const EdgeInsets.all(6),
-              decoration: BoxDecoration(
-                color: AppColor.primaryUltraLight,
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Icon(p.icon, color: AppColor.primary, size: 20),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    p.title,
+                    title,
                     style: AppTypography.bodyMedium.copyWith(
-                      fontWeight: FontWeight.w600,
-                      color: AppColor.textPrimary,
+                      fontWeight: FontWeight.w700,
+                      color: AppColor.primary,
+                      letterSpacing: 0.5,
                     ),
                   ),
-                  const SizedBox(height: 1),
-                  Text(
-                    p.description,
-                    style: AppTypography.bodySmall.copyWith(
-                      color: AppColor.textSecondary,
-                      fontSize: 12,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  if (permanentlyDenied) ...[
-                    const SizedBox(height: 2),
+                  if (subtitle != null) ...[
+                    const SizedBox(height: 4),
                     Text(
-                      'Tap to open settings',
+                      subtitle,
                       style: AppTypography.bodySmall.copyWith(
-                        color: AppColor.primary,
-                        fontWeight: FontWeight.w600,
+                        color: AppColor.textSecondary,
                         fontSize: 11,
                       ),
                     ),
@@ -275,16 +168,37 @@ class _SettingsScreenState extends State<SettingsScreen>
                 ],
               ),
             ),
-            Switch(
-              value: granted,
-              onChanged: (value) =>
-                  _onPermissionSwitchChanged(p.permission, value),
-              activeTrackColor: AppColor.primary.withOpacity(0.5),
-              materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-            ),
+            ...children,
           ],
         ),
       ),
     );
   }
+
+  Widget _buildSettingSwitch(String label, bool value, ValueChanged<bool> onChanged) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              label,
+              style: AppTypography.bodyMedium.copyWith(
+                color: AppColor.textPrimary,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ),
+          Switch(
+            value: value,
+            onChanged: onChanged,
+            activeTrackColor: AppColor.primary.withOpacity(0.5),
+            activeColor: AppColor.primary,
+            materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          ),
+        ],
+      ),
+    );
+  }
+
 }

@@ -8,6 +8,7 @@ import 'package:unity/bloc/coin/coin_event.dart';
 import 'package:unity/bloc/coin/coin_state.dart';
 import 'package:unity/widgets/coin_notification_dialog.dart';
 import 'package:unity/services/coin_service.dart';
+import 'package:unity/services/settings_preferences_service.dart';
 import 'package:unity/screen/business_deals_screen.dart';
 import 'package:unity/screen/p2p_meetings_screen.dart';
 import 'package:unity/screen/requirements_screen.dart';
@@ -183,6 +184,11 @@ class _MyActivityScreenState extends State<MyActivityScreen> {
             } catch (_) {
               // Use default message if fetch fails
             }
+
+            final isRequirement = message.toLowerCase().contains('requirement');
+            final isTimeline = message.toLowerCase().contains('timeline');
+            if (isRequirement && !(await SettingsPreferencesService.getRequirementAlerts())) return;
+            if (isTimeline && !(await SettingsPreferencesService.getTimelineAlerts())) return;
 
             if (context.mounted) {
               CoinNotificationDialog.show(

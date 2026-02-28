@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
@@ -19,15 +20,30 @@ import 'package:unity/services/auth_api_service.dart';
 import 'package:unity/services/auth_service.dart';
 import 'package:unity/services/chat_service.dart';
 import 'package:unity/services/push_notification_service.dart';
+import 'package:unity/services/settings_preferences_service.dart';
 import 'package:unity/services/storage_service.dart';
 import 'package:unity/theme/avatar/app_avatar_sizes.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/widgets/coin_notification_dialog.dart';
+import 'package:unity/screen/chat_list_screen.dart';
+import 'package:unity/screen/support_options_screen.dart' show showSupportOptionsModal;
 
 /// Global navigator key so we can show in‑app notification banners and
 /// navigate to chat screens from anywhere (including FCM listeners).
 final GlobalKey<NavigatorState> rootNavigatorKey = GlobalKey<NavigatorState>();
+
+/// When true, the Genie floating button is visible. Set to false while the support modal is open.
+final ValueNotifier<bool> genieVisibleNotifier = ValueNotifier<bool>(true);
+
+/// Current on-screen alignment for the Genie floating button.
+/// Defaults to bottom-right, but is updated as the user drags it.
+final ValueNotifier<Alignment> genieAlignmentNotifier =
+    ValueNotifier<Alignment>(Alignment.bottomRight);
+
+/// Platform channel to trigger Zoho SalesIQ UI from Flutter.
+const MethodChannel _salesIqChannel =
+    MethodChannel('peers_global_geeni/salesiq');
 
 /// Top-level background message handler for Firebase Cloud Messaging (FCM).
 ///
@@ -68,7 +84,11 @@ void main() async {
 
   // Listen for foreground FCM messages and show a WhatsApp-style
   // in‑app banner when a chat message arrives while the app is open.
-  FirebaseMessaging.onMessage.listen((RemoteMessage message) {
+  // Respects the user's "Chat Alerts" setting.
+  FirebaseMessaging.onMessage.listen((RemoteMessage message) async {
+    final chatAlertsOn = await SettingsPreferencesService.getChatAlerts();
+    if (!chatAlertsOn) return;
+
     final notification = message.notification;
     final data = message.data;
 
@@ -76,7 +96,6 @@ void main() async {
         notification?.title ?? data['title']?.toString() ?? 'New message';
     final body = notification?.body ?? data['body']?.toString() ?? '';
 
-    // Try to detect chat-related payload keys used by your backend.
     final chatId = data['chat_id']?.toString();
     final userId =
         data['user_id']?.toString() ?? data['sender_id']?.toString();
@@ -149,18 +168,49 @@ class MyApp extends StatelessWidget {
         title: 'Unity App',
         navigatorKey: rootNavigatorKey,
         builder: (context, child) {
-          // Clamp text scaling to prevent extreme sizes while maintaining accessibility
-          // Minimum: 0.85 (slightly smaller than default)
-          // Maximum: 1.3 (allows larger text for accessibility, but prevents UI breaking)
           final mediaQuery = MediaQuery.of(context);
           final clampedTextScaler = mediaQuery.textScaler.clamp(
             minScaleFactor: 0.85,
             maxScaleFactor: 1.3,
           );
-          
-          return MediaQuery(
+
+          // Wrap every screen in a Stack so we can show a single,
+          // global floating Peers Global Geeni button in the
+          // bottom‑right corner without duplicating code per screen.
+          final wrappedChild = MediaQuery(
             data: mediaQuery.copyWith(textScaler: clampedTextScaler),
             child: child!,
+          );
+
+          return Stack(
+            children: [
+              wrappedChild,
+              // Global floating Peers Global Geeni launcher button.
+              // Hidden while the support modal is open (genieVisibleNotifier).
+              ValueListenableBuilder<bool>(
+                valueListenable: genieVisibleNotifier,
+                builder: (_, visible, __) {
+                  if (!visible) return const SizedBox.shrink();
+                  return ValueListenableBuilder<Alignment>(
+                    valueListenable: genieAlignmentNotifier,
+                    builder: (_, alignment, __) {
+                      return Align(
+                        alignment: alignment,
+                        child: SafeArea(
+                          minimum: const EdgeInsets.only(right: 16),
+                          child: Padding(
+                            padding: const EdgeInsets.only(
+                              bottom: 32.0 + kBottomNavigationBarHeight,
+                            ),
+                            child: const _PeersGlobalGeeniButton(),
+                          ),
+                        ),
+                      );
+                    },
+                  );
+                },
+              ),
+            ],
           );
         },
         theme: ThemeData(
@@ -356,6 +406,62 @@ class MyApp extends StatelessWidget {
   }
 }
 
+/// Global Peers Global Geeni floating button (bottom‑right).
+///
+/// Uses the custom asset `assets/peersglobalgeeni.png`.
+class _PeersGlobalGeeniButton extends StatelessWidget {
+  const _PeersGlobalGeeniButton();
+
+  @override
+  Widget build(BuildContext context) {
+    final size = MediaQuery.of(context).size;
+
+    return GestureDetector(
+      onPanUpdate: (details) {
+        // Convert pixel drag delta into alignment delta in the [-1, 1] range.
+        final current = genieAlignmentNotifier.value;
+        final dx = current.x + (details.delta.dx / (size.width / 2));
+        final dy = current.y + (details.delta.dy / (size.height / 2));
+
+        // Clamp within the screen bounds so the button stays visible.
+        genieAlignmentNotifier.value = Alignment(
+          dx.clamp(-1.0, 1.0),
+          dy.clamp(-1.0, 1.0),
+        );
+      },
+      onTap: () {
+        final navigatorContext = rootNavigatorKey.currentState?.context;
+        if (navigatorContext != null) {
+          genieVisibleNotifier.value = false;
+          showSupportOptionsModal(
+            navigatorContext,
+            onClosed: () => genieVisibleNotifier.value = true,
+          );
+        }
+      },
+      child: SizedBox(
+        // Slightly larger size so Geeni feels more prominent.
+        width: 72,
+        height: 72,
+        child: Container(
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            // Match HomeScreen app bar background (light blue).
+            color: Colors.blue.shade50,
+          ),
+          padding: const EdgeInsets.all(4),
+          child: ClipOval(
+            child: Image.asset(
+              'assets/peersglobalgeeni.png',
+              fit: BoxFit.cover,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// Shows a WhatsApp-style in‑app notification banner at the top of the
 /// current screen when a new chat message arrives while the app is open.
 void _showInAppChatNotificationBanner({
@@ -373,7 +479,7 @@ void _showInAppChatNotificationBanner({
 
   late OverlayEntry entry;
 
-  // Play the same coin sound used for coin rewards when the banner appears.
+  // Play sound only if user has Notification Sound on (handled inside playSoundOnly).
   CoinNotificationDialog.playSoundOnly();
 
   entry = OverlayEntry(

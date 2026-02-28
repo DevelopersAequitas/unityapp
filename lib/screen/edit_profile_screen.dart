@@ -73,6 +73,40 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   String? _coverPhotoUrl; // Store existing cover photo URL
   String? _selectedDefaultCoverUrl; // Store selected default cover image URL
 
+  // Safely parse date of birth strings from API in multiple common formats
+  DateTime? _parseDobString(String? dobString) {
+    if (dobString == null) return null;
+    final value = dobString.trim();
+    if (value.isEmpty) return null;
+
+    // Try Dart's built‑in parser first
+    try {
+      final parsed = DateTime.tryParse(value);
+      if (parsed != null) {
+        return parsed;
+      }
+    } catch (_) {}
+
+    // Fallback to common backend formats
+    const patterns = [
+      'yyyy-MM-dd',
+      'yyyy/MM/dd',
+      'dd-MM-yyyy',
+      'dd/MM/yyyy',
+      'MM/dd/yyyy',
+      'yyyy-MM-dd HH:mm:ss',
+      'yyyy-MM-ddTHH:mm:ss',
+    ];
+
+    for (final pattern in patterns) {
+      try {
+        return DateFormat(pattern).parseStrict(value);
+      } catch (_) {}
+    }
+
+    return null;
+  }
+
   // Default cover images list
   static const List<String> _defaultCoverImages = [
     'https://peersunity.com/storage/uploads/2026/01/23/c06b8060-51af-43db-9799-e938360789ef.webp',
@@ -163,14 +197,11 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           // Gender
           _selectedGender = profileData['gender']?.toString() ?? _selectedGender;
           
-          // Date of Birth
-          if (profileData['dob'] != null) {
-            try {
-              if (profileData['dob'] is String) {
-                _selectedDate = DateTime.tryParse(profileData['dob']) ?? _selectedDate;
-              }
-            } catch (e) {
-              // Keep existing date if parsing fails
+          // Date of Birth - auto‑parse and format from multiple possible API formats
+          if (profileData['dob'] != null && profileData['dob'] is String) {
+            final parsedDob = _parseDobString(profileData['dob'] as String);
+            if (parsedDob != null) {
+              _selectedDate = parsedDob;
             }
           }
           
@@ -804,26 +835,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       return;
     }
 
-    if (_selectedGender == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please Select Your Gender'),
-          backgroundColor: Colors.red,
-        ),
-      );
-      return;
-    }
-
-    if (_selectedDate == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please Select Your Date Of Birth'),
-          backgroundColor: Colors.red,
-        ),
-      );
-      return;
-    }
-
     setState(() {
       _isLoading = true;
     });
@@ -985,10 +996,14 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         companyName: _companyNameController.text.trim(),
         designation: _designationController.text.trim(),
         about: _aboutController.text.trim(),
-        gender: _selectedGender!,
-        dob: _selectedDate!,
-        experienceYears: int.tryParse(_experienceYearsController.text) ?? 0,
-        experienceSummary: _experienceSummaryController.text.trim(),
+        gender: _selectedGender ?? widget.profile.gender ?? '',
+        dob: _selectedDate ?? widget.profile.dob ?? DateTime.now(),
+        experienceYears: _experienceYearsController.text.trim().isEmpty
+            ? (widget.profile.experienceYears ?? 0)
+            : (int.tryParse(_experienceYearsController.text) ?? 0),
+        experienceSummary: _experienceSummaryController.text.trim().isEmpty
+            ? (widget.profile.experienceSummary ?? '')
+            : _experienceSummaryController.text.trim(),
         city: _cityController.text.trim().isNotEmpty ? _cityController.text.trim() : null,
         skills: _skills,
         interests: _interests,
@@ -1051,6 +1066,37 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           'Edit Profile',
           style: AppTypography.headingMedium.withColor(Colors.black),
         ),
+        actions: [
+          if (_isLoading)
+            Padding(
+              padding: EdgeInsets.only(right: 4.w),
+              child: SizedBox(
+                width: 24,
+                height: 24,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  valueColor: AlwaysStoppedAnimation<Color>(AppColor.buttonbackgroundcolor),
+                ),
+              ),
+            )
+          else
+            Padding(
+              padding: EdgeInsets.only(right: 2.w),
+              child: ElevatedButton(
+                onPressed: _submitProfile,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColor.buttonbackgroundcolor,
+                  foregroundColor: Colors.white,
+                  padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.2.h),
+                  minimumSize: Size(0, 4.h),
+                ),
+                child: Text(
+                  'Save Changes',
+                  style: AppTypography.body.semiBold.withColor(Colors.white),
+                ),
+              ),
+            ),
+        ],
       ),
       body: SingleChildScrollView(
         padding: EdgeInsets.symmetric(
@@ -1308,12 +1354,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 controller: _firstNameController,
                 label: 'First Name',
                 hint: 'Enter your first name',
-                validator: (value) {
-                  if (value == null || value.trim().isEmpty) {
-                    return 'First name is required';
-                  }
-                  return null;
-                },
+                // Optional in edit screen
               ),
               SizedBox(height: 2.5.h),
 
@@ -1322,12 +1363,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 controller: _lastNameController,
                 label: 'Last Name',
                 hint: 'Enter your last name',
-                validator: (value) {
-                  if (value == null || value.trim().isEmpty) {
-                    return 'Last name is required';
-                  }
-                  return null;
-                },
+                // Optional in edit screen
               ),
               SizedBox(height: 2.5.h),
 
@@ -1336,12 +1372,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 controller: _companyNameController,
                 label: 'Company Name',
                 hint: 'Enter your company name',
-                validator: (value) {
-                  if (value == null || value.trim().isEmpty) {
-                    return 'Company name is required';
-                  }
-                  return null;
-                },
+                // Optional in edit screen
               ),
               SizedBox(height: 2.5.h),
 
@@ -1350,12 +1381,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 controller: _designationController,
                 label: 'Designation',
                 hint: 'Enter your designation',
-                validator: (value) {
-                  if (value == null || value.trim().isEmpty) {
-                    return 'Designation is required';
-                  }
-                  return null;
-                },
+                // Optional in edit screen
               ),
               SizedBox(height: 3.h),
 
@@ -1367,10 +1393,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 keyboardType: TextInputType.multiline,
                 textCapitalization: TextCapitalization.sentences,
                 validator: (value) {
-                  if (value == null || value.trim().isEmpty) {
-                    return 'About is required';
-                  }
-                  if (value.trim().length < 20) {
+                  // Optional in edit screen; only validate length when provided
+                  if (value != null && value.trim().isNotEmpty && value.trim().length < 20) {
                     return 'Please provide at least 20 characters';
                   }
                   return null;
@@ -1378,37 +1402,15 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               ),
               SizedBox(height: 2.5.h),
 
-              // Gender Section
+              // Gender Section - simple, responsive (vertical list avoids truncation on small screens)
               Text(
                 'Gender',
                 style: AppTypography.titleSmall.medium.withColor(AppColor.headingtext),
               ),
               SizedBox(height: 1.5.h),
-              // Always horizontal gender selection
-              Row(
-                children: [
-                  Expanded(
-                    child: _buildGenderRadioTile(
-                      'Male',
-                      'male',
-                    ),
-                  ),
-                  SizedBox(width: 2.w),
-                  Expanded(
-                    child: _buildGenderRadioTile(
-                      'Female',
-                      'female',
-                    ),
-                  ),
-                  SizedBox(width: 2.w),
-                  Expanded(
-                    child: _buildGenderRadioTile(
-                      'Other',
-                      'other',
-                    ),
-                  ),
-                ],
-              ),
+              _buildGenderOption('Male', 'male'),
+              _buildGenderOption('Female', 'female'),
+              _buildGenderOption('Other', 'other'),
               SizedBox(height: 2.5.h),
 
               // Date of Birth
@@ -1455,12 +1457,12 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 hint: 'e.g., 5',
                 keyboardType: TextInputType.number,
                 validator: (value) {
-                  if (value == null || value.trim().isEmpty) {
-                    return 'Experience years is required';
-                  }
-                  final years = int.tryParse(value);
-                  if (years == null || years < 0) {
-                    return 'Please enter a valid number';
+                  // Optional in edit screen; only validate when user enters something
+                  if (value != null && value.trim().isNotEmpty) {
+                    final years = int.tryParse(value);
+                    if (years == null || years < 0) {
+                      return 'Please enter a valid number';
+                    }
                   }
                   return null;
                 },
@@ -1475,10 +1477,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 keyboardType: TextInputType.multiline,
                 textCapitalization: TextCapitalization.sentences,
                 validator: (value) {
-                  if (value == null || value.trim().isEmpty) {
-                    return 'Experience summary is required';
-                  }
-                  if (value.trim().length < 20) {
+                  // Optional in edit screen; only validate length when provided
+                  if (value != null && value.trim().isNotEmpty && value.trim().length < 20) {
                     return 'Please provide at least 20 characters';
                   }
                   return null;
@@ -1674,16 +1674,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   return null;
                 },
               ),
-              SizedBox(height: 4.h),
-
-              // Submit Button
-              CustomButton(
-                text: 'Save Changes',
-                onPressed: _submitProfile,
-                isLoading: _isLoading,
-                backgroundColor: AppColor.buttonbackgroundcolor,
-                height: 6.h,
-              ),
               SizedBox(height: 2.h),
             ],
           ),
@@ -1692,58 +1682,43 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     );
   }
 
-  Widget _buildGenderRadioTile(
-    String label,
-    String value,
-  ) {
-    return InkWell(
-      onTap: () {
-        setState(() {
-          _selectedGender = value;
-        });
-      },
-      borderRadius: BorderRadius.circular(1.5.h),
-      child: Container(
-        padding: EdgeInsets.symmetric(
-          horizontal: 3.w,
-          vertical: 1.7.h,
-        ),
-        decoration: BoxDecoration(
-          color: _selectedGender == value
-              ? AppColor.buttonbackgroundcolor.withOpacity(0.1)
-              : Colors.grey.shade50,
-          borderRadius: BorderRadius.circular(1.5.h),
-          border: Border.all(
-            color: _selectedGender == value
-                ? AppColor.buttonbackgroundcolor
-                : Colors.grey.shade300,
-            width: _selectedGender == value ? 0.25.w : 0.15.w,
-          ),
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Radio<String>(
-              value: value,
-              groupValue: _selectedGender,
-              onChanged: (String? newValue) {
-                setState(() {
-                  _selectedGender = newValue;
-                });
-              },
-              activeColor: AppColor.buttonbackgroundcolor,
-            ),
-            Flexible(
-              child: Text(
-                label,
-                style: _selectedGender == value
-                    ? AppTypography.body.semiBold.withColor(AppColor.buttonbackgroundcolor)
-                    : AppTypography.body.medium.withColor(Colors.grey.shade700),
-                textAlign: TextAlign.center,
+  Widget _buildGenderOption(String label, String value) {
+    final isSelected = _selectedGender == value;
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: () {
+          setState(() {
+            _selectedGender = value;
+          });
+        },
+        borderRadius: BorderRadius.circular(8),
+        child: Padding(
+          padding: EdgeInsets.symmetric(vertical: 1.2.h, horizontal: 2.w),
+          child: Row(
+            children: [
+              Radio<String>(
+                value: value,
+                groupValue: _selectedGender,
+                onChanged: (String? newValue) {
+                  setState(() {
+                    _selectedGender = newValue;
+                  });
+                },
+                activeColor: AppColor.buttonbackgroundcolor,
+                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
               ),
-            ),
-          ],
+              SizedBox(width: 2.w),
+              Expanded(
+                child: Text(
+                  label,
+                  style: isSelected
+                      ? AppTypography.body.semiBold.withColor(AppColor.buttonbackgroundcolor)
+                      : AppTypography.body.medium.withColor(Colors.black87),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
