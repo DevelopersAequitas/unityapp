@@ -11,7 +11,9 @@ import 'package:unity/screen/referrals_screen.dart';
 import 'package:unity/screen/testimonials_screen.dart';
 import 'package:unity/screen/ask_form_screen.dart';
 import 'package:unity/screen/find_build_collaborations_screen.dart';
+import 'package:unity/screen/claim_your_coin_screen.dart';
 import 'package:unity/services/access_control_service.dart';
+import 'package:unity/widgets/subscription_bottom_sheet.dart';
 
 /// Shows a bottom sheet with all key activities.
 ///
@@ -81,9 +83,11 @@ Future<void> showActivitiesBottomSheet(BuildContext context) async {
                       icon: activity.icon,
                       title: activity.title,
                       gradientColors: activity.gradientColors,
-                      onTap: () {
+                      assetIconPath: activity.assetIconPath,
+                      onTap: () async {
                         // Access control for free_peer users:
                         // They are allowed: Referral, Testimonial, Submit Feedback.
+                        await AccessControlService.refreshFromServerIfPossible();
                         if (AccessControlService.isFreePeer) {
                           final allowedTitles = {
                             'Referral',
@@ -91,23 +95,8 @@ Future<void> showActivitiesBottomSheet(BuildContext context) async {
                             'Submit Feedback',
                           };
                           if (!allowedTitles.contains(activity.title)) {
-                            showDialog(
-                              context: context,
-                              builder: (dialogContext) {
-                                return AlertDialog(
-                                  title: const Text('Premium feature'),
-                                  content: const Text(
-                                    'This activity is available for premium members only.',
-                                  ),
-                                  actions: [
-                                    TextButton(
-                                      onPressed: () => Navigator.of(dialogContext).pop(),
-                                      child: const Text('OK'),
-                                    ),
-                                  ],
-                                );
-                              },
-                            );
+                            Navigator.of(sheetContext).pop();
+                            await showSubscriptionBottomSheet(context);
                             return;
                           }
                         }
@@ -149,6 +138,7 @@ class _ActivityDefinition {
   final List<Color> gradientColors;
   final Widget screen;
   final bool refreshCoins;
+  final String? assetIconPath;
 
   const _ActivityDefinition({
     required this.icon,
@@ -156,6 +146,7 @@ class _ActivityDefinition {
     required this.gradientColors,
     required this.screen,
     required this.refreshCoins,
+    this.assetIconPath,
   });
 }
 
@@ -209,6 +200,14 @@ const List<_ActivityDefinition> _activities = [
     screen: AskFormScreen(),
     refreshCoins: true,
   ),
+  _ActivityDefinition(
+    icon: Icons.circle, // fallback, asset will be used
+    title: 'Claim Your Coin',
+    gradientColors: [Color(0xFF10B981), Color(0xFF22C55E)],
+    screen: ClaimYourCoinScreen(),
+    refreshCoins: true,
+    assetIconPath: 'assets/coin.png',
+  ),
 ];
 
 class _ActivityCard extends StatelessWidget {
@@ -216,12 +215,14 @@ class _ActivityCard extends StatelessWidget {
   final String title;
   final List<Color> gradientColors;
   final VoidCallback onTap;
+  final String? assetIconPath;
 
   const _ActivityCard({
     required this.icon,
     required this.title,
     required this.gradientColors,
     required this.onTap,
+    this.assetIconPath,
   });
 
   @override
@@ -229,6 +230,11 @@ class _ActivityCard extends StatelessWidget {
     final mediaQuery = MediaQuery.of(context);
     final width = mediaQuery.size.width;
     double scale(double base) => base * (width / 375).clamp(0.9, 1.2);
+
+    // Slightly larger container for Peers Global coin; remove padding so coin fills box more.
+    final double iconContainerSize =
+        assetIconPath != null ? scale(52) : scale(40);
+    final double assetPadding = assetIconPath != null ? 0 : scale(6);
 
     return Material(
       color: Colors.transparent,
@@ -263,8 +269,8 @@ class _ActivityCard extends StatelessWidget {
                 children: [
                   // Icon
                   Container(
-                    width: scale(40),
-                    height: scale(40),
+                    width: iconContainerSize,
+                    height: iconContainerSize,
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
                         begin: Alignment.topLeft,
@@ -280,11 +286,19 @@ class _ActivityCard extends StatelessWidget {
                         ),
                       ],
                     ),
-                    child: Icon(
-                      icon,
-                      color: Colors.white,
-                      size: scale(22),
-                    ),
+                    child: assetIconPath != null
+                        ? Padding(
+                            padding: EdgeInsets.all(assetPadding),
+                            child: Image.asset(
+                              assetIconPath!,
+                              fit: BoxFit.contain,
+                            ),
+                          )
+                        : Icon(
+                            icon,
+                            color: Colors.white,
+                            size: scale(22),
+                          ),
                   ),
                   SizedBox(height: scale(8)),
                   // Title

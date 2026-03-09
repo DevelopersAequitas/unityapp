@@ -14,6 +14,7 @@ import 'package:unity/models/circle_model.dart';
 import 'package:unity/services/circle_service.dart';
 import 'package:unity/services/access_control_service.dart';
 import 'package:unity/widgets/activities_bottom_sheet.dart';
+import 'package:unity/widgets/subscription_bottom_sheet.dart';
 
 class FeedScreen extends StatefulWidget {
   const FeedScreen({super.key});
@@ -90,33 +91,20 @@ class _FeedScreenState extends State<FeedScreen> {
         showActivitiesBottomSheet(context);
         break;
       case 3:
-        // Bottom‑nav "My Circles" should go to MyActivity, same as other screens.
-        if (AccessControlService.isFreePeer) {
-          showDialog(
-            context: context,
-            builder: (dialogContext) {
-              return AlertDialog(
-                title: const Text('Premium feature'),
-                content: const Text(
-                  'This feature is available for premium members only.',
-                ),
-                actions: [
-                  TextButton(
-                    onPressed: () => Navigator.of(dialogContext).pop(),
-                    child: const Text('OK'),
-                  ),
-                ],
-              );
-            },
-          );
-        } else {
-          Navigator.pushReplacement(
-            context,
-            MaterialPageRoute(
-              builder: (context) => const MyActivityScreen(),
-            ),
-          );
-        }
+        // FeedScreen IS the circles page — tapping "My Circles" again just stays here.
+        // For premium users, My Circles means MyActivity; navigate there.
+        () async {
+          await AccessControlService.refreshFromServerIfPossible();
+          if (!AccessControlService.isFreePeer) {
+            Navigator.pushReplacement(
+              context,
+              MaterialPageRoute(
+                builder: (context) => const MyActivityScreen(),
+              ),
+            );
+          }
+        }();
+        // Free peers are already on the circles listing — do nothing.
         break;
       case 4:
         Navigator.pushReplacement(
@@ -364,7 +352,12 @@ class _FeedScreenState extends State<FeedScreen> {
     return Material(
       color: Colors.transparent,
       child: InkWell(
-        onTap: () {
+        onTap: () async {
+          await AccessControlService.refreshFromServerIfPossible();
+          if (AccessControlService.isFreePeer) {
+            showSubscriptionBottomSheet(context);
+            return;
+          }
           Navigator.push(
             context,
             MaterialPageRoute(

@@ -12,6 +12,7 @@ import 'package:unity/screen/my_connections_screen.dart';
 import 'package:unity/screen/profile_screen.dart';
 import 'package:unity/services/access_control_service.dart';
 import 'package:unity/widgets/activities_bottom_sheet.dart';
+import 'package:unity/widgets/subscription_bottom_sheet.dart';
 import 'dart:convert';
 import 'package:intl/intl.dart';
 
@@ -678,26 +679,11 @@ class _RequirementsScreenState extends State<RequirementsScreen> {
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () {
-          // For free_peer users, block opening the Requirement form and show message.
+        onPressed: () async {
+          // For free_peer users, block opening the Requirement form.
+          await AccessControlService.refreshFromServerIfPossible();
           if (AccessControlService.isFreePeer) {
-            showDialog(
-              context: context,
-              builder: (dialogContext) {
-                return AlertDialog(
-                  title: const Text('Premium feature'),
-                  content: const Text(
-                    'Adding requirements is available for premium members only.',
-                  ),
-                  actions: [
-                    TextButton(
-                      onPressed: () => Navigator.of(dialogContext).pop(),
-                      child: const Text('OK'),
-                    ),
-                  ],
-                );
-              },
-            );
+            showSubscriptionBottomSheet(context);
             return;
           }
 
