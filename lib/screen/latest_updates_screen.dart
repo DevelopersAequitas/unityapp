@@ -3,6 +3,7 @@ import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/widgets/bottom_nav_bar.dart';
 import 'package:unity/screen/home_screen.dart';
+import 'package:unity/screen/feed_screen.dart';
 import 'package:unity/screen/my_connections_screen.dart';
 import 'package:unity/screen/my_activity_screen.dart';
 import 'package:unity/screen/profile_screen.dart';
@@ -14,6 +15,7 @@ import 'package:unity/screen/register_visitor_form_screen.dart';
 import 'package:unity/screen/register_visitor_history_screen.dart';
 import 'package:unity/widgets/activities_bottom_sheet.dart';
 import 'package:unity/services/access_control_service.dart';
+import 'package:unity/widgets/subscription_bottom_sheet.dart';
 
 /// Simple placeholder screen for "Latest" menu from Home.
 /// This keeps "Latest" separate from the timeline feed, similar
@@ -56,31 +58,21 @@ class _LatestUpdatesScreenState extends State<LatestUpdatesScreen> {
         showActivitiesBottomSheet(context);
         break;
       case 3:
-        // My Circles / My Activity - NOT allowed for free_peer
-        if (AccessControlService.isFreePeer) {
-          showDialog(
-            context: context,
-            builder: (dialogContext) {
-              return AlertDialog(
-                title: const Text('Premium feature'),
-                content: const Text(
-                  'This feature is available for premium members only.',
-                ),
-                actions: [
-                  TextButton(
-                    onPressed: () => Navigator.of(dialogContext).pop(),
-                    child: const Text('OK'),
-                  ),
-                ],
-              );
-            },
-          );
-        } else {
-          Navigator.pushReplacement(
-            context,
-            MaterialPageRoute(builder: (context) => const MyActivityScreen()),
-          );
-        }
+        () async {
+          await AccessControlService.refreshFromServerIfPossible();
+          if (AccessControlService.isFreePeer) {
+            // Free peers can browse the circles list but not My Activity.
+            Navigator.pushReplacement(
+              context,
+              MaterialPageRoute(builder: (context) => const FeedScreen()),
+            );
+          } else {
+            Navigator.pushReplacement(
+              context,
+              MaterialPageRoute(builder: (context) => const MyActivityScreen()),
+            );
+          }
+        }();
         break;
       case 4:
         Navigator.pushReplacement(

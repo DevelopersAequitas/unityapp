@@ -14,6 +14,14 @@ class ChatService {
   final ApiService _apiService = ApiService();
   final AuthStorage _authStorage = AuthStorage();
 
+  /// Local overrides for unread counts to keep the UI consistent even when
+  /// the backend unread counters lag behind (for example, when all messages
+  /// in a chat are deleted for this user, but the API still reports an
+  /// unread_count > 0 for that conversation).
+  ///
+  /// Key: chatId, Value: unreadCount override.
+  static final Map<String, int> _localUnreadOverrides = {};
+
   /// Fetch list of chats/conversations.
   ///
   /// GET /chats
@@ -49,6 +57,28 @@ class ChatService {
           .whereType<Map<String, dynamic>>()
           .map(Chat.fromJson)
           .toList();
+
+      // Apply any local unread-count overrides so that if we have already
+      // confirmed on this device that a conversation has no visible
+      // messages (or has been marked read), the badges on the home screen
+      // and chat list do not keep showing stale unread bubbles.
+      for (var i = 0; i < chats.length; i++) {
+        final chat = chats[i];
+        final override = _localUnreadOverrides[chat.id];
+        if (override != null && override != chat.unreadCount) {
+          chats[i] = Chat(
+            id: chat.id,
+            user1Id: chat.user1Id,
+            user2Id: chat.user2Id,
+            createdAt: chat.createdAt,
+            updatedAt: chat.updatedAt,
+            lastMessageAt: chat.lastMessageAt,
+            otherUser: chat.otherUser,
+            lastMessage: chat.lastMessage,
+            unreadCount: override,
+          );
+        }
+      }
 
       // Sort like WhatsApp: most recent conversation at the top.
       chats.sort((a, b) {
@@ -307,6 +337,12 @@ class ChatService {
       final msg = _apiService.extractErrorMessage(response);
       throw Exception('Failed to mark chat as read: $msg');
     }
+
+    // When marking a chat as read succeeds, also update the local override
+    // so that badge counts on Home and Chat List screens stop showing the
+    // old unread number immediately, even if the backend still reports
+    // a stale unread_count for this conversation.
+    _localUnreadOverrides[chatId] = 0;
   }
 
   /// Typing indicator: start typing in a chat.

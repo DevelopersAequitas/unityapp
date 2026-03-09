@@ -839,7 +839,10 @@ class _ProfileScreenState extends State<ProfileScreen>
                                         Navigator.push(
                                           context,
                                           MaterialPageRoute(
-                                            builder: (context) => const MyConnectionsScreen(showOnlyConnections: true),
+                                            builder: (context) => const MyConnectionsScreen(
+                                              showOnlyConnections: true,
+                                              initialTabIndex: 3, // Open Connections tab directly
+                                            ),
                                           ),
                                         ).then((_) {
                                           // Reload connection count when returning from connections screen

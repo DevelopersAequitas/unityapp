@@ -68,7 +68,7 @@
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>
         </intent>
-        <!-- Allow querying for browsers and URL handlers -->
+        <!-- Allow querying for browsers and URL handlers (required for url_launcher) -->
         <intent>
             <action android:name="android.intent.action.VIEW" />
             <category android:name="android.intent.category.BROWSABLE" />
@@ -78,6 +78,11 @@
             <action android:name="android.intent.action.VIEW" />
             <category android:name="android.intent.category.BROWSABLE" />
             <data android:scheme="http" />
+        </intent>
+        <!-- Explicitly allow Zoho payment gateway domain -->
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="https" android:host="billing.zohosecure.in" />
         </intent>
     </queries>
 </manifest>

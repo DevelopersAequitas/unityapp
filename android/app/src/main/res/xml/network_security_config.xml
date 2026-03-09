@@ -21,6 +21,9 @@
         <domain includeSubdomains="true">images.unsplash.com</domain>
         <domain includeSubdomains="true">i.pravatar.cc</domain>
         <domain includeSubdomains="true">picsum.photos</domain>
+        <!-- Zoho payment gateway -->
+        <domain includeSubdomains="true">zohosecure.in</domain>
+        <domain includeSubdomains="true">zoho.com</domain>
     </domain-config>
 </network-security-config>
 
