@@ -740,8 +740,9 @@ class _BusinessDealsScreenState extends State<BusinessDealsScreen>
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () {
+        onPressed: () async {
           // For free_peer users, block opening the Business Deal form.
+          await AccessControlService.refreshFromServerIfPossible();
           if (AccessControlService.isFreePeer) {
             showSubscriptionBottomSheet(context);
             return;

@@ -87,6 +87,7 @@ Future<void> showActivitiesBottomSheet(BuildContext context) async {
                       onTap: () async {
                         // Access control for free_peer users:
                         // They are allowed: Referral, Testimonial, Submit Feedback.
+                        await AccessControlService.refreshFromServerIfPossible();
                         if (AccessControlService.isFreePeer) {
                           final allowedTitles = {
                             'Referral',

@@ -951,8 +951,9 @@ Just explore and see if it resonates.''';
                           child: Material(
                             color: Colors.transparent,
                             child: InkWell(
-                              onTap: () {
+                              onTap: () async {
                                 // For free_peer users, block opening the Coins screen and show subscription sheet.
+                                await AccessControlService.refreshFromServerIfPossible();
                                 if (AccessControlService.isFreePeer) {
                                   showSubscriptionBottomSheet(context);
                                   return;

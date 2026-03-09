@@ -403,6 +403,41 @@ class _PlanCard extends StatelessWidget {
     return '₹ ${plan.price.toStringAsFixed(2)}';
   }
 
+  /// Cleaned, user-facing title. Shows only the core duration/plan text,
+  /// hides suffixes like "– Unity Peer Only" or "Peers Global –".
+  String get _displayName {
+    var name = plan.name;
+
+    // Normalise different dash characters.
+    name = name.replaceAll('–', '-');
+
+    // If name contains "Unity Peer Only", keep only the left side.
+    if (name.toLowerCase().contains('unity peer only')) {
+      name = name.split('-').first.trim();
+    }
+
+    // If name starts with "Peers Global", keep the part after the dash.
+    if (name.toLowerCase().startsWith('peers global')) {
+      final parts = name.split('-');
+      if (parts.length > 1) {
+        name = parts.last.trim();
+      }
+    }
+
+    return name.isEmpty ? plan.name : name;
+  }
+
+  /// Short description: show backend description if present, otherwise nothing.
+  /// Avoids repeating phrases like "Unity Peer Only".
+  String get _displayDescription {
+    final desc = plan.description.trim();
+    if (desc.isEmpty) return '';
+    if (desc.toLowerCase().contains('unity peer only')) {
+      return desc.replaceAll(RegExp(r'unity peer only', caseSensitive: false), '').trim();
+    }
+    return desc;
+  }
+
   @override
   Widget build(BuildContext context) {
     return Container(
@@ -427,7 +462,7 @@ class _PlanCard extends StatelessWidget {
           ClipPath(
             clipper: _DripClipper(),
             child: Container(
-              color: const Color(0xFF00BFA6), // teal similar to screenshot
+              color: AppColor.primary,
               padding:
                   const EdgeInsets.symmetric(vertical: 20, horizontal: 8),
               alignment: Alignment.center,
@@ -452,7 +487,7 @@ class _PlanCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 Text(
-                  plan.name,
+                  _displayName,
                   textAlign: TextAlign.center,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
@@ -463,10 +498,10 @@ class _PlanCard extends StatelessWidget {
                     height: 1.3,
                   ),
                 ),
-                if (plan.description.isNotEmpty) ...[
+                if (_displayDescription.isNotEmpty) ...[
                   const SizedBox(height: 4),
                   Text(
-                    plan.description,
+                    _displayDescription,
                     textAlign: TextAlign.center,
                       maxLines: 3,
                     overflow: TextOverflow.ellipsis,
@@ -483,10 +518,10 @@ class _PlanCard extends StatelessWidget {
                   child: ElevatedButton(
                     onPressed: onChoose,
                     style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF00BFA6),
+                        backgroundColor: AppColor.primary,
                         foregroundColor: Colors.white,
                         disabledBackgroundColor:
-                            const Color(0xFF00BFA6).withOpacity(0.6),
+                            AppColor.primary.withOpacity(0.6),
                         elevation: 0,
                         padding: const EdgeInsets.symmetric(
                             horizontal: 12, vertical: 8),

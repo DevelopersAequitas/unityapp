@@ -679,8 +679,9 @@ class _RequirementsScreenState extends State<RequirementsScreen> {
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () {
+        onPressed: () async {
           // For free_peer users, block opening the Requirement form.
+          await AccessControlService.refreshFromServerIfPossible();
           if (AccessControlService.isFreePeer) {
             showSubscriptionBottomSheet(context);
             return;

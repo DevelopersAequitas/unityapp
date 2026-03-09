@@ -193,6 +193,7 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
     if (_member == null) return;
 
     // Restrict creating new connections for free_peer users.
+    await AccessControlService.refreshFromServerIfPossible();
     if (AccessControlService.isFreePeer) {
       showSubscriptionBottomSheet(context);
       return;

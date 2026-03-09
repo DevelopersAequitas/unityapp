@@ -150,8 +150,12 @@ class _ChatScreenState extends State<ChatScreen> {
           ..addAll(msgs);
         _isLoading = false;
       });
-      // When user opens chat, always show the latest message immediately.
-      _scrollToBottom();
+      // Refresh unread metadata (count + "first unread" marker) based on
+      // the freshly loaded messages and scroll to the most relevant spot:
+      // - If there are unread messages, jump to the first unread.
+      // - Otherwise, jump to the latest message.
+      _updateUnreadMetadata();
+      _scrollToInitialPosition();
 
       // Mark as read once loaded
       await _chatService.markChatRead(widget.chat.id);
@@ -204,8 +208,16 @@ class _ChatScreenState extends State<ChatScreen> {
           ..addAll(msgs);
       });
 
-      // Always keep the view pinned to the latest message.
-      _scrollToBottom();
+      // Keep unread metadata in sync with latest payload and ensure the
+      // scroll position makes sense:
+      // - First time: behave like initial load (jump to first unread / bottom).
+      // - Later refreshes: keep pinned to latest message.
+      _updateUnreadMetadata();
+      if (_hasInitialScrollDone) {
+        _scrollToBottom();
+      } else {
+        _scrollToInitialPosition();
+      }
     } catch (_) {
       // Silently ignore polling errors so they don't disturb the user
     }

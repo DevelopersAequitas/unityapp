@@ -58,18 +58,21 @@ class _LatestUpdatesScreenState extends State<LatestUpdatesScreen> {
         showActivitiesBottomSheet(context);
         break;
       case 3:
-        if (AccessControlService.isFreePeer) {
-          // Free peers can browse the circles list but not My Activity.
-          Navigator.pushReplacement(
-            context,
-            MaterialPageRoute(builder: (context) => const FeedScreen()),
-          );
-        } else {
-          Navigator.pushReplacement(
-            context,
-            MaterialPageRoute(builder: (context) => const MyActivityScreen()),
-          );
-        }
+        () async {
+          await AccessControlService.refreshFromServerIfPossible();
+          if (AccessControlService.isFreePeer) {
+            // Free peers can browse the circles list but not My Activity.
+            Navigator.pushReplacement(
+              context,
+              MaterialPageRoute(builder: (context) => const FeedScreen()),
+            );
+          } else {
+            Navigator.pushReplacement(
+              context,
+              MaterialPageRoute(builder: (context) => const MyActivityScreen()),
+            );
+          }
+        }();
         break;
       case 4:
         Navigator.pushReplacement(

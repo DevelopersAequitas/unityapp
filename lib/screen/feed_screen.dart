@@ -93,14 +93,17 @@ class _FeedScreenState extends State<FeedScreen> {
       case 3:
         // FeedScreen IS the circles page — tapping "My Circles" again just stays here.
         // For premium users, My Circles means MyActivity; navigate there.
-        if (!AccessControlService.isFreePeer) {
-          Navigator.pushReplacement(
-            context,
-            MaterialPageRoute(
-              builder: (context) => const MyActivityScreen(),
-            ),
-          );
-        }
+        () async {
+          await AccessControlService.refreshFromServerIfPossible();
+          if (!AccessControlService.isFreePeer) {
+            Navigator.pushReplacement(
+              context,
+              MaterialPageRoute(
+                builder: (context) => const MyActivityScreen(),
+              ),
+            );
+          }
+        }();
         // Free peers are already on the circles listing — do nothing.
         break;
       case 4:
@@ -349,7 +352,8 @@ class _FeedScreenState extends State<FeedScreen> {
     return Material(
       color: Colors.transparent,
       child: InkWell(
-        onTap: () {
+        onTap: () async {
+          await AccessControlService.refreshFromServerIfPossible();
           if (AccessControlService.isFreePeer) {
             showSubscriptionBottomSheet(context);
             return;

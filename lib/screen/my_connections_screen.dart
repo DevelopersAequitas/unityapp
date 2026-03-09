@@ -1753,6 +1753,7 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
                     child: InkWell(
                       onTap: () async {
                         // Restrict accepting new connections for free_peer users.
+                        await AccessControlService.refreshFromServerIfPossible();
                         if (AccessControlService.isFreePeer) {
                           showSubscriptionBottomSheet(context);
                           return;
