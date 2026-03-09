@@ -4,6 +4,7 @@ import 'package:unity/bloc/login/login_event.dart';
 import 'package:unity/bloc/login/login_state.dart';
 import 'package:unity/services/auth_api_service.dart';
 import 'package:unity/services/auth_storage.dart';
+import 'package:unity/services/access_control_service.dart';
 import 'package:unity/utils/token_helper.dart';
 
 /// LoginBloc - Business Logic Component for Login
@@ -113,6 +114,9 @@ class LoginBloc extends Bloc<LoginEvent, LoginState> {
         // Only proceed if we have a real token (not demo token)
         // If verifyOtp returned success, it means we got a real token
         if (result['success'] == true && finalToken != null && finalToken.isNotEmpty && !finalToken.startsWith('demo_token')) {
+          // Sync in-memory membership_status from storage so premium gates
+          // work immediately on the first HomeScreen render.
+          await AccessControlService.loadFromStorage();
           emit(LoginSuccess(
             data: result['data'] ?? {'user': {'email': trimmedEmail}},
             token: finalToken,
@@ -214,7 +218,11 @@ class LoginBloc extends Bloc<LoginEvent, LoginState> {
           emit(const LoginFailure('Login successful but token not found. Please try again.'));
           return;
         }
-        
+
+        // Sync in-memory membership_status from storage so premium gates
+        // work immediately on the first HomeScreen render.
+        await AccessControlService.loadFromStorage();
+
         // Emit success state with token
         emit(LoginSuccess(
           data: result['data'],

@@ -14,6 +14,7 @@ import 'package:unity/services/chat_service.dart';
 import 'package:unity/screen/chat_screen.dart';
 import 'package:unity/models/chat_models.dart';
 import 'package:unity/services/access_control_service.dart';
+import 'package:unity/widgets/subscription_bottom_sheet.dart';
 
 class MemberProfileScreen extends StatefulWidget {
   final String memberId;
@@ -193,17 +194,7 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
 
     // Restrict creating new connections for free_peer users.
     if (AccessControlService.isFreePeer) {
-      showDialog(
-        context: context,
-        builder: (dialogContext) {
-          return const AlertDialog(
-            title: Text('Premium feature'),
-            content: Text(
-              'Creating new connections is available for premium members only.',
-            ),
-          );
-        },
-      );
+      showSubscriptionBottomSheet(context);
       return;
     }
     

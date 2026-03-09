@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:unity/services/api_service.dart';
 import 'package:unity/services/auth_storage.dart';
+import 'package:unity/services/access_control_service.dart';
 import 'package:unity/utils/token_helper.dart';
 
 /// AuthApiService - Handles authentication-related API calls
@@ -251,6 +252,8 @@ class AuthApiService {
                 if (saved) {
                   final verifiedToken = await TokenHelper.getValidToken();
                   if (verifiedToken != null && verifiedToken.isNotEmpty) {
+                    // Persist membership_status from demo login response.
+                    await _saveMembershipStatusFromLoginData(data);
                     return {
                       'success': true,
                       'data': data,
@@ -356,6 +359,10 @@ class AuthApiService {
           };
         }
 
+        // Persist membership_status from login response so access control
+        // works immediately after login, before the profile API is called.
+        await _saveMembershipStatusFromLoginData(data);
+
         return {
           'success': true,
           'data': data,
@@ -381,6 +388,40 @@ class AuthApiService {
         'success': false,
         'message': 'Network error. Please check your connection.',
       };
+    }
+  }
+
+  /// Extracts membership_status from a login/verify-otp API response and
+  /// persists it via [AccessControlService] so premium gates work immediately.
+  ///
+  /// The verify-otp response may embed user data at various depths:
+  ///   { data: { user: { membership_status: "..." } } }
+  ///   { data: { membership_status: "..." } }
+  ///   { user: { membership_status: "..." } }
+  static Future<void> _saveMembershipStatusFromLoginData(
+      Map<String, dynamic> responseBody) async {
+    try {
+      // Walk common nesting paths to find a membership_status value.
+      final candidates = <Map<String, dynamic>>[
+        responseBody,
+        if (responseBody['data'] is Map<String, dynamic>)
+          responseBody['data'] as Map<String, dynamic>,
+        if (responseBody['data'] is Map<String, dynamic> &&
+            (responseBody['data'] as Map)['user'] is Map<String, dynamic>)
+          (responseBody['data'] as Map)['user'] as Map<String, dynamic>,
+        if (responseBody['user'] is Map<String, dynamic>)
+          responseBody['user'] as Map<String, dynamic>,
+      ];
+
+      for (final map in candidates) {
+        final status = map['membership_status']?.toString().trim();
+        if (status != null && status.isNotEmpty) {
+          await AccessControlService.initFromProfile({'membership_status': status});
+          return;
+        }
+      }
+    } catch (_) {
+      // Non-fatal — profile API will update the status once HomeScreen loads.
     }
   }
 

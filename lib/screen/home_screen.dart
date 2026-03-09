@@ -53,6 +53,7 @@ import 'package:unity/screen/chat_list_screen.dart';
 import 'package:unity/services/connection_service.dart';
 import 'package:unity/services/chat_service.dart';
 import 'package:unity/services/access_control_service.dart';
+import 'package:unity/widgets/subscription_bottom_sheet.dart';
 
 /// HomeScreen - Protected screen that requires authentication
 /// 
@@ -84,6 +85,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   int _connectionRequestsCount = 0;
   /// Total unread messages across all chats
   int _chatUnreadCount = 0;
+
 
   /// Fetch report reasons from API: GET /posts/report-reasons
   Future<List<Map<String, dynamic>>> _fetchReportReasons() async {
@@ -258,6 +260,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             );
             _isLoadingProfile = false;
           });
+
         } else {
           // If API call fails, use default profile
           setState(() {
@@ -819,24 +822,11 @@ Just explore and see if it resonates.''';
         showActivitiesBottomSheet(context);
         break;
       case 3:
-        // My Circles / My Activity - NOT allowed for free_peer
         if (AccessControlService.isFreePeer) {
-          showDialog(
-            context: context,
-            builder: (dialogContext) {
-              return AlertDialog(
-                title: const Text('Premium feature'),
-                content: const Text(
-                  'This feature is available for premium members only.',
-                ),
-                actions: [
-                  TextButton(
-                    onPressed: () => Navigator.of(dialogContext).pop(),
-                    child: const Text('OK'),
-                  ),
-                ],
-              );
-            },
+          // Free peers can browse the circles list but not My Activity.
+          Navigator.pushReplacement(
+            context,
+            MaterialPageRoute(builder: (context) => const FeedScreen()),
           );
         } else {
           Navigator.pushReplacement(
@@ -962,25 +952,9 @@ Just explore and see if it resonates.''';
                             color: Colors.transparent,
                             child: InkWell(
                               onTap: () {
-                                // For free_peer users, block opening the Coins screen and show alert.
+                                // For free_peer users, block opening the Coins screen and show subscription sheet.
                                 if (AccessControlService.isFreePeer) {
-                                  showDialog(
-                                    context: context,
-                                    builder: (dialogContext) {
-                                      return AlertDialog(
-                                        title: const Text('Premium feature'),
-                                        content: const Text(
-                                          'Coin history is available for premium members only.',
-                                        ),
-                                        actions: [
-                                          TextButton(
-                                            onPressed: () => Navigator.of(dialogContext).pop(),
-                                            child: const Text('OK'),
-                                          ),
-                                        ],
-                                      );
-                                    },
-                                  );
+                                  showSubscriptionBottomSheet(context);
                                   return;
                                 }
 
@@ -1031,25 +1005,9 @@ Just explore and see if it resonates.''';
                               color: AppColor.headingtext,
                             ),
                             onPressed: () {
-                              // For free_peer users, block opening full connection requests and show alert.
+                              // For free_peer users, block opening full connection requests and show subscription sheet.
                               if (AccessControlService.isFreePeer) {
-                                showDialog(
-                                  context: context,
-                                  builder: (dialogContext) {
-                                    return AlertDialog(
-                                      title: const Text('Premium feature'),
-                                      content: const Text(
-                                        'Connection requests are available for premium members only.',
-                                      ),
-                                      actions: [
-                                        TextButton(
-                                          onPressed: () => Navigator.of(dialogContext).pop(),
-                                          child: const Text('OK'),
-                                        ),
-                                      ],
-                                    );
-                                  },
-                                );
+                                showSubscriptionBottomSheet(context);
                                 return;
                               }
 

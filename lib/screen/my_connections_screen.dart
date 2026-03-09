@@ -24,6 +24,7 @@ import 'package:lottie/lottie.dart';
 import 'package:unity/widgets/coin_notification_dialog.dart';
 import 'package:unity/widgets/full_screen_image_viewer.dart';
 import 'package:unity/services/access_control_service.dart';
+import 'package:unity/widgets/subscription_bottom_sheet.dart';
 import 'dart:convert';
 
 class MyConnectionsScreen extends StatefulWidget {
@@ -1753,17 +1754,7 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
                       onTap: () async {
                         // Restrict accepting new connections for free_peer users.
                         if (AccessControlService.isFreePeer) {
-                          showDialog(
-                            context: context,
-                            builder: (dialogContext) {
-                              return const AlertDialog(
-                                title: Text('Premium feature'),
-                                content: Text(
-                                  'Managing connection requests is available for premium members only.',
-                                ),
-                              );
-                            },
-                          );
+                          showSubscriptionBottomSheet(context);
                           return;
                         }
 

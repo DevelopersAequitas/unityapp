@@ -4,6 +4,7 @@ import 'package:unity/bloc/auth/auth_bloc.dart';
 import 'package:unity/bloc/auth/auth_event.dart';
 import 'package:unity/constants/app_assets.dart';
 import 'package:unity/services/auth_storage.dart';
+import 'package:unity/services/access_control_service.dart';
 import 'package:unity/screen/home_screen.dart';
 import 'package:unity/screen/welcomescreen.dart';
 
@@ -60,6 +61,10 @@ class _SplashScreenState extends State<SplashScreen> {
 
       // User is logged in if token exists and is valid
       if (hasValidToken) {
+        // Load cached membership_status so premium gates work immediately,
+        // before HomeScreen's profile API call finishes.
+        await AccessControlService.loadFromStorage();
+
         // Sync AuthBloc so state is consistent across the app
         context.read<AuthBloc>().add(AuthLoggedIn(token!));
         // ✅ USER IS LOGGED IN → Navigate directly to HomeScreen
