@@ -134,7 +134,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
     // Keep badges up to date automatically while the user is on HomeScreen,
     // so they do not need to manually refresh or leave/return to see updates.
-    _badgesTimer = Timer.periodic(const Duration(seconds: 5), (_) {
+    _badgesTimer = Timer.periodic(const Duration(seconds: 2), (_) {
       // Avoid calling setState after dispose
       if (!mounted) return;
       _loadConnectionRequestsCount();
@@ -162,11 +162,36 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   /// Load total unread messages across all chats
   Future<void> _loadChatUnreadCount() async {
     try {
+      // 1) Load all chats
       final chats = await _chatService.getChats();
-      final total = chats.fold<int>(0, (sum, c) => sum + c.unreadCount);
+
+      // 2) For each chat, load its messages and count ONLY messages that:
+      //    - are not read (isRead == false)
+      //    - are sent by the OTHER user (so we don't count your own messages)
+      //
+      // This ensures we never count "today's messages" or old messages,
+      // only the ones that are truly unread for the current user.
+      int totalUnreadMessages = 0;
+      for (final chat in chats) {
+        final otherId = chat.otherUser?.id;
+        if (otherId == null || otherId.isEmpty) continue;
+
+        final messages = await _chatService.getMessages(
+          chat.id,
+          page: 1,
+          perPage: 100,
+        );
+
+        final unreadInThisChat = messages
+            .where((m) => !m.isRead && m.senderId == otherId)
+            .length;
+        totalUnreadMessages += unreadInThisChat;
+      }
+
       if (mounted) {
         setState(() {
-          _chatUnreadCount = total;
+          _chatUnreadCount =
+              totalUnreadMessages < 0 ? 0 : totalUnreadMessages;
         });
       }
     } catch (_) {
