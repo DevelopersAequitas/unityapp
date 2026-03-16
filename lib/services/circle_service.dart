@@ -128,6 +128,234 @@ class CircleService {
     return const <CircleMember>[];
   }
 
+  /// Fetch circle package details.
+  Future<CirclePackage?> fetchCirclePackage(String circleId) async {
+    try {
+      final response = await _apiService.get('/circles/$circleId/package', requiresAuth: true);
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        final dynamic decoded = jsonDecode(response.body);
+        final dynamic data = decoded is Map<String, dynamic> ? (decoded['data'] ?? decoded) : decoded;
+
+        if (data is Map<String, dynamic>) {
+          return CirclePackage(
+            circleId: (data['circle_id'] ?? '').toString(),
+            circleName: (data['circle_name'] ?? '').toString(),
+            addonCode: (data['addon_code'] ?? '').toString(),
+            addonName: (data['addon_name'] ?? '').toString(),
+            amount: (data['amount'] ?? '').toString(),
+            currency: (data['currency'] ?? '').toString(),
+            durationMonths: int.tryParse(data['duration_months']?.toString() ?? '12') ?? 12,
+            joinable: data['joinable'] == true || data['joinable']?.toString().toLowerCase() == 'true',
+          );
+        }
+      }
+    } catch (_) {
+      // Ignore and return null
+    }
+  }
+
+  /// Create a checkout URL for the premium circle package
+  Future<String?> createCircleCheckoutUrl(String circleId) async {
+    try {
+      // First try GET (as browser testing worked)
+      var response = await _apiService.get('/billing/circle-checkout/$circleId', requiresAuth: true);
+
+      // If the endpoint is strictly POST and returning 404 or 405 for GET, fallback to POST
+      if (response.statusCode != 200 && response.statusCode != 201) {
+        response = await _apiService.post('/billing/circle-checkout/$circleId', requiresAuth: true);
+      }
+
+      print('Circle Checkout Response Status: ${response.statusCode}');
+      print('Circle Checkout Response Body: ${response.body}');
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        final dynamic decoded = jsonDecode(response.body);
+        if (decoded is Map<String, dynamic>) {
+          // Some backends wrap data in `data`, some return the payload at root.
+          final dynamic data = decoded['data'] ?? decoded;
+
+          if (data is Map<String, dynamic>) {
+            // Prefer explicit checkout URL keys but gracefully fall back
+            // to a few common alternatives.
+            final rawUrl = (data['checkout_url'] ??
+                    data['hostedpage_url'] ??
+                    data['url'] ??
+                    data['payment_url'])
+                ?.toString()
+                .trim();
+
+            if (rawUrl != null && rawUrl.isNotEmpty) {
+              return rawUrl;
+            }
+          }
+        }
+      }
+    } catch (e) {
+      print('Error parsing checkout url: $e');
+    }
+    return null;
+  }
+
+  /// Submit a join request for a circle with a reason.
+  ///
+  /// Calls `/circle-join-requests` with:
+  /// {
+  ///   "circle_id": "<circleId>",
+  ///   "reason_for_joining": "<reason>"
+  /// }
+  ///
+  /// Returns `true` if the request was submitted successfully, otherwise `false`.
+  Future<bool> submitJoinRequest({
+    required String circleId,
+    required String reasonForJoining,
+  }) async {
+    try {
+      final response = await _apiService.post(
+        '/circle-join-requests',
+        requiresAuth: true,
+        body: {
+          'circle_id': circleId,
+          'reason_for_joining': reasonForJoining,
+        },
+      );
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        final dynamic decoded = jsonDecode(response.body);
+        if (decoded is Map<String, dynamic>) {
+          final success = decoded['success'];
+          if (success == true) {
+            return true;
+          }
+        }
+      }
+    } catch (_) {
+      // Swallow errors; caller will treat as failure.
+    }
+    return false;
+  }
+
+  /// Checks if the current user already has an active (non-final) join request
+  /// for the given circle.
+  ///
+  /// Uses `/circle-join-requests/my` and looks for an item with:
+  /// - `circle_id` matching [circleId], and
+  /// - `status` starting with `pending_` (e.g. `pending_cd_approval`)
+  ///
+  /// Returns `true` if such a request exists, otherwise `false`.
+  Future<bool> hasActiveJoinRequestForCircle(String circleId) async {
+    try {
+      final response = await _apiService.get(
+        '/circle-join-requests/my',
+        requiresAuth: true,
+      );
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        final dynamic decoded = jsonDecode(response.body);
+        final dynamic data =
+            decoded is Map<String, dynamic> ? (decoded['data'] ?? decoded) : decoded;
+        final dynamic itemsDynamic =
+            data is Map<String, dynamic> ? data['items'] : data;
+        final List<dynamic> items =
+            (itemsDynamic as List<dynamic>?) ?? const <dynamic>[];
+
+        for (final item in items) {
+          if (item is! Map<String, dynamic>) continue;
+          final String itemCircleId = (item['circle_id'] ?? '').toString();
+          if (itemCircleId != circleId) continue;
+
+          final String status = (item['status'] ?? '').toString();
+          if (status.toLowerCase().startsWith('pending')) {
+            return true;
+          }
+        }
+      }
+    } catch (_) {
+      // Swallow errors; caller will treat as "no active request".
+    }
+    return false;
+  }
+
+  /// Fetches all circle join requests for the current user.
+  ///
+  /// GET `/circle-join-requests/my`
+  ///
+  /// Returns a list of `CircleJoinRequest` objects parsed from `data.items`.
+  Future<List<CircleJoinRequest>> fetchMyJoinRequests() async {
+    try {
+      final response = await _apiService.get(
+        '/circle-join-requests/my',
+        requiresAuth: true,
+      );
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        final dynamic decoded = jsonDecode(response.body);
+        final dynamic data =
+            decoded is Map<String, dynamic> ? (decoded['data'] ?? decoded) : decoded;
+        final dynamic itemsDynamic =
+            data is Map<String, dynamic> ? data['items'] : data;
+        final List<dynamic> items =
+            (itemsDynamic as List<dynamic>?) ?? const <dynamic>[];
+
+        return items
+            .whereType<Map<String, dynamic>>()
+            .map(_mapJoinRequestFromJsonSafe)
+            .whereType<CircleJoinRequest>()
+            .toList(growable: false);
+      }
+    } catch (_) {
+      // Ignore and fall through to empty list.
+    }
+
+    return const <CircleJoinRequest>[];
+  }
+
+  CircleJoinRequest? _mapJoinRequestFromJsonSafe(Map<String, dynamic> json) {
+    try {
+      final String id = (json['id'] ?? '').toString();
+      if (id.isEmpty) return null;
+
+      final String circleId = (json['circle_id'] ?? '').toString();
+      final String reasonForJoining =
+          (json['reason_for_joining'] ?? '').toString();
+      final String status = (json['status'] ?? '').toString();
+      final String statusLabel =
+          (json['status_label'] ?? '').toString();
+      final String displayStatus =
+          (json['display_status'] ?? statusLabel).toString();
+      final String paymentStatus =
+          (json['payment_status'] ?? '').toString();
+
+      final String requestedAtRaw =
+          (json['requested_at'] ?? json['created_at'] ?? '').toString();
+      DateTime requestedAt;
+      try {
+        requestedAt = DateTime.parse(requestedAtRaw);
+      } catch (_) {
+        requestedAt = DateTime.now();
+      }
+
+      String circleName = '';
+      final circleJson = json['circle'];
+      if (circleJson is Map<String, dynamic>) {
+        circleName = (circleJson['name'] ?? '').toString();
+      }
+
+      return CircleJoinRequest(
+        id: id,
+        circleId: circleId,
+        circleName: circleName,
+        reasonForJoining: reasonForJoining,
+        status: status,
+        statusLabel: statusLabel,
+        displayStatus: displayStatus,
+        paymentStatus: paymentStatus,
+        requestedAt: requestedAt,
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
   CircleModel? _mapCircleFromJsonSafe(Map<String, dynamic> json) {
     try {
       final id = (json['id'] ?? json['circle_id'] ?? '').toString();
@@ -182,6 +410,13 @@ class CircleService {
           json['is_member'] == true ||
           (json['member_status']?.toString().toLowerCase() == 'approved');
 
+      final dynamic founderJson = json['founder'];
+      final dynamic directorJson = json['director'];
+      final dynamic dedJson = json['ded'] ?? json['industry_director'];
+      final dynamic rankingJson = json['circle_ranking'];
+      final dynamic cityObj = json['city'];
+      final List<dynamic> industryTags = json['industry_tags'] is List ? json['industry_tags'] : [];
+
       return CircleModel(
         id: id,
         name: name,
@@ -195,6 +430,24 @@ class CircleService {
         members: const [],
         leaders: const [],
         isJoined: isJoined,
+        type: (json['type'] ?? '').toString(),
+        country: (json['country'] ?? '').toString(),
+        industryTag: industryTags.isNotEmpty ? industryTags.join(', ') : (json['industry_tag'] ?? json['industry'] ?? '').toString(),
+        launchDate: (json['launch_date'] ?? '').toString(),
+        meetingDate: (json['meeting_date'] ?? '').toString(),
+        meetingRepeat: (json['meeting_repeat'] ?? '').toString(),
+        cityState: cityObj is Map<String, dynamic> ? '${cityObj['name'] ?? ''}, ${cityObj['state'] ?? ''}' : (json['city_state'] ?? json['location'] ?? '').toString(),
+        founderName: founderJson is Map<String, dynamic> ? (founderJson['display_name'] ?? founderJson['name'] ?? '') : (json['founder_name'] ?? '').toString(),
+        founderCity: founderJson is Map<String, dynamic> ? (founderJson['city'] ?? '') : (json['founder_city'] ?? '').toString(),
+        founderCompany: founderJson is Map<String, dynamic> ? (founderJson['company_name'] ?? '') : (json['founder_company'] ?? '').toString(),
+        directorName: directorJson is Map<String, dynamic> ? (directorJson['name'] ?? directorJson['display_name'] ?? '') : (json['director_name'] ?? '').toString(),
+        directorCity: directorJson is Map<String, dynamic> ? (directorJson['city'] ?? '') : (json['director_city'] ?? '').toString(),
+        directorCompany: directorJson is Map<String, dynamic> ? (directorJson['company_name'] ?? '') : (json['director_company'] ?? '').toString(),
+        industryDirectorName: dedJson is Map<String, dynamic> ? (dedJson['name'] ?? dedJson['display_name'] ?? '') : (json['industry_director_name'] ?? '').toString(),
+        industryDirectorCity: dedJson is Map<String, dynamic> ? (dedJson['city'] ?? '') : (json['industry_director_city'] ?? '').toString(),
+        industryDirectorCompany: dedJson is Map<String, dynamic> ? (dedJson['company_name'] ?? '') : (json['industry_director_company'] ?? '').toString(),
+        stage: (json['circle_stage'] ?? json['stage'] ?? '').toString(),
+        ranking: rankingJson is Map<String, dynamic> ? (rankingJson['rank'] ?? '').toString() : (json['ranking'] ?? '').toString(),
       );
     } catch (_) {
       return null;
@@ -262,23 +515,59 @@ class CircleService {
           icon: 'design',
           memberCount: 12,
           activityFrequency: '2/month',
-          description: 'A community for design lovers',
+          description: 'A community for design lovers to share ideas, critique work, and stay updated on the latest trends in UI/UX and product design.',
           activities: const [],
           members: const [],
           leaders: const [],
+          type: 'Professional',
+          country: 'India',
+          industryTag: 'Design & Tech',
+          launchDate: '12 Jan 2024',
+          meetingDate: 'Every Second Friday',
+          meetingRepeat: 'Monthly',
+          cityState: 'Ahmedabad, Gujarat',
+          founderName: 'Rajesh Sharma',
+          founderCity: 'Ahmedabad',
+          founderCompany: 'DesignLabs',
+          directorName: 'Amit Patel',
+          directorCity: 'Ahmedabad',
+          directorCompany: 'UnityApp',
+          industryDirectorName: 'Sanjay Varma',
+          industryDirectorCity: 'Mumbai',
+          industryDirectorCompany: 'CreativeCorp',
+          stage: 'Active',
+          ranking: 'Top Tier',
         ),
         CircleModel(
           id: '2',
-          name: 'Project Phoenix',
-          tagline: 'Rising from the ashes',
+          name: 'BuildCON Ahmedabad',
+          tagline: 'Ahmedabad • Private',
           bannerColor: 'orange',
           icon: 'flame',
-          memberCount: 5,
-          activityFrequency: '1/month',
-          description: 'Building something new',
+          memberCount: 22,
+          activityFrequency: 'Weekly',
+          description: 'The premier construction and infrastructure development circle for professionals in Ahmedabad.',
           activities: const [],
           members: const [],
           leaders: const [],
+          type: 'Business',
+          country: 'India',
+          industryTag: 'Construction',
+          launchDate: '01 March 2023',
+          meetingDate: 'Every Wednesday',
+          meetingRepeat: 'Weekly',
+          cityState: 'Ahmedabad, Gujarat',
+          founderName: 'Vijay Rupani',
+          founderCity: 'Ahmedabad',
+          founderCompany: 'BuildWell Ltd',
+          directorName: 'Karan Shah',
+          directorCity: 'Ahmedabad',
+          directorCompany: 'UnityApp',
+          industryDirectorName: 'Hitesh Chauhan',
+          industryDirectorCity: 'Surat',
+          industryDirectorCompany: 'InfraGroup',
+          stage: 'Growth',
+          ranking: 'Platinum',
         ),
         CircleModel(
           id: '3',

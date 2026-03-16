@@ -42,7 +42,7 @@ class _P2PMeetingsScreenState extends State<P2PMeetingsScreen>
   final ApiService _apiService = ApiService();
   
   // Default user image path
-  static const String defaultUserImage = 'assets/unity.png';
+  static const String defaultUserImage = 'assets/peersuser.png';
 
   @override
   void initState() {

@@ -77,8 +77,8 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
   final ProfileService _profileService = ProfileService();
   final ChatService _chatService = ChatService();
   
-  // Default user image path - replace with your default user image
-  static const String defaultUserImage = 'assets/unity.png';
+  // Default user image path - used when no avatar is available
+  static const String defaultUserImage = 'assets/peersuser.png';
 
   @override
   void initState() {

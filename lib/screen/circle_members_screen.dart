@@ -108,10 +108,9 @@ class _CircleMembersScreenState extends State<CircleMembersScreen> {
               itemBuilder: (context, index) {
                 final member = _filteredMembers[index];
                 final ImageProvider avatarProvider =
-                    member.avatar.isNotEmpty &&
-                            member.avatar.startsWith('http')
+                    member.avatar.isNotEmpty && member.avatar.startsWith('http')
                         ? NetworkImage(member.avatar)
-                        : const AssetImage('assets/unity.png');
+                        : const AssetImage('assets/peersuser.png');
 
                 return Card(
                   margin: EdgeInsets.only(bottom: scaleFor(12)),
@@ -150,6 +149,17 @@ class _CircleMembersScreenState extends State<CircleMembersScreen> {
                       ),
                     ),
                     onTap: () {
+                      if (!widget.circle.isJoined) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text(
+                              'You are not a member of this circle. Join the circle to view member profiles.',
+                            ),
+                            backgroundColor: AppColor.buttonbackgroundcolor,
+                          ),
+                        );
+                        return;
+                      }
                       Navigator.push(
                         context,
                         MaterialPageRoute(

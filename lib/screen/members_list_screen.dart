@@ -23,7 +23,7 @@ class _MembersListScreenState extends State<MembersListScreen> {
   bool _isLoading = true;
   String? _errorMessage;
   
-  static const String defaultUserImage = 'assets/unity.png';
+  static const String defaultUserImage = 'assets/peersuser.png';
 
   @override
   void initState() {

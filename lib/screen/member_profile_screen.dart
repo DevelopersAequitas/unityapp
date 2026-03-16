@@ -41,7 +41,7 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
   bool _isConnecting = false;
   String? _connectionStatus; // 'connected', 'pending', 'none'
   
-  static const String defaultUserImage = 'assets/unity.png';
+  static const String defaultUserImage = 'assets/peersuser.png';
 
   @override
   void initState() {

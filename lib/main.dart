@@ -407,7 +407,6 @@ class MyApp extends StatelessWidget {
 }
 
 /// Global Peers Global Geeni floating button (bottom‑right).
-///
 /// Uses the custom asset `assets/peersglobalgeeni.png`.
 class _PeersGlobalGeeniButton extends StatelessWidget {
   const _PeersGlobalGeeniButton();

@@ -35,7 +35,7 @@ class PostCard extends StatefulWidget {
 class _PostCardState extends State<PostCard> {
   VideoPlayerController? _videoController;
   bool _isVideoInitialized = false;
-  bool _isVideoPlaying = false;
+  bool _isMuted = true;
 
   @override
   void initState() {
@@ -65,14 +65,12 @@ class _PostCardState extends State<PostCard> {
       
       await _videoController!.initialize();
       _videoController!.setLooping(true);
+      // Start muted by default for autoplay videos
+      await _videoController!.setVolume(0.0);
       _videoController!.play();
-      
-      // Listen to video state changes
-      _videoController!.addListener(_videoListener);
       
       setState(() {
         _isVideoInitialized = true;
-        _isVideoPlaying = true;
       });
     } catch (e) {
       // If video fails to load, fall back to image thumbnail
@@ -86,27 +84,20 @@ class _PostCardState extends State<PostCard> {
     }
   }
 
-  void _videoListener() {
-    if (_videoController != null && mounted) {
-      setState(() {
-        _isVideoPlaying = _videoController!.value.isPlaying;
-      });
-    }
-  }
+  Future<void> _toggleVideoMute() async {
+    if (_videoController == null || !_isVideoInitialized) return;
 
-  void _toggleVideoPlayPause() {
-    if (_videoController != null && _isVideoInitialized) {
-      if (_videoController!.value.isPlaying) {
-        _videoController!.pause();
-      } else {
-        _videoController!.play();
-      }
-    }
+    final newMuted = !_isMuted;
+    setState(() {
+      _isMuted = newMuted;
+    });
+
+    // 0 = muted, 1 = full volume
+    await _videoController!.setVolume(newMuted ? 0.0 : 1.0);
   }
 
   @override
   void dispose() {
-    _videoController?.removeListener(_videoListener);
     _videoController?.dispose();
     super.dispose();
   }
@@ -379,7 +370,10 @@ class _PostCardState extends State<PostCard> {
             // Video player or thumbnail
             if (_isVideoInitialized && _videoController != null)
               GestureDetector(
-                onTap: _toggleVideoPlayPause,
+                // Tap anywhere on the video to toggle mute/unmute
+                onTap: () {
+                  _toggleVideoMute();
+                },
                 behavior: HitTestBehavior.opaque,
                 child: VideoPlayer(_videoController!),
               )
@@ -415,18 +409,26 @@ class _PostCardState extends State<PostCard> {
                     strokeWidth: 2,
                   ),
                 ),
-              )
-            else if (!_isVideoPlaying)
-              // Show play icon only when video is paused (user tapped to pause)
-              GestureDetector(
-                onTap: _toggleVideoPlayPause,
-                child: Container(
-                  color: Colors.black.withOpacity(0.3),
-                  child: const Center(
+              ),
+            // Volume icon overlay to indicate muted/unmuted state
+            if (_isVideoInitialized)
+              Positioned(
+                right: 8,
+                bottom: 8,
+                child: GestureDetector(
+                  onTap: () {
+                    _toggleVideoMute();
+                  },
+                  child: Container(
+                    padding: const EdgeInsets.all(6),
+                    decoration: BoxDecoration(
+                      color: Colors.black.withOpacity(0.4),
+                      shape: BoxShape.circle,
+                    ),
                     child: Icon(
-                      Icons.play_circle_outline,
+                      _isMuted ? Icons.volume_off : Icons.volume_up,
                       color: Colors.white,
-                      size: 60,
+                      size: 20,
                     ),
                   ),
                 ),
