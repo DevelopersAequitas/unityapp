@@ -82,9 +82,44 @@ class PushNotificationService {
   Future<void> sendTokenToBackendIfLoggedIn() async {
     final authToken = await _authStorage.getToken();
     if (authToken == null || authToken.isEmpty) return;
-    final fcmToken = await _messaging.getToken();
-    if (fcmToken == null || fcmToken.isEmpty) return;
-    await _sendTokenToBackend(fcmToken);
+    
+    try {
+      final fcmToken = await _messaging.getToken();
+      if (fcmToken == null || fcmToken.isEmpty) return;
+      await _sendTokenToBackend(fcmToken);
+    } catch (e) {
+      debugPrint('[FCM] Error sending token to backend: $e');
+    }
+  }
+
+  /// Ensures APNS token is available on iOS before getting FCM token.
+  /// Retries up to 5 times with exponential backoff if unavailable.
+  Future<void> _ensureAPNSTokenAvailable() async {
+    if (!Platform.isIOS) return;
+
+    int attempts = 0;
+    const maxAttempts = 5;
+
+    while (attempts < maxAttempts) {
+      try {
+        final apnsToken = await _messaging.getAPNSToken();
+        if (apnsToken != null && apnsToken.isNotEmpty) {
+          debugPrint('[FCM] APNS token obtained: $apnsToken');
+          return;
+        }
+      } catch (e) {
+        debugPrint('[FCM] Error getting APNS token: $e');
+      }
+
+      attempts++;
+      if (attempts < maxAttempts) {
+        final delayMs = 500 * (1 << (attempts - 1)); // exponential backoff
+        debugPrint('[FCM] Retrying APNS token (attempt $attempts/$maxAttempts) after ${delayMs}ms');
+        await Future.delayed(Duration(milliseconds: delayMs));
+      }
+    }
+
+    debugPrint('[FCM] Warning: Could not obtain APNS token after $maxAttempts attempts');
   }
 
   /// Initializes FCM on the Dart side.
@@ -113,13 +148,20 @@ class PushNotificationService {
       '[FCM] Notification permission status: ${settings.authorizationStatus}',
     );
 
+    // 1.5. On iOS, ensure APNS token is available before getting FCM token.
+    await _ensureAPNSTokenAvailable();
+
     // 2. Get the current FCM device token and send to backend if logged in.
-    final String? token = await _messaging.getToken();
-    if (token != null) {
-      debugPrint('[FCM] Initial device token: $token');
-      await sendTokenToBackendIfLoggedIn();
-    } else {
-      debugPrint('[FCM] No FCM token returned (token is null).');
+    try {
+      final String? token = await _messaging.getToken();
+      if (token != null) {
+        debugPrint('[FCM] Initial device token: $token');
+        await sendTokenToBackendIfLoggedIn();
+      } else {
+        debugPrint('[FCM] No FCM token returned (token is null).');
+      }
+    } catch (e) {
+      debugPrint('[FCM] Error getting FCM token: $e');
     }
 
     // 3. Subscribe to token refresh events and re-send token to backend.
