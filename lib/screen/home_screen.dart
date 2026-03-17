@@ -2396,9 +2396,14 @@ Just explore and see if it resonates.''';
 
   Widget _buildDrawer() {
     final screenHeight = MediaQuery.of(context).size.height;
+    final screenWidth = MediaQuery.of(context).size.width;
     final isSmallScreen = screenHeight < 700;
     
+    // Smaller drawer width (max 240px or 65% on screens) for a very compact menu
+    final drawerWidth = screenWidth > 350 ? 240.0 : screenWidth * 0.65;
+    
     return Drawer(
+      width: drawerWidth,
       child: Column(
         children: [
           Expanded(
@@ -2412,9 +2417,9 @@ Just explore and see if it resonates.''';
             ),
             padding: EdgeInsets.only(
               top: MediaQuery.of(context).padding.top + 8,
-              left: 16,
-              right: 16,
-              bottom: 16,
+              left: 12,
+              right: 12,
+              bottom: 12,
             ),
             child: _isLoadingProfile
                 ? SizedBox(
@@ -2441,7 +2446,7 @@ Just explore and see if it resonates.''';
                             },
                             child: _profile!.avatar.startsWith('http')
                                 ? CircleAvatar(
-                                    radius: AppAvatarSizes.drawer,
+                                    radius: AppAvatarSizes.large,
                                     backgroundImage: NetworkImage(_profile!.avatar) as ImageProvider,
                                     onBackgroundImageError: (exception, stackTrace) {
                                       // Handle image loading error - fallback to default icon
@@ -2449,14 +2454,14 @@ Just explore and see if it resonates.''';
                                     child: null,
                                   )
                                 : CircleAvatar(
-                                    radius: AppAvatarSizes.drawer,
+                                    radius: AppAvatarSizes.large,
                                     backgroundImage: _profile!.avatar.startsWith('assets/')
                                         ? AssetImage(_profile!.avatar)
                                         : null,
                                     child: (!_profile!.avatar.startsWith('assets/'))
                                         ? Icon(
                                             Icons.person,
-                                            size: AppAvatarSizes.getDiameter(AppAvatarSizes.drawer),
+                                            size: AppAvatarSizes.getDiameter(AppAvatarSizes.large),
                                             color: Colors.white70,
                                           )
                                         : null,
@@ -2472,7 +2477,7 @@ Just explore and see if it resonates.''';
                                 // Full Name
                                 Text(
                                   _profile!.fullName.isNotEmpty ? _profile!.fullName : 'User',
-                                  style: AppTypography.h3.copyWith(
+                                  style: AppTypography.bodyLarge.copyWith(
                                     color: Colors.white,
                                     fontWeight: FontWeight.bold,
                                   ),
@@ -2636,11 +2641,11 @@ Just explore and see if it resonates.''';
                 },
                 borderRadius: BorderRadius.circular(12),
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                   child: Row(
                     children: [
                       Container(
-                        padding: const EdgeInsets.all(8),
+                        padding: const EdgeInsets.all(6),
                         decoration: BoxDecoration(
                           color: AppColor.headingtext.withOpacity(0.1),
                           borderRadius: BorderRadius.circular(10),
@@ -2648,14 +2653,14 @@ Just explore and see if it resonates.''';
                         child: Icon(
                           Icons.logout,
                           color: AppColor.headingtext,
-                          size: 24,
+                          size: isSmallScreen ? 16 : 20,
                         ),
                       ),
-                      const SizedBox(width: 16),
+                      const SizedBox(width: 12),
                       Expanded(
                         child: Text(
                           'Logout',
-                          style: AppTypography.bodyLarge.copyWith(
+                          style: AppTypography.bodyMedium.copyWith(
                             color: AppColor.headingtext,
                             fontWeight: FontWeight.w600,
                             letterSpacing: 0.2,
@@ -2690,24 +2695,30 @@ Just explore and see if it resonates.''';
           ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                _buildSocialLogo(
-                  imagePath: 'assets/linkdin.png',
-                  url: 'https://www.linkedin.com/company/peersglobal',
-                ),
-                const SizedBox(width: 24),
-                _buildSocialLogo(
-                  imagePath: 'assets/instagram.png',
-                  url: 'https://www.instagram.com/peersglobal/?hl=en',
-                ),
-                const SizedBox(width: 24),
-                _buildSocialLogo(
-                  imagePath: 'assets/facebook.png',
-                  url: 'https://www.facebook.com/PeersGlobalCommunity/',
-                ),
-              ],
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  _buildSocialLogo(
+                    imagePath: 'assets/linkdin.png',
+                    url: 'https://www.linkedin.com/company/peersglobal',
+                    isSmallScreen: isSmallScreen,
+                  ),
+                  const SizedBox(width: 16),
+                  _buildSocialLogo(
+                    imagePath: 'assets/instagram.png',
+                    url: 'https://www.instagram.com/peersglobal/?hl=en',
+                    isSmallScreen: isSmallScreen,
+                  ),
+                  const SizedBox(width: 16),
+                  _buildSocialLogo(
+                    imagePath: 'assets/facebook.png',
+                    url: 'https://www.facebook.com/PeersGlobalCommunity/',
+                    isSmallScreen: isSmallScreen,
+                  ),
+                ],
+              ),
             ),
           ),
           const SizedBox(height: 24),
@@ -2799,13 +2810,13 @@ Just explore and see if it resonates.''';
           borderRadius: BorderRadius.circular(12),
           child: Container(
             padding: EdgeInsets.symmetric(
-              horizontal: 16,
-              vertical: isSmallScreen ? 14 : 16,
+              horizontal: 12,
+              vertical: isSmallScreen ? 8 : 10,
             ),
             child: Row(
               children: [
                 Container(
-                  padding: const EdgeInsets.all(8),
+                  padding: const EdgeInsets.all(6),
                   decoration: BoxDecoration(
                     color: (iconColor ?? AppColor.headingtext).withOpacity(0.1),
                     borderRadius: BorderRadius.circular(10),
@@ -2813,16 +2824,16 @@ Just explore and see if it resonates.''';
                   child: Icon(
                     icon,
                     color: iconColor ?? AppColor.headingtext,
-                    size: isSmallScreen ? 20 : 24,
+                    size: isSmallScreen ? 16 : 20,
                   ),
                 ),
-                const SizedBox(width: 16),
+                const SizedBox(width: 12),
                 Expanded(
                   child: Text(
                     title,
-                    style: AppTypography.bodyLarge.copyWith(
+                    style: AppTypography.bodyMedium.copyWith(
                       color: textColor ?? AppColor.headingtext,
-                      fontWeight: fontWeight ?? FontWeight.w600,
+                      fontWeight: FontWeight.w600,
                       letterSpacing: 0.2,
                     ),
                   ),
@@ -2844,6 +2855,7 @@ Just explore and see if it resonates.''';
   Widget _buildSocialLogo({
     required String imagePath,
     required String url,
+    bool isSmallScreen = false,
   }) {
     return Material(
       color: Colors.transparent,
@@ -2910,7 +2922,7 @@ Just explore and see if it resonates.''';
         },
         borderRadius: BorderRadius.circular(12),
         child: Container(
-          padding: const EdgeInsets.all(12),
+          padding: EdgeInsets.all(isSmallScreen ? 8 : 12),
           decoration: BoxDecoration(
             color: Colors.grey.shade50,
             borderRadius: BorderRadius.circular(12),
@@ -2921,13 +2933,13 @@ Just explore and see if it resonates.''';
           ),
           child: Image.asset(
             imagePath,
-            width: 40,
-            height: 40,
+            width: isSmallScreen ? 28 : 36,
+            height: isSmallScreen ? 28 : 36,
             fit: BoxFit.contain,
             errorBuilder: (context, error, stackTrace) {
               return Icon(
                 Icons.link,
-                size: 32,
+                size: isSmallScreen ? 24 : 32,
                 color: Colors.grey.shade600,
               );
             },

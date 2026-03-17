@@ -49,8 +49,7 @@ class _FeedScreenState extends State<FeedScreen>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _tabController = TabController(length: 2, vsync: this);
-    _loadCircles();
-    _loadRequests();
+    _refreshAll();
     _startAutoRefresh();
   }
 
@@ -58,18 +57,23 @@ class _FeedScreenState extends State<FeedScreen>
     _refreshTimer?.cancel();
     _refreshTimer = Timer.periodic(const Duration(seconds: 10), (_) {
       if (mounted) {
-        _loadCircles(silent: true);
-        _loadRequests(silent: true);
+        _refreshAll(silent: true);
       }
     });
+  }
+
+  Future<void> _refreshAll({bool silent = false}) async {
+    await Future.wait([
+      _loadCircles(silent: silent),
+      _loadRequests(silent: silent),
+    ]);
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       if (mounted) {
-        _loadCircles(silent: true);
-        _loadRequests(silent: true);
+        _refreshAll(silent: true);
       }
     }
   }
@@ -334,32 +338,30 @@ class _FeedScreenState extends State<FeedScreen>
         ),
         body: Column(
           children: [
-            Padding(
-              padding: EdgeInsets.fromLTRB(
-                horizontalPadding,
-                scaleFor(8),
-                horizontalPadding,
-                scaleFor(4),
+            Container(
+              padding: EdgeInsets.symmetric(
+                horizontal: horizontalPadding,
+                vertical: scaleFor(12),
               ),
+              color: Colors.white,
               child: Container(
+                height: scaleFor(50),
                 padding: const EdgeInsets.all(4),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF8FAFC), // match scaffold background, remove line feel
-                  borderRadius: BorderRadius.circular(24),
+                  color: const Color(0xFFF1F5F9),
+                  borderRadius: BorderRadius.circular(12),
                 ),
                 child: TabBar(
-                  dividerColor: Colors.transparent,
                   controller: _tabController,
+                  dividerColor: Colors.transparent,
                   indicator: BoxDecoration(
                     color: AppColor.primary,
-                    borderRadius: BorderRadius.circular(20),
+                    borderRadius: BorderRadius.circular(10),
                   ),
-                  indicatorSize: TabBarIndicatorSize.tab,
                   labelColor: Colors.white,
                   unselectedLabelColor: AppColor.textSecondary,
-                  labelStyle: AppTypography.label,
-                  unselectedLabelStyle:
-                      AppTypography.label.withColor(AppColor.textSecondary),
+                  labelStyle: AppTypography.label.bold,
+                  unselectedLabelStyle: AppTypography.label.medium,
                   tabs: const [
                     Tab(text: 'Circles'),
                     Tab(text: 'Requests'),
@@ -370,7 +372,7 @@ class _FeedScreenState extends State<FeedScreen>
             Expanded(
               child: RefreshIndicator(
                 onRefresh: () async {
-                  await Future.wait([_loadCircles(), _loadRequests()]);
+                  await _refreshAll();
                 },
                 child: TabBarView(
                   controller: _tabController,
@@ -414,32 +416,41 @@ class _FeedScreenState extends State<FeedScreen>
       slivers: [
         SliverToBoxAdapter(
           child: Padding(
-            padding: EdgeInsets.fromLTRB(
-              horizontalPadding,
-              scaleFor(4),
-              horizontalPadding,
-              scaleFor(4),
-            ),
+            padding: EdgeInsets.fromLTRB(horizontalPadding, 0, horizontalPadding, 16),
             child: Container(
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(12),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.02),
+                    blurRadius: 10,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
               ),
               child: TextField(
                 controller: _searchController,
                 onChanged: (_) => setState(() {}),
+                style: AppTypography.body,
                 decoration: InputDecoration(
                   hintText: 'Find circles by name or interest',
-                  hintStyle:
-                      AppTypography.bodyMedium.withColor(Colors.grey.shade400),
-                  prefixIcon: const Icon(
-                    Icons.search_rounded,
-                    color: AppColor.primary,
+                  hintStyle: AppTypography.bodySmall.withColor(AppColor.textTertiary),
+                  prefixIcon: const Icon(Icons.search_rounded, color: AppColor.primary),
+                  filled: true,
+                  fillColor: Colors.white,
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: const BorderSide(color: AppColor.divider),
                   ),
-                  border: InputBorder.none,
-                  contentPadding: EdgeInsets.symmetric(
-                    horizontal: scaleFor(16),
-                    vertical: scaleFor(14),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: const BorderSide(color: AppColor.divider),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: const BorderSide(color: AppColor.primary, width: 1.5),
                   ),
                 ),
               ),
@@ -485,10 +496,10 @@ class _FeedScreenState extends State<FeedScreen>
         else
           SliverPadding(
             padding: EdgeInsets.fromLTRB(
-              horizontalPadding,
+              0, // Full width: no horizontal padding for sliver
               scaleFor(2),
-              horizontalPadding,
-              horizontalPadding + scaleFor(40),
+              0,
+              scaleFor(40),
             ),
             sliver: SliverList(
               delegate: SliverChildBuilderDelegate(
@@ -544,7 +555,9 @@ class _FeedScreenState extends State<FeedScreen>
     // Hide requests that are already fully paid from this tab.
     final unpaidOrPending = _requests.where((r) {
       final payment = r.paymentStatus.toLowerCase();
-      return !(payment == 'paid' || payment == 'success' || payment == 'completed');
+      return !(payment == 'paid' ||
+          payment == 'success' ||
+          payment == 'completed');
     }).toList();
 
     if (unpaidOrPending.isEmpty) {
@@ -585,9 +598,6 @@ class _FeedScreenState extends State<FeedScreen>
       itemBuilder: (context, i) {
         final r = unpaidOrPending[i];
         final statusColor = _statusColor(r.status);
-        final isPaid = r.paymentStatus.toLowerCase() == 'paid' ||
-            r.paymentStatus.toLowerCase() == 'success' ||
-            r.paymentStatus.toLowerCase() == 'completed';
         final needsFee =
             r.statusLabel.toLowerCase().contains('fee') ||
             r.statusLabel.toLowerCase().contains('free') ||
@@ -667,13 +677,19 @@ class _FeedScreenState extends State<FeedScreen>
                 const SizedBox(height: 8),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
-                    Text(
-                      'Payment: ${r.paymentStatus.isEmpty ? 'N/A' : r.paymentStatus}',
-                      style: AppTypography.caption
-                          .withColor(AppColor.textTertiary),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Payment: ${r.paymentStatus.isEmpty ? 'N/A' : r.paymentStatus}',
+                          style: AppTypography.caption
+                              .withColor(AppColor.textTertiary),
+                        ),
+                      ],
                     ),
-                    if (needsFee && !isPaid)
+                    if (needsFee)
                       AnimatedPayNowButton(
                         onPressed: () => _showPackageDetails(context, r.circleId),
                       )
@@ -692,30 +708,42 @@ class _FeedScreenState extends State<FeedScreen>
   Widget _buildCircleCard(CircleModel circle, double Function(double) scaleFor, int index) {
     final icon = _getIcon(circle.icon);
 
-    // Treat circles with a PAID join request as joined for UI purposes.
-    final hasPaidJoin = _requests.any((r) =>
-        r.circleId == circle.id &&
-        (r.paymentStatus.toLowerCase() == 'paid' ||
-            r.paymentStatus.toLowerCase() == 'success' ||
-            r.paymentStatus.toLowerCase() == 'completed'));
-    final isJoinedEffective = circle.isJoined || hasPaidJoin;
+    // Business rule:
+    // - Look at `/circle-join-requests/my` response for this circle.
+    // - If *any* request for this circle has `payment_status` = paid/success/completed
+    //   then we show "Joined" and remove restrictions.
+    // - Otherwise (unpaid / empty / only pending), we treat it as NOT joined,
+    //   even if the circle payload says isJoined/is_member.
+    final circleRequests = _requests.where((r) => r.circleId == circle.id).toList();
+    final hasPaidJoin = circleRequests.any((r) {
+      final p = r.paymentStatus.toLowerCase();
+      return p == 'paid' || p == 'success' || p == 'completed';
+    });
+    final isJoinedEffective = hasPaidJoin;
+    final isPending = _requests.any((r) =>
+        r.circleId == circle.id && r.status.toLowerCase().contains('pending'));
 
     return Container(
+      margin: EdgeInsets.symmetric(
+        horizontal: scaleFor(16),
+        vertical: scaleFor(8),
+      ),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.grey.shade200),
+        border: Border.all(color: AppColor.divider.withOpacity(0.5)),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withOpacity(0.02),
             blurRadius: 8,
-            offset: const Offset(0, 2),
+            offset: const Offset(0, 4),
           ),
         ],
       ),
       child: Material(
         color: Colors.transparent,
         child: InkWell(
+          borderRadius: BorderRadius.circular(18),
           onTap: () async {
             await AccessControlService.refreshFromServerIfPossible();
             if (AccessControlService.isFreePeer && !isJoinedEffective) {
@@ -726,35 +754,36 @@ class _FeedScreenState extends State<FeedScreen>
               context,
               MaterialPageRoute(
                 builder: (context) => CircleDetailsScreen(
-                  // If payment is already done, treat this as joined
-                  // so that member profiles and circle content are accessible.
                   circle: circle.copyWith(isJoined: isJoinedEffective),
                 ),
               ),
             );
-            _loadCircles();
-            _loadRequests();
+            await _refreshAll();
           },
-          borderRadius: BorderRadius.circular(16),
           child: Padding(
             padding: EdgeInsets.all(scaleFor(16)),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
-                  crossAxisAlignment: CrossAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Professional Icon Container
                     Container(
-                      width: scaleFor(48),
-                      height: scaleFor(48),
+                      width: scaleFor(56),
+                      height: scaleFor(56),
                       decoration: BoxDecoration(
                         color: AppColor.primaryUltraLight,
-                        borderRadius: BorderRadius.circular(12),
+                        borderRadius: BorderRadius.circular(14),
                       ),
-                      child: Icon(icon, color: AppColor.primary, size: scaleFor(24)),
+                      child: Padding(
+                        padding: EdgeInsets.all(scaleFor(8)),
+                        child: Image.asset(
+                          'assets/circlelogo.png',
+                          fit: BoxFit.contain,
+                        ),
+                      ),
                     ),
-                    SizedBox(width: scaleFor(12)),
+                    SizedBox(width: scaleFor(16)),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -763,32 +792,19 @@ class _FeedScreenState extends State<FeedScreen>
                             circle.name,
                             style: AppTypography.title.bold.copyWith(
                               color: AppColor.textHeading,
-                              fontSize: scaleFor(16),
-                              height: 1.2,
+                              fontSize: scaleFor(17),
                             ),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
                           ),
-                          SizedBox(height: scaleFor(2)),
+                          SizedBox(height: scaleFor(4)),
                           Row(
                             children: [
-                              Icon(Icons.people_alt_rounded, size: 14, color: AppColor.textSecondary),
-                              SizedBox(width: 4),
-                              Text(
-                                '${circle.memberCount} members',
-                                style: AppTypography.captionSmall.copyWith(
-                                  color: AppColor.textSecondary,
-                                  fontWeight: FontWeight.w500,
-                                ),
-                              ),
-                              SizedBox(width: 12),
-                              Icon(Icons.history_rounded, size: 14, color: AppColor.textSecondary),
-                              SizedBox(width: 4),
-                              Text(
-                                circle.activityFrequency,
-                                style: AppTypography.captionSmall.copyWith(
-                                  color: AppColor.textSecondary,
-                                  fontWeight: FontWeight.w500,
-                                ),
-                              ),
+                                _buildCircleStat(Icons.people_rounded, '${circle.memberCount} members', scaleFor),
+                                if (circle.activityFrequency.isNotEmpty) ...[
+                                  SizedBox(width: scaleFor(12)),
+                                  _buildCircleStat(Icons.access_time_rounded, circle.activityFrequency, scaleFor),
+                                ],
                             ],
                           ),
                         ],
@@ -797,83 +813,94 @@ class _FeedScreenState extends State<FeedScreen>
                   ],
                 ),
                 SizedBox(height: scaleFor(16)),
-                // Tagline / Description - No Cutoff!
                 Text(
-                  circle.tagline.isEmpty ? 'Connect and collaborate with professionals in this circle.' : circle.tagline,
+                  '${circle.cityState.isNotEmpty ? circle.cityState.split(',').first : 'National'} • ${circle.type.isNotEmpty ? circle.type : 'Circle'}',
                   style: AppTypography.bodySmall.copyWith(
-                    color: AppColor.textBody,
-                    height: 1.5,
+                    color: AppColor.textSecondary,
+                    fontSize: scaleFor(13),
                   ),
                 ),
                 SizedBox(height: scaleFor(16)),
-                // Unified Action Button
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     if (isJoinedEffective)
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                        padding: EdgeInsets.symmetric(horizontal: scaleFor(10), vertical: scaleFor(6)),
                         decoration: BoxDecoration(
-                          color: AppColor.successLight,
+                          color: const Color(0xFFDCFCE7),
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: Row(
-                          mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Icon(Icons.verified_rounded, color: AppColor.success, size: 14),
-                            const SizedBox(width: 4),
+                            const Icon(Icons.check_circle_rounded, color: Color(0xFF166534), size: 14),
+                            const SizedBox(width: 6),
                             Text(
                               'Joined',
                               style: AppTypography.labelSmall.copyWith(
-                                color: AppColor.success,
+                                color: const Color(0xFF166534),
                                 fontWeight: FontWeight.bold,
+                                fontSize: scaleFor(11),
                               ),
                             ),
                           ],
                         ),
                       )
-                    else if (_requests.any((r) => r.circleId == circle.id && r.status.toLowerCase().contains('pending')))
+                    else if (isPending)
+                      _buildStatusBadge('PENDING', AppColor.warning, scaleFor)
+                    else
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                        padding: EdgeInsets.symmetric(horizontal: scaleFor(10), vertical: scaleFor(6)),
                         decoration: BoxDecoration(
-                          color: AppColor.warning.withOpacity(0.1),
+                          color: const Color(0xFFDBEAFE),
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: Row(
-                          mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Icon(Icons.hourglass_top_rounded, color: AppColor.warning, size: 14),
-                            const SizedBox(width: 4),
+                            const Icon(Icons.star_rounded, color: AppColor.primary, size: 14),
+                            const SizedBox(width: 6),
                             Text(
-                              'Request Sent',
+                              'Join Now',
                               style: AppTypography.labelSmall.copyWith(
-                                color: AppColor.warning,
+                                color: AppColor.primary,
                                 fontWeight: FontWeight.bold,
+                                fontSize: scaleFor(11),
                               ),
                             ),
                           ],
                         ),
-                      )
-                    else
-                      const _JoinNowBadge(),
-                    const Spacer(),
-                    Container(
-                      padding: EdgeInsets.symmetric(horizontal: scaleFor(16), vertical: scaleFor(6)),
-                      decoration: BoxDecoration(
-                        color: AppColor.primary,
-                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ElevatedButton(
+                      onPressed: () async {
+                        await Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => CircleDetailsScreen(
+                              circle: circle.copyWith(isJoined: isJoinedEffective),
+                            ),
+                          ),
+                        );
+                      },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColor.primary,
+                        foregroundColor: Colors.white,
+                        elevation: 0,
+                        padding: EdgeInsets.symmetric(horizontal: scaleFor(14), vertical: scaleFor(8)),
+                        minimumSize: Size.zero,
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
                       ),
                       child: Row(
+                        mainAxisSize: MainAxisSize.min,
                         children: [
                           Text(
                             'Explore Details',
-                            style: AppTypography.labelSmall.copyWith(
-                              color: Colors.white,
-                              fontWeight: FontWeight.bold,
-                            ),
+                            style: AppTypography.labelSmall.bold.copyWith(color: Colors.white),
                           ),
-                          SizedBox(width: scaleFor(8)),
-                          const Icon(Icons.chevron_right_rounded, color: Colors.white, size: 18),
+                          const SizedBox(width: 6),
+                          const Icon(Icons.chevron_right_rounded, size: 14, color: Colors.white),
                         ],
                       ),
                     ),
@@ -884,6 +911,50 @@ class _FeedScreenState extends State<FeedScreen>
           ),
         ),
       ),
+    );
+  }
+
+  Widget _buildStatusBadge(String label, Color color, double Function(double) scaleFor) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: color.withOpacity(0.1),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Text(
+        label,
+        style: AppTypography.captionSmall.copyWith(
+          color: color,
+          fontWeight: FontWeight.bold,
+          fontSize: scaleFor(10),
+          letterSpacing: 0.5,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCircleStat(
+    IconData icon,
+    String label,
+    double Function(double) scaleFor,
+  ) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(
+          icon,
+          size: scaleFor(14),
+          color: AppColor.textTertiary,
+        ),
+        SizedBox(width: scaleFor(4)),
+        Text(
+          label,
+          style: AppTypography.captionSmall.copyWith(
+            color: AppColor.textTertiary,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+      ],
     );
   }
 
@@ -930,51 +1001,67 @@ class _FeedScreenState extends State<FeedScreen>
       padding: EdgeInsets.all(scaleFor(16)),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: Colors.grey.shade100, width: 1.5),
+        borderRadius: BorderRadius.circular(18),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.04),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
-      child: Row(
+      child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          ShimmerContainer(
-            width: scaleFor(64),
-            height: scaleFor(64),
-            borderRadius: 20,
-          ),
-          SizedBox(width: scaleFor(16)),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                ShimmerContainer(
-                  width: scaleFor(150),
-                  height: scaleFor(18),
-                  borderRadius: 4,
-                ),
-                SizedBox(height: scaleFor(8)),
-                ShimmerContainer(
-                  width: double.infinity,
-                  height: scaleFor(14),
-                  borderRadius: 4,
-                ),
-                SizedBox(height: scaleFor(12)),
-                Row(
+          Row(
+            children: [
+              ShimmerContainer(
+                width: scaleFor(56),
+                height: scaleFor(56),
+                borderRadius: 14,
+              ),
+              SizedBox(width: scaleFor(16)),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     ShimmerContainer(
-                      width: scaleFor(80),
-                      height: scaleFor(20),
-                      borderRadius: 8,
+                      width: scaleFor(150),
+                      height: scaleFor(18),
+                      borderRadius: 4,
                     ),
-                    SizedBox(width: scaleFor(8)),
+                    SizedBox(height: scaleFor(8)),
                     ShimmerContainer(
-                      width: scaleFor(60),
-                      height: scaleFor(20),
-                      borderRadius: 8,
+                      width: scaleFor(80),
+                      height: scaleFor(14),
+                      borderRadius: 4,
                     ),
                   ],
                 ),
-              ],
-            ),
+              ),
+            ],
+          ),
+          SizedBox(height: scaleFor(16)),
+          ShimmerContainer(
+            width: scaleFor(120),
+            height: scaleFor(14),
+            borderRadius: 4,
+          ),
+          SizedBox(height: scaleFor(16)),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              ShimmerContainer(
+                width: scaleFor(80),
+                height: scaleFor(32),
+                borderRadius: 8,
+              ),
+              ShimmerContainer(
+                width: scaleFor(120),
+                height: scaleFor(36),
+                borderRadius: 10,
+              ),
+            ],
           ),
         ],
       ),
@@ -982,67 +1069,31 @@ class _FeedScreenState extends State<FeedScreen>
   }
 }
 
-class _JoinNowBadge extends StatefulWidget {
+class _JoinNowBadge extends StatelessWidget {
   const _JoinNowBadge();
 
   @override
-  State<_JoinNowBadge> createState() => _JoinNowBadgeState();
-}
-
-class _JoinNowBadgeState extends State<_JoinNowBadge> with SingleTickerProviderStateMixin {
-  late AnimationController _controller;
-  late Animation<double> _animation;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = AnimationController(
-      duration: const Duration(seconds: 1),
-      vsync: this,
-    )..repeat(reverse: true);
-    _animation = Tween<double>(begin: 0.96, end: 1.04).animate(
-      CurvedAnimation(parent: _controller, curve: Curves.easeInOutSine),
-    );
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
-    return ScaleTransition(
-      scale: _animation,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-        decoration: BoxDecoration(
-          color: AppColor.primaryUltraLight,
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: AppColor.primary.withOpacity(0.2)),
-          boxShadow: [
-            BoxShadow(
-              color: AppColor.primary.withOpacity(0.1),
-              blurRadius: 8,
-              spreadRadius: 1,
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: AppColor.primaryUltraLight,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: AppColor.primary.withOpacity(0.2)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(Icons.star_rounded, color: AppColor.primary, size: 14),
+          const SizedBox(width: 4),
+          Text(
+            'Recommended',
+            style: AppTypography.labelSmall.copyWith(
+              color: AppColor.primary,
+              fontWeight: FontWeight.bold,
             ),
-          ],
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Icons.star_rounded, color: AppColor.primary, size: 14),
-            const SizedBox(width: 4),
-            Text(
-              'Join Now',
-              style: AppTypography.labelSmall.copyWith(
-                color: AppColor.primary,
-                fontWeight: FontWeight.w900,
-              ),
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

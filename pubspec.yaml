@@ -115,6 +115,7 @@ flutter:
     - assets/linkdin.png
     - assets/instagram.png
     - assets/peersglobalgeeni.png
+    - assets/circlelogo.png
     - assets/sounds/coin_reward.mp3
     - assets/animations/confetti_ubii.json
     - assets/typing.json    

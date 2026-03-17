@@ -238,10 +238,37 @@ class _CircleDetailsScreenState extends State<CircleDetailsScreen>
     }
   }
 
-  void _onJoinTap() {
+  Future<void> _onJoinTap() async {
     // Only allow starting a join flow when no request has been sent yet.
     if (_joinState != _JoinButtonState.join) return;
-    _showJoinReasonDialog();
+
+    // Before starting a new join flow, double-check with the server
+    // if there is already an active/pending join request for this circle.
+    setState(() => _isLoading = true);
+    bool hasExistingRequest = false;
+    try {
+      hasExistingRequest =
+          await _circleService.hasActiveJoinRequestForCircle(_circle.id);
+    } catch (_) {
+      // If this check fails, we still allow the user to try submitting.
+    }
+    if (!mounted) return;
+
+    setState(() => _isLoading = false);
+
+    if (hasExistingRequest) {
+      setState(() => _joinState = _JoinButtonState.requestSent);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'You already have a pending join request for this circle.',
+          ),
+        ),
+      );
+      return;
+    }
+
+    await _showJoinReasonDialog();
   }
 
   Future<void> _showJoinReasonDialog() async {
@@ -486,10 +513,12 @@ class _CircleDetailsScreenState extends State<CircleDetailsScreen>
                 ),
               ),
               child: ClipOval(
-                child: Icon(
-                  _getIcon(),
-                  color: primary,
-                  size: layout.heroLogoSize * 0.48,
+                child: Padding(
+                  padding: EdgeInsets.all(layout.heroLogoSize * 0.18),
+                  child: Image.asset(
+                    'assets/circlelogo.png',
+                    fit: BoxFit.contain,
+                  ),
                 ),
               ),
             ),
