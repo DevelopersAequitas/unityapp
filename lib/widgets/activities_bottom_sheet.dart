@@ -12,6 +12,7 @@ import 'package:unity/screen/testimonials_screen.dart';
 import 'package:unity/screen/ask_form_screen.dart';
 import 'package:unity/screen/find_build_collaborations_screen.dart';
 import 'package:unity/screen/claim_your_coin_screen.dart';
+import 'package:unity/screen/circle_join_requests_screen.dart';
 import 'package:unity/services/access_control_service.dart';
 import 'package:unity/widgets/subscription_bottom_sheet.dart';
 
