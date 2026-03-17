@@ -11,6 +11,24 @@ class CircleModel {
   final List<CircleMember> members;
   final List<CircleLeader> leaders;
   final bool isJoined;
+  final String type;
+  final String country;
+  final String industryTag;
+  final String launchDate;
+  final String meetingDate;
+  final String meetingRepeat;
+  final String cityState;
+  final String founderName;
+  final String founderCity;
+  final String founderCompany;
+  final String directorName;
+  final String directorCity;
+  final String directorCompany;
+  final String industryDirectorName;
+  final String industryDirectorCity;
+  final String industryDirectorCompany;
+  final String stage;
+  final String ranking;
 
   CircleModel({
     required this.id,
@@ -25,6 +43,24 @@ class CircleModel {
     required this.members,
     required this.leaders,
     this.isJoined = false,
+    this.type = '',
+    this.country = '',
+    this.industryTag = '',
+    this.launchDate = '',
+    this.meetingDate = '',
+    this.meetingRepeat = '',
+    this.cityState = '',
+    this.founderName = '',
+    this.founderCity = '',
+    this.founderCompany = '',
+    this.directorName = '',
+    this.directorCity = '',
+    this.directorCompany = '',
+    this.industryDirectorName = '',
+    this.industryDirectorCity = '',
+    this.industryDirectorCompany = '',
+    this.stage = '',
+    this.ranking = '',
   });
 
   CircleModel copyWith({
@@ -40,6 +76,24 @@ class CircleModel {
     List<CircleMember>? members,
     List<CircleLeader>? leaders,
     bool? isJoined,
+    String? type,
+    String? country,
+    String? industryTag,
+    String? launchDate,
+    String? meetingDate,
+    String? meetingRepeat,
+    String? cityState,
+    String? founderName,
+    String? founderCity,
+    String? founderCompany,
+    String? directorName,
+    String? directorCity,
+    String? directorCompany,
+    String? industryDirectorName,
+    String? industryDirectorCity,
+    String? industryDirectorCompany,
+    String? stage,
+    String? ranking,
   }) {
     return CircleModel(
       id: id ?? this.id,
@@ -54,6 +108,24 @@ class CircleModel {
       members: members ?? this.members,
       leaders: leaders ?? this.leaders,
       isJoined: isJoined ?? this.isJoined,
+      type: type ?? this.type,
+      country: country ?? this.country,
+      industryTag: industryTag ?? this.industryTag,
+      launchDate: launchDate ?? this.launchDate,
+      meetingDate: meetingDate ?? this.meetingDate,
+      meetingRepeat: meetingRepeat ?? this.meetingRepeat,
+      cityState: cityState ?? this.cityState,
+      founderName: founderName ?? this.founderName,
+      founderCity: founderCity ?? this.founderCity,
+      founderCompany: founderCompany ?? this.founderCompany,
+      directorName: directorName ?? this.directorName,
+      directorCity: directorCity ?? this.directorCity,
+      directorCompany: directorCompany ?? this.directorCompany,
+      industryDirectorName: industryDirectorName ?? this.industryDirectorName,
+      industryDirectorCity: industryDirectorCity ?? this.industryDirectorCity,
+      industryDirectorCompany: industryDirectorCompany ?? this.industryDirectorCompany,
+      stage: stage ?? this.stage,
+      ranking: ranking ?? this.ranking,
     );
   }
 }
@@ -140,3 +212,46 @@ class GalleryItem {
   });
 }
 
+class CircleJoinRequest {
+  final String id;
+  final String circleId;
+  final String circleName;
+  final String reasonForJoining;
+  final String status;
+  final String statusLabel;
+  final String displayStatus;
+  final String paymentStatus;
+  final DateTime requestedAt;  CircleJoinRequest({
+    required this.id,
+    required this.circleId,
+    required this.circleName,
+    required this.reasonForJoining,
+    required this.status,
+    required this.statusLabel,
+    required this.displayStatus,
+    required this.paymentStatus,
+    required this.requestedAt,
+  });
+}
+
+class CirclePackage {
+  final String circleId;
+  final String circleName;
+  final String addonCode;
+  final String addonName;
+  final String amount;
+  final String currency;
+  final int durationMonths;
+  final bool joinable;
+
+  CirclePackage({
+    required this.circleId,
+    required this.circleName,
+    required this.addonCode,
+    required this.addonName,
+    required this.amount,
+    required this.currency,
+    required this.durationMonths,
+    required this.joinable,
+  });
+}

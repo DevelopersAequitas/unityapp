@@ -53,7 +53,6 @@ class _SubscriptionSheet extends StatefulWidget {
 class _SubscriptionSheetState extends State<_SubscriptionSheet> {
   final ApiService _apiService = ApiService();
 
-  // Plans fetched from backend.
   List<_SubscriptionPlan> _plans = [];
   bool _isLoadingPlans = true;
   String? _plansError;
@@ -117,6 +116,8 @@ class _SubscriptionSheetState extends State<_SubscriptionSheet> {
   }
 
   Future<void> _fetchPlans() async {
+    const allowedPlanCodes = {'012', '013', '014', '015'};
+
     setState(() {
       _isLoadingPlans = true;
       _plansError = null;
@@ -124,6 +125,7 @@ class _SubscriptionSheetState extends State<_SubscriptionSheet> {
 
     try {
       final response = await _apiService.get('/zoho/plans', requiresAuth: true);
+
       if (response.statusCode == 200) {
         final body = jsonDecode(response.body) as Map<String, dynamic>;
         final data = body['data'] as Map<String, dynamic>?;
@@ -131,7 +133,12 @@ class _SubscriptionSheetState extends State<_SubscriptionSheet> {
 
         final fetched = plans
             .whereType<Map<String, dynamic>>()
-            .where((p) => (p['status'] ?? '').toString().toLowerCase() == 'active')
+            .where(
+              (p) =>
+                  (p['status'] ?? '').toString().toLowerCase() == 'active' &&
+                  allowedPlanCodes
+                      .contains(p['plan_code']?.toString().trim() ?? ''),
+            )
             .map(
               (p) => _SubscriptionPlan(
                 code: p['plan_code']?.toString() ?? '',
@@ -163,7 +170,6 @@ class _SubscriptionSheetState extends State<_SubscriptionSheet> {
   }
 
   Future<void> _startCheckout(_SubscriptionPlan plan) async {
-    // Optimistic small loading indicator via SnackBar.
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
@@ -184,30 +190,17 @@ class _SubscriptionSheetState extends State<_SubscriptionSheet> {
 
       if (!mounted) return;
 
+      // Helpful for debugging in console.
+      // ignore: avoid_print
+      print('Checkout response: ${response.statusCode} ${response.body}');
+
       if (response.statusCode == 200 || response.statusCode == 201) {
         final body = jsonDecode(response.body) as Map<String, dynamic>;
         final data = body['data'] as Map<String, dynamic>?;
-        final checkoutUrl = data?['checkout_url']?.toString();
+        final checkoutUrlRaw = data?['checkout_url']?.toString();
+        final checkoutUrl = checkoutUrlRaw?.trim();
 
-        if (checkoutUrl != null && checkoutUrl.isNotEmpty) {
-          final uri = Uri.parse(checkoutUrl);
-          final launched =
-              await launchUrl(uri, mode: LaunchMode.externalApplication);
-          if (!launched) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text(
-                  'Unable to open checkout. Please try again.',
-                  style: AppTypography.body.withColor(Colors.white),
-                ),
-                backgroundColor: AppColor.error,
-              ),
-            );
-          } else {
-            // Notify caller which plan initiated checkout, if handler provided.
-            widget.onPurchased?.call(plan.code);
-          }
-        } else {
+        if (checkoutUrl == null || checkoutUrl.isEmpty) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(
@@ -217,12 +210,65 @@ class _SubscriptionSheetState extends State<_SubscriptionSheet> {
               backgroundColor: AppColor.error,
             ),
           );
+          return;
+        }
+
+        Uri uri;
+        try {
+          uri = Uri.parse(checkoutUrl);
+        } catch (_) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                'Invalid checkout URL. Please try again.',
+                style: AppTypography.body.withColor(Colors.white),
+              ),
+              backgroundColor: AppColor.error,
+            ),
+          );
+          return;
+        }
+
+        // ignore: avoid_print
+        print('Opening checkout URL: $checkoutUrl');
+
+        final canOpen = await canLaunchUrl(uri);
+        if (!canOpen) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                'No app available to open checkout URL.',
+                style: AppTypography.body.withColor(Colors.white),
+              ),
+              backgroundColor: AppColor.error,
+            ),
+          );
+          return;
+        }
+
+        final launched = await launchUrl(
+          uri,
+          mode: LaunchMode.externalApplication,
+        );
+        if (!launched) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                'Unable to open checkout. Please try again.',
+                style: AppTypography.body.withColor(Colors.white),
+              ),
+              backgroundColor: AppColor.error,
+            ),
+          );
+        } else {
+          widget.onPurchased?.call(plan.code);
         }
       } else {
+        final errorMessage = _apiService.extractErrorMessage(response);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              'Unable to start checkout. Please try again.',
+              errorMessage,
               style: AppTypography.body.withColor(Colors.white),
             ),
             backgroundColor: AppColor.error,
@@ -287,38 +333,94 @@ class _SubscriptionSheetState extends State<_SubscriptionSheet> {
   }
 
   Widget _buildInclusionsCard() {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppColor.primaryUltraLight,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColor.primary.withOpacity(0.18), width: 1),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Inclusions',
-            style: AppTypography.title.bold.withColor(AppColor.primary),
+    return TweenAnimationBuilder<double>(
+      duration: const Duration(milliseconds: 600),
+      curve: Curves.easeOutQuart,
+      tween: Tween<double>(begin: 0.0, end: 1.0),
+      builder: (context, value, child) {
+        return Transform.translate(
+          offset: Offset(0, 30 * (1 - value)),
+          child: Opacity(opacity: value, child: child),
+        );
+      },
+      child: Container(
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: AppColor.primary.withOpacity(0.1),
+            width: 1.5,
           ),
-          const SizedBox(height: 10),
-          ..._inclusions.map(
-            (item) => Padding(
-              padding: const EdgeInsets.only(bottom: 7),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Icon(Icons.check_circle_outline_rounded,
-                      color: AppColor.primary, size: 17),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(item, style: AppTypography.body),
+          boxShadow: [
+            BoxShadow(
+              color: AppColor.primary.withOpacity(0.04),
+              blurRadius: 15,
+              offset: const Offset(0, 8),
+            ),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: AppColor.primary.withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(10),
                   ),
-                ],
+                  child: const Icon(
+                    Icons.star_rounded,
+                    color: AppColor.primary,
+                    size: 20,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Text(
+                  'Includes',
+                  style: AppTypography.title.bold.withColor(
+                    AppColor.textHeading,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            ..._inclusions.map(
+              (item) => Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      margin: const EdgeInsets.only(top: 2),
+                      decoration: const BoxDecoration(
+                        color: AppColor.primary,
+                        shape: BoxShape.circle,
+                      ),
+                      padding: const EdgeInsets.all(3),
+                      child: const Icon(
+                        Icons.check,
+                        color: Colors.white,
+                        size: 10,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        item,
+                        style: AppTypography.bodySmall.withColor(
+                          AppColor.textSecondary,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -327,7 +429,10 @@ class _SubscriptionSheetState extends State<_SubscriptionSheet> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Select a Plan', style: AppTypography.title.bold),
+        Text(
+          'Which matches perfectly with your journey?',
+          style: AppTypography.title.bold,
+        ),
         const SizedBox(height: 14),
         if (_isLoadingPlans)
           const Center(
@@ -341,8 +446,7 @@ class _SubscriptionSheetState extends State<_SubscriptionSheet> {
             padding: const EdgeInsets.symmetric(vertical: 8),
             child: Text(
               _plansError!,
-              style: AppTypography.bodySmall
-                  .withColor(AppColor.error),
+              style: AppTypography.bodySmall.withColor(AppColor.error),
             ),
           )
         else if (_plans.isEmpty)
@@ -350,8 +454,7 @@ class _SubscriptionSheetState extends State<_SubscriptionSheet> {
             padding: const EdgeInsets.symmetric(vertical: 8),
             child: Text(
               'No active plans available right now.',
-              style: AppTypography.bodySmall
-                  .withColor(AppColor.textSecondary),
+              style: AppTypography.bodySmall.withColor(AppColor.textSecondary),
             ),
           )
         else
@@ -361,24 +464,64 @@ class _SubscriptionSheetState extends State<_SubscriptionSheet> {
   }
 
   Widget _buildPlanCards() {
-    return GridView.builder(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 2,
-        mainAxisSpacing: 12,
-        crossAxisSpacing: 12,
-        childAspectRatio: 0.72,
-      ),
-      itemCount: _plans.length,
-      itemBuilder: (context, index) {
-        final plan = _plans[index];
-        return _PlanCard(
-          plan: plan,
-          onChoose: () {
-            _startCheckout(plan);
-          },
-        );
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        const double spacing = 16.0;
+
+        final List<Widget> rows = [];
+        for (int i = 0; i < _plans.length; i += 2) {
+          final rowChildren = <Widget>[];
+          for (int j = 0; j < 2; j++) {
+            if (i + j < _plans.length) {
+              final index = i + j;
+              final plan = _plans[index];
+              rowChildren.add(
+                Expanded(
+                  child: TweenAnimationBuilder<double>(
+                    duration: Duration(milliseconds: 400 + (index * 200)),
+                    curve: Curves.easeOutBack,
+                    tween: Tween<double>(begin: 0.0, end: 1.0),
+                    builder: (context, value, child) {
+                      return Transform.scale(
+                        scale: 0.85 + (0.15 * value),
+                        child: Opacity(
+                          opacity: value.clamp(0.0, 1.0),
+                          child: child,
+                        ),
+                      );
+                    },
+                    child: _PlanCard(
+                      plan: plan,
+                      onChoose: () {
+                        _startCheckout(plan);
+                      },
+                    ),
+                  ),
+                ),
+              );
+            } else {
+              rowChildren.add(const Expanded(child: SizedBox.shrink()));
+            }
+            if (j == 0) {
+              rowChildren.add(const SizedBox(width: spacing));
+            }
+          }
+
+          rows.add(
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: rowChildren,
+              ),
+            ),
+          );
+
+          if (i + 2 < _plans.length) {
+            rows.add(const SizedBox(height: spacing));
+          }
+        }
+
+        return Column(children: rows);
       },
     );
   }
@@ -392,154 +535,299 @@ class _PlanCard extends StatelessWidget {
   final _SubscriptionPlan plan;
   final VoidCallback onChoose;
 
-  const _PlanCard({
-    required this.plan,
-    required this.onChoose,
-  });
+  const _PlanCard({required this.plan, required this.onChoose});
+
+  bool get _isStarter => plan.price.round() == 3600;
+  bool get _isBuilder => plan.price.round() == 18000;
+  bool get _isLeader => plan.price.round() == 25000;
 
   String get _formattedPrice {
-    // Simple, clean formatting: always two decimals, with a space after ₹.
-    // Example: 5000 -> ₹ 5000.00
+    // Format price in rupees without trailing decimal zeros.
+    // Examples: 3600 -> ₹ 3,600 ; 3600.5 -> ₹ 3,600.50
+    final rounded = plan.price.roundToDouble();
+    if (plan.price == rounded) {
+      // No paise – show as whole rupees with grouping.
+      final rupees = rounded.toInt().toString().replaceAllMapped(
+        RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
+        (m) => '${m[1]},',
+      );
+      return '₹ $rupees';
+    }
+    // Has paise – keep two decimals.
     return '₹ ${plan.price.toStringAsFixed(2)}';
   }
 
-  /// Cleaned, user-facing title. Shows only the core duration/plan text,
-  /// hides suffixes like "– Unity Peer Only" or "Peers Global –".
   String get _displayName {
-    var name = plan.name;
-
-    // Normalise different dash characters.
-    name = name.replaceAll('–', '-');
-
-    // If name contains "Unity Peer Only", keep only the left side.
-    if (name.toLowerCase().contains('unity peer only')) {
-      name = name.split('-').first.trim();
-    }
-
-    // If name starts with "Peers Global", keep the part after the dash.
-    if (name.toLowerCase().startsWith('peers global')) {
-      final parts = name.split('-');
-      if (parts.length > 1) {
-        name = parts.last.trim();
-      }
-    }
-
-    return name.isEmpty ? plan.name : name;
+    return plan.name;
   }
 
-  /// Short description: show backend description if present, otherwise nothing.
-  /// Avoids repeating phrases like "Unity Peer Only".
-  String get _displayDescription {
-    final desc = plan.description.trim();
-    if (desc.isEmpty) return '';
-    if (desc.toLowerCase().contains('unity peer only')) {
-      return desc.replaceAll(RegExp(r'unity peer only', caseSensitive: false), '').trim();
+  String get _durationText {
+    final lowerName = plan.name.toLowerCase();
+    if (lowerName.contains('1-month')) return '1 Month';
+    if (lowerName.contains('1-year')) return '1 Year';
+    if (lowerName.contains('2-year')) return '2 Years';
+    // Fallback parsing just in case
+    final regex = RegExp(r'(\d+)\s*-\s*(month|year)', caseSensitive: false);
+    final match = regex.firstMatch(lowerName);
+    if (match != null) {
+      final num = match.group(1);
+      final unit = match.group(2)!.toLowerCase();
+      return '$num ${unit[0].toUpperCase()}${unit.substring(1)}${num != "1" && unit == "year" ? "s" : ""}';
     }
-    return desc;
+    return '';
+  }
+
+  String get _displayDescription {
+    return plan.description.trim();
   }
 
   @override
   Widget build(BuildContext context) {
+    final isPremium = plan.price > 4000;
+
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: Colors.grey.shade200, width: 1),
-        boxShadow: const [
+        borderRadius: const BorderRadius.only(
+          topLeft: Radius.circular(40),
+          bottomRight: Radius.circular(40),
+          topRight: Radius.circular(12),
+          bottomLeft: Radius.circular(12),
+        ),
+        border: Border.all(
+          color: isPremium
+              ? AppColor.primary.withOpacity(0.3)
+              : Colors.grey.shade200,
+          width: isPremium ? 2.0 : 1.5,
+        ),
+        boxShadow: [
           BoxShadow(
-            color: Color(0x14000000),
-            blurRadius: 10,
-            offset: Offset(0, 4),
+            color: isPremium
+                ? AppColor.primary.withOpacity(0.15)
+                : Colors.black.withOpacity(0.04),
+            blurRadius: 30,
+            spreadRadius: isPremium ? 4 : 0,
+            offset: const Offset(0, 12),
           ),
         ],
       ),
       clipBehavior: Clip.antiAlias,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+      child: Stack(
         children: [
-          // Top colored area with drip effect (matches reference UI).
-          ClipPath(
-            clipper: _DripClipper(),
-            child: Container(
-              color: AppColor.primary,
-              padding:
-                  const EdgeInsets.symmetric(vertical: 20, horizontal: 8),
-              alignment: Alignment.center,
-              child: Text(
-                _formattedPrice,
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.w600,
-                  color: Colors.white,
-                  height: 1.2,
+          // If premium, add a very subtle gradient background glow
+          if (isPremium)
+            Positioned(
+              top: -50,
+              right: -50,
+              child: Container(
+                width: 150,
+                height: 150,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: RadialGradient(
+                    colors: [
+                      AppColor.primary.withOpacity(0.1),
+                      Colors.transparent,
+                    ],
+                  ),
                 ),
               ),
             ),
-          ),
-          // White body with duration + GST text, and button.
-          Container(
-            color: Colors.white,
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                Text(
-                  _displayName,
-                  textAlign: TextAlign.center,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w500,
-                    color: AppColor.textBody,
-                    height: 1.3,
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // Header section
+              Container(
+                padding: const EdgeInsets.only(
+                  top: 20,
+                  left: 16,
+                  right: 16,
+                  bottom: 16,
+                ),
+                decoration: BoxDecoration(
+                  color: isPremium
+                      ? AppColor.primary.withOpacity(0.04)
+                      : AppColor.backgroundLight,
+                  borderRadius: const BorderRadius.only(
+                    topLeft: Radius.circular(40),
+                    topRight: Radius.circular(12),
+                  ),
+                  border: Border(
+                    bottom: BorderSide(color: Colors.grey.shade100, width: 1.5),
                   ),
                 ),
-                if (_displayDescription.isNotEmpty) ...[
-                  const SizedBox(height: 4),
-                  Text(
-                    _displayDescription,
-                    textAlign: TextAlign.center,
-                      maxLines: 3,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                        fontSize: 12,
-                      color: AppColor.textSecondary,
-                      height: 1.3,
-                    ),
-                  ),
-                ],
-                const SizedBox(height: 10),
-                SizedBox(
-                  width: double.infinity,
-                  child: ElevatedButton(
-                    onPressed: onChoose,
-                    style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColor.primary,
-                        foregroundColor: Colors.white,
-                        disabledBackgroundColor:
-                            AppColor.primary.withOpacity(0.6),
-                        elevation: 0,
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 12, vertical: 8),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(25),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: ShaderMask(
+                        shaderCallback: (bounds) => LinearGradient(
+                          colors: isPremium
+                              ? [AppColor.primary, const Color(0xFF6B4EE6)]
+                              : [AppColor.textHeading, AppColor.textHeading],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                        ).createShader(bounds),
+                        child: Text(
+                          _formattedPrice,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 24,
+                            fontWeight: FontWeight.w900,
+                            color: isPremium
+                                ? Colors.white
+                                : AppColor
+                                      .textHeading, // White needed for ShaderMask correctly
+                            height: 1.1,
+                            letterSpacing: -1.0,
+                          ),
                         ),
                       ),
-                    child: const Text(
-                      'CHOOSE',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 0.5,
-                      ),
                     ),
+                    if (_displayDescription.isNotEmpty) ...[
+                      const SizedBox(height: 12),
+                      Container(
+                        alignment: Alignment.center,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 6,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColor.primary.withOpacity(0.1),
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Text(
+                          _displayDescription,
+                          textAlign: TextAlign.center,
+                          style: AppTypography.labelSmall.copyWith(
+                            color: AppColor.primary,
+                            fontWeight: FontWeight.bold,
+                            letterSpacing: 0.5,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+
+              // Body section
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 12,
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.max,
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      if (_durationText.isNotEmpty) ...[
+                        Container(
+                          alignment: Alignment.topCenter,
+                          child: Text(
+                            _durationText,
+                            textAlign: TextAlign.center,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTypography.bodySmall.copyWith(
+                              color: AppColor.textSecondary,
+                              height: 1.5,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                      ] else ...[
+                        const SizedBox(height: 4),
+                      ],
+                      const Spacer(),
+
+                      Container(
+                        width: double.infinity,
+                        decoration: BoxDecoration(
+                          borderRadius: const BorderRadius.only(
+                            topLeft: Radius.circular(20),
+                            bottomRight: Radius.circular(20),
+                            topRight: Radius.circular(6),
+                            bottomLeft: Radius.circular(6),
+                          ),
+                          gradient: const LinearGradient(
+                            colors: [AppColor.primary, Color(0xFF5331E6)],
+                            begin: Alignment.centerLeft,
+                            end: Alignment.centerRight,
+                          ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: AppColor.primary.withOpacity(0.3),
+                              blurRadius: 10,
+                              offset: const Offset(0, 4),
+                            ),
+                          ],
+                        ),
+                        child: ElevatedButton(
+                          onPressed: onChoose,
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.transparent,
+                            foregroundColor: Colors.white,
+                            shadowColor: Colors.transparent,
+                            padding: const EdgeInsets.symmetric(vertical: 10),
+                            shape: const RoundedRectangleBorder(
+                              borderRadius: BorderRadius.only(
+                                topLeft: Radius.circular(20),
+                                bottomRight: Radius.circular(20),
+                                topRight: Radius.circular(6),
+                                bottomLeft: Radius.circular(6),
+                              ),
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Text(
+                                'Go',
+                                style: AppTypography.label.copyWith(
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.white,
+                                  fontSize: 14,
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              const Icon(
+                                Icons.arrow_forward_rounded,
+                                size: 16,
+                                color: Colors.white,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-              ],
+              ),
+            ],
+          ),
+          // Subtle top border highlight that respects the new shape
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            child: ClipRRect(
+              borderRadius: const BorderRadius.only(
+                topLeft: Radius.circular(40),
+                topRight: Radius.circular(12),
+              ),
+              child: Container(
+                height: 5,
+                decoration: const BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [AppColor.primary, Color(0xFF6B4EE6)],
+                  ),
+                ),
+              ),
             ),
           ),
         ],
@@ -547,59 +835,3 @@ class _PlanCard extends StatelessWidget {
     );
   }
 }
-
-/// Creates the dripping bottom edge for the colored price header,
-/// to closely match the reference subscription card design.
-class _DripClipper extends CustomClipper<Path> {
-  @override
-  Path getClip(Size size) {
-    final path = Path();
-
-    // Start at top‑left.
-    path.moveTo(0, 0);
-    // Top edge (straight).
-    path.lineTo(size.width, 0);
-    // Right edge straight down to where the curve starts.
-    path.lineTo(size.width, size.height * 0.45);
-
-    // Base line where the drips attach and depth of each drip.
-    final baseY = size.height * 0.75;
-    final dripHeight = size.height * 0.90; // how deep the curve drops
-
-    // We create 3 smooth, rounded "drops" using quadratic beziers.
-    final segment = size.width / 3;
-
-    // From right → 1st drip valley
-    path.quadraticBezierTo(
-      size.width - segment * 0.5,
-      baseY + dripHeight,
-      size.width - segment,
-      baseY,
-    );
-
-    // 2nd drip valley
-    path.quadraticBezierTo( 
-      size.width - segment * 1.5,
-      baseY + dripHeight,
-      size.width - segment * 2,
-      baseY,
-    );
-
-    // 3rd drip valley towards the left edge
-    path.quadraticBezierTo(
-      size.width - segment * 2.1,
-      baseY + dripHeight,
-      0,
-      baseY,
-    );
-
-    // Close shape up the left edge back to start.
-    path.lineTo(0, 0);
-
-    return path;
-  }
-
-  @override
-  bool shouldReclip(covariant CustomClipper<Path> oldClipper) => false;
-}
-

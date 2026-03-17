@@ -93,6 +93,7 @@ dev_dependencies:
   # rules and activating additional ones.
   flutter_lints: ^5.0.0
   flutter_launcher_icons: ^0.13.1
+  image: ^4.8.0
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
@@ -115,6 +116,7 @@ flutter:
     - assets/linkdin.png
     - assets/instagram.png
     - assets/peersglobalgeeni.png
+    - assets/circlelogo.png
     - assets/sounds/coin_reward.mp3
     - assets/animations/confetti_ubii.json
     - assets/typing.json    
@@ -149,11 +151,12 @@ flutter:
 flutter_launcher_icons:
   android: true
   ios: true
-  image_path: "assets/Peers Global Unity Logo.png"
-  min_sdk_android: 21 # android min sdk min:16, default 21
-  adaptive_icon_background: "#FFFFFF" # android adaptive icon background color
-  adaptive_icon_foreground: "assets/Peers Global Unity Logo.png" # android adaptive icon foreground image
-  # Note: For proper corner alignment, ensure the logo image has padding
-  # The safe zone for adaptive icons is the inner 66% (center area)
-  # Logo should be centered with equal padding on all sides
-  remove_alpha_ios: true # Remove alpha channel for iOS App Store compliance
+  # Regular icon: full logo at 840px (iOS + legacy Android — no system crop)
+  image_path: "assets/foreground.png"
+  min_sdk_android: 21
+  # Adaptive icon (Android API 26+): logo shrunk to 600px so it fits inside
+  # the adaptive safe zone (inner 66.7% of the 108dp canvas = ~683px of 1024).
+  # This prevents the logo from being clipped by the rounded mask.
+  adaptive_icon_background: "#FFFFFF"
+  adaptive_icon_foreground: "assets/adaptive_foreground.png"
+  remove_alpha_ios: true
