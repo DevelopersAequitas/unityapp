@@ -20,7 +20,10 @@ if (keystorePropertiesFile.exists()) {
 android {
     namespace = "com.unity.unity"
     compileSdk = flutter.compileSdkVersion
-    ndkVersion = flutter.ndkVersion
+    // Google Play (Nov 2025+): 16 KB memory page size on 64-bit devices.
+    // NDK r28+ emits 16 KB–aligned ELF segments by default. Do not use flutter.ndkVersion here
+    // if it resolves to an older NDK (would fail Play checks for .so from plugins / tooling).
+    ndkVersion = "28.0.13004108"
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
@@ -71,6 +74,19 @@ android {
             if (signingConfigs.findByName("release") != null) {
                 signingConfig = signingConfigs.getByName("release")
             }
+            // R8: Zoho ASAP + transitive SDKs reference optional classes; rules in proguard-rules.pro
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+            )
+        }
+    }
+
+    // AGP 8.5.1+: uncompressed JNI in the bundle + 16 KB zip alignment for Play.
+    // Legacy packaging can produce 4 KB–aligned entries and fail the 16 KB requirement.
+    packaging {
+        jniLibs {
+            useLegacyPackaging = false
         }
     }
 }
@@ -80,6 +96,12 @@ flutter {
 }
 
 dependencies {
-    // Zoho SalesIQ Mobilisten SDK for chat + call functionality
-    implementation("com.zoho.salesiq:mobilisten:8.3.1")
+    // Zoho Desk ASAP (Help Widget) SDK
+    implementation("com.zoho.desk:asapsdk:3.0_BETA_26")
+
+    // Fix transitive dependency versions published in Zoho Maven repo.
+    constraints {
+        implementation("com.zoho.messenger:wmslibrary:6.1.0")
+        implementation("com.zoho.zmsf:crypt:1.0.1")
+    }
 }

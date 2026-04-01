@@ -14,6 +14,120 @@ class CircleService {
 
   CircleService({ApiService? apiService}) : _apiService = apiService ?? ApiService();
 
+  /// Fetches the full circles directory (all pages).
+  ///
+  /// GET `/circles?page=N&per_page=100`
+  ///
+  /// If the backend doesn't provide pagination metadata, this falls back
+  /// to returning just the first page.
+  Future<List<CircleModel>> fetchAllCircles() async {
+    const int perPage = 100;
+    final List<CircleModel> all = [];
+
+    int page = 1;
+    int? lastPage;
+
+    try {
+      while (lastPage == null || page <= lastPage) {
+        final response = await _apiService.get(
+          '/circles?page=$page&per_page=$perPage',
+          requiresAuth: true,
+        );
+
+        if (!(response.statusCode == 200 || response.statusCode == 201)) break;
+
+        final dynamic decoded = jsonDecode(response.body);
+        final dynamic root =
+            decoded is Map<String, dynamic> ? (decoded['data'] ?? decoded) : decoded;
+
+        final dynamic itemsDynamic = root is Map<String, dynamic> ? root['items'] : root;
+        final List<dynamic> items =
+            (itemsDynamic as List<dynamic>?) ?? const <dynamic>[];
+
+        final circles = items
+            .whereType<Map<String, dynamic>>()
+            .map(_mapCircleFromJsonSafe)
+            .where((c) => c != null)
+            .cast<CircleModel>()
+            .toList(growable: false);
+
+        if (circles.isEmpty) break;
+        all.addAll(circles);
+
+        // Try to read pagination metadata if present.
+        if (root is Map<String, dynamic>) {
+          final pagination = root['pagination'];
+          if (pagination is Map<String, dynamic>) {
+            final current = _parseInt(pagination['current_page'] ?? pagination['page']);
+            lastPage = _parseInt(pagination['last_page'] ?? pagination['total_pages']);
+            final nextUrl = (pagination['next_page_url'] ?? pagination['next']).toString();
+
+            if (lastPage != null) {
+              page = (current ?? page) + 1;
+              continue;
+            }
+
+            // If last_page isn't present but next_page_url is, keep going.
+            if (nextUrl.isNotEmpty && nextUrl.toLowerCase() != 'null') {
+              page += 1;
+              continue;
+            }
+          }
+        }
+
+        // No pagination metadata: stop after first page.
+        break;
+      }
+    } catch (_) {
+      // Ignore and fall back below.
+    }
+
+    if (all.isNotEmpty) return all;
+    return _sampleCircles;
+  }
+
+  /// Fetch circles the current user has joined.
+  ///
+  /// GET `/my-circles`
+  ///
+  /// Expected payload:
+  /// {
+  ///   "success": true,
+  ///   "data": { "items": [ { "circle": { ... } } ] }
+  /// }
+  ///
+  /// Returns the list of circles from `items[].circle`.
+  Future<List<CircleModel>> fetchMyCircles() async {
+    try {
+      final response = await _apiService.get('/my-circles', requiresAuth: true);
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        final dynamic decoded = jsonDecode(response.body);
+        final dynamic root =
+            decoded is Map<String, dynamic> ? (decoded['data'] ?? decoded) : decoded;
+        final dynamic itemsDynamic = root is Map<String, dynamic> ? root['items'] : root;
+        final List<dynamic> items =
+            (itemsDynamic as List<dynamic>?) ?? const <dynamic>[];
+
+        final circles = <CircleModel>[];
+        for (final item in items) {
+          if (item is! Map<String, dynamic>) continue;
+          final circleJson = item['circle'];
+          if (circleJson is! Map<String, dynamic>) continue;
+
+          final mapped = _mapCircleFromJsonSafe(circleJson);
+          if (mapped != null) {
+            circles.add(mapped);
+          }
+        }
+        return circles;
+      }
+    } catch (_) {
+      // Ignore and fall through to empty list.
+    }
+    return const <CircleModel>[];
+  }
+
   /// Fetch a list of circles for the Circles tab
   /// (full circles directory from `/api/v1/circles`).
   ///

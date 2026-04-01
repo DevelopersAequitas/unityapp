@@ -27,23 +27,10 @@ import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/widgets/coin_notification_dialog.dart';
 import 'package:unity/screen/chat_list_screen.dart';
-import 'package:unity/screen/support_options_screen.dart' show showSupportOptionsModal;
 
 /// Global navigator key so we can show in‑app notification banners and
 /// navigate to chat screens from anywhere (including FCM listeners).
 final GlobalKey<NavigatorState> rootNavigatorKey = GlobalKey<NavigatorState>();
-
-/// When true, the Genie floating button is visible. Set to false while the support modal is open.
-final ValueNotifier<bool> genieVisibleNotifier = ValueNotifier<bool>(true);
-
-/// Current on-screen alignment for the Genie floating button.
-/// Defaults to bottom-right, but is updated as the user drags it.
-final ValueNotifier<Alignment> genieAlignmentNotifier =
-    ValueNotifier<Alignment>(Alignment.bottomRight);
-
-/// Platform channel to trigger Zoho SalesIQ UI from Flutter.
-const MethodChannel _salesIqChannel =
-    MethodChannel('peers_global_geeni/salesiq');
 
 /// Top-level background message handler for Firebase Cloud Messaging (FCM).
 ///
@@ -174,44 +161,11 @@ class MyApp extends StatelessWidget {
             maxScaleFactor: 1.3,
           );
 
-          // Wrap every screen in a Stack so we can show a single,
-          // global floating Peers Global Geeni button in the
-          // bottom‑right corner without duplicating code per screen.
           final wrappedChild = MediaQuery(
             data: mediaQuery.copyWith(textScaler: clampedTextScaler),
             child: child!,
           );
-
-          return Stack(
-            children: [
-              wrappedChild,
-              // Global floating Peers Global Geeni launcher button.
-              // Hidden while the support modal is open (genieVisibleNotifier).
-              ValueListenableBuilder<bool>(
-                valueListenable: genieVisibleNotifier,
-                builder: (_, visible, __) {
-                  if (!visible) return const SizedBox.shrink();
-                  return ValueListenableBuilder<Alignment>(
-                    valueListenable: genieAlignmentNotifier,
-                    builder: (_, alignment, __) {
-                      return Align(
-                        alignment: alignment,
-                        child: SafeArea(
-                          minimum: const EdgeInsets.only(right: 16),
-                          child: Padding(
-                            padding: const EdgeInsets.only(
-                              bottom: 32.0 + kBottomNavigationBarHeight,
-                            ),
-                            child: const _PeersGlobalGeeniButton(),
-                          ),
-                        ),
-                      );
-                    },
-                  );
-                },
-              ),
-            ],
-          );
+          return wrappedChild;
         },
         theme: ThemeData(
           primaryColor: AppColor.primary,
@@ -401,61 +355,6 @@ class MyApp extends StatelessWidget {
         ),
         // SplashScreen checks token and navigates accordingly
         home: const SplashScreen(),
-      ),
-    );
-  }
-}
-
-/// Global Peers Global Geeni floating button (bottom‑right).
-/// Uses the custom asset `assets/peersglobalgeeni.png`.
-class _PeersGlobalGeeniButton extends StatelessWidget {
-  const _PeersGlobalGeeniButton();
-
-  @override
-  Widget build(BuildContext context) {
-    final size = MediaQuery.of(context).size;
-
-    return GestureDetector(
-      onPanUpdate: (details) {
-        // Convert pixel drag delta into alignment delta in the [-1, 1] range.
-        final current = genieAlignmentNotifier.value;
-        final dx = current.x + (details.delta.dx / (size.width / 2));
-        final dy = current.y + (details.delta.dy / (size.height / 2));
-
-        // Clamp within the screen bounds so the button stays visible.
-        genieAlignmentNotifier.value = Alignment(
-          dx.clamp(-1.0, 1.0),
-          dy.clamp(-1.0, 1.0),
-        );
-      },
-      onTap: () {
-        final navigatorContext = rootNavigatorKey.currentState?.context;
-        if (navigatorContext != null) {
-          genieVisibleNotifier.value = false;
-          showSupportOptionsModal(
-            navigatorContext,
-            onClosed: () => genieVisibleNotifier.value = true,
-          );
-        }
-      },
-      child: SizedBox(
-        // Slightly larger size so Geeni feels more prominent.
-        width: 72,
-        height: 72,
-        child: Container(
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            // Match HomeScreen app bar background (light blue).
-            color: Colors.blue.shade50,
-          ),
-          padding: const EdgeInsets.all(4),
-          child: ClipOval(
-            child: Image.asset(
-              'assets/peersglobalgeeni.png',
-              fit: BoxFit.cover,
-            ),
-          ),
-        ),
       ),
     );
   }

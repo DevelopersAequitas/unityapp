@@ -1,3 +1,5 @@
+import 'package:unity/utils/media_url_utils.dart';
+
 class EventGallery {
   final String id;
   final String eventName;
@@ -59,9 +61,7 @@ class EventGallery {
   /// Builds a full URL for the cover image if a relative path is provided.
   String get fullCoverUrl {
     if (coverUrl == null || coverUrl!.isEmpty) return '';
-    if (coverUrl!.startsWith('http')) return coverUrl!;
-    const String baseRoot = 'https://peersunity.com';
-    return '$baseRoot$coverUrl';
+    return MediaUrlUtils.resolveMediaUrl(coverUrl);
   }
 
   static DateTime _parseDateTime(dynamic value) {
@@ -109,19 +109,14 @@ class EventMediaItem {
 
   /// Builds a full URL for the main media file.
   String get fullUrl {
-    if (url.isEmpty) return '';
-    if (url.startsWith('http')) return url;
-    const String baseRoot = 'https://peersunity.com';
-    return '$baseRoot$url';
+    return MediaUrlUtils.resolveMediaUrl(url);
   }
 
   /// Builds a full URL for the thumbnail if available, otherwise falls back to [fullUrl].
   String get fullThumbnailUrl {
     final thumb = thumbnailUrl;
     if (thumb == null || thumb.isEmpty) return fullUrl;
-    if (thumb.startsWith('http')) return thumb;
-    const String baseRoot = 'https://peersunity.com';
-    return '$baseRoot$thumb';
+    return MediaUrlUtils.resolveMediaUrl(thumb);
   }
 }
 

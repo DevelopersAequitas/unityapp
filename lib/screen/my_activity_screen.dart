@@ -18,7 +18,8 @@ import 'package:unity/screen/ask_form_screen.dart';
 import 'package:unity/screen/home_screen.dart';
 import 'package:unity/screen/my_connections_screen.dart';
 import 'package:unity/screen/create_post_screen.dart';
-import 'package:unity/screen/profile_screen.dart';
+import 'package:unity/screen/latest_updates_screen.dart';
+import 'package:unity/screen/feed_screen.dart';
 import 'package:unity/widgets/activities_bottom_sheet.dart';
 
 class MyActivityScreen extends StatefulWidget {
@@ -55,12 +56,18 @@ class _MyActivityScreenState extends State<MyActivityScreen> {
         showActivitiesBottomSheet(context);
         break;
       case 3:
-        // Already on My Activity
+        // Bottom-nav "My Circle" should always open Circles.
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (context) => const FeedScreen()),
+        );
         break;
       case 4:
         Navigator.pushReplacement(
           context,
-          MaterialPageRoute(builder: (context) => const ProfileScreen()),
+          MaterialPageRoute(
+            builder: (context) => const LatestUpdatesScreen(),
+          ),
         );
         break;
     }
@@ -225,7 +232,7 @@ class _MyActivityScreenState extends State<MyActivityScreen> {
               },
             ),
             title: Text(
-              'My Activities',
+              'circles',
               style: AppTypography.headingLarge,
             ),
             centerTitle: false,

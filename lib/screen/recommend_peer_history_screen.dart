@@ -8,7 +8,7 @@ import 'package:unity/services/recommend_peer_history_storage.dart';
 import 'package:unity/screen/home_screen.dart';
 import 'package:unity/screen/my_connections_screen.dart';
 import 'package:unity/screen/my_activity_screen.dart';
-import 'package:unity/screen/profile_screen.dart';
+import 'package:unity/screen/latest_updates_screen.dart';
 import 'package:unity/widgets/activities_bottom_sheet.dart';
 import 'package:intl/intl.dart';
 
@@ -160,7 +160,12 @@ class _RecommendPeerHistoryScreenState extends State<RecommendPeerHistoryScreen>
               Navigator.pushReplacement(context, MaterialPageRoute(builder: (context) => const MyActivityScreen()));
               break;
             case 4:
-              Navigator.pushReplacement(context, MaterialPageRoute(builder: (context) => const ProfileScreen()));
+              Navigator.pushReplacement(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => const LatestUpdatesScreen(),
+                ),
+              );
               break;
           }
         },

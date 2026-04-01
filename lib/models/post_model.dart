@@ -1,3 +1,117 @@
+import 'package:unity/utils/media_url_utils.dart';
+
+String? _pickNonEmptyString(Map<String, dynamic> m, List<String> keys) {
+  for (final k in keys) {
+    final v = m[k];
+    if (v == null) continue;
+    final s = v.toString().trim();
+    if (s.isNotEmpty) return s;
+  }
+  return null;
+}
+
+/// Flattens nested user-like API payloads (user / data / attributes / profile, etc.).
+Map<String, dynamic> _deepCollectUserFields(Map<String, dynamic> json) {
+  final acc = <String, dynamic>{};
+
+  void mergeIn(Map<String, dynamic>? src, int depth) {
+    if (src == null || depth > 6) return;
+    acc.addAll(src);
+
+    final data = src['data'];
+    if (data is Map<String, dynamic>) {
+      acc.addAll(data);
+      final attrs = data['attributes'];
+      if (attrs is Map<String, dynamic>) acc.addAll(attrs);
+    }
+    final attrs = src['attributes'];
+    if (attrs is Map<String, dynamic>) acc.addAll(attrs);
+
+    for (final pk in ['profile', 'user_profile', 'member_profile']) {
+      final p = src[pk];
+      if (p is Map<String, dynamic>) mergeIn(p, depth + 1);
+    }
+  }
+
+  for (final key in ['user', 'member', 'author', 'liker', 'liked_by']) {
+    final v = json[key];
+    if (v is Map<String, dynamic>) mergeIn(v, 0);
+  }
+  final rootProfile = json['profile'];
+  if (rootProfile is Map<String, dynamic>) mergeIn(rootProfile, 0);
+
+  if (acc.isEmpty) {
+    final hasUserishField = _pickNonEmptyString(
+          Map<String, dynamic>.from(json),
+          [
+            'profile_photo_url',
+            'profilePhotoUrl',
+            'avatar_url',
+            'display_name',
+            'displayName',
+            'name',
+            'user_id',
+            'userId',
+          ],
+        ) !=
+        null;
+    if (hasUserishField) mergeIn(Map<String, dynamic>.from(json), 0);
+  }
+
+  return acc;
+}
+
+String _resolveDisplayName(Map<String, dynamic> userLike) {
+  final direct = _pickNonEmptyString(userLike, [
+    'display_name',
+    'displayName',
+    'name',
+    'full_name',
+    'fullName',
+    'nickname',
+    'public_name',
+    'username',
+    'user_name',
+  ]);
+  if (direct != null) return direct;
+
+  final fn = _pickNonEmptyString(userLike, ['first_name', 'firstName']) ?? '';
+  final ln = _pickNonEmptyString(userLike, ['last_name', 'lastName']) ?? '';
+  final combined = '$fn $ln'.trim();
+  if (combined.isNotEmpty) return combined;
+
+  final email = _pickNonEmptyString(userLike, ['email']);
+  if (email != null && email.contains('@')) {
+    return email.split('@').first;
+  }
+
+  final company = _pickNonEmptyString(userLike, ['company_name', 'companyName']);
+  if (company != null) return company;
+
+  return 'Unknown User';
+}
+
+String? _resolveProfilePhotoUrl(Map<String, dynamic> userLike) {
+  final direct = _pickNonEmptyString(userLike, [
+    'profile_photo_url',
+    'profilePhotoUrl',
+    'avatar_url',
+    'avatarUrl',
+    'photo_url',
+    'image_url',
+  ]);
+  if (direct != null) return direct;
+  final photo = userLike['profile_photo'];
+  if (photo is Map<String, dynamic>) {
+    return _pickNonEmptyString(photo, ['url', 'path']);
+  }
+  if (photo != null) {
+    final s = photo.toString().trim();
+    if (s.isNotEmpty) return s;
+  }
+  return null;
+}
+
 class PostModel {
   final String id;
   final String userId;
@@ -34,15 +148,15 @@ class PostModel {
   /// Factory method to create PostModel from JSON
   factory PostModel.fromJson(Map<String, dynamic> json) {
     // Parse author information
-    final author = json['author'] as Map<String, dynamic>? ?? {};
-    final authorId = author['id']?.toString() ?? '';
-    final firstName = author['first_name']?.toString() ?? '';
-    final lastName = author['last_name']?.toString() ?? '';
-    final displayName = author['display_name']?.toString() ?? 
-                       (firstName.isNotEmpty || lastName.isNotEmpty
-                           ? '$firstName $lastName'.trim()
-                           : 'Unknown User');
-    final profilePhotoUrl = author['profile_photo_url']?.toString();
+    final author = json['author'] is Map<String, dynamic>
+        ? json['author'] as Map<String, dynamic>
+        : <String, dynamic>{};
+    final authorFields =
+        author.isEmpty ? <String, dynamic>{} : _deepCollectUserFields({'user': author});
+    final authorId = _pickNonEmptyString(authorFields, ['id']) ?? author['id']?.toString() ?? '';
+    final displayName =
+        author.isEmpty ? 'Unknown User' : _resolveDisplayName(authorFields);
+    final profilePhotoUrl = author.isEmpty ? null : _resolveProfilePhotoUrl(authorFields);
 
     // Parse media
     final mediaList = json['media'] as List<dynamic>? ?? [];
@@ -60,7 +174,7 @@ class PostModel {
         imageUrl = mediaUrl;
         postType = PostType.image;
       } else if (mediaType == 'video' && mediaUrl != null) {
-        videoUrl = mediaUrl;
+        videoUrl = MediaUrlUtils.resolveMediaUrl(mediaUrl);
         postType = PostType.video;
       }
     }
@@ -205,16 +319,13 @@ class CommentModel {
 
   /// Factory method to create CommentModel from JSON
   factory CommentModel.fromJson(Map<String, dynamic> json) {
-    // Parse user information
-    final user = json['user'] as Map<String, dynamic>? ?? {};
-    final userId = user['id']?.toString() ?? json['user_id']?.toString() ?? '';
-    final firstName = user['first_name']?.toString() ?? '';
-    final lastName = user['last_name']?.toString() ?? '';
-    final displayName = user['display_name']?.toString() ?? 
-                       (firstName.isNotEmpty || lastName.isNotEmpty
-                           ? '$firstName $lastName'.trim()
-                           : 'Unknown User');
-    final profilePhotoUrl = user['profile_photo_url']?.toString();
+    final userLike = _deepCollectUserFields(json);
+    final userId = _pickNonEmptyString(userLike, ['id']) ??
+        json['user_id']?.toString() ??
+        json['userId']?.toString() ??
+        '';
+    final displayName = _resolveDisplayName(userLike);
+    final profilePhotoUrl = _resolveProfilePhotoUrl(userLike);
 
     // Parse timestamp
     DateTime timestamp;
@@ -295,16 +406,13 @@ class LikeModel {
 
   /// Factory method to create LikeModel from JSON
   factory LikeModel.fromJson(Map<String, dynamic> json) {
-    // Parse user information
-    final user = json['user'] as Map<String, dynamic>? ?? {};
-    final userId = user['id']?.toString() ?? json['user_id']?.toString() ?? '';
-    final firstName = user['first_name']?.toString() ?? '';
-    final lastName = user['last_name']?.toString() ?? '';
-    final displayName = user['display_name']?.toString() ?? 
-                       (firstName.isNotEmpty || lastName.isNotEmpty
-                           ? '$firstName $lastName'.trim()
-                           : 'Unknown User');
-    final profilePhotoUrl = user['profile_photo_url']?.toString();
+    final userLike = _deepCollectUserFields(json);
+    final userId = _pickNonEmptyString(userLike, ['id']) ??
+        json['user_id']?.toString() ??
+        json['userId']?.toString() ??
+        '';
+    final displayName = _resolveDisplayName(userLike);
+    final profilePhotoUrl = _resolveProfilePhotoUrl(userLike);
 
     // Parse timestamp
     DateTime timestamp;

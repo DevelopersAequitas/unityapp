@@ -37,6 +37,7 @@ import 'package:unity/models/profile_model.dart';
 import 'package:unity/screen/member_profile_screen.dart';
 import 'package:unity/screen/circulars_screen.dart';
 import 'package:unity/screen/settings_screen.dart';
+import 'package:unity/screen/ask_form_screen.dart';
 import 'package:unity/screen/latest_updates_screen.dart';
 import 'package:unity/theme/avatar/app_avatar_sizes.dart';
 import 'package:unity/widgets/activities_bottom_sheet.dart';
@@ -54,6 +55,63 @@ import 'package:unity/services/connection_service.dart';
 import 'package:unity/services/chat_service.dart';
 import 'package:unity/services/access_control_service.dart';
 import 'package:unity/widgets/subscription_bottom_sheet.dart';
+
+class _ProfileCompletionAvatar extends StatelessWidget {
+  final String avatarUrl;
+  final int completionPercentage;
+  final double size;
+  final double avatarRadius;
+
+  const _ProfileCompletionAvatar({
+    required this.avatarUrl,
+    required this.completionPercentage,
+    this.size = 44,
+    this.avatarRadius = 16,
+  });
+
+  ImageProvider _resolveAvatarImageProvider() {
+    final trimmed = avatarUrl.trim();
+    if (trimmed.isEmpty) {
+      return const AssetImage('assets/peersuser.png');
+    }
+    if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
+      return NetworkImage(trimmed);
+    }
+    if (trimmed.startsWith('assets/')) {
+      return AssetImage(trimmed);
+    }
+    return const AssetImage('assets/peersuser.png');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final clamped = completionPercentage.clamp(0, 100);
+    final progress = clamped / 100.0;
+
+    return SizedBox(
+      width: size,
+      height: size,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          CircularProgressIndicator(
+            value: progress,
+            strokeWidth: 4,
+            backgroundColor: Colors.grey.shade300,
+            valueColor:
+                const AlwaysStoppedAnimation<Color>(AppColor.primary),
+            strokeCap: StrokeCap.round,
+          ),
+          CircleAvatar(
+            radius: avatarRadius,
+            backgroundColor: Colors.grey.shade200,
+            backgroundImage: _resolveAvatarImageProvider(),
+          ),
+        ],
+      ),
+    );
+  }
+}
 
 /// HomeScreen - Protected screen that requires authentication
 /// 
@@ -255,6 +313,61 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           // Persist membership_status for access control
           await AccessControlService.initFromProfile(profileData);
 
+          final String? about = (() {
+            final raw = (profileData['about']?.toString() ??
+                    profileData['short_bio']?.toString() ??
+                    profileData['bio']?.toString() ??
+                    '')
+                .trim();
+            return raw.isNotEmpty ? raw : null;
+          })();
+
+          final String? gender = (() {
+            final raw = profileData['gender']?.toString().trim() ?? '';
+            return raw.isNotEmpty ? raw : null;
+          })();
+
+          final DateTime? dob = (() {
+            final raw = profileData['dob']?.toString().trim();
+            if (raw == null || raw.isEmpty) return null;
+            return DateTime.tryParse(raw);
+          })();
+
+          final int? experienceYears = (() {
+            final dynamic raw = profileData['experience_years'];
+            if (raw is int) return raw;
+            final str = raw?.toString();
+            return (str != null && str.trim().isNotEmpty)
+                ? int.tryParse(str.trim())
+                : null;
+          })();
+
+          final String? experienceSummary = (() {
+            final raw =
+                (profileData['experience_summary']?.toString() ?? '').trim();
+            return raw.isNotEmpty ? raw : null;
+          })();
+
+          List<String> parseStringList(dynamic value) {
+            if (value is List) {
+              return value
+                  .map((e) => e?.toString().trim() ?? '')
+                  .where((e) => e.isNotEmpty)
+                  .toList();
+            }
+            if (value is String) {
+              return value
+                  .split(',')
+                  .map((e) => e.trim())
+                  .where((e) => e.isNotEmpty)
+                  .toList();
+            }
+            return const [];
+          }
+
+          final skills = parseStringList(profileData['skills']);
+          final interests = parseStringList(profileData['interests']);
+
           // Create UserProfile from API data
           setState(() {
             _profile = UserProfile(
@@ -282,6 +395,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               lastName: profileData['last_name']?.toString(),
               companyName: profileData['company_name']?.toString(),
               designation: profileData['designation']?.toString(),
+              about: about,
+              gender: gender,
+              dob: dob,
+              experienceYears: experienceYears,
+              experienceSummary: experienceSummary,
+              skills: skills,
+              interests: interests,
             );
             _isLoadingProfile = false;
           });
@@ -827,7 +947,14 @@ Just explore and see if it resonates.''';
 
     switch (index) {
       case 0:
-        // Already on home
+        // If already on home, scroll feed to top.
+        if (_scrollController.hasClients) {
+          _scrollController.animateTo(
+            0,
+            duration: const Duration(milliseconds: 350),
+            curve: Curves.easeOutCubic,
+          );
+        }
         break;
       case 1:
         // My Peers tab: for free_peer users allow only follow-style connections,
@@ -847,24 +974,18 @@ Just explore and see if it resonates.''';
         showActivitiesBottomSheet(context);
         break;
       case 3:
-        if (AccessControlService.isFreePeer) {
-          // Free peers can browse the circles list but not My Activity.
-          Navigator.pushReplacement(
-            context,
-            MaterialPageRoute(builder: (context) => const FeedScreen()),
-          );
-        } else {
-          Navigator.pushReplacement(
-            context,
-            MaterialPageRoute(builder: (context) => const MyActivityScreen()),
-          );
-        }
-        break;
-      case 4:
-        // Profile is visible to all, keep allowed
+        // Always open Circles from the bottom-nav "My Circle" tab.
         Navigator.pushReplacement(
           context,
-          MaterialPageRoute(builder: (context) => const ProfileScreen()),
+          MaterialPageRoute(builder: (context) => const FeedScreen()),
+        );
+        break;
+      case 4:
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(
+            builder: (context) => const LatestUpdatesScreen(),
+          ),
         );
         break;
     }
@@ -1119,6 +1240,27 @@ Just explore and see if it resonates.''';
                           ),
                       ],
                     ),
+                    // Profile avatar (image) - after chat icon
+                    Padding(
+                      padding: const EdgeInsets.only(right: 12),
+                      child: InkWell(
+                        onTap: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) =>
+                                  const ProfileScreen(isOwnProfile: true),
+                            ),
+                          );
+                        },
+                        borderRadius: BorderRadius.circular(999),
+                        child: _ProfileCompletionAvatar(
+                          avatarUrl: (_profile?.avatar ?? 'assets/peersuser.png'),
+                          completionPercentage:
+                              _profile?.completionPercentage ?? 0,
+                        ),
+                      ),
+                    ),
                   ],
                 ),
           body: _buildHomeBody(),
@@ -1179,13 +1321,11 @@ Just explore and see if it resonates.''';
               padding: const EdgeInsets.only(bottom: 16),
               itemCount: state.posts.length + 1 + (state.isLoadingMore ? 1 : 0),
               itemBuilder: (context, index) {
-                // Top menu + "What's on your mind?" card as the first item
+                // "What's on your mind?" card as the first item
                 if (index == 0) {
                   return Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      _buildTopMenu(),
-                      const SizedBox(height: 8),
                       _buildWhatsOnYourMindCard(),
                     ],
                   );
@@ -1263,86 +1403,7 @@ Just explore and see if it resonates.''';
     );
   }
 
-  /// Top quick-access menu for Circles, Gallery, Latest & Videos
-  Widget _buildTopMenu() {
-    return Container(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.03),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: _buildTopMenuItem(
-              icon: Icons.groups_2_outlined,
-              label: 'Circles',
-              onTap: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (context) => const FeedScreen()),
-                );
-              },
-            ),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: _buildTopMenuItem(
-              icon: Icons.photo_library_outlined,
-              label: 'Gallery',
-              onTap: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => const EventGalleryScreen(),
-                  ),
-                );
-              },
-            ),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: _buildTopMenuItem(
-              icon: Icons.timeline_outlined,
-              label: 'Latest',
-              onTap: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => const LatestUpdatesScreen(),
-                  ),
-                );
-              },
-            ),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: _buildTopMenuItem(
-              icon: Icons.play_circle_outline,
-              label: 'Videos',
-              onTap: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => const TimelineFeedScreen(
-                      showOnlyVideos: true,
-                      title: 'Videos',
-                    ),
-                  ),
-                );
-              },
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+  // Top quick-access menu removed; Circles lives in the Circles tab screen now.
 
 
   /// "What's on your mind?" pill below the top menu
@@ -2536,6 +2597,37 @@ Just explore and see if it resonates.''';
           ),
           const Divider(height: 1, thickness: 1, indent: 16, endIndent: 16),
           _buildDrawerMenuItem(
+            icon: Icons.photo_library_outlined,
+            title: 'Gallery',
+            onTap: () {
+              Navigator.pop(context);
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => const EventGalleryScreen(),
+                ),
+              );
+            },
+          ),
+          const Divider(height: 1, thickness: 1, indent: 16, endIndent: 16),
+          _buildDrawerMenuItem(
+            icon: Icons.play_circle_outline,
+            title: 'Videos',
+            onTap: () {
+              Navigator.pop(context);
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => const TimelineFeedScreen(
+                    showOnlyVideos: true,
+                    title: 'Videos',
+                  ),
+                ),
+              );
+            },
+          ),
+          const Divider(height: 1, thickness: 1, indent: 16, endIndent: 16),
+          _buildDrawerMenuItem(
             icon: Icons.star_outline,
             title: 'Rate App',
             onTap: () {
@@ -2564,6 +2656,25 @@ Just explore and see if it resonates.''';
                   builder: (context) => const SettingsScreen(),
                 ),
               );
+            },
+          ),
+          const Divider(height: 1, thickness: 1, indent: 16, endIndent: 16),
+          _buildDrawerMenuItem(
+            icon: Icons.feedback_outlined,
+            title: 'Submit Feedback',
+            onTap: () {
+              Navigator.pop(context);
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => const AskFormScreen(),
+                ),
+              ).then((_) {
+                if (!mounted) return;
+                try {
+                  context.read<CoinBloc>().add(const RefreshCoinsEvent());
+                } catch (_) {}
+              });
             },
           ),
           const Divider(height: 1, thickness: 1),

@@ -18,6 +18,7 @@ class AppColor {
   // ============================================
   static const secondary = Color(0xFF0D3157); // Dark blue-gray
   static const secondaryLight = Color(0xFF1A4A7A); // Lighter secondary
+
   static const secondaryColor = secondary;
   static const headingtext = secondary;
   
