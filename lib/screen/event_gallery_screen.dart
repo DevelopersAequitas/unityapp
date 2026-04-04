@@ -4,13 +4,6 @@ import 'package:unity/services/event_gallery_service.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/widgets/bottom_nav_bar.dart';
-import 'package:unity/screen/home_screen.dart';
-import 'package:unity/screen/my_connections_screen.dart';
-import 'package:unity/screen/create_post_screen.dart';
-import 'package:unity/screen/my_activity_screen.dart';
-import 'package:unity/screen/profile_screen.dart';
-import 'package:unity/widgets/activities_bottom_sheet.dart';
-import 'package:unity/widgets/activities_bottom_sheet.dart';
 
 class EventGalleryScreen extends StatefulWidget {
   const EventGalleryScreen({super.key});
@@ -24,7 +17,6 @@ class _EventGalleryScreenState extends State<EventGalleryScreen> {
   bool _isLoading = true;
   String? _errorMessage;
   List<EventGallery> _events = [];
-  int _currentIndex = 0;
 
   @override
   void initState() {
@@ -48,6 +40,7 @@ class _EventGalleryScreenState extends State<EventGalleryScreen> {
       final events = items
           .whereType<Map<String, dynamic>>()
           .map(EventGallery.fromListJson)
+          .where((event) => event.imageCount > 0)
           .toList();
 
       setState(() {
@@ -66,90 +59,25 @@ class _EventGalleryScreenState extends State<EventGalleryScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColor.backgroundLight,
+      backgroundColor: AppColor.backgroundSecondary,
       appBar: AppBar(
-        backgroundColor: Colors.white,
-        surfaceTintColor: Colors.white,
-        elevation: 0.8,
-        shadowColor: Colors.black.withOpacity(0.06),
+        backgroundColor: AppColor.backgroundSecondary,
+        elevation: 0,
         leading: IconButton(
-          icon: const Icon(
-            Icons.arrow_back_ios_new_rounded,
-            color: AppColor.headingtext,
-            size: 20,
-          ),
+          icon: const Icon(Icons.arrow_back, color: Colors.black),
           onPressed: () => Navigator.pop(context),
         ),
-        titleSpacing: 0,
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Event Gallery',
-              style: AppTypography.appBarTitle.copyWith(
-                color: AppColor.headingtext,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            const SizedBox(height: 2),
-            Text(
-              'Relive your favourite community moments',
-              style: AppTypography.captionSmall.withColor(AppColor.textSecondary),
-            ),
-          ],
+        title: Text(
+          'Event Gallery',
+          style: AppTypography.appBarTitle.copyWith(color: Colors.black),
         ),
       ),
-      body: RefreshIndicator(
-        onRefresh: _loadEventGalleries,
-        child: _buildBody(),
-      ),
+      body: RefreshIndicator(onRefresh: _loadEventGalleries, child: _buildBody()),
       bottomNavigationBar: BottomNavBar(
-        currentIndex: _currentIndex,
-        onTap: _onTabTapped,
+        currentIndex: 0,
+        onTap: (_) {},
       ),
     );
-  }
-
-  void _onTabTapped(int index) {
-    setState(() {
-      _currentIndex = index;
-    });
-
-    switch (index) {
-      case 0:
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(builder: (context) => const HomeScreen()),
-        );
-        break;
-      case 1:
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(
-            builder: (context) => const MyConnectionsScreen(
-              showOnlyConnections: true,
-              bottomNavIndex: 1,
-            ),
-          ),
-        );
-        break;
-      case 2:
-        // Open unified activities bottom sheet from center (+) button
-        showActivitiesBottomSheet(context);
-        break;
-      case 3:
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(builder: (context) => const MyActivityScreen()),
-        );
-        break;
-      case 4:
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(builder: (context) => const ProfileScreen()),
-        );
-        break;
-    }
   }
 
   Widget _buildBody() {
@@ -178,7 +106,9 @@ class _EventGalleryScreenState extends State<EventGalleryScreen> {
                 const SizedBox(height: 16),
                 Text(
                   'Could not load event galleries',
-                  style: AppTypography.title.withColor(Colors.grey.shade800),
+                  style: AppTypography.h4.copyWith(
+                    color: Colors.grey.shade800,
+                  ),
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 8),
@@ -221,7 +151,9 @@ class _EventGalleryScreenState extends State<EventGalleryScreen> {
                 const SizedBox(height: 16),
                 Text(
                   'No Event Galleries',
-                  style: AppTypography.title.withColor(Colors.grey.shade800),
+                  style: AppTypography.h4.copyWith(
+                    color: Colors.grey.shade800,
+                  ),
                 ),
                 const SizedBox(height: 8),
                 Text(
@@ -239,7 +171,7 @@ class _EventGalleryScreenState extends State<EventGalleryScreen> {
     }
 
     return ListView.builder(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.fromLTRB(14, 14, 14, 20),
       itemCount: _events.length,
       itemBuilder: (context, index) {
         final event = _events[index];
@@ -249,26 +181,24 @@ class _EventGalleryScreenState extends State<EventGalleryScreen> {
   }
 
   Widget _buildEventCard(EventGallery event) {
-    final date = event.eventDate;
-    final dateString =
-        '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year}';
-
     return Container(
-      margin: const EdgeInsets.only(bottom: 14),
+      margin: const EdgeInsets.only(bottom: 16),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(18),
+        color: AppColor.cardBackground,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: AppColor.cardBorder),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.04),
-            blurRadius: 16,
-            offset: const Offset(0, 8),
+            color: AppColor.shadowLight,
+            blurRadius: 14,
+            offset: const Offset(0, 6),
           ),
         ],
       ),
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(20),
           onTap: () {
             Navigator.push(
               context,
@@ -281,187 +211,81 @@ class _EventGalleryScreenState extends State<EventGalleryScreen> {
             );
           },
           child: ClipRRect(
-            borderRadius: BorderRadius.circular(18),
-            child: Stack(
-              children: [
-                // Background image
-                SizedBox(
-                  height: 190,
-                  width: double.infinity,
-                  child: event.fullCoverUrl.isNotEmpty
+            borderRadius: BorderRadius.circular(20),
+            child: AspectRatio(
+              aspectRatio: 16 / 9,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  event.fullCoverUrl.isNotEmpty
                       ? Image.network(
                           event.fullCoverUrl,
                           fit: BoxFit.cover,
+                          loadingBuilder: (context, child, progress) {
+                            if (progress == null) return child;
+                            return Container(
+                              color: AppColor.backgroundDark,
+                              alignment: Alignment.center,
+                              child: const SizedBox(
+                                width: 26,
+                                height: 26,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2.4,
+                                  valueColor: AlwaysStoppedAnimation<Color>(
+                                    AppColor.primary,
+                                  ),
+                                ),
+                              ),
+                            );
+                          },
                           errorBuilder: (context, error, stackTrace) {
                             return Container(
-                              color: Colors.grey.shade200,
-                              alignment: Alignment.center,
+                              color: AppColor.backgroundDark,
                               child: const Icon(
                                 Icons.broken_image_outlined,
-                                color: Colors.grey,
-                                size: 32,
+                                color: AppColor.iconSecondary,
+                                size: 40,
                               ),
                             );
                           },
                         )
                       : Container(
-                          color: Colors.grey.shade200,
-                          alignment: Alignment.center,
+                          color: AppColor.backgroundDark,
                           child: const Icon(
                             Icons.event,
-                            color: Colors.grey,
+                            color: AppColor.iconSecondary,
                             size: 40,
                           ),
                         ),
-                ),
-                // Gradient overlay
-                Positioned.fill(
-                  child: DecoratedBox(
+                  const DecoratedBox(
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
                         begin: Alignment.topCenter,
                         end: Alignment.bottomCenter,
                         colors: [
-                          Colors.black.withOpacity(0.1),
-                          Colors.black.withOpacity(0.75),
+                          Color(0x00000000),
+                          Color(0x22000000),
+                          Color(0xAA000000),
                         ],
                       ),
                     ),
                   ),
-                ),
-                // Date pill
-                Positioned(
-                  top: 10,
-                  left: 12,
-                  child: Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                    decoration: BoxDecoration(
-                      color: Colors.black.withOpacity(0.4),
-                      borderRadius: BorderRadius.circular(999),
-                      border: Border.all(
-                        color: Colors.white.withOpacity(0.2),
-                        width: 0.6,
+                  Positioned(
+                    left: 14,
+                    right: 14,
+                    bottom: 12,
+                    child: Text(
+                      event.eventName,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.h5.copyWith(
+                        color: AppColor.textOnPrimary,
+                        fontWeight: FontWeight.w700,
                       ),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(
-                          Icons.event,
-                          size: 14,
-                          color: Colors.white,
-                        ),
-                        const SizedBox(width: 4),
-                        Text(
-                          dateString,
-                          style: AppTypography.caption.copyWith(
-                            color: Colors.white,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      ],
                     ),
                   ),
-                ),
-                // Media stats pill
-                Positioned(
-                  top: 10,
-                  right: 12,
-                  child: Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                    decoration: BoxDecoration(
-                      color: Colors.black.withOpacity(0.4),
-                      borderRadius: BorderRadius.circular(999),
-                      border: Border.all(
-                        color: Colors.white.withOpacity(0.2),
-                        width: 0.6,
-                      ),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(
-                          Icons.photo_library_outlined,
-                          size: 14,
-                          color: Colors.white,
-                        ),
-                        const SizedBox(width: 4),
-                        Text(
-                          '${event.imageCount}',
-                          style: AppTypography.caption.copyWith(
-                            color: Colors.white,
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        const Icon(
-                          Icons.videocam_outlined,
-                          size: 14,
-                          color: Colors.white,
-                        ),
-                        const SizedBox(width: 4),
-                        Text(
-                          '${event.videoCount}',
-                          style: AppTypography.caption.copyWith(
-                            color: Colors.white,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                // Bottom content
-                Positioned(
-                  left: 14,
-                  right: 14,
-                  bottom: 12,
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              event.eventName,
-                              style: AppTypography.titleSmall.bold.withColor(Colors.white),
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              'Tap to view all memories',
-                              style: AppTypography.captionSmall.withColor(Colors.white70),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Container(
-                        padding: const EdgeInsets.all(6),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          shape: BoxShape.circle,
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withOpacity(0.25),
-                              blurRadius: 10,
-                              offset: const Offset(0, 4),
-                            ),
-                          ],
-                        ),
-                        child: Icon(
-                          Icons.chevron_right_rounded,
-                          color: AppColor.buttonbackgroundcolor,
-                          size: 22,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
@@ -576,7 +400,9 @@ class _EventGalleryDetailScreenState extends State<EventGalleryDetailScreen> {
                 const SizedBox(height: 16),
                 Text(
                   'Could not load event',
-                  style: AppTypography.title.withColor(Colors.grey.shade800),
+                  style: AppTypography.h4.copyWith(
+                    color: Colors.grey.shade800,
+                  ),
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 8),
@@ -609,6 +435,10 @@ class _EventGalleryDetailScreenState extends State<EventGalleryDetailScreen> {
     }
 
     final media = event.media;
+    final imageMedia = media
+        .where((item) =>
+            item.mediaType.toLowerCase() != 'video' && item.fullUrl.isNotEmpty)
+        .toList();
 
     if (media.isEmpty) {
       return ListView(
@@ -626,7 +456,9 @@ class _EventGalleryDetailScreenState extends State<EventGalleryDetailScreen> {
                 const SizedBox(height: 16),
                 Text(
                   'No Media Yet',
-                  style: AppTypography.title.withColor(Colors.grey.shade800),
+                  style: AppTypography.h4.copyWith(
+                    color: Colors.grey.shade800,
+                  ),
                 ),
                 const SizedBox(height: 8),
                 Text(
@@ -646,106 +478,18 @@ class _EventGalleryDetailScreenState extends State<EventGalleryDetailScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Header Section with Gradient
-        Container(
-          padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              colors: [
-                AppColor.primaryUltraLight,
-                Colors.white,
-              ],
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-            ),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: AppColor.buttonbackgroundcolor.withOpacity(0.1),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Icon(
-                      Icons.photo_library_rounded,
-                      color: AppColor.buttonbackgroundcolor,
-                      size: 20,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Row(
-                      children: [
-                        Icon(
-                          Icons.image_outlined,
-                          size: 16,
-                          color: Colors.grey.shade600,
-                        ),
-                        const SizedBox(width: 6),
-                        Text(
-                          '${event.imageCount} Photos',
-                          style: AppTypography.labelMedium.semiBold.withColor(Colors.grey.shade600),
-                        ),
-                        if (event.videoCount > 0) ...[
-                          const SizedBox(width: 16),
-                          Icon(
-                            Icons.videocam_outlined,
-                            size: 16,
-                            color: Colors.grey.shade600,
-                          ),
-                          const SizedBox(width: 6),
-                          Text(
-                            '${event.videoCount} Videos',
-                            style: AppTypography.labelMedium.semiBold.withColor(Colors.grey.shade600),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              if (event.description != null && event.description!.isNotEmpty) ...[
-                const SizedBox(height: 12),
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: AppColor.borderLight,
-                      width: 1,
-                    ),
-                  ),
-                  child: Text(
-                    event.description!,
-                    style: AppTypography.bodySmall.copyWith(
-                      color: Colors.grey.shade700,
-                      height: 1.4,
-                    ),
-                  ),
-                ),
-              ],
-            ],
-          ),
-        ),
-        // Gallery Grid
         Expanded(
           child: GridView.builder(
-            padding: const EdgeInsets.all(12),
+            padding: const EdgeInsets.all(8),
             gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 3,
+              crossAxisCount: 2,
               crossAxisSpacing: 8,
               mainAxisSpacing: 8,
-              childAspectRatio: 1.0, // Square grid items
             ),
             itemCount: media.length,
             itemBuilder: (context, index) {
               final item = media[index];
-              return _buildMediaItem(item, index);
+              return _buildMediaItem(item, imageMedia);
             },
           ),
         ),
@@ -753,218 +497,274 @@ class _EventGalleryDetailScreenState extends State<EventGalleryDetailScreen> {
     );
   }
 
-  Widget _buildMediaItem(EventMediaItem item, int index) {
+  Widget _buildMediaItem(EventMediaItem item, List<EventMediaItem> imageMedia) {
     final isVideo = item.mediaType.toLowerCase() == 'video';
-    final thumbnailUrl = item.fullThumbnailUrl;
-    final fullImageUrl = item.fullUrl; // Use full URL for better quality in full screen
+    final imageUrl = item.fullThumbnailUrl;
 
     return GestureDetector(
       onTap: () {
-        if (!isVideo && fullImageUrl.isNotEmpty) {
+        if (!isVideo && imageUrl.isNotEmpty) {
+          final initialImageIndex = imageMedia.indexWhere(
+            (mediaItem) => mediaItem.id == item.id,
+          );
+          final imageUrls = imageMedia.map((mediaItem) => mediaItem.fullUrl).toList();
+
+          if (initialImageIndex == -1 || imageUrls.isEmpty) {
+            return;
+          }
+
           Navigator.push(
             context,
             MaterialPageRoute(
-              builder: (context) => _FullScreenImageViewer(imageUrl: fullImageUrl),
+              builder: (context) => _FullScreenImageViewer(
+                imageUrls: imageUrls,
+                initialIndex: initialImageIndex,
+              ),
             ),
           );
         }
         // For videos we just show the thumbnail with play icon for now.
       },
-      child: Container(
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(12),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.08),
-              blurRadius: 8,
-              offset: const Offset(0, 2),
-              spreadRadius: 0,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          Container(
+            decoration: BoxDecoration(
+              color: Colors.grey.shade200,
+              borderRadius: BorderRadius.circular(8),
             ),
-          ],
-        ),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(12),
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              // Image Container with proper aspect ratio - using contain to show full image without cropping
-              Container(
-                color: Colors.grey.shade50,
-                child: thumbnailUrl.isNotEmpty
-                    ? Image.network(
-                        thumbnailUrl,
-                        fit: BoxFit.contain, // Show full image without cropping
-                        loadingBuilder: (context, child, loadingProgress) {
-                          if (loadingProgress == null) return child;
-                          return Container(
-                            color: Colors.grey.shade100,
-                            child: Center(
-                              child: CircularProgressIndicator(
-                                value: loadingProgress.expectedTotalBytes != null
-                                    ? loadingProgress.cumulativeBytesLoaded /
-                                        loadingProgress.expectedTotalBytes!
-                                    : null,
-                                strokeWidth: 2,
-                                valueColor: AlwaysStoppedAnimation<Color>(
-                                  AppColor.buttonbackgroundcolor,
-                                ),
-                              ),
-                            ),
-                          );
-                        },
-                        errorBuilder: (context, error, stackTrace) {
-                          return Container(
-                            color: Colors.grey.shade200,
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Icon(
-                                  Icons.broken_image_outlined,
-                                  color: Colors.grey.shade400,
-                                  size: 32,
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  'Failed to load',
-                                  style: AppTypography.captionSmall.withColor(Colors.grey.shade500),
-                                ),
-                              ],
-                            ),
-                          );
-                        },
-                      )
-                    : Container(
-                        color: Colors.grey.shade200,
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(
-                              isVideo ? Icons.videocam_outlined : Icons.image_outlined,
-                              color: Colors.grey.shade400,
-                              size: 32,
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              isVideo ? 'Video' : 'Image',
-                              style: AppTypography.captionSmall.withColor(Colors.grey.shade500),
-                            ),
-                          ],
+            clipBehavior: Clip.antiAlias,
+            child: imageUrl.isNotEmpty
+                ? Image.network(
+                    imageUrl,
+                    fit: BoxFit.cover,
+                    errorBuilder: (context, error, stackTrace) {
+                      return Container(
+                        color: Colors.grey.shade300,
+                        child: const Icon(
+                          Icons.broken_image_outlined,
+                          color: Colors.grey,
+                          size: 40,
                         ),
-                      ),
-              ),
-              // Video Overlay
-              if (isVideo)
-                Container(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [
-                        Colors.black.withOpacity(0.3),
-                        Colors.black.withOpacity(0.5),
-                      ],
-                    ),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Center(
-                    child: Container(
-                      padding: const EdgeInsets.all(8),
-                      decoration: BoxDecoration(
-                        color: Colors.black.withOpacity(0.6),
-                        shape: BoxShape.circle,
-                      ),
-                      child: const Icon(
-                        Icons.play_arrow_rounded,
-                        color: Colors.white,
-                        size: 32,
-                      ),
+                      );
+                    },
+                  )
+                : Container(
+                    color: Colors.grey.shade300,
+                    child: Icon(
+                      isVideo ? Icons.videocam_outlined : Icons.image_outlined,
+                      color: Colors.grey,
+                      size: 40,
                     ),
                   ),
-                ),
-              // Subtle border overlay for better definition
-              Container(
-                decoration: BoxDecoration(
-                  border: Border.all(
-                    color: Colors.black.withOpacity(0.05),
-                    width: 0.5,
-                  ),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-              ),
-            ],
           ),
-        ),
+          if (isVideo)
+            Container(
+              decoration: BoxDecoration(
+                color: Colors.black.withOpacity(0.25),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: const Center(
+                child: Icon(
+                  Icons.play_circle_fill,
+                  color: Colors.white,
+                  size: 46,
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }
 }
 
-class _FullScreenImageViewer extends StatelessWidget {
-  final String imageUrl;
+class _FullScreenImageViewer extends StatefulWidget {
+  final List<String> imageUrls;
+  final int initialIndex;
 
-  const _FullScreenImageViewer({required this.imageUrl});
+  const _FullScreenImageViewer({
+    required this.imageUrls,
+    required this.initialIndex,
+  });
+
+  @override
+  State<_FullScreenImageViewer> createState() => _FullScreenImageViewerState();
+}
+
+class _FullScreenImageViewerState extends State<_FullScreenImageViewer>
+    with SingleTickerProviderStateMixin {
+  static const double _doubleTapZoomScale = 2.5;
+  late final PageController _pageController;
+  late final AnimationController _zoomAnimationController;
+  final Map<int, TransformationController> _controllers = {};
+  Animation<Matrix4>? _zoomAnimation;
+  int _currentIndex = 0;
+  bool _isCurrentImageZoomed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _currentIndex = widget.initialIndex;
+    _pageController = PageController(initialPage: widget.initialIndex);
+    _zoomAnimationController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 220),
+    );
+  }
+
+  @override
+  void dispose() {
+    _zoomAnimationController.dispose();
+    _pageController.dispose();
+    for (final controller in _controllers.values) {
+      controller.dispose();
+    }
+    super.dispose();
+  }
+
+  TransformationController _controllerForIndex(int index) {
+    if (_controllers.containsKey(index)) {
+      return _controllers[index]!;
+    }
+
+    final controller = TransformationController();
+    controller.addListener(() {
+      if (!mounted || index != _currentIndex) return;
+      final zoomed = controller.value.getMaxScaleOnAxis() > 1.01;
+      if (zoomed != _isCurrentImageZoomed) {
+        setState(() {
+          _isCurrentImageZoomed = zoomed;
+        });
+      }
+    });
+
+    _controllers[index] = controller;
+    return controller;
+  }
+
+  void _onPageChanged(int index) {
+    final controller = _controllers[index];
+    final zoomed = controller != null
+        ? controller.value.getMaxScaleOnAxis() > 1.01
+        : false;
+
+    setState(() {
+      _currentIndex = index;
+      _isCurrentImageZoomed = zoomed;
+    });
+  }
+
+  void _handleDoubleTap(TapDownDetails details, BoxConstraints constraints) {
+    final controller = _controllerForIndex(_currentIndex);
+    final currentScale = controller.value.getMaxScaleOnAxis();
+    if (currentScale > 1.01) {
+      _animateMatrix(controller, Matrix4.identity());
+      return;
+    }
+
+    final tapPosition = details.localPosition;
+    final x = -tapPosition.dx * (_doubleTapZoomScale - 1);
+    final y = -tapPosition.dy * (_doubleTapZoomScale - 1);
+
+    final target = Matrix4.identity()
+      ..translate(x, y)
+      ..scale(_doubleTapZoomScale);
+    _animateMatrix(controller, target);
+  }
+
+  void _animateMatrix(TransformationController controller, Matrix4 target) {
+    _zoomAnimationController.stop();
+    _zoomAnimationController.reset();
+    _zoomAnimation = Matrix4Tween(
+      begin: controller.value,
+      end: target,
+    ).animate(
+      CurvedAnimation(
+        parent: _zoomAnimationController,
+        curve: Curves.easeOutCubic,
+      ),
+    );
+
+    void listener() {
+      final animation = _zoomAnimation;
+      if (animation == null) return;
+      controller.value = animation.value;
+    }
+
+    _zoomAnimationController.addListener(listener);
+    _zoomAnimationController.forward().whenCompleteOrCancel(() {
+      _zoomAnimationController.removeListener(listener);
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.black,
-      appBar: AppBar(
-        backgroundColor: Colors.black,
-        iconTheme: const IconThemeData(color: Colors.white),
-        elevation: 0,
-      ),
-      body: Center(
-        child: InteractiveViewer(
-          minScale: 0.5,
-          maxScale: 4.0,
-          child: Image.network(
-            imageUrl,
-            fit: BoxFit.contain,
-            loadingBuilder: (context, child, loadingProgress) {
-              if (loadingProgress == null) return child;
-              return Center(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    CircularProgressIndicator(
-                      value: loadingProgress.expectedTotalBytes != null
-                          ? loadingProgress.cumulativeBytesLoaded /
-                              loadingProgress.expectedTotalBytes!
-                          : null,
-                      valueColor: const AlwaysStoppedAnimation<Color>(Colors.white),
-                      strokeWidth: 3,
-                    ),
-                    const SizedBox(height: 16),
-                    Text(
-                      'Loading image...',
-                      style: AppTypography.body.withColor(Colors.white70),
-                    ),
-                  ],
-                ),
-              );
-            },
-            errorBuilder: (context, error, stackTrace) {
-              return Center(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    const Icon(
-                      Icons.broken_image_outlined,
-                      color: Colors.white70,
-                      size: 64,
-                    ),
-                    const SizedBox(height: 16),
-                    Text(
-                      'Failed to load image',
-                      style: AppTypography.body.withColor(Colors.white70),
-                    ),
-                  ],
-                ),
-              );
-            },
+      body: Stack(
+        children: [
+          Positioned.fill(
+            child: PageView.builder(
+              controller: _pageController,
+              physics: _isCurrentImageZoomed
+                  ? const NeverScrollableScrollPhysics()
+                  : const ClampingScrollPhysics(),
+              itemCount: widget.imageUrls.length,
+              onPageChanged: _onPageChanged,
+              itemBuilder: (context, index) {
+                final imageUrl = widget.imageUrls[index];
+                final controller = _controllerForIndex(index);
+
+                return LayoutBuilder(
+                  builder: (context, constraints) {
+                    return GestureDetector(
+                      behavior: HitTestBehavior.translucent,
+                      onDoubleTapDown: (details) =>
+                          _handleDoubleTap(details, constraints),
+                      child: InteractiveViewer(
+                        transformationController: controller,
+                        minScale: 1.0,
+                        maxScale: 4.0,
+                        constrained: true,
+                        boundaryMargin: EdgeInsets.zero,
+                        panEnabled: true,
+                        scaleEnabled: true,
+                        panAxis: PanAxis.free,
+                        clipBehavior: Clip.hardEdge,
+                        child: SizedBox(
+                          width: constraints.maxWidth,
+                          height: constraints.maxHeight,
+                          child: Image.network(
+                            imageUrl,
+                            fit: BoxFit.contain,
+                            errorBuilder: (context, error, stackTrace) {
+                              return const Center(
+                                child: Icon(
+                                  Icons.broken_image_outlined,
+                                  color: Colors.white,
+                                  size: 64,
+                                ),
+                              );
+                            },
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                );
+              },
+            ),
           ),
-        ),
+          SafeArea(
+            child: Align(
+              alignment: Alignment.topLeft,
+              child: IconButton(
+                icon: const Icon(Icons.arrow_back, color: Colors.white),
+                onPressed: () => Navigator.pop(context),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

@@ -34,6 +34,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
   bool _isLoadingLikes = false;
   bool _showLikesList = false;
   String? _currentUserId;
+  String? _currentUserDisplayName;
 
   @override
   void initState() {
@@ -44,24 +45,56 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
     });
     _loadComments();
     _loadLikes();
-    _getCurrentUserId();
+    _loadCurrentUserFromSession();
   }
 
-  /// Get current user ID from auth/me endpoint
-  Future<void> _getCurrentUserId() async {
+  /// Parses display name from `/auth/me` (and nested `user`) payloads.
+  String? _parseSessionDisplayName(Map<String, dynamic> m) {
+    for (final k in [
+      'display_name',
+      'displayName',
+      'name',
+      'full_name',
+      'fullName',
+    ]) {
+      final v = m[k];
+      if (v != null) {
+        final s = v.toString().trim();
+        if (s.isNotEmpty) return s;
+      }
+    }
+    final fn = '${m['first_name'] ?? m['firstName'] ?? ''}'.trim();
+    final ln = '${m['last_name'] ?? m['lastName'] ?? ''}'.trim();
+    final combined = '$fn $ln'.trim();
+    if (combined.isNotEmpty) return combined;
+    final email = m['email']?.toString().trim();
+    if (email != null && email.contains('@')) return email.split('@').first;
+    return null;
+  }
+
+  /// Current user id + display name from auth/me (for like list when API omits liker name).
+  Future<void> _loadCurrentUserFromSession() async {
     try {
       final response = await _apiService.get('/auth/me', requiresAuth: true);
       if (response.statusCode == 200 || response.statusCode == 201) {
-        final data = jsonDecode(response.body);
-        final userData = data['data'] ?? data;
+        final data = jsonDecode(response.body) as Map<String, dynamic>;
+        final payload = data['data'] ?? data;
+        if (payload is! Map) return;
+        final root = Map<String, dynamic>.from(payload as Map);
+        final nestedUser = root['user'];
+        final userMap = nestedUser is Map
+            ? Map<String, dynamic>.from(nestedUser as Map)
+            : root;
         if (mounted) {
           setState(() {
-            _currentUserId = userData['id']?.toString();
+            _currentUserId = userMap['id']?.toString() ?? root['id']?.toString();
+            _currentUserDisplayName =
+                _parseSessionDisplayName(userMap) ?? _parseSessionDisplayName(root);
           });
         }
       }
     } catch (e) {
-      // If fails, leave as null
+      // Leave session fields null
     }
   }
 
@@ -463,6 +496,19 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
   }
 
   Widget _buildLikeItem(LikeModel like) {
+    final isMe = _currentUserId != null &&
+        like.userId.isNotEmpty &&
+        like.userId == _currentUserId;
+    final resolvedName = (like.userName == 'Unknown User' ||
+            like.userName.trim().isEmpty) &&
+        isMe &&
+        (_currentUserDisplayName != null &&
+            _currentUserDisplayName!.trim().isNotEmpty)
+        ? _currentUserDisplayName!.trim()
+        : like.userName.trim().isEmpty
+            ? 'User'
+            : like.userName;
+
     return Padding(
       padding: const EdgeInsets.only(bottom: 12.0),
       child: Row(
@@ -483,7 +529,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  like.userName,
+                  resolvedName,
                   style: AppTypography.listTitle.semiBold.withColor(Colors.black),
                 ),
                 const SizedBox(height: 2),

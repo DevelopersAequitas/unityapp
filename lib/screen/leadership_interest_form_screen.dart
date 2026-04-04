@@ -8,7 +8,7 @@ import 'package:unity/services/auth_storage.dart';
 import 'package:unity/screen/home_screen.dart';
 import 'package:unity/screen/my_connections_screen.dart';
 import 'package:unity/screen/my_activity_screen.dart';
-import 'package:unity/screen/profile_screen.dart';
+import 'package:unity/screen/latest_updates_screen.dart';
 import 'package:unity/screen/leadership_form_history_screen.dart';
 import 'package:unity/widgets/activities_bottom_sheet.dart';
 import 'package:unity/services/leader_form_history_storage.dart';
@@ -495,7 +495,9 @@ class _LeadershipInterestFormScreenState
             case 4:
               Navigator.pushReplacement(
                 context,
-                MaterialPageRoute(builder: (context) => const ProfileScreen()),
+                MaterialPageRoute(
+                  builder: (context) => const LatestUpdatesScreen(),
+                ),
               );
               break;
           }

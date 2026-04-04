@@ -14,7 +14,7 @@ import 'package:unity/screen/home_screen.dart';
 import 'package:unity/screen/my_connections_screen.dart';
 import 'package:unity/screen/create_post_screen.dart';
 import 'package:unity/screen/my_activity_screen.dart';
-import 'package:unity/screen/profile_screen.dart';
+import 'package:unity/screen/latest_updates_screen.dart';
 import 'package:unity/services/api_service.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -493,7 +493,9 @@ class _TimelineFeedScreenState extends State<TimelineFeedScreen> {
       case 4:
         Navigator.pushReplacement(
           context,
-          MaterialPageRoute(builder: (context) => const ProfileScreen()),
+          MaterialPageRoute(
+            builder: (context) => const LatestUpdatesScreen(),
+          ),
         );
         break;
     }

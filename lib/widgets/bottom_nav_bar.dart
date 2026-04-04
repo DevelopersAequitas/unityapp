@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:sizer/sizer.dart';
 
-class BottomNavBar extends StatelessWidget {
+class BottomNavBar extends StatefulWidget {
   final int currentIndex;
   final Function(int) onTap;
 
@@ -12,6 +13,45 @@ class BottomNavBar extends StatelessWidget {
     required this.currentIndex,
     required this.onTap,
   });
+
+  @override
+  State<BottomNavBar> createState() => _BottomNavBarState();
+}
+
+class _BottomNavBarState extends State<BottomNavBar>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _centerButtonController;
+  late final Animation<double> _centerScale;
+  late final Animation<double> _centerRotation;
+
+  @override
+  void initState() {
+    super.initState();
+    _centerButtonController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1600),
+    )..repeat(reverse: true);
+
+    _centerScale = Tween<double>(begin: 0.92, end: 1.06).animate(
+      CurvedAnimation(
+        parent: _centerButtonController,
+        curve: Curves.easeInOut,
+      ),
+    );
+
+    _centerRotation = Tween<double>(begin: -0.04, end: 0.04).animate(
+      CurvedAnimation(
+        parent: _centerButtonController,
+        curve: Curves.easeInOut,
+      ),
+    );
+  }
+
+  @override
+  void dispose() {
+    _centerButtonController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -66,8 +106,18 @@ class BottomNavBar extends StatelessWidget {
               SizedBox(width: 2.w),
               Expanded(
                 child: _buildNavItem(
-                  icon: Icons.circle,
-                  label: 'My Circles',
+                  iconWidget: SvgPicture.asset(
+                    'assets/circlelogo.svg',
+                    width: iconSize,
+                    height: iconSize,
+                    colorFilter: ColorFilter.mode(
+                      widget.currentIndex == 3
+                          ? AppColor.buttonbackgroundcolor
+                          : Colors.grey.shade600,
+                      BlendMode.srcIn,
+                    ),
+                  ),
+                  label: 'My Circle',
                   index: 3,
                   iconSize: iconSize,
                 ),
@@ -75,8 +125,8 @@ class BottomNavBar extends StatelessWidget {
               SizedBox(width: 1.w),
               Expanded(
                 child: _buildNavItem(
-                  icon: Icons.person,
-                  label: 'Profile',
+                  icon: Icons.auto_awesome_outlined,
+                  label: 'Highlight',
                   index: 4,
                   iconSize: iconSize,
                 ),
@@ -89,17 +139,22 @@ class BottomNavBar extends StatelessWidget {
   }
 
   Widget _buildNavItem({
-    required IconData icon,
+    IconData? icon,
+    Widget? iconWidget,
     required String label,
     required int index,
     required double iconSize,
   }) {
-    final isActive = currentIndex == index;
+    final isActive = widget.currentIndex == index;
+    assert(
+      (icon == null) != (iconWidget == null),
+      'Provide either icon or iconWidget',
+    );
 
     return Material(
       color: Colors.transparent,
       child: InkWell(
-        onTap: () => onTap(index),
+        onTap: () => widget.onTap(index),
         borderRadius: BorderRadius.circular(1.5.h),
         splashColor: AppColor.buttonbackgroundcolor.withOpacity(0.1),
         highlightColor: AppColor.buttonbackgroundcolor.withOpacity(0.05),
@@ -118,13 +173,14 @@ class BottomNavBar extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(
-                icon,
-                color: isActive
-                    ? AppColor.buttonbackgroundcolor
-                    : Colors.grey.shade600,
-                size: iconSize,
-              ),
+              iconWidget ??
+                  Icon(
+                    icon,
+                    color: isActive
+                        ? AppColor.buttonbackgroundcolor
+                        : Colors.grey.shade600,
+                    size: iconSize,
+                  ),
               SizedBox(height: 0.5.h),
               Flexible(
                 child: Text(
@@ -158,35 +214,42 @@ class BottomNavBar extends StatelessWidget {
         color: Colors.transparent,
         elevation: 0,
         child: InkWell(
-          onTap: () => onTap(2),
+          onTap: () => widget.onTap(2),
           borderRadius: BorderRadius.circular(centerButtonSize / 2),
           splashColor: AppColor.buttonbackgroundcolor.withOpacity(0.2),
           highlightColor: AppColor.buttonbackgroundcolor.withOpacity(0.1),
-          child: Container(
-            width: centerButtonSize,
-            height: centerButtonSize,
-            decoration: BoxDecoration(
-              color: Colors.white,
-              shape: BoxShape.circle,
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withOpacity(0.1),
-                  blurRadius: 1.5.h,
-                  offset: Offset(0, 0.5.h),
-                  spreadRadius: 0,
+          child: ScaleTransition(
+            scale: _centerScale,
+            child: RotationTransition(
+              turns: _centerRotation,
+              child: Container(
+                width: centerButtonSize,
+                height: centerButtonSize,
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  shape: BoxShape.circle,
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withOpacity(0.1),
+                      blurRadius: 1.5.h,
+                      offset: Offset(0, 0.5.h),
+                      spreadRadius: 0,
+                    ),
+                    BoxShadow(
+                      color: Colors.black.withOpacity(0.05),
+                      blurRadius: 0.8.h,
+                      offset: Offset(0, 0.25.h),
+                      spreadRadius: 0,
+                    ),
+                  ],
                 ),
-                BoxShadow(
-                  color: Colors.black.withOpacity(0.05),
-                  blurRadius: 0.8.h,
-                  offset: Offset(0, 0.25.h),
-                  spreadRadius: 0,
+                child: ClipOval(
+                  child: Image.asset(
+                    'assets/colaboration.png',
+                    fit: BoxFit.cover,
+                  ),
                 ),
-              ],
-            ),
-            child: Icon(
-              Icons.add,
-              color: AppColor.buttonbackgroundcolor,
-              size: 28.sp,
+              ),
             ),
           ),
         ),

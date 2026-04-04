@@ -10,7 +10,7 @@ import 'package:unity/screen/referral_passed_form_screen.dart';
 import 'package:unity/screen/my_activity_screen.dart';
 import 'package:unity/screen/home_screen.dart';
 import 'package:unity/screen/my_connections_screen.dart';
-import 'package:unity/screen/profile_screen.dart';
+import 'package:unity/screen/latest_updates_screen.dart';
 import 'package:unity/screen/create_post_screen.dart';
 import 'package:unity/widgets/activities_bottom_sheet.dart';
 import 'package:sizer/sizer.dart';
@@ -775,7 +775,9 @@ class _ReferralsScreenState extends State<ReferralsScreen>
             case 4:
               Navigator.pushReplacement(
                 context,
-                MaterialPageRoute(builder: (context) => const ProfileScreen()),
+                MaterialPageRoute(
+                  builder: (context) => const LatestUpdatesScreen(),
+                ),
               );
               break;
     }

@@ -1,3 +1,4 @@
+import 'package:unity/utils/membership_api_dates.dart';
 import 'package:unity/utils/string_utils.dart';
 
 class CityModel {
@@ -98,6 +99,10 @@ class MemberDetail {
   final CityModel? city;
   final String? bio;
   final String membershipStatus;
+  final DateTime? membershipStartsAt;
+  final DateTime? membershipEndsAt;
+  final DateTime? circleJoinedAt;
+  final DateTime? circleExpiresAt;
   final int coinsBalance;
   final String? profilePhotoUrl;
   final String? coverPhotoUrl;
@@ -120,6 +125,10 @@ class MemberDetail {
     this.city,
     this.bio,
     required this.membershipStatus,
+    this.membershipStartsAt,
+    this.membershipEndsAt,
+    this.circleJoinedAt,
+    this.circleExpiresAt,
     required this.coinsBalance,
     this.profilePhotoUrl,
     this.coverPhotoUrl,
@@ -148,6 +157,10 @@ class MemberDetail {
           : null,
       bio: json['bio']?.toString(),
       membershipStatus: json['membership_status']?.toString() ?? 'visitor',
+      membershipStartsAt: membershipDateFromProfileMap(json, isEnd: false),
+      membershipEndsAt: membershipDateFromProfileMap(json, isEnd: true),
+      circleJoinedAt: parseApiDateTime(json['circle_joined_at']),
+      circleExpiresAt: parseApiDateTime(json['circle_expires_at']),
       coinsBalance: json['coins_balance'] as int? ?? 0,
       profilePhotoUrl: json['profile_photo_url']?.toString(),
       coverPhotoUrl: json['cover_photo_url']?.toString(),
@@ -155,9 +168,7 @@ class MemberDetail {
       socialLinks: json['social_links'] != null
           ? SocialLinks.fromJson(json['social_links'] as Map<String, dynamic>)
           : null,
-      lastLoginAt: json['last_login_at'] != null
-          ? DateTime.tryParse(json['last_login_at'].toString())
-          : null,
+      lastLoginAt: parseApiDateTime(json['last_login_at']),
       createdAt: json['created_at'] != null
           ? DateTime.parse(json['created_at'].toString())
           : DateTime.now(),

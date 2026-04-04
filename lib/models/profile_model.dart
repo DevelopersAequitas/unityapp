@@ -29,6 +29,12 @@ class UserProfile {
   final SocialLinks? socialLinks;
   final String? profilePhotoId;
   final String? coverPhotoId;
+  /// From API `membership_status` (e.g. `free_peer`, `member`).
+  final String? membershipStatus;
+  /// From API `membership_starts_at` (ISO-8601).
+  final DateTime? membershipStartsAt;
+  /// From API `membership_ends_at` (ISO-8601).
+  final DateTime? membershipEndsAt;
 
   UserProfile({
     required this.id,
@@ -57,6 +63,9 @@ class UserProfile {
     this.socialLinks,
     this.profilePhotoId,
     this.coverPhotoId,
+    this.membershipStatus,
+    this.membershipStartsAt,
+    this.membershipEndsAt,
   });
 
   // Check if profile is complete
@@ -122,6 +131,9 @@ class UserProfile {
     SocialLinks? socialLinks,
     String? profilePhotoId,
     String? coverPhotoId,
+    String? membershipStatus,
+    DateTime? membershipStartsAt,
+    DateTime? membershipEndsAt,
   }) {
     return UserProfile(
       id: id ?? this.id,
@@ -150,6 +162,9 @@ class UserProfile {
       socialLinks: socialLinks ?? this.socialLinks,
       profilePhotoId: profilePhotoId ?? this.profilePhotoId,
       coverPhotoId: coverPhotoId ?? this.coverPhotoId,
+      membershipStatus: membershipStatus ?? this.membershipStatus,
+      membershipStartsAt: membershipStartsAt ?? this.membershipStartsAt,
+      membershipEndsAt: membershipEndsAt ?? this.membershipEndsAt,
     );
   }
 }

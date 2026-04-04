@@ -6,7 +6,7 @@ import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/widgets/bottom_nav_bar.dart';
 import 'package:unity/widgets/shimmer_widget.dart';
 import 'package:unity/screen/home_screen.dart';
-import 'package:unity/screen/profile_screen.dart';
+import 'package:unity/screen/latest_updates_screen.dart';
 import 'package:unity/screen/create_post_screen.dart';
 import 'package:unity/screen/my_connections_screen.dart';
 import 'package:unity/screen/circle_details_screen.dart';
@@ -29,12 +29,13 @@ class FeedScreen extends StatefulWidget {
 
 class _FeedScreenState extends State<FeedScreen>
     with SingleTickerProviderStateMixin, WidgetsBindingObserver {
-  // This screen represents the "Circles" quick-access entry from Home,
-  // not the bottom‑nav "My Circles" tab, so keep Home selected.
-  int   _currentIndex = 0;
+  // Bottom-nav item index 3 is "My Circle" and maps to this screen.
+  int _currentIndex = 3;
   DateTime? _lastBackPressTime;
   final TextEditingController _searchController = TextEditingController();
   final List<CircleModel> _circles = [];
+  final List<CircleModel> _myCircles = [];
+  Set<String> _myCircleIds = <String>{};
   final CircleService _circleService = CircleService();
   bool _isLoading = true;
 
@@ -65,6 +66,7 @@ class _FeedScreenState extends State<FeedScreen>
   Future<void> _refreshAll({bool silent = false}) async {
     await Future.wait([
       _loadCircles(silent: silent),
+      _loadMyCircles(silent: silent),
       _loadRequests(silent: silent),
     ]);
   }
@@ -95,7 +97,7 @@ class _FeedScreenState extends State<FeedScreen>
     }
 
     try {
-      final circles = await _circleService.fetchFeaturedCircles();
+      final circles = await _circleService.fetchAllCircles();
       if (!mounted) return;
       setState(() {
         _circles
@@ -110,6 +112,44 @@ class _FeedScreenState extends State<FeedScreen>
         _isLoading = false;
       });
     }
+  }
+
+  Future<void> _loadMyCircles({bool silent = false}) async {
+    try {
+      final circles = await _circleService.fetchMyCircles();
+      if (!mounted) return;
+      setState(() {
+        _myCircles
+          ..clear()
+          ..addAll(circles);
+        _myCircleIds = circles.map((c) => c.id).toSet();
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _myCircles.clear();
+        _myCircleIds = <String>{};
+      });
+    }
+  }
+
+  List<CircleModel> _combinedCirclesForDisplay() {
+    final Map<String, CircleModel> byId = {
+      for (final c in _circles) c.id: c,
+    };
+
+    // My circles first (preserve API order), then all others.
+    final List<CircleModel> result = [];
+    final Set<String> seen = <String>{};
+
+    for (final c in _myCircles) {
+      final CircleModel value = byId[c.id] ?? c;
+      if (seen.add(value.id)) result.add(value);
+    }
+    for (final c in _circles) {
+      if (seen.add(c.id)) result.add(c);
+    }
+    return result;
   }
 
   Future<void> _loadRequests({bool silent = false}) async {
@@ -208,25 +248,14 @@ class _FeedScreenState extends State<FeedScreen>
         showActivitiesBottomSheet(context);
         break;
       case 3:
-        // FeedScreen IS the circles page — tapping "My Circles" again just stays here.
-        // For premium users, My Circles means MyActivity; navigate there.
-        () async {
-          await AccessControlService.refreshFromServerIfPossible();
-          if (!AccessControlService.isFreePeer) {
-            Navigator.pushReplacement(
-              context,
-              MaterialPageRoute(
-                builder: (context) => const MyActivityScreen(),
-              ),
-            );
-          }
-        }();
-        // Free peers are already on the circles listing — do nothing.
+        // Already on Circles.
         break;
       case 4:
         Navigator.pushReplacement(
           context,
-          MaterialPageRoute(builder: (context) => const ProfileScreen()),
+          MaterialPageRoute(
+            builder: (context) => const LatestUpdatesScreen(),
+          ),
         );
         break;
     }
@@ -292,9 +321,10 @@ class _FeedScreenState extends State<FeedScreen>
 
     // Filter circles based on search query
     final query = _searchController.text.trim().toLowerCase();
+    final List<CircleModel> circlesForDisplay = _combinedCirclesForDisplay();
     final List<CircleModel> filteredCircles = query.isEmpty
-        ? _circles
-        : _circles
+        ? circlesForDisplay
+        : circlesForDisplay
             .where((c) =>
                 c.name.toLowerCase().contains(query) ||
                 c.tagline.toLowerCase().contains(query))
@@ -327,7 +357,7 @@ class _FeedScreenState extends State<FeedScreen>
             },
           ),
           title: Text(
-            'Explore Circles',
+            'circles',
             style: AppTypography.headingMedium.copyWith(
               color: AppColor.textHeading,
               letterSpacing: -0.5,
@@ -409,6 +439,29 @@ class _FeedScreenState extends State<FeedScreen>
         scaleFor,
         horizontalPadding,
         verticalPadding,
+      );
+    }
+
+    final joinedCircles =
+        filteredCircles.where((c) => _myCircleIds.contains(c.id)).toList(growable: false);
+    final remainingCircles =
+        filteredCircles.where((c) => !_myCircleIds.contains(c.id)).toList(growable: false);
+
+    Widget sectionHeader(String title) {
+      return Padding(
+        padding: EdgeInsets.fromLTRB(
+          scaleFor(16),
+          scaleFor(6),
+          scaleFor(16),
+          scaleFor(10),
+        ),
+        child: Text(
+          title,
+          style: AppTypography.title.bold.copyWith(
+            color: AppColor.textHeading,
+            fontSize: scaleFor(16),
+          ),
+        ),
       );
     }
 
@@ -494,30 +547,44 @@ class _FeedScreenState extends State<FeedScreen>
             ),
           )
         else
-          SliverPadding(
-            padding: EdgeInsets.fromLTRB(
-              0, // Full width: no horizontal padding for sliver
-              scaleFor(2),
-              0,
-              scaleFor(40),
-            ),
-            sliver: SliverList(
-              delegate: SliverChildBuilderDelegate(
-                (context, index) {
-                  final circle = filteredCircles[index];
-                  return Padding(
-                    padding: EdgeInsets.only(bottom: scaleFor(8)),
-                    child: _buildCircleCard(
-                      circle,
-                      scaleFor,
-                      index,
-                    ),
-                  );
-                },
-                childCount: filteredCircles.length,
+          ...[
+            if (joinedCircles.isNotEmpty)
+              SliverToBoxAdapter(child: sectionHeader('Joined circles')),
+            if (joinedCircles.isNotEmpty)
+              SliverPadding(
+                padding: EdgeInsets.fromLTRB(0, scaleFor(2), 0, scaleFor(8)),
+                sliver: SliverList(
+                  delegate: SliverChildBuilderDelegate(
+                    (context, index) {
+                      final circle = joinedCircles[index];
+                      return Padding(
+                        padding: EdgeInsets.only(bottom: scaleFor(8)),
+                        child: _buildCircleCard(circle, scaleFor, index),
+                      );
+                    },
+                    childCount: joinedCircles.length,
+                  ),
+                ),
               ),
-            ),
-          ),
+            if (remainingCircles.isNotEmpty)
+              SliverToBoxAdapter(child: sectionHeader('All circles')),
+            if (remainingCircles.isNotEmpty)
+              SliverPadding(
+                padding: EdgeInsets.fromLTRB(0, scaleFor(2), 0, scaleFor(40)),
+                sliver: SliverList(
+                  delegate: SliverChildBuilderDelegate(
+                    (context, index) {
+                      final circle = remainingCircles[index];
+                      return Padding(
+                        padding: EdgeInsets.only(bottom: scaleFor(8)),
+                        child: _buildCircleCard(circle, scaleFor, index),
+                      );
+                    },
+                    childCount: remainingCircles.length,
+                  ),
+                ),
+              ),
+          ],
       ],
     );
   }
@@ -719,7 +786,8 @@ class _FeedScreenState extends State<FeedScreen>
       final p = r.paymentStatus.toLowerCase();
       return p == 'paid' || p == 'success' || p == 'completed';
     });
-    final isJoinedEffective = hasPaidJoin;
+    final isJoinedByMembership = _myCircleIds.contains(circle.id) || circle.isJoined;
+    final isJoinedEffective = hasPaidJoin || isJoinedByMembership;
     final isPending = _requests.any((r) =>
         r.circleId == circle.id && r.status.toLowerCase().contains('pending'));
 
