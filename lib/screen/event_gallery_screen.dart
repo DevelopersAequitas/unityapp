@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+       import 'package:flutter/material.dart';
 import 'package:unity/models/event_gallery_model.dart';
 import 'package:unity/services/event_gallery_service.dart';
 import 'package:unity/theme/color/app_color.dart';

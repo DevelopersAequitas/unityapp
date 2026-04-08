@@ -12,6 +12,7 @@ import 'package:unity/screen/testimonials_screen.dart';
 import 'package:unity/screen/find_build_collaborations_screen.dart';
 import 'package:unity/screen/claim_your_coin_screen.dart';
 import 'package:unity/screen/register_visitor_form_screen.dart';
+import 'package:unity/screen/add_impect_screen.dart';
 import 'package:unity/services/access_control_service.dart';
 import 'package:unity/widgets/subscription_bottom_sheet.dart';
 
@@ -165,6 +166,13 @@ class _ActivityDefinition {
 }
 
 const List<_ActivityDefinition> _activities = [
+  _ActivityDefinition(
+    icon: Icons.add_task_rounded,
+    title: 'Add Impact',
+    gradientColors: [Color(0xFF0EA5E9), Color(0xFF22C55E)],
+    screen: AddImpectScreen(),
+    refreshCoins: true,
+  ),
   _ActivityDefinition(
     icon: Icons.add_circle_outline,
     title: 'Find & Build Collaborations',
