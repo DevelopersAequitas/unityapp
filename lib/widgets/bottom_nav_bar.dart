@@ -56,7 +56,7 @@ class _BottomNavBarState extends State<BottomNavBar>
   @override
   Widget build(BuildContext context) {
     // Responsive dimensions using Sizer
-    final double barHeight = 8.5.h;
+    final double barHeight = 9.2.h;
     final double iconSize = 15.sp;
     final double centerButtonSize = 5.5.h;
     final double horizontalPadding = 4.w;
@@ -208,53 +208,68 @@ class _BottomNavBarState extends State<BottomNavBar>
   Widget _buildCenterButton({
     required double centerButtonSize,
   }) {
-    return Container(
-      margin: EdgeInsets.only(bottom: 1.h),
-      child: Material(
-        color: Colors.transparent,
-        elevation: 0,
-        child: InkWell(
-          onTap: () => widget.onTap(2),
-          borderRadius: BorderRadius.circular(centerButtonSize / 2),
-          splashColor: AppColor.buttonbackgroundcolor.withOpacity(0.2),
-          highlightColor: AppColor.buttonbackgroundcolor.withOpacity(0.1),
-          child: ScaleTransition(
-            scale: _centerScale,
-            child: RotationTransition(
-              turns: _centerRotation,
-              child: Container(
-                width: centerButtonSize,
-                height: centerButtonSize,
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  shape: BoxShape.circle,
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withOpacity(0.1),
-                      blurRadius: 1.5.h,
-                      offset: Offset(0, 0.5.h),
-                      spreadRadius: 0,
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          margin: EdgeInsets.only(bottom: 0.35.h),
+          child: Material(
+            color: Colors.transparent,
+            elevation: 0,
+            child: InkWell(
+              onTap: () => widget.onTap(2),
+              borderRadius: BorderRadius.circular(centerButtonSize / 2),
+              splashColor: AppColor.buttonbackgroundcolor.withOpacity(0.2),
+              highlightColor: AppColor.buttonbackgroundcolor.withOpacity(0.1),
+              child: ScaleTransition(
+                scale: _centerScale,
+                child: RotationTransition(
+                  turns: _centerRotation,
+                  child: Container(
+                    width: centerButtonSize,
+                    height: centerButtonSize,
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      shape: BoxShape.circle,
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withOpacity(0.1),
+                          blurRadius: 1.5.h,
+                          offset: Offset(0, 0.5.h),
+                          spreadRadius: 0,
+                        ),
+                        BoxShadow(
+                          color: Colors.black.withOpacity(0.05),
+                          blurRadius: 0.8.h,
+                          offset: Offset(0, 0.25.h),
+                          spreadRadius: 0,
+                        ),
+                      ],
                     ),
-                    BoxShadow(
-                      color: Colors.black.withOpacity(0.05),
-                      blurRadius: 0.8.h,
-                      offset: Offset(0, 0.25.h),
-                      spreadRadius: 0,
+                    child: ClipOval(
+                      child: Image.asset(
+                        'assets/colaboration.png',
+                        fit: BoxFit.cover,
+                      ),
                     ),
-                  ],
-                ),
-                child: ClipOval(
-                  child: Image.asset(
-                    'assets/colaboration.png',
-                    fit: BoxFit.cover,
                   ),
                 ),
               ),
             ),
           ),
         ),
-      ),
+        Text(
+          'Impect',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          textAlign: TextAlign.center,
+          style: AppTypography.bottomNavLabel.copyWith(
+            fontWeight: FontWeight.w600,
+            color: AppColor.buttonbackgroundcolor,
+            height: 1.0,
+          ),
+        ),
+      ],
     );
   }
 }
-

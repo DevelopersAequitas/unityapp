@@ -27,6 +27,25 @@ class RegisterScreen extends StatefulWidget {
 }
 
 class _RegisterScreenState extends State<RegisterScreen> {
+  static const List<String> _designationOptions = [
+    'Founder',
+    'Co-Founder',
+    'Business Owner',
+    'Entrepreneur',
+    'Managing Director',
+    'Director',
+    'Partner',
+    'Consultant',
+    'Independent Professional',
+    'Chartered Accountant',
+    'Lawyer',
+    'Advisor',
+    'Startup Founder',
+    'Solopreneur',
+    'Self-Employed',
+    'Startup/Business Investor',
+  ];
+
   // Form Controllers
   final _formKey = GlobalKey<FormState>();
   final _firstNameController = TextEditingController();
@@ -34,9 +53,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _emailController = TextEditingController();
   final _phoneController = TextEditingController();
   final _businessController = TextEditingController();
-  final _positionController = TextEditingController();
-  final _passwordController = TextEditingController();
-  final _confirmPasswordController = TextEditingController();
+
+  /// Single-select designation (Position) from [_designationOptions].
+  String? _selectedDesignation;
 
   // Focus Nodes for better UX
   final _firstNameFocus = FocusNode();
@@ -44,13 +63,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _emailFocus = FocusNode();
   final _phoneFocus = FocusNode();
   final _businessFocus = FocusNode();
-  final _positionFocus = FocusNode();
-  final _passwordFocus = FocusNode();
-  final _confirmPasswordFocus = FocusNode();
-
-  // Password visibility
-  bool _obscurePassword = true;
-  bool _obscureConfirmPassword = true;
 
   @override
   void dispose() {
@@ -59,17 +71,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
     _emailController.dispose();
     _phoneController.dispose();
     _businessController.dispose();
-    _positionController.dispose();
-    _passwordController.dispose();
-    _confirmPasswordController.dispose();
     _firstNameFocus.dispose();
     _lastNameFocus.dispose();
     _emailFocus.dispose();
     _phoneFocus.dispose();
     _businessFocus.dispose();
-    _positionFocus.dispose();
-    _passwordFocus.dispose();
-    _confirmPasswordFocus.dispose();
     super.dispose();
   }
 
@@ -416,7 +422,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
         _buildCustomField(
           controller: _businessController,
           focusNode: _businessFocus,
-          nextFocus: _positionFocus,
+          nextFocus: null,
           icon: Icons.business_outlined,
           hint: "Enter business name",
           keyboardType: TextInputType.text,
@@ -435,75 +441,123 @@ class _RegisterScreenState extends State<RegisterScreen> {
         ),
         SizedBox(height: getFieldSpacing()),
 
-        // Position
+        // Position (single-select)
         _buildFieldLabel("Position", w, isTablet, isDesktop, isSmallPhone, textScaleFactor),
         SizedBox(height: getLabelSpacing()),
-        _buildCustomField(
-          controller: _positionController,
-          focusNode: _positionFocus,
-          nextFocus: _passwordFocus,
-          icon: Icons.work_outline,
-          hint: "Your position",
-          keyboardType: TextInputType.text,
-          textCapitalization: TextCapitalization.words,
+        _buildDesignationDropdown(
           w: w,
           isTablet: isTablet,
           isDesktop: isDesktop,
           isSmallPhone: isSmallPhone,
-          textScaleFactor: textScaleFactor,
-          validator: (value) {
-            if (value == null || value.trim().isEmpty) {
-              return 'Position is required';
-            }
-            return null;
-          },
-        ),
-        SizedBox(height: getFieldSpacing()),
-
-        // Password
-        _buildFieldLabel("Password", w, isTablet, isDesktop, isSmallPhone, textScaleFactor),
-        SizedBox(height: getLabelSpacing()),
-        _buildPasswordField(
-          controller: _passwordController,
-          focusNode: _passwordFocus,
-          nextFocus: _confirmPasswordFocus,
-          hint: "Enter password",
-          obscureText: _obscurePassword,
-          onToggleVisibility: () {
-            setState(() {
-              _obscurePassword = !_obscurePassword;
-            });
-          },
-          w: w,
-          isTablet: isTablet,
-          isDesktop: isDesktop,
-          isSmallPhone: isSmallPhone,
-          textScaleFactor: textScaleFactor,
-        ),
-        SizedBox(height: getFieldSpacing()),
-
-        // Confirm Password
-        _buildFieldLabel("Confirm Password", w, isTablet, isDesktop, isSmallPhone, textScaleFactor),
-        SizedBox(height: getLabelSpacing()),
-        _buildPasswordField(
-          controller: _confirmPasswordController,
-          focusNode: _confirmPasswordFocus,
-          nextFocus: null,
-          hint: "Confirm password",
-          obscureText: _obscureConfirmPassword,
-          onToggleVisibility: () {
-            setState(() {
-              _obscureConfirmPassword = !_obscureConfirmPassword;
-            });
-          },
-          w: w,
-          isTablet: isTablet,
-          isDesktop: isDesktop,
-          isSmallPhone: isSmallPhone,
-          textScaleFactor: textScaleFactor,
-          isConfirmPassword: true,
         ),
       ],
+    );
+  }
+
+  Widget _buildDesignationDropdown({
+    required double w,
+    required bool isTablet,
+    required bool isDesktop,
+    required bool isSmallPhone,
+  }) {
+    double getIconSize() {
+      if (isDesktop) return 24;
+      if (isTablet) return 22;
+      return 20;
+    }
+
+    double getHorizontalPadding() {
+      if (isDesktop) return 22;
+      if (isTablet) return 20;
+      if (isSmallPhone) return 14;
+      return 16;
+    }
+
+    double getVerticalPadding() {
+      if (isDesktop) return 22;
+      if (isTablet) return 20;
+      if (isSmallPhone) return 16;
+      return 18;
+    }
+
+    double getBorderRadius() {
+      if (isDesktop || isTablet) return 14;
+      return 12;
+    }
+
+    final decoration = InputDecoration(
+      prefixIcon: Icon(
+        Icons.work_outline,
+        color: Colors.grey.shade600,
+        size: getIconSize(),
+      ),
+      hintText: 'Select your position',
+      hintStyle: AppTypography.inputHint.copyWith(
+        color: Colors.grey.shade400,
+      ),
+      filled: true,
+      fillColor: Colors.grey.shade50,
+      contentPadding: EdgeInsets.symmetric(
+        horizontal: getHorizontalPadding(),
+        vertical: getVerticalPadding(),
+      ),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(getBorderRadius()),
+        borderSide: BorderSide(color: Colors.grey.shade300, width: 1),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(getBorderRadius()),
+        borderSide: BorderSide(color: Colors.grey.shade300, width: 1),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(getBorderRadius()),
+        borderSide: BorderSide(
+          color: AppColor.buttonbackgroundcolor,
+          width: 2,
+        ),
+      ),
+      errorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(getBorderRadius()),
+        borderSide: const BorderSide(color: Colors.red, width: 1),
+      ),
+      focusedErrorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(getBorderRadius()),
+        borderSide: const BorderSide(color: Colors.red, width: 2),
+      ),
+    );
+
+    return DropdownButtonFormField<String>(
+      value: _selectedDesignation,
+      isExpanded: true,
+      icon: Icon(
+        Icons.keyboard_arrow_down_rounded,
+        color: Colors.grey.shade600,
+        size: getIconSize() + 2,
+      ),
+      style: AppTypography.input.copyWith(color: AppColor.headingtext),
+      dropdownColor: AppColor.white,
+      decoration: decoration,
+      items: _designationOptions
+          .map(
+            (title) => DropdownMenuItem<String>(
+              value: title,
+              child: Text(
+                title,
+                overflow: TextOverflow.ellipsis,
+                maxLines: 1,
+              ),
+            ),
+          )
+          .toList(),
+      onChanged: (value) {
+        setState(() => _selectedDesignation = value);
+      },
+      validator: (value) {
+        if (value == null || value.isEmpty) {
+          return 'Please select a position';
+        }
+        return null;
+      },
     );
   }
 
@@ -784,22 +838,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       return;
                     }
 
-                    // Validate password match
-                    final password = _passwordController.text;
-                    final confirmPassword = _confirmPasswordController.text;
-
-                    if (password != confirmPassword) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('Passwords Do Not Match'),
-                          backgroundColor: Colors.red,
-                          behavior: SnackBarBehavior.floating,
-                        ),
-                      );
-                      _confirmPasswordFocus.requestFocus();
-                      return;
-                    }
-
                     FocusScope.of(context).unfocus();
 
                     // Dispatch BLoC event
@@ -810,9 +848,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             email: _emailController.text.trim(),
                             phone: _phoneController.text.trim(),
                             companyName: _businessController.text.trim(),
-                            designation: _positionController.text.trim(),
-                            password: password,
-                            passwordConfirmation: confirmPassword,
+                            designation: (_selectedDesignation ?? '').trim(),
                           ),
                         );
                   },
@@ -835,132 +871,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
           ),
         );
       },
-    );
-  }
-
-  Widget _buildPasswordField({
-    required TextEditingController controller,
-    required FocusNode focusNode,
-    required FocusNode? nextFocus,
-    required String hint,
-    required bool obscureText,
-    required VoidCallback onToggleVisibility,
-    required double w,
-    required bool isTablet,
-    required bool isDesktop,
-    required bool isSmallPhone,
-    required double textScaleFactor,
-    bool isConfirmPassword = false,
-  }) {
-    double getFieldFontSize() {
-      if (isDesktop) return 17;
-      if (isTablet) return 16;
-      if (isSmallPhone) return w * 0.038;
-      return w * 0.042;
-    }
-
-    double getIconSize() {
-      if (isDesktop) return 24;
-      if (isTablet) return 22;
-      return 20;
-    }
-
-    double getHorizontalPadding() {
-      if (isDesktop) return 22;
-      if (isTablet) return 20;
-      if (isSmallPhone) return 14;
-      return 16;
-    }
-
-    double getVerticalPadding() {
-      if (isDesktop) return 22;
-      if (isTablet) return 20;
-      if (isSmallPhone) return 16;
-      return 18;
-    }
-
-    double getBorderRadius() {
-      if (isDesktop || isTablet) return 14;
-      return 12;
-    }
-
-    return TextFormField(
-      controller: controller,
-      focusNode: focusNode,
-      obscureText: obscureText,
-      keyboardType: TextInputType.visiblePassword,
-      style: AppTypography.input.copyWith(
-        color: AppColor.headingtext,
-      ),
-      validator: (value) {
-        if (value == null || value.isEmpty) {
-          return isConfirmPassword
-              ? 'Please confirm your password'
-              : 'Please enter a password';
-        }
-        if (!isConfirmPassword) {
-          // Password field validation only
-          if (value.length < 6) {
-            return 'Password must be at least 6 characters';
-          }
-        }
-        return null;
-      },
-      onFieldSubmitted: (value) {
-        if (nextFocus != null) {
-          FocusScope.of(context).requestFocus(nextFocus);
-        } else {
-          focusNode.unfocus();
-        }
-      },
-      decoration: InputDecoration(
-        prefixIcon: Icon(
-          Icons.lock_outline,
-          color: Colors.grey.shade600,
-          size: getIconSize(),
-        ),
-        suffixIcon: IconButton(
-          icon: Icon(
-            obscureText ? Icons.visibility_outlined : Icons.visibility_off_outlined,
-            color: Colors.grey.shade600,
-            size: getIconSize(),
-          ),
-          onPressed: onToggleVisibility,
-        ),
-        hintText: hint,
-        hintStyle: AppTypography.inputHint.copyWith(
-          color: Colors.grey.shade400,
-        ),
-        filled: true,
-        fillColor: Colors.grey.shade50,
-        contentPadding: EdgeInsets.symmetric(
-          horizontal: getHorizontalPadding(),
-          vertical: getVerticalPadding(),
-        ),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(getBorderRadius()),
-          borderSide: BorderSide(color: Colors.grey.shade300, width: 1),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(getBorderRadius()),
-          borderSide: BorderSide(color: Colors.grey.shade300, width: 1),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(getBorderRadius()),
-          borderSide: BorderSide(
-            color: AppColor.buttonbackgroundcolor,
-            width: 2,
-          ),
-        ),
-        errorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(getBorderRadius()),
-          borderSide: const BorderSide(color: Colors.red, width: 1),
-        ),
-        focusedErrorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(getBorderRadius()),
-          borderSide: const BorderSide(color: Colors.red, width: 2),
-        ),
-      ),
     );
   }
 }

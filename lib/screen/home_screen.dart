@@ -55,6 +55,9 @@ import 'package:unity/services/connection_service.dart';
 import 'package:unity/services/chat_service.dart';
 import 'package:unity/services/access_control_service.dart';
 import 'package:unity/widgets/subscription_bottom_sheet.dart';
+import 'package:unity/screen/life_impact_history_screen.dart';
+import 'package:unity/screen/notifications_screen.dart';
+import 'package:unity/services/impact_service.dart';
 
 class _ProfileCompletionAvatar extends StatelessWidget {
   final String avatarUrl;
@@ -132,17 +135,26 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   bool _isLoadingProfile = true;
   final ProfileService _profileService = ProfileService();
   final ApiService _apiService = ApiService();
+  final ImpactService _impactService = ImpactService();
   final ConnectionService _connectionService = ConnectionService();
   final ChatService _chatService = ChatService();
 
   /// Periodic timer to keep badges (connections + chat unread) in sync
   /// without requiring manual refresh or navigation.
   Timer? _badgesTimer;
+  Timer? _impactTimer;
 
   /// Pending connection requests count (who can connect with you)
   int _connectionRequestsCount = 0;
   /// Total unread messages across all chats
   int _chatUnreadCount = 0;
+  // Notification badge count removed.
+
+  /// Total Impact (from GET /life-impact/history)
+  int _totalImpactCount = 0;
+  bool _loadingTotalImpact = false; // used only for first load / explicit refresh
+  bool _impactPollInFlight = false; // prevents overlapping silent refreshes
+  int _impactLoadGeneration = 0; // ignore stale responses if a newer load started
 
 
   /// Fetch report reasons from API: GET /posts/report-reasons
@@ -189,6 +201,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     _loadConnectionRequestsCount();
     // Load chat unread count (conversation status)
     _loadChatUnreadCount();
+    // Load total impact count for app bar
+    _loadTotalImpactCount();
+    // Notifications badge count removed per UI requirement.
+    _startImpactAutoRefresh();
 
     // Keep badges up to date automatically while the user is on HomeScreen,
     // so they do not need to manually refresh or leave/return to see updates.
@@ -197,6 +213,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       if (!mounted) return;
       _loadConnectionRequestsCount();
       _loadChatUnreadCount();
+      // Notifications badge count removed per UI requirement.
     });
 
     // Setup scroll listener for pagination
@@ -262,6 +279,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     WidgetsBinding.instance.removeObserver(this);
     _scrollController.dispose();
     _badgesTimer?.cancel();
+    _impactTimer?.cancel();
     super.dispose();
   }
 
@@ -283,7 +301,213 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       context.read<PostFeedBloc>().add(const RefreshPostsEvent());
       _loadConnectionRequestsCount();
       _loadChatUnreadCount();
+      _loadTotalImpactCount();
+      // Notifications badge count removed per UI requirement.
     }
+  }
+
+  void _startImpactAutoRefresh() {
+    _impactTimer?.cancel();
+    // Refresh occasionally; UI updates only when value changes.
+    _impactTimer = Timer.periodic(const Duration(seconds: 30), (_) {
+      if (!mounted) return;
+      _loadTotalImpactCount(silent: true);
+    });
+  }
+
+  // Notification badge count removed.
+
+  /// JSON objects from [jsonDecode] are not always typed as [Map<String, dynamic>].
+  Map<String, dynamic>? _jsonObjectToStringKeyMap(dynamic value) {
+    if (value is Map<String, dynamic>) return value;
+    if (value is Map) {
+      return value.map(
+        (dynamic k, dynamic v) => MapEntry(k.toString(), v),
+      );
+    }
+    return null;
+  }
+
+  int? _readIntLoose(dynamic v) {
+    if (v == null) return null;
+    if (v is num) return v.toInt();
+    return int.tryParse(v.toString());
+  }
+
+  /// Finds the first [total_life_impacted] int anywhere in the JSON tree (API
+  /// shape varies; avoids missing [data.total_life_impacted] due to typing).
+  int? _deepReadTotalLifeImpacted(dynamic decoded) {
+    int? walk(dynamic node) {
+      final m = _jsonObjectToStringKeyMap(node);
+      if (m == null) return null;
+      if (m.containsKey('total_life_impacted')) {
+        final n = _readIntLoose(m['total_life_impacted']);
+        if (n != null) return n;
+      }
+      for (final v in m.values) {
+        if (v is Map) {
+          final n = walk(v);
+          if (n != null) return n;
+        } else if (v is List) {
+          for (final e in v) {
+            final n = walk(e);
+            if (n != null) return n;
+          }
+        }
+      }
+      return null;
+    }
+
+    return walk(decoded);
+  }
+
+  /// Sums [impact_value] on objects under [items] lists (fallback when no total key).
+  int _sumImpactValuesUnderItemsTrees(dynamic decoded) {
+    var sum = 0;
+    void walk(dynamic node) {
+      final m = _jsonObjectToStringKeyMap(node);
+      if (m != null) {
+        if (m.containsKey('impact_value')) {
+          sum += _readIntLoose(m['impact_value']) ?? 0;
+        }
+        for (final v in m.values) {
+          if (v is Map || v is List) walk(v);
+        }
+      } else if (node is List) {
+        for (final e in node) walk(e);
+      }
+    }
+
+    walk(decoded);
+    return sum;
+  }
+
+  /// Parses GET `/life-impact/history` JSON.
+  (int total, bool hadExplicitTotal) _parseTotalLifeImpactedFromHistory(
+      dynamic decoded) {
+    final fromKey = _deepReadTotalLifeImpacted(decoded);
+    if (fromKey != null) return (fromKey, true);
+    final sum = _sumImpactValuesUnderItemsTrees(decoded);
+    return (sum, false);
+  }
+
+  Future<void> _loadTotalImpactCount({bool silent = false}) async {
+    if (silent) {
+      if (_impactPollInFlight) return;
+      _impactPollInFlight = true;
+    } else {
+      setState(() => _loadingTotalImpact = true);
+    }
+    final int generation = ++_impactLoadGeneration;
+    try {
+      final response =
+          await _apiService.get('/life-impact/history', requiresAuth: true);
+      if (response.statusCode != 200 && response.statusCode != 201) {
+        throw Exception(_apiService.extractErrorMessage(response));
+      }
+
+      final rawUtf8 =
+          utf8.decode(response.bodyBytes, allowMalformed: true).trimLeft();
+      final rawJson = rawUtf8.startsWith('\uFEFF')
+          ? rawUtf8.substring(1)
+          : rawUtf8;
+      final decoded = jsonDecode(rawJson);
+
+      var parsed = _parseTotalLifeImpactedFromHistory(decoded);
+      var total = parsed.$1;
+      final hadExplicitTotal = parsed.$2;
+
+      if (!hadExplicitTotal && total == 0) {
+        try {
+          final my = await _impactService.fetchMyImpacts(page: 1);
+          if (!mounted || generation != _impactLoadGeneration) return;
+          final altRaw = my['total_life_impacted'];
+          final alt = (altRaw is num)
+              ? altRaw.toInt()
+              : int.tryParse(altRaw?.toString() ?? '') ?? 0;
+          total = alt;
+        } catch (_) {
+          // Keep history-derived 0
+        }
+      }
+
+      if (!mounted || generation != _impactLoadGeneration) return;
+      if (silent) {
+        if (total != _totalImpactCount) {
+          setState(() => _totalImpactCount = total);
+        }
+      } else {
+        setState(() {
+          _totalImpactCount = total;
+          _loadingTotalImpact = false;
+        });
+      }
+    } catch (_) {
+      if (!mounted || generation != _impactLoadGeneration) return;
+      if (!silent) setState(() => _loadingTotalImpact = false);
+    } finally {
+      if (silent) {
+        _impactPollInFlight = false;
+      }
+    }
+  }
+
+  Widget _buildTotalImpactAction() {
+    // AppBar actions can easily overflow on smaller phones because we also show
+    // Coins + (optional) connection badge + bell + chat + avatar.
+    final w = MediaQuery.sizeOf(context).width;
+    final countText = _loadingTotalImpact ? '—' : _totalImpactCount.toString();
+
+    final compact = w < 380;
+
+    return Tooltip(
+      message: 'Life impact',
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => const LifeImpactHistoryScreen(),
+              ),
+            ).then((_) => _loadTotalImpactCount(silent: true));
+          },
+          child: Container(
+            padding: EdgeInsets.only(
+              left: compact ? 8 : 9,
+              right: compact ? 4 : 5,
+              top: compact ? 7 : 8,
+              bottom: compact ? 7 : 8,
+            ),
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.75),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: AppColor.borderLight),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(
+                  Icons.people_outline,
+                  size: 18,
+                  color: AppColor.headingtext,
+                ),
+                SizedBox(width: compact ? 6 : 8),
+                Text(
+                  countText,
+                  style: AppTypography.bodyMedium.copyWith(
+                    color: AppColor.headingtext,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   Future<void> _loadProfileData() async {
@@ -998,12 +1222,18 @@ Just explore and see if it resonates.''';
     
     return PopScope(
       canPop: false,
-      onPopInvoked: (didPop) async {
-        if (!didPop) {
-          final shouldPop = await _onWillPop();
-          if (shouldPop && context.mounted) {
-            SystemNavigator.pop();
-          }
+      onPopInvokedWithResult: (bool didPop, dynamic result) async {
+        if (didPop) return;
+        // If another screen (e.g. Lives Impacted) was pushed on top, pop it
+        // instead of running the home "exit app" flow.
+        final nav = Navigator.of(context);
+        if (nav.canPop()) {
+          nav.pop();
+          return;
+        }
+        final shouldPop = await _onWillPop();
+        if (shouldPop && context.mounted) {
+          SystemNavigator.pop();
         }
       },
       child: BlocListener<CoinBloc, CoinState>(
@@ -1064,6 +1294,9 @@ Just explore and see if it resonates.''';
           appBar: AppBar(
                   backgroundColor: Colors.blue.shade50,
                   elevation: 0,
+                  actionsPadding: EdgeInsets.zero,
+                  titleSpacing: 6,
+                  toolbarHeight: 68,
                   leading: Builder(
                     builder: (context) => IconButton(
                       icon: const Icon(
@@ -1073,10 +1306,21 @@ Just explore and see if it resonates.''';
                       onPressed: () => Scaffold.of(context).openDrawer(),
                     ),
                   ),
+                  title: const SizedBox.shrink(),
                   actions: [
+                    Center(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.center,
+                        child: _buildTotalImpactAction(),
+                      ),
+                    ),
                     // Coins Button
                     BlocBuilder<CoinBloc, CoinState>(
                       builder: (context, coinState) {
+                        final w = MediaQuery.sizeOf(context).width;
+                        final compact = w < 380;
+                        final ultraCompact = w < 370;
                         // Get coins balance from state
                         int coinsBalance = 0;
                         if (coinState is CoinLoaded) {
@@ -1084,16 +1328,28 @@ Just explore and see if it resonates.''';
                         }
                         
                         // Format number with commas
-                        String formattedCoins = coinsBalance.toString();
-                        if (coinsBalance >= 1000) {
-                          formattedCoins = coinsBalance.toString().replaceAllMapped(
-                            RegExp(r'(\d)(?=(\d{3})+(?!\d))'),
-                            (Match m) => '${m[1]},',
-                          );
+                        String formattedCoins;
+                        if (ultraCompact && coinsBalance >= 1000) {
+                          if (coinsBalance >= 1000000) {
+                            formattedCoins =
+                                '${(coinsBalance / 1000000).toStringAsFixed(1)}M';
+                          } else {
+                            formattedCoins =
+                                '${(coinsBalance / 1000).toStringAsFixed(1)}K';
+                          }
+                        } else {
+                          formattedCoins = coinsBalance.toString();
+                          if (coinsBalance >= 1000) {
+                            formattedCoins =
+                                coinsBalance.toString().replaceAllMapped(
+                              RegExp(r'(\d)(?=(\d{3})+(?!\d))'),
+                              (Match m) => '${m[1]},',
+                            );
+                          }
                         }
                         
                         return Container(
-                          margin: const EdgeInsets.only(right: 8),
+                          margin: const EdgeInsets.only(right: 2),
                           child: Material(
                             color: Colors.transparent,
                             child: InkWell(
@@ -1114,23 +1370,29 @@ Just explore and see if it resonates.''';
                               },
                               borderRadius: BorderRadius.circular(20),
                               child: Padding(
-                                padding: const EdgeInsets.all(8),
+                                padding: EdgeInsets.fromLTRB(
+                                  ultraCompact ? 3 : (compact ? 4 : 5),
+                                  ultraCompact ? 5 : (compact ? 6 : 8),
+                                  ultraCompact ? 5 : (compact ? 6 : 8),
+                                  ultraCompact ? 5 : (compact ? 6 : 8),
+                                ),
                                 child: Row(
                                   children: [
                                     SizedBox(
-                                      width: 32,
-                                      height: 32,
+                                      width: ultraCompact ? 24 : (compact ? 28 : 32),
+                                      height: ultraCompact ? 24 : (compact ? 28 : 32),
                                       child: Image.asset(
                                         'assets/coin.png',
                                         fit: BoxFit.contain,
                                       ),
                                     ),
-                                    const SizedBox(width: 4),
+                                    SizedBox(width: ultraCompact ? 2 : (compact ? 3 : 4)),
                                     Text(
                                       formattedCoins,
                                       style: AppTypography.bodyLarge.copyWith(
                                         color: AppColor.headingtext,
                                         fontWeight: FontWeight.w600,
+                                        fontSize: ultraCompact ? 13 : null,
                                       ),
                                     ),
                                   ],
@@ -1196,11 +1458,41 @@ Just explore and see if it resonates.''';
                           ),
                         ],
                       ),
+                    // Notification bell (before chat icon)
+                    Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        IconButton(
+                          tooltip: 'Notifications',
+                          visualDensity: VisualDensity.compact,
+                          padding: EdgeInsets.zero,
+                          constraints: const BoxConstraints(
+                              minWidth: 36, minHeight: 36),
+                          icon: const Icon(
+                            Icons.notifications_none_rounded,
+                            color: AppColor.headingtext,
+                          ),
+                          onPressed: () async {
+                            await Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) =>
+                                    const NotificationsScreen(),
+                              ),
+                            );
+                          },
+                        ),
+                        // Notification badge removed.
+                      ],
+                    ),
                     // Messages icon with unread badge
                     Stack(
                       clipBehavior: Clip.none,
                       children: [
                         IconButton(
+                          visualDensity: VisualDensity.compact,
+                          padding: EdgeInsets.zero,
+                          constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
                           icon: const Icon(
                             Icons.message_outlined,
                             color: AppColor.headingtext,
@@ -1242,7 +1534,7 @@ Just explore and see if it resonates.''';
                     ),
                     // Profile avatar (image) - after chat icon
                     Padding(
-                      padding: const EdgeInsets.only(right: 12),
+                      padding: EdgeInsets.zero,
                       child: InkWell(
                         onTap: () {
                           Navigator.push(
