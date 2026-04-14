@@ -57,6 +57,7 @@ import 'package:unity/services/access_control_service.dart';
 import 'package:unity/widgets/subscription_bottom_sheet.dart';
 import 'package:unity/screen/life_impact_history_screen.dart';
 import 'package:unity/screen/notifications_screen.dart';
+import 'package:unity/services/impact_service.dart';
 
 class _ProfileCompletionAvatar extends StatelessWidget {
   final String avatarUrl;
@@ -134,6 +135,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   bool _isLoadingProfile = true;
   final ProfileService _profileService = ProfileService();
   final ApiService _apiService = ApiService();
+  final ImpactService _impactService = ImpactService();
   final ConnectionService _connectionService = ConnectionService();
   final ChatService _chatService = ChatService();
 
@@ -152,6 +154,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   int _totalImpactCount = 0;
   bool _loadingTotalImpact = false; // used only for first load / explicit refresh
   bool _impactPollInFlight = false; // prevents overlapping silent refreshes
+  int _impactLoadGeneration = 0; // ignore stale responses if a newer load started
 
 
   /// Fetch report reasons from API: GET /posts/report-reasons
@@ -314,14 +317,88 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   // Notification badge count removed.
 
+  /// JSON objects from [jsonDecode] are not always typed as [Map<String, dynamic>].
+  Map<String, dynamic>? _jsonObjectToStringKeyMap(dynamic value) {
+    if (value is Map<String, dynamic>) return value;
+    if (value is Map) {
+      return value.map(
+        (dynamic k, dynamic v) => MapEntry(k.toString(), v),
+      );
+    }
+    return null;
+  }
+
+  int? _readIntLoose(dynamic v) {
+    if (v == null) return null;
+    if (v is num) return v.toInt();
+    return int.tryParse(v.toString());
+  }
+
+  /// Finds the first [total_life_impacted] int anywhere in the JSON tree (API
+  /// shape varies; avoids missing [data.total_life_impacted] due to typing).
+  int? _deepReadTotalLifeImpacted(dynamic decoded) {
+    int? walk(dynamic node) {
+      final m = _jsonObjectToStringKeyMap(node);
+      if (m == null) return null;
+      if (m.containsKey('total_life_impacted')) {
+        final n = _readIntLoose(m['total_life_impacted']);
+        if (n != null) return n;
+      }
+      for (final v in m.values) {
+        if (v is Map) {
+          final n = walk(v);
+          if (n != null) return n;
+        } else if (v is List) {
+          for (final e in v) {
+            final n = walk(e);
+            if (n != null) return n;
+          }
+        }
+      }
+      return null;
+    }
+
+    return walk(decoded);
+  }
+
+  /// Sums [impact_value] on objects under [items] lists (fallback when no total key).
+  int _sumImpactValuesUnderItemsTrees(dynamic decoded) {
+    var sum = 0;
+    void walk(dynamic node) {
+      final m = _jsonObjectToStringKeyMap(node);
+      if (m != null) {
+        if (m.containsKey('impact_value')) {
+          sum += _readIntLoose(m['impact_value']) ?? 0;
+        }
+        for (final v in m.values) {
+          if (v is Map || v is List) walk(v);
+        }
+      } else if (node is List) {
+        for (final e in node) walk(e);
+      }
+    }
+
+    walk(decoded);
+    return sum;
+  }
+
+  /// Parses GET `/life-impact/history` JSON.
+  (int total, bool hadExplicitTotal) _parseTotalLifeImpactedFromHistory(
+      dynamic decoded) {
+    final fromKey = _deepReadTotalLifeImpacted(decoded);
+    if (fromKey != null) return (fromKey, true);
+    final sum = _sumImpactValuesUnderItemsTrees(decoded);
+    return (sum, false);
+  }
+
   Future<void> _loadTotalImpactCount({bool silent = false}) async {
     if (silent) {
       if (_impactPollInFlight) return;
       _impactPollInFlight = true;
     } else {
-      if (_loadingTotalImpact) return;
       setState(() => _loadingTotalImpact = true);
     }
+    final int generation = ++_impactLoadGeneration;
     try {
       final response =
           await _apiService.get('/life-impact/history', requiresAuth: true);
@@ -329,15 +406,32 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         throw Exception(_apiService.extractErrorMessage(response));
       }
 
-      final decoded = jsonDecode(response.body);
-      final data = (decoded is Map<String, dynamic>) ? decoded['data'] : null;
-      final totalRaw =
-          (data is Map<String, dynamic>) ? data['total_life_impacted'] : null;
-      final total = (totalRaw is num)
-          ? totalRaw.toInt()
-          : int.tryParse(totalRaw?.toString() ?? '') ?? 0;
+      final rawUtf8 =
+          utf8.decode(response.bodyBytes, allowMalformed: true).trimLeft();
+      final rawJson = rawUtf8.startsWith('\uFEFF')
+          ? rawUtf8.substring(1)
+          : rawUtf8;
+      final decoded = jsonDecode(rawJson);
 
-      if (!mounted) return;
+      var parsed = _parseTotalLifeImpactedFromHistory(decoded);
+      var total = parsed.$1;
+      final hadExplicitTotal = parsed.$2;
+
+      if (!hadExplicitTotal && total == 0) {
+        try {
+          final my = await _impactService.fetchMyImpacts(page: 1);
+          if (!mounted || generation != _impactLoadGeneration) return;
+          final altRaw = my['total_life_impacted'];
+          final alt = (altRaw is num)
+              ? altRaw.toInt()
+              : int.tryParse(altRaw?.toString() ?? '') ?? 0;
+          total = alt;
+        } catch (_) {
+          // Keep history-derived 0
+        }
+      }
+
+      if (!mounted || generation != _impactLoadGeneration) return;
       if (silent) {
         if (total != _totalImpactCount) {
           setState(() => _totalImpactCount = total);
@@ -349,7 +443,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         });
       }
     } catch (_) {
-      if (!mounted) return;
+      if (!mounted || generation != _impactLoadGeneration) return;
       if (!silent) setState(() => _loadingTotalImpact = false);
     } finally {
       if (silent) {
@@ -361,15 +455,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   Widget _buildTotalImpactAction() {
     // AppBar actions can easily overflow on smaller phones because we also show
     // Coins + (optional) connection badge + bell + chat + avatar.
-    // Keep label visible, but constrain/scale it so it never overlaps or overflows.
     final w = MediaQuery.sizeOf(context).width;
     final countText = _loadingTotalImpact ? '—' : _totalImpactCount.toString();
-    const String label = 'Total Impect';
 
     final compact = w < 380;
 
     return Tooltip(
-      message: label,
+      message: 'Life impact',
       child: Material(
         color: Colors.transparent,
         child: InkWell(
@@ -383,51 +475,31 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             ).then((_) => _loadTotalImpactCount(silent: true));
           },
           child: Container(
-            padding: EdgeInsets.symmetric(
-              horizontal: compact ? 10 : 12,
-              vertical: compact ? 7 : 8,
+            padding: EdgeInsets.only(
+              left: compact ? 8 : 9,
+              right: compact ? 4 : 5,
+              top: compact ? 7 : 8,
+              bottom: compact ? 7 : 8,
             ),
             decoration: BoxDecoration(
               color: Colors.white.withValues(alpha: 0.75),
               borderRadius: BorderRadius.circular(14),
               border: Border.all(color: AppColor.borderLight),
             ),
-            child: Column(
+            child: Row(
               mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(
-                      Icons.people_outline,
-                      size: 18,
-                      color: AppColor.headingtext,
-                    ),
-                    SizedBox(width: compact ? 6 : 8),
-                    Text(
-                      countText,
-                      style: AppTypography.bodyMedium.copyWith(
-                        color: AppColor.headingtext,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ],
+                const Icon(
+                  Icons.people_outline,
+                  size: 18,
+                  color: AppColor.headingtext,
                 ),
-                SizedBox(height: compact ? 2 : 3),
-                ConstrainedBox(
-                  constraints: BoxConstraints(maxWidth: compact ? 110 : 140),
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.center,
-                    child: Text(
-                      label,
-                      style: AppTypography.captionSmall
-                          .withColor(AppColor.headingtext)
-                          .semiBold,
-                      maxLines: 1,
-                      softWrap: false,
-                    ),
+                SizedBox(width: compact ? 6 : 8),
+                Text(
+                  countText,
+                  style: AppTypography.bodyMedium.copyWith(
+                    color: AppColor.headingtext,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
               ],
@@ -1150,12 +1222,18 @@ Just explore and see if it resonates.''';
     
     return PopScope(
       canPop: false,
-      onPopInvoked: (didPop) async {
-        if (!didPop) {
-          final shouldPop = await _onWillPop();
-          if (shouldPop && context.mounted) {
-            SystemNavigator.pop();
-          }
+      onPopInvokedWithResult: (bool didPop, dynamic result) async {
+        if (didPop) return;
+        // If another screen (e.g. Lives Impacted) was pushed on top, pop it
+        // instead of running the home "exit app" flow.
+        final nav = Navigator.of(context);
+        if (nav.canPop()) {
+          nav.pop();
+          return;
+        }
+        final shouldPop = await _onWillPop();
+        if (shouldPop && context.mounted) {
+          SystemNavigator.pop();
         }
       },
       child: BlocListener<CoinBloc, CoinState>(
@@ -1228,13 +1306,15 @@ Just explore and see if it resonates.''';
                       onPressed: () => Scaffold.of(context).openDrawer(),
                     ),
                   ),
-                  // Put "Total Impect" in title so it is constrained between
-                  // drawer icon (leading) and right-side actions, preventing overlap.
-                  title: Align(
-                    alignment: Alignment.centerLeft,
-                    child: _buildTotalImpactAction(),
-                  ),
+                  title: const SizedBox.shrink(),
                   actions: [
+                    Center(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.center,
+                        child: _buildTotalImpactAction(),
+                      ),
+                    ),
                     // Coins Button
                     BlocBuilder<CoinBloc, CoinState>(
                       builder: (context, coinState) {
@@ -1290,7 +1370,12 @@ Just explore and see if it resonates.''';
                               },
                               borderRadius: BorderRadius.circular(20),
                               child: Padding(
-                                padding: EdgeInsets.all(ultraCompact ? 5 : (compact ? 6 : 8)),
+                                padding: EdgeInsets.fromLTRB(
+                                  ultraCompact ? 3 : (compact ? 4 : 5),
+                                  ultraCompact ? 5 : (compact ? 6 : 8),
+                                  ultraCompact ? 5 : (compact ? 6 : 8),
+                                  ultraCompact ? 5 : (compact ? 6 : 8),
+                                ),
                                 child: Row(
                                   children: [
                                     SizedBox(

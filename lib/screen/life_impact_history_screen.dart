@@ -64,17 +64,38 @@ class _LifeImpactHistoryScreenState extends State<LifeImpactHistoryScreen> {
   String _formatDate(String? iso) {
     if (iso == null || iso.trim().isEmpty) return '—';
     try {
-      final dt = DateTime.parse(iso);
-      return DateFormat('MMM d, y • h:mm a').format(dt.toLocal());
+      final dt = DateTime.parse(iso).toLocal();
+      final month = DateFormat('MMM').format(dt).toLowerCase();
+      return '${dt.day},$month,${dt.year}';
     } catch (_) {
       return iso;
     }
   }
 
+  /// Capitalizes the first letter of each whitespace-separated word.
+  String _capitalizeWords(String s) {
+    if (s.trim().isEmpty) return s;
+    return s
+        .split(RegExp(r'\s+'))
+        .where((w) => w.isNotEmpty)
+        .map((word) {
+          return word[0].toUpperCase() +
+              (word.length > 1 ? word.substring(1).toLowerCase() : '');
+        })
+        .join(' ');
+  }
+
   Widget _itemCard(Map<String, dynamic> item) {
-    final title = item['title']?.toString().trim() ?? '';
-    final description = item['description']?.toString().trim() ?? '';
-    final activityType = item['activity_type']?.toString().trim() ?? '';
+    final titleRaw = item['title']?.toString().trim() ?? '';
+    final descriptionRaw = item['description']?.toString().trim() ?? '';
+    final activityTypeRaw = item['activity_type']?.toString().trim() ?? '';
+
+    final title = titleRaw.isEmpty ? '' : _capitalizeWords(titleRaw);
+    final description =
+        descriptionRaw.isEmpty ? '' : _capitalizeWords(descriptionRaw);
+    final activityType = activityTypeRaw.isEmpty
+        ? ''
+        : _capitalizeWords(activityTypeRaw.replaceAll('_', ' '));
     final impactValueRaw = item['impact_value'];
     final impactValue = (impactValueRaw is num)
         ? impactValueRaw.toInt()
@@ -96,7 +117,7 @@ class _LifeImpactHistoryScreenState extends State<LifeImpactHistoryScreen> {
             children: [
               Expanded(
                 child: Text(
-                  title.isEmpty ? 'Life impact' : title,
+                  title.isEmpty ? 'Life Impact' : title,
                   style: AppTypography.titleSmall.withColor(AppColor.textHeading),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
@@ -142,7 +163,7 @@ class _LifeImpactHistoryScreenState extends State<LifeImpactHistoryScreen> {
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
-                    activityType.replaceAll('_', ' '),
+                    activityType,
                     style:
                         AppTypography.captionSmall.withColor(AppColor.textSecondary),
                     maxLines: 1,
@@ -179,13 +200,19 @@ class _LifeImpactHistoryScreenState extends State<LifeImpactHistoryScreen> {
             size: 20,
             color: AppColor.textPrimary,
           ),
-          onPressed: () => Navigator.pop(context),
+          onPressed: () {
+            final nav = Navigator.of(context);
+            if (nav.canPop()) {
+              nav.pop();
+            }
+          },
         ),
+        centerTitle: false,
         title: Text(
-          'Total Life Impacted',
+          'Lives Impacted',
           style: AppTypography.title.withColor(AppColor.textHeading),
+          textAlign: TextAlign.start,
         ),
-        centerTitle: true,
       ),
       body: SafeArea(
         child: _loading

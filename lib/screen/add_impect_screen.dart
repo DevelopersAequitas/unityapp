@@ -956,7 +956,7 @@ class _AddImpectScreenState extends State<AddImpectScreen>
           onPressed: () => Navigator.pop(context),
         ),
         title: Text(
-          'Add Impact',
+          'Add Impect',
           style: AppTypography.title.withColor(AppColor.textPrimary),
         ),
         bottom: PreferredSize(
