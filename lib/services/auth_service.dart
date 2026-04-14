@@ -17,24 +17,30 @@ class AuthService {
     required String lastName,
     required String email,
     required String phone,
-    required String password,
-    required String passwordConfirmation,
+    String? password,
+    String? passwordConfirmation,
     required String companyName,
     required String designation,
   }) async {
     try {
+      final body = <String, dynamic>{
+        'first_name': firstName,
+        'last_name': lastName,
+        'email': email,
+        'phone': phone,
+        'company_name': companyName,
+        'designation': designation,
+      };
+      final p = password?.trim() ?? '';
+      if (p.isNotEmpty) {
+        body['password'] = p;
+        final pc = passwordConfirmation?.trim() ?? '';
+        body['password_confirmation'] = pc.isNotEmpty ? pc : p;
+      }
+
       final response = await _dio.post(
         '$baseUrl/auth/register',
-        data: {
-          'first_name': firstName,
-          'last_name': lastName,
-          'email': email,
-          'phone': phone,
-          'password': password,
-          'password_confirmation': passwordConfirmation,
-          'company_name': companyName,
-          'designation': designation,
-        },
+        data: body,
         options: Options(
           headers: {
             'Content-Type': 'application/json',

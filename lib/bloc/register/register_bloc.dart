@@ -32,10 +32,17 @@ class RegisterBloc extends Bloc<RegisterEvent, RegisterState> {
     emit(const RegisterLoading());
 
     try {
-      // Validate password length
-      if (event.password.length < 6) {
-        emit(const RegisterFailure('Password must be at least 6 characters'));
-        return;
+      final pw = event.password?.trim() ?? '';
+      final pwc = event.passwordConfirmation?.trim() ?? '';
+      if (pw.isNotEmpty) {
+        if (pw.length < 6) {
+          emit(const RegisterFailure('Password must be at least 6 characters'));
+          return;
+        }
+        if (pwc != pw) {
+          emit(const RegisterFailure('Passwords do not match'));
+          return;
+        }
       }
 
       // Call service to register
@@ -46,8 +53,8 @@ class RegisterBloc extends Bloc<RegisterEvent, RegisterState> {
         phone: event.phone,
         companyName: event.companyName,
         designation: event.designation,
-        password: event.password,
-        passwordConfirmation: event.passwordConfirmation,
+        password: pw.isEmpty ? null : pw,
+        passwordConfirmation: pw.isEmpty ? null : pwc,
       );
 
       if (result['success'] == true) {
