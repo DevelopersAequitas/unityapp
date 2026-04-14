@@ -116,10 +116,10 @@ class _RegisterScreenNewState extends State<RegisterScreenNew> {
     return null;
   }
 
-  /// Validates password
+  /// Validates password (optional; if provided must be at least 6 characters)
   String? _validatePassword(String? value) {
     if (value == null || value.isEmpty) {
-      return 'Password is required';
+      return null;
     }
     if (value.length < 6) {
       return 'Password must be at least 6 characters';
@@ -127,12 +127,16 @@ class _RegisterScreenNewState extends State<RegisterScreenNew> {
     return null;
   }
 
-  /// Validates confirm password
+  /// Validates confirm password when a password is entered
   String? _validateConfirmPassword(String? value) {
+    final pw = _passwordController.text;
+    if (pw.isEmpty) {
+      return null;
+    }
     if (value == null || value.isEmpty) {
       return 'Please confirm your password';
     }
-    if (value != _passwordController.text) {
+    if (value != pw) {
       return 'Passwords do not match';
     }
     return null;
@@ -152,8 +156,9 @@ class _RegisterScreenNewState extends State<RegisterScreenNew> {
       return;
     }
 
-    // Validate password match
-    if (_passwordController.text != _confirmPasswordController.text) {
+    final pw = _passwordController.text.trim();
+    final pwc = _confirmPasswordController.text.trim();
+    if (pw.isNotEmpty && pwc != pw) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Passwords do not match'),
@@ -182,8 +187,8 @@ class _RegisterScreenNewState extends State<RegisterScreenNew> {
         phone: _phoneController.text.trim(),
         companyName: _companyNameController.text.trim(),
         designation: _designationController.text.trim(),
-        password: _passwordController.text,
-        passwordConfirmation: _confirmPasswordController.text,
+        password: pw.isEmpty ? null : pw,
+        passwordConfirmation: pw.isEmpty ? null : pwc,
       );
 
       if (mounted) {

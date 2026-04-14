@@ -55,6 +55,8 @@ import 'package:unity/services/connection_service.dart';
 import 'package:unity/services/chat_service.dart';
 import 'package:unity/services/access_control_service.dart';
 import 'package:unity/widgets/subscription_bottom_sheet.dart';
+import 'package:unity/screen/life_impact_history_screen.dart';
+import 'package:unity/screen/notifications_screen.dart';
 
 class _ProfileCompletionAvatar extends StatelessWidget {
   final String avatarUrl;
@@ -138,11 +140,18 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   /// Periodic timer to keep badges (connections + chat unread) in sync
   /// without requiring manual refresh or navigation.
   Timer? _badgesTimer;
+  Timer? _impactTimer;
 
   /// Pending connection requests count (who can connect with you)
   int _connectionRequestsCount = 0;
   /// Total unread messages across all chats
   int _chatUnreadCount = 0;
+  // Notification badge count removed.
+
+  /// Total Impact (from GET /life-impact/history)
+  int _totalImpactCount = 0;
+  bool _loadingTotalImpact = false; // used only for first load / explicit refresh
+  bool _impactPollInFlight = false; // prevents overlapping silent refreshes
 
 
   /// Fetch report reasons from API: GET /posts/report-reasons
@@ -189,6 +198,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     _loadConnectionRequestsCount();
     // Load chat unread count (conversation status)
     _loadChatUnreadCount();
+    // Load total impact count for app bar
+    _loadTotalImpactCount();
+    // Notifications badge count removed per UI requirement.
+    _startImpactAutoRefresh();
 
     // Keep badges up to date automatically while the user is on HomeScreen,
     // so they do not need to manually refresh or leave/return to see updates.
@@ -197,6 +210,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       if (!mounted) return;
       _loadConnectionRequestsCount();
       _loadChatUnreadCount();
+      // Notifications badge count removed per UI requirement.
     });
 
     // Setup scroll listener for pagination
@@ -262,6 +276,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     WidgetsBinding.instance.removeObserver(this);
     _scrollController.dispose();
     _badgesTimer?.cancel();
+    _impactTimer?.cancel();
     super.dispose();
   }
 
@@ -283,7 +298,144 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       context.read<PostFeedBloc>().add(const RefreshPostsEvent());
       _loadConnectionRequestsCount();
       _loadChatUnreadCount();
+      _loadTotalImpactCount();
+      // Notifications badge count removed per UI requirement.
     }
+  }
+
+  void _startImpactAutoRefresh() {
+    _impactTimer?.cancel();
+    // Refresh occasionally; UI updates only when value changes.
+    _impactTimer = Timer.periodic(const Duration(seconds: 30), (_) {
+      if (!mounted) return;
+      _loadTotalImpactCount(silent: true);
+    });
+  }
+
+  // Notification badge count removed.
+
+  Future<void> _loadTotalImpactCount({bool silent = false}) async {
+    if (silent) {
+      if (_impactPollInFlight) return;
+      _impactPollInFlight = true;
+    } else {
+      if (_loadingTotalImpact) return;
+      setState(() => _loadingTotalImpact = true);
+    }
+    try {
+      final response =
+          await _apiService.get('/life-impact/history', requiresAuth: true);
+      if (response.statusCode != 200 && response.statusCode != 201) {
+        throw Exception(_apiService.extractErrorMessage(response));
+      }
+
+      final decoded = jsonDecode(response.body);
+      final data = (decoded is Map<String, dynamic>) ? decoded['data'] : null;
+      final totalRaw =
+          (data is Map<String, dynamic>) ? data['total_life_impacted'] : null;
+      final total = (totalRaw is num)
+          ? totalRaw.toInt()
+          : int.tryParse(totalRaw?.toString() ?? '') ?? 0;
+
+      if (!mounted) return;
+      if (silent) {
+        if (total != _totalImpactCount) {
+          setState(() => _totalImpactCount = total);
+        }
+      } else {
+        setState(() {
+          _totalImpactCount = total;
+          _loadingTotalImpact = false;
+        });
+      }
+    } catch (_) {
+      if (!mounted) return;
+      if (!silent) setState(() => _loadingTotalImpact = false);
+    } finally {
+      if (silent) {
+        _impactPollInFlight = false;
+      }
+    }
+  }
+
+  Widget _buildTotalImpactAction() {
+    // AppBar actions can easily overflow on smaller phones because we also show
+    // Coins + (optional) connection badge + bell + chat + avatar.
+    // Keep label visible, but constrain/scale it so it never overlaps or overflows.
+    final w = MediaQuery.sizeOf(context).width;
+    final countText = _loadingTotalImpact ? '—' : _totalImpactCount.toString();
+    const String label = 'Total Impect';
+
+    final compact = w < 380;
+
+    return Tooltip(
+      message: label,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => const LifeImpactHistoryScreen(),
+              ),
+            ).then((_) => _loadTotalImpactCount(silent: true));
+          },
+          child: Container(
+            padding: EdgeInsets.symmetric(
+              horizontal: compact ? 10 : 12,
+              vertical: compact ? 7 : 8,
+            ),
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.75),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: AppColor.borderLight),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.people_outline,
+                      size: 18,
+                      color: AppColor.headingtext,
+                    ),
+                    SizedBox(width: compact ? 6 : 8),
+                    Text(
+                      countText,
+                      style: AppTypography.bodyMedium.copyWith(
+                        color: AppColor.headingtext,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+                SizedBox(height: compact ? 2 : 3),
+                ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: compact ? 110 : 140),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.center,
+                    child: Text(
+                      label,
+                      style: AppTypography.captionSmall
+                          .withColor(AppColor.headingtext)
+                          .semiBold,
+                      maxLines: 1,
+                      softWrap: false,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   Future<void> _loadProfileData() async {
@@ -1064,6 +1216,9 @@ Just explore and see if it resonates.''';
           appBar: AppBar(
                   backgroundColor: Colors.blue.shade50,
                   elevation: 0,
+                  actionsPadding: EdgeInsets.zero,
+                  titleSpacing: 6,
+                  toolbarHeight: 68,
                   leading: Builder(
                     builder: (context) => IconButton(
                       icon: const Icon(
@@ -1073,10 +1228,19 @@ Just explore and see if it resonates.''';
                       onPressed: () => Scaffold.of(context).openDrawer(),
                     ),
                   ),
+                  // Put "Total Impect" in title so it is constrained between
+                  // drawer icon (leading) and right-side actions, preventing overlap.
+                  title: Align(
+                    alignment: Alignment.centerLeft,
+                    child: _buildTotalImpactAction(),
+                  ),
                   actions: [
                     // Coins Button
                     BlocBuilder<CoinBloc, CoinState>(
                       builder: (context, coinState) {
+                        final w = MediaQuery.sizeOf(context).width;
+                        final compact = w < 380;
+                        final ultraCompact = w < 370;
                         // Get coins balance from state
                         int coinsBalance = 0;
                         if (coinState is CoinLoaded) {
@@ -1084,16 +1248,28 @@ Just explore and see if it resonates.''';
                         }
                         
                         // Format number with commas
-                        String formattedCoins = coinsBalance.toString();
-                        if (coinsBalance >= 1000) {
-                          formattedCoins = coinsBalance.toString().replaceAllMapped(
-                            RegExp(r'(\d)(?=(\d{3})+(?!\d))'),
-                            (Match m) => '${m[1]},',
-                          );
+                        String formattedCoins;
+                        if (ultraCompact && coinsBalance >= 1000) {
+                          if (coinsBalance >= 1000000) {
+                            formattedCoins =
+                                '${(coinsBalance / 1000000).toStringAsFixed(1)}M';
+                          } else {
+                            formattedCoins =
+                                '${(coinsBalance / 1000).toStringAsFixed(1)}K';
+                          }
+                        } else {
+                          formattedCoins = coinsBalance.toString();
+                          if (coinsBalance >= 1000) {
+                            formattedCoins =
+                                coinsBalance.toString().replaceAllMapped(
+                              RegExp(r'(\d)(?=(\d{3})+(?!\d))'),
+                              (Match m) => '${m[1]},',
+                            );
+                          }
                         }
                         
                         return Container(
-                          margin: const EdgeInsets.only(right: 8),
+                          margin: const EdgeInsets.only(right: 2),
                           child: Material(
                             color: Colors.transparent,
                             child: InkWell(
@@ -1114,23 +1290,24 @@ Just explore and see if it resonates.''';
                               },
                               borderRadius: BorderRadius.circular(20),
                               child: Padding(
-                                padding: const EdgeInsets.all(8),
+                                padding: EdgeInsets.all(ultraCompact ? 5 : (compact ? 6 : 8)),
                                 child: Row(
                                   children: [
                                     SizedBox(
-                                      width: 32,
-                                      height: 32,
+                                      width: ultraCompact ? 24 : (compact ? 28 : 32),
+                                      height: ultraCompact ? 24 : (compact ? 28 : 32),
                                       child: Image.asset(
                                         'assets/coin.png',
                                         fit: BoxFit.contain,
                                       ),
                                     ),
-                                    const SizedBox(width: 4),
+                                    SizedBox(width: ultraCompact ? 2 : (compact ? 3 : 4)),
                                     Text(
                                       formattedCoins,
                                       style: AppTypography.bodyLarge.copyWith(
                                         color: AppColor.headingtext,
                                         fontWeight: FontWeight.w600,
+                                        fontSize: ultraCompact ? 13 : null,
                                       ),
                                     ),
                                   ],
@@ -1196,11 +1373,41 @@ Just explore and see if it resonates.''';
                           ),
                         ],
                       ),
+                    // Notification bell (before chat icon)
+                    Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        IconButton(
+                          tooltip: 'Notifications',
+                          visualDensity: VisualDensity.compact,
+                          padding: EdgeInsets.zero,
+                          constraints: const BoxConstraints(
+                              minWidth: 36, minHeight: 36),
+                          icon: const Icon(
+                            Icons.notifications_none_rounded,
+                            color: AppColor.headingtext,
+                          ),
+                          onPressed: () async {
+                            await Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) =>
+                                    const NotificationsScreen(),
+                              ),
+                            );
+                          },
+                        ),
+                        // Notification badge removed.
+                      ],
+                    ),
                     // Messages icon with unread badge
                     Stack(
                       clipBehavior: Clip.none,
                       children: [
                         IconButton(
+                          visualDensity: VisualDensity.compact,
+                          padding: EdgeInsets.zero,
+                          constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
                           icon: const Icon(
                             Icons.message_outlined,
                             color: AppColor.headingtext,
@@ -1242,7 +1449,7 @@ Just explore and see if it resonates.''';
                     ),
                     // Profile avatar (image) - after chat icon
                     Padding(
-                      padding: const EdgeInsets.only(right: 12),
+                      padding: EdgeInsets.zero,
                       child: InkWell(
                         onTap: () {
                           Navigator.push(

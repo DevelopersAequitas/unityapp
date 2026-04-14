@@ -595,12 +595,27 @@ class _AddImpectScreenState extends State<AddImpectScreen>
   }
 
   Widget _buildImpactsTab() {
+    final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
     return RefreshIndicator(
       onRefresh: _loadMyImpacts,
-      child: ListView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-        children: [
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final isWide = constraints.maxWidth >= 700;
+          final maxContentW = isWide ? 640.0 : constraints.maxWidth;
+          final horizontal = isWide ? 24.0 : 16.0;
+          return Align(
+            alignment: Alignment.topCenter,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: maxContentW),
+              child: ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: EdgeInsets.fromLTRB(
+                  horizontal,
+                  12,
+                  horizontal,
+                  16 + bottomInset,
+                ),
+                children: [
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             decoration: BoxDecoration(
@@ -772,9 +787,19 @@ class _AddImpectScreenState extends State<AddImpectScreen>
                                   safeName,
                                   style: AppTypography.titleSmall
                                       .withColor(AppColor.textHeading),
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
                                 ),
                               ),
-                              _buildStatusPill(status),
+                              const SizedBox(width: 8),
+                              Flexible(
+                                fit: FlexFit.loose,
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  alignment: Alignment.centerRight,
+                                  child: _buildStatusPill(status),
+                                ),
+                              ),
                             ],
                           ),
                           const SizedBox(height: 6),
@@ -812,7 +837,11 @@ class _AddImpectScreenState extends State<AddImpectScreen>
                 ),
               );
             }),
-        ],
+                ],
+              ),
+            ),
+          );
+        },
       ),
     );
   }
@@ -918,6 +947,7 @@ class _AddImpectScreenState extends State<AddImpectScreen>
 
     return Scaffold(
       backgroundColor: Colors.white,
+      resizeToAvoidBottomInset: true,
       appBar: AppBar(
         backgroundColor: Colors.white,
         elevation: 0.5,
@@ -934,15 +964,36 @@ class _AddImpectScreenState extends State<AddImpectScreen>
           child: _buildSegmentedTabs(),
         ),
       ),
-      body: TabBarView(
-        controller: _tabController,
-        children: [
-          GestureDetector(
-            onTap: () => FocusScope.of(context).unfocus(),
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-              children: [
-                Container(
+      body: SafeArea(
+        child: TabBarView(
+          controller: _tabController,
+          children: [
+            GestureDetector(
+              onTap: () => FocusScope.of(context).unfocus(),
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final isWide = constraints.maxWidth >= 700;
+                  final maxContentW = isWide ? 640.0 : constraints.maxWidth;
+                  final horizontal = isWide ? 24.0 : 16.0;
+                  final bottomInset =
+                      MediaQuery.viewInsetsOf(context).bottom;
+                  final suggestionMaxHeight = (constraints.maxHeight * 0.35)
+                      .clamp(120.0, 280.0);
+                  return Align(
+                    alignment: Alignment.topCenter,
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(maxWidth: maxContentW),
+                      child: ListView(
+                        keyboardDismissBehavior:
+                            ScrollViewKeyboardDismissBehavior.onDrag,
+                        padding: EdgeInsets.fromLTRB(
+                          horizontal,
+                          16,
+                          horizontal,
+                          24 + bottomInset,
+                        ),
+                        children: [
+                          Container(
                   decoration: BoxDecoration(
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(16),
@@ -1022,7 +1073,9 @@ class _AddImpectScreenState extends State<AddImpectScreen>
                           if (_showMemberSuggestions) ...[
                             const SizedBox(height: 6),
                             Container(
-                              constraints: const BoxConstraints(maxHeight: 240),
+                              constraints: BoxConstraints(
+                                maxHeight: suggestionMaxHeight,
+                              ),
                               decoration: BoxDecoration(
                                 color: Colors.white,
                                 borderRadius: BorderRadius.circular(12),
@@ -1091,6 +1144,7 @@ class _AddImpectScreenState extends State<AddImpectScreen>
                           const SizedBox(height: 12),
                           DropdownButtonFormField<String>(
                             initialValue: _selectedAction,
+                            isExpanded: true,
                             items: _actions
                                 .map(
                                   (a) => DropdownMenuItem<String>(
@@ -1190,8 +1244,13 @@ class _AddImpectScreenState extends State<AddImpectScreen>
               ],
             ),
           ),
-          _buildImpactsTab(),
-        ],
+        );
+                },
+              ),
+            ),
+            _buildImpactsTab(),
+          ],
+        ),
       ),
     );
   }

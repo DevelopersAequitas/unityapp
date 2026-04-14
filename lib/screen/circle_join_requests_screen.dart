@@ -9,7 +9,10 @@ import 'package:unity/widgets/animated_pay_now_button.dart';
 import 'package:unity/widgets/premium_package_bottom_sheet.dart';
 
 class CircleJoinRequestsScreen extends StatefulWidget {
-  const CircleJoinRequestsScreen({super.key});
+  /// 0 = Activities, 1 = Request Status
+  final int initialTab;
+
+  const CircleJoinRequestsScreen({super.key, this.initialTab = 0});
 
   @override
   State<CircleJoinRequestsScreen> createState() =>
@@ -32,7 +35,8 @@ class _CircleJoinRequestsScreenState extends State<CircleJoinRequestsScreen>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _tabController = TabController(length: 2, vsync: this);
+    final initialIndex = widget.initialTab.clamp(0, 1);
+    _tabController = TabController(length: 2, vsync: this, initialIndex: initialIndex);
     _loadCircles();
     _loadRequests();
     _startAutoRefresh();
