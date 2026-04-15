@@ -259,7 +259,7 @@ class _BottomNavBarState extends State<BottomNavBar>
           ),
         ),
         Text(
-          'Impect',
+          'Impact',
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           textAlign: TextAlign.center,
