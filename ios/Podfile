@@ -48,8 +48,8 @@ post_install do |installer|
       config.build_settings['STRIP_INSTALLED_PRODUCT'] = 'NO'
     end
     
-    # Special handling for Razorpay to ensure dSYM is properly generated
-    if target.name == 'Razorpay'
+    # Special handling for Razorpay xcframework pods.
+    if ['razorpay-core-pod', 'razorpay-pod'].include?(target.name)
       target.build_configurations.each do |config|
         config.build_settings['STRIP_STYLE'] = 'non-global'
         config.build_settings['COPY_PHASE_STRIP'] = 'NO'
@@ -57,5 +57,51 @@ post_install do |installer|
         config.build_settings['ENABLE_BITCODE'] = 'NO'
       end
     end
+  end
+
+  phase_name = '[CP] Copy Razorpay dSYMs'
+  installer.aggregate_targets.map(&:user_project).uniq.each do |project|
+    project.native_targets.each do |target|
+      next unless target.name == 'Runner'
+
+      phase = target.shell_script_build_phases.find { |build_phase| build_phase.name == phase_name }
+      phase ||= target.new_shell_script_build_phase(phase_name)
+      target.build_phases << phase unless target.build_phases.include?(phase)
+      phase.shell_path = '/bin/sh'
+      phase.shell_script = <<-'SCRIPT'
+if [[ "${CONFIGURATION}" != "Release" && "${CONFIGURATION}" != "Profile" ]]; then
+  exit 0
+fi
+
+if [[ "${PLATFORM_NAME}" == *"simulator"* ]]; then
+  exit 0
+fi
+
+if [ -z "${DWARF_DSYM_FOLDER_PATH:-}" ]; then
+  echo "Skipping Razorpay dSYM copy because DWARF_DSYM_FOLDER_PATH is not set."
+  exit 0
+fi
+
+copy_dsym() {
+  local source="$1"
+  if [ -d "$source" ]; then
+    echo "Copying $(basename "$source") into ${DWARF_DSYM_FOLDER_PATH}"
+    rsync --delete -av "$source" "${DWARF_DSYM_FOLDER_PATH}"
+  fi
+}
+
+copy_dsym "${PODS_ROOT}/razorpay-core-pod/Pod/core/Razorpay.xcframework/ios-arm64/dSYMs/Razorpay.framework.dSYM"
+copy_dsym "${PODS_ROOT}/razorpay-core-pod/Pod/core/RazorpayCore.xcframework/ios-arm64/dSYMs/RazorpayCore.framework.dSYM"
+copy_dsym "${PODS_ROOT}/razorpay-pod/Pod/RazorpayStandard.xcframework/ios-arm64/dSYMs/RazorpayStandard.framework.dSYM"
+SCRIPT
+
+      embed_phase_index = target.build_phases.index { |build_phase| build_phase.respond_to?(:name) && build_phase.name == '[CP] Embed Pods Frameworks' }
+      phase_index = target.build_phases.index(phase)
+      if embed_phase_index && phase_index && phase_index != embed_phase_index + 1
+        target.build_phases.move(phase_index, embed_phase_index + 1)
+      end
+    end
+
+    project.save
   end
 end
