@@ -96,9 +96,6 @@ flutter {
 }
 
 dependencies {
-    // Zoho Desk ASAP (Help Widget) SDK
-    implementation("com.zoho.desk:asapsdk:3.0_BETA_26")
-
     // Fix transitive dependency versions published in Zoho Maven repo.
     constraints {
         implementation("com.zoho.messenger:wmslibrary:6.1.0")
