@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/models/circle_model.dart';
+import 'package:unity/widgets/shared_app_bar.dart';
 
 class CircleLeadershipScreen extends StatelessWidget {
   final CircleModel circle;
@@ -21,23 +22,26 @@ class CircleLeadershipScreen extends StatelessWidget {
     final double roleFontSize = scaleFor(14);
 
     // Separate leaders by role
-    final leaders = circle.leaders.where((l) => l.role.contains('Founder') || l.role.contains('Lead')).toList();
-    final admins = circle.leaders.where((l) => l.role.contains('Admin')).toList();
-    final moderators = circle.leaders.where((l) => l.role.contains('Moderator')).toList();
+    final leaders = circle.leaders
+        .where((l) => l.role.contains('Founder') || l.role.contains('Lead'))
+        .toList();
+    final admins = circle.leaders
+        .where((l) => l.role.contains('Admin'))
+        .toList();
+    final moderators = circle.leaders
+        .where((l) => l.role.contains('Moderator'))
+        .toList();
 
     return Scaffold(
       backgroundColor: Colors.white,
-      appBar: AppBar(
+      appBar: SharedAppBar(
         backgroundColor: Colors.white,
         elevation: 0,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back, color: Colors.black),
           onPressed: () => Navigator.pop(context),
         ),
-        title: Text(
-          'Leadership Tab',
-          style: AppTypography.appBarTitle,
-        ),
+        title: Text('Leadership Tab', style: AppTypography.appBarTitle),
       ),
       body: SingleChildScrollView(
         padding: EdgeInsets.all(padding),
@@ -50,7 +54,14 @@ class CircleLeadershipScreen extends StatelessWidget {
               style: AppTypography.title.bold,
             ),
             SizedBox(height: scaleFor(12)),
-            ...leaders.map((leader) => _buildLeaderCard(leader, scaleFor, nameFontSize, roleFontSize)),
+            ...leaders.map(
+              (leader) => _buildLeaderCard(
+                leader,
+                scaleFor,
+                nameFontSize,
+                roleFontSize,
+              ),
+            ),
             SizedBox(height: scaleFor(24)),
 
             // Administrators Section
@@ -68,7 +79,14 @@ class CircleLeadershipScreen extends StatelessWidget {
                 ),
               )
             else
-              ...admins.map((admin) => _buildLeaderCard(admin, scaleFor, nameFontSize, roleFontSize)),
+              ...admins.map(
+                (admin) => _buildLeaderCard(
+                  admin,
+                  scaleFor,
+                  nameFontSize,
+                  roleFontSize,
+                ),
+              ),
             SizedBox(height: scaleFor(24)),
 
             // Moderators Section
@@ -83,7 +101,10 @@ class CircleLeadershipScreen extends StatelessWidget {
                 style: AppTypography.body.withColor(Colors.grey.shade600),
               )
             else
-              ...moderators.map((mod) => _buildLeaderCard(mod, scaleFor, nameFontSize, roleFontSize)),
+              ...moderators.map(
+                (mod) =>
+                    _buildLeaderCard(mod, scaleFor, nameFontSize, roleFontSize),
+              ),
           ],
         ),
       ),
@@ -129,4 +150,3 @@ class CircleLeadershipScreen extends StatelessWidget {
     );
   }
 }
-

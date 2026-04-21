@@ -7,15 +7,17 @@ import 'package:unity/bloc/register/register_bloc.dart';
 import 'package:unity/bloc/register/register_event.dart';
 import 'package:unity/bloc/register/register_state.dart';
 import 'package:unity/screen/home_screen.dart';
+import 'package:unity/screen/main_layout_screen.dart';
 import 'package:unity/screen/welcomescreen.dart';
 import 'package:unity/screen/auth_guard.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/services/auth_storage.dart';
 import 'package:unity/utils/token_helper.dart';
+import 'package:unity/widgets/shared_app_bar.dart';
 
 /// RegisterScreen - User registration screen
-/// 
+///
 /// This screen is wrapped with GuestGuard to ensure:
 /// - If user is logged in → Redirects to HomeScreen
 /// - If user is not logged in → Shows register screen
@@ -133,108 +135,102 @@ class _RegisterScreenState extends State<RegisterScreen> {
     return GuestGuard(
       child: Scaffold(
         backgroundColor: AppColor.white,
-      appBar: AppBar(
-        backgroundColor: AppColor.white,
-        elevation: 0,
-        systemOverlayStyle: SystemUiOverlayStyle.dark,
-        toolbarHeight: isLandscape && !isDesktop ? 48 : null,
+        appBar: SharedAppBar(
+          backgroundColor: AppColor.white,
+          elevation: 0,
         leading: IconButton(
-          icon: Icon(
-            Icons.arrow_back_ios_new,
-            size: isTablet || isDesktop ? 22 : 20,
-          ),
-          color: AppColor.headingtext,
-          onPressed: () {
-            Navigator.pushReplacement(
-              context,
-              MaterialPageRoute(
-                builder: (context) => const WelcomeScreen(),
-              ),
-            );
-          },
-        ),
-      ),
-      body: SafeArea(
-        minimum: EdgeInsets.only(
-          bottom: keyboardVisible ? 8 : 0,
-        ),
-        child: SingleChildScrollView(
-          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              // Adaptive content width
-              double contentWidth;
-              if (isDesktop) {
-                contentWidth = isLandscape ? 600 : 500;
-              } else if (isTablet) {
-                contentWidth = isLandscape
-                    ? constraints.maxWidth * 0.85
-                    : constraints.maxWidth * 0.75;
-              } else {
-                contentWidth = constraints.maxWidth * 0.92;
-              }
-
-              return Align(
-                alignment: Alignment.topCenter,
-                child: Container(
-                  width: contentWidth,
-                  padding: EdgeInsets.symmetric(
-                    horizontal: getHorizontalPadding(),
-                    vertical: getVerticalPadding(),
-                  ),
-                  child: Form(
-                    key: _formKey,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        // Header Section
-                        _buildHeader(
-                          w,
-                          h,
-                          isTablet,
-                          isDesktop,
-                          isLandscape,
-                          isSmallPhone,
-                          textScaleFactor,
-                        ),
-                        SizedBox(height: getAdaptiveSpacing(h * 0.025)),
-
-                        // Form Fields
-                        _buildFormFields(
-                          w,
-                          h,
-                          isTablet,
-                          isDesktop,
-                          isLandscape,
-                          isSmallPhone,
-                          textScaleFactor,
-                          getAdaptiveSpacing,
-                        ),
-
-                        SizedBox(height: getAdaptiveSpacing(h * 0.03)),
-
-                        // Register Button
-                        _buildRegisterButton(
-                          w,
-                          h,
-                          isTablet,
-                          isDesktop,
-                          isLandscape,
-                          isSmallPhone,
-                          textScaleFactor,
-                        ),
-
-                        SizedBox(height: getAdaptiveSpacing(h * 0.015)),
-                      ],
-                    ),
-                  ),
-                ),
+            icon: Icon(
+              Icons.arrow_back_ios_new,
+              size: isTablet || isDesktop ? 22 : 20,
+            ),
+            color: AppColor.headingtext,
+            onPressed: () {
+              Navigator.pushReplacement(
+                context,
+                MaterialPageRoute(builder: (context) => const WelcomeScreen()),
               );
             },
           ),
         ),
-      ),
+        body: SafeArea(
+          minimum: EdgeInsets.only(bottom: keyboardVisible ? 8 : 0),
+          child: SingleChildScrollView(
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                // Adaptive content width
+                double contentWidth;
+                if (isDesktop) {
+                  contentWidth = isLandscape ? 600 : 500;
+                } else if (isTablet) {
+                  contentWidth = isLandscape
+                      ? constraints.maxWidth * 0.85
+                      : constraints.maxWidth * 0.75;
+                } else {
+                  contentWidth = constraints.maxWidth * 0.92;
+                }
+
+                return Align(
+                  alignment: Alignment.topCenter,
+                  child: Container(
+                    width: contentWidth,
+                    padding: EdgeInsets.symmetric(
+                      horizontal: getHorizontalPadding(),
+                      vertical: getVerticalPadding(),
+                    ),
+                    child: Form(
+                      key: _formKey,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          // Header Section
+                          _buildHeader(
+                            w,
+                            h,
+                            isTablet,
+                            isDesktop,
+                            isLandscape,
+                            isSmallPhone,
+                            textScaleFactor,
+                          ),
+                          SizedBox(height: getAdaptiveSpacing(h * 0.025)),
+
+                          // Form Fields
+                          _buildFormFields(
+                            w,
+                            h,
+                            isTablet,
+                            isDesktop,
+                            isLandscape,
+                            isSmallPhone,
+                            textScaleFactor,
+                            getAdaptiveSpacing,
+                          ),
+
+                          SizedBox(height: getAdaptiveSpacing(h * 0.03)),
+
+                          // Register Button
+                          _buildRegisterButton(
+                            w,
+                            h,
+                            isTablet,
+                            isDesktop,
+                            isLandscape,
+                            isSmallPhone,
+                            textScaleFactor,
+                          ),
+
+                          SizedBox(height: getAdaptiveSpacing(h * 0.015)),
+                        ],
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -274,9 +270,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
         SizedBox(height: isLandscape && !isDesktop ? h * 0.005 : h * 0.01),
         Text(
           "Fill in your details to get started",
-          style: AppTypography.bodyMedium.copyWith(
-            color: Colors.grey.shade600,
-          ),
+          style: AppTypography.bodyMedium.copyWith(color: Colors.grey.shade600),
         ),
       ],
     );
@@ -307,7 +301,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         // First Name
-        _buildFieldLabel("First Name", w, isTablet, isDesktop, isSmallPhone, textScaleFactor),
+        _buildFieldLabel(
+          "First Name",
+          w,
+          isTablet,
+          isDesktop,
+          isSmallPhone,
+          textScaleFactor,
+        ),
         SizedBox(height: getLabelSpacing()),
         _buildCustomField(
           controller: _firstNameController,
@@ -332,7 +333,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
         SizedBox(height: getFieldSpacing()),
 
         // Last Name
-        _buildFieldLabel("Last Name", w, isTablet, isDesktop, isSmallPhone, textScaleFactor),
+        _buildFieldLabel(
+          "Last Name",
+          w,
+          isTablet,
+          isDesktop,
+          isSmallPhone,
+          textScaleFactor,
+        ),
         SizedBox(height: getLabelSpacing()),
         _buildCustomField(
           controller: _lastNameController,
@@ -357,7 +365,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
         SizedBox(height: getFieldSpacing()),
 
         // Email
-        _buildFieldLabel("Email", w, isTablet, isDesktop, isSmallPhone, textScaleFactor),
+        _buildFieldLabel(
+          "Email",
+          w,
+          isTablet,
+          isDesktop,
+          isSmallPhone,
+          textScaleFactor,
+        ),
         SizedBox(height: getLabelSpacing()),
         _buildCustomField(
           controller: _emailController,
@@ -386,7 +401,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
         SizedBox(height: getFieldSpacing()),
 
         // Phone Number
-        _buildFieldLabel("Phone Number", w, isTablet, isDesktop, isSmallPhone, textScaleFactor),
+        _buildFieldLabel(
+          "Phone Number",
+          w,
+          isTablet,
+          isDesktop,
+          isSmallPhone,
+          textScaleFactor,
+        ),
         SizedBox(height: getLabelSpacing()),
         _buildCustomField(
           controller: _phoneController,
@@ -417,7 +439,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
         SizedBox(height: getFieldSpacing()),
 
         // Business Name
-        _buildFieldLabel("Business Name", w, isTablet, isDesktop, isSmallPhone, textScaleFactor),
+        _buildFieldLabel(
+          "Business Name",
+          w,
+          isTablet,
+          isDesktop,
+          isSmallPhone,
+          textScaleFactor,
+        ),
         SizedBox(height: getLabelSpacing()),
         _buildCustomField(
           controller: _businessController,
@@ -442,7 +471,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
         SizedBox(height: getFieldSpacing()),
 
         // Position (single-select)
-        _buildFieldLabel("Position", w, isTablet, isDesktop, isSmallPhone, textScaleFactor),
+        _buildFieldLabel(
+          "Position",
+          w,
+          isTablet,
+          isDesktop,
+          isSmallPhone,
+          textScaleFactor,
+        ),
         SizedBox(height: getLabelSpacing()),
         _buildDesignationDropdown(
           w: w,
@@ -492,9 +528,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
         size: getIconSize(),
       ),
       hintText: 'Select your position',
-      hintStyle: AppTypography.inputHint.copyWith(
-        color: Colors.grey.shade400,
-      ),
+      hintStyle: AppTypography.inputHint.copyWith(color: Colors.grey.shade400),
       filled: true,
       fillColor: Colors.grey.shade50,
       contentPadding: EdgeInsets.symmetric(
@@ -511,10 +545,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(getBorderRadius()),
-        borderSide: BorderSide(
-          color: AppColor.buttonbackgroundcolor,
-          width: 2,
-        ),
+        borderSide: BorderSide(color: AppColor.buttonbackgroundcolor, width: 2),
       ),
       errorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(getBorderRadius()),
@@ -527,7 +558,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     );
 
     return DropdownButtonFormField<String>(
-      value: _selectedDesignation,
+      initialValue: _selectedDesignation,
       isExpanded: true,
       icon: Icon(
         Icons.keyboard_arrow_down_rounded,
@@ -541,11 +572,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
           .map(
             (title) => DropdownMenuItem<String>(
               value: title,
-              child: Text(
-                title,
-                overflow: TextOverflow.ellipsis,
-                maxLines: 1,
-              ),
+              child: Text(title, overflow: TextOverflow.ellipsis, maxLines: 1),
             ),
           )
           .toList(),
@@ -638,9 +665,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
       keyboardType: keyboardType,
       textCapitalization: textCapitalization,
       validator: validator,
-      style: AppTypography.input.copyWith(
-        color: AppColor.headingtext,
-      ),
+      style: AppTypography.input.copyWith(color: AppColor.headingtext),
       onFieldSubmitted: (value) {
         if (nextFocus != null) {
           FocusScope.of(context).requestFocus(nextFocus);
@@ -730,7 +755,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
               // This is the same storage that ApiService uses to get tokens
               final authStorage = AuthStorage();
               await authStorage.saveToken(state.token!);
-              
+
               // Verify token was saved correctly
               final savedToken = await authStorage.getToken();
               if (savedToken == null || savedToken.isEmpty) {
@@ -738,7 +763,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 if (context.mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
                     const SnackBar(
-                      content: Text('Failed to save authentication token. Please try logging in.'),
+                      content: Text(
+                        'Failed to save authentication token. Please try logging in.',
+                      ),
                       backgroundColor: Colors.red,
                       behavior: SnackBarBehavior.floating,
                       duration: Duration(seconds: 3),
@@ -747,21 +774,23 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 }
                 return;
               }
-              
+
               // Also update AuthBloc state for consistency
               context.read<AuthBloc>().add(AuthLoggedIn(state.token!));
-              
+
               // Wait a moment to ensure token is fully persisted
               await Future.delayed(const Duration(milliseconds: 200));
-              
+
               // Navigate to HomeScreen
               if (context.mounted) {
                 Navigator.pushAndRemoveUntil(
                   context,
-                  MaterialPageRoute(builder: (context) => const HomeScreen()),
+                  MaterialPageRoute(
+                    builder: (context) => const MainLayoutScreen(),
+                  ),
                   (route) => false, // Remove all previous routes
                 );
-                
+
                 // Show success message on HomeScreen
                 Future.delayed(const Duration(milliseconds: 300), () {
                   if (context.mounted) {
@@ -781,7 +810,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
               if (context.mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
-                    content: Text('Error saving authentication: ${e.toString()}'),
+                    content: Text(
+                      'Error saving authentication: ${e.toString()}',
+                    ),
                     backgroundColor: Colors.red,
                     behavior: SnackBarBehavior.floating,
                     duration: const Duration(seconds: 3),
@@ -795,7 +826,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
             if (context.mounted) {
               ScaffoldMessenger.of(context).showSnackBar(
                 const SnackBar(
-                  content: Text('Registration successful, but no token received. Please login.'),
+                  content: Text(
+                    'Registration successful, but no token received. Please login.',
+                  ),
                   backgroundColor: Colors.orange,
                   behavior: SnackBarBehavior.floating,
                   duration: Duration(seconds: 3),
@@ -842,15 +875,15 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
                     // Dispatch BLoC event
                     context.read<RegisterBloc>().add(
-                          RegisterSubmitted(
-                            firstName: _firstNameController.text.trim(),
-                            lastName: _lastNameController.text.trim(),
-                            email: _emailController.text.trim(),
-                            phone: _phoneController.text.trim(),
-                            companyName: _businessController.text.trim(),
-                            designation: (_selectedDesignation ?? '').trim(),
-                          ),
-                        );
+                      RegisterSubmitted(
+                        firstName: _firstNameController.text.trim(),
+                        lastName: _lastNameController.text.trim(),
+                        email: _emailController.text.trim(),
+                        phone: _phoneController.text.trim(),
+                        companyName: _businessController.text.trim(),
+                        designation: (_selectedDesignation ?? '').trim(),
+                      ),
+                    );
                   },
             child: isLoading
                 ? SizedBox(

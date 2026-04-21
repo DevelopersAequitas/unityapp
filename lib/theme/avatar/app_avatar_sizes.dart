@@ -89,7 +89,7 @@ class AppAvatarSizes {
       radius: radius,
       backgroundColor: backgroundColor ?? Colors.grey.shade200,
       backgroundImage: isNetworkImage
-          ? NetworkImage(imageUrl!) as ImageProvider
+          ? NetworkImage(imageUrl) as ImageProvider
           : AssetImage(defaultAsset),
       child: child,
     );

@@ -16,7 +16,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 1.7.10+21
+version: 1.7.1+25
 
 
 environment:
@@ -37,6 +37,7 @@ dependencies:
   cupertino_icons: ^1.0.8
   flutter_svg: ^2.0.10+1
   image_picker: ^1.0.7
+  image_cropper: ^12.2.1
   video_player: ^2.8.2
   flutter_cache_manager: ^3.4.1
   better_player_plus: ^1.0.8
@@ -71,6 +72,8 @@ dependencies:
   # Lottie Animations
   lottie: ^3.1.0
   audioplayers: ^6.1.0
+  # Voice recording
+  record: ^6.2.0
   
   # URL Launcher
   url_launcher: ^6.2.5
@@ -85,6 +88,7 @@ dependencies:
   permission_handler: ^11.3.1
   # Read device contacts (name, phone numbers)
   flutter_contacts: ^1.1.9
+  cached_network_image: ^3.4.1
 
 dev_dependencies:
   flutter_test:

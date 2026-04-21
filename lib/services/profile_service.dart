@@ -231,7 +231,7 @@ class ProfileService {
         fieldName,
         fileBytes,
         filename: fileName,
-        contentType: contentType != null ? http.MediaType.parse(contentType) : null,
+        contentType: http.MediaType.parse(contentType),
       );
       
       request.files.add(multipartFile);
@@ -263,9 +263,7 @@ class ProfileService {
             fileId = data['id']?.toString();
             
             // Fallback to other possible structures if needed
-            if (fileId == null) {
-              fileId = data['file_id']?.toString();
-            }
+            fileId ??= data['file_id']?.toString();
             if (fileId == null) {
               final fileData = data['file'] as Map<String, dynamic>?;
               fileId = fileData?['id']?.toString();
@@ -273,9 +271,7 @@ class ProfileService {
             if (fileId == null) {
               final dataField = data['data'] as Map<String, dynamic>?;
               fileId = dataField?['id']?.toString();
-              if (fileId == null) {
-                fileId = dataField?['file_id']?.toString();
-              }
+              fileId ??= dataField?['file_id']?.toString();
             }
           }
         } catch (e) {

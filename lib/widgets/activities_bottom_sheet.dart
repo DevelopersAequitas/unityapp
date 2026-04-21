@@ -168,7 +168,7 @@ class _ActivityDefinition {
 const List<_ActivityDefinition> _activities = [
   _ActivityDefinition(
     icon: Icons.add_task_rounded,
-    title: 'Add Impect',
+    title: 'Add Impact',
     gradientColors: [Color(0xFF0EA5E9), Color(0xFF22C55E)],
     screen: AddImpectScreen(),
     refreshCoins: true,

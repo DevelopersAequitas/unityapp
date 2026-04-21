@@ -6,6 +6,7 @@ import 'package:unity/services/connection_service.dart';
 import 'package:unity/models/member_model.dart';
 import 'package:unity/screen/member_profile_screen.dart';
 import 'package:unity/widgets/shimmer_widget.dart';
+import 'package:unity/widgets/shared_app_bar.dart';
 
 class MembersListScreen extends StatefulWidget {
   const MembersListScreen({super.key});
@@ -17,12 +18,12 @@ class MembersListScreen extends StatefulWidget {
 class _MembersListScreenState extends State<MembersListScreen> {
   final ConnectionService _connectionService = ConnectionService();
   final TextEditingController _searchController = TextEditingController();
-  
+
   List<MemberListItem> _members = [];
   List<MemberListItem> _filteredMembers = [];
   bool _isLoading = true;
   String? _errorMessage;
-  
+
   static const String defaultUserImage = 'assets/peersuser.png';
 
   @override
@@ -70,10 +71,13 @@ class _MembersListScreenState extends State<MembersListScreen> {
         _filteredMembers = _members;
       } else {
         _filteredMembers = _members
-            .where((MemberListItem member) =>
-                member.displayName.toLowerCase().contains(query) ||
-                (member.companyName?.toLowerCase().contains(query) ?? false) ||
-                (member.city?.toLowerCase().contains(query) ?? false))
+            .where(
+              (MemberListItem member) =>
+                  member.displayName.toLowerCase().contains(query) ||
+                  (member.companyName?.toLowerCase().contains(query) ??
+                      false) ||
+                  (member.city?.toLowerCase().contains(query) ?? false),
+            )
             .toList();
       }
     });
@@ -86,17 +90,14 @@ class _MembersListScreenState extends State<MembersListScreen> {
 
     return Scaffold(
       backgroundColor: Colors.grey.shade50,
-      appBar: AppBar(
+      appBar: SharedAppBar(
         backgroundColor: Colors.white,
         elevation: 0,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back, color: Colors.black),
           onPressed: () => Navigator.pop(context),
         ),
-        title: Text(
-          'All Members',
-          style: AppTypography.appBarTitle,
-        ),
+        title: Text('All Members', style: AppTypography.appBarTitle),
         actions: [
           IconButton(
             icon: const Icon(Icons.refresh, color: Colors.black),
@@ -113,10 +114,7 @@ class _MembersListScreenState extends State<MembersListScreen> {
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(
-                color: Colors.grey.shade200,
-                width: 1,
-              ),
+              border: Border.all(color: Colors.grey.shade200, width: 1),
               boxShadow: [
                 BoxShadow(
                   color: Colors.black.withOpacity(0.03),
@@ -129,7 +127,9 @@ class _MembersListScreenState extends State<MembersListScreen> {
               controller: _searchController,
               decoration: InputDecoration(
                 hintText: 'Search by name, company, or city...',
-                hintStyle: AppTypography.bodySmall.copyWith(color: Colors.grey.shade500),
+                hintStyle: AppTypography.bodySmall.copyWith(
+                  color: Colors.grey.shade500,
+                ),
                 prefixIcon: Icon(
                   Icons.search,
                   color: Colors.grey.shade600,
@@ -145,16 +145,16 @@ class _MembersListScreenState extends State<MembersListScreen> {
               ),
             ),
           ),
-          
+
           // Members list
           Expanded(
             child: _isLoading
                 ? _buildShimmer(scaleFor)
                 : _errorMessage != null
-                    ? _buildErrorState()
-                    : _filteredMembers.isEmpty
-                        ? _buildEmptyState()
-                        : _buildMembersList(),
+                ? _buildErrorState()
+                : _filteredMembers.isEmpty
+                ? _buildEmptyState()
+                : _buildMembersList(),
           ),
         ],
       ),
@@ -228,15 +228,13 @@ class _MembersListScreenState extends State<MembersListScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(
-              Icons.error_outline,
-              size: 64,
-              color: Colors.red.shade300,
-            ),
+            Icon(Icons.error_outline, size: 64, color: Colors.red.shade300),
             const SizedBox(height: 16),
             Text(
               _errorMessage ?? 'Error loading members',
-              style: AppTypography.bodySmall.copyWith(color: Colors.grey.shade600),
+              style: AppTypography.bodySmall.copyWith(
+                color: Colors.grey.shade600,
+              ),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 16),
@@ -260,20 +258,15 @@ class _MembersListScreenState extends State<MembersListScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(
-              Icons.people_outline,
-              size: 80,
-              color: Colors.grey.shade400,
-            ),
+            Icon(Icons.people_outline, size: 80, color: Colors.grey.shade400),
             const SizedBox(height: 16),
-            Text(
-              'No members found',
-              style: AppTypography.title,
-            ),
+            Text('No members found', style: AppTypography.title),
             const SizedBox(height: 8),
             Text(
               'Try adjusting your search',
-              style: AppTypography.bodySmall.copyWith(color: Colors.grey.shade600),
+              style: AppTypography.bodySmall.copyWith(
+                color: Colors.grey.shade600,
+              ),
               textAlign: TextAlign.center,
             ),
           ],
@@ -297,10 +290,11 @@ class _MembersListScreenState extends State<MembersListScreen> {
   }
 
   Widget _buildMemberCard(MemberListItem member) {
-    final isNetworkImage = member.profilePhotoUrl != null &&
+    final isNetworkImage =
+        member.profilePhotoUrl != null &&
         (member.profilePhotoUrl!.startsWith('http://') ||
             member.profilePhotoUrl!.startsWith('https://'));
-    
+
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(

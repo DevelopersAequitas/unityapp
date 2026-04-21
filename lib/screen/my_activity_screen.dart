@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:unity/screen/main_layout_screen.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/widgets/bottom_nav_bar.dart';
 import 'package:unity/bloc/coin/coin_bloc.dart';
-import 'package:unity/bloc/coin/coin_event.dart';
 import 'package:unity/bloc/coin/coin_state.dart';
 import 'package:unity/widgets/coin_notification_dialog.dart';
 import 'package:unity/services/coin_service.dart';
@@ -17,10 +17,10 @@ import 'package:unity/screen/testimonials_screen.dart';
 import 'package:unity/screen/ask_form_screen.dart';
 import 'package:unity/screen/home_screen.dart';
 import 'package:unity/screen/my_connections_screen.dart';
-import 'package:unity/screen/create_post_screen.dart';
 import 'package:unity/screen/latest_updates_screen.dart';
 import 'package:unity/screen/feed_screen.dart';
 import 'package:unity/widgets/activities_bottom_sheet.dart';
+import 'package:unity/widgets/shared_app_bar.dart';
 
 class MyActivityScreen extends StatefulWidget {
   const MyActivityScreen({super.key});
@@ -34,43 +34,22 @@ class _MyActivityScreenState extends State<MyActivityScreen> {
   final CoinService _coinService = CoinService();
 
   void _onTabTapped(int index) {
+    if (index == 2) {
+      showActivitiesBottomSheet(context);
+      return;
+    }
+
     setState(() {
       _currentIndex = index;
     });
 
-    switch (index) {
-      case 0:
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(builder: (context) => const HomeScreen()),
-        );
-        break;
-      case 1:
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(builder: (context) => const MyConnectionsScreen()),
-        );
-        break;
-      case 2:
-        // Open unified activities bottom sheet from center (+) button
-        showActivitiesBottomSheet(context);
-        break;
-      case 3:
-        // Bottom-nav "My Circle" should always open Circles.
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(builder: (context) => const FeedScreen()),
-        );
-        break;
-      case 4:
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(
-            builder: (context) => const LatestUpdatesScreen(),
-          ),
-        );
-        break;
-    }
+    Navigator.pushAndRemoveUntil(
+      context,
+      MaterialPageRoute(
+        builder: (context) => MainLayoutScreen(initialIndex: index),
+      ),
+      (route) => false,
+    );
   }
 
   int _getCrossAxisCount(BuildContext context) {
@@ -80,7 +59,7 @@ class _MyActivityScreenState extends State<MyActivityScreen> {
     final isSmallPhone = width < 360;
     final isTablet = width >= 600 && width < 900;
     final isLargeTablet = width >= 900;
-    
+
     if (orientation == Orientation.landscape) {
       // Landscape mode
       if (isLargeTablet) return 4;
@@ -102,7 +81,7 @@ class _MyActivityScreenState extends State<MyActivityScreen> {
     final isSmallPhone = width < 360;
     final isTablet = width >= 600 && width < 900;
     final isLargeTablet = width >= 900;
-    
+
     if (orientation == Orientation.landscape) {
       // Landscape mode - wider cards
       if (isLargeTablet) return 0.85;
@@ -126,7 +105,7 @@ class _MyActivityScreenState extends State<MyActivityScreen> {
     final isTablet = screenWidth >= 600 && screenWidth < 900;
     final isLargeScreen = screenWidth >= 900;
     final orientation = mediaQuery.orientation;
-    
+
     double scale(double base) {
       if (isSmallPhone) return base * 0.85; // Smaller for small phones
       if (isLargeScreen) return base * 1.2;
@@ -139,10 +118,13 @@ class _MyActivityScreenState extends State<MyActivityScreen> {
       onPopInvoked: (didPop) async {
         // Handle Android system back so it never closes the app directly
         if (!didPop && context.mounted) {
-          // Go back to Home screen; Home already shows "Press Back Again To Exit"
-          Navigator.pushReplacement(
+          // Go back to MainLayoutScreen; Home already shows "Press Back Again To Exit"
+          Navigator.pushAndRemoveUntil(
             context,
-            MaterialPageRoute(builder: (context) => const HomeScreen()),
+            MaterialPageRoute(
+              builder: (context) => const MainLayoutScreen(initialIndex: 0),
+            ),
+            (route) => false,
           );
         }
       },
@@ -164,13 +146,13 @@ class _MyActivityScreenState extends State<MyActivityScreen> {
                   final latestItem = items.first as Map<String, dynamic>;
                   final activityType =
                       latestItem['activity_type']?.toString().toLowerCase() ??
-                          '';
+                      '';
                   final reasonLabel =
                       latestItem['reason_label']?.toString().toLowerCase() ??
-                          '';
+                      '';
                   final activityTitle =
                       latestItem['activity_title']?.toString().toLowerCase() ??
-                          '';
+                      '';
                   final combined = '$activityType $reasonLabel $activityTitle';
 
                   if (combined.contains('business') &&
@@ -194,8 +176,12 @@ class _MyActivityScreenState extends State<MyActivityScreen> {
 
             final isRequirement = message.toLowerCase().contains('requirement');
             final isTimeline = message.toLowerCase().contains('timeline');
-            if (isRequirement && !(await SettingsPreferencesService.getRequirementAlerts())) return;
-            if (isTimeline && !(await SettingsPreferencesService.getTimelineAlerts())) return;
+            if (isRequirement &&
+                !(await SettingsPreferencesService.getRequirementAlerts()))
+              return;
+            if (isTimeline &&
+                !(await SettingsPreferencesService.getTimelineAlerts()))
+              return;
 
             if (context.mounted) {
               CoinNotificationDialog.show(
@@ -208,33 +194,11 @@ class _MyActivityScreenState extends State<MyActivityScreen> {
         },
         child: Scaffold(
           backgroundColor: const Color(0xFFF8F9FA),
-          appBar: AppBar(
+          appBar: SharedAppBar(
             backgroundColor: Colors.white,
             elevation: 0,
-            leading: IconButton(
-              icon: Container(
-                padding: EdgeInsets.all(scale(8)),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF0F2F5),
-                  borderRadius: BorderRadius.circular(scale(12)),
-                ),
-                child: Icon(
-                  Icons.arrow_back_ios_new_rounded,
-                  color: AppColor.textPrimary,
-                  size: scale(16),
-                ),
-              ),
-              onPressed: () {
-                Navigator.pushReplacement(
-                  context,
-                  MaterialPageRoute(builder: (context) => const HomeScreen()),
-                );
-              },
-            ),
-            title: Text(
-              'circles',
-              style: AppTypography.headingLarge,
-            ),
+
+            title: Text('Circles', style: AppTypography.headingLarge),
             centerTitle: false,
             bottom: PreferredSize(
               preferredSize: const Size.fromHeight(1),
@@ -267,16 +231,18 @@ class _MyActivityScreenState extends State<MyActivityScreen> {
                   Text(
                     'Explore and join circle that matches your interests.',
                     textAlign: TextAlign.center,
-                    style: AppTypography.body.medium.withColor(AppColor.textSecondary),
+                    style: AppTypography.body.medium.withColor(
+                      AppColor.textSecondary,
+                    ),
                   ),
                 ],
               ),
             ),
           ),
-          bottomNavigationBar: BottomNavBar(
-            currentIndex: _currentIndex,
-            onTap: _onTabTapped,
-          ),
+          // bottomNavigationBar: BottomNavBar(
+          //   currentIndex: _currentIndex,
+          //   onTap: _onTabTapped,
+          // ),
         ),
       ),
     );
@@ -339,7 +305,7 @@ class _MyActivityScreenState extends State<MyActivityScreen> {
     final isSmallPhone = screenWidth < 360;
     final isTablet = screenWidth >= 600 && screenWidth < 900;
     final isLargeScreen = screenWidth >= 900;
-    
+
     double scale(double base) {
       if (isSmallPhone) return base * 0.85; // Smaller for small phones
       if (isLargeScreen) return base * 1.2;

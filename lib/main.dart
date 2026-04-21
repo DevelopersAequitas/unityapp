@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
@@ -12,7 +11,8 @@ import 'package:unity/bloc/post_feed/post_feed_bloc.dart';
 import 'package:unity/bloc/register/register_bloc.dart';
 import 'package:unity/firebase_options.dart';
 import 'package:unity/http_overrides_stub.dart'
-    if (dart.library.io) 'package:unity/http_overrides_io.dart' as http_overrides;
+    if (dart.library.io) 'package:unity/http_overrides_io.dart'
+    as http_overrides;
 import 'package:unity/models/chat_models.dart';
 import 'package:unity/screen/chat_screen.dart';
 import 'package:unity/screen/splash_screen.dart';
@@ -26,7 +26,6 @@ import 'package:unity/theme/avatar/app_avatar_sizes.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/widgets/coin_notification_dialog.dart';
-import 'package:unity/screen/chat_list_screen.dart';
 
 /// Global navigator key so we can show in‑app notification banners and
 /// navigate to chat screens from anywhere (including FCM listeners).
@@ -38,9 +37,7 @@ final GlobalKey<NavigatorState> rootNavigatorKey = GlobalKey<NavigatorState>();
 /// the background or terminated. It runs in its own isolate, so we must
 /// re-initialize Firebase here.
 Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
-  await Firebase.initializeApp(
-    options: DefaultFirebaseOptions.currentPlatform,
-  );
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
 
   debugPrint(
     '[FCM] Background message: '
@@ -59,9 +56,7 @@ void main() async {
   http_overrides.initHttpOverrides();
 
   // Initialize Firebase (core SDK).
-  await Firebase.initializeApp(
-    options: DefaultFirebaseOptions.currentPlatform,
-  );
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
 
   // Register the background message handler before any other messaging usage.
   FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
@@ -84,8 +79,7 @@ void main() async {
     final body = notification?.body ?? data['body']?.toString() ?? '';
 
     final chatId = data['chat_id']?.toString();
-    final userId =
-        data['user_id']?.toString() ?? data['sender_id']?.toString();
+    final userId = data['user_id']?.toString() ?? data['sender_id']?.toString();
     final avatarUrl = data['sender_avatar']?.toString();
 
     if (title.isEmpty && body.isEmpty) return;
@@ -109,12 +103,12 @@ void main() async {
 }
 
 /// MyApp - Root widget of the application
-/// 
+///
 /// Provides BLoCs for state management:
 /// - AuthBloc: Manages authentication state
 /// - LoginBloc: Handles login business logic
 /// - RegisterBloc: Handles registration business logic
-/// 
+///
 /// Uses SplashScreen as the initial route, which checks authentication
 /// and navigates to appropriate screen (HomeScreen or WelcomeScreen)
 class MyApp extends StatelessWidget {
@@ -142,13 +136,9 @@ class MyApp extends StatelessWidget {
           create: (context) => RegisterBloc(authService: authService),
         ),
         // Post Feed BLoC for managing posts feed
-        BlocProvider<PostFeedBloc>(
-          create: (context) => PostFeedBloc(),
-        ),
+        BlocProvider<PostFeedBloc>(create: (context) => PostFeedBloc()),
         // Coin BLoC for managing coins
-        BlocProvider<CoinBloc>(
-          create: (context) => CoinBloc(),
-        ),
+        BlocProvider<CoinBloc>(create: (context) => CoinBloc()),
       ],
       child: MaterialApp(
         debugShowCheckedModeBanner: false,
@@ -171,7 +161,6 @@ class MyApp extends StatelessWidget {
           primaryColor: AppColor.primary,
           useMaterial3: true,
           fontFamily: null, // Uses system font for better accessibility
-          
           // Color Scheme
           colorScheme: ColorScheme.fromSeed(
             seedColor: AppColor.primary,
@@ -180,10 +169,10 @@ class MyApp extends StatelessWidget {
             surface: AppColor.background,
             error: AppColor.error,
           ),
-          
+
           // Scaffold Background
           scaffoldBackgroundColor: AppColor.background,
-          
+
           // AppBar Theme
           appBarTheme: AppBarTheme(
             titleTextStyle: AppTypography.appBarTitle,
@@ -194,35 +183,35 @@ class MyApp extends StatelessWidget {
             iconTheme: const IconThemeData(color: AppColor.textHeading),
             actionsIconTheme: const IconThemeData(color: AppColor.textHeading),
           ),
-          
+
           // Text Theme - Maps to Material 3 text styles
           textTheme: TextTheme(
             // Display styles (for large headlines)
             displayLarge: AppTypography.headingLarge,
             displayMedium: AppTypography.headingMedium,
             displaySmall: AppTypography.title,
-            
+
             // Headline styles
             headlineLarge: AppTypography.headingLarge,
             headlineMedium: AppTypography.headingMedium,
             headlineSmall: AppTypography.title,
-            
+
             // Title styles
             titleLarge: AppTypography.title,
             titleMedium: AppTypography.titleSmall,
             titleSmall: AppTypography.cardTitle,
-            
+
             // Body styles
             bodyLarge: AppTypography.body,
             bodyMedium: AppTypography.bodyMedium,
             bodySmall: AppTypography.bodySmall,
-            
+
             // Label styles
             labelLarge: AppTypography.label,
             labelMedium: AppTypography.labelMedium,
             labelSmall: AppTypography.labelSmall,
           ),
-          
+
           // Elevated Button Theme
           elevatedButtonTheme: ElevatedButtonThemeData(
             style: ElevatedButton.styleFrom(
@@ -236,7 +225,7 @@ class MyApp extends StatelessWidget {
               ),
             ),
           ),
-          
+
           // Outlined Button Theme
           outlinedButtonTheme: OutlinedButtonThemeData(
             style: OutlinedButton.styleFrom(
@@ -249,7 +238,7 @@ class MyApp extends StatelessWidget {
               ),
             ),
           ),
-          
+
           // Text Button Theme
           textButtonTheme: TextButtonThemeData(
             style: TextButton.styleFrom(
@@ -258,12 +247,15 @@ class MyApp extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             ),
           ),
-          
+
           // Input Decoration Theme
           inputDecorationTheme: InputDecorationTheme(
             filled: true,
             fillColor: AppColor.inputBackground,
-            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 16,
+              vertical: 14,
+            ),
             hintStyle: AppTypography.inputHint,
             labelStyle: AppTypography.inputLabel,
             errorStyle: AppTypography.caption.withColor(AppColor.error),
@@ -277,14 +269,17 @@ class MyApp extends StatelessWidget {
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(8),
-              borderSide: const BorderSide(color: AppColor.inputBorderFocused, width: 2),
+              borderSide: const BorderSide(
+                color: AppColor.inputBorderFocused,
+                width: 2,
+              ),
             ),
             errorBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(8),
               borderSide: const BorderSide(color: AppColor.error),
             ),
           ),
-          
+
           // Card Theme
           cardTheme: CardThemeData(
             color: AppColor.cardBackground,
@@ -294,14 +289,14 @@ class MyApp extends StatelessWidget {
               side: const BorderSide(color: AppColor.cardBorder, width: 1),
             ),
           ),
-          
+
           // Divider Theme
           dividerTheme: const DividerThemeData(
             color: AppColor.divider,
             thickness: 1,
             space: 1,
           ),
-          
+
           // Tab Bar Theme
           tabBarTheme: TabBarThemeData(
             labelStyle: AppTypography.tabLabelSelected,
@@ -311,18 +306,20 @@ class MyApp extends StatelessWidget {
             indicatorColor: AppColor.primary,
             indicatorSize: TabBarIndicatorSize.tab,
           ),
-          
+
           // Bottom Navigation Theme
           bottomNavigationBarTheme: BottomNavigationBarThemeData(
             backgroundColor: Colors.white,
             selectedItemColor: AppColor.primary,
             unselectedItemColor: AppColor.textSecondary,
-            selectedLabelStyle: AppTypography.bottomNavLabel.withColor(AppColor.primary),
+            selectedLabelStyle: AppTypography.bottomNavLabel.withColor(
+              AppColor.primary,
+            ),
             unselectedLabelStyle: AppTypography.bottomNavLabel,
             type: BottomNavigationBarType.fixed,
             elevation: 8,
           ),
-          
+
           // Dialog Theme
           dialogTheme: DialogThemeData(
             titleTextStyle: AppTypography.dialogTitle,
@@ -331,7 +328,7 @@ class MyApp extends StatelessWidget {
               borderRadius: BorderRadius.circular(16),
             ),
           ),
-          
+
           // Snackbar Theme
           snackBarTheme: SnackBarThemeData(
             backgroundColor: AppColor.textHeading,
@@ -341,7 +338,7 @@ class MyApp extends StatelessWidget {
               borderRadius: BorderRadius.circular(8),
             ),
           ),
-          
+
           // Chip Theme
           chipTheme: ChipThemeData(
             labelStyle: AppTypography.labelSmall,
@@ -404,17 +401,16 @@ void _showInAppChatNotificationBanner({
                 if (entry.mounted) {
                   entry.remove();
                 }
-                _handleChatNotificationTap(
-                  chatId: chatId,
-                  userId: userId,
-                );
+                _handleChatNotificationTap(chatId: chatId, userId: userId);
               },
               child: AnimatedOpacity(
                 opacity: 1.0,
                 duration: const Duration(milliseconds: 150),
                 child: Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 10,
+                  ),
                   decoration: BoxDecoration(
                     color: const Color(0xFF075E54), // WhatsApp-style green
                     borderRadius: BorderRadius.circular(18),
@@ -432,17 +428,16 @@ void _showInAppChatNotificationBanner({
                       CircleAvatar(
                         radius: AppAvatarSizes.large,
                         backgroundColor: Colors.white24,
-                        backgroundImage: (avatarUrl != null &&
-                                avatarUrl.isNotEmpty)
+                        backgroundImage:
+                            (avatarUrl != null && avatarUrl.isNotEmpty)
                             ? NetworkImage(avatarUrl)
                             : null,
                         child: (avatarUrl == null || avatarUrl.isEmpty)
                             ? Text(
-                                title.isNotEmpty
-                                    ? title[0].toUpperCase()
-                                    : '?',
-                                style: AppTypography.titleSmall
-                                    .withColor(Colors.white),
+                                title.isNotEmpty ? title[0].toUpperCase() : '?',
+                                style: AppTypography.titleSmall.withColor(
+                                  Colors.white,
+                                ),
                               )
                             : null,
                       ),
@@ -456,8 +451,9 @@ void _showInAppChatNotificationBanner({
                               'New message',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: AppTypography.captionSmall
-                                  .withColor(Colors.white70),
+                              style: AppTypography.captionSmall.withColor(
+                                Colors.white70,
+                              ),
                             ),
                             const SizedBox(height: 2),
                             Text(
@@ -473,8 +469,9 @@ void _showInAppChatNotificationBanner({
                               body,
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
-                              style: AppTypography.bodySmall
-                                  .withColor(Colors.white),
+                              style: AppTypography.bodySmall.withColor(
+                                Colors.white,
+                              ),
                             ),
                           ],
                         ),
@@ -540,9 +537,7 @@ Future<void> _handleChatNotificationTap({
     }
 
     // 2) Fallback: if we only know the other user's id, create/fetch chat.
-    if (chat == null &&
-        userId != null &&
-        userId.isNotEmpty) {
+    if (chat == null && userId != null && userId.isNotEmpty) {
       chat = await chatService.createOrGetChatWithUser(userId);
     }
 
@@ -551,12 +546,9 @@ Future<void> _handleChatNotificationTap({
     }
 
     await navigator.push(
-      MaterialPageRoute(
-        builder: (_) => ChatScreen(chat: chat!),
-      ),
+      MaterialPageRoute(builder: (_) => ChatScreen(chat: chat!)),
     );
   } catch (_) {
     // Silently ignore navigation errors so they do not crash the app.
   }
 }
-

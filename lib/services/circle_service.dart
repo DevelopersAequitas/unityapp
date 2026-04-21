@@ -266,6 +266,7 @@ class CircleService {
     } catch (_) {
       // Ignore and return null
     }
+    return null;
   }
 
   /// Create a checkout URL for the premium circle package

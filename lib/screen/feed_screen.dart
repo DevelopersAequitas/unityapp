@@ -1,17 +1,15 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+import 'package:unity/screen/main_layout_screen.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/widgets/bottom_nav_bar.dart';
+import 'package:unity/widgets/shared_app_bar.dart';
 import 'package:unity/widgets/shimmer_widget.dart';
 import 'package:unity/screen/home_screen.dart';
 import 'package:unity/screen/latest_updates_screen.dart';
-import 'package:unity/screen/create_post_screen.dart';
 import 'package:unity/screen/my_connections_screen.dart';
 import 'package:unity/screen/circle_details_screen.dart';
-import 'package:unity/screen/my_activity_screen.dart';
-import 'package:unity/screen/circle_join_requests_screen.dart';
 import 'package:unity/models/circle_model.dart';
 import 'package:unity/services/circle_service.dart';
 import 'package:unity/services/access_control_service.dart';
@@ -21,7 +19,8 @@ import 'package:unity/widgets/animated_pay_now_button.dart';
 import 'package:unity/widgets/premium_package_bottom_sheet.dart';
 
 class FeedScreen extends StatefulWidget {
-  const FeedScreen({super.key});
+  final bool isNestedTab;
+  const FeedScreen({super.key, this.isNestedTab = false});
 
   @override
   State<FeedScreen> createState() => _FeedScreenState();
@@ -134,9 +133,7 @@ class _FeedScreenState extends State<FeedScreen>
   }
 
   List<CircleModel> _combinedCirclesForDisplay() {
-    final Map<String, CircleModel> byId = {
-      for (final c in _circles) c.id: c,
-    };
+    final Map<String, CircleModel> byId = {for (final c in _circles) c.id: c};
 
     // My circles first (preserve API order), then all others.
     final List<CircleModel> result = [];
@@ -203,7 +200,9 @@ class _FeedScreenState extends State<FeedScreen>
       barrierDismissible: false,
       builder: (_) => const Center(
         child: CircularProgressIndicator(
-          valueColor: AlwaysStoppedAnimation<Color>(AppColor.buttonbackgroundcolor),
+          valueColor: AlwaysStoppedAnimation<Color>(
+            AppColor.buttonbackgroundcolor,
+          ),
         ),
       ),
     );
@@ -226,39 +225,22 @@ class _FeedScreenState extends State<FeedScreen>
   }
 
   void _onTabTapped(int index) {
+    if (index == 2) {
+      showActivitiesBottomSheet(context);
+      return;
+    }
+
     setState(() {
       _currentIndex = index;
     });
 
-    switch (index) {
-      case 0:
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(builder: (context) => const HomeScreen()),
-        );
-        break;
-      case 1:
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(builder: (context) => const MyConnectionsScreen()),
-        );
-        break;
-      case 2:
-        // Open unified activities bottom sheet from center (+) button
-        showActivitiesBottomSheet(context);
-        break;
-      case 3:
-        // Already on Circles.
-        break;
-      case 4:
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(
-            builder: (context) => const LatestUpdatesScreen(),
-          ),
-        );
-        break;
-    }
+    Navigator.pushAndRemoveUntil(
+      context,
+      MaterialPageRoute(
+        builder: (context) => MainLayoutScreen(initialIndex: index),
+      ),
+      (route) => false,
+    );
   }
 
   Color _getBannerColor(String color) {
@@ -294,16 +276,15 @@ class _FeedScreenState extends State<FeedScreen>
   }
 
   Future<bool> _onWillPop() async {
-    // From the Circles screen, always go back to the Home screen
-    // instead of closing the app directly.
-    if (context.mounted) {
-      Navigator.pushReplacement(
+    if (context.mounted && !widget.isNestedTab) {
+      Navigator.pushAndRemoveUntil(
         context,
-        MaterialPageRoute(builder: (context) => const HomeScreen()),
+        MaterialPageRoute(
+          builder: (context) => const MainLayoutScreen(initialIndex: 0),
+        ),
+        (route) => false,
       );
     }
-
-    // We handled navigation manually, so prevent the default pop.
     return false;
   }
 
@@ -325,10 +306,12 @@ class _FeedScreenState extends State<FeedScreen>
     final List<CircleModel> filteredCircles = query.isEmpty
         ? circlesForDisplay
         : circlesForDisplay
-            .where((c) =>
-                c.name.toLowerCase().contains(query) ||
-                c.tagline.toLowerCase().contains(query))
-            .toList();
+              .where(
+                (c) =>
+                    c.name.toLowerCase().contains(query) ||
+                    c.tagline.toLowerCase().contains(query),
+              )
+              .toList();
 
     return PopScope(
       canPop: false,
@@ -341,31 +324,7 @@ class _FeedScreenState extends State<FeedScreen>
       },
       child: Scaffold(
         backgroundColor: const Color(0xFFF8FAFC),
-        appBar: AppBar(
-          backgroundColor: Colors.white,
-          surfaceTintColor: Colors.white,
-          elevation: 0,
-          toolbarHeight: scaleFor(70),
-          leading: IconButton(
-            icon: const Icon(Icons.arrow_back_ios_new_rounded,
-                color: AppColor.primary, size: 20),
-            onPressed: () {
-              Navigator.pushReplacement(
-                context,
-                MaterialPageRoute(builder: (context) => const HomeScreen()),
-              );
-            },
-          ),
-          title: Text(
-            'circles',
-            style: AppTypography.headingMedium.copyWith(
-              color: AppColor.textHeading,
-              letterSpacing: -0.5,
-              fontSize: scaleFor(20),
-            ),
-          ),
-          centerTitle: true,
-        ),
+        appBar: SharedAppBar(title: Text('My Circles'), canShowBack: false),
         body: Column(
           children: [
             Container(
@@ -420,10 +379,9 @@ class _FeedScreenState extends State<FeedScreen>
             ),
           ],
         ),
-        bottomNavigationBar: BottomNavBar(
-          currentIndex: _currentIndex,
-          onTap: _onTabTapped,
-        ),
+        // bottomNavigationBar: widget.isNestedTab
+        //     ? null
+        //     : BottomNavBar(currentIndex: _currentIndex, onTap: _onTabTapped),
       ),
     );
   }
@@ -435,17 +393,15 @@ class _FeedScreenState extends State<FeedScreen>
     List<CircleModel> filteredCircles,
   ) {
     if (_isLoading) {
-      return _buildShimmerLoader(
-        scaleFor,
-        horizontalPadding,
-        verticalPadding,
-      );
+      return _buildShimmerLoader(scaleFor, horizontalPadding, verticalPadding);
     }
 
-    final joinedCircles =
-        filteredCircles.where((c) => _myCircleIds.contains(c.id)).toList(growable: false);
-    final remainingCircles =
-        filteredCircles.where((c) => !_myCircleIds.contains(c.id)).toList(growable: false);
+    final joinedCircles = filteredCircles
+        .where((c) => _myCircleIds.contains(c.id))
+        .toList(growable: false);
+    final remainingCircles = filteredCircles
+        .where((c) => !_myCircleIds.contains(c.id))
+        .toList(growable: false);
 
     Widget sectionHeader(String title) {
       return Padding(
@@ -469,7 +425,12 @@ class _FeedScreenState extends State<FeedScreen>
       slivers: [
         SliverToBoxAdapter(
           child: Padding(
-            padding: EdgeInsets.fromLTRB(horizontalPadding, 0, horizontalPadding, 16),
+            padding: EdgeInsets.fromLTRB(
+              horizontalPadding,
+              0,
+              horizontalPadding,
+              16,
+            ),
             child: Container(
               decoration: BoxDecoration(
                 color: Colors.white,
@@ -488,11 +449,19 @@ class _FeedScreenState extends State<FeedScreen>
                 style: AppTypography.body,
                 decoration: InputDecoration(
                   hintText: 'Find circles by name or interest',
-                  hintStyle: AppTypography.bodySmall.withColor(AppColor.textTertiary),
-                  prefixIcon: const Icon(Icons.search_rounded, color: AppColor.primary),
+                  hintStyle: AppTypography.bodySmall.withColor(
+                    AppColor.textTertiary,
+                  ),
+                  prefixIcon: const Icon(
+                    Icons.search_rounded,
+                    color: AppColor.primary,
+                  ),
                   filled: true,
                   fillColor: Colors.white,
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 12,
+                  ),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
                     borderSide: const BorderSide(color: AppColor.divider),
@@ -503,7 +472,10 @@ class _FeedScreenState extends State<FeedScreen>
                   ),
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
-                    borderSide: const BorderSide(color: AppColor.primary, width: 1.5),
+                    borderSide: const BorderSide(
+                      color: AppColor.primary,
+                      width: 1.5,
+                    ),
                   ),
                 ),
               ),
@@ -525,66 +497,64 @@ class _FeedScreenState extends State<FeedScreen>
                         color: Colors.grey.shade50,
                         shape: BoxShape.circle,
                       ),
-                      child: Icon(Icons.search_off_rounded,
-                          size: scaleFor(48), color: Colors.grey.shade300),
+                      child: Icon(
+                        Icons.search_off_rounded,
+                        size: scaleFor(48),
+                        color: Colors.grey.shade300,
+                      ),
                     ),
                     SizedBox(height: scaleFor(16)),
                     Text(
                       'No circles found',
-                      style: AppTypography.title.bold
-                          .withColor(Colors.grey.shade700),
+                      style: AppTypography.title.bold.withColor(
+                        Colors.grey.shade700,
+                      ),
                     ),
                     SizedBox(height: scaleFor(4)),
                     Text(
                       'Try checking your spelling or\nsearching for a broader category.',
                       textAlign: TextAlign.center,
-                      style: AppTypography.bodySmall
-                          .withColor(Colors.grey.shade500),
+                      style: AppTypography.bodySmall.withColor(
+                        Colors.grey.shade500,
+                      ),
                     ),
                   ],
                 ),
               ),
             ),
           )
-        else
-          ...[
-            if (joinedCircles.isNotEmpty)
-              SliverToBoxAdapter(child: sectionHeader('Joined circles')),
-            if (joinedCircles.isNotEmpty)
-              SliverPadding(
-                padding: EdgeInsets.fromLTRB(0, scaleFor(2), 0, scaleFor(8)),
-                sliver: SliverList(
-                  delegate: SliverChildBuilderDelegate(
-                    (context, index) {
-                      final circle = joinedCircles[index];
-                      return Padding(
-                        padding: EdgeInsets.only(bottom: scaleFor(8)),
-                        child: _buildCircleCard(circle, scaleFor, index),
-                      );
-                    },
-                    childCount: joinedCircles.length,
-                  ),
-                ),
+        else ...[
+          if (joinedCircles.isNotEmpty)
+            SliverToBoxAdapter(child: sectionHeader('Joined circles')),
+          if (joinedCircles.isNotEmpty)
+            SliverPadding(
+              padding: EdgeInsets.fromLTRB(0, scaleFor(2), 0, scaleFor(8)),
+              sliver: SliverList(
+                delegate: SliverChildBuilderDelegate((context, index) {
+                  final circle = joinedCircles[index];
+                  return Padding(
+                    padding: EdgeInsets.only(bottom: scaleFor(8)),
+                    child: _buildCircleCard(circle, scaleFor, index),
+                  );
+                }, childCount: joinedCircles.length),
               ),
-            if (remainingCircles.isNotEmpty)
-              SliverToBoxAdapter(child: sectionHeader('All circles')),
-            if (remainingCircles.isNotEmpty)
-              SliverPadding(
-                padding: EdgeInsets.fromLTRB(0, scaleFor(2), 0, scaleFor(40)),
-                sliver: SliverList(
-                  delegate: SliverChildBuilderDelegate(
-                    (context, index) {
-                      final circle = remainingCircles[index];
-                      return Padding(
-                        padding: EdgeInsets.only(bottom: scaleFor(8)),
-                        child: _buildCircleCard(circle, scaleFor, index),
-                      );
-                    },
-                    childCount: remainingCircles.length,
-                  ),
-                ),
+            ),
+          if (remainingCircles.isNotEmpty)
+            SliverToBoxAdapter(child: sectionHeader('All circles')),
+          if (remainingCircles.isNotEmpty)
+            SliverPadding(
+              padding: EdgeInsets.fromLTRB(0, scaleFor(2), 0, scaleFor(40)),
+              sliver: SliverList(
+                delegate: SliverChildBuilderDelegate((context, index) {
+                  final circle = remainingCircles[index];
+                  return Padding(
+                    padding: EdgeInsets.only(bottom: scaleFor(8)),
+                    child: _buildCircleCard(circle, scaleFor, index),
+                  );
+                }, childCount: remainingCircles.length),
               ),
-          ],
+            ),
+        ],
       ],
     );
   }
@@ -593,8 +563,9 @@ class _FeedScreenState extends State<FeedScreen>
     if (_isRequestsLoading) {
       return const Center(
         child: CircularProgressIndicator(
-          valueColor:
-              AlwaysStoppedAnimation<Color>(AppColor.buttonbackgroundcolor),
+          valueColor: AlwaysStoppedAnimation<Color>(
+            AppColor.buttonbackgroundcolor,
+          ),
         ),
       );
     }
@@ -641,15 +612,11 @@ class _FeedScreenState extends State<FeedScreen>
                   color: AppColor.iconSecondary,
                 ),
                 const SizedBox(height: 12),
-                Text(
-                  'No requests here yet',
-                  style: AppTypography.title,
-                ),
+                Text('No requests here yet', style: AppTypography.title),
                 const SizedBox(height: 4),
                 Text(
                   'Your circle join requests will appear in this list.',
-                  style:
-                      AppTypography.body.withColor(AppColor.textSecondary),
+                  style: AppTypography.body.withColor(AppColor.textSecondary),
                   textAlign: TextAlign.center,
                 ),
               ],
@@ -660,7 +627,12 @@ class _FeedScreenState extends State<FeedScreen>
     }
 
     return ListView.builder(
-      padding: EdgeInsets.fromLTRB(horizontalPadding, 16, horizontalPadding, 16),
+      padding: EdgeInsets.fromLTRB(
+        horizontalPadding,
+        16,
+        horizontalPadding,
+        16,
+      ),
       itemCount: unpaidOrPending.length,
       itemBuilder: (context, i) {
         final r = unpaidOrPending[i];
@@ -695,16 +667,15 @@ class _FeedScreenState extends State<FeedScreen>
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            r.circleName.isNotEmpty
-                                ? r.circleName
-                                : 'Circle',
+                            r.circleName.isNotEmpty ? r.circleName : 'Circle',
                             style: AppTypography.cardTitle,
                           ),
                           const SizedBox(height: 4),
                           Text(
                             'Requested on ${_formatDate(r.requestedAt)}',
-                            style: AppTypography.caption
-                                .withColor(AppColor.textSecondary),
+                            style: AppTypography.caption.withColor(
+                              AppColor.textSecondary,
+                            ),
                           ),
                         ],
                       ),
@@ -722,8 +693,9 @@ class _FeedScreenState extends State<FeedScreen>
                         r.displayStatus.isNotEmpty
                             ? r.displayStatus
                             : r.statusLabel,
-                        style: AppTypography.captionSmall
-                            .withColor(statusColor),
+                        style: AppTypography.captionSmall.withColor(
+                          statusColor,
+                        ),
                       ),
                     ),
                   ],
@@ -732,14 +704,12 @@ class _FeedScreenState extends State<FeedScreen>
                   const SizedBox(height: 12),
                   Text(
                     'Reason for joining',
-                    style: AppTypography.labelSmall
-                        .withColor(AppColor.textSecondary),
+                    style: AppTypography.labelSmall.withColor(
+                      AppColor.textSecondary,
+                    ),
                   ),
                   const SizedBox(height: 4),
-                  Text(
-                    r.reasonForJoining,
-                    style: AppTypography.body,
-                  ),
+                  Text(r.reasonForJoining, style: AppTypography.body),
                 ],
                 const SizedBox(height: 8),
                 Row(
@@ -751,14 +721,16 @@ class _FeedScreenState extends State<FeedScreen>
                       children: [
                         Text(
                           'Payment: ${r.paymentStatus.isEmpty ? 'N/A' : r.paymentStatus}',
-                          style: AppTypography.caption
-                              .withColor(AppColor.textTertiary),
+                          style: AppTypography.caption.withColor(
+                            AppColor.textTertiary,
+                          ),
                         ),
                       ],
                     ),
                     if (needsFee)
                       AnimatedPayNowButton(
-                        onPressed: () => _showPackageDetails(context, r.circleId),
+                        onPressed: () =>
+                            _showPackageDetails(context, r.circleId),
                       )
                     else
                       const SizedBox(),
@@ -772,7 +744,11 @@ class _FeedScreenState extends State<FeedScreen>
     );
   }
 
-  Widget _buildCircleCard(CircleModel circle, double Function(double) scaleFor, int index) {
+  Widget _buildCircleCard(
+    CircleModel circle,
+    double Function(double) scaleFor,
+    int index,
+  ) {
     final icon = _getIcon(circle.icon);
 
     // Business rule:
@@ -781,15 +757,20 @@ class _FeedScreenState extends State<FeedScreen>
     //   then we show "Joined" and remove restrictions.
     // - Otherwise (unpaid / empty / only pending), we treat it as NOT joined,
     //   even if the circle payload says isJoined/is_member.
-    final circleRequests = _requests.where((r) => r.circleId == circle.id).toList();
+    final circleRequests = _requests
+        .where((r) => r.circleId == circle.id)
+        .toList();
     final hasPaidJoin = circleRequests.any((r) {
       final p = r.paymentStatus.toLowerCase();
       return p == 'paid' || p == 'success' || p == 'completed';
     });
-    final isJoinedByMembership = _myCircleIds.contains(circle.id) || circle.isJoined;
+    final isJoinedByMembership =
+        _myCircleIds.contains(circle.id) || circle.isJoined;
     final isJoinedEffective = hasPaidJoin || isJoinedByMembership;
-    final isPending = _requests.any((r) =>
-        r.circleId == circle.id && r.status.toLowerCase().contains('pending'));
+    final isPending = _requests.any(
+      (r) =>
+          r.circleId == circle.id && r.status.toLowerCase().contains('pending'),
+    );
 
     return Container(
       margin: EdgeInsets.symmetric(
@@ -868,11 +849,19 @@ class _FeedScreenState extends State<FeedScreen>
                           SizedBox(height: scaleFor(4)),
                           Row(
                             children: [
-                                _buildCircleStat(Icons.people_rounded, '${circle.memberCount} members', scaleFor),
-                                if (circle.activityFrequency.isNotEmpty) ...[
-                                  SizedBox(width: scaleFor(12)),
-                                  _buildCircleStat(Icons.access_time_rounded, circle.activityFrequency, scaleFor),
-                                ],
+                              _buildCircleStat(
+                                Icons.people_rounded,
+                                '${circle.memberCount} members',
+                                scaleFor,
+                              ),
+                              if (circle.activityFrequency.isNotEmpty) ...[
+                                SizedBox(width: scaleFor(12)),
+                                _buildCircleStat(
+                                  Icons.access_time_rounded,
+                                  circle.activityFrequency,
+                                  scaleFor,
+                                ),
+                              ],
                             ],
                           ),
                         ],
@@ -894,14 +883,21 @@ class _FeedScreenState extends State<FeedScreen>
                   children: [
                     if (isJoinedEffective)
                       Container(
-                        padding: EdgeInsets.symmetric(horizontal: scaleFor(10), vertical: scaleFor(6)),
+                        padding: EdgeInsets.symmetric(
+                          horizontal: scaleFor(10),
+                          vertical: scaleFor(6),
+                        ),
                         decoration: BoxDecoration(
                           color: const Color(0xFFDCFCE7),
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: Row(
                           children: [
-                            const Icon(Icons.check_circle_rounded, color: Color(0xFF166534), size: 14),
+                            const Icon(
+                              Icons.check_circle_rounded,
+                              color: Color(0xFF166534),
+                              size: 14,
+                            ),
                             const SizedBox(width: 6),
                             Text(
                               'Joined',
@@ -918,14 +914,21 @@ class _FeedScreenState extends State<FeedScreen>
                       _buildStatusBadge('PENDING', AppColor.warning, scaleFor)
                     else
                       Container(
-                        padding: EdgeInsets.symmetric(horizontal: scaleFor(10), vertical: scaleFor(6)),
+                        padding: EdgeInsets.symmetric(
+                          horizontal: scaleFor(10),
+                          vertical: scaleFor(6),
+                        ),
                         decoration: BoxDecoration(
                           color: const Color(0xFFDBEAFE),
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: Row(
                           children: [
-                            const Icon(Icons.star_rounded, color: AppColor.primary, size: 14),
+                            const Icon(
+                              Icons.star_rounded,
+                              color: AppColor.primary,
+                              size: 14,
+                            ),
                             const SizedBox(width: 6),
                             Text(
                               'Join Now',
@@ -944,7 +947,9 @@ class _FeedScreenState extends State<FeedScreen>
                           context,
                           MaterialPageRoute(
                             builder: (context) => CircleDetailsScreen(
-                              circle: circle.copyWith(isJoined: isJoinedEffective),
+                              circle: circle.copyWith(
+                                isJoined: isJoinedEffective,
+                              ),
                             ),
                           ),
                         );
@@ -953,7 +958,10 @@ class _FeedScreenState extends State<FeedScreen>
                         backgroundColor: AppColor.primary,
                         foregroundColor: Colors.white,
                         elevation: 0,
-                        padding: EdgeInsets.symmetric(horizontal: scaleFor(14), vertical: scaleFor(8)),
+                        padding: EdgeInsets.symmetric(
+                          horizontal: scaleFor(14),
+                          vertical: scaleFor(8),
+                        ),
                         minimumSize: Size.zero,
                         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                         shape: RoundedRectangleBorder(
@@ -965,10 +973,16 @@ class _FeedScreenState extends State<FeedScreen>
                         children: [
                           Text(
                             'Explore Details',
-                            style: AppTypography.labelSmall.bold.copyWith(color: Colors.white),
+                            style: AppTypography.labelSmall.bold.copyWith(
+                              color: Colors.white,
+                            ),
                           ),
                           const SizedBox(width: 6),
-                          const Icon(Icons.chevron_right_rounded, size: 14, color: Colors.white),
+                          const Icon(
+                            Icons.chevron_right_rounded,
+                            size: 14,
+                            color: Colors.white,
+                          ),
                         ],
                       ),
                     ),
@@ -982,7 +996,11 @@ class _FeedScreenState extends State<FeedScreen>
     );
   }
 
-  Widget _buildStatusBadge(String label, Color color, double Function(double) scaleFor) {
+  Widget _buildStatusBadge(
+    String label,
+    Color color,
+    double Function(double) scaleFor,
+  ) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
@@ -1009,11 +1027,7 @@ class _FeedScreenState extends State<FeedScreen>
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(
-          icon,
-          size: scaleFor(14),
-          color: AppColor.textTertiary,
-        ),
+        Icon(icon, size: scaleFor(14), color: AppColor.textTertiary),
         SizedBox(width: scaleFor(4)),
         Text(
           label,

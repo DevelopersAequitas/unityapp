@@ -1,9 +1,10 @@
-       import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:unity/models/event_gallery_model.dart';
 import 'package:unity/services/event_gallery_service.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/widgets/bottom_nav_bar.dart';
+import 'package:unity/widgets/shared_app_bar.dart';
 
 class EventGalleryScreen extends StatefulWidget {
   const EventGalleryScreen({super.key});
@@ -60,23 +61,12 @@ class _EventGalleryScreenState extends State<EventGalleryScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColor.backgroundSecondary,
-      appBar: AppBar(
-        backgroundColor: AppColor.backgroundSecondary,
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.black),
-          onPressed: () => Navigator.pop(context),
-        ),
-        title: Text(
-          'Event Gallery',
-          style: AppTypography.appBarTitle.copyWith(color: Colors.black),
-        ),
+      appBar: SharedAppBar(title: Text('Event Gallery')),
+      body: RefreshIndicator(
+        onRefresh: _loadEventGalleries,
+        child: _buildBody(),
       ),
-      body: RefreshIndicator(onRefresh: _loadEventGalleries, child: _buildBody()),
-      bottomNavigationBar: BottomNavBar(
-        currentIndex: 0,
-        onTap: (_) {},
-      ),
+      // bottomNavigationBar: BottomNavBar(currentIndex: 0, onTap: (_) {}),
     );
   }
 
@@ -84,8 +74,9 @@ class _EventGalleryScreenState extends State<EventGalleryScreen> {
     if (_isLoading) {
       return const Center(
         child: CircularProgressIndicator(
-          valueColor:
-              AlwaysStoppedAnimation<Color>(AppColor.buttonbackgroundcolor),
+          valueColor: AlwaysStoppedAnimation<Color>(
+            AppColor.buttonbackgroundcolor,
+          ),
         ),
       );
     }
@@ -106,9 +97,7 @@ class _EventGalleryScreenState extends State<EventGalleryScreen> {
                 const SizedBox(height: 16),
                 Text(
                   'Could not load event galleries',
-                  style: AppTypography.h4.copyWith(
-                    color: Colors.grey.shade800,
-                  ),
+                  style: AppTypography.h4.copyWith(color: Colors.grey.shade800),
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 8),
@@ -151,9 +140,7 @@ class _EventGalleryScreenState extends State<EventGalleryScreen> {
                 const SizedBox(height: 16),
                 Text(
                   'No Event Galleries',
-                  style: AppTypography.h4.copyWith(
-                    color: Colors.grey.shade800,
-                  ),
+                  style: AppTypography.h4.copyWith(color: Colors.grey.shade800),
                 ),
                 const SizedBox(height: 8),
                 Text(
@@ -328,8 +315,9 @@ class _EventGalleryDetailScreenState extends State<EventGalleryDetailScreen> {
       _errorMessage = null;
     });
 
-    final result =
-        await _galleryService.fetchEventGalleryDetail(widget.eventId);
+    final result = await _galleryService.fetchEventGalleryDetail(
+      widget.eventId,
+    );
 
     if (!mounted) return;
 
@@ -355,7 +343,7 @@ class _EventGalleryDetailScreenState extends State<EventGalleryDetailScreen> {
 
     return Scaffold(
       backgroundColor: Colors.white,
-      appBar: AppBar(
+      appBar: SharedAppBar(
         backgroundColor: Colors.white,
         elevation: 0,
         leading: IconButton(
@@ -367,10 +355,7 @@ class _EventGalleryDetailScreenState extends State<EventGalleryDetailScreen> {
           style: AppTypography.appBarTitle.copyWith(color: Colors.black),
         ),
       ),
-      body: RefreshIndicator(
-        onRefresh: _loadEventDetail,
-        child: _buildBody(),
-      ),
+      body: RefreshIndicator(onRefresh: _loadEventDetail, child: _buildBody()),
     );
   }
 
@@ -378,8 +363,9 @@ class _EventGalleryDetailScreenState extends State<EventGalleryDetailScreen> {
     if (_isLoading && _event == null) {
       return const Center(
         child: CircularProgressIndicator(
-          valueColor:
-              AlwaysStoppedAnimation<Color>(AppColor.buttonbackgroundcolor),
+          valueColor: AlwaysStoppedAnimation<Color>(
+            AppColor.buttonbackgroundcolor,
+          ),
         ),
       );
     }
@@ -400,9 +386,7 @@ class _EventGalleryDetailScreenState extends State<EventGalleryDetailScreen> {
                 const SizedBox(height: 16),
                 Text(
                   'Could not load event',
-                  style: AppTypography.h4.copyWith(
-                    color: Colors.grey.shade800,
-                  ),
+                  style: AppTypography.h4.copyWith(color: Colors.grey.shade800),
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 8),
@@ -436,8 +420,11 @@ class _EventGalleryDetailScreenState extends State<EventGalleryDetailScreen> {
 
     final media = event.media;
     final imageMedia = media
-        .where((item) =>
-            item.mediaType.toLowerCase() != 'video' && item.fullUrl.isNotEmpty)
+        .where(
+          (item) =>
+              item.mediaType.toLowerCase() != 'video' &&
+              item.fullUrl.isNotEmpty,
+        )
         .toList();
 
     if (media.isEmpty) {
@@ -456,9 +443,7 @@ class _EventGalleryDetailScreenState extends State<EventGalleryDetailScreen> {
                 const SizedBox(height: 16),
                 Text(
                   'No Media Yet',
-                  style: AppTypography.h4.copyWith(
-                    color: Colors.grey.shade800,
-                  ),
+                  style: AppTypography.h4.copyWith(color: Colors.grey.shade800),
                 ),
                 const SizedBox(height: 8),
                 Text(
@@ -507,7 +492,9 @@ class _EventGalleryDetailScreenState extends State<EventGalleryDetailScreen> {
           final initialImageIndex = imageMedia.indexWhere(
             (mediaItem) => mediaItem.id == item.id,
           );
-          final imageUrls = imageMedia.map((mediaItem) => mediaItem.fullUrl).toList();
+          final imageUrls = imageMedia
+              .map((mediaItem) => mediaItem.fullUrl)
+              .toList();
 
           if (initialImageIndex == -1 || imageUrls.isEmpty) {
             return;
@@ -675,10 +662,7 @@ class _FullScreenImageViewerState extends State<_FullScreenImageViewer>
   void _animateMatrix(TransformationController controller, Matrix4 target) {
     _zoomAnimationController.stop();
     _zoomAnimationController.reset();
-    _zoomAnimation = Matrix4Tween(
-      begin: controller.value,
-      end: target,
-    ).animate(
+    _zoomAnimation = Matrix4Tween(begin: controller.value, end: target).animate(
       CurvedAnimation(
         parent: _zoomAnimationController,
         curve: Curves.easeOutCubic,
@@ -769,5 +753,3 @@ class _FullScreenImageViewerState extends State<_FullScreenImageViewer>
     );
   }
 }
-
-

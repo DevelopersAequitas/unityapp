@@ -73,6 +73,8 @@ android {
         release {
             if (signingConfigs.findByName("release") != null) {
                 signingConfig = signingConfigs.getByName("release")
+            } else {
+                signingConfig = signingConfigs.getByName("debug")
             }
             // R8: Zoho ASAP + transitive SDKs reference optional classes; rules in proguard-rules.pro
             proguardFiles(

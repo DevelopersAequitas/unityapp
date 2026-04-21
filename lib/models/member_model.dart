@@ -55,7 +55,7 @@ class MemberListItem {
     if (displayName.isEmpty) {
       final firstName = json['first_name']?.toString() ?? '';
       final lastName = json['last_name']?.toString() ?? '';
-      displayName = '${firstName} ${lastName}'.trim();
+      displayName = '$firstName $lastName'.trim();
     }
     
     // If still empty, use a default

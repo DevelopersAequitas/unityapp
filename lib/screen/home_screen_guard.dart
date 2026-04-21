@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:unity/screen/main_layout_screen.dart';
 import 'package:unity/services/auth_storage.dart';
 import 'package:unity/screen/login_screen.dart';
 import 'package:unity/screen/home_screen.dart';
@@ -74,7 +75,7 @@ class _HomeScreenGuardState extends State<HomeScreenGuard> {
 
     // Show HomeScreen only if authenticated
     if (_isAuthenticated) {
-      return const HomeScreen();
+      return const MainLayoutScreen();
     }
 
     // This should not be reached, but return login screen as fallback

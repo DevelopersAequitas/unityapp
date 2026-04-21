@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:unity/widgets/shared_app_bar.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/screen/member_profile_screen.dart';
@@ -37,9 +38,11 @@ class _CircleMembersScreenState extends State<CircleMembersScreen> {
         _filteredMembers = widget.circle.members;
       } else {
         _filteredMembers = widget.circle.members
-            .where((member) =>
-                member.name.toLowerCase().contains(query) ||
-                member.username.toLowerCase().contains(query))
+            .where(
+              (member) =>
+                  member.name.toLowerCase().contains(query) ||
+                  member.username.toLowerCase().contains(query),
+            )
             .toList();
       }
     });
@@ -56,7 +59,7 @@ class _CircleMembersScreenState extends State<CircleMembersScreen> {
 
     return Scaffold(
       backgroundColor: Colors.white,
-      appBar: AppBar(
+      appBar: SharedAppBar(
         backgroundColor: Colors.white,
         elevation: 0,
         leading: IconButton(
@@ -88,7 +91,9 @@ class _CircleMembersScreenState extends State<CircleMembersScreen> {
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide: const BorderSide(color: AppColor.buttonbackgroundcolor),
+                  borderSide: const BorderSide(
+                    color: AppColor.buttonbackgroundcolor,
+                  ),
                 ),
                 filled: true,
                 fillColor: Colors.grey.shade50,
@@ -109,8 +114,8 @@ class _CircleMembersScreenState extends State<CircleMembersScreen> {
                 final member = _filteredMembers[index];
                 final ImageProvider avatarProvider =
                     member.avatar.isNotEmpty && member.avatar.startsWith('http')
-                        ? NetworkImage(member.avatar)
-                        : const AssetImage('assets/peersuser.png');
+                    ? NetworkImage(member.avatar)
+                    : const AssetImage('assets/peersuser.png');
 
                 return Card(
                   margin: EdgeInsets.only(bottom: scaleFor(12)),
@@ -125,16 +130,12 @@ class _CircleMembersScreenState extends State<CircleMembersScreen> {
                       radius: scaleFor(25),
                       backgroundImage: avatarProvider,
                     ),
-                    title: Text(
-                      member.name,
-                      style: AppTypography.titleSmall,
-                    ),
+                    title: Text(member.name, style: AppTypography.titleSmall),
                     subtitle: Text(
                       member.username,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: AppTypography.body
-                          .withColor(Colors.grey.shade600),
+                      style: AppTypography.body.withColor(Colors.grey.shade600),
                     ),
                     trailing: Container(
                       padding: EdgeInsets.all(scaleFor(6)),
@@ -178,4 +179,3 @@ class _CircleMembersScreenState extends State<CircleMembersScreen> {
     );
   }
 }
-

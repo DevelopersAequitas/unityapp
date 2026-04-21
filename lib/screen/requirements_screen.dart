@@ -7,11 +7,11 @@ import 'package:unity/services/auth_storage.dart';
 import 'package:unity/screen/requirement_form_screen.dart';
 import 'package:unity/screen/home_screen.dart';
 import 'package:unity/screen/my_activity_screen.dart';
-import 'package:unity/screen/create_post_screen.dart';
 import 'package:unity/screen/my_connections_screen.dart';
 import 'package:unity/screen/latest_updates_screen.dart';
 import 'package:unity/services/access_control_service.dart';
 import 'package:unity/widgets/activities_bottom_sheet.dart';
+import 'package:unity/widgets/shared_app_bar.dart';
 import 'package:unity/widgets/subscription_bottom_sheet.dart';
 import 'dart:convert';
 import 'package:intl/intl.dart';
@@ -76,7 +76,9 @@ class _RequirementsScreenState extends State<RequirementsScreen> {
               if (data.containsKey('data') && data['data'] is Map) {
                 final dataMap = data['data'] as Map<String, dynamic>;
                 if (dataMap.containsKey('items') && dataMap['items'] is List) {
-                  requirements = List<Map<String, dynamic>>.from(dataMap['items']);
+                  requirements = List<Map<String, dynamic>>.from(
+                    dataMap['items'],
+                  );
                 }
               } else if (data.containsKey('items') && data['items'] is List) {
                 requirements = List<Map<String, dynamic>>.from(data['items']);
@@ -102,7 +104,8 @@ class _RequirementsScreenState extends State<RequirementsScreen> {
           try {
             if (response.body.isNotEmpty) {
               final errorData = jsonDecode(response.body);
-              errorMessage = errorData['message'] ??
+              errorMessage =
+                  errorData['message'] ??
                   errorData['error'] ??
                   'Failed to load my requirements (Status: ${response.statusCode})';
             }
@@ -121,12 +124,12 @@ class _RequirementsScreenState extends State<RequirementsScreen> {
       if (mounted) {
         setState(() {
           _isLoadingMyRequirements = false;
-          _errorMyRequirements = 'Error loading my requirements: ${e.toString()}';
+          _errorMyRequirements =
+              'Error loading my requirements: ${e.toString()}';
         });
       }
     }
   }
-
 
   String _formatDate(String dateString) {
     try {
@@ -147,7 +150,9 @@ class _RequirementsScreenState extends State<RequirementsScreen> {
     } catch (e) {
       // If parsing fails, try to extract from string
       if (categoryFilter.contains('category')) {
-        final match = RegExp(r'"category"\s*:\s*"([^"]+)"').firstMatch(categoryFilter);
+        final match = RegExp(
+          r'"category"\s*:\s*"([^"]+)"',
+        ).firstMatch(categoryFilter);
         if (match != null) {
           return match.group(1);
         }
@@ -170,9 +175,14 @@ class _RequirementsScreenState extends State<RequirementsScreen> {
       }
     } catch (e) {
       // If parsing fails, try to extract from string
-      if (regionFilter.contains('city_name') || regionFilter.contains('region_label')) {
-        final cityMatch = RegExp(r'"city_name"\s*:\s*"([^"]+)"').firstMatch(regionFilter);
-        final regionMatch = RegExp(r'"region_label"\s*:\s*"([^"]+)"').firstMatch(regionFilter);
+      if (regionFilter.contains('city_name') ||
+          regionFilter.contains('region_label')) {
+        final cityMatch = RegExp(
+          r'"city_name"\s*:\s*"([^"]+)"',
+        ).firstMatch(regionFilter);
+        final regionMatch = RegExp(
+          r'"region_label"\s*:\s*"([^"]+)"',
+        ).firstMatch(regionFilter);
         final city = cityMatch?.group(1);
         final region = regionMatch?.group(1);
         if (city != null && region != null) {
@@ -205,15 +215,17 @@ class _RequirementsScreenState extends State<RequirementsScreen> {
     return _myRequirements.where((req) {
       final subject = req['subject']?.toString().toLowerCase() ?? '';
       final description = req['description']?.toString().toLowerCase() ?? '';
-      final category = _parseCategory(req['category_filter']?.toString())?.toLowerCase() ?? '';
-      final region = _parseRegion(req['region_filter']?.toString())?.toLowerCase() ?? '';
+      final category =
+          _parseCategory(req['category_filter']?.toString())?.toLowerCase() ??
+          '';
+      final region =
+          _parseRegion(req['region_filter']?.toString())?.toLowerCase() ?? '';
       return subject.contains(query) ||
           description.contains(query) ||
           category.contains(query) ||
           region.contains(query);
     }).toList();
   }
-
 
   Widget _buildRequirementCard(Map<String, dynamic> requirement) {
     final subject = requirement['subject']?.toString() ?? 'No Subject';
@@ -279,7 +291,10 @@ class _RequirementsScreenState extends State<RequirementsScreen> {
                 const SizedBox(width: 12),
                 // Status badge - Right side
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 5,
+                  ),
                   decoration: BoxDecoration(
                     color: status == 'open'
                         ? AppColor.successLight
@@ -289,7 +304,9 @@ class _RequirementsScreenState extends State<RequirementsScreen> {
                   child: Text(
                     status.toUpperCase(),
                     style: AppTypography.labelSmall.semiBold.withColor(
-                      status == 'open' ? AppColor.success : AppColor.textSecondary,
+                      status == 'open'
+                          ? AppColor.success
+                          : AppColor.textSecondary,
                     ),
                   ),
                 ),
@@ -314,7 +331,10 @@ class _RequirementsScreenState extends State<RequirementsScreen> {
                 children: [
                   if (category != null)
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
                       decoration: BoxDecoration(
                         color: AppColor.primaryUltraLight,
                         borderRadius: BorderRadius.circular(8),
@@ -330,14 +350,19 @@ class _RequirementsScreenState extends State<RequirementsScreen> {
                           const SizedBox(width: 4),
                           Text(
                             category,
-                            style: AppTypography.labelSmall.medium.withColor(AppColor.primary),
+                            style: AppTypography.labelSmall.medium.withColor(
+                              AppColor.primary,
+                            ),
                           ),
                         ],
                       ),
                     ),
                   if (region != null)
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
                       decoration: BoxDecoration(
                         color: AppColor.infoLight,
                         borderRadius: BorderRadius.circular(8),
@@ -354,7 +379,9 @@ class _RequirementsScreenState extends State<RequirementsScreen> {
                           Flexible(
                             child: Text(
                               region,
-                              style: AppTypography.labelSmall.medium.withColor(AppColor.info),
+                              style: AppTypography.labelSmall.medium.withColor(
+                                AppColor.info,
+                              ),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                             ),
@@ -372,7 +399,8 @@ class _RequirementsScreenState extends State<RequirementsScreen> {
                 onTap: () {
                   final mediaId = mediaList.first['id']?.toString();
                   if (mediaId != null) {
-                    final mediaUrl = 'https://peersunity.com/api/v1/files/$mediaId';
+                    final mediaUrl =
+                        'https://peersunity.com/api/v1/files/$mediaId';
                     _showFullScreenImage(context, mediaUrl);
                   }
                 },
@@ -392,7 +420,7 @@ class _RequirementsScreenState extends State<RequirementsScreen> {
                           child: CircularProgressIndicator(
                             value: loadingProgress.expectedTotalBytes != null
                                 ? loadingProgress.cumulativeBytesLoaded /
-                                    loadingProgress.expectedTotalBytes!
+                                      loadingProgress.expectedTotalBytes!
                                 : null,
                             strokeWidth: 2,
                             valueColor: AlwaysStoppedAnimation<Color>(
@@ -448,9 +476,11 @@ class _RequirementsScreenState extends State<RequirementsScreen> {
                     child: CircularProgressIndicator(
                       value: loadingProgress.expectedTotalBytes != null
                           ? loadingProgress.cumulativeBytesLoaded /
-                              loadingProgress.expectedTotalBytes!
+                                loadingProgress.expectedTotalBytes!
                           : null,
-                      valueColor: const AlwaysStoppedAnimation<Color>(Colors.white),
+                      valueColor: const AlwaysStoppedAnimation<Color>(
+                        Colors.white,
+                      ),
                     ),
                   );
                 },
@@ -512,11 +542,7 @@ class _RequirementsScreenState extends State<RequirementsScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(
-              Icons.error_outline,
-              size: 64,
-              color: AppColor.error,
-            ),
+            Icon(Icons.error_outline, size: 64, color: AppColor.error),
             const SizedBox(height: 16),
             Text(
               error,
@@ -543,18 +569,7 @@ class _RequirementsScreenState extends State<RequirementsScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColor.backgroundLight,
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: AppColor.textPrimary),
-          onPressed: () => Navigator.pop(context),
-        ),
-        title: Text(
-          'My Requirements',
-          style: AppTypography.title.withColor(AppColor.textPrimary),
-        ),
-      ),
+      appBar: SharedAppBar(title: Text('My Requirements')),
       body: Column(
         children: [
           // Search Bar
@@ -621,7 +636,10 @@ class _RequirementsScreenState extends State<RequirementsScreen> {
                   return const Center(child: CircularProgressIndicator());
                 }
                 if (_errorMyRequirements != null) {
-                  return _buildErrorState(_errorMyRequirements!, _loadMyRequirements);
+                  return _buildErrorState(
+                    _errorMyRequirements!,
+                    _loadMyRequirements,
+                  );
                 }
                 final filtered = _getFilteredMyRequirements();
                 if (filtered.isEmpty && _myRequirements.isNotEmpty) {
@@ -639,12 +657,16 @@ class _RequirementsScreenState extends State<RequirementsScreen> {
                           const SizedBox(height: 16),
                           Text(
                             'No requirements found',
-                            style: AppTypography.title.withColor(AppColor.textHeading),
+                            style: AppTypography.title.withColor(
+                              AppColor.textHeading,
+                            ),
                           ),
                           const SizedBox(height: 8),
                           Text(
                             'Try adjusting your search',
-                            style: AppTypography.body.withColor(AppColor.textSecondary),
+                            style: AppTypography.body.withColor(
+                              AppColor.textSecondary,
+                            ),
                           ),
                         ],
                       ),
@@ -699,35 +721,32 @@ class _RequirementsScreenState extends State<RequirementsScreen> {
         },
         backgroundColor: AppColor.primary,
         icon: const Icon(Icons.add, color: Colors.white),
-        label: Text(
-          'Add Requirement',
-          style: AppTypography.button,
-        ),
+        label: Text('Add Requirement', style: AppTypography.button),
       ),
-      bottomNavigationBar: BottomNavBar(
-        // Keep Home tab highlighted even on activity screens
-        currentIndex: 0,
-        onTap: (index) {
-          // Close drawer if it's open before navigation
-          try {
-            final scaffold = Scaffold.of(context);
-            if (scaffold.isDrawerOpen) {
-              scaffold.closeDrawer();
-              // Wait a frame for drawer to close before navigating
-              WidgetsBinding.instance.addPostFrameCallback((_) {
-                if (mounted) {
-                  _performNavigation(index);
-                }
-              });
-              return;
-            }
-          } catch (e) {
-            // If context is not available, proceed with navigation
-          }
-          
-          _performNavigation(index);
-        },
-      ),
+      // bottomNavigationBar: BottomNavBar(
+      //   // Keep Home tab highlighted even on activity screens
+      //   currentIndex: 0,
+      //   onTap: (index) {
+      //     // Close drawer if it's open before navigation
+      //     try {
+      //       final scaffold = Scaffold.of(context);
+      //       if (scaffold.isDrawerOpen) {
+      //         scaffold.closeDrawer();
+      //         // Wait a frame for drawer to close before navigating
+      //         WidgetsBinding.instance.addPostFrameCallback((_) {
+      //           if (mounted) {
+      //             _performNavigation(index);
+      //           }
+      //         });
+      //         return;
+      //       }
+      //     } catch (e) {
+      //       // If context is not available, proceed with navigation
+      //     }
+
+      //     _performNavigation(index);
+      //   },
+      // ),
     );
   }
 
@@ -758,12 +777,9 @@ class _RequirementsScreenState extends State<RequirementsScreen> {
       case 4:
         Navigator.pushReplacement(
           context,
-          MaterialPageRoute(
-            builder: (context) => const LatestUpdatesScreen(),
-          ),
+          MaterialPageRoute(builder: (context) => const LatestUpdatesScreen()),
         );
         break;
     }
   }
 }
-

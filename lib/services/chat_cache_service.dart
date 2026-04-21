@@ -1,0 +1,96 @@
+import 'package:unity/models/chat_models.dart';
+
+/// Simple in-memory cache for chats and messages
+/// This mirrors WhatsApp's approach: load early, cache, and update on new messages
+class ChatCacheService {
+  static final ChatCacheService _instance = ChatCacheService._internal();
+
+  // Cache storage
+  Map<String, Chat> _chatsCache = {}; // chatId -> Chat
+  Map<String, List<ChatMessage>> _messagesCache = {}; // chatId -> messages list
+  bool _isInitialized = false;
+  DateTime? _lastCacheRefresh;
+
+  ChatCacheService._internal();
+
+  factory ChatCacheService() {
+    return _instance;
+  }
+
+  /// Initialize cache with initial data (call this once at app startup)
+  void initCache({
+    required List<Chat> chats,
+    required Map<String, List<ChatMessage>> messagesByChat,
+  }) {
+    _chatsCache = {for (var chat in chats) chat.id: chat};
+    _messagesCache = Map.from(messagesByChat);
+    _isInitialized = true;
+    _lastCacheRefresh = DateTime.now();
+  }
+
+  /// Get all cached chats
+  List<Chat> getCachedChats() {
+    return _chatsCache.values.toList();
+  }
+
+  /// Get cached messages for a specific chat
+  List<ChatMessage> getCachedMessages(String chatId) {
+    return _messagesCache[chatId] ?? [];
+  }
+
+  /// Add or update a chat in cache
+  void updateChat(Chat chat) {
+    _chatsCache[chat.id] = chat;
+  }
+
+  /// Add a message to the cache for a chat
+  void addMessageToCache(String chatId, ChatMessage message) {
+    if (_messagesCache[chatId] == null) {
+      _messagesCache[chatId] = [];
+    }
+    _messagesCache[chatId]!.add(message);
+  }
+
+  /// Add multiple messages to cache
+  void addMessagesToCache(String chatId, List<ChatMessage> messages) {
+    if (_messagesCache[chatId] == null) {
+      _messagesCache[chatId] = [];
+    }
+    _messagesCache[chatId]!.addAll(messages);
+  }
+
+  /// Refresh entire cache (e.g., after loading fresh data from API)
+  void refreshCache({
+    required List<Chat> chats,
+    required Map<String, List<ChatMessage>> messagesByChat,
+  }) {
+    _chatsCache = {for (var chat in chats) chat.id: chat};
+    _messagesCache = Map.from(messagesByChat);
+    _lastCacheRefresh = DateTime.now();
+  }
+
+  /// Clear the cache completely
+  void clearCache() {
+    _chatsCache.clear();
+    _messagesCache.clear();
+    _isInitialized = false;
+  }
+
+  /// Check if cache is initialized
+  bool get isInitialized => _isInitialized;
+
+  /// Get cache refresh timestamp
+  DateTime? get lastRefreshTime => _lastCacheRefresh;
+
+  /// Get chat count
+  int getChatCount() => _chatsCache.length;
+
+  /// Get total message count
+  int getTotalMessageCount() {
+    int total = 0;
+    _messagesCache.forEach((_, messages) {
+      total += messages.length;
+    });
+    return total;
+  }
+}

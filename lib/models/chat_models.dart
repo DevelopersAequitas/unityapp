@@ -19,7 +19,8 @@ class ChatUser {
   factory ChatUser.fromJson(Map<String, dynamic> json) {
     return ChatUser(
       id: json['id']?.toString() ?? '',
-      displayName: json['display_name']?.toString() ??
+      displayName:
+          json['display_name']?.toString() ??
           '${json['first_name'] ?? ''} ${json['last_name'] ?? ''}'.trim(),
       firstName: json['first_name']?.toString(),
       lastName: json['last_name']?.toString(),
@@ -60,7 +61,9 @@ class ChatAttachment {
       kind: json['kind']?.toString() ?? 'file',
       name: json['name']?.toString() ?? '',
       mime: json['mime']?.toString() ?? '',
-      size: json['size'] is int ? json['size'] : int.tryParse(json['size']?.toString() ?? '0') ?? 0,
+      size: json['size'] is int
+          ? json['size']
+          : int.tryParse(json['size']?.toString() ?? '0') ?? 0,
       url: json['url']?.toString() ?? '',
     );
   }
@@ -69,7 +72,30 @@ class ChatAttachment {
   bool get isImage => kind == 'image' || mime.startsWith('image/');
 
   /// Check if this attachment is a video
-  bool get isVideo => kind == 'video' || mime.startsWith('video/');
+  bool get isVideo {
+    final lowerName = name.toLowerCase();
+    if (lowerName.endsWith('.m4a') ||
+        lowerName.endsWith('.mp3') ||
+        lowerName.endsWith('.wav') ||
+        lowerName.endsWith('.aac') ||
+        lowerName.endsWith('.ogg')) {
+      return false;
+    }
+    return kind == 'video' || mime.startsWith('video/');
+  }
+
+  /// Check if this attachment is audio or voice note
+  bool get isAudio {
+    final lowerName = name.toLowerCase();
+    if (lowerName.endsWith('.m4a') ||
+        lowerName.endsWith('.mp3') ||
+        lowerName.endsWith('.wav') ||
+        lowerName.endsWith('.aac') ||
+        lowerName.endsWith('.ogg')) {
+      return true;
+    }
+    return kind == 'voice' || mime.startsWith('audio/');
+  }
 }
 
 /// Single chat message
@@ -109,7 +135,8 @@ class ChatMessage {
       senderId: json['sender_id']?.toString() ?? '',
       content: json['content']?.toString() ?? '',
       isRead: _parseIsRead(json['is_read']),
-      createdAt: DateTime.tryParse(json['created_at']?.toString() ?? '') ??
+      createdAt:
+          DateTime.tryParse(json['created_at']?.toString() ?? '') ??
           DateTime.now(),
       sender: json['sender'] is Map<String, dynamic>
           ? ChatUser.fromJson(json['sender'] as Map<String, dynamic>)
@@ -162,11 +189,14 @@ class Chat {
       id: json['id']?.toString() ?? '',
       user1Id: json['user1_id']?.toString() ?? '',
       user2Id: json['user2_id']?.toString() ?? '',
-      lastMessageAt:
-          DateTime.tryParse(json['last_message_at']?.toString() ?? ''),
-      createdAt: DateTime.tryParse(json['created_at']?.toString() ?? '') ??
+      lastMessageAt: DateTime.tryParse(
+        json['last_message_at']?.toString() ?? '',
+      ),
+      createdAt:
+          DateTime.tryParse(json['created_at']?.toString() ?? '') ??
           DateTime.now(),
-      updatedAt: DateTime.tryParse(json['updated_at']?.toString() ?? '') ??
+      updatedAt:
+          DateTime.tryParse(json['updated_at']?.toString() ?? '') ??
           DateTime.now(),
       otherUser: json['other_user'] is Map<String, dynamic>
           ? ChatUser.fromJson(json['other_user'] as Map<String, dynamic>)
@@ -180,4 +210,3 @@ class Chat {
     );
   }
 }
-

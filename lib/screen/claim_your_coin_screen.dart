@@ -7,12 +7,9 @@ import 'package:unity/bloc/coin/coin_bloc.dart';
 import 'package:unity/bloc/coin/coin_state.dart';
 import 'package:unity/bloc/coin/coin_event.dart';
 import 'package:intl/intl.dart';
+import 'package:unity/widgets/shared_app_bar.dart';
 
-enum QuestStatus {
-  notStarted,
-  inProgress,
-  completed,
-}
+enum QuestStatus { notStarted, inProgress, completed }
 
 class ClaimYourCoinScreen extends StatefulWidget {
   const ClaimYourCoinScreen({super.key});
@@ -55,11 +52,6 @@ class _ClaimYourCoinScreenState extends State<ClaimYourCoinScreen>
     _loadAllRequests();
   }
 
-  @override
-  void dispose() {
-    super.dispose();
-  }
-
   Future<void> _loadActivities() async {
     setState(() {
       _isLoading = true;
@@ -85,7 +77,8 @@ class _ClaimYourCoinScreenState extends State<ClaimYourCoinScreen>
       } else {
         setState(() {
           _isLoading = false;
-          _error = result['message']?.toString() ??
+          _error =
+              result['message']?.toString() ??
               'Failed to load coin claim activities';
         });
       }
@@ -115,15 +108,15 @@ class _ClaimYourCoinScreenState extends State<ClaimYourCoinScreen>
       } else {
         setState(() {
           _isLoadingPending = false;
-          _pendingError = result['message']?.toString() ??
+          _pendingError =
+              result['message']?.toString() ??
               'Failed to load pending coin claims';
         });
       }
     } catch (e) {
       setState(() {
         _isLoadingPending = false;
-        _pendingError =
-            'Error loading pending coin claims: ${e.toString()}';
+        _pendingError = 'Error loading pending coin claims: ${e.toString()}';
       });
     }
   }
@@ -146,15 +139,15 @@ class _ClaimYourCoinScreenState extends State<ClaimYourCoinScreen>
       } else {
         setState(() {
           _isLoadingApproved = false;
-          _approvedError = result['message']?.toString() ??
+          _approvedError =
+              result['message']?.toString() ??
               'Failed to load approved coin claims';
         });
       }
     } catch (e) {
       setState(() {
         _isLoadingApproved = false;
-        _approvedError =
-            'Error loading approved coin claims: ${e.toString()}';
+        _approvedError = 'Error loading approved coin claims: ${e.toString()}';
       });
     }
   }
@@ -177,15 +170,15 @@ class _ClaimYourCoinScreenState extends State<ClaimYourCoinScreen>
       } else {
         setState(() {
           _isLoadingRejected = false;
-          _rejectedError = result['message']?.toString() ??
+          _rejectedError =
+              result['message']?.toString() ??
               'Failed to load rejected coin claims';
         });
       }
     } catch (e) {
       setState(() {
         _isLoadingRejected = false;
-        _rejectedError =
-            'Error loading rejected coin claims: ${e.toString()}';
+        _rejectedError = 'Error loading rejected coin claims: ${e.toString()}';
       });
     }
   }
@@ -259,8 +252,9 @@ class _ClaimYourCoinScreenState extends State<ClaimYourCoinScreen>
         }
       }
 
-      final fieldLabel =
-          meetingField != null ? (meetingField['label']?.toString() ?? 'Meeting Date') : 'Meeting Date';
+      final fieldLabel = meetingField != null
+          ? (meetingField['label']?.toString() ?? 'Meeting Date')
+          : 'Meeting Date';
 
       DateTime selectedDate = DateTime.now();
       String meetingApiDate = DateFormat('yyyy-MM-dd').format(selectedDate);
@@ -283,14 +277,16 @@ class _ClaimYourCoinScreenState extends State<ClaimYourCoinScreen>
                   children: [
                     Text(
                       'Please provide the meeting date to claim coins for this activity.',
-                      style:
-                          AppTypography.bodySmall.withColor(AppColor.textSecondary),
+                      style: AppTypography.bodySmall.withColor(
+                        AppColor.textSecondary,
+                      ),
                     ),
                     const SizedBox(height: 12),
                     Text(
                       fieldLabel,
-                      style:
-                          AppTypography.captionSmall.withColor(AppColor.textSecondary),
+                      style: AppTypography.captionSmall.withColor(
+                        AppColor.textSecondary,
+                      ),
                     ),
                     const SizedBox(height: 4),
                     InkWell(
@@ -299,15 +295,19 @@ class _ClaimYourCoinScreenState extends State<ClaimYourCoinScreen>
                           context: context,
                           initialDate: selectedDate,
                           firstDate: DateTime(2020),
-                          lastDate: DateTime.now().add(const Duration(days: 365)),
+                          lastDate: DateTime.now().add(
+                            const Duration(days: 365),
+                          ),
                         );
                         if (picked != null) {
                           setStateDialog(() {
                             selectedDate = picked;
-                            meetingApiDate =
-                                DateFormat('yyyy-MM-dd').format(picked);
-                            meetingDisplayDate =
-                                DateFormat('dd/MM/yyyy').format(picked);
+                            meetingApiDate = DateFormat(
+                              'yyyy-MM-dd',
+                            ).format(picked);
+                            meetingDisplayDate = DateFormat(
+                              'dd/MM/yyyy',
+                            ).format(picked);
                           });
                         }
                       },
@@ -319,17 +319,16 @@ class _ClaimYourCoinScreenState extends State<ClaimYourCoinScreen>
                         decoration: BoxDecoration(
                           color: Colors.grey.shade100,
                           borderRadius: BorderRadius.circular(8),
-                          border: Border.all(
-                            color: Colors.grey.shade300,
-                          ),
+                          border: Border.all(color: Colors.grey.shade300),
                         ),
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             Text(
                               meetingDisplayDate,
-                              style: AppTypography.bodySmall
-                                  .withColor(AppColor.textPrimary),
+                              style: AppTypography.bodySmall.withColor(
+                                AppColor.textPrimary,
+                              ),
                             ),
                             const Icon(
                               Icons.calendar_today_outlined,
@@ -366,9 +365,7 @@ class _ClaimYourCoinScreenState extends State<ClaimYourCoinScreen>
 
       final result = await _coinService.submitCoinClaim(
         activityCode: code,
-        fields: {
-          'meeting_date': meetingApiDate,
-        },
+        fields: {'meeting_date': meetingApiDate},
       );
 
       if (!mounted) return;
@@ -402,8 +399,9 @@ class _ClaimYourCoinScreenState extends State<ClaimYourCoinScreen>
         }
       }
 
-      final fieldLabel =
-          urlField != null ? (urlField['label']?.toString() ?? 'Story URL') : 'Story URL';
+      final fieldLabel = urlField != null
+          ? (urlField['label']?.toString() ?? 'Story URL')
+          : 'Story URL';
 
       String storyUrl = '';
       String? errorText;
@@ -426,8 +424,9 @@ class _ClaimYourCoinScreenState extends State<ClaimYourCoinScreen>
                   children: [
                     Text(
                       'Paste the published VyapaarJagat story URL to claim coins.',
-                      style:
-                          AppTypography.bodySmall.withColor(AppColor.textSecondary),
+                      style: AppTypography.bodySmall.withColor(
+                        AppColor.textSecondary,
+                      ),
                     ),
                     const SizedBox(height: 12),
                     TextField(
@@ -486,9 +485,7 @@ class _ClaimYourCoinScreenState extends State<ClaimYourCoinScreen>
 
       final result = await _coinService.submitCoinClaim(
         activityCode: code,
-        fields: {
-          'story_url': storyUrl,
-        },
+        fields: {'story_url': storyUrl},
       );
 
       if (!mounted) return;
@@ -529,12 +526,15 @@ class _ClaimYourCoinScreenState extends State<ClaimYourCoinScreen>
         }
       }
 
-      final memberNameLabel =
-          nameField != null ? (nameField['label']?.toString() ?? 'Member Name') : 'Member Name';
-      final spotlightDateLabel =
-          dateField != null ? (dateField['label']?.toString() ?? 'Spotlight Date') : 'Spotlight Date';
-      final spotlightLinkLabel =
-          linkField != null ? (linkField['label']?.toString() ?? 'Spotlight Link') : 'Spotlight Link';
+      final memberNameLabel = nameField != null
+          ? (nameField['label']?.toString() ?? 'Member Name')
+          : 'Member Name';
+      final spotlightDateLabel = dateField != null
+          ? (dateField['label']?.toString() ?? 'Spotlight Date')
+          : 'Spotlight Date';
+      final spotlightLinkLabel = linkField != null
+          ? (linkField['label']?.toString() ?? 'Spotlight Link')
+          : 'Spotlight Link';
 
       String memberName = '';
       String spotlightLink = '';
@@ -566,8 +566,9 @@ class _ClaimYourCoinScreenState extends State<ClaimYourCoinScreen>
                     children: [
                       Text(
                         'Provide the details of the member spotlight session to claim coins.',
-                        style: AppTypography.bodySmall
-                            .withColor(AppColor.textSecondary),
+                        style: AppTypography.bodySmall.withColor(
+                          AppColor.textSecondary,
+                        ),
                       ),
                       const SizedBox(height: 16),
                       TextField(
@@ -590,8 +591,9 @@ class _ClaimYourCoinScreenState extends State<ClaimYourCoinScreen>
                       const SizedBox(height: 12),
                       Text(
                         spotlightDateLabel,
-                        style: AppTypography.captionSmall
-                            .withColor(AppColor.textSecondary),
+                        style: AppTypography.captionSmall.withColor(
+                          AppColor.textSecondary,
+                        ),
                       ),
                       const SizedBox(height: 4),
                       InkWell(
@@ -600,14 +602,17 @@ class _ClaimYourCoinScreenState extends State<ClaimYourCoinScreen>
                             context: context,
                             initialDate: selectedDate,
                             firstDate: DateTime(2020),
-                            lastDate:
-                                DateTime.now().add(const Duration(days: 365)),
+                            lastDate: DateTime.now().add(
+                              const Duration(days: 365),
+                            ),
                           );
                           if (picked != null) {
                             setStateDialog(() {
                               selectedDate = picked;
-                              formattedDate =
-                                  picked.toIso8601String().split('T').first;
+                              formattedDate = picked
+                                  .toIso8601String()
+                                  .split('T')
+                                  .first;
                               dateError = null;
                             });
                           }
@@ -631,8 +636,9 @@ class _ClaimYourCoinScreenState extends State<ClaimYourCoinScreen>
                             children: [
                               Text(
                                 formattedDate,
-                                style: AppTypography.bodySmall
-                                    .withColor(AppColor.textPrimary),
+                                style: AppTypography.bodySmall.withColor(
+                                  AppColor.textPrimary,
+                                ),
                               ),
                               const Icon(
                                 Icons.calendar_today_outlined,
@@ -647,8 +653,9 @@ class _ClaimYourCoinScreenState extends State<ClaimYourCoinScreen>
                         const SizedBox(height: 4),
                         Text(
                           dateError!,
-                          style: AppTypography.captionSmall
-                              .withColor(AppColor.error),
+                          style: AppTypography.captionSmall.withColor(
+                            AppColor.error,
+                          ),
                         ),
                       ],
                       const SizedBox(height: 12),
@@ -764,8 +771,9 @@ class _ClaimYourCoinScreenState extends State<ClaimYourCoinScreen>
         }
       }
 
-      final speakerNameLabel =
-          speakerField != null ? (speakerField['label']?.toString() ?? 'Speaker Name') : 'Speaker Name';
+      final speakerNameLabel = speakerField != null
+          ? (speakerField['label']?.toString() ?? 'Speaker Name')
+          : 'Speaker Name';
 
       String speakerName = '';
       String? nameError;
@@ -788,8 +796,9 @@ class _ClaimYourCoinScreenState extends State<ClaimYourCoinScreen>
                   children: [
                     Text(
                       'Enter the name of the speaker you brought to the circle meeting.',
-                      style: AppTypography.bodySmall
-                          .withColor(AppColor.textSecondary),
+                      style: AppTypography.bodySmall.withColor(
+                        AppColor.textSecondary,
+                      ),
                     ),
                     const SizedBox(height: 12),
                     TextField(
@@ -844,9 +853,7 @@ class _ClaimYourCoinScreenState extends State<ClaimYourCoinScreen>
 
       final result = await _coinService.submitCoinClaim(
         activityCode: code,
-        fields: {
-          'speaker_name': speakerName,
-        },
+        fields: {'speaker_name': speakerName},
       );
 
       if (!mounted) return;
@@ -883,8 +890,9 @@ class _ClaimYourCoinScreenState extends State<ClaimYourCoinScreen>
         }
       }
 
-      final renewalDateLabel =
-          dateField != null ? (dateField['label']?.toString() ?? 'Renewal Date') : 'Renewal Date';
+      final renewalDateLabel = dateField != null
+          ? (dateField['label']?.toString() ?? 'Renewal Date')
+          : 'Renewal Date';
 
       DateTime selectedDate = DateTime.now();
       String formattedDate = selectedDate.toIso8601String().split('T').first;
@@ -907,14 +915,16 @@ class _ClaimYourCoinScreenState extends State<ClaimYourCoinScreen>
                   children: [
                     Text(
                       'Select the date on which your membership was renewed.',
-                      style: AppTypography.bodySmall
-                          .withColor(AppColor.textSecondary),
+                      style: AppTypography.bodySmall.withColor(
+                        AppColor.textSecondary,
+                      ),
                     ),
                     const SizedBox(height: 12),
                     Text(
                       renewalDateLabel,
-                      style: AppTypography.captionSmall
-                          .withColor(AppColor.textSecondary),
+                      style: AppTypography.captionSmall.withColor(
+                        AppColor.textSecondary,
+                      ),
                     ),
                     const SizedBox(height: 4),
                     InkWell(
@@ -923,14 +933,17 @@ class _ClaimYourCoinScreenState extends State<ClaimYourCoinScreen>
                           context: context,
                           initialDate: selectedDate,
                           firstDate: DateTime(2020),
-                          lastDate:
-                              DateTime.now().add(const Duration(days: 365)),
+                          lastDate: DateTime.now().add(
+                            const Duration(days: 365),
+                          ),
                         );
                         if (picked != null) {
                           setStateDialog(() {
                             selectedDate = picked;
-                            formattedDate =
-                                picked.toIso8601String().split('T').first;
+                            formattedDate = picked
+                                .toIso8601String()
+                                .split('T')
+                                .first;
                             dateError = null;
                           });
                         }
@@ -954,8 +967,9 @@ class _ClaimYourCoinScreenState extends State<ClaimYourCoinScreen>
                           children: [
                             Text(
                               formattedDate,
-                              style: AppTypography.bodySmall
-                                  .withColor(AppColor.textPrimary),
+                              style: AppTypography.bodySmall.withColor(
+                                AppColor.textPrimary,
+                              ),
                             ),
                             const Icon(
                               Icons.calendar_today_outlined,
@@ -970,16 +984,18 @@ class _ClaimYourCoinScreenState extends State<ClaimYourCoinScreen>
                       const SizedBox(height: 4),
                       Text(
                         dateError!,
-                        style: AppTypography.captionSmall
-                            .withColor(AppColor.error),
+                        style: AppTypography.captionSmall.withColor(
+                          AppColor.error,
+                        ),
                       ),
                     ],
                     if (fileField != null) ...[
                       const SizedBox(height: 12),
                       Text(
                         'Payment proof file can be requested in a later step if required by admin.',
-                        style: AppTypography.captionSmall
-                            .withColor(AppColor.textSecondary),
+                        style: AppTypography.captionSmall.withColor(
+                          AppColor.textSecondary,
+                        ),
                       ),
                     ],
                   ],
@@ -1015,9 +1031,7 @@ class _ClaimYourCoinScreenState extends State<ClaimYourCoinScreen>
 
       final result = await _coinService.submitCoinClaim(
         activityCode: code,
-        fields: {
-          'renewal_date': formattedDate,
-        },
+        fields: {'renewal_date': formattedDate},
       );
 
       if (!mounted) return;
@@ -1052,8 +1066,9 @@ class _ClaimYourCoinScreenState extends State<ClaimYourCoinScreen>
         }
       }
 
-      final circleNameLabel =
-          circleField != null ? (circleField['label']?.toString() ?? 'Circle Name') : 'Circle Name';
+      final circleNameLabel = circleField != null
+          ? (circleField['label']?.toString() ?? 'Circle Name')
+          : 'Circle Name';
 
       String circleName = '';
       String? nameError;
@@ -1076,8 +1091,9 @@ class _ClaimYourCoinScreenState extends State<ClaimYourCoinScreen>
                   children: [
                     Text(
                       'Enter the name of the circle you joined to claim coins.',
-                      style: AppTypography.bodySmall
-                          .withColor(AppColor.textSecondary),
+                      style: AppTypography.bodySmall.withColor(
+                        AppColor.textSecondary,
+                      ),
                     ),
                     const SizedBox(height: 12),
                     TextField(
@@ -1132,9 +1148,7 @@ class _ClaimYourCoinScreenState extends State<ClaimYourCoinScreen>
 
       final result = await _coinService.submitCoinClaim(
         activityCode: code,
-        fields: {
-          'circle_name': circleName,
-        },
+        fields: {'circle_name': circleName},
       );
 
       if (!mounted) return;
@@ -1178,14 +1192,18 @@ class _ClaimYourCoinScreenState extends State<ClaimYourCoinScreen>
         }
       }
 
-      final visitorNameLabel =
-          nameField != null ? (nameField['label']?.toString() ?? 'Visitor Name') : 'Visitor Name';
-      final visitorMobileLabel =
-          mobileField != null ? (mobileField['label']?.toString() ?? 'Visitor Mobile') : 'Visitor Mobile';
-      final visitorEmailLabel =
-          emailField != null ? (emailField['label']?.toString() ?? 'Visitor Email') : 'Visitor Email';
-      final visitDateLabel =
-          dateField != null ? (dateField['label']?.toString() ?? 'Visit Date') : 'Visit Date';
+      final visitorNameLabel = nameField != null
+          ? (nameField['label']?.toString() ?? 'Visitor Name')
+          : 'Visitor Name';
+      final visitorMobileLabel = mobileField != null
+          ? (mobileField['label']?.toString() ?? 'Visitor Mobile')
+          : 'Visitor Mobile';
+      final visitorEmailLabel = emailField != null
+          ? (emailField['label']?.toString() ?? 'Visitor Email')
+          : 'Visitor Email';
+      final visitDateLabel = dateField != null
+          ? (dateField['label']?.toString() ?? 'Visit Date')
+          : 'Visit Date';
 
       String visitorName = '';
       String visitorMobile = '';
@@ -1220,8 +1238,9 @@ class _ClaimYourCoinScreenState extends State<ClaimYourCoinScreen>
                     children: [
                       Text(
                         'Enter the visitor details and visit date to claim coins.',
-                        style: AppTypography.bodySmall
-                            .withColor(AppColor.textSecondary),
+                        style: AppTypography.bodySmall.withColor(
+                          AppColor.textSecondary,
+                        ),
                       ),
                       const SizedBox(height: 12),
                       TextField(
@@ -1282,8 +1301,9 @@ class _ClaimYourCoinScreenState extends State<ClaimYourCoinScreen>
                       const SizedBox(height: 12),
                       Text(
                         visitDateLabel,
-                        style: AppTypography.captionSmall
-                            .withColor(AppColor.textSecondary),
+                        style: AppTypography.captionSmall.withColor(
+                          AppColor.textSecondary,
+                        ),
                       ),
                       const SizedBox(height: 4),
                       InkWell(
@@ -1292,14 +1312,17 @@ class _ClaimYourCoinScreenState extends State<ClaimYourCoinScreen>
                             context: context,
                             initialDate: selectedDate,
                             firstDate: DateTime(2020),
-                            lastDate:
-                                DateTime.now().add(const Duration(days: 365)),
+                            lastDate: DateTime.now().add(
+                              const Duration(days: 365),
+                            ),
                           );
                           if (picked != null) {
                             setStateDialog(() {
                               selectedDate = picked;
-                              formattedDate =
-                                  picked.toIso8601String().split('T').first;
+                              formattedDate = picked
+                                  .toIso8601String()
+                                  .split('T')
+                                  .first;
                               dateError = null;
                             });
                           }
@@ -1323,8 +1346,9 @@ class _ClaimYourCoinScreenState extends State<ClaimYourCoinScreen>
                             children: [
                               Text(
                                 formattedDate,
-                                style: AppTypography.bodySmall
-                                    .withColor(AppColor.textPrimary),
+                                style: AppTypography.bodySmall.withColor(
+                                  AppColor.textPrimary,
+                                ),
                               ),
                               const Icon(
                                 Icons.calendar_today_outlined,
@@ -1339,8 +1363,9 @@ class _ClaimYourCoinScreenState extends State<ClaimYourCoinScreen>
                         const SizedBox(height: 4),
                         Text(
                           dateError!,
-                          style: AppTypography.captionSmall
-                              .withColor(AppColor.error),
+                          style: AppTypography.captionSmall.withColor(
+                            AppColor.error,
+                          ),
                         ),
                       ],
                     ],
@@ -1369,8 +1394,7 @@ class _ClaimYourCoinScreenState extends State<ClaimYourCoinScreen>
                     hasError = true;
                     mobileError = 'Visitor mobile is required';
                   }
-                  if (trimmedEmail.isEmpty ||
-                      !trimmedEmail.contains('@')) {
+                  if (trimmedEmail.isEmpty || !trimmedEmail.contains('@')) {
                     hasError = true;
                     emailError = 'Valid email is required';
                   }
@@ -1453,14 +1477,18 @@ class _ClaimYourCoinScreenState extends State<ClaimYourCoinScreen>
         }
       }
 
-      final memberNameLabel =
-          nameField != null ? (nameField['label']?.toString() ?? 'New Member Name') : 'New Member Name';
-      final memberMobileLabel =
-          mobileField != null ? (mobileField['label']?.toString() ?? 'New Member Mobile') : 'New Member Mobile';
-      final memberEmailLabel =
-          emailField != null ? (emailField['label']?.toString() ?? 'New Member Email') : 'New Member Email';
-      final joiningDateLabel =
-          dateField != null ? (dateField['label']?.toString() ?? 'Joining Date') : 'Joining Date';
+      final memberNameLabel = nameField != null
+          ? (nameField['label']?.toString() ?? 'New Member Name')
+          : 'New Member Name';
+      final memberMobileLabel = mobileField != null
+          ? (mobileField['label']?.toString() ?? 'New Member Mobile')
+          : 'New Member Mobile';
+      final memberEmailLabel = emailField != null
+          ? (emailField['label']?.toString() ?? 'New Member Email')
+          : 'New Member Email';
+      final joiningDateLabel = dateField != null
+          ? (dateField['label']?.toString() ?? 'Joining Date')
+          : 'Joining Date';
 
       String memberName = '';
       String memberMobile = '';
@@ -1495,8 +1523,9 @@ class _ClaimYourCoinScreenState extends State<ClaimYourCoinScreen>
                     children: [
                       Text(
                         'Enter the details of the new member you added to claim coins.',
-                        style: AppTypography.bodySmall
-                            .withColor(AppColor.textSecondary),
+                        style: AppTypography.bodySmall.withColor(
+                          AppColor.textSecondary,
+                        ),
                       ),
                       const SizedBox(height: 12),
                       TextField(
@@ -1557,8 +1586,9 @@ class _ClaimYourCoinScreenState extends State<ClaimYourCoinScreen>
                       const SizedBox(height: 12),
                       Text(
                         joiningDateLabel,
-                        style: AppTypography.captionSmall
-                            .withColor(AppColor.textSecondary),
+                        style: AppTypography.captionSmall.withColor(
+                          AppColor.textSecondary,
+                        ),
                       ),
                       const SizedBox(height: 4),
                       InkWell(
@@ -1567,14 +1597,17 @@ class _ClaimYourCoinScreenState extends State<ClaimYourCoinScreen>
                             context: context,
                             initialDate: selectedDate,
                             firstDate: DateTime(2020),
-                            lastDate:
-                                DateTime.now().add(const Duration(days: 365)),
+                            lastDate: DateTime.now().add(
+                              const Duration(days: 365),
+                            ),
                           );
                           if (picked != null) {
                             setStateDialog(() {
                               selectedDate = picked;
-                              formattedDate =
-                                  picked.toIso8601String().split('T').first;
+                              formattedDate = picked
+                                  .toIso8601String()
+                                  .split('T')
+                                  .first;
                               dateError = null;
                             });
                           }
@@ -1598,8 +1631,9 @@ class _ClaimYourCoinScreenState extends State<ClaimYourCoinScreen>
                             children: [
                               Text(
                                 formattedDate,
-                                style: AppTypography.bodySmall
-                                    .withColor(AppColor.textPrimary),
+                                style: AppTypography.bodySmall.withColor(
+                                  AppColor.textPrimary,
+                                ),
                               ),
                               const Icon(
                                 Icons.calendar_today_outlined,
@@ -1614,8 +1648,9 @@ class _ClaimYourCoinScreenState extends State<ClaimYourCoinScreen>
                         const SizedBox(height: 4),
                         Text(
                           dateError!,
-                          style: AppTypography.captionSmall
-                              .withColor(AppColor.error),
+                          style: AppTypography.captionSmall.withColor(
+                            AppColor.error,
+                          ),
                         ),
                       ],
                     ],
@@ -1644,8 +1679,7 @@ class _ClaimYourCoinScreenState extends State<ClaimYourCoinScreen>
                     hasError = true;
                     mobileError = 'Member mobile is required';
                   }
-                  if (trimmedEmail.isEmpty ||
-                      !trimmedEmail.contains('@')) {
+                  if (trimmedEmail.isEmpty || !trimmedEmail.contains('@')) {
                     hasError = true;
                     emailError = 'Valid email is required';
                   }
@@ -1726,12 +1760,15 @@ class _ClaimYourCoinScreenState extends State<ClaimYourCoinScreen>
     final String? statusError =
         _pendingError ?? _approvedError ?? _rejectedError;
     final List<Map<String, dynamic>> statusItems = [
-      ..._pendingClaims
-          .map<Map<String, dynamic>>((e) => {'data': e, 'status': 'pending'}),
-      ..._approvedClaims
-          .map<Map<String, dynamic>>((e) => {'data': e, 'status': 'approved'}),
-      ..._rejectedClaims
-          .map<Map<String, dynamic>>((e) => {'data': e, 'status': 'rejected'}),
+      ..._pendingClaims.map<Map<String, dynamic>>(
+        (e) => {'data': e, 'status': 'pending'},
+      ),
+      ..._approvedClaims.map<Map<String, dynamic>>(
+        (e) => {'data': e, 'status': 'approved'},
+      ),
+      ..._rejectedClaims.map<Map<String, dynamic>>(
+        (e) => {'data': e, 'status': 'rejected'},
+      ),
     ];
 
     statusItems.sort((a, b) {
@@ -1739,10 +1776,10 @@ class _ClaimYourCoinScreenState extends State<ClaimYourCoinScreen>
       final bd = b['data'] as Map<String, dynamic>? ?? {};
       final aCreated =
           DateTime.tryParse(ad['created_at']?.toString() ?? '') ??
-              DateTime.fromMillisecondsSinceEpoch(0);
+          DateTime.fromMillisecondsSinceEpoch(0);
       final bCreated =
           DateTime.tryParse(bd['created_at']?.toString() ?? '') ??
-              DateTime.fromMillisecondsSinceEpoch(0);
+          DateTime.fromMillisecondsSinceEpoch(0);
       return bCreated.compareTo(aCreated);
     });
 
@@ -1750,21 +1787,14 @@ class _ClaimYourCoinScreenState extends State<ClaimYourCoinScreen>
       length: 2,
       child: Scaffold(
         backgroundColor: const Color(0xFFF5F6F8),
-        appBar: AppBar(
-          backgroundColor: Colors.white,
-          elevation: 0.5,
-          leading: IconButton(
-            icon: const Icon(Icons.arrow_back, color: AppColor.textPrimary),
-            onPressed: () => Navigator.pop(context),
-          ),
-          title: Text(
-            'Claim Coins',
-            style: AppTypography.title.withColor(AppColor.textPrimary),
-          ),
+        appBar: SharedAppBar(
+          title: Text('Claim Coins'),
           actions: [
             IconButton(
-              icon: const Icon(Icons.info_outline,
-                  color: AppColor.textSecondary),
+              icon: const Icon(
+                Icons.info_outline,
+                color: AppColor.textSecondary,
+              ),
               onPressed: () {
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(
@@ -1777,12 +1807,7 @@ class _ClaimYourCoinScreenState extends State<ClaimYourCoinScreen>
           bottom: PreferredSize(
             preferredSize: Size.fromHeight(scale(52)),
             child: Padding(
-              padding: EdgeInsets.fromLTRB(
-                scale(16),
-                0,
-                scale(16),
-                scale(12),
-              ),
+              padding: EdgeInsets.fromLTRB(scale(16), 0, scale(16), scale(12)),
               child: Container(
                 decoration: BoxDecoration(
                   color: const Color(0xFFE3E6EF),
@@ -1840,21 +1865,24 @@ class _ClaimYourCoinScreenState extends State<ClaimYourCoinScreen>
                             children: [
                               Text(
                                 'Available Activities',
-                                style: AppTypography.title
-                                    .withColor(AppColor.textHeading),
+                                style: AppTypography.title.withColor(
+                                  AppColor.textHeading,
+                                ),
                               ),
                               Text(
                                 '${_activities.length} items',
-                                style: AppTypography.captionSmall
-                                    .withColor(AppColor.textSecondary),
+                                style: AppTypography.captionSmall.withColor(
+                                  AppColor.textSecondary,
+                                ),
                               ),
                             ],
                           ),
                           const SizedBox(height: 4),
                           Text(
                             'Select an activity to claim coins for your actions.',
-                            style: AppTypography.bodySmall
-                                .withColor(AppColor.textSecondary),
+                            style: AppTypography.bodySmall.withColor(
+                              AppColor.textSecondary,
+                            ),
                           ),
                           const SizedBox(height: 16),
                         ],
@@ -1877,8 +1905,7 @@ class _ClaimYourCoinScreenState extends State<ClaimYourCoinScreen>
                       hasScrollBody: false,
                       child: Center(
                         child: Padding(
-                          padding:
-                              EdgeInsets.symmetric(horizontal: scale(24)),
+                          padding: EdgeInsets.symmetric(horizontal: scale(24)),
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
                             children: [
@@ -1891,8 +1918,9 @@ class _ClaimYourCoinScreenState extends State<ClaimYourCoinScreen>
                               Text(
                                 _error!,
                                 textAlign: TextAlign.center,
-                                style: AppTypography.body
-                                    .withColor(AppColor.textSecondary),
+                                style: AppTypography.body.withColor(
+                                  AppColor.textSecondary,
+                                ),
                               ),
                               SizedBox(height: scale(16)),
                               ElevatedButton(
@@ -1909,8 +1937,7 @@ class _ClaimYourCoinScreenState extends State<ClaimYourCoinScreen>
                       hasScrollBody: false,
                       child: Center(
                         child: Padding(
-                          padding:
-                              EdgeInsets.symmetric(horizontal: scale(24)),
+                          padding: EdgeInsets.symmetric(horizontal: scale(24)),
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
                             children: [
@@ -1923,8 +1950,9 @@ class _ClaimYourCoinScreenState extends State<ClaimYourCoinScreen>
                               Text(
                                 'No claim activities are available at the moment.',
                                 textAlign: TextAlign.center,
-                                style: AppTypography.body
-                                    .withColor(AppColor.textSecondary),
+                                style: AppTypography.body.withColor(
+                                  AppColor.textSecondary,
+                                ),
                               ),
                             ],
                           ),
@@ -1933,272 +1961,258 @@ class _ClaimYourCoinScreenState extends State<ClaimYourCoinScreen>
                     )
                   else
                     SliverList.builder(
-                itemCount: _activities.length,
-                itemBuilder: (context, index) {
-                  final activity =
-                      _activities[index] as Map<String, dynamic>;
-                  final label =
-                      activity['label']?.toString() ?? 'Activity';
-                  final coins =
-                      activity['coins']?.toString() ?? '0';
-                  final code = activity['code']?.toString() ?? '';
-                  final status =
-                      _questStatuses[code] ?? QuestStatus.notStarted;
-                  final isCompleted = status == QuestStatus.completed;
-                  final isInProgress = status == QuestStatus.inProgress;
-                  final isSubmitting = _submittingCode == code;
-                  final scaleFactor =
-                      _pressedIndex == index ? 0.96 : 1.0;
+                      itemCount: _activities.length,
+                      itemBuilder: (context, index) {
+                        final activity =
+                            _activities[index] as Map<String, dynamic>;
+                        final label =
+                            activity['label']?.toString() ?? 'Activity';
+                        final coins = activity['coins']?.toString() ?? '0';
+                        final code = activity['code']?.toString() ?? '';
+                        final status =
+                            _questStatuses[code] ?? QuestStatus.notStarted;
+                        final isCompleted = status == QuestStatus.completed;
+                        final isInProgress = status == QuestStatus.inProgress;
+                        final isSubmitting = _submittingCode == code;
+                        final scaleFactor = _pressedIndex == index ? 0.96 : 1.0;
 
-                  return Padding(
-                    padding: EdgeInsets.fromLTRB(
-                      scale(20),
-                      index == 0 ? 0 : scale(8),
-                      scale(20),
-                      scale(8),
-                    ),
-                    child: Material(
-                      color: Colors.transparent,
-                      borderRadius: BorderRadius.circular(scale(18)),
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(scale(18)),
-                        splashColor: AppColor.primary.withOpacity(0.06),
-                        highlightColor: AppColor.primary.withOpacity(0.03),
-                        onTapDown: (_) {
-                          setState(() {
-                            _pressedIndex = index;
-                          });
-                        },
-                        onTapCancel: () {
-                          setState(() {
-                            _pressedIndex = null;
-                          });
-                        },
-                        onTap: () {
-                          setState(() {
-                            _pressedIndex = null;
-                          });
-                        },
-                        child: AnimatedScale(
-                          duration: const Duration(milliseconds: 120),
-                          curve: Curves.easeOut,
-                          scale: scaleFactor,
-                          child: Container(
-                            padding: EdgeInsets.all(scale(16)),
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius:
-                                  BorderRadius.circular(scale(18)),
-                              boxShadow: const [
-                                BoxShadow(
-                                  color: Color(0x14000000),
-                                  blurRadius: 10,
-                                  offset: Offset(0, 4),
-                                ),
-                              ],
-                            ),
-                            child: Column(
-                              crossAxisAlignment:
-                                  CrossAxisAlignment.start,
-                              children: [
-                                Row(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.start,
-                                  children: [
-                                    Container(
-                                      width: scale(40),
-                                      height: scale(40),
-                                      decoration: BoxDecoration(
-                                        color: const Color(0xFFE8F0FF),
-                                        borderRadius:
-                                            BorderRadius.circular(20),
-                                      ),
-                                      child: Icon(
-                                        Icons.emoji_events_rounded,
-                                        color: AppColor.primary,
-                                        size: scale(22),
-                                      ),
+                        return Padding(
+                          padding: EdgeInsets.fromLTRB(
+                            scale(20),
+                            index == 0 ? 0 : scale(8),
+                            scale(20),
+                            scale(8),
+                          ),
+                          child: Material(
+                            color: Colors.transparent,
+                            borderRadius: BorderRadius.circular(scale(18)),
+                            child: InkWell(
+                              borderRadius: BorderRadius.circular(scale(18)),
+                              splashColor: AppColor.primary.withOpacity(0.06),
+                              highlightColor: AppColor.primary.withOpacity(
+                                0.03,
+                              ),
+                              onTapDown: (_) {
+                                setState(() {
+                                  _pressedIndex = index;
+                                });
+                              },
+                              onTapCancel: () {
+                                setState(() {
+                                  _pressedIndex = null;
+                                });
+                              },
+                              onTap: () {
+                                setState(() {
+                                  _pressedIndex = null;
+                                });
+                              },
+                              child: AnimatedScale(
+                                duration: const Duration(milliseconds: 120),
+                                curve: Curves.easeOut,
+                                scale: scaleFactor,
+                                child: Container(
+                                  padding: EdgeInsets.all(scale(16)),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white,
+                                    borderRadius: BorderRadius.circular(
+                                      scale(18),
                                     ),
-                                    SizedBox(width: scale(12)),
-                                    Expanded(
-                                      child: Column(
+                                    boxShadow: const [
+                                      BoxShadow(
+                                        color: Color(0x14000000),
+                                        blurRadius: 10,
+                                        offset: Offset(0, 4),
+                                      ),
+                                    ],
+                                  ),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Row(
                                         crossAxisAlignment:
-                                            CrossAxisAlignment
-                                                .start,
+                                            CrossAxisAlignment.start,
                                         children: [
-                                          Row(
-                                            mainAxisAlignment:
-                                                MainAxisAlignment
-                                                    .spaceBetween,
-                                            children: [
-                                              Expanded(
-                                                child: Text(
-                                                  label,
-                                                  style: AppTypography.cardTitle
-                                                      .withColor(AppColor
-                                                          .textHeading),
-                                                  maxLines: 2,
-                                                  overflow:
-                                                      TextOverflow
-                                                          .ellipsis,
-                                                ),
-                                              ),
-                                              if (isCompleted)
-                                                Padding(
-                                                  padding:
-                                                      EdgeInsets.only(
-                                                    left: scale(8),
-                                                  ),
-                                                    child: Icon(
-                                                      Icons
-                                                          .check_circle_rounded,
-                                                      color:
-                                                          Colors.green,
-                                                      size: scale(20),
-                                                    ),
-                                                ),
-                                            ],
-                                          ),
-                                          SizedBox(
-                                              height: scale(4)),
-                                          Text(
-                                            'Earn up to $coins coins',
-                                            style: AppTypography.bodySmall
-                                                .withColor(
-                                                    AppColor.textSecondary),
-                                          ),
-                                          if (isInProgress) ...[
-                                            SizedBox(
-                                                height: scale(6)),
-                                            ClipRRect(
+                                          Container(
+                                            width: scale(40),
+                                            height: scale(40),
+                                            decoration: BoxDecoration(
+                                              color: const Color(0xFFE8F0FF),
                                               borderRadius:
-                                                  BorderRadius
-                                                      .circular(
-                                                          scale(
-                                                              999)),
-                                              child:
-                                                  LinearProgressIndicator(
-                                                value: 0.5,
-                                                minHeight:
-                                                    scale(4),
-                                                backgroundColor:
-                                                    AppColor
-                                                        .inputBackground,
-                                                valueColor:
-                                                    AlwaysStoppedAnimation<
-                                                        Color>(
-                                                  AppColor
-                                                      .primary,
+                                                  BorderRadius.circular(20),
+                                            ),
+                                            child: Icon(
+                                              Icons.emoji_events_rounded,
+                                              color: AppColor.primary,
+                                              size: scale(22),
+                                            ),
+                                          ),
+                                          SizedBox(width: scale(12)),
+                                          Expanded(
+                                            child: Column(
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.start,
+                                              children: [
+                                                Row(
+                                                  mainAxisAlignment:
+                                                      MainAxisAlignment
+                                                          .spaceBetween,
+                                                  children: [
+                                                    Expanded(
+                                                      child: Text(
+                                                        label,
+                                                        style: AppTypography
+                                                            .cardTitle
+                                                            .withColor(
+                                                              AppColor
+                                                                  .textHeading,
+                                                            ),
+                                                        maxLines: 2,
+                                                        overflow: TextOverflow
+                                                            .ellipsis,
+                                                      ),
+                                                    ),
+                                                    if (isCompleted)
+                                                      Padding(
+                                                        padding:
+                                                            EdgeInsets.only(
+                                                              left: scale(8),
+                                                            ),
+                                                        child: Icon(
+                                                          Icons
+                                                              .check_circle_rounded,
+                                                          color: Colors.green,
+                                                          size: scale(20),
+                                                        ),
+                                                      ),
+                                                  ],
                                                 ),
+                                                SizedBox(height: scale(4)),
+                                                Text(
+                                                  'Earn up to $coins coins',
+                                                  style: AppTypography.bodySmall
+                                                      .withColor(
+                                                        AppColor.textSecondary,
+                                                      ),
+                                                ),
+                                                if (isInProgress) ...[
+                                                  SizedBox(height: scale(6)),
+                                                  ClipRRect(
+                                                    borderRadius:
+                                                        BorderRadius.circular(
+                                                          scale(999),
+                                                        ),
+                                                    child: LinearProgressIndicator(
+                                                      value: 0.5,
+                                                      minHeight: scale(4),
+                                                      backgroundColor: AppColor
+                                                          .inputBackground,
+                                                      valueColor:
+                                                          AlwaysStoppedAnimation<
+                                                            Color
+                                                          >(AppColor.primary),
+                                                    ),
+                                                  ),
+                                                ],
+                                              ],
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                      SizedBox(height: scale(12)),
+                                      Row(
+                                        children: [
+                                          Container(
+                                            padding: EdgeInsets.symmetric(
+                                              horizontal: scale(10),
+                                              vertical: scale(4),
+                                            ),
+                                            decoration: BoxDecoration(
+                                              color: const Color(0xFFDDEBFF),
+                                              borderRadius:
+                                                  BorderRadius.circular(
+                                                    scale(999),
+                                                  ),
+                                            ),
+                                            child: Row(
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                Icon(
+                                                  Icons
+                                                      .monetization_on_outlined,
+                                                  size: scale(16),
+                                                  color: AppColor.primary,
+                                                ),
+                                                SizedBox(width: scale(4)),
+                                                Text(
+                                                  '+$coins Coins',
+                                                  style: AppTypography
+                                                      .labelMedium
+                                                      .withColor(
+                                                        AppColor.primary,
+                                                      ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                          const Spacer(),
+                                          TextButton(
+                                            onPressed:
+                                                isCompleted || isSubmitting
+                                                ? null
+                                                : () => _onClaimPressed(
+                                                    context,
+                                                    activity: activity,
+                                                  ),
+                                            style: TextButton.styleFrom(
+                                              padding: EdgeInsets.symmetric(
+                                                horizontal: scale(16),
+                                                vertical: scale(8),
+                                              ),
+                                              backgroundColor: isCompleted
+                                                  ? AppColor.backgroundSecondary
+                                                  : AppColor.primary,
+                                              foregroundColor: isCompleted
+                                                  ? AppColor.textSecondary
+                                                  : Colors.white,
+                                              shape: RoundedRectangleBorder(
+                                                borderRadius:
+                                                    BorderRadius.circular(
+                                                      scale(12),
+                                                    ),
                                               ),
                                             ),
-                                          ],
-                                        ],
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                SizedBox(height: scale(12)),
-                                Row(
-                                  children: [
-                                    Container(
-                                      padding: EdgeInsets.symmetric(
-                                        horizontal: scale(10),
-                                        vertical: scale(4),
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: const Color(0xFFDDEBFF),
-                                        borderRadius:
-                                            BorderRadius.circular(
-                                                scale(999)),
-                                      ),
-                                      child: Row(
-                                        mainAxisSize:
-                                            MainAxisSize.min,
-                                        children: [
-                                          Icon(
-                                            Icons
-                                                .monetization_on_outlined,
-                                            size: scale(16),
-                                            color: AppColor.primary,
-                                          ),
-                                          SizedBox(
-                                              width:
-                                                  scale(4)),
-                                          Text(
-                                            '+$coins Coins',
-                                            style: AppTypography
-                                                .labelMedium
-                                                .withColor(
-                                                    AppColor
-                                                        .primary),
+                                            child: Text(
+                                              isCompleted
+                                                  ? 'Completed'
+                                                  : isSubmitting
+                                                  ? 'Submitting...'
+                                                  : 'Claim',
+                                              style:
+                                                  (isCompleted || isSubmitting
+                                                  ? AppTypography.labelMedium
+                                                        .withColor(
+                                                          AppColor
+                                                              .textSecondary,
+                                                        )
+                                                  : AppTypography.labelMedium
+                                                        .withColor(
+                                                          Colors.white,
+                                                        )),
+                                            ),
                                           ),
                                         ],
                                       ),
-                                    ),
-                                    const Spacer(),
-                                    TextButton(
-                                      onPressed: isCompleted || isSubmitting
-                                          ? null
-                                          : () => _onClaimPressed(
-                                                context,
-                                                activity: activity,
-                                              ),
-                                      style: TextButton
-                                          .styleFrom(
-                                        padding: EdgeInsets
-                                            .symmetric(
-                                          horizontal:
-                                              scale(16),
-                                          vertical:
-                                              scale(8),
-                                        ),
-                                        backgroundColor:
-                                            isCompleted
-                                                ? AppColor
-                                                    .backgroundSecondary
-                                                : AppColor
-                                                    .primary,
-                                        foregroundColor:
-                                            isCompleted
-                                                ? AppColor
-                                                    .textSecondary
-                                                : Colors
-                                                    .white,
-                                        shape:
-                                            RoundedRectangleBorder(
-                                          borderRadius:
-                                              BorderRadius
-                                                  .circular(
-                                            scale(12),
-                                          ),
-                                        ),
-                                      ),
-                                      child: Text(
-                                        isCompleted
-                                            ? 'Completed'
-                                            : isSubmitting
-                                                ? 'Submitting...'
-                                                : 'Claim',
-                                        style: (isCompleted || isSubmitting
-                                                ? AppTypography.labelMedium
-                                                    .withColor(
-                                                        AppColor.textSecondary)
-                                                : AppTypography.labelMedium
-                                                    .withColor(Colors.white)),
-                                      ),
-                                    ),
-                                  ],
+                                    ],
+                                  ),
                                 ),
-                              ],
+                              ),
                             ),
                           ),
-                        ),
-                      ),
+                        );
+                      },
                     ),
-                  );
-                },
-              ),
                 ],
               ),
             ),
@@ -2214,289 +2228,259 @@ class _ClaimYourCoinScreenState extends State<ClaimYourCoinScreen>
                       ),
                     )
                   : statusError != null && statusItems.isEmpty
-                      ? ListView(
-                          padding: EdgeInsets.all(scale(20)),
-                          children: [
-                            Center(
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(
-                                    Icons.error_outline,
-                                    size: scale(48),
-                                    color: Colors.redAccent,
-                                  ),
-                                  SizedBox(height: scale(16)),
-                                  Text(
-                                    statusError!,
-                                    textAlign: TextAlign.center,
-                                    style: AppTypography.body
-                                        .withColor(AppColor.textSecondary),
-                                  ),
-                                  SizedBox(height: scale(16)),
-                                  ElevatedButton(
-                                    onPressed: _loadAllRequests,
-                                    child: const Text('Retry'),
-                                  ),
-                                ],
+                  ? ListView(
+                      padding: EdgeInsets.all(scale(20)),
+                      children: [
+                        Center(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.error_outline,
+                                size: scale(48),
+                                color: Colors.redAccent,
                               ),
-                            ),
-                          ],
-                        )
-                      : statusItems.isEmpty
-                          ? ListView(
-                              padding: EdgeInsets.all(scale(20)),
-                              children: [
-                                Center(
-                                  child: Column(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Icon(
-                                        Icons.inbox_outlined,
-                                        size: scale(48),
-                                        color: AppColor.textSecondary,
-                                      ),
-                                      SizedBox(height: scale(12)),
-                                      Text(
-                                        'No requests yet',
-                                        style: AppTypography.title
-                                            .withColor(
-                                                AppColor.textHeading),
-                                      ),
-                                      SizedBox(height: scale(4)),
-                                      Text(
-                                        'All your pending, approved, and rejected requests will appear here.',
-                                        textAlign: TextAlign.center,
-                                        style: AppTypography.bodySmall
-                                            .withColor(
-                                                AppColor.textSecondary),
-                                      ),
-                                    ],
-                                  ),
+                              SizedBox(height: scale(16)),
+                              Text(
+                                statusError,
+                                textAlign: TextAlign.center,
+                                style: AppTypography.body.withColor(
+                                  AppColor.textSecondary,
+                                ),
+                              ),
+                              SizedBox(height: scale(16)),
+                              ElevatedButton(
+                                onPressed: _loadAllRequests,
+                                child: const Text('Retry'),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    )
+                  : statusItems.isEmpty
+                  ? ListView(
+                      padding: EdgeInsets.all(scale(20)),
+                      children: [
+                        Center(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.inbox_outlined,
+                                size: scale(48),
+                                color: AppColor.textSecondary,
+                              ),
+                              SizedBox(height: scale(12)),
+                              Text(
+                                'No requests yet',
+                                style: AppTypography.title.withColor(
+                                  AppColor.textHeading,
+                                ),
+                              ),
+                              SizedBox(height: scale(4)),
+                              Text(
+                                'All your pending, approved, and rejected requests will appear here.',
+                                textAlign: TextAlign.center,
+                                style: AppTypography.bodySmall.withColor(
+                                  AppColor.textSecondary,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    )
+                  : ListView.builder(
+                      padding: EdgeInsets.all(scale(20)),
+                      itemCount: statusItems.length,
+                      itemBuilder: (context, index) {
+                        final wrapper = statusItems[index];
+                        final item =
+                            wrapper['data'] as Map<String, dynamic>? ?? {};
+                        final status =
+                            (wrapper['status'] as String?) ?? 'pending';
+
+                        final label = item['activity_label']?.toString() ?? '';
+                        final coinsAwarded =
+                            item['coins_awarded']?.toString() ??
+                            item['coins']?.toString() ??
+                            '0';
+                        final createdAtRaw =
+                            item['created_at']?.toString() ?? '';
+                        final reviewedAtRaw =
+                            item['reviewed_at']?.toString() ?? '';
+                        final payload =
+                            item['payload'] as Map<String, dynamic>? ?? {};
+                        final fields =
+                            payload['fields'] as Map<String, dynamic>? ?? {};
+
+                        String subtitle = '';
+                        if (fields.containsKey('new_member_name')) {
+                          subtitle = 'New member: ${fields['new_member_name']}';
+                        } else if (fields.containsKey('visitor_name')) {
+                          subtitle = 'Visitor: ${fields['visitor_name']}';
+                        } else if (fields.containsKey('circle_name')) {
+                          subtitle = 'Circle: ${fields['circle_name']}';
+                        } else if (fields.containsKey('meeting_date')) {
+                          subtitle =
+                              'Meeting date: ${_formatDateOnly(fields['meeting_date'].toString())}';
+                        } else if (fields.containsKey('visit_date')) {
+                          subtitle =
+                              'Visit date: ${_formatDateOnly(fields['visit_date'].toString())}';
+                        } else if (fields.containsKey('joining_date')) {
+                          subtitle =
+                              'Joining date: ${_formatDateOnly(fields['joining_date'].toString())}';
+                        } else if (fields.containsKey('renewal_date')) {
+                          subtitle =
+                              'Renewal date: ${_formatDateOnly(fields['renewal_date'].toString())}';
+                        } else if (fields.containsKey('spotlight_date')) {
+                          subtitle =
+                              'Spotlight date: ${_formatDateOnly(fields['spotlight_date'].toString())}';
+                        } else if (fields.containsKey('story_url')) {
+                          subtitle = 'Story: ${fields['story_url']}';
+                        }
+
+                        Color pillBg;
+                        Color pillText;
+                        IconData pillIcon;
+                        String pillLabel;
+
+                        if (status == 'approved') {
+                          pillBg = const Color(0xFFE6F9F0);
+                          pillText = Colors.green.shade800;
+                          pillIcon = Icons.check_circle;
+                          pillLabel = 'Approved';
+                        } else if (status == 'rejected') {
+                          pillBg = const Color(0xFFFEE2E2);
+                          pillText = Colors.red.shade800;
+                          pillIcon = Icons.cancel_rounded;
+                          pillLabel = 'Rejected';
+                        } else {
+                          pillBg = const Color(0xFFF3F4F6);
+                          pillText = AppColor.textSecondary;
+                          pillIcon = Icons.timelapse_rounded;
+                          pillLabel = 'Pending';
+                        }
+
+                        return Padding(
+                          padding: EdgeInsets.only(
+                            bottom: index == statusItems.length - 1
+                                ? 0
+                                : scale(12),
+                          ),
+                          child: Container(
+                            padding: EdgeInsets.all(scale(14)),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(scale(14)),
+                              boxShadow: const [
+                                BoxShadow(
+                                  color: Color(0x14000000),
+                                  blurRadius: 8,
+                                  offset: Offset(0, 3),
                                 ),
                               ],
-                            )
-                          : ListView.builder(
-                              padding: EdgeInsets.all(scale(20)),
-                              itemCount: statusItems.length,
-                              itemBuilder: (context, index) {
-                                final wrapper = statusItems[index];
-                                final item =
-                                    wrapper['data'] as Map<String, dynamic>? ??
-                                        {};
-                                final status =
-                                    (wrapper['status'] as String?) ??
-                                        'pending';
-
-                                final label =
-                                    item['activity_label']?.toString() ?? '';
-                                final coinsAwarded =
-                                    item['coins_awarded']?.toString() ??
-                                        item['coins']?.toString() ??
-                                        '0';
-                                final createdAtRaw =
-                                    item['created_at']?.toString() ?? '';
-                                final reviewedAtRaw =
-                                    item['reviewed_at']?.toString() ?? '';
-                                final payload =
-                                    item['payload'] as Map<String, dynamic>? ??
-                                        {};
-                                final fields =
-                                    payload['fields'] as Map<String, dynamic>? ??
-                                        {};
-
-                                String subtitle = '';
-                                if (fields.containsKey('new_member_name')) {
-                                  subtitle =
-                                      'New member: ${fields['new_member_name']}';
-                                } else if (fields.containsKey('visitor_name')) {
-                                  subtitle =
-                                      'Visitor: ${fields['visitor_name']}';
-                                } else if (fields.containsKey('circle_name')) {
-                                  subtitle =
-                                      'Circle: ${fields['circle_name']}';
-                                } else if (fields.containsKey('meeting_date')) {
-                                  subtitle =
-                                      'Meeting date: ${_formatDateOnly(fields['meeting_date'].toString())}';
-                                } else if (fields.containsKey('visit_date')) {
-                                  subtitle =
-                                      'Visit date: ${_formatDateOnly(fields['visit_date'].toString())}';
-                                } else if (fields.containsKey('joining_date')) {
-                                  subtitle =
-                                      'Joining date: ${_formatDateOnly(fields['joining_date'].toString())}';
-                                } else if (fields.containsKey('renewal_date')) {
-                                  subtitle =
-                                      'Renewal date: ${_formatDateOnly(fields['renewal_date'].toString())}';
-                                } else if (fields.containsKey('spotlight_date')) {
-                                  subtitle =
-                                      'Spotlight date: ${_formatDateOnly(fields['spotlight_date'].toString())}';
-                                } else if (fields.containsKey('story_url')) {
-                                  subtitle = 'Story: ${fields['story_url']}';
-                                }
-
-                                Color pillBg;
-                                Color pillText;
-                                IconData pillIcon;
-                                String pillLabel;
-
-                                if (status == 'approved') {
-                                  pillBg = const Color(0xFFE6F9F0);
-                                  pillText = Colors.green.shade800;
-                                  pillIcon = Icons.check_circle;
-                                  pillLabel = 'Approved';
-                                } else if (status == 'rejected') {
-                                  pillBg = const Color(0xFFFEE2E2);
-                                  pillText = Colors.red.shade800;
-                                  pillIcon = Icons.cancel_rounded;
-                                  pillLabel = 'Rejected';
-                                } else {
-                                  pillBg = const Color(0xFFF3F4F6);
-                                  pillText = AppColor.textSecondary;
-                                  pillIcon = Icons.timelapse_rounded;
-                                  pillLabel = 'Pending';
-                                }
-
-                                return Padding(
-                                  padding: EdgeInsets.only(
-                                    bottom: index == statusItems.length - 1
-                                        ? 0
-                                        : scale(12),
-                                  ),
-                                  child: Container(
-                                    padding: EdgeInsets.all(scale(14)),
-                                    decoration: BoxDecoration(
-                                      color: Colors.white,
-                                      borderRadius: BorderRadius.circular(
-                                        scale(14),
-                                      ),
-                                      boxShadow: const [
-                                        BoxShadow(
-                                          color: Color(0x14000000),
-                                          blurRadius: 8,
-                                          offset: Offset(0, 3),
-                                        ),
-                                      ],
-                                    ),
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Row(
-                                          mainAxisAlignment:
-                                              MainAxisAlignment
-                                                  .spaceBetween,
-                                          children: [
-                                            Expanded(
-                                              child: Text(
-                                                label,
-                                                style: AppTypography.cardTitle
-                                                    .withColor(AppColor
-                                                        .textHeading),
-                                                maxLines: 1,
-                                                overflow: TextOverflow
-                                                    .ellipsis,
-                                              ),
-                                            ),
-                                            Container(
-                                              padding:
-                                                  const EdgeInsets.symmetric(
-                                                horizontal: 8,
-                                                vertical: 2,
-                                              ),
-                                              decoration: BoxDecoration(
-                                                color: pillBg.withOpacity(0.9),
-                                                borderRadius:
-                                                    BorderRadius.circular(
-                                                        999),
-                                              ),
-                                              child: Row(
-                                                mainAxisSize:
-                                                    MainAxisSize.min,
-                                                children: [
-                                                  Icon(
-                                                    pillIcon,
-                                                    size: 14,
-                                                    color: pillText,
-                                                  ),
-                                                  const SizedBox(width: 4),
-                                                  Text(
-                                                    pillLabel,
-                                                    style: AppTypography
-                                                        .captionSmall
-                                                        .withColor(pillText),
-                                                  ),
-                                                ],
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                        const SizedBox(height: 6),
-                                        Row(
-                                          children: [
-                                            Icon(
-                                              Icons.monetization_on_outlined,
-                                              size: scale(16),
-                                              color: AppColor.primary,
-                                            ),
-                                            const SizedBox(width: 4),
-                                            Text(
-                                              '+$coinsAwarded Coins',
-                                              style: AppTypography
-                                                  .bodySmall
-                                                  .withColor(AppColor
-                                                      .primary),
-                                            ),
-                                          ],
-                                        ),
-                                        if (subtitle.isNotEmpty)
-                                          Padding(
-                                            padding:
-                                                const EdgeInsets.only(
-                                                    top: 4.0),
-                                            child: Text(
-                                              subtitle,
-                                              style: AppTypography
-                                                  .captionSmall
-                                                  .withColor(AppColor
-                                                      .textSecondary),
-                                              maxLines: 2,
-                                              overflow:
-                                                  TextOverflow.ellipsis,
-                                            ),
-                                          ),
-                                        if (createdAtRaw.isNotEmpty)
-                                          Padding(
-                                            padding:
-                                                const EdgeInsets.only(
-                                                    top: 4.0),
-                                            child: Text(
-                                              'Created: ${_formatDateTime(createdAtRaw)}',
-                                              style: AppTypography
-                                                  .captionSmall
-                                                  .withColor(AppColor
-                                                      .textSecondary),
-                                            ),
-                                          ),
-                                        if (reviewedAtRaw.isNotEmpty &&
-                                            status != 'pending')
-                                          Padding(
-                                            padding:
-                                                const EdgeInsets.only(
-                                                    top: 2.0),
-                                            child: Text(
-                                              '${status == 'approved' ? 'Approved' : 'Rejected'}: ${_formatDateTime(reviewedAtRaw)}',
-                                              style: AppTypography
-                                                  .captionSmall
-                                                  .withColor(AppColor
-                                                      .textSecondary),
-                                            ),
-                                          ),
-                                      ],
-                                    ),
-                                  ),
-                                );
-                              },
                             ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        label,
+                                        style: AppTypography.cardTitle
+                                            .withColor(AppColor.textHeading),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 8,
+                                        vertical: 2,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: pillBg.withOpacity(0.9),
+                                        borderRadius: BorderRadius.circular(
+                                          999,
+                                        ),
+                                      ),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Icon(
+                                            pillIcon,
+                                            size: 14,
+                                            color: pillText,
+                                          ),
+                                          const SizedBox(width: 4),
+                                          Text(
+                                            pillLabel,
+                                            style: AppTypography.captionSmall
+                                                .withColor(pillText),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 6),
+                                Row(
+                                  children: [
+                                    Icon(
+                                      Icons.monetization_on_outlined,
+                                      size: scale(16),
+                                      color: AppColor.primary,
+                                    ),
+                                    const SizedBox(width: 4),
+                                    Text(
+                                      '+$coinsAwarded Coins',
+                                      style: AppTypography.bodySmall.withColor(
+                                        AppColor.primary,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                if (subtitle.isNotEmpty)
+                                  Padding(
+                                    padding: const EdgeInsets.only(top: 4.0),
+                                    child: Text(
+                                      subtitle,
+                                      style: AppTypography.captionSmall
+                                          .withColor(AppColor.textSecondary),
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                if (createdAtRaw.isNotEmpty)
+                                  Padding(
+                                    padding: const EdgeInsets.only(top: 4.0),
+                                    child: Text(
+                                      'Created: ${_formatDateTime(createdAtRaw)}',
+                                      style: AppTypography.captionSmall
+                                          .withColor(AppColor.textSecondary),
+                                    ),
+                                  ),
+                                if (reviewedAtRaw.isNotEmpty &&
+                                    status != 'pending')
+                                  Padding(
+                                    padding: const EdgeInsets.only(top: 2.0),
+                                    child: Text(
+                                      '${status == 'approved' ? 'Approved' : 'Rejected'}: ${_formatDateTime(reviewedAtRaw)}',
+                                      style: AppTypography.captionSmall
+                                          .withColor(AppColor.textSecondary),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                        );
+                      },
+                    ),
             ),
           ],
         ),

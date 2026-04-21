@@ -4,11 +4,14 @@ import 'package:flutter/material.dart';
 import 'package:unity/models/chat_models.dart';
 import 'package:unity/models/member_model.dart';
 import 'package:unity/screen/chat_screen.dart';
+import 'package:unity/services/chat_cache_service.dart';
 import 'package:unity/services/chat_service.dart';
 import 'package:unity/services/connection_service.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/theme/avatar/app_avatar_sizes.dart';
+
+import 'package:unity/widgets/shared_app_bar.dart';
 
 class ChatListScreen extends StatefulWidget {
   const ChatListScreen({super.key});
@@ -20,14 +23,22 @@ class ChatListScreen extends StatefulWidget {
 class _ChatListScreenState extends State<ChatListScreen> {
   final ChatService _chatService = ChatService();
   final ConnectionService _connectionService = ConnectionService();
+  final ChatCacheService _cacheService = ChatCacheService();
   final TextEditingController _searchController = TextEditingController();
 
-  List<MemberListItem> _users = [];
-  List<MemberListItem> _filteredUsers = [];
-  Map<String, Chat> _chatByUserId = {};
-  bool _isLoading = true;
+  // Cache static variables to avoid loading spinner every time user opens the screen
+  static List<MemberListItem>? _cachedUsers;
+  static Map<String, Chat>? _cachedChatByUserId;
+
+  List<MemberListItem> _users = _cachedUsers ?? [];
+  List<MemberListItem> _filteredUsers = _cachedUsers ?? [];
+  Map<String, Chat> _chatByUserId = _cachedChatByUserId ?? {};
+  late bool _isLoading = _cachedUsers == null;
   bool _isOpeningChat = false;
+  bool _isCachingMessages = false;
   String? _error;
+  late bool _isCacheReady =
+      _cachedUsers != null; // Track if initial cache is ready
 
   /// Lightweight periodic refresh so that new messages and unread
   /// counts appear automatically while the user is on the messages
@@ -59,7 +70,8 @@ class _ChatListScreenState extends State<ChatListScreen> {
   }
 
   Future<void> _loadData({bool showLoading = true}) async {
-    if (showLoading) {
+    // If we already have cache, don't show loading spinner overlaying the data
+    if (showLoading && _cachedUsers == null) {
       setState(() {
         _isLoading = true;
         _error = null;
@@ -84,9 +96,31 @@ class _ChatListScreenState extends State<ChatListScreen> {
         _chatByUserId = chatByUserId;
         _users = _sortUsersByChatActivity(connections, _chatByUserId);
         _filteredUsers = _users;
+
+        // Update static cache
+        _cachedUsers = _users;
+        _cachedChatByUserId = _chatByUserId;
+
         _isLoading = false;
         _error = null;
       });
+
+      // On initial load (first time), wait for cache to be ready
+      // On subsequent refreshes, load cache in background
+      if (!_isCacheReady) {
+        await _cacheChatMessages(chatByUserId);
+        if (mounted) {
+          setState(() {
+            _isCacheReady = true;
+          });
+        }
+        debugPrint(
+          '✅ Initial cache load complete - messages ready for instant display!',
+        );
+      } else {
+        // Background refresh for subsequent loads
+        _cacheChatMessages(chatByUserId);
+      }
     } catch (e) {
       if (!mounted) return;
       if (showLoading) {
@@ -95,6 +129,52 @@ class _ChatListScreenState extends State<ChatListScreen> {
           _isLoading = false;
         });
       }
+    }
+  }
+
+  /// Load and cache messages for all chats
+  /// On initial load: waits for completion so cache is ready immediately
+  /// On refreshes: runs in background for updated data
+  Future<void> _cacheChatMessages(Map<String, Chat> chats) async {
+    if (chats.isEmpty || _isCachingMessages) return;
+
+    _isCachingMessages = true;
+    final startTime = DateTime.now();
+
+    try {
+      final messagesByChat = <String, List<ChatMessage>>{};
+      int successfulChats = 0;
+
+      // Load messages for each chat
+      for (final chat in chats.values) {
+        try {
+          final messages = await _chatService.getMessages(chat.id);
+          if (messages.isNotEmpty) {
+            messagesByChat[chat.id] = messages;
+            successfulChats++;
+          }
+        } catch (e) {
+          // Skip individual chat message load failures, continue with others
+          debugPrint('Failed to load messages for chat ${chat.id}: $e');
+        }
+      }
+
+      // Initialize cache with loaded data
+      if (mounted) {
+        _cacheService.initCache(
+          chats: chats.values.toList(),
+          messagesByChat: messagesByChat,
+        );
+        final elapsed = DateTime.now().difference(startTime);
+        debugPrint(
+          '📦 Chat cache updated: ${_cacheService.getChatCount()} chats, '
+          '${_cacheService.getTotalMessageCount()} messages cached (${elapsed.inMilliseconds}ms)',
+        );
+      }
+    } catch (e) {
+      debugPrint('❌ Error caching chat messages: $e');
+    } finally {
+      _isCachingMessages = false;
     }
   }
 
@@ -135,48 +215,43 @@ class _ChatListScreenState extends State<ChatListScreen> {
     return Stack(
       children: [
         Scaffold(
-      backgroundColor: _bg,
-      appBar: AppBar(
-        backgroundColor: AppColor.primary,
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
-          onPressed: () => Navigator.pop(context),
-        ),
-        title: Text(
-          'Message',
-          style: AppTypography.appBarTitle.withColor(Colors.white),
-        ),
-        centerTitle: true,
-      ),
-      body: Column(
-        children: [
-          Container(
-            color: Colors.white,
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            child: TextField(
-              controller: _searchController,
-              style: AppTypography.body.withColor(_textPrimary),
-              decoration: InputDecoration(
-                hintText: 'Search',
-                hintStyle: AppTypography.body.withColor(_textMuted),
-                prefixIcon: const Icon(Icons.search_rounded, color: _textMuted, size: 22),
-                filled: true,
-                fillColor: const Color(0xFFF1F5F9),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide.none,
-                ),
-                contentPadding: const EdgeInsets.symmetric(
+          backgroundColor: _bg,
+          appBar: const SharedAppBar(titleText: 'Message'),
+          body: Column(
+            children: [
+              Container(
+                color: Colors.white,
+                padding: const EdgeInsets.symmetric(
                   horizontal: 16,
-                  vertical: 12,
+                  vertical: 8,
+                ),
+                child: TextField(
+                  controller: _searchController,
+                  style: AppTypography.body.withColor(_textPrimary),
+                  decoration: InputDecoration(
+                    hintText: 'Search',
+                    hintStyle: AppTypography.body.withColor(_textMuted),
+                    prefixIcon: const Icon(
+                      Icons.search_rounded,
+                      color: _textMuted,
+                      size: 22,
+                    ),
+                    filled: true,
+                    fillColor: const Color(0xFFF1F5F9),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: BorderSide.none,
+                    ),
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 12,
+                    ),
+                  ),
                 ),
               ),
-            ),
+              Expanded(child: _buildBody()),
+            ],
           ),
-          Expanded(child: _buildBody()),
-        ],
-      ),
         ),
         if (_isOpeningChat)
           Container(
@@ -198,21 +273,21 @@ class _ChatListScreenState extends State<ChatListScreen> {
   ) {
     final sorted = List<MemberListItem>.from(users);
 
-    DateTime? _chatTimeFor(Chat? chat) {
+    DateTime? chatTimeFor(Chat? chat) {
       return chat?.lastMessageAt ?? chat?.updatedAt;
     }
 
     sorted.sort((a, b) {
       final chatA = chatByUserId[a.id];
       final chatB = chatByUserId[b.id];
-      final timeA = _chatTimeFor(chatA);
-      final timeB = _chatTimeFor(chatB);
+      final timeA = chatTimeFor(chatA);
+      final timeB = chatTimeFor(chatB);
 
       // Both have no chat: sort alphabetically by name
       if (timeA == null && timeB == null) {
         return a.displayName.toLowerCase().compareTo(
-              b.displayName.toLowerCase(),
-            );
+          b.displayName.toLowerCase(),
+        );
       }
 
       // Users with chats come before users without chats
@@ -296,7 +371,8 @@ class _ChatListScreenState extends State<ChatListScreen> {
   Widget _buildUserTile(MemberListItem user) {
     final chat = _chatByUserId[user.id];
     final title = user.displayName;
-    final subtitle = chat?.lastMessage?.content ??
+    final subtitle =
+        chat?.lastMessage?.content ??
         user.companyName ??
         user.city ??
         'Tap to message';
@@ -313,15 +389,19 @@ class _ChatListScreenState extends State<ChatListScreen> {
             CircleAvatar(
               radius: AppAvatarSizes.large,
               backgroundColor: const Color(0xFFE2E8F0),
-              backgroundImage: (user.profilePhotoUrl != null &&
+              backgroundImage:
+                  (user.profilePhotoUrl != null &&
                       (user.profilePhotoUrl ?? '').isNotEmpty)
                   ? NetworkImage(user.profilePhotoUrl!)
                   : null,
-              child: (user.profilePhotoUrl == null ||
+              child:
+                  (user.profilePhotoUrl == null ||
                       (user.profilePhotoUrl ?? '').isEmpty)
                   ? Text(
                       title.isNotEmpty ? title[0].toUpperCase() : '?',
-                      style: AppTypography.headingMedium.withColor(_textSecondary),
+                      style: AppTypography.headingMedium.withColor(
+                        _textSecondary,
+                      ),
                     )
                   : null,
             ),
@@ -332,7 +412,9 @@ class _ChatListScreenState extends State<ChatListScreen> {
                 children: [
                   Text(
                     title,
-                    style: AppTypography.listTitle.semiBold.withColor(_textPrimary),
+                    style: AppTypography.listTitle.semiBold.withColor(
+                      _textPrimary,
+                    ),
                     overflow: TextOverflow.ellipsis,
                   ),
                   const SizedBox(height: 2),
@@ -367,8 +449,7 @@ class _ChatListScreenState extends State<ChatListScreen> {
                     ),
                     child: Text(
                       unreadCount > 99 ? '99+' : unreadCount.toString(),
-                      style:
-                          AppTypography.captionSmall.withColor(Colors.white),
+                      style: AppTypography.captionSmall.withColor(Colors.white),
                     ),
                   ),
                 ],
@@ -451,12 +532,12 @@ class _ChatListScreenState extends State<ChatListScreen> {
 
     // Ensure chat has otherUser for display (API may not return it for new chats)
     // and make sure we carry over the latest profile photo from the member list.
-    Chat chatToShow = chat!;
+    Chat chatToShow = chat;
     final existingOther = chatToShow.otherUser;
     final shouldUpdateOtherUser =
         existingOther == null ||
         (existingOther.profilePhotoUrl == null ||
-            existingOther.profilePhotoUrl!.isEmpty) &&
+                existingOther.profilePhotoUrl!.isEmpty) &&
             (user.profilePhotoUrl != null && user.profilePhotoUrl!.isNotEmpty);
 
     if (shouldUpdateOtherUser) {
@@ -479,9 +560,7 @@ class _ChatListScreenState extends State<ChatListScreen> {
 
     await Navigator.push(
       context,
-      MaterialPageRoute(
-        builder: (_) => ChatScreen(chat: chatToShow),
-      ),
+      MaterialPageRoute(builder: (_) => ChatScreen(chat: chatToShow)),
     );
 
     // When returning from the chat, reload chats so unread counts update
@@ -491,4 +570,3 @@ class _ChatListScreenState extends State<ChatListScreen> {
     }
   }
 }
-

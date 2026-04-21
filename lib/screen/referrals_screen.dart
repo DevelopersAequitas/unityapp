@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/widgets/bottom_nav_bar.dart';
+import 'package:unity/widgets/shared_app_bar.dart';
 import 'package:unity/widgets/shimmer_widget.dart';
 import 'package:unity/models/referral_model.dart';
 import 'package:unity/services/api_service.dart';
@@ -225,31 +226,31 @@ class _ReferralsScreenState extends State<ReferralsScreen>
       final phone = item['phone']?.toString() ?? '';
       final email = item['email']?.toString() ?? '';
       final address = item['address']?.toString() ?? '';
-      final hotValue = item['hot_value'] is int 
-          ? item['hot_value'] as int 
-          : (item['hot_value'] is String 
-              ? int.tryParse(item['hot_value']) ?? 0 
-              : 0);
+      final hotValue = item['hot_value'] is int
+          ? item['hot_value'] as int
+          : (item['hot_value'] is String
+                ? int.tryParse(item['hot_value']) ?? 0
+                : 0);
       final remarks = item['remarks']?.toString() ?? '';
       final isDeleted = item['is_deleted'] == true;
-      
+
       final createdAtStr = item['created_at']?.toString() ?? '';
       final updatedAtStr = item['updated_at']?.toString() ?? '';
-      
+
       DateTime createdAt;
       try {
         createdAt = DateTime.parse(createdAtStr);
       } catch (e) {
         createdAt = DateTime.now();
       }
-      
+
       DateTime updatedAt;
       try {
         updatedAt = DateTime.parse(updatedAtStr);
       } catch (e) {
         updatedAt = DateTime.now();
       }
-      
+
       DateTime? deletedAt;
       if (item['deleted_at'] != null) {
         try {
@@ -261,7 +262,7 @@ class _ReferralsScreenState extends State<ReferralsScreen>
 
       // Extract other user name and profile photo URL
       final otherUserName = item['other_user_name']?.toString() ?? 'Unknown';
-      
+
       // Extract profile photo URL
       String? otherUserProfilePhotoUrl;
       if (item.containsKey('other_user_profile_photo_url')) {
@@ -273,18 +274,20 @@ class _ReferralsScreenState extends State<ReferralsScreen>
           }
         }
       }
-      
+
       // Clean up
-      if (otherUserProfilePhotoUrl != null && otherUserProfilePhotoUrl.trim().isEmpty) {
+      if (otherUserProfilePhotoUrl != null &&
+          otherUserProfilePhotoUrl.trim().isEmpty) {
         otherUserProfilePhotoUrl = null;
       }
-      
+
       // If URL is a file ID (not a full URL), construct the full URL
-      if (otherUserProfilePhotoUrl != null && 
+      if (otherUserProfilePhotoUrl != null &&
           otherUserProfilePhotoUrl.isNotEmpty &&
           !otherUserProfilePhotoUrl.startsWith('http://') &&
           !otherUserProfilePhotoUrl.startsWith('https://')) {
-        otherUserProfilePhotoUrl = 'https://peersunity.com/api/v1/files/$otherUserProfilePhotoUrl';
+        otherUserProfilePhotoUrl =
+            'https://peersunity.com/api/v1/files/$otherUserProfilePhotoUrl';
       }
 
       return ReferralModel(
@@ -335,7 +338,7 @@ class _ReferralsScreenState extends State<ReferralsScreen>
         cleanUrl = null;
       }
     }
-    
+
     final hasValidUrl = cleanUrl != null && cleanUrl.isNotEmpty;
 
     return Container(
@@ -363,15 +366,13 @@ class _ReferralsScreenState extends State<ReferralsScreen>
         child: hasValidUrl
             ? ClipOval(
                 child: Image.network(
-                  cleanUrl!,
+                  cleanUrl,
                   width: 5.5.h,
                   height: 5.5.h,
                   fit: BoxFit.cover,
                   cacheWidth: 88,
                   cacheHeight: 88,
-                  headers: {
-                    'Accept': 'image/*',
-                  },
+                  headers: {'Accept': 'image/*'},
                   errorBuilder: (context, error, stackTrace) {
                     return Container(
                       width: 5.5.h,
@@ -410,14 +411,15 @@ class _ReferralsScreenState extends State<ReferralsScreen>
                       ),
                     );
                   },
-                  frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
-                    if (wasSynchronouslyLoaded) return child;
-                    return AnimatedOpacity(
-                      opacity: frame == null ? 0 : 1,
-                      duration: const Duration(milliseconds: 200),
-                      child: child,
-                    );
-                  },
+                  frameBuilder:
+                      (context, child, frame, wasSynchronouslyLoaded) {
+                        if (wasSynchronouslyLoaded) return child;
+                        return AnimatedOpacity(
+                          opacity: frame == null ? 0 : 1,
+                          duration: const Duration(milliseconds: 200),
+                          child: child,
+                        );
+                      },
                 ),
               )
             : Icon(
@@ -441,9 +443,10 @@ class _ReferralsScreenState extends State<ReferralsScreen>
           // TabController animation value ranges from 0.0 to (length-1)
           final double value = _tabController.animation!.value;
           // Calculate how "selected" this tab is (1.0 = fully selected, 0.0 = not selected)
-          final double selectionValue = 1.0 - (value - index).abs().clamp(0.0, 1.0);
+          final double selectionValue =
+              1.0 - (value - index).abs().clamp(0.0, 1.0);
           final isSelected = selectionValue > 0.5;
-          
+
           return Container(
             padding: EdgeInsets.symmetric(vertical: 1.2.h),
             decoration: BoxDecoration(
@@ -464,13 +467,17 @@ class _ReferralsScreenState extends State<ReferralsScreen>
                 textAlign: TextAlign.center,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: (isSelected ? AppTypography.tabLabelSelected : AppTypography.tabLabel).copyWith(
-                  color: Color.lerp(
-                    AppColor.textSecondary,
-                    AppColor.buttonbackgroundcolor,
-                    selectionValue,
-                  ),
-                ),
+                style:
+                    (isSelected
+                            ? AppTypography.tabLabelSelected
+                            : AppTypography.tabLabel)
+                        .copyWith(
+                          color: Color.lerp(
+                            AppColor.textSecondary,
+                            AppColor.buttonbackgroundcolor,
+                            selectionValue,
+                          ),
+                        ),
               ),
             ),
           );
@@ -502,9 +509,11 @@ class _ReferralsScreenState extends State<ReferralsScreen>
                     child: CircularProgressIndicator(
                       value: loadingProgress.expectedTotalBytes != null
                           ? loadingProgress.cumulativeBytesLoaded /
-                              loadingProgress.expectedTotalBytes!
+                                loadingProgress.expectedTotalBytes!
                           : null,
-                      valueColor: const AlwaysStoppedAnimation<Color>(Colors.white),
+                      valueColor: const AlwaysStoppedAnimation<Color>(
+                        Colors.white,
+                      ),
                     ),
                   );
                 },
@@ -541,28 +550,22 @@ class _ReferralsScreenState extends State<ReferralsScreen>
 
     return Scaffold(
       backgroundColor: Colors.white,
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back, color: AppColor.textHeading, size: 24.sp),
-          onPressed: () => Navigator.pop(context),
-        ),
-        title: null,
-      ),
+      appBar: SharedAppBar(title: Text('Referrals')),
       body: Column(
         children: [
           // Header Section with Title and Subtitle
           Padding(
-            padding: EdgeInsets.fromLTRB(horizontalPadding, 1.h, horizontalPadding, 2.h),
+            padding: EdgeInsets.fromLTRB(
+              horizontalPadding,
+              1.h,
+              horizontalPadding,
+              2.h,
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  'Referrals',
-                  style: AppTypography.headingLarge,
-                ),
-                SizedBox(height: 0.8.h),
+                // Text('Referrals', style: AppTypography.headingLarge),
+                // SizedBox(height: 0.8.h),
                 Text(
                   'Manage your referral network',
                   style: AppTypography.body.withColor(AppColor.textSecondary),
@@ -571,19 +574,9 @@ class _ReferralsScreenState extends State<ReferralsScreen>
                 // Custom Tabs with Underline Indicator
                 Row(
                   children: [
-                    Expanded(
-                      child: _buildCustomTab(
-                        'Referrals Given',
-                        0,
-                      ),
-                    ),
+                    Expanded(child: _buildCustomTab('Referrals Given', 0)),
                     SizedBox(width: 2.w),
-                    Expanded(
-                      child: _buildCustomTab(
-                        'Referrals Received',
-                        1,
-                      ),
-                    ),
+                    Expanded(child: _buildCustomTab('Referrals Received', 1)),
                   ],
                 ),
               ],
@@ -596,7 +589,9 @@ class _ReferralsScreenState extends State<ReferralsScreen>
               controller: _searchController,
               decoration: InputDecoration(
                 hintText: 'Search by name or location...',
-                hintStyle: AppTypography.bodyMedium.withColor(AppColor.textTertiary),
+                hintStyle: AppTypography.bodyMedium.withColor(
+                  AppColor.textTertiary,
+                ),
                 prefixIcon: Icon(
                   Icons.search,
                   color: AppColor.iconSecondary,
@@ -694,11 +689,7 @@ class _ReferralsScreenState extends State<ReferralsScreen>
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(
-                    Icons.add,
-                    color: Colors.white,
-                    size: 22.sp,
-                  ),
+                  Icon(Icons.add, color: Colors.white, size: 22.sp),
                   SizedBox(width: 2.w),
                   Flexible(
                     child: Text(
@@ -715,71 +706,69 @@ class _ReferralsScreenState extends State<ReferralsScreen>
         ),
       ),
       floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
-      bottomNavigationBar: BottomNavBar(
-        // Keep Home tab highlighted even on activity screens
-        currentIndex: 0,
-        onTap: (index) {
-          // Close drawer if it's open before navigation
-          try {
-            final scaffold = Scaffold.of(context);
-            if (scaffold.isDrawerOpen) {
-              scaffold.closeDrawer();
-              // Wait a frame for drawer to close before navigating
-              WidgetsBinding.instance.addPostFrameCallback((_) {
-                if (mounted) {
-                  setState(() {
-                    _currentIndex = index;
-                  });
-                  _performNavigation(index);
-                }
-              });
-              return;
-            }
-          } catch (e) {
-            // If context is not available, proceed with navigation
-          }
-          
-          setState(() {
-            _currentIndex = index;
-          });
-          _performNavigation(index);
-        },
-      ),
+      // bottomNavigationBar: BottomNavBar(
+      //   // Keep Home tab highlighted even on activity screens
+      //   currentIndex: 0,
+      //   onTap: (index) {
+      //     // Close drawer if it's open before navigation
+      //     try {
+      //       final scaffold = Scaffold.of(context);
+      //       if (scaffold.isDrawerOpen) {
+      //         scaffold.closeDrawer();
+      //         // Wait a frame for drawer to close before navigating
+      //         WidgetsBinding.instance.addPostFrameCallback((_) {
+      //           if (mounted) {
+      //             setState(() {
+      //               _currentIndex = index;
+      //             });
+      //             _performNavigation(index);
+      //           }
+      //         });
+      //         return;
+      //       }
+      //     } catch (e) {
+      //       // If context is not available, proceed with navigation
+      //     }
+
+      //     setState(() {
+      //       _currentIndex = index;
+      //     });
+      //     _performNavigation(index);
+      //   },
+      // ),
     );
   }
 
   void _performNavigation(int index) {
     switch (index) {
-            case 0:
-              Navigator.pushReplacement(
-                context,
-                MaterialPageRoute(builder: (context) => const HomeScreen()),
-              );
-              break;
-            case 1:
-              Navigator.pushReplacement(
-                context,
-                MaterialPageRoute(builder: (context) => const MyConnectionsScreen()),
-              );
-              break;
-            case 2:
-              // Open unified activities bottom sheet from center (+) button
-              showActivitiesBottomSheet(context);
-              break;
-            case 3:
-              Navigator.pushReplacement(
-                context,
-                MaterialPageRoute(builder: (context) => const MyActivityScreen()),
-              );
-              break;
-            case 4:
-              Navigator.pushReplacement(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => const LatestUpdatesScreen(),
-                ),
-              );
-              break;
+      case 0:
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (context) => const HomeScreen()),
+        );
+        break;
+      case 1:
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (context) => const MyConnectionsScreen()),
+        );
+        break;
+      case 2:
+        // Open unified activities bottom sheet from center (+) button
+        showActivitiesBottomSheet(context);
+        break;
+      case 3:
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (context) => const MyActivityScreen()),
+        );
+        break;
+      case 4:
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (context) => const LatestUpdatesScreen()),
+        );
+        break;
     }
   }
 
@@ -805,7 +794,12 @@ class _ReferralsScreenState extends State<ReferralsScreen>
       onRefresh: _loadGivenReferrals,
       color: AppColor.buttonbackgroundcolor,
       child: ListView.builder(
-        padding: EdgeInsets.fromLTRB(horizontalPadding, 2.h, horizontalPadding, 10.h),
+        padding: EdgeInsets.fromLTRB(
+          horizontalPadding,
+          2.h,
+          horizontalPadding,
+          10.h,
+        ),
         itemCount: filtered.length,
         itemBuilder: (context, index) {
           return _buildReferralCard(filtered[index], index, horizontalPadding);
@@ -836,7 +830,12 @@ class _ReferralsScreenState extends State<ReferralsScreen>
       onRefresh: _loadReceivedReferrals,
       color: AppColor.buttonbackgroundcolor,
       child: ListView.builder(
-        padding: EdgeInsets.fromLTRB(horizontalPadding, 2.h, horizontalPadding, 10.h),
+        padding: EdgeInsets.fromLTRB(
+          horizontalPadding,
+          2.h,
+          horizontalPadding,
+          10.h,
+        ),
         itemCount: filtered.length,
         itemBuilder: (context, index) {
           return _buildReferralCard(filtered[index], index, horizontalPadding);
@@ -846,11 +845,12 @@ class _ReferralsScreenState extends State<ReferralsScreen>
   }
 
   Widget _buildReferralCard(
-      ReferralModel referral, int index, double horizontalPadding) {
+    ReferralModel referral,
+    int index,
+    double horizontalPadding,
+  ) {
     return Container(
-      margin: EdgeInsets.only(
-        bottom: 2.h,
-      ),
+      margin: EdgeInsets.only(bottom: 2.h),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(2.h),
@@ -883,7 +883,9 @@ class _ReferralsScreenState extends State<ReferralsScreen>
                           _showFullScreenImage(context, photoUrl);
                         }
                       },
-                      child: _buildAvatarImage(referral.otherUserProfilePhotoUrl),
+                      child: _buildAvatarImage(
+                        referral.otherUserProfilePhotoUrl,
+                      ),
                     ),
                     SizedBox(width: 3.w),
                     // Name and Date
@@ -926,8 +928,8 @@ class _ReferralsScreenState extends State<ReferralsScreen>
                         vertical: 1.h,
                       ),
                       decoration: BoxDecoration(
-                        color: referral.isGiven 
-                            ? AppColor.buttonbackgroundcolor 
+                        color: referral.isGiven
+                            ? AppColor.buttonbackgroundcolor
                             : Colors.green.shade600,
                         borderRadius: BorderRadius.circular(2.5.h),
                       ),
@@ -935,7 +937,9 @@ class _ReferralsScreenState extends State<ReferralsScreen>
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Icon(
-                            referral.isGiven ? Icons.arrow_upward : Icons.arrow_downward,
+                            referral.isGiven
+                                ? Icons.arrow_upward
+                                : Icons.arrow_downward,
                             size: 16.sp,
                             color: Colors.white,
                           ),
@@ -945,7 +949,8 @@ class _ReferralsScreenState extends State<ReferralsScreen>
                               referral.isGiven ? 'Given' : 'Received',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: AppTypography.labelSmall.semiBold.withColor(Colors.white),
+                              style: AppTypography.labelSmall.semiBold
+                                  .withColor(Colors.white),
                             ),
                           ),
                         ],
@@ -1011,10 +1016,7 @@ class _ReferralsScreenState extends State<ReferralsScreen>
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(
-                                'Phone',
-                                style: AppTypography.labelSmall,
-                              ),
+                              Text('Phone', style: AppTypography.labelSmall),
                               SizedBox(height: 0.5.h),
                               Text(
                                 referral.phone,
@@ -1045,10 +1047,7 @@ class _ReferralsScreenState extends State<ReferralsScreen>
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(
-                                'Email',
-                                style: AppTypography.labelSmall,
-                              ),
+                              Text('Email', style: AppTypography.labelSmall),
                               SizedBox(height: 0.5.h),
                               Text(
                                 referral.email,
@@ -1074,27 +1073,20 @@ class _ReferralsScreenState extends State<ReferralsScreen>
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(
-          icon,
-          size: 18.sp,
-          color: AppColor.iconSecondary,
-        ),
+        Icon(icon, size: 18.sp, color: AppColor.iconSecondary),
         SizedBox(width: 2.5.w),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-            Text(
-              label,
-              style: AppTypography.labelSmall,
-            ),
-            SizedBox(height: 0.5.h),
-            Text(
-              value,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: AppTypography.listTitle.semiBold,
-            ),
+              Text(label, style: AppTypography.labelSmall),
+              SizedBox(height: 0.5.h),
+              Text(
+                value,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: AppTypography.listTitle.semiBold,
+              ),
             ],
           ),
         ),
@@ -1104,7 +1096,10 @@ class _ReferralsScreenState extends State<ReferralsScreen>
 
   Widget _buildShimmerList(double horizontalPadding) {
     return ListView.builder(
-      padding: EdgeInsets.symmetric(horizontal: horizontalPadding, vertical: 2.5.h),
+      padding: EdgeInsets.symmetric(
+        horizontal: horizontalPadding,
+        vertical: 2.5.h,
+      ),
       itemCount: 5,
       itemBuilder: (context, index) {
         return Container(
@@ -1166,11 +1161,7 @@ class _ReferralsScreenState extends State<ReferralsScreen>
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(
-              Icons.error_outline,
-              size: 8.h,
-              color: AppColor.error,
-            ),
+            Icon(Icons.error_outline, size: 8.h, color: AppColor.error),
             SizedBox(height: 2.h),
             Text(
               'Error',
@@ -1188,7 +1179,10 @@ class _ReferralsScreenState extends State<ReferralsScreen>
             ElevatedButton.icon(
               onPressed: onRetry,
               icon: Icon(Icons.refresh, size: 20),
-              label: Text('Retry', style: AppTypography.body.withColor(Colors.white)),
+              label: Text(
+                'Retry',
+                style: AppTypography.body.withColor(Colors.white),
+              ),
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColor.buttonbackgroundcolor,
                 foregroundColor: Colors.white,
@@ -1204,4 +1198,3 @@ class _ReferralsScreenState extends State<ReferralsScreen>
     );
   }
 }
-

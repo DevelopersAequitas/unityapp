@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:better_player_plus/better_player_plus.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:unity/widgets/shared_app_bar.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/utils/media_url_utils.dart';
@@ -24,7 +25,8 @@ class EventGalleryVideoFullScreen extends StatefulWidget {
       _EventGalleryVideoFullScreenState();
 }
 
-class _EventGalleryVideoFullScreenState extends State<EventGalleryVideoFullScreen> {
+class _EventGalleryVideoFullScreenState
+    extends State<EventGalleryVideoFullScreen> {
   static const int _maxRetries = 3;
   static const Duration _initializeTimeout = Duration(seconds: 15);
   static const Duration _playTimeout = Duration(seconds: 10);
@@ -123,9 +125,7 @@ class _EventGalleryVideoFullScreenState extends State<EventGalleryVideoFullScree
       controller = BetterPlayerController(config);
       controller.addEventsListener(_onPlayerEvent);
 
-      await controller
-          .setupDataSource(dataSource)
-          .timeout(_initializeTimeout);
+      await controller.setupDataSource(dataSource).timeout(_initializeTimeout);
 
       if (!mounted) {
         controller.dispose();
@@ -152,7 +152,8 @@ class _EventGalleryVideoFullScreenState extends State<EventGalleryVideoFullScree
         _hasError = true;
         _isInitializing = false;
         _isBuffering = false;
-        _errorMessage = (msg.trim().isNotEmpty ? msg.trim() : 'Failed to load video') +
+        _errorMessage =
+            (msg.trim().isNotEmpty ? msg.trim() : 'Failed to load video') +
             (widget.headers.isEmpty ? '' : '\nAuth: provided');
       });
 
@@ -180,8 +181,8 @@ class _EventGalleryVideoFullScreenState extends State<EventGalleryVideoFullScree
         break;
       case BetterPlayerEventType.exception:
         final exceptionMsg = event.parameters?['exception']?.toString();
-        final paramsFallback = (event.parameters != null &&
-                event.parameters!.isNotEmpty)
+        final paramsFallback =
+            (event.parameters != null && event.parameters!.isNotEmpty)
             ? event.parameters.toString()
             : '';
         final msg = (exceptionMsg?.trim().isNotEmpty == true)
@@ -194,7 +195,7 @@ class _EventGalleryVideoFullScreenState extends State<EventGalleryVideoFullScree
           _isInitializing = false;
           _errorMessage =
               (msg.isNotEmpty ? msg : 'Failed to load video') +
-                  (widget.headers.isEmpty ? '' : '\nAuth: provided');
+              (widget.headers.isEmpty ? '' : '\nAuth: provided');
         });
 
         _scheduleAutoRetry();
@@ -238,10 +239,10 @@ class _EventGalleryVideoFullScreenState extends State<EventGalleryVideoFullScree
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.black,
-      appBar: AppBar(
+      appBar: SharedAppBar(
         backgroundColor: Colors.black.withOpacity(0.6),
         elevation: 0,
-        foregroundColor: Colors.white,
+
         leading: IconButton(
           icon: const Icon(Icons.close_rounded),
           onPressed: () => Navigator.pop(context),
@@ -320,4 +321,3 @@ class _EventGalleryVideoFullScreenState extends State<EventGalleryVideoFullScree
     );
   }
 }
-

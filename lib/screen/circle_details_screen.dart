@@ -10,6 +10,7 @@ import 'package:unity/screen/circle_gallery_screen.dart';
 import 'package:unity/screen/member_profile_screen.dart';
 import 'package:unity/models/circle_model.dart';
 import 'package:unity/services/circle_service.dart';
+import 'package:unity/widgets/shared_app_bar.dart';
 
 /// 8dp-based spacing system (Material 3).
 const double _spacingUnit = 8.0;
@@ -41,7 +42,10 @@ class _Layout {
     final shortestSide = _size.shortestSide;
     isCompact = width < 600;
     isTablet = width >= 600;
-    padding = (width < 360 ? 16.0 : (width > 840 ? 24.0 : 20.0)).clamp(16.0, 24.0);
+    padding = (width < 360 ? 16.0 : (width > 840 ? 24.0 : 20.0)).clamp(
+      16.0,
+      24.0,
+    );
     tabBarHeight = 48.0 + _spacing(2);
     if (width >= 900) {
       gridColumns = 4;
@@ -193,8 +197,9 @@ class _CircleDetailsScreenState extends State<CircleDetailsScreen>
     // If already joined, no need to check join requests.
     if (_circle.isJoined) return;
     try {
-      final hasRequest =
-          await _circleService.hasActiveJoinRequestForCircle(_circle.id);
+      final hasRequest = await _circleService.hasActiveJoinRequestForCircle(
+        _circle.id,
+      );
       if (!mounted) return;
       if (hasRequest) {
         setState(() {
@@ -247,8 +252,9 @@ class _CircleDetailsScreenState extends State<CircleDetailsScreen>
     setState(() => _isLoading = true);
     bool hasExistingRequest = false;
     try {
-      hasExistingRequest =
-          await _circleService.hasActiveJoinRequestForCircle(_circle.id);
+      hasExistingRequest = await _circleService.hasActiveJoinRequestForCircle(
+        _circle.id,
+      );
     } catch (_) {
       // If this check fails, we still allow the user to try submitting.
     }
@@ -336,19 +342,7 @@ class _CircleDetailsScreenState extends State<CircleDetailsScreen>
 
     return Scaffold(
       backgroundColor: AppColor.backgroundSecondary,
-      appBar: AppBar(
-        backgroundColor: AppColor.background,
-        elevation: 0,
-        scrolledUnderElevation: 1,
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back_ios_new_rounded, size: 20),
-          onPressed: () => Navigator.pop(context),
-        ),
-        title: Text(
-          'Circle Details',
-          style: AppTypography.title.withColor(AppColor.textHeading),
-        ),
-      ),
+      appBar: SharedAppBar(title: Text('Circle Details')),
       body: FadeTransition(
         opacity: CurvedAnimation(
           parent: _fadeController,
@@ -376,10 +370,7 @@ class _CircleDetailsScreenState extends State<CircleDetailsScreen>
                 },
                 body: TabBarView(
                   controller: _tabController,
-                  children: [
-                    _buildAboutTab(layout),
-                    _buildMembersTab(layout),
-                  ],
+                  children: [_buildAboutTab(layout), _buildMembersTab(layout)],
                 ),
               ),
             ),
@@ -397,8 +388,12 @@ class _CircleDetailsScreenState extends State<CircleDetailsScreen>
     final radius = _spacing(3);
 
     return Padding(
-      padding:
-          EdgeInsets.fromLTRB(layout.padding, 0, layout.padding, _spacing(2)),
+      padding: EdgeInsets.fromLTRB(
+        layout.padding,
+        0,
+        layout.padding,
+        _spacing(2),
+      ),
       child: Stack(
         clipBehavior: Clip.none,
         children: [
@@ -467,8 +462,7 @@ class _CircleDetailsScreenState extends State<CircleDetailsScreen>
                                     ? _circle.tagline
                                     : 'Community',
                               ),
-                              _buildPill(
-                                  layout, Icons.lock_rounded, 'Private'),
+                              _buildPill(layout, Icons.lock_rounded, 'Private'),
                             ],
                           ),
                         ],
@@ -506,10 +500,7 @@ class _CircleDetailsScreenState extends State<CircleDetailsScreen>
                 gradient: LinearGradient(
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
-                  colors: [
-                    Colors.white,
-                    Colors.white.withOpacity(0.96),
-                  ],
+                  colors: [Colors.white, Colors.white.withOpacity(0.96)],
                 ),
               ),
               child: ClipOval(
@@ -544,9 +535,11 @@ class _CircleDetailsScreenState extends State<CircleDetailsScreen>
           children: [
             Row(
               children: [
-                Icon(icon,
-                    size: layout.scale(14),
-                    color: Colors.white.withOpacity(0.9)),
+                Icon(
+                  icon,
+                  size: layout.scale(14),
+                  color: Colors.white.withOpacity(0.9),
+                ),
                 SizedBox(width: _spacing(0.5)),
                 Text(label, style: textStyleLabel),
               ],
@@ -567,8 +560,11 @@ class _CircleDetailsScreenState extends State<CircleDetailsScreen>
       ),
       child: Row(
         children: [
-          buildStat(Icons.calendar_today_rounded, 'Activities',
-              activitiesCount.toString()),
+          buildStat(
+            Icons.calendar_today_rounded,
+            'Activities',
+            activitiesCount.toString(),
+          ),
           SizedBox(width: _spacing(1.5)),
           buildStat(Icons.bolt_rounded, 'Activity', _circle.activityFrequency),
         ],
@@ -645,7 +641,9 @@ class _CircleDetailsScreenState extends State<CircleDetailsScreen>
           labelColor: AppColor.primary,
           unselectedLabelColor: AppColor.textSecondary,
           labelStyle: AppTypography.label,
-          unselectedLabelStyle: AppTypography.label.withColor(AppColor.textSecondary),
+          unselectedLabelStyle: AppTypography.label.withColor(
+            AppColor.textSecondary,
+          ),
           indicatorPadding: EdgeInsets.zero,
           padding: EdgeInsets.symmetric(
             horizontal: _spacing(1),
@@ -667,66 +665,96 @@ class _CircleDetailsScreenState extends State<CircleDetailsScreen>
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // Basic Info & Status Card
-          _buildInfoSection(
-            layout,
-            'General Information',
-            [
-              _buildDetailInfoRow(layout, 'Circle Type', _circle.type.isNotEmpty ? _circle.type : 'Community'),
-              _buildDetailInfoRow(layout, 'Industry', _circle.industryTag.isNotEmpty ? _circle.industryTag : 'Global'),
-              _buildDetailInfoRow(layout, 'Stage', _circle.stage.isNotEmpty ? _circle.stage : 'Established'),
-              _buildDetailInfoRow(layout, 'Ranking', _circle.ranking.isNotEmpty ? _circle.ranking : 'N/A'),
-              _buildDetailInfoRow(layout, 'Launch Date', _circle.launchDate.isNotEmpty ? _circle.launchDate : 'N/A'),
-              _buildDetailInfoRow(layout, 'Location', '${_circle.cityState}, ${_circle.country}'),
-            ],
-            Icons.info_outline_rounded,
-          ),
+          _buildInfoSection(layout, 'General Information', [
+            _buildDetailInfoRow(
+              layout,
+              'Circle Type',
+              _circle.type.isNotEmpty ? _circle.type : 'Community',
+            ),
+            _buildDetailInfoRow(
+              layout,
+              'Industry',
+              _circle.industryTag.isNotEmpty ? _circle.industryTag : 'Global',
+            ),
+            _buildDetailInfoRow(
+              layout,
+              'Stage',
+              _circle.stage.isNotEmpty ? _circle.stage : 'Established',
+            ),
+            _buildDetailInfoRow(
+              layout,
+              'Ranking',
+              _circle.ranking.isNotEmpty ? _circle.ranking : 'N/A',
+            ),
+            _buildDetailInfoRow(
+              layout,
+              'Launch Date',
+              _circle.launchDate.isNotEmpty ? _circle.launchDate : 'N/A',
+            ),
+            _buildDetailInfoRow(
+              layout,
+              'Location',
+              '${_circle.cityState}, ${_circle.country}',
+            ),
+          ], Icons.info_outline_rounded),
           SizedBox(height: _spacing(3)),
 
           // Description Card
-          _buildInfoSection(
-            layout,
-            'Description',
-            [
-              Text(
-                _circle.description.isNotEmpty
-                    ? _circle.description
-                    : 'Details about this circle will appear here once they\'re added.',
-                style: AppTypography.bodySmall.copyWith(
-                  color: AppColor.textSecondary,
-                  height: 1.55,
-                ),
+          _buildInfoSection(layout, 'Description', [
+            Text(
+              _circle.description.isNotEmpty
+                  ? _circle.description
+                  : 'Details about this circle will appear here once they\'re added.',
+              style: AppTypography.bodySmall.copyWith(
+                color: AppColor.textSecondary,
+                height: 1.55,
               ),
-            ],
-            Icons.description_outlined,
-          ),
+            ),
+          ], Icons.description_outlined),
           SizedBox(height: _spacing(3)),
 
           // Meeting Logistics Card
-          _buildInfoSection(
-            layout,
-            'Meeting Logistics',
-            [
-              _buildDetailInfoRow(layout, 'Meeting Date', _circle.meetingDate.isNotEmpty ? _circle.meetingDate : 'TBD'),
-              _buildDetailInfoRow(layout, 'Frequency', _circle.activityFrequency),
-              _buildDetailInfoRow(layout, 'Repeat Pattern', _circle.meetingRepeat.isNotEmpty ? _circle.meetingRepeat : 'N/A'),
-            ],
-            Icons.event_repeat_rounded,
-          ),
+          _buildInfoSection(layout, 'Meeting Logistics', [
+            _buildDetailInfoRow(
+              layout,
+              'Meeting Date',
+              _circle.meetingDate.isNotEmpty ? _circle.meetingDate : 'TBD',
+            ),
+            _buildDetailInfoRow(layout, 'Frequency', _circle.activityFrequency),
+            _buildDetailInfoRow(
+              layout,
+              'Repeat Pattern',
+              _circle.meetingRepeat.isNotEmpty ? _circle.meetingRepeat : 'N/A',
+            ),
+          ], Icons.event_repeat_rounded),
           SizedBox(height: _spacing(3)),
 
           // Leadership Card (Founder & Directors)
-          _buildInfoSection(
-            layout,
-            'Leadership',
-            [
-              _buildLeadershipDetail(layout, 'Founder', _circle.founderName, _circle.founderCity, _circle.founderCompany),
-              const Divider(height: 32),
-              _buildLeadershipDetail(layout, 'Circle Director', _circle.directorName, _circle.directorCity, _circle.directorCompany),
-              const Divider(height: 32),
-              _buildLeadershipDetail(layout, 'Industry Director', _circle.industryDirectorName, _circle.industryDirectorCity, _circle.industryDirectorCompany),
-            ],
-            Icons.admin_panel_settings_outlined,
-          ),
+          _buildInfoSection(layout, 'Leadership', [
+            _buildLeadershipDetail(
+              layout,
+              'Founder',
+              _circle.founderName,
+              _circle.founderCity,
+              _circle.founderCompany,
+            ),
+            const Divider(height: 32),
+            _buildLeadershipDetail(
+              layout,
+              'Circle Director',
+              _circle.directorName,
+              _circle.directorCity,
+              _circle.directorCompany,
+            ),
+            const Divider(height: 32),
+            _buildLeadershipDetail(
+              layout,
+              'Industry Director',
+              _circle.industryDirectorName,
+              _circle.industryDirectorCity,
+              _circle.industryDirectorCompany,
+            ),
+          ], Icons.admin_panel_settings_outlined),
           SizedBox(height: _spacing(3)),
 
           // Peers Section
@@ -744,8 +772,7 @@ class _CircleDetailsScreenState extends State<CircleDetailsScreen>
                 onPressed: () => Navigator.push(
                   context,
                   MaterialPageRoute(
-                    builder: (context) =>
-                        CircleMembersScreen(circle: _circle),
+                    builder: (context) => CircleMembersScreen(circle: _circle),
                   ),
                 ),
                 child: Text(
@@ -763,13 +790,14 @@ class _CircleDetailsScreenState extends State<CircleDetailsScreen>
     );
   }
 
-
-
   Widget _buildMembersAvatarRow(_Layout layout) {
     const maxVisible = 10;
     final members = _circle.members;
     final hasMore = _circle.memberCount > maxVisible;
-    final count = (hasMore ? maxVisible + 1 : members.length).clamp(0, members.length + 1);
+    final count = (hasMore ? maxVisible + 1 : members.length).clamp(
+      0,
+      members.length + 1,
+    );
     final size = layout.avatarSize;
 
     return ClipRRect(
@@ -784,10 +812,7 @@ class _CircleDetailsScreenState extends State<CircleDetailsScreen>
           decoration: BoxDecoration(
             color: Colors.white.withOpacity(0.85),
             borderRadius: BorderRadius.circular(_spacing(2.5)),
-            border: Border.all(
-              color: AppColor.cardBorder,
-              width: 1,
-            ),
+            border: Border.all(color: AppColor.cardBorder, width: 1),
             boxShadow: [
               BoxShadow(
                 color: Colors.black.withOpacity(0.06),
@@ -822,10 +847,7 @@ class _CircleDetailsScreenState extends State<CircleDetailsScreen>
                                 AppColor.primaryLight.withOpacity(0.2),
                               ],
                             ),
-                            border: Border.all(
-                              color: Colors.white,
-                              width: 2,
-                            ),
+                            border: Border.all(color: Colors.white, width: 2),
                           ),
                           child: Center(
                             child: Text(
@@ -844,8 +866,8 @@ class _CircleDetailsScreenState extends State<CircleDetailsScreen>
                 final member = members[index];
                 final ImageProvider avatarProvider =
                     member.avatar.isNotEmpty && member.avatar.startsWith('http')
-                        ? NetworkImage(member.avatar)
-                        : const AssetImage('assets/peersuser.png');
+                    ? NetworkImage(member.avatar)
+                    : const AssetImage('assets/peersuser.png');
                 final showOnline = index < 3;
                 return Padding(
                   padding: EdgeInsets.only(right: _spacing(1)),
@@ -948,8 +970,18 @@ class _CircleDetailsScreenState extends State<CircleDetailsScreen>
 
   Widget _buildActivityCard(CircleActivity activity, _Layout layout) {
     final monthNames = [
-      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
     ];
     return Container(
       margin: EdgeInsets.only(bottom: _spacing(2)),
@@ -1097,8 +1129,8 @@ class _CircleDetailsScreenState extends State<CircleDetailsScreen>
               final member = _circle.members[index];
               final avatarProvider =
                   member.avatar.isNotEmpty && member.avatar.startsWith('http')
-                      ? NetworkImage(member.avatar)
-                      : const AssetImage('assets/peersuser.png') as ImageProvider;
+                  ? NetworkImage(member.avatar)
+                  : const AssetImage('assets/peersuser.png') as ImageProvider;
               return Container(
                 margin: EdgeInsets.only(bottom: _spacing(2)),
                 decoration: BoxDecoration(
@@ -1258,10 +1290,7 @@ class _CircleDetailsScreenState extends State<CircleDetailsScreen>
                 gradient: LinearGradient(
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
-                  colors: [
-                    AppColor.primary,
-                    AppColor.primaryLight,
-                  ],
+                  colors: [AppColor.primary, AppColor.primaryLight],
                 ),
               ),
               child: Row(
@@ -1289,7 +1318,12 @@ class _CircleDetailsScreenState extends State<CircleDetailsScreen>
     );
   }
 
-  Widget _buildInfoSection(_Layout layout, String title, List<Widget> children, IconData icon) {
+  Widget _buildInfoSection(
+    _Layout layout,
+    String title,
+    List<Widget> children,
+    IconData icon,
+  ) {
     return Container(
       width: double.infinity,
       padding: EdgeInsets.all(_spacing(2)),
@@ -1336,7 +1370,9 @@ class _CircleDetailsScreenState extends State<CircleDetailsScreen>
         children: [
           Text(
             label,
-            style: AppTypography.bodySmall.copyWith(color: AppColor.textSecondary),
+            style: AppTypography.bodySmall.copyWith(
+              color: AppColor.textSecondary,
+            ),
           ),
           Text(
             value,
@@ -1350,13 +1386,22 @@ class _CircleDetailsScreenState extends State<CircleDetailsScreen>
     );
   }
 
-  Widget _buildLeadershipDetail(_Layout layout, String title, String name, String city, String company) {
+  Widget _buildLeadershipDetail(
+    _Layout layout,
+    String title,
+    String name,
+    String city,
+    String company,
+  ) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           title,
-          style: AppTypography.labelSmall.copyWith(color: AppColor.primary, fontWeight: FontWeight.bold),
+          style: AppTypography.labelSmall.copyWith(
+            color: AppColor.primary,
+            fontWeight: FontWeight.bold,
+          ),
         ),
         SizedBox(height: _spacing(1)),
         Text(
@@ -1366,7 +1411,9 @@ class _CircleDetailsScreenState extends State<CircleDetailsScreen>
         if (company.isNotEmpty || city.isNotEmpty)
           Text(
             '${company.isNotEmpty ? company : ''}${company.isNotEmpty && city.isNotEmpty ? ' • ' : ''}${city.isNotEmpty ? city : ''}',
-            style: AppTypography.captionSmall.copyWith(color: AppColor.textSecondary),
+            style: AppTypography.captionSmall.copyWith(
+              color: AppColor.textSecondary,
+            ),
           ),
       ],
     );
@@ -1396,5 +1443,5 @@ class _SliverTabBarDelegate extends SliverPersistentHeaderDelegate {
 
   @override
   bool shouldRebuild(covariant SliverPersistentHeaderDelegate oldDelegate) =>
-      oldDelegate is _SliverTabBarDelegate && (oldDelegate as _SliverTabBarDelegate).height != height;
+      oldDelegate is _SliverTabBarDelegate && (oldDelegate).height != height;
 }

@@ -11,6 +11,7 @@ import 'package:unity/screen/my_activity_screen.dart';
 import 'package:unity/screen/latest_updates_screen.dart';
 import 'package:unity/widgets/activities_bottom_sheet.dart';
 import 'package:intl/intl.dart';
+import 'package:unity/widgets/shared_app_bar.dart';
 
 /// Displays past Recommend A Peer form submissions (from API or local history).
 class RecommendPeerHistoryScreen extends StatefulWidget {
@@ -21,7 +22,8 @@ class RecommendPeerHistoryScreen extends StatefulWidget {
       _RecommendPeerHistoryScreenState();
 }
 
-class _RecommendPeerHistoryScreenState extends State<RecommendPeerHistoryScreen> {
+class _RecommendPeerHistoryScreenState
+    extends State<RecommendPeerHistoryScreen> {
   List<Map<String, dynamic>> _submissions = [];
   bool _loading = true;
   final ApiService _apiService = ApiService();
@@ -105,14 +107,8 @@ class _RecommendPeerHistoryScreenState extends State<RecommendPeerHistoryScreen>
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColor.backgroundLight,
-      appBar: AppBar(
-        backgroundColor: AppColor.background,
-        elevation: 0,
-        scrolledUnderElevation: 1,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new, size: 20, color: AppColor.textPrimary),
-          onPressed: () => Navigator.pop(context),
-        ),
+      appBar: SharedAppBar(
+        
         title: Text(
           'Past peer recommendations',
           style: AppTypography.title.withColor(AppColor.textHeading),
@@ -128,48 +124,48 @@ class _RecommendPeerHistoryScreenState extends State<RecommendPeerHistoryScreen>
                 ),
               )
             : _submissions.isEmpty
-                ? _buildEmpty()
-                : RefreshIndicator(
-                    onRefresh: _loadHistory,
-                    color: AppColor.primary,
-                    child: ListView.builder(
-                      physics: const AlwaysScrollableScrollPhysics(),
-                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-                      itemCount: _submissions.length,
-                      itemBuilder: (context, index) {
-                        final s = _submissions[index];
-                        return _buildSubmissionCard(s);
-                      },
-                    ),
-                  ),
-      ),
-      bottomNavigationBar: BottomNavBar(
-        currentIndex: 0,
-        onTap: (index) {
-          switch (index) {
-            case 0:
-              Navigator.pushReplacement(context, MaterialPageRoute(builder: (context) => const HomeScreen()));
-              break;
-            case 1:
-              Navigator.pushReplacement(context, MaterialPageRoute(builder: (context) => const MyConnectionsScreen()));
-              break;
-            case 2:
-              showActivitiesBottomSheet(context);
-              break;
-            case 3:
-              Navigator.pushReplacement(context, MaterialPageRoute(builder: (context) => const MyActivityScreen()));
-              break;
-            case 4:
-              Navigator.pushReplacement(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => const LatestUpdatesScreen(),
+            ? _buildEmpty()
+            : RefreshIndicator(
+                onRefresh: _loadHistory,
+                color: AppColor.primary,
+                child: ListView.builder(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+                  itemCount: _submissions.length,
+                  itemBuilder: (context, index) {
+                    final s = _submissions[index];
+                    return _buildSubmissionCard(s);
+                  },
                 ),
-              );
-              break;
-          }
-        },
+              ),
       ),
+      // bottomNavigationBar: BottomNavBar(
+      //   currentIndex: 0,
+      //   onTap: (index) {
+      //     switch (index) {
+      //       case 0:
+      //         Navigator.pushReplacement(context, MaterialPageRoute(builder: (context) => const HomeScreen()));
+      //         break;
+      //       case 1:
+      //         Navigator.pushReplacement(context, MaterialPageRoute(builder: (context) => const MyConnectionsScreen()));
+      //         break;
+      //       case 2:
+      //         showActivitiesBottomSheet(context);
+      //         break;
+      //       case 3:
+      //         Navigator.pushReplacement(context, MaterialPageRoute(builder: (context) => const MyActivityScreen()));
+      //         break;
+      //       case 4:
+      //         Navigator.pushReplacement(
+      //           context,
+      //           MaterialPageRoute(
+      //             builder: (context) => const LatestUpdatesScreen(),
+      //           ),
+      //         );
+      //         break;
+      //     }
+      //   },
+      // ),
     );
   }
 
@@ -210,7 +206,8 @@ class _RecommendPeerHistoryScreenState extends State<RecommendPeerHistoryScreen>
   }
 
   Widget _buildSubmissionCard(Map<String, dynamic> s) {
-    final submittedAt = s['submitted_at']?.toString() ?? s['created_at']?.toString();
+    final submittedAt =
+        s['submitted_at']?.toString() ?? s['created_at']?.toString();
 
     return Card(
       margin: const EdgeInsets.only(bottom: 14),
@@ -260,7 +257,11 @@ class _RecommendPeerHistoryScreenState extends State<RecommendPeerHistoryScreen>
                     ],
                   ),
                 ),
-                Icon(Icons.chevron_right_rounded, color: AppColor.textTertiary, size: 24),
+                Icon(
+                  Icons.chevron_right_rounded,
+                  color: AppColor.textTertiary,
+                  size: 24,
+                ),
               ],
             ),
           ),
@@ -270,7 +271,8 @@ class _RecommendPeerHistoryScreenState extends State<RecommendPeerHistoryScreen>
   }
 
   void _showDetail(Map<String, dynamic> s) {
-    final submittedAt = s['submitted_at']?.toString() ?? s['created_at']?.toString();
+    final submittedAt =
+        s['submitted_at']?.toString() ?? s['created_at']?.toString();
 
     showModalBottomSheet(
       context: context,
@@ -308,7 +310,10 @@ class _RecommendPeerHistoryScreenState extends State<RecommendPeerHistoryScreen>
                         style: AppTypography.headingMedium,
                       ),
                       IconButton(
-                        icon: Icon(Icons.close_rounded, color: AppColor.textSecondary),
+                        icon: Icon(
+                          Icons.close_rounded,
+                          color: AppColor.textSecondary,
+                        ),
                         onPressed: () => Navigator.pop(context),
                       ),
                     ],
@@ -322,15 +327,35 @@ class _RecommendPeerHistoryScreenState extends State<RecommendPeerHistoryScreen>
                       _detailSectionLabel('Overview'),
                       _detailRow('Submitted', _formatDate(submittedAt)),
                       _detailSectionLabel('Peer details'),
-                      _detailRow('Friend\'s name', s['peer_name']?.toString() ?? '—'),
+                      _detailRow(
+                        'Friend\'s name',
+                        s['peer_name']?.toString() ?? '—',
+                      ),
                       _detailRow('Mobile', s['peer_mobile']?.toString() ?? '—'),
                       _detailRow('Email', s['peer_email']?.toString() ?? '—'),
-                      _detailRow('City & Country', s['peer_city_country']?.toString() ?? '—'),
-                      _detailRow('Business / Profession', s['peer_business']?.toString() ?? '—'),
-                      _detailRow('Industry / Domain', s['peer_industry']?.toString() ?? '—'),
+                      _detailRow(
+                        'City & Country',
+                        s['peer_city_country']?.toString() ?? '—',
+                      ),
+                      _detailRow(
+                        'Business / Profession',
+                        s['peer_business']?.toString() ?? '—',
+                      ),
+                      _detailRow(
+                        'Industry / Domain',
+                        s['peer_industry']?.toString() ?? '—',
+                      ),
                       _detailSectionLabel('Your response'),
-                      _detailRow('Why valuable for them', s['why_valuable']?.toString() ?? '—'),
-                      _detailRow('How well you know them', _howWellKnownLabels[s['how_well_known']?.toString()] ?? s['how_well_known']?.toString() ?? '—'),
+                      _detailRow(
+                        'Why valuable for them',
+                        s['why_valuable']?.toString() ?? '—',
+                      ),
+                      _detailRow(
+                        'How well you know them',
+                        _howWellKnownLabels[s['how_well_known']?.toString()] ??
+                            s['how_well_known']?.toString() ??
+                            '—',
+                      ),
                       _detailRow('Are they aware?', _formatBool(s['is_aware'])),
                       if ((s['note']?.toString() ?? '').isNotEmpty) ...[
                         _detailSectionLabel('Note'),
@@ -369,14 +394,24 @@ class _RecommendPeerHistoryScreenState extends State<RecommendPeerHistoryScreen>
               padding: const EdgeInsets.only(bottom: 6),
               child: Text(
                 label,
-                style: AppTypography.labelMedium.withColor(AppColor.textSecondary).semiBold,
+                style: AppTypography.labelMedium
+                    .withColor(AppColor.textSecondary)
+                    .semiBold,
               ),
             ),
           Text(
             value.isEmpty ? '—' : value,
-            style: isMessage 
-                ? AppTypography.cardTitle.withColor(isEmpty && !isMessage ? AppColor.textTertiary : AppColor.textPrimary)
-                : AppTypography.body.withColor(isEmpty && !isMessage ? AppColor.textTertiary : AppColor.textPrimary),
+            style: isMessage
+                ? AppTypography.cardTitle.withColor(
+                    isEmpty && !isMessage
+                        ? AppColor.textTertiary
+                        : AppColor.textPrimary,
+                  )
+                : AppTypography.body.withColor(
+                    isEmpty && !isMessage
+                        ? AppColor.textTertiary
+                        : AppColor.textPrimary,
+                  ),
           ),
         ],
       ),

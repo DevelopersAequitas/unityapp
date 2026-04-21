@@ -1,22 +1,20 @@
 import 'package:flutter/material.dart';
+import 'package:unity/screen/main_layout_screen.dart';
 import 'package:unity/services/auth_storage.dart';
 import 'package:unity/screen/home_screen.dart';
 import 'package:unity/screen/login_screen.dart';
 
 /// AuthGuard - Route guard that checks authentication before showing a screen
-/// 
+///
 /// This widget ensures that:
 /// 1. If user is logged in → Shows the protected screen (HomeScreen)
 /// 2. If user is not logged in → Redirects to LoginScreen
-/// 
+///
 /// Usage: Wrap any protected screen with AuthGuard
 class AuthGuard extends StatefulWidget {
   final Widget child;
 
-  const AuthGuard({
-    super.key,
-    required this.child,
-  });
+  const AuthGuard({super.key, required this.child});
 
   @override
   State<AuthGuard> createState() => _AuthGuardState();
@@ -34,12 +32,12 @@ class _AuthGuardState extends State<AuthGuard> {
   }
 
   /// Checks if user is authenticated
-  /// 
+  ///
   /// If no token is found, user is redirected to LoginScreen
   Future<void> _checkAuthentication() async {
     try {
       final isLoggedIn = await _authStorage.isLoggedIn();
-      
+
       if (mounted) {
         setState(() {
           _isAuthenticated = isLoggedIn;
@@ -67,11 +65,7 @@ class _AuthGuardState extends State<AuthGuard> {
   Widget build(BuildContext context) {
     // Show loading while checking authentication
     if (_isChecking) {
-      return const Scaffold(
-        body: Center(
-          child: CircularProgressIndicator(),
-        ),
-      );
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
 
     // Show protected screen only if authenticated
@@ -85,19 +79,16 @@ class _AuthGuardState extends State<AuthGuard> {
 }
 
 /// GuestGuard - Route guard that redirects logged-in users away from guest screens
-/// 
+///
 /// This widget ensures that:
 /// 1. If user is logged in → Redirects to HomeScreen
 /// 2. If user is not logged in → Shows the guest screen (Login/Register)
-/// 
+///
 /// Usage: Wrap login/register screens with GuestGuard
 class GuestGuard extends StatefulWidget {
   final Widget child;
 
-  const GuestGuard({
-    super.key,
-    required this.child,
-  });
+  const GuestGuard({super.key, required this.child});
 
   @override
   State<GuestGuard> createState() => _GuestGuardState();
@@ -114,12 +105,12 @@ class _GuestGuardState extends State<GuestGuard> {
   }
 
   /// Checks if user is authenticated
-  /// 
+  ///
   /// If user is logged in, redirect to HomeScreen
   Future<void> _checkAuthentication() async {
     try {
       final isLoggedIn = await _authStorage.isLoggedIn();
-      
+
       if (mounted) {
         setState(() {
           _isChecking = false;
@@ -128,7 +119,7 @@ class _GuestGuardState extends State<GuestGuard> {
         // If authenticated, redirect to home screen
         if (isLoggedIn) {
           Navigator.of(context).pushReplacement(
-            MaterialPageRoute(builder: (context) => const HomeScreen()),
+            MaterialPageRoute(builder: (context) => const MainLayoutScreen()),
           );
         }
       }
@@ -146,15 +137,10 @@ class _GuestGuardState extends State<GuestGuard> {
   Widget build(BuildContext context) {
     // Show loading while checking authentication
     if (_isChecking) {
-      return const Scaffold(
-        body: Center(
-          child: CircularProgressIndicator(),
-        ),
-      );
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
 
     // Show guest screen (login/register)
     return widget.child;
   }
 }
-

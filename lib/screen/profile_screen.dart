@@ -5,11 +5,13 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity/bloc/auth/auth_bloc.dart';
 import 'package:unity/bloc/auth/auth_event.dart';
+import 'package:unity/screen/main_layout_screen.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/widgets/bottom_nav_bar.dart';
 import 'package:unity/screen/my_activity_screen.dart';
 import 'package:unity/screen/home_screen.dart';
+import 'package:unity/screen/main_layout_screen.dart';
 import 'package:unity/screen/my_connections_screen.dart';
 import 'package:unity/screen/create_post_screen.dart';
 import 'package:unity/widgets/activities_bottom_sheet.dart';
@@ -18,6 +20,7 @@ import 'package:unity/screen/social_links_screen.dart';
 import 'package:unity/screen/badges_screen.dart';
 import 'package:unity/screen/login_screen.dart';
 import 'package:unity/screen/latest_updates_screen.dart';
+import 'package:unity/widgets/shared_app_bar.dart';
 import 'package:unity/widgets/shimmer_widget.dart';
 import 'package:unity/models/profile_model.dart';
 import 'package:unity/services/profile_service.dart';
@@ -29,6 +32,7 @@ import 'package:unity/screen/post_detail_screen.dart';
 import 'package:unity/widgets/subscription_bottom_sheet.dart';
 import 'package:unity/utils/membership_api_dates.dart';
 import 'package:unity/services/video_cache_service.dart';
+import 'package:unity/utils/dialog_utils.dart';
 
 class ProfileScreen extends StatefulWidget {
   final bool isOwnProfile;
@@ -366,7 +370,8 @@ class _ProfileScreenState extends State<ProfileScreen>
                 lastName: profileData['last_name']?.toString(),
                 companyName: profileData['company_name']?.toString(),
                 designation: profileData['designation']?.toString(),
-                about: (profileData['about'] ?? profileData['bio'])?.toString() ??
+                about:
+                    (profileData['about'] ?? profileData['bio'])?.toString() ??
                     bio,
                 gender: profileData['gender']?.toString(),
                 dob: dob,
@@ -688,11 +693,15 @@ class _ProfileScreenState extends State<ProfileScreen>
     final url = _coverPhotoUrl;
     final bool hasUrl = url != null && url.isNotEmpty;
 
+    /// Fixed aspect ratio for cover photos (compact banner)
+    /// 16:4 or approximately 4:1 for consistent display
+    const double coverAspectRatio = 16 / 4;
+
     Widget coverLayer;
     if (hasUrl && url.startsWith('http')) {
       coverLayer = Image.network(
         url,
-        fit: BoxFit.cover,
+        fit: BoxFit.fitWidth,
         alignment: Alignment.center,
         width: double.infinity,
         height: coverH,
@@ -717,7 +726,7 @@ class _ProfileScreenState extends State<ProfileScreen>
     } else if (hasUrl && url.startsWith('assets/')) {
       coverLayer = Image.asset(
         url,
-        fit: BoxFit.cover,
+        fit: BoxFit.fitWidth,
         alignment: Alignment.center,
         width: double.infinity,
         height: coverH,
@@ -888,9 +897,7 @@ class _ProfileScreenState extends State<ProfileScreen>
       case 4:
         Navigator.pushReplacement(
           context,
-          MaterialPageRoute(
-            builder: (context) => const LatestUpdatesScreen(),
-          ),
+          MaterialPageRoute(builder: (context) => const LatestUpdatesScreen()),
         );
         break;
     }
@@ -905,12 +912,16 @@ class _ProfileScreenState extends State<ProfileScreen>
       return false;
     }
 
-    // From own profile (opened from header), go back to Home instead of exiting.
+    // From own profile (opened from header or drawer), go back via pop.
     if (context.mounted) {
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(builder: (context) => const HomeScreen()),
-      );
+      if (Navigator.of(context).canPop()) {
+        Navigator.of(context).pop();
+      } else {
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (context) => const MainLayoutScreen()),
+        );
+      }
     }
 
     // We handled navigation manually, so don't pop this route.
@@ -918,116 +929,7 @@ class _ProfileScreenState extends State<ProfileScreen>
   }
 
   void _handleLogout() {
-    showDialog(
-      context: context,
-      barrierColor: Colors.black.withOpacity(0.5),
-      builder: (BuildContext context) {
-        return Dialog(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
-          ),
-          child: Container(
-            padding: const EdgeInsets.all(24),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                // Icon
-                Container(
-                  width: 64,
-                  height: 64,
-                  decoration: BoxDecoration(
-                    color: AppColor.errorLight,
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    Icons.logout_rounded,
-                    color: AppColor.error,
-                    size: 32,
-                  ),
-                ),
-                const SizedBox(height: 20),
-                // Title
-                Text(
-                  'Logout',
-                  style: AppTypography.h3.copyWith(color: AppColor.textHeading),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 12),
-                // Content
-                Text(
-                  'Are you sure you want to logout?',
-                  style: AppTypography.bodyMedium.copyWith(
-                    color: AppColor.textSecondary,
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 24),
-                // Buttons
-                Row(
-                  children: [
-                    Expanded(
-                      child: OutlinedButton(
-                        onPressed: () => Navigator.pop(context),
-                        style: OutlinedButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(vertical: 14),
-                          side: BorderSide(
-                            color: AppColor.borderMedium,
-                            width: 1.5,
-                          ),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                        ),
-                        child: Text(
-                          'Cancel',
-                          style: AppTypography.bodyMedium.copyWith(
-                            fontWeight: FontWeight.w600,
-                            color: AppColor.textSecondary,
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: ElevatedButton(
-                        onPressed: () {
-                          Navigator.pop(context); // Close dialog
-                          // Logout - clear auth state
-                          context.read<AuthBloc>().add(const AuthLoggedOut());
-                          // Navigate to login screen and clear navigation stack
-                          Navigator.of(context).pushAndRemoveUntil(
-                            MaterialPageRoute(
-                              builder: (context) => const LoginScreen(),
-                            ),
-                            (route) => false, // Remove all previous routes
-                          );
-                        },
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColor.error,
-                          padding: const EdgeInsets.symmetric(vertical: 14),
-                          elevation: 0,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                        ),
-                        child: Text(
-                          'Logout',
-                          style: AppTypography.button.withColor(Colors.white),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        );
-      },
-    );
+    DialogUtils.showLogoutDialog(context);
   }
 
   @override
@@ -1060,36 +962,8 @@ class _ProfileScreenState extends State<ProfileScreen>
       },
       child: Scaffold(
         backgroundColor: Colors.white,
-        appBar: AppBar(
-          backgroundColor: Colors.white,
-          elevation: 0,
-          scrolledUnderElevation: 0,
-          surfaceTintColor: Colors.white,
-          foregroundColor: Colors.black,
-          toolbarHeight: _kProfileAppBarToolbarHeight,
-          titleSpacing: 0,
-          leadingWidth: 36,
-          leading: IconButton(
-            padding: EdgeInsets.zero,
-            constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
-            icon: const Icon(Icons.arrow_back, color: Colors.black),
-            onPressed: () {
-              if (widget.isOwnProfile) {
-                Navigator.pushReplacement(
-                  context,
-                  MaterialPageRoute(builder: (context) => const HomeScreen()),
-                );
-              } else {
-                Navigator.pop(context);
-              }
-            },
-          ),
-          title: widget.isOwnProfile
-              ? null
-              : Text(
-                  _profile?.fullName ?? 'Profile',
-                  style: AppTypography.h4.copyWith(color: Colors.black),
-                ),
+        appBar: SharedAppBar(
+          title: Text('Profile'),
           actions: [
             if (widget.isOwnProfile) ...[
               // Edit icon before menu (Instagram style)
@@ -1349,10 +1223,10 @@ class _ProfileScreenState extends State<ProfileScreen>
                   ],
                 ),
               ),
-        bottomNavigationBar: BottomNavBar(
-          currentIndex: _currentIndex,
-          onTap: _onTabTapped,
-        ),
+        // bottomNavigationBar: BottomNavBar(
+        //   currentIndex: _currentIndex,
+        //   onTap: _onTabTapped,
+        // ),
       ),
     );
   }
@@ -2388,7 +2262,9 @@ class _AnimatedPrimaryPillButtonState extends State<_AnimatedPrimaryPillButton>
               borderRadius: BorderRadius.circular(widget.borderRadius),
               boxShadow: [
                 BoxShadow(
-                  color: AppColor.primary.withValues(alpha: (glowA + 0.06).clamp(0.0, 0.45)),
+                  color: AppColor.primary.withValues(
+                    alpha: (glowA + 0.06).clamp(0.0, 0.45),
+                  ),
                   blurRadius: 20,
                   spreadRadius: 1,
                   offset: const Offset(0, 6),
@@ -2456,7 +2332,9 @@ class _AnimatedPrimaryPillButtonState extends State<_AnimatedPrimaryPillButton>
                           child: InkWell(
                             onTap: _busy ? null : _handlePress,
                             splashColor: Colors.white.withValues(alpha: 0.18),
-                            highlightColor: Colors.white.withValues(alpha: 0.10),
+                            highlightColor: Colors.white.withValues(
+                              alpha: 0.10,
+                            ),
                             child: Padding(
                               padding: widget.padding,
                               child: Center(
@@ -2468,17 +2346,17 @@ class _AnimatedPrimaryPillButtonState extends State<_AnimatedPrimaryPillButton>
                                           strokeWidth: 2,
                                           valueColor:
                                               AlwaysStoppedAnimation<Color>(
-                                            AppColor.textOnPrimary,
-                                          ),
+                                                AppColor.textOnPrimary,
+                                              ),
                                         ),
                                       )
                                     : Text(
                                         widget.label,
-                                        style:
-                                            AppTypography.labelMedium.copyWith(
-                                          color: AppColor.textOnPrimary,
-                                          fontWeight: FontWeight.w800,
-                                        ),
+                                        style: AppTypography.labelMedium
+                                            .copyWith(
+                                              color: AppColor.textOnPrimary,
+                                              fontWeight: FontWeight.w800,
+                                            ),
                                       ),
                               ),
                             ),

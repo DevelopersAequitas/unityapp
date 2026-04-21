@@ -6,13 +6,17 @@ import 'package:unity/services/api_service.dart';
 import 'package:unity/services/impact_service.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
+import 'package:unity/widgets/shared_app_bar.dart';
 
 /// Fallback: if the analyzer is seeing an older `ImpactService` without
 /// `fetchMyImpacts`, this extension provides it.
 extension ImpactServiceMyImpacts on ImpactService {
   Future<Map<String, dynamic>> fetchMyImpacts({int page = 1}) async {
     final api = ApiService();
-    final response = await api.get('/impacts/my?page=$page', requiresAuth: true);
+    final response = await api.get(
+      '/impacts/my?page=$page',
+      requiresAuth: true,
+    );
 
     if (response.statusCode != 200 && response.statusCode != 201) {
       throw Exception(api.extractErrorMessage(response));
@@ -135,11 +139,7 @@ class _AddImpectScreenState extends State<AddImpectScreen>
   }
 
   Future<void> _bootstrap() async {
-    await Future.wait([
-      _loadActions(),
-      _loadMembers(),
-      _loadMyImpacts(),
-    ]);
+    await Future.wait([_loadActions(), _loadMembers(), _loadMyImpacts()]);
   }
 
   void _handleTabChange() {
@@ -284,7 +284,9 @@ class _AddImpectScreenState extends State<AddImpectScreen>
     List<Map<String, dynamic>> items,
     int totalLifeImpacted,
   ) {
-    final buffer = StringBuffer()..write(totalLifeImpacted)..write('|');
+    final buffer = StringBuffer()
+      ..write(totalLifeImpacted)
+      ..write('|');
     for (final it in items) {
       final id = it['id']?.toString() ?? '';
       final status = it['status']?.toString() ?? '';
@@ -363,7 +365,8 @@ class _AddImpectScreenState extends State<AddImpectScreen>
     // If user edits the field after selecting a peer, clear the selected peer id
     // to prevent submitting a mismatched id/name.
     if (_selectedPeerId != null && query.isNotEmpty) {
-      final selectedName = _members
+      final selectedName =
+          _members
               .firstWhere(
                 (m) => (m['id']?.toString() ?? '') == _selectedPeerId,
                 orElse: () => const <String, dynamic>{},
@@ -548,10 +551,7 @@ class _AddImpectScreenState extends State<AddImpectScreen>
         children: [
           Icon(icon, size: 16, color: fg),
           const SizedBox(width: 6),
-          Text(
-            label,
-            style: AppTypography.captionSmall.withColor(fg),
-          ),
+          Text(label, style: AppTypography.captionSmall.withColor(fg)),
         ],
       ),
     );
@@ -616,227 +616,247 @@ class _AddImpectScreenState extends State<AddImpectScreen>
                   16 + bottomInset,
                 ),
                 children: [
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: AppColor.cardBorder),
-              boxShadow: [
-                BoxShadow(
-                  color: AppColor.shadowLight,
-                  blurRadius: 10,
-                  offset: const Offset(0, 4),
-                ),
-              ],
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    'Total Peers Impacted',
-                    style:
-                        AppTypography.bodyMedium.withColor(AppColor.textHeading),
-                  ),
-                ),
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFEFF6FF),
-                    borderRadius: BorderRadius.circular(999),
-                    border: Border.all(color: const Color(0xFFDBEAFE)),
-                  ),
-                  child: Text(
-                    '$_totalLifeImpacted',
-                    style:
-                        AppTypography.captionSmall.withColor(AppColor.primary),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 10),
-          if (_loadingImpacts)
-            const Center(
-              child: Padding(
-                padding: EdgeInsets.only(top: 16),
-                child: CircularProgressIndicator(
-                  valueColor: AlwaysStoppedAnimation<Color>(
-                    AppColor.buttonbackgroundcolor,
-                  ),
-                ),
-              ),
-            )
-          else if (_impactsError != null)
-            Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: AppColor.cardBorder),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Could not load impacts',
-                    style: AppTypography.titleSmall
-                        .withColor(AppColor.textHeading),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    _impactsError!,
-                    style: AppTypography.bodySmall
-                        .withColor(AppColor.textSecondary),
-                  ),
-                  const SizedBox(height: 12),
-                  ElevatedButton.icon(
-                    onPressed: _loadMyImpacts,
-                    icon: const Icon(Icons.refresh),
-                    label: const Text('Retry'),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColor.buttonbackgroundcolor,
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 12,
                     ),
-                  ),
-                ],
-              ),
-            )
-          else if (_myImpacts.isEmpty)
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: AppColor.cardBorder),
-              ),
-              child: Column(
-                children: [
-                  Icon(
-                    Icons.inbox_outlined,
-                    size: 54,
-                    color: Colors.grey.shade400,
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: AppColor.cardBorder),
+                      boxShadow: [
+                        BoxShadow(
+                          color: AppColor.shadowLight,
+                          blurRadius: 10,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            'Total Peers Impacted',
+                            style: AppTypography.bodyMedium.withColor(
+                              AppColor.textHeading,
+                            ),
+                          ),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 6,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFEFF6FF),
+                            borderRadius: BorderRadius.circular(999),
+                            border: Border.all(color: const Color(0xFFDBEAFE)),
+                          ),
+                          child: Text(
+                            '$_totalLifeImpacted',
+                            style: AppTypography.captionSmall.withColor(
+                              AppColor.primary,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                   const SizedBox(height: 10),
-                  Text(
-                    'No impacts yet',
-                    style: AppTypography.titleSmall
-                        .withColor(AppColor.textHeading),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'Submit an impact from the Activities tab.',
-                    style: AppTypography.bodySmall
-                        .withColor(AppColor.textSecondary),
-                    textAlign: TextAlign.center,
-                  ),
-                ],
-              ),
-            )
-          else
-            ..._myImpacts.map((item) {
-              final impactedPeer =
-                  item['impacted_peer'] as Map<String, dynamic>? ?? {};
-              final name = (impactedPeer['display_name']?.toString().trim() ??
-                      item['impacted_peer_name']?.toString().trim() ??
-                      '')
-                  .trim();
-              final safeName = name.isEmpty ? 'Peer' : name;
-
-              final date = item['date']?.toString().trim() ?? '';
-              final action = item['action']?.toString().trim() ?? '';
-              final status = item['status']?.toString().trim() ?? 'pending';
-              final peerPhotoUrl = _peerPhotoUrlForImpactItem(item);
-
-              return Container(
-                margin: const EdgeInsets.only(bottom: 10),
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: AppColor.cardBorder),
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppColor.shadowLight,
-                      blurRadius: 12,
-                      offset: const Offset(0, 6),
-                    ),
-                  ],
-                ),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    CircleAvatar(
-                      radius: 22,
-                      backgroundColor: Colors.grey.shade100,
-                      backgroundImage: peerPhotoUrl.isNotEmpty
-                          ? NetworkImage(peerPhotoUrl)
-                          : null,
-                      child: null,
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
+                  if (_loadingImpacts)
+                    const Center(
+                      child: Padding(
+                        padding: EdgeInsets.only(top: 16),
+                        child: CircularProgressIndicator(
+                          valueColor: AlwaysStoppedAnimation<Color>(
+                            AppColor.buttonbackgroundcolor,
+                          ),
+                        ),
+                      ),
+                    )
+                  else if (_impactsError != null)
+                    Container(
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: AppColor.cardBorder),
+                      ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  safeName,
-                                  style: AppTypography.titleSmall
-                                      .withColor(AppColor.textHeading),
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              Flexible(
-                                fit: FlexFit.loose,
-                                child: FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  alignment: Alignment.centerRight,
-                                  child: _buildStatusPill(status),
-                                ),
-                              ),
-                            ],
+                          Text(
+                            'Could not load impacts',
+                            style: AppTypography.titleSmall.withColor(
+                              AppColor.textHeading,
+                            ),
                           ),
                           const SizedBox(height: 6),
-                          if (action.isNotEmpty)
-                            Text(
-                              action,
-                              style: AppTypography.bodySmall
-                                  .withColor(AppColor.textPrimary),
+                          Text(
+                            _impactsError!,
+                            style: AppTypography.bodySmall.withColor(
+                              AppColor.textSecondary,
                             ),
-                          if ((item['story_to_share']?.toString().trim() ?? '')
-                              .isNotEmpty) ...[
-                            const SizedBox(height: 6),
-                            Text(
-                              item['story_to_share'].toString(),
-                              style: AppTypography.bodySmall.copyWith(
-                                color: Colors.grey.shade700,
-                                height: 1.25,
-                              ),
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
+                          ),
+                          const SizedBox(height: 12),
+                          ElevatedButton.icon(
+                            onPressed: _loadMyImpacts,
+                            icon: const Icon(Icons.refresh),
+                            label: const Text('Retry'),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: AppColor.buttonbackgroundcolor,
                             ),
-                          ],
-                          if (date.isNotEmpty) ...[
-                            const SizedBox(height: 6),
-                            Text(
-                              _formatApiDateToUi(date),
-                              style: AppTypography.captionSmall
-                                  .withColor(AppColor.textSecondary),
-                            ),
-                          ],
+                          ),
                         ],
                       ),
-                    ),
-                  ],
-                ),
-              );
-            }),
+                    )
+                  else if (_myImpacts.isEmpty)
+                    Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: AppColor.cardBorder),
+                      ),
+                      child: Column(
+                        children: [
+                          Icon(
+                            Icons.inbox_outlined,
+                            size: 54,
+                            color: Colors.grey.shade400,
+                          ),
+                          const SizedBox(height: 10),
+                          Text(
+                            'No impacts yet',
+                            style: AppTypography.titleSmall.withColor(
+                              AppColor.textHeading,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            'Submit an impact from the Activities tab.',
+                            style: AppTypography.bodySmall.withColor(
+                              AppColor.textSecondary,
+                            ),
+                            textAlign: TextAlign.center,
+                          ),
+                        ],
+                      ),
+                    )
+                  else
+                    ..._myImpacts.map((item) {
+                      final impactedPeer =
+                          item['impacted_peer'] as Map<String, dynamic>? ?? {};
+                      final name =
+                          (impactedPeer['display_name']?.toString().trim() ??
+                                  item['impacted_peer_name']
+                                      ?.toString()
+                                      .trim() ??
+                                  '')
+                              .trim();
+                      final safeName = name.isEmpty ? 'Peer' : name;
+
+                      final date = item['date']?.toString().trim() ?? '';
+                      final action = item['action']?.toString().trim() ?? '';
+                      final status =
+                          item['status']?.toString().trim() ?? 'pending';
+                      final peerPhotoUrl = _peerPhotoUrlForImpactItem(item);
+
+                      return Container(
+                        margin: const EdgeInsets.only(bottom: 10),
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(color: AppColor.cardBorder),
+                          boxShadow: [
+                            BoxShadow(
+                              color: AppColor.shadowLight,
+                              blurRadius: 12,
+                              offset: const Offset(0, 6),
+                            ),
+                          ],
+                        ),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            CircleAvatar(
+                              radius: 22,
+                              backgroundColor: Colors.grey.shade100,
+                              backgroundImage: peerPhotoUrl.isNotEmpty
+                                  ? NetworkImage(peerPhotoUrl)
+                                  : null,
+                              child: null,
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Expanded(
+                                        child: Text(
+                                          safeName,
+                                          style: AppTypography.titleSmall
+                                              .withColor(AppColor.textHeading),
+                                          maxLines: 2,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Flexible(
+                                        fit: FlexFit.loose,
+                                        child: FittedBox(
+                                          fit: BoxFit.scaleDown,
+                                          alignment: Alignment.centerRight,
+                                          child: _buildStatusPill(status),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 6),
+                                  if (action.isNotEmpty)
+                                    Text(
+                                      action,
+                                      style: AppTypography.bodySmall.withColor(
+                                        AppColor.textPrimary,
+                                      ),
+                                    ),
+                                  if ((item['story_to_share']
+                                              ?.toString()
+                                              .trim() ??
+                                          '')
+                                      .isNotEmpty) ...[
+                                    const SizedBox(height: 6),
+                                    Text(
+                                      item['story_to_share'].toString(),
+                                      style: AppTypography.bodySmall.copyWith(
+                                        color: Colors.grey.shade700,
+                                        height: 1.25,
+                                      ),
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ],
+                                  if (date.isNotEmpty) ...[
+                                    const SizedBox(height: 6),
+                                    Text(
+                                      _formatApiDateToUi(date),
+                                      style: AppTypography.captionSmall
+                                          .withColor(AppColor.textSecondary),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    }),
                 ],
               ),
             ),
@@ -901,10 +921,7 @@ class _AddImpectScreenState extends State<AddImpectScreen>
           : 'Impact submitted successfully';
 
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(message),
-          backgroundColor: Colors.green,
-        ),
+        SnackBar(content: Text(message), backgroundColor: Colors.green),
       );
 
       setState(() {
@@ -925,10 +942,7 @@ class _AddImpectScreenState extends State<AddImpectScreen>
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(e.toString()),
-          backgroundColor: Colors.red,
-        ),
+        SnackBar(content: Text(e.toString()), backgroundColor: Colors.red),
       );
     } finally {
       if (mounted) {
@@ -948,17 +962,8 @@ class _AddImpectScreenState extends State<AddImpectScreen>
     return Scaffold(
       backgroundColor: Colors.white,
       resizeToAvoidBottomInset: true,
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0.5,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: AppColor.textPrimary),
-          onPressed: () => Navigator.pop(context),
-        ),
-        title: Text(
-          'Add Impect',
-          style: AppTypography.title.withColor(AppColor.textPrimary),
-        ),
+      appBar: SharedAppBar(
+        title: Text('Add Impact'),
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(52),
           child: _buildSegmentedTabs(),
@@ -975,8 +980,7 @@ class _AddImpectScreenState extends State<AddImpectScreen>
                   final isWide = constraints.maxWidth >= 700;
                   final maxContentW = isWide ? 640.0 : constraints.maxWidth;
                   final horizontal = isWide ? 24.0 : 16.0;
-                  final bottomInset =
-                      MediaQuery.viewInsetsOf(context).bottom;
+                  final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
                   final suggestionMaxHeight = (constraints.maxHeight * 0.35)
                       .clamp(120.0, 280.0);
                   return Align(
@@ -994,257 +998,308 @@ class _AddImpectScreenState extends State<AddImpectScreen>
                         ),
                         children: [
                           Container(
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: AppColor.cardBorder),
-                    boxShadow: [
-                      BoxShadow(
-                        color: AppColor.shadowLight,
-                        blurRadius: 12,
-                        offset: const Offset(0, 6),
-                      ),
-                    ],
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Form(
-                      key: _formKey,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Text(
-                            'Impact Details',
-                            style: AppTypography.title.bold
-                                .withColor(AppColor.textHeading),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            'Capture a meaningful impact you created for a peer.',
-                            style: AppTypography.bodySmall.copyWith(
-                              color: Colors.grey.shade600,
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                          TextFormField(
-                            controller: _dateController,
-                            readOnly: true,
-                            onTap: _selectDate,
-                            decoration: InputDecoration(
-                              labelText: 'Date',
-                              hintText: 'Select date',
-                              prefixIcon:
-                                  const Icon(Icons.calendar_today_rounded),
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                            ),
-                            validator: (_) => _selectedDate == null
-                                ? 'Please select date'
-                                : null,
-                          ),
-                          const SizedBox(height: 12),
-                          TextFormField(
-                            controller: _peerController,
-                            decoration: InputDecoration(
-                              labelText: 'Impacted Peer',
-                              hintText: _loadingMembers
-                                  ? 'Loading members...'
-                                  : 'Type to search member',
-                              prefixIcon:
-                                  const Icon(Icons.person_search_rounded),
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                            ),
-                            enabled: !_loadingMembers,
-                            validator: (v) {
-                              if ((_selectedPeerId ?? '').isEmpty) {
-                                return 'Please select impacted peer';
-                              }
-                              return null;
-                            },
-                            onTap: () {
-                              if (_peerController.text.trim().isNotEmpty) {
-                                setState(() => _showMemberSuggestions = true);
-                              }
-                            },
-                          ),
-                          if (_showMemberSuggestions) ...[
-                            const SizedBox(height: 6),
-                            Container(
-                              constraints: BoxConstraints(
-                                maxHeight: suggestionMaxHeight,
-                              ),
-                              decoration: BoxDecoration(
-                                color: Colors.white,
-                                borderRadius: BorderRadius.circular(12),
-                                border:
-                                    Border.all(color: Colors.grey.shade200),
-                              ),
-                              child: ListView.separated(
-                                shrinkWrap: true,
-                                itemCount: _filteredMembers.length,
-                                separatorBuilder: (_, __) => Divider(
-                                  height: 1,
-                                  color: Colors.grey.shade200,
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(16),
+                              border: Border.all(color: AppColor.cardBorder),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: AppColor.shadowLight,
+                                  blurRadius: 12,
+                                  offset: const Offset(0, 6),
                                 ),
-                                itemBuilder: (context, index) {
-                                  final m = _filteredMembers[index];
-                                  final id = m['id']?.toString() ?? '';
-                                  final name =
-                                      m['display_name']?.toString() ?? '';
-                                  final photoUrl = _safeMemberPhotoUrl(m);
-                                  final businessType =
-                                      m['business_type']?.toString().trim();
-                                  return ListTile(
-                                    dense: true,
-                                    leading: CircleAvatar(
-                                      radius: 18,
-                                      backgroundColor: Colors.grey.shade100,
-                                      backgroundImage: photoUrl.isNotEmpty
-                                          ? NetworkImage(photoUrl)
-                                          : null,
-                                      child: photoUrl.isEmpty
-                                          ? Text(
-                                              _initialsFor(name),
-                                              style: AppTypography.labelMedium
-                                                  .copyWith(
-                                                color: Colors.grey.shade700,
-                                                fontWeight: FontWeight.w700,
-                                              ),
-                                            )
-                                          : null,
-                                    ),
-                                    title: Text(name,
-                                        style: AppTypography.bodyMedium),
-                                    subtitle: (businessType != null &&
-                                            businessType.isNotEmpty)
-                                        ? Text(
-                                            businessType,
-                                            style: AppTypography.bodySmall
-                                                .copyWith(
-                                              color: Colors.grey.shade600,
-                                            ),
-                                          )
-                                        : null,
-                                    onTap: () {
-                                      setState(() {
-                                        _selectedPeerId = id;
-                                        _peerController.text = name;
-                                        _showMemberSuggestions = false;
-                                      });
-                                      FocusScope.of(context).unfocus();
-                                    },
-                                  );
-                                },
-                              ),
+                              ],
                             ),
-                          ],
-                          const SizedBox(height: 12),
-                          DropdownButtonFormField<String>(
-                            initialValue: _selectedAction,
-                            isExpanded: true,
-                            items: _actions
-                                .map(
-                                  (a) => DropdownMenuItem<String>(
-                                    value: a,
-                                    child: Text(
-                                      a,
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
-                                  ),
-                                )
-                                .toList(),
-                            onChanged: _loadingActions
-                                ? null
-                                : (v) {
-                                    setState(() {
-                                      _selectedAction = v;
-                                    });
-                                  },
-                            decoration: InputDecoration(
-                              labelText: 'Life Impact Action',
-                              hintText: _loadingActions
-                                  ? 'Loading actions...'
-                                  : 'Select action',
-                              prefixIcon: const Icon(
-                                  Icons.auto_awesome_outlined),
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                            ),
-                            validator: (v) => (v == null || v.trim().isEmpty)
-                                ? 'Please select action'
-                                : null,
-                          ),
-                          const SizedBox(height: 12),
-                          TextFormField(
-                            controller: _storyController,
-                            minLines: 3,
-                            maxLines: 6,
-                            decoration: InputDecoration(
-                              labelText: 'Story to share',
-                              prefixIcon: const Icon(Icons.notes_rounded),
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                          TextFormField(
-                            controller: _remarksController,
-                            minLines: 2,
-                            maxLines: 5,
-                            decoration: InputDecoration(
-                              labelText: 'Additional remarks',
-                              prefixIcon: const Icon(Icons.comment_rounded),
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 16),
-                          ElevatedButton(
-                            onPressed: _submitting ? null : _submit,
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor:
-                                  AppColor.buttonbackgroundcolor,
-                              padding:
-                                  const EdgeInsets.symmetric(vertical: 14),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                            ),
-                            child: _submitting
-                                ? const SizedBox(
-                                    height: 20,
-                                    width: 20,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2.5,
-                                      valueColor:
-                                          AlwaysStoppedAnimation<Color>(
-                                        Colors.white,
+                            child: Padding(
+                              padding: const EdgeInsets.all(16),
+                              child: Form(
+                                key: _formKey,
+                                child: Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    Text(
+                                      'Impact Details',
+                                      style: AppTypography.title.bold.withColor(
+                                        AppColor.textHeading,
                                       ),
                                     ),
-                                  )
-                                : const Text(
-                                    'Submit Impact',
-                                    style: TextStyle(
-                                      color: Colors.white,
-                                      fontWeight: FontWeight.w600,
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      'Capture a meaningful impact you created for a peer.',
+                                      style: AppTypography.bodySmall.copyWith(
+                                        color: Colors.grey.shade600,
+                                      ),
                                     ),
-                                  ),
+                                    const SizedBox(height: 12),
+                                    TextFormField(
+                                      controller: _dateController,
+                                      readOnly: true,
+                                      onTap: _selectDate,
+                                      decoration: InputDecoration(
+                                        labelText: 'Date',
+                                        hintText: 'Select date',
+                                        prefixIcon: const Icon(
+                                          Icons.calendar_today_rounded,
+                                        ),
+                                        border: OutlineInputBorder(
+                                          borderRadius: BorderRadius.circular(
+                                            12,
+                                          ),
+                                        ),
+                                      ),
+                                      validator: (_) => _selectedDate == null
+                                          ? 'Please select date'
+                                          : null,
+                                    ),
+                                    const SizedBox(height: 12),
+                                    TextFormField(
+                                      controller: _peerController,
+                                      decoration: InputDecoration(
+                                        labelText: 'Impacted Peer',
+                                        hintText: _loadingMembers
+                                            ? 'Loading members...'
+                                            : 'Type to search member',
+                                        prefixIcon: const Icon(
+                                          Icons.person_search_rounded,
+                                        ),
+                                        border: OutlineInputBorder(
+                                          borderRadius: BorderRadius.circular(
+                                            12,
+                                          ),
+                                        ),
+                                      ),
+                                      enabled: !_loadingMembers,
+                                      validator: (v) {
+                                        if ((_selectedPeerId ?? '').isEmpty) {
+                                          return 'Please select impacted peer';
+                                        }
+                                        return null;
+                                      },
+                                      onTap: () {
+                                        if (_peerController.text
+                                            .trim()
+                                            .isNotEmpty) {
+                                          setState(
+                                            () => _showMemberSuggestions = true,
+                                          );
+                                        }
+                                      },
+                                    ),
+                                    if (_showMemberSuggestions) ...[
+                                      const SizedBox(height: 6),
+                                      Container(
+                                        constraints: BoxConstraints(
+                                          maxHeight: suggestionMaxHeight,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: Colors.white,
+                                          borderRadius: BorderRadius.circular(
+                                            12,
+                                          ),
+                                          border: Border.all(
+                                            color: Colors.grey.shade200,
+                                          ),
+                                        ),
+                                        child: ListView.separated(
+                                          shrinkWrap: true,
+                                          itemCount: _filteredMembers.length,
+                                          separatorBuilder: (_, __) => Divider(
+                                            height: 1,
+                                            color: Colors.grey.shade200,
+                                          ),
+                                          itemBuilder: (context, index) {
+                                            final m = _filteredMembers[index];
+                                            final id =
+                                                m['id']?.toString() ?? '';
+                                            final name =
+                                                m['display_name']?.toString() ??
+                                                '';
+                                            final photoUrl =
+                                                _safeMemberPhotoUrl(m);
+                                            final businessType =
+                                                m['business_type']
+                                                    ?.toString()
+                                                    .trim();
+                                            return ListTile(
+                                              dense: true,
+                                              leading: CircleAvatar(
+                                                radius: 18,
+                                                backgroundColor:
+                                                    Colors.grey.shade100,
+                                                backgroundImage:
+                                                    photoUrl.isNotEmpty
+                                                    ? NetworkImage(photoUrl)
+                                                    : null,
+                                                child: photoUrl.isEmpty
+                                                    ? Text(
+                                                        _initialsFor(name),
+                                                        style: AppTypography
+                                                            .labelMedium
+                                                            .copyWith(
+                                                              color: Colors
+                                                                  .grey
+                                                                  .shade700,
+                                                              fontWeight:
+                                                                  FontWeight
+                                                                      .w700,
+                                                            ),
+                                                      )
+                                                    : null,
+                                              ),
+                                              title: Text(
+                                                name,
+                                                style: AppTypography.bodyMedium,
+                                              ),
+                                              subtitle:
+                                                  (businessType != null &&
+                                                      businessType.isNotEmpty)
+                                                  ? Text(
+                                                      businessType,
+                                                      style: AppTypography
+                                                          .bodySmall
+                                                          .copyWith(
+                                                            color: Colors
+                                                                .grey
+                                                                .shade600,
+                                                          ),
+                                                    )
+                                                  : null,
+                                              onTap: () {
+                                                setState(() {
+                                                  _selectedPeerId = id;
+                                                  _peerController.text = name;
+                                                  _showMemberSuggestions =
+                                                      false;
+                                                });
+                                                FocusScope.of(
+                                                  context,
+                                                ).unfocus();
+                                              },
+                                            );
+                                          },
+                                        ),
+                                      ),
+                                    ],
+                                    const SizedBox(height: 12),
+                                    DropdownButtonFormField<String>(
+                                      initialValue: _selectedAction,
+                                      isExpanded: true,
+                                      items: _actions
+                                          .map(
+                                            (a) => DropdownMenuItem<String>(
+                                              value: a,
+                                              child: Text(
+                                                a,
+                                                overflow: TextOverflow.ellipsis,
+                                              ),
+                                            ),
+                                          )
+                                          .toList(),
+                                      onChanged: _loadingActions
+                                          ? null
+                                          : (v) {
+                                              setState(() {
+                                                _selectedAction = v;
+                                              });
+                                            },
+                                      decoration: InputDecoration(
+                                        labelText: 'Life Impact Action',
+                                        hintText: _loadingActions
+                                            ? 'Loading actions...'
+                                            : 'Select action',
+                                        prefixIcon: const Icon(
+                                          Icons.auto_awesome_outlined,
+                                        ),
+                                        border: OutlineInputBorder(
+                                          borderRadius: BorderRadius.circular(
+                                            12,
+                                          ),
+                                        ),
+                                      ),
+                                      validator: (v) =>
+                                          (v == null || v.trim().isEmpty)
+                                          ? 'Please select action'
+                                          : null,
+                                    ),
+                                    const SizedBox(height: 12),
+                                    TextFormField(
+                                      controller: _storyController,
+                                      minLines: 3,
+                                      maxLines: 6,
+                                      decoration: InputDecoration(
+                                        labelText: 'Story to share',
+                                        prefixIcon: const Icon(
+                                          Icons.notes_rounded,
+                                        ),
+                                        border: OutlineInputBorder(
+                                          borderRadius: BorderRadius.circular(
+                                            12,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(height: 12),
+                                    TextFormField(
+                                      controller: _remarksController,
+                                      minLines: 2,
+                                      maxLines: 5,
+                                      decoration: InputDecoration(
+                                        labelText: 'Additional remarks',
+                                        prefixIcon: const Icon(
+                                          Icons.comment_rounded,
+                                        ),
+                                        border: OutlineInputBorder(
+                                          borderRadius: BorderRadius.circular(
+                                            12,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(height: 16),
+                                    ElevatedButton(
+                                      onPressed: _submitting ? null : _submit,
+                                      style: ElevatedButton.styleFrom(
+                                        backgroundColor:
+                                            AppColor.buttonbackgroundcolor,
+                                        padding: const EdgeInsets.symmetric(
+                                          vertical: 14,
+                                        ),
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius: BorderRadius.circular(
+                                            12,
+                                          ),
+                                        ),
+                                      ),
+                                      child: _submitting
+                                          ? const SizedBox(
+                                              height: 20,
+                                              width: 20,
+                                              child: CircularProgressIndicator(
+                                                strokeWidth: 2.5,
+                                                valueColor:
+                                                    AlwaysStoppedAnimation<
+                                                      Color
+                                                    >(Colors.white),
+                                              ),
+                                            )
+                                          : const Text(
+                                              'Submit Impact',
+                                              style: TextStyle(
+                                                color: Colors.white,
+                                                fontWeight: FontWeight.w600,
+                                              ),
+                                            ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
                           ),
                         ],
                       ),
                     ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        );
+                  );
                 },
               ),
             ),
@@ -1255,4 +1310,3 @@ class _AddImpectScreenState extends State<AddImpectScreen>
     );
   }
 }
-

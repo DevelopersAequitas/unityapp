@@ -5,19 +5,21 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:lottie/lottie.dart';
 import 'package:unity/models/chat_models.dart';
+import 'package:unity/screen/image_editor_screen.dart';
+import 'package:unity/services/chat_cache_service.dart';
 import 'package:unity/services/chat_service.dart';
 import 'package:unity/services/realtime_service.dart';
+import 'package:unity/services/voice_recording_service.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/theme/avatar/app_avatar_sizes.dart';
+import 'package:unity/widgets/voice_message_player.dart';
+import 'package:unity/widgets/shared_app_bar.dart';
 
 class ChatScreen extends StatefulWidget {
   final Chat chat;
 
-  const ChatScreen({
-    super.key,
-    required this.chat,
-  });
+  const ChatScreen({super.key, required this.chat});
 
   @override
   State<ChatScreen> createState() => _ChatScreenState();
@@ -25,7 +27,9 @@ class ChatScreen extends StatefulWidget {
 
 class _ChatScreenState extends State<ChatScreen> {
   final ChatService _chatService = ChatService();
+  final ChatCacheService _cacheService = ChatCacheService();
   final RealtimeService _realtimeService = RealtimeService();
+  final VoiceRecordingService _voiceRecordingService = VoiceRecordingService();
   final TextEditingController _messageController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
   final FocusNode _inputFocusNode = FocusNode();
@@ -48,6 +52,12 @@ class _ChatScreenState extends State<ChatScreen> {
   /// Selected files to attach to message
   final List<File> _selectedFiles = [];
 
+  /// Voice recording state
+  bool _isRecordingVoice = false;
+  Timer? _recordingTimer;
+  int _recordingDurationSeconds = 0;
+  Offset _recordingSwipeOffset = Offset.zero;
+
   /// Keys for each message so we can scroll to "first unread" smoothly.
   final Map<String, GlobalKey> _messageKeys = {};
 
@@ -66,28 +76,36 @@ class _ChatScreenState extends State<ChatScreen> {
     // - Channel (server): chat.{chatId} via PrivateChannel
     // - Channel (client): private-chat.{chatId}
     // - Event name: chat.typing
-    _realtimeService.subscribeToTyping(
-      chatId: widget.chat.id,
-      onTyping: ({
-        required String chatId,
-        required String userId,
-        required bool isTyping,
-      }) {
-        // Determine local (current) user id based on chat participants.
-        final otherId = widget.chat.otherUser?.id;
-        final currentUserId = otherId == widget.chat.user1Id
-            ? widget.chat.user2Id
-            : widget.chat.user1Id;
+    // Wrap with catchError to handle network connection failures gracefully
+    _realtimeService
+        .subscribeToTyping(
+          chatId: widget.chat.id,
+          onTyping:
+              ({
+                required String chatId,
+                required String userId,
+                required bool isTyping,
+              }) {
+                // Determine local (current) user id based on chat participants.
+                final otherId = widget.chat.otherUser?.id;
+                final currentUserId = otherId == widget.chat.user1Id
+                    ? widget.chat.user2Id
+                    : widget.chat.user1Id;
 
-        // Only show indicator when the OTHER user is typing.
-        if (!mounted || userId == currentUserId) return;
-        if (chatId != widget.chat.id) return;
+                // Only show indicator when the OTHER user is typing.
+                if (!mounted || userId == currentUserId) return;
+                if (chatId != widget.chat.id) return;
 
-        setState(() {
-          _otherIsTyping = isTyping;
+                setState(() {
+                  _otherIsTyping = isTyping;
+                });
+              },
+        )
+        .catchError((e) {
+          // Realtime typing is non-critical; if connection fails, chat still works.
+          // Error is logged but doesn't crash the chat screen.
+          debugPrint('Realtime typing connection failed: $e');
         });
-      },
-    );
 
     // Periodically refresh messages so new messages appear while the
     // chat screen is open. Typing-indicator itself is realtime via WS.
@@ -104,6 +122,14 @@ class _ChatScreenState extends State<ChatScreen> {
     }
     _realtimeService.unsubscribeFromChat(widget.chat.id);
     _pollTimer?.cancel();
+    _recordingTimer?.cancel();
+
+    // Clean up voice recording
+    if (_isRecordingVoice) {
+      _voiceRecordingService.cancelRecording();
+    }
+    _voiceRecordingService.dispose();
+
     _messageController.removeListener(_onMessageChanged);
     _messageController.dispose();
     _scrollController.dispose();
@@ -135,11 +161,32 @@ class _ChatScreenState extends State<ChatScreen> {
       _error = null;
     });
     try {
-      // Load a large batch so past messages are also available in the chat view.
-      final msgs = await _chatService.getMessages(
-        widget.chat.id,
-        perPage: 500,
-      );
+      List<ChatMessage> msgs;
+      final startTime = DateTime.now();
+
+      // Try to use cached messages first (loaded in ChatListScreen)
+      final cachedMessages = _cacheService.getCachedMessages(widget.chat.id);
+
+      if (cachedMessages.isNotEmpty) {
+        // Use cached messages - instant load like WhatsApp
+        msgs = cachedMessages;
+        final loadTime = DateTime.now().difference(startTime);
+        debugPrint(
+          '⚡ CACHE HIT: Loaded ${msgs.length} messages from cache for chat ${widget.chat.id} in ${loadTime.inMilliseconds}ms',
+        );
+      } else {
+        // Fall back to API if cache is empty (first time or not cached)
+        final apiStartTime = DateTime.now();
+        msgs = await _chatService.getMessages(widget.chat.id, perPage: 500);
+        final apiLoadTime = DateTime.now().difference(apiStartTime);
+
+        // Cache the newly loaded messages for future use
+        _cacheService.addMessagesToCache(widget.chat.id, msgs);
+        debugPrint(
+          '🌐 API CALL: Loaded ${msgs.length} messages from API for chat ${widget.chat.id} in ${apiLoadTime.inMilliseconds}ms and cached for future use',
+        );
+      }
+
       // Ensure messages are in chronological order (oldest -> newest),
       // so they appear step by step like WhatsApp.
       msgs.sort((a, b) => a.createdAt.compareTo(b.createdAt));
@@ -179,10 +226,7 @@ class _ChatScreenState extends State<ChatScreen> {
     if (!mounted || _isLoading) return;
 
     try {
-      final msgs = await _chatService.getMessages(
-        widget.chat.id,
-        perPage: 500,
-      );
+      final msgs = await _chatService.getMessages(widget.chat.id, perPage: 500);
       // Keep order consistent with initial load.
       msgs.sort((a, b) => a.createdAt.compareTo(b.createdAt));
       if (!mounted) return;
@@ -241,16 +285,18 @@ class _ChatScreenState extends State<ChatScreen> {
     }
 
     // Primary: trust per-message isRead flags from backend.
-    var unreadFromOther =
-        _messages.where((m) => !m.isRead && m.senderId == otherId).toList();
+    var unreadFromOther = _messages
+        .where((m) => !m.isRead && m.senderId == otherId)
+        .toList();
 
     // Fallback: if backend does not yet flag individual messages but
     // Chat.unreadCount is set, assume the last N messages from the other
     // user are unread. This lets us still show the correct area when the
     // user first opens the chat.
     if (unreadFromOther.isEmpty && widget.chat.unreadCount > 0) {
-      final otherMessages =
-          _messages.where((m) => m.senderId == otherId).toList();
+      final otherMessages = _messages
+          .where((m) => m.senderId == otherId)
+          .toList();
       final n = widget.chat.unreadCount.clamp(0, otherMessages.length);
       if (n > 0) {
         unreadFromOther = otherMessages.sublist(otherMessages.length - n);
@@ -258,8 +304,9 @@ class _ChatScreenState extends State<ChatScreen> {
     }
 
     _unreadFromOtherCount = unreadFromOther.length;
-    _firstUnreadMessageId =
-        unreadFromOther.isNotEmpty ? unreadFromOther.first.id : null;
+    _firstUnreadMessageId = unreadFromOther.isNotEmpty
+        ? unreadFromOther.first.id
+        : null;
   }
 
   /// On first open, scroll so that the first unread message is visible.
@@ -299,8 +346,9 @@ class _ChatScreenState extends State<ChatScreen> {
 
     // Determine current user id based on chat participants
     final otherId = widget.chat.otherUser?.id;
-    final currentUserId =
-        otherId == widget.chat.user1Id ? widget.chat.user2Id : widget.chat.user1Id;
+    final currentUserId = otherId == widget.chat.user1Id
+        ? widget.chat.user2Id
+        : widget.chat.user1Id;
 
     // Create an optimistic (local) message so the UI updates instantly.
     // Behaves like WhatsApp "single tick" while sending.
@@ -355,6 +403,10 @@ class _ChatScreenState extends State<ChatScreen> {
         }
         _isSending = false;
       });
+
+      // Update cache with new message
+      _cacheService.addMessageToCache(widget.chat.id, sent);
+
       _scrollToBottom();
     } catch (e) {
       if (!mounted) return;
@@ -387,11 +439,25 @@ class _ChatScreenState extends State<ChatScreen> {
       );
 
       if (images.isNotEmpty) {
-        setState(() {
-          for (final image in images) {
-            _selectedFiles.add(File(image.path));
+        // Use ImageEditorScreen for each selected image with chatMedia type
+        for (final image in images) {
+          if (!mounted) return;
+          final result = await Navigator.of(context).push<Map<String, dynamic>>(
+            MaterialPageRoute(
+              builder: (context) => ImageEditorScreen(
+                imageFile: File(image.path),
+                editType: ImageEditType.chatMedia,
+                title: 'Edit Chat Media',
+              ),
+            ),
+          );
+
+          if (result != null && result['success'] == true) {
+            setState(() {
+              _selectedFiles.add(result['file'] as File);
+            });
           }
-        });
+        }
       }
     } catch (e) {
       if (!mounted) return;
@@ -514,10 +580,7 @@ class _ChatScreenState extends State<ChatScreen> {
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
-              Text(
-                'Share Content',
-                style: AppTypography.title.semiBold,
-              ),
+              Text('Share Content', style: AppTypography.title.semiBold),
               const SizedBox(height: 20),
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceEvenly,
@@ -605,6 +668,119 @@ class _ChatScreenState extends State<ChatScreen> {
     });
   }
 
+  /// Start or stop voice recording
+  /// First tap: starts recording
+  /// Second tap: stops recording and attaches the voice file
+  Future<void> _toggleVoiceRecording() async {
+    try {
+      if (!_isRecordingVoice) {
+        // START RECORDING
+        FocusScope.of(context).unfocus(); // Hide keyboard
+        setState(() {
+          _isRecordingVoice = true;
+          _recordingDurationSeconds = 0;
+        });
+
+        // Start the recording timer to update duration every second
+        _recordingTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+          setState(() {
+            _recordingDurationSeconds++;
+          });
+        });
+
+        // Start recording via service
+        await _voiceRecordingService.startRecording();
+      } else {
+        // STOP RECORDING
+        _recordingTimer?.cancel();
+
+        // Stop recording and get the file
+        final voiceFile = await _voiceRecordingService.stopRecording();
+
+        setState(() {
+          _isRecordingVoice = false;
+          _recordingDurationSeconds = 0;
+        });
+
+        if (voiceFile != null && await voiceFile.exists()) {
+          // Add the voice file to selected files (like media attachment)
+          setState(() {
+            _selectedFiles.add(voiceFile);
+          });
+
+          // Optionally show a snackbar
+          if (!mounted) return;
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                'Voice note recorded and attached',
+                style: AppTypography.bodySmall.copyWith(color: Colors.white),
+              ),
+              backgroundColor: const Color(0xFF00A884),
+              duration: const Duration(seconds: 1),
+            ),
+          );
+        } else {
+          if (!mounted) return;
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                'Failed to record voice note',
+                style: AppTypography.bodySmall.copyWith(color: Colors.white),
+              ),
+              backgroundColor: AppColor.error,
+            ),
+          );
+        }
+      }
+    } catch (e) {
+      print('Error in voice recording: $e');
+      setState(() {
+        _isRecordingVoice = false;
+        _recordingDurationSeconds = 0;
+      });
+      _recordingTimer?.cancel();
+
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Voice recording error: $e',
+            style: AppTypography.bodySmall.copyWith(color: Colors.white),
+          ),
+          backgroundColor: AppColor.error,
+        ),
+      );
+    }
+  }
+
+  /// Cancel voice recording
+  Future<void> _cancelVoiceRecording() async {
+    try {
+      _recordingTimer?.cancel();
+      await _voiceRecordingService.cancelRecording();
+      setState(() {
+        _isRecordingVoice = false;
+        _recordingDurationSeconds = 0;
+        _recordingSwipeOffset = Offset.zero;
+      });
+
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Voice note discarded',
+            style: AppTypography.bodySmall.copyWith(color: Colors.white),
+          ),
+          backgroundColor: Colors.grey.shade700,
+          duration: const Duration(seconds: 1),
+        ),
+      );
+    } catch (e) {
+      print('Error canceling recording: $e');
+    }
+  }
+
   static const _bgChat = Color(0xFFFFFFFF);
   static const _bubbleReceived = Color(0xFFF1F5F9);
   static const _textPrimary = Color(0xFF0F172A);
@@ -619,7 +795,9 @@ class _ChatScreenState extends State<ChatScreen> {
 
     return Scaffold(
       backgroundColor: _bgChat,
-      appBar: _isSelectionMode ? _buildSelectionAppBar() : _buildNormalAppBar(other, title),
+      appBar: _isSelectionMode
+          ? _buildSelectionAppBar()
+          : _buildNormalAppBar(other, title),
       body: Column(
         children: [
           Expanded(child: _buildMessages()),
@@ -632,10 +810,7 @@ class _ChatScreenState extends State<ChatScreen> {
                 child: SizedBox(
                   height: 30,
                   width: 60,
-                  child: Lottie.asset(
-                    'assets/typing.json',
-                    repeat: true,
-                  ),
+                  child: Lottie.asset('assets/typing.json', repeat: true),
                 ),
               ),
             ),
@@ -643,13 +818,14 @@ class _ChatScreenState extends State<ChatScreen> {
             _buildInputBar(),
             if (_isEmojiPickerVisible) _buildEmojiPicker(),
           ],
+          SizedBox(height: MediaQuery.of(context).padding.bottom + 4),
         ],
       ),
     );
   }
 
   PreferredSizeWidget _buildNormalAppBar(ChatUser? other, String title) {
-    return AppBar(
+    return SharedAppBar(
       backgroundColor: AppColor.primary,
       elevation: 0,
       leading: IconButton(
@@ -661,11 +837,13 @@ class _ChatScreenState extends State<ChatScreen> {
           CircleAvatar(
             radius: AppAvatarSizes.medium,
             backgroundColor: Colors.white.withOpacity(0.3),
-            backgroundImage: (other?.profilePhotoUrl != null &&
+            backgroundImage:
+                (other?.profilePhotoUrl != null &&
                     (other?.profilePhotoUrl ?? '').isNotEmpty)
                 ? NetworkImage(other!.profilePhotoUrl!)
                 : null,
-            child: (other?.profilePhotoUrl == null ||
+            child:
+                (other?.profilePhotoUrl == null ||
                     (other?.profilePhotoUrl ?? '').isEmpty)
                 ? Text(
                     title.isNotEmpty ? title[0].toUpperCase() : '?',
@@ -702,12 +880,16 @@ class _ChatScreenState extends State<ChatScreen> {
 
   PreferredSizeWidget _buildSelectionAppBar() {
     final count = _selectedMessageIds.length;
-    final selectedMessages = _messages.where((m) => _selectedMessageIds.contains(m.id)).toList();
+    final selectedMessages = _messages
+        .where((m) => _selectedMessageIds.contains(m.id))
+        .toList();
     final otherId = widget.chat.otherUser?.id;
-    final currentUserId = otherId == widget.chat.user1Id ? widget.chat.user2Id : widget.chat.user1Id;
+    final currentUserId = otherId == widget.chat.user1Id
+        ? widget.chat.user2Id
+        : widget.chat.user1Id;
     final anyMine = selectedMessages.any((m) => m.senderId == currentUserId);
 
-    return AppBar(
+    return SharedAppBar(
       backgroundColor: AppColor.primary,
       elevation: 0,
       leading: IconButton(
@@ -747,7 +929,9 @@ class _ChatScreenState extends State<ChatScreen> {
               height: 28,
               child: CircularProgressIndicator(
                 strokeWidth: 2,
-                valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFF0F172A)),
+                valueColor: const AlwaysStoppedAnimation<Color>(
+                  Color(0xFF0F172A),
+                ),
               ),
             ),
             const SizedBox(height: 16),
@@ -794,7 +978,9 @@ class _ChatScreenState extends State<ChatScreen> {
             const SizedBox(height: 20),
             Text(
               'Say hi and start the conversation',
-              style: AppTypography.titleSmall.medium.withColor(const Color(0xFF64748B)),
+              style: AppTypography.titleSmall.medium.withColor(
+                const Color(0xFF64748B),
+              ),
               textAlign: TextAlign.center,
             ),
           ],
@@ -809,9 +995,10 @@ class _ChatScreenState extends State<ChatScreen> {
       itemBuilder: (context, index) {
         final msg = _messages[index];
         final isMine =
-            msg.senderId == widget.chat.user1Id || msg.senderId == widget.chat.user2Id
-                ? msg.senderId != widget.chat.otherUser?.id
-                : false;
+            msg.senderId == widget.chat.user1Id ||
+                msg.senderId == widget.chat.user2Id
+            ? msg.senderId != widget.chat.otherUser?.id
+            : false;
 
         final canSelect = !msg.id.startsWith('temp-');
         final isSelected = _selectedMessageIds.contains(msg.id);
@@ -827,28 +1014,23 @@ class _ChatScreenState extends State<ChatScreen> {
             children: [
               if (isFirstUnread && _unreadFromOtherCount > 0)
                 Padding(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 0, vertical: 8),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 0,
+                    vertical: 8,
+                  ),
                   child: Row(
                     children: [
                       const Expanded(
-                        child: Divider(
-                          color: Color(0xFFE2E8F0),
-                          thickness: 1,
-                        ),
+                        child: Divider(color: Color(0xFFE2E8F0), thickness: 1),
                       ),
                       const SizedBox(width: 8),
                       Text(
                         'New messages',
-                        style: AppTypography.captionSmall
-                            .withColor(_textMuted),
+                        style: AppTypography.captionSmall.withColor(_textMuted),
                       ),
                       const SizedBox(width: 8),
                       const Expanded(
-                        child: Divider(
-                          color: Color(0xFFE2E8F0),
-                          thickness: 1,
-                        ),
+                        child: Divider(color: Color(0xFFE2E8F0), thickness: 1),
                       ),
                     ],
                   ),
@@ -856,8 +1038,9 @@ class _ChatScreenState extends State<ChatScreen> {
               Padding(
                 padding: const EdgeInsets.only(bottom: 4),
                 child: Row(
-                  mainAxisAlignment:
-                      isMine ? MainAxisAlignment.end : MainAxisAlignment.start,
+                  mainAxisAlignment: isMine
+                      ? MainAxisAlignment.end
+                      : MainAxisAlignment.start,
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
                     if (_isSelectionMode && canSelect)
@@ -877,8 +1060,9 @@ class _ChatScreenState extends State<ChatScreen> {
                     if (!_isSelectionMode && !isMine) const SizedBox(width: 4),
                     Flexible(
                       child: Align(
-                        alignment:
-                            isMine ? Alignment.centerRight : Alignment.centerLeft,
+                        alignment: isMine
+                            ? Alignment.centerRight
+                            : Alignment.centerLeft,
                         child: GestureDetector(
                           onLongPress: () {
                             if (!canSelect) return;
@@ -903,7 +1087,8 @@ class _ChatScreenState extends State<ChatScreen> {
                               // on both small phones and large devices.
                               final maxBubbleWidth = constraints.maxWidth * 0.8;
                               final hasAttachments = msg.hasAttachments;
-                              final hasContent = msg.content.isNotEmpty &&
+                              final hasContent =
+                                  msg.content.isNotEmpty &&
                                   !msg.content.startsWith('[Sending');
 
                               return Container(
@@ -918,10 +1103,12 @@ class _ChatScreenState extends State<ChatScreen> {
                                   borderRadius: BorderRadius.only(
                                     topLeft: const Radius.circular(18),
                                     topRight: const Radius.circular(18),
-                                    bottomLeft:
-                                        Radius.circular(isMine ? 18 : 4),
-                                    bottomRight:
-                                        Radius.circular(isMine ? 4 : 18),
+                                    bottomLeft: Radius.circular(
+                                      isMine ? 18 : 4,
+                                    ),
+                                    bottomRight: Radius.circular(
+                                      isMine ? 4 : 18,
+                                    ),
                                   ),
                                 ),
                                 child: Column(
@@ -937,14 +1124,17 @@ class _ChatScreenState extends State<ChatScreen> {
                                           bottomLeft: hasContent
                                               ? Radius.zero
                                               : Radius.circular(
-                                                  isMine ? 18 : 4),
+                                                  isMine ? 18 : 4,
+                                                ),
                                           bottomRight: hasContent
                                               ? Radius.zero
                                               : Radius.circular(
-                                                  isMine ? 4 : 18),
+                                                  isMine ? 4 : 18,
+                                                ),
                                         ),
                                         child: _buildAttachmentsGrid(
-                                            msg.attachments),
+                                          msg.attachments,
+                                        ),
                                       ),
                                     // Text content and timestamp
                                     Padding(
@@ -1019,13 +1209,20 @@ class _ChatScreenState extends State<ChatScreen> {
 
   /// WhatsApp-style input bar: single rounded pill, no blue focus line, mic/send toggle.
   /// Outer strip is light grey, inner field is pure white (like the screenshot).
-  static const _inputBarBg = Color(0xFFF0F2F5); // WhatsApp-like bottom background
+  static const _inputBarBg = Color(
+    0xFFF0F2F5,
+  ); // WhatsApp-like bottom background
   static const _sendGreen = Color(0xFF25D366);
 
   Widget _buildInputBar() {
     final hasText = _messageController.text.trim().isNotEmpty;
     final hasFiles = _selectedFiles.isNotEmpty;
     final canSend = hasText || hasFiles;
+
+    // If recording, show recording UI instead of normal input
+    if (_isRecordingVoice) {
+      return _buildRecordingInputBar();
+    }
 
     return Container(
       padding: EdgeInsets.only(
@@ -1046,7 +1243,10 @@ class _ChatScreenState extends State<ChatScreen> {
               // Single rounded pill: emoji + text field + attach + camera (WhatsApp style)
               Expanded(
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 6,
+                  ),
                   decoration: BoxDecoration(
                     // White rounded pill like WhatsApp input.
                     color: Colors.white,
@@ -1090,34 +1290,56 @@ class _ChatScreenState extends State<ChatScreen> {
                             minLines: 1,
                             maxLines: 6,
                             textInputAction: TextInputAction.newline,
-                            style: AppTypography.input.withColor(_textPrimary).copyWith(fontSize: 16),
+                            style: AppTypography.input
+                                .withColor(_textPrimary)
+                                .copyWith(fontSize: 16),
                             decoration: InputDecoration(
-                              hintText: hasFiles ? 'Add a caption...' : 'Message',
-                              hintStyle: AppTypography.inputHint.withColor(_textMuted).copyWith(fontSize: 16),
+                              hintText: hasFiles
+                                  ? 'Add a caption...'
+                                  : 'Message',
+                              hintStyle: AppTypography.inputHint
+                                  .withColor(_textMuted)
+                                  .copyWith(fontSize: 16),
                               border: InputBorder.none,
                               enabledBorder: InputBorder.none,
                               focusedBorder: InputBorder.none,
                               errorBorder: InputBorder.none,
                               focusedErrorBorder: InputBorder.none,
                               isDense: true,
-                              contentPadding: const EdgeInsets.symmetric(vertical: 12),
+                              contentPadding: const EdgeInsets.symmetric(
+                                vertical: 12,
+                              ),
                             ),
                           ),
                         ),
                       ),
                       const SizedBox(width: 4),
                       IconButton(
-                        icon: const Icon(Icons.attach_file, color: _textMuted, size: 22),
+                        icon: const Icon(
+                          Icons.attach_file,
+                          color: _textMuted,
+                          size: 22,
+                        ),
                         splashRadius: 22,
                         padding: EdgeInsets.zero,
-                        constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+                        constraints: const BoxConstraints(
+                          minWidth: 36,
+                          minHeight: 36,
+                        ),
                         onPressed: _showAttachmentOptions,
                       ),
                       IconButton(
-                        icon: const Icon(Icons.camera_alt_outlined, color: _textMuted, size: 22),
+                        icon: const Icon(
+                          Icons.camera_alt_outlined,
+                          color: _textMuted,
+                          size: 22,
+                        ),
                         splashRadius: 22,
                         padding: EdgeInsets.zero,
-                        constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+                        constraints: const BoxConstraints(
+                          minWidth: 36,
+                          minHeight: 36,
+                        ),
                         onPressed: _takePhoto,
                       ),
                     ],
@@ -1129,7 +1351,7 @@ class _ChatScreenState extends State<ChatScreen> {
               Material(
                 color: Colors.transparent,
                 child: InkWell(
-                  onTap: canSend ? _sendMessage : () { /* TODO: voice */ },
+                  onTap: canSend ? _sendMessage : _toggleVoiceRecording,
                   borderRadius: BorderRadius.circular(24),
                   child: Container(
                     width: 48,
@@ -1156,7 +1378,7 @@ class _ChatScreenState extends State<ChatScreen> {
   /// Build preview of selected files
   Widget _buildSelectedFilesPreview() {
     return Container(
-      height: 80,
+      height: 90,
       margin: const EdgeInsets.only(bottom: 8),
       child: ListView.builder(
         scrollDirection: Axis.horizontal,
@@ -1164,10 +1386,9 @@ class _ChatScreenState extends State<ChatScreen> {
         itemBuilder: (context, index) {
           final file = _selectedFiles[index];
           final isVideo = _isVideoFile(file.path);
+          final isVoice = _isVoiceFile(file.path);
 
           return Container(
-            width: 70,
-            height: 70,
             margin: const EdgeInsets.only(right: 8),
             child: Stack(
               children: [
@@ -1175,24 +1396,40 @@ class _ChatScreenState extends State<ChatScreen> {
                   borderRadius: BorderRadius.circular(8),
                   child: isVideo
                       ? Container(
-                          width: 70,
-                          height: 70,
+                          width: 90,
+                          height: 90,
                           color: Colors.black87,
-                          child: const Icon(
-                            Icons.play_circle_outline,
-                            color: Colors.white,
-                            size: 32,
+                          child: Stack(
+                            alignment: Alignment.center,
+                            children: [
+                              Icon(
+                                Icons.play_circle_outline,
+                                color: Colors.white.withOpacity(0.9),
+                                size: 40,
+                              ),
+                            ],
+                          ),
+                        )
+                      : isVoice
+                      ? Container(
+                          width: 90,
+                          height: 90,
+                          color: Colors.blue.shade100,
+                          child: Icon(
+                            Icons.mic,
+                            color: Colors.blue.shade600,
+                            size: 40,
                           ),
                         )
                       : Image.file(
                           file,
-                          width: 70,
-                          height: 70,
+                          width: 90,
+                          height: 90,
                           fit: BoxFit.cover,
                           errorBuilder: (context, error, stackTrace) {
                             return Container(
-                              width: 70,
-                              height: 70,
+                              width: 90,
+                              height: 90,
                               color: Colors.grey.shade200,
                               child: const Icon(
                                 Icons.broken_image,
@@ -1208,11 +1445,17 @@ class _ChatScreenState extends State<ChatScreen> {
                   child: GestureDetector(
                     onTap: () => _removeSelectedFile(index),
                     child: Container(
-                      width: 20,
-                      height: 20,
-                      decoration: const BoxDecoration(
-                        color: Colors.red,
+                      width: 22,
+                      height: 22,
+                      decoration: BoxDecoration(
+                        color: Colors.red.shade600,
                         shape: BoxShape.circle,
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withOpacity(0.3),
+                            blurRadius: 2,
+                          ),
+                        ],
                       ),
                       child: const Icon(
                         Icons.close,
@@ -1233,6 +1476,160 @@ class _ChatScreenState extends State<ChatScreen> {
   bool _isVideoFile(String path) {
     final ext = path.split('.').last.toLowerCase();
     return ['mp4', 'mov', 'avi', 'webm', 'mkv', '3gp'].contains(ext);
+  }
+
+  /// Professional recording input bar (replaces normal input during recording)
+  Widget _buildRecordingInputBar() {
+    String recordingTime =
+        '${(_recordingDurationSeconds ~/ 60).toString().padLeft(1, '0')}:${(_recordingDurationSeconds % 60).toString().padLeft(2, '0')}';
+
+    // Calculate cancel state based on swipe distance (right swipe)
+    bool isCancelled = _recordingSwipeOffset.dx > 80;
+
+    return Container(
+      padding: EdgeInsets.only(
+        left: 16,
+        right: 16,
+        top: 8,
+        bottom: MediaQuery.of(context).padding.bottom + 8,
+      ),
+      color: _inputBarBg,
+      child: GestureDetector(
+        onHorizontalDragUpdate: (details) {
+          setState(() {
+            _recordingSwipeOffset = Offset(
+              (_recordingSwipeOffset.dx + details.delta.dx).clamp(0, 200),
+              0,
+            );
+          });
+        },
+        onHorizontalDragEnd: (details) {
+          if (_recordingSwipeOffset.dx > 80) {
+            // Cancel recording
+            _cancelVoiceRecording();
+          } else {
+            // Reset swipe offset with animation
+            setState(() {
+              _recordingSwipeOffset = Offset.zero;
+            });
+          }
+        },
+        child: Container(
+          height: 60,
+          decoration: BoxDecoration(
+            color: isCancelled ? Colors.red.shade50 : Colors.white,
+            borderRadius: BorderRadius.circular(30),
+            border: Border.all(
+              color: isCancelled ? Colors.red.shade300 : Colors.grey.shade200,
+              width: 1.5,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.05),
+                blurRadius: 4,
+                offset: const Offset(0, 2),
+              ),
+            ],
+          ),
+          child: Row(
+            children: [
+              // Animated recording indicator
+              Padding(
+                padding: const EdgeInsets.only(left: 16),
+                child: _buildPulsingDot(),
+              ),
+              const SizedBox(width: 12),
+              // Recording info
+              Expanded(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      isCancelled ? 'Release to cancel' : 'Slide to cancel →',
+                      style: AppTypography.bodySmall.copyWith(
+                        color: isCancelled
+                            ? Colors.red.shade700
+                            : Colors.grey.shade600,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      recordingTime,
+                      style: AppTypography.body.medium.copyWith(
+                        color: _textPrimary,
+                        fontFamily: 'monospace',
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              // Stop button (on right side)
+              Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: InkWell(
+                  onTap: _toggleVoiceRecording,
+                  borderRadius: BorderRadius.circular(24),
+                  child: Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: _sendGreen,
+                      boxShadow: [
+                        BoxShadow(
+                          color: _sendGreen.withOpacity(0.4),
+                          blurRadius: 8,
+                          offset: const Offset(0, 2),
+                        ),
+                      ],
+                    ),
+                    child: const Icon(
+                      Icons.stop_circle_rounded,
+                      color: Colors.white,
+                      size: 20,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Animated pulsing dot for recording indicator
+  Widget _buildPulsingDot() {
+    return SizedBox(
+      width: 12,
+      height: 12,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          // Outer pulsing ring
+          Container(
+            width: 12,
+            height: 12,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: Colors.red.withOpacity(0.3),
+            ),
+          ),
+          // Inner solid dot
+          Container(
+            width: 8,
+            height: 8,
+            decoration: const BoxDecoration(
+              shape: BoxShape.circle,
+              color: Colors.red,
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   /// Simple emoji picker shown when tapping the emoji icon. No border (removes blue line).
@@ -1278,10 +1675,7 @@ class _ChatScreenState extends State<ChatScreen> {
               );
             },
             child: Center(
-              child: Text(
-                emoji,
-                style: AppTypography.headingLarge,
-              ),
+              child: Text(emoji, style: AppTypography.headingLarge),
             ),
           );
         },
@@ -1289,7 +1683,10 @@ class _ChatScreenState extends State<ChatScreen> {
     );
   }
 
-  void _showBulkDeleteOptions(List<ChatMessage> selectedMessages, bool anyMine) {
+  void _showBulkDeleteOptions(
+    List<ChatMessage> selectedMessages,
+    bool anyMine,
+  ) {
     if (selectedMessages.isEmpty) return;
 
     showModalBottomSheet<void>(
@@ -1305,11 +1702,11 @@ class _ChatScreenState extends State<ChatScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-                ListTile(
-                  title: Text(
-                    'Delete ${selectedMessages.length} message${selectedMessages.length == 1 ? '' : 's'} for me',
-                    style: AppTypography.body.medium,
-                  ),
+              ListTile(
+                title: Text(
+                  'Delete ${selectedMessages.length} message${selectedMessages.length == 1 ? '' : 's'} for me',
+                  style: AppTypography.body.medium,
+                ),
                 onTap: () {
                   Navigator.pop(context);
                   _deleteSelectedMessages(forEveryone: false);
@@ -1319,7 +1716,10 @@ class _ChatScreenState extends State<ChatScreen> {
                 ListTile(
                   title: const Text(
                     'Delete for everyone',
-                    style: TextStyle(color: Color(0xFFDC2626), fontWeight: FontWeight.w600),
+                    style: TextStyle(
+                      color: Color(0xFFDC2626),
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                   onTap: () {
                     Navigator.pop(context);
@@ -1336,9 +1736,14 @@ class _ChatScreenState extends State<ChatScreen> {
 
   Future<void> _deleteSelectedMessages({required bool forEveryone}) async {
     final otherId = widget.chat.otherUser?.id;
-    final currentUserId = otherId == widget.chat.user1Id ? widget.chat.user2Id : widget.chat.user1Id;
+    final currentUserId = otherId == widget.chat.user1Id
+        ? widget.chat.user2Id
+        : widget.chat.user1Id;
     final toProcess = _messages
-        .where((m) => _selectedMessageIds.contains(m.id) && !m.id.startsWith('temp-'))
+        .where(
+          (m) =>
+              _selectedMessageIds.contains(m.id) && !m.id.startsWith('temp-'),
+        )
         .toList();
 
     if (toProcess.isEmpty) {
@@ -1421,7 +1826,9 @@ class _ChatScreenState extends State<ChatScreen> {
                 ListTile(
                   title: Text(
                     'Delete for everyone',
-                    style: AppTypography.body.semiBold.withColor(const Color(0xFFDC2626)),
+                    style: AppTypography.body.semiBold.withColor(
+                      const Color(0xFFDC2626),
+                    ),
                   ),
                   onTap: () {
                     Navigator.pop(context);
@@ -1436,7 +1843,10 @@ class _ChatScreenState extends State<ChatScreen> {
     );
   }
 
-  Future<void> _deleteMessage(ChatMessage msg, {required bool forEveryone}) async {
+  Future<void> _deleteMessage(
+    ChatMessage msg, {
+    required bool forEveryone,
+  }) async {
     try {
       if (forEveryone) {
         await _chatService.deleteMessageForEveryone(msg.id);
@@ -1494,96 +1904,155 @@ class _ChatScreenState extends State<ChatScreen> {
     );
   }
 
-  /// Build single attachment widget
-  Widget _buildAttachmentWidget(ChatAttachment attachment, {required bool fullWidth}) {
+  /// Build single attachment widget with proper aspect ratio
+  Widget _buildAttachmentWidget(
+    ChatAttachment attachment, {
+    required bool fullWidth,
+  }) {
     final url = _chatService.getAttachmentUrl(attachment.url);
 
     if (attachment.isImage) {
-      return GestureDetector(
-        onTap: () => _showFullScreenImage(url, attachment.name),
-        child: fullWidth
-            ? Image.network(
-                url,
-                fit: BoxFit.cover,
-                width: double.infinity,
-                loadingBuilder: (context, child, loadingProgress) {
-                  if (loadingProgress == null) return child;
-                  return Container(
-                    height: 200,
-                    color: Colors.grey.shade200,
-                    child: Center(
-                      child: CircularProgressIndicator(
-                        value: loadingProgress.expectedTotalBytes != null
-                            ? loadingProgress.cumulativeBytesLoaded /
+      if (fullWidth) {
+        return GestureDetector(
+          onTap: () => _showFullScreenImage(url, attachment.name),
+          child: Container(
+            constraints: BoxConstraints(
+              maxWidth: MediaQuery.of(context).size.width * 0.85,
+            ),
+            child: Image.network(
+              url,
+              fit: BoxFit.contain,
+              loadingBuilder: (context, child, loadingProgress) {
+                if (loadingProgress == null) return child;
+                return Container(
+                  height: 200,
+                  color: Colors.grey.shade200,
+                  child: Center(
+                    child: CircularProgressIndicator(
+                      value: loadingProgress.expectedTotalBytes != null
+                          ? loadingProgress.cumulativeBytesLoaded /
                                 loadingProgress.expectedTotalBytes!
-                            : null,
-                        strokeWidth: 2,
-                        color: _accentBlue,
+                          : null,
+                      strokeWidth: 2,
+                      color: _accentBlue,
+                    ),
+                  ),
+                );
+              },
+              errorBuilder: (context, error, stackTrace) {
+                return Container(
+                  height: 200,
+                  color: Colors.grey.shade200,
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Icon(
+                        Icons.broken_image,
+                        color: Colors.grey,
+                        size: 48,
                       ),
-                    ),
-                  );
-                },
-                errorBuilder: (context, error, stackTrace) {
-                  return Container(
-                    height: 200,
-                    color: Colors.grey.shade200,
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        const Icon(Icons.broken_image, color: Colors.grey, size: 48),
-                        const SizedBox(height: 8),
-                        Text(
-                          attachment.name,
-                          style: AppTypography.caption.withColor(Colors.grey),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ],
-                    ),
-                  );
-                },
-              )
-            : Image.network(
-                url,
-                fit: BoxFit.cover,
-                errorBuilder: (context, error, stackTrace) {
-                  return Container(
-                    color: Colors.grey.shade200,
-                    child: const Icon(Icons.broken_image, color: Colors.grey),
-                  );
-                },
-              ),
-      );
+                      const SizedBox(height: 8),
+                      Text(
+                        attachment.name,
+                        style: AppTypography.caption.withColor(Colors.grey),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
+          ),
+        );
+      } else {
+        // Multiple images - maintain aspect ratio in grid
+        return GestureDetector(
+          onTap: () => _showFullScreenImage(url, attachment.name),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(4),
+            child: Image.network(
+              url,
+              fit: BoxFit.cover,
+              errorBuilder: (context, error, stackTrace) {
+                return Container(
+                  color: Colors.grey.shade200,
+                  child: const Icon(Icons.broken_image, color: Colors.grey),
+                );
+              },
+            ),
+          ),
+        );
+      }
     }
 
     if (attachment.isVideo) {
-      return GestureDetector(
-        onTap: () => _playVideo(url),
-        child: Container(
-          height: fullWidth ? 200 : null,
-          color: Colors.black87,
-          child: Stack(
-            alignment: Alignment.center,
-            children: [
-              const Icon(
-                Icons.play_circle_fill,
-                color: Colors.white,
-                size: 56,
-              ),
-              Positioned(
-                bottom: 8,
-                left: 8,
-                right: 8,
-                child: Text(
-                  attachment.name,
-                  style: AppTypography.caption.withColor(Colors.white),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+      if (fullWidth) {
+        return GestureDetector(
+          onTap: () => _playVideo(url),
+          child: Container(
+            constraints: BoxConstraints(
+              maxWidth: MediaQuery.of(context).size.width * 0.85,
+            ),
+            color: Colors.black87,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                // Video thumbnail or placeholder
+                Container(
+                  color: Colors.black,
+                  child: Center(
+                    child: Icon(
+                      Icons.play_circle_fill,
+                      color: Colors.white,
+                      size: MediaQuery.of(context).size.width * 0.15,
+                    ),
+                  ),
                 ),
-              ),
-            ],
+                Positioned(
+                  bottom: 8,
+                  left: 8,
+                  right: 8,
+                  child: Text(
+                    attachment.name,
+                    style: AppTypography.caption.withColor(Colors.white),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ],
+            ),
           ),
-        ),
+        );
+      } else {
+        // Multiple videos in grid
+        return GestureDetector(
+          onTap: () => _playVideo(url),
+          child: Container(
+            decoration: BoxDecoration(
+              color: Colors.black87,
+              borderRadius: BorderRadius.circular(4),
+            ),
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                const Icon(
+                  Icons.play_circle_fill,
+                  color: Colors.white,
+                  size: 40,
+                ),
+              ],
+            ),
+          ),
+        );
+      }
+    }
+
+    // Voice/Audio attachments
+    if (attachment.isAudio) {
+      return VoiceMessagePlayer(
+        audioUrl: url,
+        duration: _extractDurationFromName(attachment.name),
       );
     }
 
@@ -1627,7 +2096,7 @@ class _ChatScreenState extends State<ChatScreen> {
       MaterialPageRoute(
         builder: (context) => Scaffold(
           backgroundColor: Colors.black,
-          appBar: AppBar(
+          appBar: SharedAppBar(
             backgroundColor: Colors.black,
             leading: IconButton(
               icon: const Icon(Icons.close, color: Colors.white),
@@ -1651,7 +2120,7 @@ class _ChatScreenState extends State<ChatScreen> {
                     child: CircularProgressIndicator(
                       value: loadingProgress.expectedTotalBytes != null
                           ? loadingProgress.cumulativeBytesLoaded /
-                              loadingProgress.expectedTotalBytes!
+                                loadingProgress.expectedTotalBytes!
                           : null,
                       color: Colors.white,
                     ),
@@ -1679,11 +2148,26 @@ class _ChatScreenState extends State<ChatScreen> {
     );
   }
 
+  /// Check if file is a voice/audio note
+  bool _isVoiceFile(String path) {
+    final ext = path.split('.').last.toLowerCase();
+    return ['m4a', 'mp3', 'wav', 'aac', 'opus', 'flac', 'ogg'].contains(ext);
+  }
+
+  /// Extract duration from filename (or estimate from file size)
+  /// Voice notes from the recorder are typically ~4KB per second in m4a format
+  String _extractDurationFromName(String filename) {
+    // TODO: Extract from filename if available
+    // For now, return a placeholder - the VoiceMessagePlayer will get actual duration
+    return '0:00';
+  }
+
   /// Format file size to human readable string
   String _formatFileSize(int bytes) {
     if (bytes < 1024) return '$bytes B';
     if (bytes < 1024 * 1024) return '${(bytes / 1024).toStringAsFixed(1)} KB';
-    if (bytes < 1024 * 1024 * 1024) return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
+    if (bytes < 1024 * 1024 * 1024)
+      return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
     return '${(bytes / (1024 * 1024 * 1024)).toStringAsFixed(1)} GB';
   }
 
@@ -1694,29 +2178,16 @@ class _ChatScreenState extends State<ChatScreen> {
   Widget _buildMessageStatusIcon(ChatMessage msg) {
     // Temporary optimistic messages (id starts with 'temp-')
     if (msg.id.startsWith('temp-')) {
-      return const Icon(
-        Icons.check,
-        size: 14,
-        color: _textMuted,
-      );
+      return const Icon(Icons.check, size: 14, color: _textMuted);
     }
 
     // Persisted messages: use isRead flag
     if (msg.isRead) {
       // Read
-      return Icon(
-        Icons.done_all,
-        size: 14,
-        color: _accentBlue,
-      );
+      return Icon(Icons.done_all, size: 14, color: _accentBlue);
     } else {
       // Delivered but not yet read
-      return const Icon(
-        Icons.done_all,
-        size: 14,
-        color: _textMuted,
-      );
+      return const Icon(Icons.done_all, size: 14, color: _textMuted);
     }
   }
 }
-

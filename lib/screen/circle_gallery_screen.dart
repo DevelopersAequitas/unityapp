@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:unity/widgets/shared_app_bar.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/models/circle_model.dart';
@@ -135,12 +136,16 @@ class _CircleGalleryScreenState extends State<CircleGalleryScreen>
     final double padding = scaleFor(16);
 
     // Responsive grid columns
-    final int crossAxisCount = isLargeTablet ? 4 : isTablet ? 3 : 2;
+    final int crossAxisCount = isLargeTablet
+        ? 4
+        : isTablet
+        ? 3
+        : 2;
     final double childAspectRatio = isTablet ? 1.1 : 1.0;
 
     return Scaffold(
       backgroundColor: Colors.white,
-      appBar: AppBar(
+      appBar: SharedAppBar(
         backgroundColor: Colors.white,
         elevation: 0,
         leading: IconButton(
@@ -233,4 +238,3 @@ class _CircleGalleryScreenState extends State<CircleGalleryScreen>
     );
   }
 }
-

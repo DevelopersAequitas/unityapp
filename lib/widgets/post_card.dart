@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/gestures.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:unity/models/post_model.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/avatar/app_avatar_sizes.dart';
@@ -32,8 +33,52 @@ class PostCard extends StatefulWidget {
   State<PostCard> createState() => _PostCardState();
 }
 
-class _PostCardState extends State<PostCard> {
+class _PostCardState extends State<PostCard> with TickerProviderStateMixin {
   bool _isContentExpanded = false;
+  bool _showHeartAnimation = false;
+  late AnimationController _heartAnimController;
+  late Animation<double> _heartScaleAnimation;
+  late Animation<double> _heartOpacityAnimation;
+
+  @override
+  void initState() {
+    super.initState();
+    _heartAnimController = AnimationController(
+      duration: const Duration(milliseconds: 600),
+      vsync: this,
+    );
+    _heartScaleAnimation = Tween<double>(begin: 0.5, end: 1.2).animate(
+      CurvedAnimation(parent: _heartAnimController, curve: Curves.elasticOut),
+    );
+    _heartOpacityAnimation = Tween<double>(begin: 1.0, end: 0.0).animate(
+      CurvedAnimation(
+        parent: _heartAnimController,
+        curve: const Interval(0.5, 1.0),
+      ),
+    );
+  }
+
+  @override
+  void dispose() {
+    _heartAnimController.dispose();
+    super.dispose();
+  }
+
+  void _handleDoubleTap() {
+    if (!widget.post.isLiked) {
+      widget.onLike();
+    }
+    setState(() {
+      _showHeartAnimation = true;
+    });
+    _heartAnimController.forward(from: 0.0).then((_) {
+      if (mounted) {
+        setState(() {
+          _showHeartAnimation = false;
+        });
+      }
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -72,7 +117,7 @@ class _PostCardState extends State<PostCard> {
                     backgroundImage:
                         widget.post.userAvatar.startsWith('http://') ||
                             widget.post.userAvatar.startsWith('https://')
-                        ? NetworkImage(widget.post.userAvatar)
+                        ? CachedNetworkImageProvider(widget.post.userAvatar)
                         : (widget.post.userAvatar.startsWith('assets/')
                                   ? AssetImage(widget.post.userAvatar)
                                   : const AssetImage('assets/peersuser.png'))
@@ -184,10 +229,66 @@ class _PostCardState extends State<PostCard> {
           // Media content - Full width, no padding
           if (widget.post.type == PostType.image &&
               widget.post.imageUrl != null)
-            _buildImageMedia(widget.post.imageUrl!, screenWidth)
+            Stack(
+              children: [
+                GestureDetector(
+                  onDoubleTap: _handleDoubleTap,
+                  child: _buildImageMedia(widget.post.imageUrl!, screenWidth),
+                ),
+                if (_showHeartAnimation)
+                  Positioned.fill(
+                    child: Center(
+                      child: AnimatedBuilder(
+                        animation: _heartAnimController,
+                        builder: (context, child) {
+                          return Transform.scale(
+                            scale: _heartScaleAnimation.value,
+                            child: Opacity(
+                              opacity: _heartOpacityAnimation.value,
+                              child: const Icon(
+                                Icons.favorite,
+                                size: 100,
+                                color: Colors.red,
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                  ),
+              ],
+            )
           else if (widget.post.type == PostType.video &&
               widget.post.videoUrl != null)
-            _buildVideoMedia()
+            Stack(
+              children: [
+                GestureDetector(
+                  onDoubleTap: _handleDoubleTap,
+                  child: _buildVideoMedia(),
+                ),
+                if (_showHeartAnimation)
+                  Positioned.fill(
+                    child: Center(
+                      child: AnimatedBuilder(
+                        animation: _heartAnimController,
+                        builder: (context, child) {
+                          return Transform.scale(
+                            scale: _heartScaleAnimation.value,
+                            child: Opacity(
+                              opacity: _heartOpacityAnimation.value,
+                              child: const Icon(
+                                Icons.favorite,
+                                size: 100,
+                                color: Colors.red,
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                  ),
+              ],
+            )
           else if (widget.post.type == PostType.link &&
               widget.post.linkPreview != null)
             Padding(
@@ -250,67 +351,65 @@ class _PostCardState extends State<PostCard> {
   Widget _buildImageMedia(String imageUrl, double screenWidth) {
     final isNetworkImage =
         imageUrl.startsWith('http://') || imageUrl.startsWith('https://');
-    return SizedBox(
-      width: double.infinity,
-      child: isNetworkImage
-          ? Image.network(
-              imageUrl,
-              fit: BoxFit.cover,
-              width: double.infinity,
-              errorBuilder: (context, error, stackTrace) {
-                return Container(
-                  width: double.infinity,
-                  color: Colors.grey.shade200,
-                  height: screenWidth * 0.75,
-                  child: const Center(
-                    child: Icon(Icons.broken_image, color: Colors.grey),
-                  ),
-                );
-              },
-              loadingBuilder: (context, child, loadingProgress) {
-                if (loadingProgress == null) return child;
-                return Container(
-                  width: double.infinity,
-                  color: Colors.grey.shade200,
-                  height: screenWidth * 0.75,
-                  child: Center(
-                    child: CircularProgressIndicator(
-                      value: loadingProgress.expectedTotalBytes != null
-                          ? loadingProgress.cumulativeBytesLoaded /
-                                loadingProgress.expectedTotalBytes!
-                          : null,
+    return GestureDetector(
+      onDoubleTap: _handleDoubleTap,
+      child: SizedBox(
+        width: double.infinity,
+        child: isNetworkImage
+            ? CachedNetworkImage(
+                imageUrl: imageUrl,
+                fit: BoxFit.cover,
+                width: double.infinity,
+                errorWidget: (context, url, error) {
+                  return Container(
+                    width: double.infinity,
+                    color: Colors.grey.shade200,
+                    height: screenWidth * 0.75,
+                    child: const Center(
+                      child: Icon(Icons.broken_image, color: Colors.grey),
                     ),
-                  ),
-                );
-              },
-            )
-          : Image.asset(
-              imageUrl,
-              fit: BoxFit.cover,
-              width: double.infinity,
-              errorBuilder: (context, error, stackTrace) {
-                return Container(
-                  width: double.infinity,
-                  color: Colors.grey.shade200,
-                  height: screenWidth * 0.75,
-                  child: const Center(
-                    child: Icon(Icons.broken_image, color: Colors.grey),
-                  ),
-                );
-              },
-            ),
+                  );
+                },
+                placeholder: (context, url) {
+                  return Container(
+                    width: double.infinity,
+                    color: Colors.grey.shade200,
+                    height: screenWidth * 0.75,
+                    child: const Center(child: CircularProgressIndicator()),
+                  );
+                },
+              )
+            : Image.asset(
+                imageUrl,
+                fit: BoxFit.cover,
+                width: double.infinity,
+                errorBuilder: (context, error, stackTrace) {
+                  return Container(
+                    width: double.infinity,
+                    color: Colors.grey.shade200,
+                    height: screenWidth * 0.75,
+                    child: const Center(
+                      child: Icon(Icons.broken_image, color: Colors.grey),
+                    ),
+                  );
+                },
+              ),
+      ),
     );
   }
 
   Widget _buildVideoMedia() {
-    return SizedBox(
-      width: double.infinity,
-      child: OptimizedVideoPlayer(
-        videoUrl: widget.post.videoUrl!,
-        autoPlay: true,
-        loop: true,
-        // Start with audio enabled when the user taps.
-        startMuted: false,
+    return GestureDetector(
+      onDoubleTap: _handleDoubleTap,
+      child: SizedBox(
+        width: double.infinity,
+        child: OptimizedVideoPlayer(
+          videoUrl: widget.post.videoUrl!,
+          autoPlay: true,
+          loop: true,
+          // Start with audio enabled when the user taps.
+          startMuted: false,
+        ),
       ),
     );
   }
@@ -433,8 +532,9 @@ class _PostCardState extends State<PostCard> {
           spans.add(
             TextSpan(
               text: text.substring(lastEnd, match.start),
-              style:
-                  AppTypography.bodySmall.copyWith(color: AppColor.headingtext),
+              style: AppTypography.bodySmall.copyWith(
+                color: AppColor.headingtext,
+              ),
             ),
           );
         }
@@ -458,8 +558,9 @@ class _PostCardState extends State<PostCard> {
         spans.add(
           TextSpan(
             text: text.substring(lastEnd),
-            style:
-                AppTypography.bodySmall.copyWith(color: AppColor.headingtext),
+            style: AppTypography.bodySmall.copyWith(
+              color: AppColor.headingtext,
+            ),
           ),
         );
       }
@@ -483,8 +584,9 @@ class _PostCardState extends State<PostCard> {
             RichText(
               text: rootSpan,
               maxLines: _isContentExpanded ? null : collapsedMaxLines,
-              overflow:
-                  _isContentExpanded ? TextOverflow.visible : TextOverflow.ellipsis,
+              overflow: _isContentExpanded
+                  ? TextOverflow.visible
+                  : TextOverflow.ellipsis,
             ),
             if (exceeds) ...[
               const SizedBox(height: 6),
@@ -529,12 +631,12 @@ class _PostCardState extends State<PostCard> {
                 child:
                     linkPreview.imageUrl!.startsWith('http://') ||
                         linkPreview.imageUrl!.startsWith('https://')
-                    ? Image.network(
-                        linkPreview.imageUrl!,
+                    ? CachedNetworkImage(
+                        imageUrl: linkPreview.imageUrl!,
                         width: 100,
                         height: 100,
                         fit: BoxFit.cover,
-                        errorBuilder: (context, error, stackTrace) {
+                        errorWidget: (context, url, error) {
                           return Container(
                             width: 100,
                             height: 100,

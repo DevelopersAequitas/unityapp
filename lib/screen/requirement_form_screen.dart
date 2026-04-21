@@ -20,6 +20,8 @@ import 'package:unity/bloc/coin/coin_state.dart';
 import 'package:unity/widgets/coin_notification_dialog.dart';
 import 'dart:convert';
 
+import 'package:unity/widgets/shared_app_bar.dart';
+
 class RequirementFormScreen extends StatefulWidget {
   const RequirementFormScreen({super.key});
 
@@ -32,7 +34,7 @@ class _RequirementFormScreenState extends State<RequirementFormScreen> {
   final _subjectController = TextEditingController();
   final _descriptionController = TextEditingController();
   final ImagePicker _imagePicker = ImagePicker();
-  
+
   String? _selectedRegion;
   String? _selectedCity;
   String? _selectedCategory;
@@ -132,7 +134,8 @@ class _RequirementFormScreenState extends State<RequirementFormScreen> {
       final body = {
         'subject': _subjectController.text.trim(),
         'description': _descriptionController.text.trim(),
-        if (_uploadedMediaId != null && _uploadedMediaId!.isNotEmpty) 'media_id': _uploadedMediaId,
+        if (_uploadedMediaId != null && _uploadedMediaId!.isNotEmpty)
+          'media_id': _uploadedMediaId,
         'region_label': _selectedRegion ?? '',
         'city_name': _selectedCity ?? '',
         'category': _selectedCategory ?? 'Business Leads',
@@ -160,14 +163,12 @@ class _RequirementFormScreenState extends State<RequirementFormScreen> {
           Navigator.pop(context, true);
         } else {
           final errorData = jsonDecode(response.body);
-          final errorMessage = errorData['message'] ?? 
-                             errorData['error'] ?? 
-                             'Failed To Submit Requirement';
+          final errorMessage =
+              errorData['message'] ??
+              errorData['error'] ??
+              'Failed To Submit Requirement';
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(errorMessage),
-              backgroundColor: Colors.red,
-            ),
+            SnackBar(content: Text(errorMessage), backgroundColor: Colors.red),
           );
         }
       }
@@ -203,7 +204,10 @@ class _RequirementFormScreenState extends State<RequirementFormScreen> {
             mainAxisSize: MainAxisSize.min,
             children: [
               ListTile(
-                leading: const Icon(Icons.photo_library, color: AppColor.buttonbackgroundcolor),
+                leading: const Icon(
+                  Icons.photo_library,
+                  color: AppColor.buttonbackgroundcolor,
+                ),
                 title: const Text('Choose from Gallery'),
                 onTap: () {
                   Navigator.pop(context);
@@ -211,7 +215,10 @@ class _RequirementFormScreenState extends State<RequirementFormScreen> {
                 },
               ),
               ListTile(
-                leading: const Icon(Icons.camera_alt, color: AppColor.buttonbackgroundcolor),
+                leading: const Icon(
+                  Icons.camera_alt,
+                  color: AppColor.buttonbackgroundcolor,
+                ),
                 title: const Text('Take a Photo'),
                 onTap: () {
                   Navigator.pop(context);
@@ -248,9 +255,10 @@ class _RequirementFormScreenState extends State<RequirementFormScreen> {
         }
         setState(() {
           _selectedImage = file;
-          _uploadedMediaId = null; // Reset uploaded ID when new image is selected
+          _uploadedMediaId =
+              null; // Reset uploaded ID when new image is selected
         });
-        
+
         // Upload image immediately after selection
         await _uploadImage(file);
       }
@@ -273,7 +281,7 @@ class _RequirementFormScreenState extends State<RequirementFormScreen> {
 
     try {
       final uploadResult = await _profileService.uploadFile(file);
-      
+
       if (mounted) {
         if (uploadResult['success'] == true) {
           final fileId = uploadResult['file_id']?.toString();
@@ -293,7 +301,9 @@ class _RequirementFormScreenState extends State<RequirementFormScreen> {
           });
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text(uploadResult['message'] ?? 'Failed To Upload Image'),
+              content: Text(
+                uploadResult['message'] ?? 'Failed To Upload Image',
+              ),
               backgroundColor: Colors.red,
             ),
           );
@@ -318,16 +328,10 @@ class _RequirementFormScreenState extends State<RequirementFormScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.grey.shade100,
-      appBar: AppBar(
-        backgroundColor: Colors.grey.shade100,
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: AppColor.buttonbackgroundcolor),
-          onPressed: () => Navigator.pop(context),
-        ),
+      appBar: SharedAppBar(
+        
         title: Text(
           'Add Requirement',
-          style: AppTypography.title.withColor(AppColor.buttonbackgroundcolor),
         ),
         centerTitle: true,
       ),
@@ -342,7 +346,8 @@ class _RequirementFormScreenState extends State<RequirementFormScreen> {
               _buildTextField(
                 controller: _subjectController,
                 label: 'Subject',
-                hint: 'Enter Requirement Subject (E.g., Looking For B2B SaaS Leads)',
+                hint:
+                    'Enter Requirement Subject (E.g., Looking For B2B SaaS Leads)',
                 validator: (value) {
                   if (value == null || value.isEmpty) {
                     return 'Please enter subject';
@@ -383,7 +388,9 @@ class _RequirementFormScreenState extends State<RequirementFormScreen> {
                       const SizedBox(width: 8),
                       Text(
                         'Uploading image...',
-                        style: AppTypography.caption.withColor(Colors.grey.shade600),
+                        style: AppTypography.caption.withColor(
+                          Colors.grey.shade600,
+                        ),
                       ),
                     ],
                   ),
@@ -426,7 +433,9 @@ class _RequirementFormScreenState extends State<RequirementFormScreen> {
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton(
-                  onPressed: (_isLoading || _isUploadingImage) ? null : _handleSubmit,
+                  onPressed: (_isLoading || _isUploadingImage)
+                      ? null
+                      : _handleSubmit,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColor.buttonbackgroundcolor,
                     padding: const EdgeInsets.symmetric(vertical: 16),
@@ -441,7 +450,9 @@ class _RequirementFormScreenState extends State<RequirementFormScreen> {
                           width: 20,
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
-                            valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                            valueColor: AlwaysStoppedAnimation<Color>(
+                              Colors.white,
+                            ),
                           ),
                         )
                       : Text(
@@ -455,29 +466,29 @@ class _RequirementFormScreenState extends State<RequirementFormScreen> {
           ),
         ),
       ),
-      bottomNavigationBar: BottomNavBar(
-        currentIndex: 3,
-        onTap: (index) {
-          // Close drawer if it's open before navigation
-          try {
-            final scaffold = Scaffold.of(context);
-            if (scaffold.isDrawerOpen) {
-              scaffold.closeDrawer();
-              // Wait a frame for drawer to close before navigating
-              WidgetsBinding.instance.addPostFrameCallback((_) {
-                if (mounted) {
-                  _performNavigation(index);
-                }
-              });
-              return;
-            }
-          } catch (e) {
-            // If context is not available, proceed with navigation
-          }
-          
-          _performNavigation(index);
-        },
-      ),
+      // bottomNavigationBar: BottomNavBar(
+      //   currentIndex: 3,
+      //   onTap: (index) {
+      //     // Close drawer if it's open before navigation
+      //     try {
+      //       final scaffold = Scaffold.of(context);
+      //       if (scaffold.isDrawerOpen) {
+      //         scaffold.closeDrawer();
+      //         // Wait a frame for drawer to close before navigating
+      //         WidgetsBinding.instance.addPostFrameCallback((_) {
+      //           if (mounted) {
+      //             _performNavigation(index);
+      //           }
+      //         });
+      //         return;
+      //       }
+      //     } catch (e) {
+      //       // If context is not available, proceed with navigation
+      //     }
+
+      //     _performNavigation(index);
+      //   },
+      // ),
     );
   }
 
@@ -497,10 +508,7 @@ class _RequirementFormScreenState extends State<RequirementFormScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          label,
-          style: AppTypography.inputLabel.withColor(Colors.black87),
-        ),
+        Text(label, style: AppTypography.inputLabel.withColor(Colors.black87)),
         const SizedBox(height: 8),
         TextFormField(
           controller: controller,
@@ -518,7 +526,9 @@ class _RequirementFormScreenState extends State<RequirementFormScreen> {
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(color: AppColor.buttonbackgroundcolor),
+              borderSide: const BorderSide(
+                color: AppColor.buttonbackgroundcolor,
+              ),
             ),
             errorBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
@@ -550,10 +560,7 @@ class _RequirementFormScreenState extends State<RequirementFormScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          label,
-          style: AppTypography.inputLabel.withColor(Colors.black87),
-        ),
+        Text(label, style: AppTypography.inputLabel.withColor(Colors.black87)),
         const SizedBox(height: 8),
         TextFormField(
           controller: controller,
@@ -572,7 +579,9 @@ class _RequirementFormScreenState extends State<RequirementFormScreen> {
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(color: AppColor.buttonbackgroundcolor),
+              borderSide: const BorderSide(
+                color: AppColor.buttonbackgroundcolor,
+              ),
             ),
             errorBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
@@ -594,7 +603,7 @@ class _RequirementFormScreenState extends State<RequirementFormScreen> {
 
   Widget _buildCategoryDropdown() {
     return DropdownButtonFormField<String>(
-      value: _selectedCategory,
+      initialValue: _selectedCategory,
       style: const TextStyle(color: Colors.black87),
       decoration: InputDecoration(
         hintText: 'Select Category',
@@ -625,10 +634,7 @@ class _RequirementFormScreenState extends State<RequirementFormScreen> {
       items: _categories.map((String category) {
         return DropdownMenuItem<String>(
           value: category,
-          child: Text(
-            category,
-            style: const TextStyle(color: Colors.black87),
-          ),
+          child: Text(category, style: const TextStyle(color: Colors.black87)),
         );
       }).toList(),
       onChanged: (String? newValue) {
@@ -647,7 +653,7 @@ class _RequirementFormScreenState extends State<RequirementFormScreen> {
 
   Widget _buildRegionDropdown() {
     return DropdownButtonFormField<String>(
-      value: _selectedRegion,
+      initialValue: _selectedRegion,
       style: const TextStyle(color: Colors.black87),
       decoration: InputDecoration(
         hintText: 'Select Region (Optional)',
@@ -678,10 +684,7 @@ class _RequirementFormScreenState extends State<RequirementFormScreen> {
       items: _regions.map((String region) {
         return DropdownMenuItem<String>(
           value: region,
-          child: Text(
-            region,
-            style: const TextStyle(color: Colors.black87),
-          ),
+          child: Text(region, style: const TextStyle(color: Colors.black87)),
         );
       }).toList(),
       onChanged: (String? newValue) {
@@ -694,7 +697,7 @@ class _RequirementFormScreenState extends State<RequirementFormScreen> {
 
   Widget _buildCityDropdown() {
     return DropdownButtonFormField<String>(
-      value: _selectedCity,
+      initialValue: _selectedCity,
       style: const TextStyle(color: Colors.black87),
       decoration: InputDecoration(
         hintText: 'Select City (Optional)',
@@ -725,10 +728,7 @@ class _RequirementFormScreenState extends State<RequirementFormScreen> {
       items: _cities.map((String city) {
         return DropdownMenuItem<String>(
           value: city,
-          child: Text(
-            city,
-            style: const TextStyle(color: Colors.black87),
-          ),
+          child: Text(city, style: const TextStyle(color: Colors.black87)),
         );
       }).toList(),
       onChanged: (String? newValue) {
@@ -748,10 +748,7 @@ class _RequirementFormScreenState extends State<RequirementFormScreen> {
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: Colors.grey.shade300,
-            width: 2,
-          ),
+          border: Border.all(color: Colors.grey.shade300, width: 2),
         ),
         child: Column(
           children: [
@@ -766,10 +763,7 @@ class _RequirementFormScreenState extends State<RequirementFormScreen> {
                 ),
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(8),
-                  child: Image.file(
-                    _selectedImage!,
-                    fit: BoxFit.cover,
-                  ),
+                  child: Image.file(_selectedImage!, fit: BoxFit.cover),
                 ),
               )
             else
@@ -781,7 +775,9 @@ class _RequirementFormScreenState extends State<RequirementFormScreen> {
             const SizedBox(height: 12),
             Text(
               'Click to upload image',
-              style: AppTypography.body.withColor(AppColor.buttonbackgroundcolor).medium,
+              style: AppTypography.body
+                  .withColor(AppColor.buttonbackgroundcolor)
+                  .medium,
             ),
             const SizedBox(height: 8),
             Text(
@@ -839,9 +835,7 @@ class _RequirementFormScreenState extends State<RequirementFormScreen> {
       case 4:
         Navigator.pushReplacement(
           context,
-          MaterialPageRoute(
-            builder: (context) => const LatestUpdatesScreen(),
-          ),
+          MaterialPageRoute(builder: (context) => const LatestUpdatesScreen()),
         );
         break;
     }
