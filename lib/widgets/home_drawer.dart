@@ -5,15 +5,12 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity/models/profile_model.dart';
 import 'package:unity/theme/avatar/app_avatar_sizes.dart';
 import 'package:url_launcher/url_launcher.dart';
-import 'package:unity/bloc/auth/auth_bloc.dart';
-import 'package:unity/bloc/auth/auth_event.dart';
 import 'package:unity/bloc/coin/coin_bloc.dart';
 import 'package:unity/bloc/coin/coin_event.dart';
 import 'package:unity/services/profile_service.dart';
 import 'package:unity/services/p2p_meeting_service.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
-import 'package:unity/screen/login_screen.dart';
 import 'package:unity/screen/circulars_screen.dart';
 import 'package:unity/screen/event_gallery_screen.dart';
 import 'package:unity/screen/timeline_feed_screen.dart';
@@ -143,7 +140,7 @@ class _HomeDrawerState extends State<HomeDrawer> {
   }
 
   void _startMeetingCountTimer() {
-    _meetingCountTimer = Timer.periodic(const Duration(seconds: 2), (_) {
+    _meetingCountTimer = Timer.periodic(const Duration(seconds: 30), (_) {
       _loadMeetingRequestsCount();
     });
   }

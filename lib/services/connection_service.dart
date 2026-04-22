@@ -26,12 +26,10 @@ class ConnectionService {
         final data = jsonDecode(response.body);
         List<dynamic> items = _extractItems(data);
 
-        print('Extracted ${items.length} items from response');
+        // debugPrint('Extracted ${items.length} items from response');
 
         if (items.isEmpty) {
-          print(
-            'Warning: No items found in API response. Response structure: $data',
-          );
+          // debugPrint('Warning: No items found in API response. Response structure: $data');
         }
 
         final members = items.map((item) {
@@ -39,15 +37,14 @@ class ConnectionService {
             try {
               return MemberListItem.fromJson(item);
             } catch (e) {
-              print('Error parsing member item: $e. Item: $item');
+              // debugPrint('Error parsing member item: $e. Item: $item');
               // Try to create a basic MemberListItem with available data
               return MemberListItem(
                 id: item['id']?.toString() ?? '',
                 displayName:
                     item['display_name']?.toString() ??
                     '${item['first_name'] ?? ''} ${item['last_name'] ?? ''}'
-                        .trim() ??
-                    'Unknown User',
+                        .trim(),
                 companyName: item['company_name']?.toString(),
                 city: item['city'] is Map
                     ? item['city']['name']?.toString()
@@ -56,15 +53,13 @@ class ConnectionService {
               );
             }
           }
-          print('Warning: Item is not a Map, type: ${item.runtimeType}');
           throw Exception('Invalid item format: item is not a Map');
         }).toList();
 
-        print('Successfully parsed ${members.length} members');
+        // debugPrint('Successfully parsed ${members.length} members');
         return members;
       } else {
         final errorMsg = _apiService.extractErrorMessage(response);
-        print('API error: ${response.statusCode} - $errorMsg');
         throw Exception(
           'Failed to load members: ${response.statusCode} - $errorMsg',
         );
@@ -87,8 +82,7 @@ class ConnectionService {
                     displayName:
                         item['display_name']?.toString() ??
                         '${item['first_name'] ?? ''} ${item['last_name'] ?? ''}'
-                            .trim() ??
-                        'Unknown User',
+                            .trim() 
                   );
                 }
               }
@@ -97,7 +91,7 @@ class ConnectionService {
           }
         } catch (_) {}
       }
-      print('Exception in getAllMembers: $e');
+      // debugPrint('Exception in getAllMembers: $e');
       throw Exception('Error loading members: $e');
     }
   }
@@ -165,15 +159,12 @@ class ConnectionService {
         if (data is Map<String, dynamic>) {
           if (data.containsKey('data')) {
             if (data['data'] is List) {
-              // Direct list in data field: { "data": [...] }
               items = data['data'] as List<dynamic>;
             } else if (data['data'] is Map &&
                 data['data'].containsKey('items')) {
-              // Nested items: { "data": { "items": [...] } }
               items = data['data']['items'] as List<dynamic>;
             } else if (data['data'] is Map &&
                 data['data'].containsKey('data')) {
-              // Double nested: { "data": { "data": [...] } }
               final nestedData = data['data']['data'];
               if (nestedData is List) {
                 items = nestedData;
@@ -183,11 +174,10 @@ class ConnectionService {
             items = data['items'] as List<dynamic>;
           }
         } else if (data is List) {
-          // Direct list response
           items = data;
         }
 
-        print('Found ${items.length} connection requests');
+        // debugPrint('Found ${items.length} connection requests');
 
         return items.map((item) {
           if (item is Map<String, dynamic>) {
@@ -200,7 +190,7 @@ class ConnectionService {
         throw Exception('Failed to load connection requests: $errorMsg');
       }
     } catch (e) {
-      print('Error loading connection requests: $e');
+      // debugPrint('Error loading connection requests: $e');
       throw Exception('Error loading connection requests: $e');
     }
   }
@@ -322,23 +312,6 @@ class ConnectionService {
           items = data;
         }
 
-        print('Found ${items.length} connections in API response');
-
-        // Debug: Print response structure if items are empty
-        if (items.isEmpty) {
-          print('Warning: No items extracted from connections response.');
-          print('Response status: ${response.statusCode}');
-          print('Response body: ${response.body}');
-          print('Parsed data structure: $data');
-          print(
-            'Data keys: ${data is Map ? (data).keys.toList() : 'Not a Map'}',
-          );
-        } else {
-          print(
-            'Successfully extracted ${items.length} items from connections response',
-          );
-        }
-
         return items.map((item) {
           if (item is Map<String, dynamic>) {
             try {
@@ -346,8 +319,6 @@ class ConnectionService {
               final userData = item['user'];
 
               if (userData == null || userData is! Map<String, dynamic>) {
-                print('Warning: No user data in connection item');
-                print('Item data: $item');
                 throw Exception('Invalid user data format');
               }
 
@@ -374,10 +345,6 @@ class ConnectionService {
                 }
               }
 
-              print(
-                'Parsed connection: $displayName ($id) - Company: $companyName',
-              );
-
               return MemberListItem(
                 id: id,
                 displayName: displayName,
@@ -386,24 +353,18 @@ class ConnectionService {
                 profilePhotoUrl: profilePhotoUrl,
               );
             } catch (e) {
-              print('Error parsing connection item: $e');
-              print('Item data: $item');
               rethrow;
             }
           }
-          print('Warning: Item is not a Map, type: ${item.runtimeType}');
           throw Exception('Invalid item format: item is not a Map');
         }).toList();
       } else {
-        print('Error: API returned status ${response.statusCode}');
-        print('Response body: ${response.body}');
         final errorMsg = _apiService.extractErrorMessage(response);
         throw Exception(
           'Failed to load connections: ${response.statusCode} - $errorMsg',
         );
       }
     } catch (e) {
-      print('Error in getMyConnections: $e');
       if (e is Exception) {
         rethrow;
       }
@@ -413,66 +374,40 @@ class ConnectionService {
 }
 
 List<dynamic> _extractItems(dynamic data) {
-  print('_extractItems called with data type: ${data.runtimeType}');
-
   if (data is Map<String, dynamic>) {
-    print('Data keys: ${data.keys.toList()}');
-
     // Try data.data.items (nested structure)
     if (data.containsKey('data') && data['data'] is Map) {
       final dataMap = data['data'] as Map<String, dynamic>;
-      print('Found nested data map, keys: ${dataMap.keys.toList()}');
-
       if (dataMap.containsKey('items') && dataMap['items'] is List) {
-        final items = dataMap['items'] as List<dynamic>;
-        print('Found items in data.data.items: ${items.length} items');
-        return items;
+        return dataMap['items'] as List<dynamic>;
       }
       if (dataMap.containsKey('data') && dataMap['data'] is List) {
-        final items = dataMap['data'] as List<dynamic>;
-        print('Found items in data.data.data: ${items.length} items');
-        return items;
+        return dataMap['data'] as List<dynamic>;
       }
     }
     // Try data.items
     if (data.containsKey('items') && data['items'] is List) {
-      final items = data['items'] as List<dynamic>;
-      print('Found items in data.items: ${items.length} items');
-      return items;
+      return data['items'] as List<dynamic>;
     }
     // Try data.data (direct list)
     if (data.containsKey('data') && data['data'] is List) {
-      final items = data['data'] as List<dynamic>;
-      print('Found items in data.data: ${items.length} items');
-      return items;
+      return data['data'] as List<dynamic>;
     }
     // Try data.members (alternative field name)
     if (data.containsKey('members') && data['members'] is List) {
-      final items = data['members'] as List<dynamic>;
-      print('Found items in data.members: ${items.length} items');
-      return items;
+      return data['members'] as List<dynamic>;
     }
     // Try data.connections (alternative field name)
     if (data.containsKey('connections') && data['connections'] is List) {
-      final items = data['connections'] as List<dynamic>;
-      print('Found items in data.connections: ${items.length} items');
-      return items;
+      return data['connections'] as List<dynamic>;
     }
-
-    print('Warning: Could not find items list in response structure');
   } else if (data is List) {
-    // If the response is directly a list
-    print('Data is directly a list: ${data.length} items');
     return data;
   }
-
-  print('Returning empty list - no items found');
   return [];
 }
 
 // Models for connection API responses
-// MemberListItem is imported from member_model.dart
-
 class ConnectionResponse {
   final String? id;
   final bool isApproved;

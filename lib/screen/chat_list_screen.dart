@@ -53,7 +53,7 @@ class _ChatListScreenState extends State<ChatListScreen> {
     _searchController.addListener(_applySearch);
 
     // Periodically refresh chats/unread counts while this screen is open.
-    _refreshTimer = Timer.periodic(const Duration(seconds: 5), (_) {
+    _refreshTimer = Timer.periodic(const Duration(seconds: 30), (_) {
       if (!mounted || _isLoading || _isRefreshingSilently) return;
       _isRefreshingSilently = true;
       _loadData(showLoading: false).whenComplete(() {
