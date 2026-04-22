@@ -15,6 +15,7 @@ import 'package:unity/screen/chat_screen.dart';
 import 'package:unity/models/chat_models.dart';
 import 'package:unity/services/access_control_service.dart';
 import 'package:unity/widgets/subscription_bottom_sheet.dart';
+import 'package:unity/widgets/schedule_meeting_dialog.dart';
 
 class MemberProfileScreen extends StatefulWidget {
   final String memberId;
@@ -322,6 +323,41 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
         ),
       );
     }
+  }
+
+  Future<void> _handleScheduleMeeting() async {
+    // Only allow scheduling if users are already connected
+    if (_connectionStatus != 'connected') {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'You can schedule meetings only with your connections. Please connect first.',
+          ),
+          backgroundColor: AppColor.buttonbackgroundcolor,
+        ),
+      );
+      return;
+    }
+
+    if (_member == null) return;
+
+    if (!mounted) return;
+    await showDialog(
+      context: context,
+      builder: (context) => ScheduleMeetingDialog(
+        peerId: widget.memberId,
+        peerName: _member!.displayName,
+        onMeetingScheduled: () {
+          // Refresh or handle after meeting is scheduled
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('Meeting scheduled successfully!')),
+            );
+          }
+        },
+      ),
+    );
   }
 
   Future<void> _handleRemoveConnection() async {
@@ -996,82 +1032,163 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
 
                   SizedBox(height: scaleFor(20)),
 
-                  // Connect/Message Button with Enhanced Styling
-                  Container(
-                    width: double.infinity,
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(scaleFor(12)),
-                      boxShadow: [
-                        BoxShadow(
-                          color:
-                              (_connectionStatus == 'connected'
-                                      ? AppColor.buttonbackgroundcolor
-                                      : _connectionStatus == 'pending'
-                                      ? Colors.grey.shade400
-                                      : AppColor.buttonbackgroundcolor)
-                                  .withOpacity(0.3),
-                          blurRadius: 10,
-                          offset: const Offset(0, 3),
-                        ),
-                      ],
-                    ),
-                    child: ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: _connectionStatus == 'connected'
-                            ? AppColor.buttonbackgroundcolor
-                            : _connectionStatus == 'pending'
-                            ? Colors.grey.shade400
-                            : AppColor.buttonbackgroundcolor,
-                        padding: EdgeInsets.symmetric(vertical: scaleFor(14)),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(scaleFor(12)),
-                        ),
-                        elevation: 0,
-                      ),
-                      onPressed: _isConnecting
-                          ? null
-                          : _connectionStatus == 'connected'
-                          ? _handleMessage
-                          : _connectionStatus == 'pending'
-                          ? _handleCancelRequest
-                          : _handleConnect,
-                      child: _isConnecting
-                          ? SizedBox(
-                              height: scaleFor(18),
-                              width: scaleFor(18),
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2.5,
-                                valueColor: AlwaysStoppedAnimation<Color>(
-                                  Colors.white,
+                  // Connect/Message/Schedule Meeting Button with Enhanced Styling
+                  if (_connectionStatus == 'connected')
+                    Column(
+                      children: [
+                        // First row: Message button
+                        Container(
+                          width: double.infinity,
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(scaleFor(12)),
+                            boxShadow: [
+                              BoxShadow(
+                                color: AppColor.buttonbackgroundcolor
+                                    .withOpacity(0.3),
+                                blurRadius: 10,
+                                offset: const Offset(0, 3),
+                              ),
+                            ],
+                          ),
+                          child: ElevatedButton(
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: AppColor.buttonbackgroundcolor,
+                              padding: EdgeInsets.symmetric(
+                                vertical: scaleFor(14),
+                              ),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(
+                                  scaleFor(12),
                                 ),
                               ),
-                            )
-                          : Row(
+                              elevation: 0,
+                            ),
+                            onPressed: _handleMessage,
+                            child: Row(
                               mainAxisAlignment: MainAxisAlignment.center,
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                if (_connectionStatus == 'connected') ...[
-                                  Icon(
-                                    Icons.chat_bubble_outline,
-                                    size: scaleFor(18),
-                                    color: Colors.white,
-                                  ),
-                                  SizedBox(width: scaleFor(8)),
-                                ],
+                                Icon(
+                                  Icons.chat_bubble_outline,
+                                  size: scaleFor(18),
+                                  color: Colors.white,
+                                ),
+                                SizedBox(width: scaleFor(8)),
                                 Text(
-                                  _connectionStatus == 'connected'
-                                      ? 'Message'
-                                      : _connectionStatus == 'pending'
-                                      ? 'Cancel Request'
-                                      : 'Connect',
+                                  'Message',
                                   style: AppTypography.button.withColor(
                                     Colors.white,
                                   ),
                                 ),
                               ],
                             ),
+                          ),
+                        ),
+                        SizedBox(height: scaleFor(10)),
+                        // Second row: Schedule Meeting button
+                        Container(
+                          width: double.infinity,
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(scaleFor(12)),
+                            boxShadow: [
+                              BoxShadow(
+                                color: AppColor.primary.withOpacity(0.3),
+                                blurRadius: 10,
+                                offset: const Offset(0, 3),
+                              ),
+                            ],
+                          ),
+                          child: ElevatedButton(
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: AppColor.primary,
+                              padding: EdgeInsets.symmetric(
+                                vertical: scaleFor(14),
+                              ),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(
+                                  scaleFor(12),
+                                ),
+                              ),
+                              elevation: 0,
+                            ),
+                            onPressed: _handleScheduleMeeting,
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.calendar_today,
+                                  size: scaleFor(18),
+                                  color: Colors.white,
+                                ),
+                                SizedBox(width: scaleFor(8)),
+                                Text(
+                                  'Schedule Meeting',
+                                  style: AppTypography.button.withColor(
+                                    Colors.white,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    )
+                  else
+                    // Original button for non-connected status
+                    Container(
+                      width: double.infinity,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(scaleFor(12)),
+                        boxShadow: [
+                          BoxShadow(
+                            color:
+                                (_connectionStatus == 'pending'
+                                        ? Colors.grey.shade400
+                                        : AppColor.buttonbackgroundcolor)
+                                    .withOpacity(0.3),
+                            blurRadius: 10,
+                            offset: const Offset(0, 3),
+                          ),
+                        ],
+                      ),
+                      child: ElevatedButton(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: _connectionStatus == 'pending'
+                              ? Colors.grey.shade400
+                              : AppColor.buttonbackgroundcolor,
+                          padding: EdgeInsets.symmetric(vertical: scaleFor(14)),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(scaleFor(12)),
+                          ),
+                          elevation: 0,
+                        ),
+                        onPressed: _isConnecting
+                            ? null
+                            : _connectionStatus == 'pending'
+                            ? _handleCancelRequest
+                            : _handleConnect,
+                        child: _isConnecting
+                            ? SizedBox(
+                                height: scaleFor(18),
+                                width: scaleFor(18),
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2.5,
+                                  valueColor: AlwaysStoppedAnimation<Color>(
+                                    Colors.white,
+                                  ),
+                                ),
+                              )
+                            : Text(
+                                _connectionStatus == 'pending'
+                                    ? 'Cancel Request'
+                                    : 'Connect',
+                                style: AppTypography.button.withColor(
+                                  Colors.white,
+                                ),
+                              ),
+                      ),
                     ),
-                  ),
 
                   SizedBox(height: scaleFor(12)),
                 ],

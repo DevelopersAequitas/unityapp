@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:unity/services/deep_link_service.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
@@ -63,6 +64,9 @@ void main() async {
 
   // Initialize FCM permissions, token handling, and foreground listeners.
   await PushNotificationService.instance.init();
+
+  // Initialize Deep Linking
+  DeepLinkService.instance.init();
 
   // Listen for foreground FCM messages and show a WhatsApp-style
   // in‑app banner when a chat message arrives while the app is open.

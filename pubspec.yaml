@@ -89,6 +89,7 @@ dependencies:
   # Read device contacts (name, phone numbers)
   flutter_contacts: ^1.1.9
   cached_network_image: ^3.4.1
+  app_links: ^7.0.0
 
 dev_dependencies:
   flutter_test:

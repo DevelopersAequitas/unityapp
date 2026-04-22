@@ -22,7 +22,8 @@ import 'package:unity/widgets/shared_app_bar.dart';
 /// - If user is logged in → Redirects to HomeScreen
 /// - If user is not logged in → Shows register screen
 class RegisterScreen extends StatefulWidget {
-  const RegisterScreen({super.key});
+  final String? referralCode;
+  const RegisterScreen({super.key, this.referralCode});
 
   @override
   State<RegisterScreen> createState() => _RegisterScreenState();
@@ -65,6 +66,16 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _emailFocus = FocusNode();
   final _phoneFocus = FocusNode();
   final _businessFocus = FocusNode();
+  final _referralController = TextEditingController();
+  final _referralFocus = FocusNode();
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.referralCode != null) {
+      _referralController.text = widget.referralCode!;
+    }
+  }
 
   @override
   void dispose() {
@@ -73,11 +84,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
     _emailController.dispose();
     _phoneController.dispose();
     _businessController.dispose();
+    _referralController.dispose();
     _firstNameFocus.dispose();
     _lastNameFocus.dispose();
     _emailFocus.dispose();
     _phoneFocus.dispose();
     _businessFocus.dispose();
+    _referralFocus.dispose();
     super.dispose();
   }
 
@@ -486,6 +499,33 @@ class _RegisterScreenState extends State<RegisterScreen> {
           isDesktop: isDesktop,
           isSmallPhone: isSmallPhone,
         ),
+        SizedBox(height: getFieldSpacing()),
+
+        // Referral Code (Optional)
+        _buildFieldLabel(
+          "Referral Code (Optional)",
+          w,
+          isTablet,
+          isDesktop,
+          isSmallPhone,
+          textScaleFactor,
+        ),
+        SizedBox(height: getLabelSpacing()),
+        _buildCustomField(
+          controller: _referralController,
+          focusNode: _referralFocus,
+          nextFocus: null,
+          icon: Icons.card_giftcard_outlined,
+          hint: "Enter referral code",
+          keyboardType: TextInputType.text,
+          textCapitalization: TextCapitalization.characters,
+          w: w,
+          isTablet: isTablet,
+          isDesktop: isDesktop,
+          isSmallPhone: isSmallPhone,
+          textScaleFactor: textScaleFactor,
+          validator: (value) => null, // Optional
+        ),
       ],
     );
   }
@@ -882,6 +922,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         phone: _phoneController.text.trim(),
                         companyName: _businessController.text.trim(),
                         designation: (_selectedDesignation ?? '').trim(),
+                        referralCode: _referralController.text.trim(),
                       ),
                     );
                   },

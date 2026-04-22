@@ -13,6 +13,8 @@ class SettingsPreferencesService {
   // Privacy (profile visibility)
   static const keyMobileNumberPrivacy = '${_prefix}mobile_number_privacy';
   static const keyEmailIdPrivacy = '${_prefix}email_id_privacy';
+  static const keySeenNotificationsCount = '${_prefix}seen_notifications_count';
+
 
   static SharedPreferences? _prefs;
 
@@ -48,4 +50,11 @@ class SettingsPreferencesService {
       (await _getPrefs()).setBool(keyMobileNumberPrivacy, value);
   static Future<void> setEmailIdPrivacy(bool value) async =>
       (await _getPrefs()).setBool(keyEmailIdPrivacy, value);
+
+  static Future<int> getSeenNotificationsCount() async =>
+      (await _getPrefs()).getInt(keySeenNotificationsCount) ?? 0;
+
+  static Future<void> setSeenNotificationsCount(int value) async =>
+      (await _getPrefs()).setInt(keySeenNotificationsCount, value);
 }
+

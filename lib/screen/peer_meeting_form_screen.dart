@@ -20,7 +20,18 @@ import 'package:intl/intl.dart';
 import 'package:unity/widgets/shared_app_bar.dart';
 
 class PeerMeetingFormScreen extends StatefulWidget {
-  const PeerMeetingFormScreen({super.key});
+  final String? prefilledPeerName;
+  final DateTime? prefilledDate;
+  final String? prefilledPlace;
+  final String? prefilledPeerId;
+
+  const PeerMeetingFormScreen({
+    super.key,
+    this.prefilledPeerName,
+    this.prefilledDate,
+    this.prefilledPlace,
+    this.prefilledPeerId,
+  });
 
   @override
   State<PeerMeetingFormScreen> createState() => _PeerMeetingFormScreenState();
@@ -49,6 +60,19 @@ class _PeerMeetingFormScreenState extends State<PeerMeetingFormScreen> {
     super.initState();
     _loadMembers();
     _memberSearchController.addListener(_filterMembers);
+
+    // Pre-fill data if provided
+    if (widget.prefilledPeerName != null) {
+      _selectedPeerUserName = widget.prefilledPeerName;
+      _memberSearchController.text = widget.prefilledPeerName!;
+      _selectedPeerUserId = widget.prefilledPeerId;
+    }
+    if (widget.prefilledDate != null) {
+      _selectedDate = widget.prefilledDate;
+    }
+    if (widget.prefilledPlace != null) {
+      _meetingPlaceController.text = widget.prefilledPlace!;
+    }
   }
 
   @override
@@ -343,6 +367,7 @@ class _PeerMeetingFormScreenState extends State<PeerMeetingFormScreen> {
       // The meeting is automatically associated with the current user via token
       final body = {
         'peer_user_id': _selectedPeerUserId,
+        'peer_name': _selectedPeerUserName,
         'meeting_date': formattedDate,
         'meeting_place': _meetingPlaceController.text.trim(),
         'remarks': _remarksController.text.trim(),
@@ -418,10 +443,7 @@ class _PeerMeetingFormScreenState extends State<PeerMeetingFormScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColor.backgroundLight,
-      appBar: SharedAppBar(
-      
-        title: Text('Log a Peer Meeting',),
-      ),
+      appBar: SharedAppBar(title: Text('Log a Peer Meeting')),
       body: Form(
         key: _formKey,
         child: SingleChildScrollView(

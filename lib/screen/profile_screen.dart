@@ -1,24 +1,16 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:unity/bloc/auth/auth_bloc.dart';
-import 'package:unity/bloc/auth/auth_event.dart';
 import 'package:unity/screen/main_layout_screen.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
-import 'package:unity/widgets/bottom_nav_bar.dart';
 import 'package:unity/screen/my_activity_screen.dart';
 import 'package:unity/screen/home_screen.dart';
-import 'package:unity/screen/main_layout_screen.dart';
 import 'package:unity/screen/my_connections_screen.dart';
-import 'package:unity/screen/create_post_screen.dart';
 import 'package:unity/widgets/activities_bottom_sheet.dart';
 import 'package:unity/screen/edit_profile_screen.dart';
-import 'package:unity/screen/social_links_screen.dart';
-import 'package:unity/screen/badges_screen.dart';
-import 'package:unity/screen/login_screen.dart';
 import 'package:unity/screen/latest_updates_screen.dart';
 import 'package:unity/widgets/shared_app_bar.dart';
 import 'package:unity/widgets/shimmer_widget.dart';
@@ -33,6 +25,8 @@ import 'package:unity/widgets/subscription_bottom_sheet.dart';
 import 'package:unity/utils/membership_api_dates.dart';
 import 'package:unity/services/video_cache_service.dart';
 import 'package:unity/utils/dialog_utils.dart';
+import 'package:share_plus/share_plus.dart';
+import 'package:unity/services/api_service.dart';
 
 class ProfileScreen extends StatefulWidget {
   final bool isOwnProfile;
@@ -61,10 +55,15 @@ class _ProfileScreenState extends State<ProfileScreen>
   final ProfileService _profileService = ProfileService();
   final PostService _postService = PostService();
   final ConnectionService _connectionService = ConnectionService();
+  final ApiService _apiService = ApiService();
   List<PostModel> _posts = [];
   bool _isLoadingPosts = false;
   int _totalConnections = 0;
   bool _isLoadingConnections = false;
+  String? _myReferralCode;
+  String? _myReferralLink;
+  bool _isLoadingReferral = false;
+  bool _isGeneratingCode = false;
 
   /// Cover image URL from API (full image shown with [BoxFit.contain] — no cropping).
   String? _coverPhotoUrl;
@@ -74,6 +73,9 @@ class _ProfileScreenState extends State<ProfileScreen>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _loadProfileData();
+    if (widget.isOwnProfile) {
+      _loadReferralCode();
+    }
   }
 
   @override
@@ -1118,7 +1120,11 @@ class _ProfileScreenState extends State<ProfileScreen>
                                         _profile!.designation!,
                                       if (_profile!.companyName != null &&
                                           _profile!.companyName!.isNotEmpty)
-                                        'at ${_profile!.companyName!}',
+                                        (_profile!.designation != null &&
+                                                _profile!
+                                                    .designation!.isNotEmpty)
+                                            ? 'at ${_profile!.companyName!}'
+                                            : _profile!.companyName!,
                                     ].join(' '),
                                     textAlign: TextAlign.start,
                                     style: AppTypography.bodySmall.copyWith(
@@ -1185,6 +1191,10 @@ class _ProfileScreenState extends State<ProfileScreen>
                                     !(_profile!.isComplete)) ...[
                                   SizedBox(height: scaleFor(12)),
                                   _buildProfileCompletionBanner(scaleFor),
+                                ],
+                                if (widget.isOwnProfile) ...[
+                                  SizedBox(height: scaleFor(12)),
+                                  _buildReferralSection(scaleFor),
                                 ],
                                 if (_shouldShowMembershipCard()) ...[
                                   SizedBox(height: scaleFor(12)),
@@ -2011,6 +2021,224 @@ class _ProfileScreenState extends State<ProfileScreen>
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  Future<void> _loadReferralCode() async {
+    if (!mounted) return;
+    print('Referral: _loadReferralCode called');
+    setState(() => _isLoadingReferral = true);
+    try {
+      final response = await _apiService.post(
+        '/referrals/generate',
+        body: null,
+        requiresAuth: true,
+      );
+      print('Referral: Load status: ${response.statusCode}');
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        final data = jsonDecode(response.body);
+        if (data['success'] == true && data['data'] != null) {
+          if (mounted) {
+            setState(() {
+              _myReferralCode = data['data']['referral_code'];
+              _myReferralLink = data['data']['referral_link'];
+            });
+          }
+        }
+      }
+    } catch (e) {
+      print('Referral: Error in load: $e');
+    }
+    if (mounted) setState(() => _isLoadingReferral = false);
+  }
+
+  Future<void> _generateReferralCode() async {
+    if (!mounted) return;
+    print('Referral: _generateReferralCode called');
+    setState(() => _isGeneratingCode = true);
+    try {
+      print('Referral: sending POST to /referrals/generate');
+      final response = await _apiService.post(
+        '/referrals/generate',
+        body: null,
+        requiresAuth: true,
+      );
+      print('Referral: Response Status Code: ${response.statusCode}');
+      print('Referral: Response Body: ${response.body}');
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        final data = jsonDecode(response.body);
+
+        print("data-------------------: $data");
+        if (data['success'] == true && data['data'] != null) {
+          if (mounted) {
+            setState(() {
+              _myReferralCode = data['data']['referral_code'];
+              _myReferralLink = data['data']['referral_link'];
+            });
+          }
+          final snackBar = SnackBar(
+            content: const Text('Referral code generated successfully!'),
+            backgroundColor: AppColor.buttonbackgroundcolor,
+          );
+          if (mounted) ScaffoldMessenger.of(context).showSnackBar(snackBar);
+        } else {
+          print('Referral: success was false or data was null');
+        }
+      } else {
+        final errorMsg = _apiService.extractErrorMessage(response);
+        print('Referral: API error: $errorMsg');
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Failed to generate code: $errorMsg')),
+          );
+        }
+      }
+    } catch (e) {
+      print('Referral: Exception during generation: $e');
+      if (mounted) {
+        final snackBar = SnackBar(
+          content: Text('Error generating code: $e'),
+          backgroundColor: Colors.red,
+        );
+        ScaffoldMessenger.of(context).showSnackBar(snackBar);
+      }
+    }
+    if (mounted) setState(() => _isGeneratingCode = false);
+  }
+
+  Widget _buildReferralSection(double Function(double) scaleFor) {
+    final hasCode = _myReferralCode != null && _myReferralCode!.isNotEmpty;
+
+    return Container(
+      margin: EdgeInsets.only(bottom: scaleFor(12)),
+      padding: EdgeInsets.all(scaleFor(12)),
+      decoration: BoxDecoration(
+        color: AppColor.backgroundSecondary,
+        borderRadius: BorderRadius.circular(scaleFor(10)),
+        border: Border.all(color: AppColor.cardBorder, width: 1),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.04),
+            blurRadius: scaleFor(8),
+            offset: Offset(0, scaleFor(2)),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(
+                Icons.share_outlined,
+                size: scaleFor(16),
+                color: AppColor.primary,
+              ),
+              SizedBox(width: scaleFor(8)),
+              Text(
+                'Referral Code',
+                style: AppTypography.caption.copyWith(
+                  color: AppColor.textSecondary,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+          SizedBox(height: scaleFor(12)),
+          if (_isLoadingReferral && _myReferralCode == null)
+            const Center(child: CircularProgressIndicator())
+          else if (!hasCode)
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton(
+                onPressed: _isGeneratingCode ? null : _generateReferralCode,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColor.buttonbackgroundcolor,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(scaleFor(8)),
+                  ),
+                ),
+                child: _isGeneratingCode
+                    ? SizedBox(
+                        height: 20,
+                        width: 20,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      )
+                    : const Text(
+                        'Generate Referral Code',
+                        style: TextStyle(color: Colors.white),
+                      ),
+              ),
+            )
+          else
+            Row(
+              children: [
+                Expanded(
+                  child: Container(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: scaleFor(12),
+                      vertical: scaleFor(10),
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(scaleFor(8)),
+                      border: Border.all(color: AppColor.borderLight),
+                    ),
+                    child: Text(
+                      _myReferralCode!,
+                      style: AppTypography.bodyMedium.copyWith(
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 1.2,
+                        color: AppColor.primary,
+                      ),
+                    ),
+                  ),
+                ),
+                SizedBox(width: scaleFor(8)),
+                IconButton(
+                  onPressed: () {
+                    Clipboard.setData(ClipboardData(text: _myReferralCode!));
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('Code copied to clipboard')),
+                    );
+                  },
+                  icon: Icon(
+                    Icons.copy,
+                    size: scaleFor(20),
+                    color: AppColor.textSecondary,
+                  ),
+                  style: IconButton.styleFrom(
+                    backgroundColor: Colors.white,
+                    side: BorderSide(color: AppColor.borderLight),
+                  ),
+                ),
+                SizedBox(width: scaleFor(8)),
+                IconButton(
+                  onPressed: () {
+                    if (_myReferralLink != null) {
+                      Share.share(
+                        'Join Peers Unity using my referral code: $_myReferralCode\nLink: $_myReferralLink',
+                      );
+                    }
+                  },
+                  icon: Icon(
+                    Icons.share,
+                    size: scaleFor(20),
+                    color: AppColor.textSecondary,
+                  ),
+                  style: IconButton.styleFrom(
+                    backgroundColor: Colors.white,
+                    side: BorderSide(color: AppColor.borderLight),
+                  ),
+                ),
+              ],
+            ),
+        ],
       ),
     );
   }

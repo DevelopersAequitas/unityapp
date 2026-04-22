@@ -8,12 +8,14 @@ class BottomNavBar extends StatefulWidget {
   final int currentIndex;
   final Function(int) onTap;
   final int? requestsCount; // Add badge count for My Peers
+  final int? meetingRequestsCount; // Add badge count for Meetings
 
   const BottomNavBar({
     super.key,
     required this.currentIndex,
     required this.onTap,
     this.requestsCount,
+    this.meetingRequestsCount,
   });
 
   @override

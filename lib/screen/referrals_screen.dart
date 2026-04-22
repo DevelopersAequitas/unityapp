@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
-import 'package:unity/widgets/bottom_nav_bar.dart';
 import 'package:unity/widgets/shared_app_bar.dart';
 import 'package:unity/widgets/shimmer_widget.dart';
 import 'package:unity/models/referral_model.dart';
@@ -12,7 +12,6 @@ import 'package:unity/screen/my_activity_screen.dart';
 import 'package:unity/screen/home_screen.dart';
 import 'package:unity/screen/my_connections_screen.dart';
 import 'package:unity/screen/latest_updates_screen.dart';
-import 'package:unity/screen/create_post_screen.dart';
 import 'package:unity/widgets/activities_bottom_sheet.dart';
 import 'package:sizer/sizer.dart';
 import 'dart:convert';
@@ -41,13 +40,17 @@ class _ReferralsScreenState extends State<ReferralsScreen>
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 2, vsync: this);
+    _tabController = TabController(
+      length: 2,
+      vsync: this,
+    );
     _tabController.addListener(() {
       if (!_tabController.indexIsChanging) {
         _loadTabData(_tabController.index);
       }
     });
-    // Load given referrals initially
+
+    // Load initial tab data
     _loadGivenReferrals();
   }
 
@@ -72,6 +75,7 @@ class _ReferralsScreenState extends State<ReferralsScreen>
         break;
     }
   }
+
 
   Future<void> _loadGivenReferrals() async {
     setState(() {
@@ -1197,4 +1201,5 @@ class _ReferralsScreenState extends State<ReferralsScreen>
       ),
     );
   }
+
 }

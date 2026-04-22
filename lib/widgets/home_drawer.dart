@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -9,6 +10,7 @@ import 'package:unity/bloc/auth/auth_event.dart';
 import 'package:unity/bloc/coin/coin_bloc.dart';
 import 'package:unity/bloc/coin/coin_event.dart';
 import 'package:unity/services/profile_service.dart';
+import 'package:unity/services/p2p_meeting_service.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/screen/login_screen.dart';
@@ -17,6 +19,7 @@ import 'package:unity/screen/event_gallery_screen.dart';
 import 'package:unity/screen/timeline_feed_screen.dart';
 import 'package:unity/screen/settings_screen.dart';
 import 'package:unity/screen/ask_form_screen.dart';
+import 'package:unity/screen/meeting_schedule_screen.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:unity/utils/dialog_utils.dart';
 
@@ -29,9 +32,12 @@ class HomeDrawer extends StatefulWidget {
 
 class _HomeDrawerState extends State<HomeDrawer> {
   final ProfileService _profileService = ProfileService();
+  final P2PMeetingService _meetingService = P2PMeetingService();
   static UserProfile? _cachedProfile;
   UserProfile? _profile;
   bool _isLoadingProfile = true;
+  int _meetingRequestsCount = 0;
+  Timer? _meetingCountTimer;
 
   @override
   void initState() {
@@ -42,6 +48,8 @@ class _HomeDrawerState extends State<HomeDrawer> {
     } else {
       _fetchProfile();
     }
+    _loadMeetingRequestsCount();
+    _startMeetingCountTimer();
   }
 
   Future<void> _fetchProfile() async {
@@ -85,7 +93,7 @@ class _HomeDrawerState extends State<HomeDrawer> {
             badges: data['badges'] is int
                 ? data['badges']
                 : (int.tryParse(data['badges']?.toString() ?? '0') ?? 0),
-            designation: data['designaton']?.toString(),
+            designation: data['designation']?.toString(),
             companyName: data['company_name']?.toString(),
             // isVerified: data['is_verified'] == 1 || data['is_verified'] == true,
             isOwnProfile: true,
@@ -113,6 +121,31 @@ class _HomeDrawerState extends State<HomeDrawer> {
       return url;
     }
     return 'assets/peersuser.png';
+  }
+
+  @override
+  void dispose() {
+    _meetingCountTimer?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _loadMeetingRequestsCount() async {
+    try {
+      final count = await _meetingService.getPendingMeetingCount();
+      if (mounted) {
+        setState(() {
+          _meetingRequestsCount = count;
+        });
+      }
+    } catch (_) {
+      // Silently ignore - badge will show 0
+    }
+  }
+
+  void _startMeetingCountTimer() {
+    _meetingCountTimer = Timer.periodic(const Duration(seconds: 2), (_) {
+      _loadMeetingRequestsCount();
+    });
   }
 
   Future<void> _rateApp() async {
@@ -161,6 +194,7 @@ class _HomeDrawerState extends State<HomeDrawer> {
     required VoidCallback onTap,
     Color? iconColor,
     Color? textColor,
+    int? badgeCount,
   }) {
     final screenHeight = MediaQuery.of(context).size.height;
     final isSmallScreen = screenHeight < 700;
@@ -179,19 +213,50 @@ class _HomeDrawerState extends State<HomeDrawer> {
             ),
             child: Row(
               children: [
-                Container(
-                  padding: const EdgeInsets.all(6),
-                  decoration: BoxDecoration(
-                    color: (iconColor ?? AppColor.headingtext).withValues(
-                      alpha: 0.1,
+                Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(6),
+                      decoration: BoxDecoration(
+                        color: (iconColor ?? AppColor.headingtext).withValues(
+                          alpha: 0.1,
+                        ),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Icon(
+                        icon,
+                        color: iconColor ?? AppColor.headingtext,
+                        size: isSmallScreen ? 16 : 20,
+                      ),
                     ),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Icon(
-                    icon,
-                    color: iconColor ?? AppColor.headingtext,
-                    size: isSmallScreen ? 16 : 20,
-                  ),
+                    // Badge for notification count
+                    if (badgeCount != null && badgeCount > 0)
+                      Positioned(
+                        right: -10,
+                        top: -10,
+                        child: Container(
+                          padding: const EdgeInsets.all(4),
+                          decoration: const BoxDecoration(
+                            color: Colors.red,
+                            shape: BoxShape.circle,
+                          ),
+                          constraints: const BoxConstraints(
+                            minWidth: 16,
+                            minHeight: 16,
+                          ),
+                          child: Text(
+                            badgeCount > 99 ? '99+' : badgeCount.toString(),
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 12,
+                              fontWeight: FontWeight.bold,
+                            ),
+                            textAlign: TextAlign.center,
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -446,7 +511,13 @@ class _HomeDrawerState extends State<HomeDrawer> {
                                                   _profile!
                                                       .companyName!
                                                       .isNotEmpty)
-                                                'at ${_profile!.companyName!}',
+                                                (_profile!.designation !=
+                                                            null &&
+                                                        _profile!
+                                                            .designation!
+                                                            .isNotEmpty)
+                                                    ? 'at ${_profile!.companyName!}'
+                                                    : _profile!.companyName!,
                                             ].join(' '),
                                             style: AppTypography.bodySmall
                                                 .copyWith(
@@ -526,6 +597,26 @@ class _HomeDrawerState extends State<HomeDrawer> {
                           showOnlyVideos: true,
                           title: 'Videos',
                         ),
+                      ),
+                    );
+                  },
+                ),
+                const Divider(
+                  height: 1,
+                  thickness: 1,
+                  indent: 16,
+                  endIndent: 16,
+                ),
+                _buildDrawerMenuItem(
+                  icon: Icons.calendar_month_outlined,
+                  title: 'Meeting Schedule',
+                  badgeCount: _meetingRequestsCount,
+                  onTap: () {
+                    Navigator.pop(context);
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => const MeetingScheduleScreen(),
                       ),
                     );
                   },

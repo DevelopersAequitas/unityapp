@@ -12,6 +12,7 @@ import 'package:unity/screen/leadership_interest_form_screen.dart';
 import 'package:unity/screen/leadership_form_history_screen.dart';
 import 'package:unity/screen/recommend_peer_form_screen.dart';
 import 'package:unity/screen/recommend_peer_history_screen.dart';
+import 'package:unity/screen/my_network_screen.dart';
 import 'package:unity/widgets/activities_bottom_sheet.dart';
 
 /// Highlight hub (formerly Latest): leadership, recommend peer, visitors, etc.
@@ -562,6 +563,19 @@ class _LatestUpdatesScreenState extends State<LatestUpdatesScreen> {
         onTap: () => _launchExternalUrl(
           'https://peersglobal.com/entrepreneur-certification/',
         ),
+      ),
+      _HighlightDefinition(
+        icon: Icons.people_rounded,
+        title: 'My Network',
+        gradientColors: const [Color(0xFF6366F1), Color(0xFF4F46E5)],
+        onTap: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => const MyNetworkScreen(),
+            ),
+          );
+        },
       ),
     ];
 

@@ -123,13 +123,14 @@ class _CoinsScreenState extends State<CoinsScreen> {
         title = reasonLabel.isNotEmpty ? reasonLabel : 'p2p meeting';
       }
     } else if (lowerActivityTypeForTitle.contains('referral') ||
-        lowerActivityTypeForTitle.contains('refer')) {
+        lowerActivityTypeForTitle.contains('refer') ||
+        reasonLabel.toLowerCase().contains('referral') ||
+        activityTitle.toLowerCase().contains('referral')) {
       // For referral
-      if (relatedUserName != null && relatedUserName.isNotEmpty) {
-        title = 'referral given $relatedUserName';
-      } else {
-        title = 'referral given';
-      }
+      final isSignup = lowerActivityTypeForTitle.contains('signup') ||
+          reasonLabel.toLowerCase().contains('signup') ||
+          activityTitle.toLowerCase().contains('signup');
+      title = isSignup ? 'referral signup' : 'referral given';
     } else if (lowerActivityTypeForTitle.contains('testimonial')) {
       // For testimonial
       if (relatedUserName != null && relatedUserName.isNotEmpty) {

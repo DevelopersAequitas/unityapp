@@ -38,6 +38,7 @@ class _P2PMeetingsScreenState extends State<P2PMeetingsScreen>
   bool _isLoadingPeerInitiated = false;
   String? _errorMessage;
   final ApiService _apiService = ApiService();
+  String? _currentUserId;
 
   // Default user image path
   static const String defaultUserImage = 'assets/peersuser.png';
@@ -51,6 +52,13 @@ class _P2PMeetingsScreenState extends State<P2PMeetingsScreen>
         _loadTabData(_tabController.index);
       }
     });
+    // Get current user ID first, then load meetings
+    _initializeAndLoad();
+  }
+
+  Future<void> _initializeAndLoad() async {
+    // Get current user ID first
+    _currentUserId = await _getCurrentUserId();
     // Load initiated meetings initially
     _loadInitiatedMeetings();
   }
@@ -112,7 +120,7 @@ class _P2PMeetingsScreenState extends State<P2PMeetingsScreen>
         _initiatedMeetings.clear();
         for (var item in items) {
           if (item is Map<String, dynamic>) {
-            final meeting = _mapToInitiatedMeetingModel(item);
+            final meeting = _mapToInitiatedMeetingModel(item, _currentUserId ?? '');
             if (meeting != null) {
               _initiatedMeetings.add(meeting);
             }
@@ -182,7 +190,7 @@ class _P2PMeetingsScreenState extends State<P2PMeetingsScreen>
         for (var item in items) {
           if (item is Map<String, dynamic>) {
             // For received meetings, the "other user" is the person who invited me
-            final meeting = _mapToInitiatedMeetingModel(item);
+            final meeting = _mapToInitiatedMeetingModel(item, _currentUserId ?? '');
             if (meeting != null) {
               // Mark these as not initiated by me for clarity
               _peerInitiatedMeetings.add(
@@ -266,7 +274,10 @@ class _P2PMeetingsScreenState extends State<P2PMeetingsScreen>
 
   // Map meeting model for "I Initiated" tab using filter=given endpoint
   // Also used for "Peer Initiated" tab using filter=received endpoint
-  P2PMeetingModel? _mapToInitiatedMeetingModel(Map<String, dynamic> item) {
+  P2PMeetingModel? _mapToInitiatedMeetingModel(
+    Map<String, dynamic> item,
+    String currentUserId,
+  ) {
     try {
       final id = item['id']?.toString() ?? '';
       final meetingDateStr = item['meeting_date']?.toString() ?? '';
@@ -286,23 +297,15 @@ class _P2PMeetingsScreenState extends State<P2PMeetingsScreen>
         createdAt = DateTime.now();
       }
 
-      // Get peer user information from API response
-      // For filter=given: other_user_name is the person I invited (peer_user_id)
-      // For filter=received: other_user_name is the person who invited me (initiator_user_id)
-      // API provides: other_user_name and other_user_profile_photo_url
+      // Use peer_name that we passed when logging the meeting
+      // or fall back to other_user_name from the API
+      String displayName =
+          item['peer_name']?.toString()?.trim() ??
+          item['other_user_name']?.toString()?.trim() ??
+          'Unknown';
 
-      // Use peer_user_id for given, initiator_user_id for received
-      final peerUserId =
-          item['peer_user_id']?.toString() ??
-          item['initiator_user_id']?.toString() ??
-          '';
-
-      // Extract name - other_user_name should be present in both endpoints
-      String? peerDisplayName = item['other_user_name']?.toString();
-      if (peerDisplayName != null) {
-        peerDisplayName = peerDisplayName.trim();
-        if (peerDisplayName.isEmpty) peerDisplayName = null;
-      }
+      // Get peer user ID
+      final peerUserId = item['peer_user_id']?.toString() ?? '';
 
       // Extract profile photo URL
       String? peerAvatarUrl = item['other_user_profile_photo_url']?.toString();
@@ -310,12 +313,6 @@ class _P2PMeetingsScreenState extends State<P2PMeetingsScreen>
         peerAvatarUrl = peerAvatarUrl.trim();
         if (peerAvatarUrl.isEmpty) peerAvatarUrl = null;
       }
-
-      // Use display name as user name if available
-      final peerUserName =
-          (peerDisplayName != null && peerDisplayName.isNotEmpty)
-          ? peerDisplayName
-          : 'Unknown';
 
       // Use profile photo URL if available and valid, otherwise use default
       String avatar = defaultUserImage;
@@ -333,15 +330,14 @@ class _P2PMeetingsScreenState extends State<P2PMeetingsScreen>
       return P2PMeetingModel(
         id: id,
         peerUserId: peerUserId,
-        peerUserName: peerUserName,
-        peerDisplayName: peerDisplayName,
+        peerUserName: displayName,
+        peerDisplayName: displayName,
         peerAvatar: avatar,
         meetingDate: meetingDate,
         meetingPlace: item['meeting_place']?.toString() ?? '',
         remarks: item['remarks']?.toString() ?? '',
         createdAt: createdAt,
-        isInitiatedByMe:
-            true, // All meetings from filter=given are initiated by current user
+        isInitiatedByMe: true,
       );
     } catch (e) {
       return null;
@@ -913,7 +909,7 @@ class _P2PMeetingsScreenState extends State<P2PMeetingsScreen>
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              meeting.displayName,
+                              'Meeting with ${meeting.displayName}',
                               style: AppTypography.title.bold.withColor(
                                 AppColor.textHeading,
                               ),

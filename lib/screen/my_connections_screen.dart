@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:unity/screen/main_layout_screen.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
@@ -491,13 +492,17 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
     // Track IDs of users that are already connected with the current user
     final Set<String> connectedIds = {};
 
-    // Load all members from API
+    // Load first page of members from API (20 members at a time)
     try {
-      members = await _connectionService.getAllMembers();
-      print('Successfully loaded ${members.length} members from API');
+      members = await _connectionService.getAllMembers(page: 1, limit: 20);
+      print('Successfully loaded ${members.length} members from API - page 1');
+
+      // Cache the first page
+      await _cacheDiscoverMembers(members, page: 1);
     } catch (e) {
       print('Error loading members from API: $e');
-      members = [];
+      // Try to load from cache on error
+      members = await _loadCachedDiscoverMembers(page: 1) ?? [];
     }
 
     // Load existing connections so we can hide them from Discover
@@ -551,11 +556,14 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
         print('WARNING: Current user ID is null, cannot filter!');
       }
 
-      // Add all members from API (excluding current user)
+      // Add members from API (excluding current user)
       _allMembers.addAll(members);
       print(
         'Added ${_allMembers.length} members to discover list (current user should be excluded)',
       );
+
+      // Determine if there are more members to load (if we got 20, there might be more)
+      _hasMoreDiscover = members.length == 20;
 
       // Double-check: ensure current user is NOT in the list
       if (_currentUserId != null) {
@@ -577,6 +585,59 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
     });
   }
 
+  /// Cache discover members for a specific page
+  Future<void> _cacheDiscoverMembers(
+    List<MemberListItem> members, {
+    required int page,
+  }) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final json = members
+          .map(
+            (m) => {
+              'id': m.id,
+              'display_name': m.displayName,
+              'company_name': m.companyName,
+              'city': m.city,
+              'profile_photo_url': m.profilePhotoUrl,
+            },
+          )
+          .toList();
+      await prefs.setString(
+        'cached_discover_members_page_$page',
+        jsonEncode(json),
+      );
+      print('Cached ${members.length} discover members - page $page');
+    } catch (e) {
+      print('Error caching discover members: $e');
+    }
+  }
+
+  /// Load discover members from cache
+  Future<List<MemberListItem>?> _loadCachedDiscoverMembers({
+    required int page,
+  }) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final cached = prefs.getString('cached_discover_members_page_$page');
+      if (cached == null) return null;
+
+      final List<dynamic> json = jsonDecode(cached);
+      return json.map((item) {
+        return MemberListItem(
+          id: item['id'] ?? '',
+          displayName: item['display_name'] ?? 'Unknown',
+          companyName: item['company_name'],
+          city: item['city'],
+          profilePhotoUrl: item['profile_photo_url'],
+        );
+      }).toList();
+    } catch (e) {
+      print('Error loading cached discover members: $e');
+      return null;
+    }
+  }
+
   Future<void> _loadMoreDiscover() async {
     if (_isLoadingMoreDiscover || !_hasMoreDiscover) return;
 
@@ -588,10 +649,15 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
     try {
       final members = await _connectionService.getAllMembers(
         page: _discoverPage,
+        limit: 20, // Load 20 at a time
       );
+
       if (members.isEmpty) {
         _hasMoreDiscover = false;
       } else {
+        // Cache this page
+        await _cacheDiscoverMembers(members, page: _discoverPage);
+
         final connectedIds = _connections.map((c) => c.id).toSet();
         final newMembers = members.where((member) {
           final memberId = member.id.toString().trim();
@@ -603,9 +669,40 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
 
         setState(() {
           _allMembers.addAll(newMembers);
+          // If we got less than 20, we've reached the end
+          _hasMoreDiscover = members.length == 20;
         });
       }
-    } catch (_) {}
+    } catch (e) {
+      print('Error loading more discover members: $e');
+      // Try to load from cache on error
+      try {
+        final cachedMembers = await _loadCachedDiscoverMembers(
+          page: _discoverPage,
+        );
+        if (cachedMembers != null && cachedMembers.isNotEmpty) {
+          print(
+            'Loaded discover members page $_discoverPage from cache due to error',
+          );
+          final connectedIds = _connections.map((c) => c.id).toSet();
+          final newMembers = cachedMembers.where((member) {
+            final memberId = member.id.toString().trim();
+            final currentId = _currentUserId?.toString().trim();
+            final isCurrentUser = memberId == currentId;
+            final isAlreadyConnected = connectedIds.contains(memberId);
+            return !isCurrentUser && !isAlreadyConnected;
+          }).toList();
+
+          setState(() {
+            _allMembers.addAll(newMembers);
+          });
+        } else {
+          _hasMoreDiscover = false;
+        }
+      } catch (_) {
+        _hasMoreDiscover = false;
+      }
+    }
 
     if (mounted) {
       setState(() {

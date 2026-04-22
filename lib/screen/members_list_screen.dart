@@ -22,7 +22,10 @@ class _MembersListScreenState extends State<MembersListScreen> {
   List<MemberListItem> _members = [];
   List<MemberListItem> _filteredMembers = [];
   bool _isLoading = true;
+  bool _isLoadingMore = false;
   String? _errorMessage;
+  int _currentPage = 1;
+  bool _hasMoreMembers = true;
 
   static const String defaultUserImage = 'assets/peersuser.png';
 
@@ -43,14 +46,19 @@ class _MembersListScreenState extends State<MembersListScreen> {
     setState(() {
       _isLoading = true;
       _errorMessage = null;
+      _currentPage = 1;
     });
 
     try {
-      final members = await _connectionService.getAllMembers();
+      final members = await _connectionService.getAllMembers(
+        page: 1,
+        limit: 20,
+      );
       if (mounted) {
         setState(() {
           _members = members;
           _filteredMembers = members;
+          _hasMoreMembers = members.length == 20;
           _isLoading = false;
         });
       }
@@ -60,6 +68,40 @@ class _MembersListScreenState extends State<MembersListScreen> {
           _errorMessage = e.toString().replaceAll('Exception: ', '');
           _isLoading = false;
         });
+      }
+    }
+  }
+
+  Future<void> _loadMoreMembers() async {
+    if (_isLoadingMore || !_hasMoreMembers) return;
+
+    setState(() {
+      _isLoadingMore = true;
+    });
+
+    try {
+      _currentPage++;
+      final members = await _connectionService.getAllMembers(
+        page: _currentPage,
+        limit: 20,
+      );
+      if (mounted) {
+        setState(() {
+          _members.addAll(members);
+          _hasMoreMembers = members.length == 20;
+          _isLoadingMore = false;
+        });
+        // Reapply search filter
+        _filterMembers();
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _isLoadingMore = false;
+        });
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Error loading more: $e')));
       }
     }
   }
@@ -276,16 +318,55 @@ class _MembersListScreenState extends State<MembersListScreen> {
   }
 
   Widget _buildMembersList() {
+    // Add 1 to item count if there are more members to load
+    final itemCount = _hasMoreMembers
+        ? _filteredMembers.length + 1
+        : _filteredMembers.length;
+
     return RefreshIndicator(
       onRefresh: _loadMembers,
       child: ListView.builder(
         padding: const EdgeInsets.symmetric(horizontal: 16),
-        itemCount: _filteredMembers.length,
+        itemCount: itemCount,
         itemBuilder: (context, index) {
+          // Show loading button at the end if there are more members
+          if (index == _filteredMembers.length) {
+            return _buildLoadMoreButton();
+          }
+
           final member = _filteredMembers[index];
+
+          // Auto-load more when user is within 5 items of the end
+          if (index == _filteredMembers.length - 5 &&
+              _hasMoreMembers &&
+              !_isLoadingMore) {
+            _loadMoreMembers();
+          }
+
           return _buildMemberCard(member);
         },
       ),
+    );
+  }
+
+  Widget _buildLoadMoreButton() {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 16),
+      child: _isLoadingMore
+          ? const Center(
+              child: SizedBox(
+                height: 40,
+                width: 40,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              ),
+            )
+          : Center(
+              child: ElevatedButton.icon(
+                onPressed: _loadMoreMembers,
+                icon: const Icon(Icons.add),
+                label: const Text('Load More Members'),
+              ),
+            ),
     );
   }
 

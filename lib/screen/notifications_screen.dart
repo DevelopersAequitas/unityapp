@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:unity/screen/business_deals_screen.dart';
-import 'package:unity/screen/p2p_meetings_screen.dart';
+import 'package:unity/screen/meeting_schedule_screen.dart';
 import 'package:unity/screen/referrals_screen.dart';
 import 'package:unity/screen/circle_join_requests_screen.dart';
 import 'package:unity/screen/register_visitor_history_screen.dart';
@@ -85,6 +85,25 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     }
   }
 
+  Future<void> _markAsRead(Map<String, dynamic> item) async {
+    try {
+      final notificationId = item['id']?.toString();
+      if (notificationId == null) return;
+
+      await _apiService.put(
+        '/notifications/$notificationId/mark-as-read',
+        body: {},
+        requiresAuth: true,
+      );
+
+      // Refresh the notifications list
+      await _load();
+    } catch (e) {
+      // Silently handle error
+      print('Error marking as read: $e');
+    }
+  }
+
   String _when(String? iso) {
     if (iso == null || iso.trim().isEmpty) return '—';
     try {
@@ -113,10 +132,27 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       final dt = data['title']?.toString().trim();
       if (dt != null && dt.isNotEmpty) return dt;
     }
-    final type = item['type']?.toString().trim();
-    if (type?.toLowerCase() == 'new_message') return 'New Message';
-    return (type == null || type.isEmpty) ? 'Notification' : type;
+    final type = item['type']?.toString().trim() ?? '';
+    if (type.isEmpty) return 'Notification';
+    if (type.toLowerCase() == 'new_message') return 'New Message';
+
+    // Specific mappings for known types
+    if (type == 'p2p_meeting_accepted') return 'Meeting Accepted';
+    if (type == 'p2p_meeting_rejected') return 'Meeting Rejected';
+    if (type == 'p2p_meeting_request') return 'Meeting Request';
+
+    // Fallback: Format snake_case to Title Case
+    return type
+        .split('_')
+        .map(
+          (word) =>
+              word.isEmpty
+                  ? ''
+                  : '${word[0].toUpperCase()}${word.substring(1).toLowerCase()}',
+        )
+        .join(' ');
   }
+
 
   String _bodyFor(Map<String, dynamic> item) {
     final payload = item['payload'];
@@ -127,8 +163,19 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       final db = data['body']?.toString().trim();
       if (db != null && db.isNotEmpty) return db;
     }
+    final type = item['type']?.toString().trim() ?? '';
+    if (type == 'p2p_meeting_accepted') {
+      return 'Your meeting request has been accepted.';
+    }
+    if (type == 'p2p_meeting_rejected') {
+      return 'Your meeting request has been rejected.';
+    }
+    if (type == 'p2p_meeting_request') {
+      return 'You have a new meeting request.';
+    }
     return '';
   }
+
 
   String _messageBodyFor(Map<String, dynamic> item) {
     final type = item['type']?.toString().trim();
@@ -210,13 +257,22 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     final nt = notificationType.toLowerCase();
     final it = itemType.toLowerCase();
     final ntt = notifiableType.toLowerCase();
-    if ((nt.contains('circle') && nt.contains('join')) ||
-        (it.contains('circle') && it.contains('join')) ||
-        // Some backends use notification_type like "circle_request" or similar.
-        nt.contains('circle') ||
-        it.contains('circle') ||
-        // If backend provides a notifiable type that is a Circle-related model.
-        ntt.contains('circle')) {
+
+    // Check for P2P meeting request notifications
+    if ((nt.contains('p2p') && nt.contains('meeting')) ||
+        (it.contains('p2p') && it.contains('meeting')) ||
+        (ntt.contains('p2p') && ntt.contains('meeting')) ||
+        nt.contains('meeting_request') ||
+        it.contains('meeting_request')) {
+      target = const MeetingScheduleScreen();
+    }
+
+    if (target == null &&
+        ((nt.contains('circle') && nt.contains('join')) ||
+            (it.contains('circle') && it.contains('join')) ||
+            nt.contains('circle') ||
+            it.contains('circle') ||
+            ntt.contains('circle'))) {
       target = const CircleJoinRequestsScreen(initialTab: 1);
     }
 
@@ -235,7 +291,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           target = const RequirementsScreen();
           break;
         case 'p2p_meeting':
-          target = const P2PMeetingsScreen();
+          target = const MeetingScheduleScreen();
           break;
         case 'visitor_registration':
           target = const RegisterVisitorHistoryScreen();
@@ -379,62 +435,126 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         : _bodyFor(item);
     final createdAt = item['created_at']?.toString();
     final when = _when(createdAt);
-    return InkWell(
-      onTap: () => _openTarget(item),
-      borderRadius: BorderRadius.circular(14),
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 10),
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: AppColor.cardBorder),
-        ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        child: Text(
-                          title,
-                          style: AppTypography.titleSmall.withColor(
-                            AppColor.textHeading,
+
+    // Check if this is a meeting notification
+    final payload = item['payload'];
+    final notificationType = (payload is Map<String, dynamic>)
+        ? payload['notification_type']?.toString().trim() ?? ''
+        : '';
+    final isMeetingNotification =
+        (notificationType.contains('p2p') &&
+            notificationType.contains('meeting')) ||
+        notificationType.contains('meeting_request') ||
+        type?.toLowerCase().contains('meeting_request') == true ||
+        type?.toLowerCase().contains('p2p') == true;
+
+    return GestureDetector(
+      onLongPress: () {
+        showModalBottomSheet(
+          context: context,
+          builder: (context) => Container(
+            padding: const EdgeInsets.symmetric(vertical: 16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ListTile(
+                  leading: const Icon(Icons.done_all, color: Colors.green),
+                  title: const Text('Mark as Read'),
+                  onTap: () {
+                    Navigator.pop(context);
+                    _markAsRead(item);
+                  },
+                ),
+                const Divider(height: 1),
+                ListTile(
+                  leading: const Icon(Icons.close, color: Colors.red),
+                  title: const Text('Close'),
+                  onTap: () => Navigator.pop(context),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+      child: InkWell(
+        onTap: () => _openTarget(item),
+        borderRadius: BorderRadius.circular(14),
+        child: Container(
+          margin: const EdgeInsets.only(bottom: 10),
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: AppColor.cardBorder),
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: Text(
+                            title,
+                            style: AppTypography.titleSmall.withColor(
+                              AppColor.textHeading,
+                            ),
                           ),
                         ),
-                      ),
-                      const SizedBox(width: 10),
+                        const SizedBox(width: 10),
+                        Text(
+                          when,
+                          style: AppTypography.captionSmall.withColor(
+                            AppColor.textSecondary,
+                          ),
+                          textAlign: TextAlign.right,
+                        ),
+                      ],
+                    ),
+                    if (body.isNotEmpty) ...[
+                      const SizedBox(height: 6),
                       Text(
-                        when,
-                        style: AppTypography.captionSmall.withColor(
+                        body,
+                        style: AppTypography.bodySmall.withColor(
                           AppColor.textSecondary,
                         ),
-                        textAlign: TextAlign.right,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
                       ),
                     ],
-                  ),
-                  if (body.isNotEmpty) ...[
-                    const SizedBox(height: 6),
-                    Text(
-                      body,
-                      style: AppTypography.bodySmall.withColor(
-                        AppColor.textSecondary,
-                      ),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
                   ],
-                ],
+                ),
               ),
-            ),
-            const SizedBox(width: 8),
-            const Icon(Icons.chevron_right_rounded, color: Colors.grey),
-          ],
+              const SizedBox(width: 8),
+              // Show badge for meeting notifications
+              if (isMeetingNotification)
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColor.primary.withOpacity(0.15),
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: Text(
+                    'Meeting',
+                    style: AppTypography.bodySmall.copyWith(
+                      color: AppColor.primary,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                )
+              else
+                const SizedBox.shrink(),
+              const SizedBox(width: 8),
+              const Icon(Icons.chevron_right_rounded, color: Colors.grey),
+            ],
+          ),
         ),
       ),
     );

@@ -21,13 +21,19 @@ class PostService {
         trimmed.startsWith('<HTML');
   }
 
-  /// Fetches posts from the feed
+  /// Fetches posts from the feed with pagination and caching support
   ///
   /// API Endpoint: GET /posts/feed
   ///
   /// [page] - Page number for pagination (default: 1)
+  /// [perPage] - Items per page (default: 20)
   ///
   /// Returns: Map with 'success' boolean, 'data' containing 'items' and 'pagination'
+  ///
+  /// Caching Strategy:
+  /// - Each page is cached separately: cached_posts_feed_page_$page
+  /// - Page 1 is also cached as main feed cache for offline support
+  /// - If API fails, tries to load from cache
   Future<Map<String, dynamic>> fetchPosts({
     int page = 1,
     int perPage = 20,
@@ -60,9 +66,12 @@ class PostService {
           return await _tryLoadCachedPosts(page, 'Response body is empty');
         }
 
-        // Cache the entire feed for page 1
+        // Cache this page
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setString('cached_posts_feed_page_$page', responseBody);
+
+        // Also cache page 1 as the main feed cache for quick reference
         if (page == 1) {
-          final prefs = await SharedPreferences.getInstance();
           await prefs.setString('cached_posts_feed', responseBody);
         }
 
@@ -131,39 +140,47 @@ class PostService {
   }
 
   /// Try to load posts from cache if offline or error occurs
+  /// Tries to load specific page cache first, then falls back to page 1 cache
   Future<Map<String, dynamic>> _tryLoadCachedPosts(
     int page,
     String defaultMessage,
   ) async {
-    if (page == 1) {
-      try {
-        final prefs = await SharedPreferences.getInstance();
-        final cached = prefs.getString('cached_posts_feed');
-        if (cached != null) {
-          final data = jsonDecode(cached);
+    try {
+      final prefs = await SharedPreferences.getInstance();
 
-          Map<String, dynamic>? responseData;
-          if (data is Map<String, dynamic>) {
-            if (data.containsKey('data') && data['data'] is Map) {
-              responseData = data['data'] as Map<String, dynamic>;
-            } else {
-              responseData = data;
-            }
-          }
+      // Try to load the specific page cache first
+      String? cached = prefs.getString('cached_posts_feed_page_$page');
 
-          final items = responseData?['items'] as List<dynamic>? ?? [];
-          final pagination =
-              responseData?['pagination'] as Map<String, dynamic>? ?? {};
-
-          return {
-            'success': true,
-            'data': {'items': items, 'pagination': pagination},
-            'message': 'Loaded from offline cache',
-          };
-        }
-      } catch (e) {
-        // Cache parsing failed
+      // If specific page cache not found, try page 1 cache
+      if (cached == null && page != 1) {
+        cached = prefs.getString('cached_posts_feed');
       }
+
+      if (cached != null) {
+        final data = jsonDecode(cached);
+
+        Map<String, dynamic>? responseData;
+        if (data is Map<String, dynamic>) {
+          if (data.containsKey('data') && data['data'] is Map) {
+            responseData = data['data'] as Map<String, dynamic>;
+          } else {
+            responseData = data;
+          }
+        }
+
+        final items = responseData?['items'] as List<dynamic>? ?? [];
+        final pagination =
+            responseData?['pagination'] as Map<String, dynamic>? ?? {};
+
+        return {
+          'success': true,
+          'data': {'items': items, 'pagination': pagination},
+          'message': 'Loaded from offline cache - page $page',
+        };
+      }
+    } catch (e) {
+      print('Cache loading error: $e');
+      // Cache parsing failed - will return error below
     }
 
     return {'success': false, 'message': defaultMessage};
