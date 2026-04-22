@@ -29,6 +29,9 @@ class CircleModel {
   final String industryDirectorCompany;
   final String stage;
   final String ranking;
+  final String? lastMessage;
+  final DateTime? lastMessageTime;
+  final int unreadCount;
 
   CircleModel({
     required this.id,
@@ -61,6 +64,9 @@ class CircleModel {
     this.industryDirectorCompany = '',
     this.stage = '',
     this.ranking = '',
+    this.lastMessage,
+    this.lastMessageTime,
+    this.unreadCount = 0,
   });
 
   CircleModel copyWith({
@@ -94,6 +100,9 @@ class CircleModel {
     String? industryDirectorCompany,
     String? stage,
     String? ranking,
+    String? lastMessage,
+    DateTime? lastMessageTime,
+    int? unreadCount,
   }) {
     return CircleModel(
       id: id ?? this.id,
@@ -126,6 +135,9 @@ class CircleModel {
       industryDirectorCompany: industryDirectorCompany ?? this.industryDirectorCompany,
       stage: stage ?? this.stage,
       ranking: ranking ?? this.ranking,
+      lastMessage: lastMessage ?? this.lastMessage,
+      lastMessageTime: lastMessageTime ?? this.lastMessageTime,
+      unreadCount: unreadCount ?? this.unreadCount,
     );
   }
 }

@@ -12,9 +12,11 @@ import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/theme/avatar/app_avatar_sizes.dart';
 
 import 'package:unity/widgets/shared_app_bar.dart';
+import 'package:unity/screen/circle_chat_list_screen.dart';
 
 class ChatListScreen extends StatefulWidget {
-  const ChatListScreen({super.key});
+  final int initialIndex;
+  const ChatListScreen({super.key, this.initialIndex = 0});
 
   @override
   State<ChatListScreen> createState() => _ChatListScreenState();
@@ -212,54 +214,81 @@ class _ChatListScreenState extends State<ChatListScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Stack(
-      children: [
-        Scaffold(
-          backgroundColor: _bg,
-          appBar: const SharedAppBar(titleText: 'Message'),
-          body: Column(
-            children: [
-              Container(
-                color: Colors.white,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 8,
-                ),
-                child: TextField(
-                  controller: _searchController,
-                  style: AppTypography.body.withColor(_textPrimary),
-                  decoration: InputDecoration(
-                    hintText: 'Search',
-                    hintStyle: AppTypography.body.withColor(_textMuted),
-                    prefixIcon: const Icon(
-                      Icons.search_rounded,
-                      color: _textMuted,
-                      size: 22,
-                    ),
-                    filled: true,
-                    fillColor: const Color(0xFFF1F5F9),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: BorderSide.none,
-                    ),
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 12,
-                    ),
-                  ),
-                ),
+    return DefaultTabController(
+      length: 2,
+      initialIndex: widget.initialIndex,
+      child: Stack(
+        children: [
+          Scaffold(
+            backgroundColor: _bg,
+            appBar: SharedAppBar(
+              titleText: 'Message',
+              bottom: TabBar(
+                indicatorColor: AppColor.primary,
+                indicatorWeight: 3,
+                labelColor: AppColor.primary,
+                unselectedLabelColor: _textSecondary,
+                labelStyle: AppTypography.bodyLarge.copyWith(fontWeight: FontWeight.w700),
+                unselectedLabelStyle: AppTypography.bodyLarge.copyWith(fontWeight: FontWeight.w500),
+                tabs: const [
+                  Tab(text: 'Messages'),
+                  Tab(text: 'Circle Chat'),
+                ],
               ),
-              Expanded(child: _buildBody()),
-            ],
-          ),
-        ),
-        if (_isOpeningChat)
-          Container(
-            color: Colors.black26,
-            child: const Center(
-              child: CircularProgressIndicator(color: Colors.white),
+            ),
+            body: TabBarView(
+              children: [
+                _buildMessagesTab(),
+                const CircleChatListScreen(),
+              ],
             ),
           ),
+          if (_isOpeningChat)
+            Container(
+              color: Colors.black26,
+              child: const Center(
+                child: CircularProgressIndicator(color: Colors.white),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMessagesTab() {
+    return Column(
+      children: [
+        Container(
+          color: Colors.white,
+          padding: const EdgeInsets.symmetric(
+            horizontal: 16,
+            vertical: 8,
+          ),
+          child: TextField(
+            controller: _searchController,
+            style: AppTypography.body.withColor(_textPrimary),
+            decoration: InputDecoration(
+              hintText: 'Search',
+              hintStyle: AppTypography.body.withColor(_textMuted),
+              prefixIcon: const Icon(
+                Icons.search_rounded,
+                color: _textMuted,
+                size: 22,
+              ),
+              filled: true,
+              fillColor: const Color(0xFFF1F5F9),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: BorderSide.none,
+              ),
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 16,
+                vertical: 12,
+              ),
+            ),
+          ),
+        ),
+        Expanded(child: _buildBody()),
       ],
     );
   }

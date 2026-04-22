@@ -14,6 +14,7 @@ import 'package:unity/screen/recommend_peer_form_screen.dart';
 import 'package:unity/screen/recommend_peer_history_screen.dart';
 import 'package:unity/screen/my_network_screen.dart';
 import 'package:unity/widgets/activities_bottom_sheet.dart';
+import 'package:unity/screen/chat_list_screen.dart';
 
 /// Highlight hub (formerly Latest): leadership, recommend peer, visitors, etc.
 /// Kept separate from the timeline feed, similar
@@ -577,16 +578,22 @@ class _LatestUpdatesScreenState extends State<LatestUpdatesScreen> {
           );
         },
       ),
+      _HighlightDefinition(
+        icon: Icons.forum_rounded,
+        title: 'Circle chat',
+        gradientColors: const [Color(0xFF6366F1), Color(0xFF8B5CF6)],
+        onTap: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => const ChatListScreen(initialIndex: 1),
+            ),
+          );
+        },
+      ),
     ];
 
     final circleComingSoonItems = <_HighlightDefinition>[
-      _HighlightDefinition(
-        icon: Icons.lock_rounded,
-        title: 'Circle chat',
-        gradientColors: const [Color(0xFF6366F1), Color(0xFF8B5CF6)],
-        locked: true,
-        onTap: _showComingSoonMessage,
-      ),
       _HighlightDefinition(
         icon: Icons.lock_rounded,
         title: 'Personal dashboard',

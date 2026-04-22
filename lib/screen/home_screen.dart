@@ -11,6 +11,7 @@ import 'package:unity/widgets/coin_notification_dialog.dart';
 import 'package:unity/services/coin_service.dart';
 import 'package:unity/services/settings_preferences_service.dart';
 import 'package:unity/models/post_model.dart';
+import 'package:unity/models/chat_models.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/widgets/post_card.dart';
@@ -18,6 +19,7 @@ import 'package:unity/widgets/comment_bottom_sheet.dart';
 import 'package:unity/widgets/bottom_nav_bar.dart';
 // import 'package:unity/widgets/shared_app_bar.dart';
 import 'package:unity/widgets/shimmer_widget.dart';
+import 'package:unity/services/chat_service.dart';
 import 'package:unity/screen/create_post_screen.dart';
 import 'package:unity/screen/my_connections_screen.dart';
 import 'package:unity/screen/main_layout_screen.dart';
@@ -28,8 +30,10 @@ import 'package:unity/screen/requirements_screen.dart';
 import 'package:unity/screen/events_list_screen.dart';
 import 'package:unity/screen/event_gallery_screen.dart';
 import 'package:unity/services/profile_service.dart';
-import 'package:unity/models/profile_model.dart';
-import 'package:unity/screen/member_profile_screen.dart';
+import 'package:unity/models/circle_model.dart';
+import 'package:unity/models/member_model.dart';
+import 'package:unity/screen/circle_group_chat_screen.dart';
+import 'package:unity/screen/community_feed_screen.dart';
 import 'package:unity/widgets/activities_bottom_sheet.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'dart:io';
@@ -42,9 +46,13 @@ import 'package:path_provider/path_provider.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:unity/screen/chat_list_screen.dart';
 import 'package:unity/services/connection_service.dart';
-import 'package:unity/services/chat_service.dart';
+import 'package:unity/services/circle_chat_service.dart';
+import 'package:unity/services/circle_service.dart';
+import 'package:unity/models/circle_chat_models.dart';
 import 'package:unity/services/access_control_service.dart';
 import 'package:unity/services/p2p_meeting_service.dart';
+import 'package:unity/models/profile_model.dart';
+import 'package:unity/screen/member_profile_screen.dart';
 import 'package:unity/widgets/subscription_bottom_sheet.dart';
 import 'package:unity/screen/life_impact_history_screen.dart';
 import 'package:unity/screen/notifications_screen.dart';
@@ -130,6 +138,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   final ImpactService _impactService = ImpactService();
   final ConnectionService _connectionService = ConnectionService();
   final ChatService _chatService = ChatService();
+  final CircleChatService _circleChatService = CircleChatService();
+  final CircleService _circleService = CircleService();
   final P2PMeetingService _meetingService = P2PMeetingService();
 
   /// Periodic timer to keep badges (connections + chat unread) in sync
@@ -147,8 +157,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   int _totalNotificationsCount = 0;
   int _seenNotificationsCount = 0;
 
-  /// Total unread messages across all chats
+  /// Total unread messages across all chats (Private + Circle)
   int _chatUnreadCount = 0;
+
+  /// Track last seen message IDs to show notifications for new ones
+  final Set<String> _notifiedMessageIds = {};
 
   /// Total Impact (from GET /life-impact/history)
   int _totalImpactCount = 0;
@@ -268,19 +281,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     }
   }
 
-  /// Load total unread messages across all chats
+  /// Load total unread messages across all chats (Private + Circle)
   Future<void> _loadChatUnreadCount() async {
     try {
-      // 1) Load all chats
-      final chats = await _chatService.getChats();
-
-      // 2) For each chat, load its messages and count ONLY messages that:
-      //    - are not read (isRead == false)
-      //    - are sent by the OTHER user (so we don't count your own messages)
-      //
-      // This ensures we never count "today's messages" or old messages,
-      // only the ones that are truly unread for the current user.
       int totalUnreadMessages = 0;
+
+      // 1) Private Chats
+      final chats = await _chatService.getChats();
       for (final chat in chats) {
         final otherId = chat.otherUser?.id;
         if (otherId == null || otherId.isEmpty) continue;
@@ -288,13 +295,56 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         final messages = await _chatService.getMessages(
           chat.id,
           page: 1,
-          perPage: 100,
+          perPage: 20, // Just need enough to see recent unreads
         );
 
         final unreadInThisChat = messages
             .where((m) => !m.isRead && m.senderId == otherId)
             .length;
         totalUnreadMessages += unreadInThisChat;
+
+        // Show notification for new private message
+        if (unreadInThisChat > 0) {
+          final lastMsg = messages.firstWhere((m) => !m.isRead && m.senderId == otherId);
+          _showNewMessageNotification(
+            title: chat.otherUser?.displayName ?? 'New Message',
+            body: lastMsg.content,
+            messageId: lastMsg.id,
+          );
+        }
+      }
+
+      // 2) Circle Chats
+      final circles = await _circleService.fetchMyCircles();
+      for (final circle in circles) {
+        try {
+          final result = await _circleChatService.getMessages(
+            circle.id,
+            page: 1,
+          );
+          final List<CircleChatMessage> messages = result['messages'] as List<CircleChatMessage>;
+
+          final int unreadInThisCircle = messages
+              .where((m) => !m.isReadByMe && !m.isMine)
+              .length;
+          totalUnreadMessages += unreadInThisCircle;
+
+          // Show notification for new circle message
+          if (unreadInThisCircle > 0) {
+            final lastMsg = messages.firstWhere((m) => !m.isReadByMe && !m.isMine);
+            _showNewMessageNotification(
+              title: circle.name,
+              body: '${lastMsg.sender.name}: ${lastMsg.messageText}',
+              messageId: lastMsg.id,
+              circleId: circle.id,
+              avatarUrl: null, // Circles use icons usually, could pass icon
+              isCircle: true,
+              circle: circle,
+            );
+          }
+        } catch (_) {
+          // Ignore individual circle errors
+        }
       }
 
       if (mounted) {
@@ -303,8 +353,136 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         });
       }
     } catch (_) {
-      // Silently ignore - badge will show 0
+      // Silently ignore - badge will show current count or 0
     }
+  }
+
+  /// Show an in-app notification for a new message (WhatsApp style)
+  void _showNewMessageNotification({
+    required String title,
+    required String body,
+    required String messageId,
+    String? circleId,
+    String? avatarUrl,
+    bool isCircle = false,
+    CircleModel? circle,
+  }) {
+    if (_notifiedMessageIds.contains(messageId)) return;
+    _notifiedMessageIds.add(messageId);
+
+    late OverlayEntry entry;
+    
+    // Play sound (using existing dialog helper)
+    CoinNotificationDialog.playSoundOnly();
+
+    entry = OverlayEntry(
+      builder: (context) {
+        final mediaQuery = MediaQuery.of(context);
+        final topPadding = mediaQuery.padding.top + 8;
+
+        return Positioned(
+          top: topPadding,
+          left: 8,
+          right: 8,
+          child: Material(
+            color: Colors.transparent,
+            child: Dismissible(
+              key: UniqueKey(),
+              direction: DismissDirection.horizontal,
+              onDismissed: (_) {
+                if (entry.mounted) entry.remove();
+              },
+              child: GestureDetector(
+                onTap: () {
+                  if (entry.mounted) entry.remove();
+                  if (isCircle && circle != null) {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => CircleGroupChatScreen(circle: circle),
+                      ),
+                    );
+                  } else {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => const ChatListScreen(),
+                      ),
+                    );
+                  }
+                },
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF075E54), // WhatsApp-style green
+                    borderRadius: BorderRadius.circular(18),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withOpacity(0.28),
+                        blurRadius: 14,
+                        offset: const Offset(0, 6),
+                      ),
+                    ],
+                  ),
+                  child: Row(
+                    children: [
+                      CircleAvatar(
+                        radius: 24,
+                        backgroundColor: Colors.white24,
+                        backgroundImage: (avatarUrl != null && avatarUrl.isNotEmpty)
+                            ? NetworkImage(avatarUrl)
+                            : null,
+                        child: (avatarUrl == null || avatarUrl.isEmpty)
+                            ? Icon(
+                                isCircle ? Icons.groups_rounded : Icons.person_rounded,
+                                color: Colors.white,
+                                size: 24,
+                              )
+                            : null,
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              isCircle ? 'New circle message' : 'New message',
+                              style: AppTypography.captionSmall.withColor(Colors.white70),
+                            ),
+                            Text(
+                              title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppTypography.bodyMedium.semiBold.withColor(Colors.white),
+                            ),
+                            Text(
+                              body,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppTypography.bodySmall.withColor(Colors.white),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      const Icon(Icons.chat_bubble_rounded, color: Colors.white70, size: 20),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+
+    Overlay.of(context).insert(entry);
+
+    // Auto-dismiss
+    Future.delayed(const Duration(milliseconds: 3200), () {
+      if (entry.mounted) entry.remove();
+    });
   }
 
   @override
