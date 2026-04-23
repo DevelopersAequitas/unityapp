@@ -1,24 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:unity/features/requirements/presentation/screens/my_requirements_screen.dart';
 import 'package:unity/screen/main_layout_screen.dart';
 import 'package:unity/theme/color/app_color.dart';
-import 'package:unity/theme/typography/app_typography.dart';
-import 'package:unity/widgets/bottom_nav_bar.dart';
+import 'package:unity/theme/typography/app_typography.dart'; 
 import 'package:unity/bloc/coin/coin_bloc.dart';
 import 'package:unity/bloc/coin/coin_state.dart';
 import 'package:unity/widgets/coin_notification_dialog.dart';
 import 'package:unity/services/coin_service.dart';
 import 'package:unity/services/settings_preferences_service.dart';
 import 'package:unity/screen/business_deals_screen.dart';
-import 'package:unity/screen/p2p_meetings_screen.dart';
-import 'package:unity/screen/requirements_screen.dart';
+import 'package:unity/screen/p2p_meetings_screen.dart'; 
 import 'package:unity/screen/referrals_screen.dart';
 import 'package:unity/screen/testimonials_screen.dart';
-import 'package:unity/screen/ask_form_screen.dart';
-import 'package:unity/screen/home_screen.dart';
-import 'package:unity/screen/my_connections_screen.dart';
-import 'package:unity/screen/latest_updates_screen.dart';
-import 'package:unity/screen/feed_screen.dart';
+import 'package:unity/screen/ask_form_screen.dart'; 
 import 'package:unity/widgets/activities_bottom_sheet.dart';
 import 'package:unity/widgets/shared_app_bar.dart';
 
@@ -267,7 +262,7 @@ class _MyActivityScreenState extends State<MyActivityScreen> {
       'icon': Icons.description_rounded,
       'title': 'Requirement',
       'gradientColors': [Color(0xFF10B981), Color(0xFF059669)],
-      'screen': RequirementsScreen(),
+      'screen': MyRequirementsScreen(),
       'refreshCoins': true,
     },
     {

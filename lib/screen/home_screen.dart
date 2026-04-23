@@ -7,11 +7,12 @@ import 'package:unity/bloc/post_feed/post_feed_state.dart';
 import 'package:unity/bloc/coin/coin_bloc.dart';
 import 'package:unity/bloc/coin/coin_event.dart';
 import 'package:unity/bloc/coin/coin_state.dart';
+import 'package:unity/features/notifications/presentation/screens/notification_screen.dart';
+import 'package:unity/features/requirements/presentation/screens/my_requirements_screen.dart';
 import 'package:unity/widgets/coin_notification_dialog.dart';
 import 'package:unity/services/coin_service.dart';
 import 'package:unity/services/settings_preferences_service.dart';
 import 'package:unity/models/post_model.dart';
-import 'package:unity/models/chat_models.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/widgets/post_card.dart';
@@ -26,14 +27,11 @@ import 'package:unity/screen/main_layout_screen.dart';
 import 'package:unity/screen/profile_screen.dart';
 import 'package:unity/screen/coins_screen.dart';
 import 'package:unity/screen/timeline_feed_screen.dart';
-import 'package:unity/screen/requirements_screen.dart';
 import 'package:unity/screen/events_list_screen.dart';
 import 'package:unity/screen/event_gallery_screen.dart';
 import 'package:unity/services/profile_service.dart';
 import 'package:unity/models/circle_model.dart';
-import 'package:unity/models/member_model.dart';
 import 'package:unity/screen/circle_group_chat_screen.dart';
-import 'package:unity/screen/community_feed_screen.dart';
 import 'package:unity/widgets/activities_bottom_sheet.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'dart:io';
@@ -54,8 +52,7 @@ import 'package:unity/services/p2p_meeting_service.dart';
 import 'package:unity/models/profile_model.dart';
 import 'package:unity/screen/member_profile_screen.dart';
 import 'package:unity/widgets/subscription_bottom_sheet.dart';
-import 'package:unity/screen/life_impact_history_screen.dart';
-import 'package:unity/screen/notifications_screen.dart';
+import 'package:unity/screen/life_impact_history_screen.dart'; 
 import 'package:unity/services/impact_service.dart';
 import 'package:unity/screen/report_post_dialog_home.dart';
 
@@ -1612,7 +1609,7 @@ Just explore and see if it resonates.''';
                       await Navigator.push(
                         context,
                         MaterialPageRoute(
-                          builder: (context) => const NotificationsScreen(),
+                          builder: (context) => const NotificationScreen(),
                         ),
                       );
 
@@ -2518,7 +2515,7 @@ Just explore and see if it resonates.''';
                               context,
                               MaterialPageRoute(
                                 builder: (context) =>
-                                    const RequirementsScreen(),
+                                    const MyRequirementsScreen(),
                               ),
                             );
                           },

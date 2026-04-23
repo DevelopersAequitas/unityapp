@@ -1,0 +1,33 @@
+import 'package:equatable/equatable.dart';
+
+class NotificationItem extends Equatable {
+  final String id;
+  final String type;
+  final String title;
+  final String body;
+  final String? createdAt;
+  final Map<String, dynamic> payload;
+
+  const NotificationItem({
+    required this.id,
+    required this.type,
+    required this.title,
+    required this.body,
+    this.createdAt,
+    required this.payload,
+  });
+
+  @override
+  List<Object?> get props => [id, type, title, body, createdAt, payload];
+
+  bool get isMessage => type.toLowerCase().contains('message') || 
+                       payload['notification_type']?.toString().toLowerCase().contains('message') == true;
+
+  bool get isMeetingNotification {
+    final notificationType = payload['notification_type']?.toString().trim().toLowerCase() ?? '';
+    return (notificationType.contains('p2p') && notificationType.contains('meeting')) ||
+           notificationType.contains('meeting_request') ||
+           type.toLowerCase().contains('meeting_request') ||
+           type.toLowerCase().contains('p2p');
+  }
+}

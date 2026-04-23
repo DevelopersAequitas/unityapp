@@ -5,11 +5,6 @@ import 'package:video_player/video_player.dart';
 import 'package:unity/utils/media_url_utils.dart';
 import 'package:visibility_detector/visibility_detector.dart';
 
-/// Feed video player based on `video_player`.
-///
-/// - Initializes only when user taps.
-/// - Starts playback immediately with audio enabled.
-/// - Shows loader/error + retry.
 class OptimizedVideoPlayer extends StatefulWidget {
   const OptimizedVideoPlayer({
     super.key,
@@ -67,9 +62,10 @@ class _OptimizedVideoPlayerState extends State<OptimizedVideoPlayer> {
 
   Future<void> _initAndMaybePlay() async {
     if (!mounted) return;
-    if (_controller != null) return; // already initialized
+    if (_controller != null) return;
 
     final resolvedUrl = MediaUrlUtils.resolveMediaUrl(widget.videoUrl);
+
     if (resolvedUrl.isEmpty) {
       setState(() {
         _hasError = true;
@@ -81,18 +77,19 @@ class _OptimizedVideoPlayerState extends State<OptimizedVideoPlayer> {
     setState(() {
       _isInitializing = true;
       _hasError = false;
-      _errorMessage = '';
     });
 
     VideoPlayerController? controller;
+
     try {
-      final isNetwork = resolvedUrl.startsWith('http://') ||
+      final isNetwork =
+          resolvedUrl.startsWith('http://') ||
           resolvedUrl.startsWith('https://');
 
       controller = isNetwork
           ? VideoPlayerController.networkUrl(
               Uri.parse(resolvedUrl),
-              httpHeaders: const <String, String>{'Accept': '*/*'},
+              httpHeaders: const {'Accept': '*/*'},
             )
           : VideoPlayerController.asset(resolvedUrl);
 
@@ -116,23 +113,22 @@ class _OptimizedVideoPlayerState extends State<OptimizedVideoPlayer> {
       }
     } catch (e) {
       controller?.dispose();
+
       if (!mounted) return;
 
-      final msg = e is TimeoutException
-          ? 'Video load timed out'
-          : 'Failed to load video';
       setState(() {
         _hasError = true;
         _isInitializing = false;
-        _errorMessage = msg;
+        _errorMessage = e is TimeoutException
+            ? 'Video load timed out'
+            : 'Failed to load video';
       });
     }
   }
 
   Future<void> _retry() async {
-    if (!mounted) return;
     if (_retryCount >= _maxRetries) return;
-    _retryCount += 1;
+    _retryCount++;
 
     _disposeController();
     await _initAndMaybePlay();
@@ -140,11 +136,14 @@ class _OptimizedVideoPlayerState extends State<OptimizedVideoPlayer> {
 
   Future<void> _onVisibilityChanged(VisibilityInfo info) async {
     if (!mounted) return;
+
     final nowVisible = info.visibleFraction >= _playVisibilityThreshold;
+
     if (nowVisible == _isVisible) return;
     _isVisible = nowVisible;
 
     final controller = _controller;
+
     if (controller == null) {
       if (nowVisible && widget.autoPlay) {
         await _initAndMaybePlay();
@@ -161,6 +160,7 @@ class _OptimizedVideoPlayerState extends State<OptimizedVideoPlayer> {
         await controller.pause();
       }
     }
+
     if (mounted) setState(() {});
   }
 
@@ -188,63 +188,29 @@ class _OptimizedVideoPlayerState extends State<OptimizedVideoPlayer> {
     return Container(
       color: Colors.black,
       child: const Center(
-        child: Icon(
-          Icons.play_circle_filled_rounded,
-          size: 56,
-          color: Colors.white70,
-        ),
+        child: Icon(Icons.play_circle_fill, color: Colors.white70, size: 56),
       ),
     );
   }
 
   Widget _buildLoadingOverlay() {
-    return Positioned.fill(
-      child: Container(
-        color: Colors.black.withOpacity(0.25),
-        child: const Center(
-          child: SizedBox(
-            width: 28,
-            height: 28,
-            child: CircularProgressIndicator(
-              strokeWidth: 2.5,
-              color: Colors.white,
-            ),
-          ),
-        ),
-      ),
+    return const Positioned.fill(
+      child: Center(child: CircularProgressIndicator(color: Colors.white)),
     );
   }
 
   Widget _buildErrorOverlay() {
     return Positioned.fill(
-      child: Container(
-        color: Colors.black.withOpacity(0.55),
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        child: Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(Icons.error_outline_rounded, color: Colors.white70, size: 30),
-              const SizedBox(height: 10),
-              Text(
-                _errorMessage,
-                textAlign: TextAlign.center,
-                style: const TextStyle(color: Colors.white70, fontSize: 13),
-                maxLines: 3,
-                overflow: TextOverflow.ellipsis,
-              ),
-              const SizedBox(height: 14),
-              OutlinedButton.icon(
-                onPressed: _retry,
-                icon: const Icon(Icons.refresh_rounded, size: 18),
-                label: const Text('Retry'),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: Colors.white,
-                  side: const BorderSide(color: Colors.white54),
-                ),
-              ),
-            ],
-          ),
+      child: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.error, color: Colors.white),
+            const SizedBox(height: 8),
+            Text(_errorMessage, style: const TextStyle(color: Colors.white)),
+            const SizedBox(height: 10),
+            ElevatedButton(onPressed: _retry, child: const Text("Retry")),
+          ],
         ),
       ),
     );
@@ -254,17 +220,17 @@ class _OptimizedVideoPlayerState extends State<OptimizedVideoPlayer> {
     return Positioned(
       right: 10,
       bottom: 10,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: Colors.black.withOpacity(0.45),
-          shape: BoxShape.circle,
-        ),
-        child: Padding(
+      child: GestureDetector(
+        onTap: _toggleMute,
+        child: Container(
           padding: const EdgeInsets.all(8),
+          decoration: BoxDecoration(
+            color: Colors.black45,
+            borderRadius: BorderRadius.circular(50),
+          ),
           child: Icon(
-            _isMuted ? Icons.volume_off_rounded : Icons.volume_up_rounded,
+            _isMuted ? Icons.volume_off : Icons.volume_up,
             color: Colors.white,
-            size: 20,
           ),
         ),
       ),
@@ -274,6 +240,7 @@ class _OptimizedVideoPlayerState extends State<OptimizedVideoPlayer> {
   @override
   Widget build(BuildContext context) {
     final controller = _controller;
+
     final effectiveAspectRatio =
         (controller != null &&
             controller.value.isInitialized &&
@@ -282,40 +249,55 @@ class _OptimizedVideoPlayerState extends State<OptimizedVideoPlayer> {
         : widget.aspectRatio;
 
     return VisibilityDetector(
-      key: ValueKey('feed_video_${widget.videoUrl}'),
+      key: ValueKey(widget.videoUrl),
       onVisibilityChanged: (info) {
-        unawaited(_onVisibilityChanged(info));
+        _onVisibilityChanged(info);
       },
-      child: RepaintBoundary(
-        child: AspectRatio(
-          aspectRatio: effectiveAspectRatio,
-          child: ClipRect(
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final width = constraints.maxWidth;
+
+          // 🔥 important fix for GPU stride issues
+          final height = (width / effectiveAspectRatio).floorToDouble();
+
+          return SizedBox(
+            width: width,
+            height: height,
             child: Stack(
               fit: StackFit.expand,
               children: [
-                if (controller == null) ...[
-                  _buildPlaceholder(),
-                ] else ...[
-                  if (controller.value.isInitialized)
-                    GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTap: _toggleMute,
-                      child: ColoredBox(
-                        color: Colors.black,
-                        child: VideoPlayer(controller),
+                if (controller == null)
+                  _buildPlaceholder()
+                else if (controller.value.isInitialized)
+                  GestureDetector(
+                    onTap: _toggleMute,
+                    child: ClipRect(
+                      child: FittedBox(
+                        fit: BoxFit.cover,
+                        child: SizedBox(
+                          width: controller.value.size.width,
+                          height: controller.value.size.height,
+                          child: Transform.scale(
+                            scale: 1.01, // 🔥 key fix
+                            child: VideoPlayer(controller),
+                          ),
+                        ),
                       ),
                     ),
-                ],
+                  ),
+
                 if (_isInitializing) _buildLoadingOverlay(),
                 if (_hasError) _buildErrorOverlay(),
-                if (controller != null && controller.value.isInitialized && !_hasError)
+
+                if (controller != null &&
+                    controller.value.isInitialized &&
+                    !_hasError)
                   _buildMuteButton(),
               ],
             ),
-          ),
-        ),
+          );
+        },
       ),
     );
   }
 }
-
