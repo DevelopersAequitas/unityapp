@@ -53,10 +53,9 @@ class LeadershipCirclesBloc extends Bloc<LeadershipCirclesEvent, LeadershipCircl
     final cachedCircles = _cacheService.getCachedCircles();
     if (cachedCircles.isNotEmpty) {
       emit(LeadershipCirclesLoaded(cachedCircles));
-      return;
+    } else {
+      emit(LeadershipCirclesLoading());
     }
-
-    emit(LeadershipCirclesLoading());
     try {
       final allJoinedCircles = await _circleService.fetchMyCircles();
       final results = await Future.wait(allJoinedCircles.map((circle) async {

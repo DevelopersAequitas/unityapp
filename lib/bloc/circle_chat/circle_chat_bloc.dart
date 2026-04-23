@@ -52,31 +52,35 @@ class CircleChatBloc extends Bloc<CircleChatEvent, CircleChatState> {
     if (cachedMessages.isNotEmpty) {
       emit(CircleChatLoaded(circleId: event.circleId, messages: cachedMessages));
       _startPolling(event.circleId);
-      return;
+    } else if (state is! CircleChatLoaded) {
+      emit(CircleChatLoading());
     }
 
-    emit(CircleChatLoading());
     try {
       final result = await _chatService.getMessages(
         event.circleId,
         page: event.page,
       );
-      final messages = result['messages'] as List<CircleChatMessage>;
-      // Sort newest first for reverse ListView
-      messages.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+      final freshMessages = result['messages'] as List<CircleChatMessage>;
       
-      _cacheService.setCachedMessages(event.circleId, messages);
-      emit(CircleChatLoaded(circleId: event.circleId, messages: messages));
+      final currentMessages = state is CircleChatLoaded 
+          ? (state as CircleChatLoaded).messages 
+          : cachedMessages;
+          
+      final updatedMessages = _mergeMessages(currentMessages, freshMessages);
+      
+      _cacheService.setCachedMessages(event.circleId, updatedMessages);
+      emit(CircleChatLoaded(circleId: event.circleId, messages: updatedMessages));
 
-      _markRead(event.circleId, messages);
+      _markRead(event.circleId, updatedMessages);
 
-      // Start auto-polling
-      _pollingTimer?.cancel();
-      _pollingTimer = Timer.periodic(const Duration(seconds: 3), (_) {
-        add(PollCircleMessagesEvent(circleId: event.circleId));
-      });
+      if (cachedMessages.isEmpty) {
+        _startPolling(event.circleId);
+      }
     } catch (e) {
-      emit(CircleChatError(e.toString()));
+      if (state is! CircleChatLoaded) {
+        emit(CircleChatError(e.toString()));
+      }
     }
   }
 
@@ -248,18 +252,32 @@ class CircleChatBloc extends Bloc<CircleChatEvent, CircleChatState> {
 
     try {
       final result = await _chatService.getMessages(event.circleId, page: 1);
-      final newMessages = result['messages'] as List<CircleChatMessage>;
-      // Sort newest first
-      newMessages.sort((a, b) => b.createdAt.compareTo(a.createdAt));
-
-      if (newMessages.isNotEmpty &&
-          (currentState.messages.isEmpty ||
-              newMessages.first.id != currentState.messages.first.id)) {
-        _cacheService.setCachedMessages(event.circleId, newMessages);
-        emit(currentState.copyWith(messages: newMessages));
-        _markRead(event.circleId, newMessages);
+      final freshMessages = result['messages'] as List<CircleChatMessage>;
+      
+      if (freshMessages.isNotEmpty) {
+        final updatedMessages = _mergeMessages(currentState.messages, freshMessages);
+        
+        if (updatedMessages.length != currentState.messages.length || 
+            updatedMessages.first.id != currentState.messages.first.id) {
+          _cacheService.setCachedMessages(event.circleId, updatedMessages);
+          emit(currentState.copyWith(messages: updatedMessages));
+          _markRead(event.circleId, updatedMessages);
+        }
       }
     } catch (_) {}
+  }
+
+  List<CircleChatMessage> _mergeMessages(List<CircleChatMessage> existing, List<CircleChatMessage> fresh) {
+    if (fresh.isEmpty) return existing;
+    
+    final Map<String, CircleChatMessage> mergeMap = {for (var m in existing) m.id: m};
+    for (var m in fresh) {
+      mergeMap[m.id] = m;
+    }
+    
+    final mergedList = mergeMap.values.toList();
+    mergedList.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    return mergedList;
   }
 
   void _markRead(String circleId, List<CircleChatMessage> messages) {

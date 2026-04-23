@@ -6,6 +6,8 @@ import 'package:unity/features/leadership_chat/presentation/bloc/leadership_chat
 import 'package:unity/models/circle_model.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
+import 'package:unity/widgets/shared_app_bar.dart';
+// removed SharedAppBar import
 
 class LeadershipAppBar extends StatelessWidget implements PreferredSizeWidget {
   final CircleModel circle;
@@ -21,27 +23,21 @@ class LeadershipAppBar extends StatelessWidget implements PreferredSizeWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AppBar(
-      backgroundColor: Colors.white,
-      elevation: 0,
-      leading: IconButton(
-        icon: const Icon(Icons.arrow_back_ios_new_rounded, color: AppColor.textPrimary, size: 20),
-        onPressed: () {
-          if (isSelectionMode) {
-            context.read<LeadershipChatBloc>().add(const LeadershipSelectionModeToggled());
-          } else {
-            Navigator.pop(context);
-          }
-        },
-      ),
-      titleSpacing: 0,
-      title: isSelectionMode 
-        ? Text('$selectedCount selected', style: AppTypography.bodyLarge.semiBold)
-        : _AppBarTitle(circle: circle),
+    return SharedAppBar(
+      centerTitle: false,
+      title: isSelectionMode
+          ? Text(
+              '$selectedCount selected',
+              style: AppTypography.bodyLarge.semiBold,
+            )
+          : _AppBarTitle(circle: circle),
       actions: [
         if (isSelectionMode)
           IconButton(
-            icon: const Icon(Icons.delete_outline_rounded, color: AppColor.error),
+            icon: const Icon(
+              Icons.delete_outline_rounded,
+              color: AppColor.error,
+            ),
             onPressed: () => _showDeleteOptions(context),
           ),
       ],
@@ -58,7 +54,9 @@ class LeadershipAppBar extends StatelessWidget implements PreferredSizeWidget {
 
     showModalBottomSheet(
       context: context,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
       builder: (bottomContext) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -67,16 +65,29 @@ class LeadershipAppBar extends StatelessWidget implements PreferredSizeWidget {
               leading: const Icon(Icons.delete_outline, color: AppColor.error),
               title: const Text('Delete for me'),
               onTap: () {
-                context.read<LeadershipChatBloc>().add(DeleteLeadershipMessagesEvent(state.selectedMessageIds.toList(), forEveryone: false));
+                context.read<LeadershipChatBloc>().add(
+                  DeleteLeadershipMessagesEvent(
+                    state.selectedMessageIds.toList(),
+                    forEveryone: false,
+                  ),
+                );
                 Navigator.pop(bottomContext);
               },
             ),
             if (allMine)
               ListTile(
-                leading: const Icon(Icons.delete_forever_outlined, color: AppColor.error),
+                leading: const Icon(
+                  Icons.delete_forever_outlined,
+                  color: AppColor.error,
+                ),
                 title: const Text('Delete for everyone'),
                 onTap: () {
-                  context.read<LeadershipChatBloc>().add(DeleteLeadershipMessagesEvent(state.selectedMessageIds.toList(), forEveryone: true));
+                  context.read<LeadershipChatBloc>().add(
+                    DeleteLeadershipMessagesEvent(
+                      state.selectedMessageIds.toList(),
+                      forEveryone: true,
+                    ),
+                  );
                   Navigator.pop(bottomContext);
                 },
               ),
@@ -102,7 +113,10 @@ class _AppBarTitle extends StatelessWidget {
         Container(
           width: 40,
           height: 40,
-          decoration: BoxDecoration(color: AppColor.primary.withOpacity(0.1), shape: BoxShape.circle),
+          decoration: BoxDecoration(
+            color: AppColor.primary.withOpacity(0.1),
+            shape: BoxShape.circle,
+          ),
           child: ClipOval(
             child: Padding(
               padding: const EdgeInsets.all(8.0),
@@ -117,7 +131,12 @@ class _AppBarTitle extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(circle.name, style: AppTypography.bodyMedium.semiBold),
-              Text('Leadership Chat', style: AppTypography.captionSmall.withColor(AppColor.textSecondary)),
+              Text(
+                'Leadership Chat',
+                style: AppTypography.captionSmall.withColor(
+                  AppColor.textSecondary,
+                ),
+              ),
             ],
           ),
         ),

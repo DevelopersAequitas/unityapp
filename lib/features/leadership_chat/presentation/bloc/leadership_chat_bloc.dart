@@ -7,6 +7,8 @@ import 'package:unity/features/leadership_chat/presentation/bloc/leadership_chat
 import 'package:unity/features/leadership_chat/presentation/bloc/leadership_chat_state.dart';
 import 'package:unity/services/voice_recording_service.dart';
 import 'package:unity/features/leadership_chat/data/datasources/leadership_chat_cache_service.dart';
+import 'package:unity/features/leadership_chat/domain/entities/leadership_message.dart';
+import 'package:unity/services/auth_storage.dart';
 
 class LeadershipChatBloc extends Bloc<LeadershipChatEvent, LeadershipChatState> {
   final GetLeadershipMessages _getMessages;
@@ -15,6 +17,8 @@ class LeadershipChatBloc extends Bloc<LeadershipChatEvent, LeadershipChatState> 
   final GetLeadershipMembership _getMembership;
   final VoiceRecordingService _voiceService;
   final LeadershipChatCacheService _cacheService;
+  final AuthStorage _authStorage = AuthStorage();
+  String? _currentUserId;
   
   Timer? _pollingTimer;
   Timer? _recordingTimer;
@@ -66,7 +70,7 @@ class LeadershipChatBloc extends Bloc<LeadershipChatEvent, LeadershipChatState> 
         canSendMessage: true, // Optimistic
       ));
       _startPolling(event.circleId);
-    } else {
+    } else if (state is! LeadershipChatLoaded) {
       emit(LeadershipChatLoading());
     }
 
@@ -83,21 +87,39 @@ class LeadershipChatBloc extends Bloc<LeadershipChatEvent, LeadershipChatState> 
                                   membersData['can_send_message'] == true ||
                                   membersData['can_send_message']?.toString() == '1';
 
+      _currentUserId ??= (currentUser['id'] ?? membersData['id'] ?? membersData['user_id'] ?? await _authStorage.getUserId())?.toString();
+
       if (!isLeadershipMember) {
         emit(LeadershipChatNotAuthorized());
         return;
       }
 
-      final messages = await _getMessages(event.circleId, page: event.page);
+      final freshMessages = await _getMessages(event.circleId, page: event.page);
       
-      // Sort newest first for reverse ListView
-      messages.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+      // Patch isMine if we have the current user ID
+      final patchedFresh = _currentUserId == null ? freshMessages : freshMessages.map((m) {
+        if (m.isMine) return m;
+        return m.copyWith(isMine: m.senderId == _currentUserId);
+      }).toList();
       
-      _cacheService.setCachedMessages(event.circleId, messages);
+      // Merge fresh messages with existing ones (from cache or current state)
+      final currentMessages = state is LeadershipChatLoaded 
+          ? (state as LeadershipChatLoaded).messages 
+          : cachedMessages;
+          
+      // Patch current messages too
+      final patchedCurrent = _currentUserId == null ? currentMessages : currentMessages.map((m) {
+        if (m.isMine) return m;
+        return m.copyWith(isMine: m.senderId == _currentUserId);
+      }).toList();
+
+      final updatedMessages = _mergeMessages(patchedCurrent, patchedFresh);
+      
+      _cacheService.setCachedMessages(event.circleId, updatedMessages);
       
       emit(LeadershipChatLoaded(
         circleId: event.circleId,
-        messages: messages,
+        messages: updatedMessages,
         isLeadershipMember: isLeadershipMember,
         canSendMessage: canSendMessage,
       ));
@@ -135,25 +157,31 @@ class LeadershipChatBloc extends Bloc<LeadershipChatEvent, LeadershipChatState> 
     if (state is! LeadershipChatLoaded) return;
     final currentState = state as LeadershipChatLoaded;
     try {
-      final newMessages = await _getMessages(event.circleId, page: 1);
-      if (newMessages.isNotEmpty) {
-        // Sort newest first
-        newMessages.sort((a, b) => b.createdAt.compareTo(a.createdAt));
-
-        final existingIds = currentState.messages.map((m) => m.id).toSet();
-        final actualNewMessages = newMessages.where((m) => !existingIds.contains(m.id)).toList();
+      final freshMessages = await _getMessages(event.circleId, page: 1);
+      if (freshMessages.isNotEmpty) {
+        final updatedMessages = _mergeMessages(currentState.messages, freshMessages);
         
-        if (actualNewMessages.isNotEmpty) {
-          final updatedMessages = [...actualNewMessages, ...currentState.messages];
-          
-          // Re-sort to be absolutely sure of the order
-          updatedMessages.sort((a, b) => b.createdAt.compareTo(a.createdAt));
-          
+        // Only update if there's actual change
+        if (updatedMessages.length != currentState.messages.length || 
+            updatedMessages.first.id != currentState.messages.first.id) {
           _cacheService.setCachedMessages(event.circleId, updatedMessages);
           emit(currentState.copyWith(messages: updatedMessages));
         }
       }
     } catch (_) {}
+  }
+
+  List<LeadershipMessage> _mergeMessages(List<LeadershipMessage> existing, List<LeadershipMessage> fresh) {
+    if (fresh.isEmpty) return existing;
+    
+    final Map<String, LeadershipMessage> mergeMap = {for (var m in existing) m.id: m};
+    for (var m in fresh) {
+      mergeMap[m.id] = m;
+    }
+    
+    final mergedList = mergeMap.values.toList();
+    mergedList.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    return mergedList;
   }
 
   void _onSelectionModeToggled(LeadershipSelectionModeToggled event, Emitter<LeadershipChatState> emit) {

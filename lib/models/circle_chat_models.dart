@@ -64,7 +64,12 @@ class CircleChatMessage {
       attachment: attachment.isEmpty ? null : attachment,
       replyToMessage: json['reply_to_message']?.toString(),
       sender: CircleChatSender.fromJson(json['sender'] ?? {}),
-      isMine: json['is_mine'] == true || json['is_mine']?.toString() == '1',
+      isMine: json['is_mine'] == true || 
+              json['is_mine']?.toString() == '1' || 
+              json['is_me'] == true || 
+              json['is_my'] == true || 
+              json['is_own'] == true || 
+              json['me'] == true,
       readCount: json['read_count'] is int ? json['read_count'] : int.tryParse(json['read_count']?.toString() ?? '0') ?? 0,
       isReadByMe: json['is_read_by_me'] == true,
       createdAt: DateTime.tryParse(json['created_at']?.toString() ?? '') ?? DateTime.now(),
@@ -74,6 +79,36 @@ class CircleChatMessage {
 
   String formattedTime() {
     return DateFormat('h:mm a').format(createdAt.toLocal());
+  }
+
+  CircleChatMessage copyWith({
+    String? id,
+    String? circleId,
+    String? messageType,
+    String? messageText,
+    String? attachment,
+    String? replyToMessage,
+    CircleChatSender? sender,
+    bool? isMine,
+    int? readCount,
+    bool? isReadByMe,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+  }) {
+    return CircleChatMessage(
+      id: id ?? this.id,
+      circleId: circleId ?? this.circleId,
+      messageType: messageType ?? this.messageType,
+      messageText: messageText ?? this.messageText,
+      attachment: attachment ?? this.attachment,
+      replyToMessage: replyToMessage ?? this.replyToMessage,
+      sender: sender ?? this.sender,
+      isMine: isMine ?? this.isMine,
+      readCount: readCount ?? this.readCount,
+      isReadByMe: isReadByMe ?? this.isReadByMe,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+    );
   }
 }
 

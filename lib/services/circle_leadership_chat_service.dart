@@ -17,8 +17,9 @@ class CircleLeadershipChatService {
     );
 
     if (response.statusCode == 200 || response.statusCode == 201) {
-      final decoded = jsonDecode(response.body);
-      return decoded['data'];
+      final decoded = jsonDecode(utf8.decode(response.bodyBytes));
+      final data = decoded['data'] ?? decoded;
+      return data is Map<String, dynamic> ? data : {};
     }
     throw Exception(
       'Failed to fetch leadership members: ${_apiService.extractErrorMessage(response)}',
@@ -36,16 +37,36 @@ class CircleLeadershipChatService {
     );
 
     if (response.statusCode == 200 || response.statusCode == 201) {
-      final decoded = jsonDecode(response.body);
-      final data = decoded['data'];
+      final decoded = jsonDecode(utf8.decode(response.bodyBytes));
+      
+      List items = [];
+      Map<String, dynamic> pagination = {};
 
-      final messages = (data['items'] as List? ?? [])
+      if (decoded is List) {
+        items = decoded;
+      } else if (decoded is Map<String, dynamic>) {
+        final data = decoded['data'] ?? decoded;
+        if (data is List) {
+          items = data;
+        } else if (data is Map<String, dynamic>) {
+          final possibleItems = data['items'] ?? data['data'] ?? data['messages'];
+          if (possibleItems is List) {
+            items = possibleItems;
+          }
+          pagination = (data['pagination'] is Map<String, dynamic>) 
+              ? data['pagination'] as Map<String, dynamic> 
+              : (decoded['pagination'] is Map<String, dynamic> ? decoded['pagination'] as Map<String, dynamic> : {});
+        }
+      }
+
+      final messages = items
+          .whereType<Map<String, dynamic>>()
           .map((m) => CircleChatMessage.fromJson(m))
           .toList();
 
       return {
         'messages': messages,
-        'pagination': data['pagination'],
+        'pagination': pagination,
       };
     }
     throw Exception(

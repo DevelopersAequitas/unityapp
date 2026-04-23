@@ -16,6 +16,7 @@ import 'package:unity/services/voice_recording_service.dart';
 import 'package:unity/theme/color/app_color.dart';
 
 import 'package:unity/features/leadership_chat/data/datasources/leadership_chat_cache_service.dart';
+// removed SharedAppBar import
 
 class LeadershipChatScreen extends StatelessWidget {
   final CircleModel circle;
@@ -58,7 +59,9 @@ class LeadershipChatScreen extends StatelessWidget {
             body: Column(
               children: [
                 const Expanded(child: LeadershipMessageList()),
-                if (state is LeadershipChatLoaded && state.canSendMessage && !isSelectionMode)
+                if (state is LeadershipChatLoaded &&
+                    state.canSendMessage &&
+                    !isSelectionMode)
                   LeadershipChatInput(circleId: circle.id),
                 if (state is LeadershipChatLoaded && !state.canSendMessage)
                   _ReadUserInfo(),

@@ -27,4 +27,30 @@ class LeadershipMessage extends Equatable {
 
   @override
   List<Object?> get props => [id, circleId, messageType, messageText, attachment, senderId, senderName, senderProfilePhoto, isMine, createdAt];
+
+  LeadershipMessage copyWith({
+    String? id,
+    String? circleId,
+    String? messageType,
+    String? messageText,
+    String? attachment,
+    String? senderId,
+    String? senderName,
+    String? senderProfilePhoto,
+    bool? isMine,
+    DateTime? createdAt,
+  }) {
+    return LeadershipMessage(
+      id: id ?? this.id,
+      circleId: circleId ?? this.circleId,
+      messageType: messageType ?? this.messageType,
+      messageText: messageText ?? this.messageText,
+      attachment: attachment ?? this.attachment,
+      senderId: senderId ?? this.senderId,
+      senderName: senderName ?? this.senderName,
+      senderProfilePhoto: senderProfilePhoto ?? this.senderProfilePhoto,
+      isMine: isMine ?? this.isMine,
+      createdAt: createdAt ?? this.createdAt,
+    );
+  }
 }
