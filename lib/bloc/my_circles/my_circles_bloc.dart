@@ -3,18 +3,22 @@ import 'package:unity/bloc/my_circles/my_circles_event.dart';
 import 'package:unity/bloc/my_circles/my_circles_state.dart';
 import 'package:unity/models/circle_chat_models.dart';
 import 'package:unity/models/circle_model.dart';
+import 'package:unity/services/circle_chat_cache_service.dart';
 import 'package:unity/services/circle_chat_service.dart';
 import 'package:unity/services/circle_service.dart';
 
 class MyCirclesBloc extends Bloc<MyCirclesEvent, MyCirclesState> {
   final CircleService _circleService;
   final CircleChatService _chatService;
+  final CircleChatCacheService _cacheService;
 
   MyCirclesBloc({
     required CircleService circleService,
     required CircleChatService chatService,
+    required CircleChatCacheService cacheService,
   })  : _circleService = circleService,
         _chatService = chatService,
+        _cacheService = cacheService,
         super(MyCirclesInitial()) {
     on<FetchMyCirclesEvent>(_onFetchMyCircles);
   }
@@ -23,7 +27,13 @@ class MyCirclesBloc extends Bloc<MyCirclesEvent, MyCirclesState> {
     FetchMyCirclesEvent event,
     Emitter<MyCirclesState> emit,
   ) async {
-    emit(MyCirclesLoading());
+    final cachedCircles = _cacheService.getCachedCircles();
+    if (cachedCircles.isNotEmpty && state is MyCirclesInitial) {
+      emit(MyCirclesLoaded(cachedCircles));
+    } else if (state is! MyCirclesLoaded) {
+      emit(MyCirclesLoading());
+    }
+
     try {
       final circles = await _circleService.fetchMyCircles();
       
@@ -59,9 +69,12 @@ class MyCirclesBloc extends Bloc<MyCirclesEvent, MyCirclesState> {
         return b.lastMessageTime!.compareTo(a.lastMessageTime!);
       });
 
+      _cacheService.setCachedCircles(updatedCircles);
       emit(MyCirclesLoaded(updatedCircles));
     } catch (e) {
-      emit(MyCirclesError(e.toString()));
+      if (state is! MyCirclesLoaded) {
+        emit(MyCirclesError(e.toString()));
+      }
     }
   }
 }

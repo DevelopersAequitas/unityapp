@@ -30,15 +30,36 @@ class CircleChatMessage {
   });
 
   factory CircleChatMessage.fromJson(Map<String, dynamic> json) {
+    final attachmentObj = json['attachment'];
+    String? attachment;
+    if (attachmentObj is Map) {
+      attachment = attachmentObj['url']?.toString();
+    } else {
+      attachment = attachmentObj?.toString();
+    }
+    var messageType = json['message_type']?.toString() ?? 'text';
+    final messageText = json['message_text']?.toString() ?? 
+                       json['content']?.toString() ?? 
+                       json['message']?.toString() ?? 
+                       '';
+    
+    // If it's a generic type but has an attachment, try to be more specific
+    if ((messageType == 'text' || messageType.isEmpty) && attachment != null) {
+      final ext = attachment.split('.').last.toLowerCase();
+      if (['jpg', 'jpeg', 'png', 'gif', 'webp'].contains(ext)) messageType = 'image';
+      else if (['mp4', 'mov', 'avi', 'webm'].contains(ext)) messageType = 'video';
+      else if (['m4a', 'mp3', 'wav', 'aac', 'opus'].contains(ext)) messageType = 'voice';
+    }
+
     return CircleChatMessage(
       id: json['id']?.toString() ?? '',
       circleId: json['circle_id']?.toString() ?? '',
-      messageType: json['message_type']?.toString() ?? 'text',
-      messageText: json['message_text']?.toString() ?? '',
-      attachment: json['attachment']?.toString(),
+      messageType: messageType,
+      messageText: messageText,
+      attachment: attachment,
       replyToMessage: json['reply_to_message']?.toString(),
       sender: CircleChatSender.fromJson(json['sender'] ?? {}),
-      isMine: json['is_mine'] == true,
+      isMine: json['is_mine'] == true || json['is_mine']?.toString() == '1',
       readCount: json['read_count'] is int ? json['read_count'] : int.tryParse(json['read_count']?.toString() ?? '0') ?? 0,
       isReadByMe: json['is_read_by_me'] == true,
       createdAt: DateTime.tryParse(json['created_at']?.toString() ?? '') ?? DateTime.now(),

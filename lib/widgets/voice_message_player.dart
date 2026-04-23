@@ -35,6 +35,12 @@ class _VoiceMessagePlayerState extends State<VoiceMessagePlayer> {
       if (!mounted) return;
       setState(() {
         _isPlaying = state == PlayerState.playing;
+        
+        if (state == PlayerState.completed) {
+          _isPlaying = false;
+          _currentPosition = Duration.zero;
+        }
+
         // If it starts playing or completes/stops, it's no longer loading
         if (state == PlayerState.playing ||
             state == PlayerState.completed ||
@@ -61,6 +67,17 @@ class _VoiceMessagePlayerState extends State<VoiceMessagePlayer> {
         _totalDuration = duration;
       });
     });
+
+    // Listen to completion
+    _audioPlayer.onPlayerComplete.listen((_) {
+      if (!mounted) return;
+      setState(() {
+        _isPlaying = false;
+        _currentPosition = Duration.zero;
+        _isLoading = false;
+      });
+      _audioPlayer.seek(Duration.zero);
+    });
   }
 
   Future<void> _togglePlayPause() async {
@@ -72,21 +89,16 @@ class _VoiceMessagePlayerState extends State<VoiceMessagePlayer> {
         await _audioPlayer.pause();
       } else {
         setState(() => _isLoading = true);
-        // If it's already playing something and reached the end, rewind
-        if (_totalDuration > Duration.zero &&
-            _currentPosition.inMilliseconds >= _totalDuration.inMilliseconds) {
-          await _audioPlayer.seek(Duration.zero);
-          await _audioPlayer.resume();
-        } else {
-          // Play from URL for the first time or resume
-          final source = UrlSource(widget.audioUrl);
+        final source = UrlSource(widget.audioUrl);
 
-          if (_totalDuration == Duration.zero) {
-            // First time playing, use setSource and play
-            await _audioPlayer.play(source);
-          } else {
-            await _audioPlayer.resume();
-          }
+        // If it's the first time, finished, or manually at the end, play from start
+        if (_totalDuration == Duration.zero ||
+            _currentPosition == Duration.zero ||
+            _currentPosition.inMilliseconds >= _totalDuration.inMilliseconds) {
+          await _audioPlayer.play(source);
+        } else {
+          // Resume from pause
+          await _audioPlayer.resume();
         }
       }
     } catch (e) {

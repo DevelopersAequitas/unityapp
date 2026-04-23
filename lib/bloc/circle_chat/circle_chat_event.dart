@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:equatable/equatable.dart';
 
 abstract class CircleChatEvent extends Equatable {
@@ -34,4 +35,65 @@ class PollCircleMessagesEvent extends CircleChatEvent {
 
   @override
   List<Object?> get props => [circleId];
+}
+
+class FilesPickedEvent extends CircleChatEvent {
+  final List<File> files;
+  const FilesPickedEvent(this.files);
+
+  @override
+  List<Object?> get props => [files];
+}
+
+class FileRemovedEvent extends CircleChatEvent {
+  final int index;
+  const FileRemovedEvent(this.index);
+
+  @override
+  List<Object?> get props => [index];
+}
+
+class VoiceRecordingStartedEvent extends CircleChatEvent {
+  const VoiceRecordingStartedEvent();
+}
+
+class VoiceRecordingStoppedEvent extends CircleChatEvent {
+  const VoiceRecordingStoppedEvent();
+}
+
+class VoiceRecordingCancelledEvent extends CircleChatEvent {
+  const VoiceRecordingCancelledEvent();
+}
+
+class RecordingTimerUpdatedEvent extends CircleChatEvent {
+  final int duration;
+  const RecordingTimerUpdatedEvent(this.duration);
+
+  @override
+  List<Object?> get props => [duration];
+}
+
+class CircleChatSelectionModeToggled extends CircleChatEvent {
+  final String? messageId;
+  const CircleChatSelectionModeToggled([this.messageId]);
+
+  @override
+  List<Object?> get props => [messageId];
+}
+
+class CircleChatMessageSelected extends CircleChatEvent {
+  final String messageId;
+  const CircleChatMessageSelected(this.messageId);
+
+  @override
+  List<Object?> get props => [messageId];
+}
+
+class DeleteCircleMessagesEvent extends CircleChatEvent {
+  final List<String> messageIds;
+  final bool forEveryone;
+  const DeleteCircleMessagesEvent(this.messageIds, {this.forEveryone = false});
+
+  @override
+  List<Object?> get props => [messageIds, forEveryone];
 }

@@ -71,7 +71,7 @@ class ApiService {
       final headers = await _buildHeaders(requiresAuth: requiresAuth);
       
       // Add Content-Type header for POST requests
-      headers['Content-Type'] = 'application/json';
+      headers['Content-Type'] = 'application/json; charset=utf-8';
       headers['Accept'] = 'application/json';
 
       final response = await http.post(
@@ -103,7 +103,7 @@ class ApiService {
     try {
       final uri = Uri.parse('$baseUrl$endpoint');
       final headers = await _buildHeaders(requiresAuth: requiresAuth);
-      headers['Content-Type'] = 'application/json';
+      headers['Content-Type'] = 'application/json; charset=utf-8';
       headers['Accept'] = 'application/json';
 
       final response = await http.put(

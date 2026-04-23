@@ -116,13 +116,19 @@ class CircleChatInputBar extends StatelessWidget {
                                 .withColor(_textPrimary)
                                 .copyWith(fontSize: 16),
                             decoration: InputDecoration(
-                              hintText: hasFiles ? 'Add a caption...' : 'Message',
-                              hintStyle: AppTypography.inputHint.withColor(_textMuted).copyWith(fontSize: 16),
+                              hintText: hasFiles
+                                  ? 'Add a caption...'
+                                  : 'Message',
+                              hintStyle: AppTypography.inputHint
+                                  .withColor(_textMuted)
+                                  .copyWith(fontSize: 16),
                               border: InputBorder.none,
                               enabledBorder: InputBorder.none,
                               focusedBorder: InputBorder.none,
                               isDense: true,
-                              contentPadding: const EdgeInsets.symmetric(vertical: 10),
+                              contentPadding: const EdgeInsets.symmetric(
+                                vertical: 10,
+                              ),
                             ),
                           ),
                         ),
@@ -292,7 +298,9 @@ class CircleChatInputBar extends StatelessWidget {
             borderRadius: BorderRadius.circular(30),
             boxShadow: [
               BoxShadow(
-                color: isCancelled ? Colors.red.withOpacity(0.1) : Colors.black.withOpacity(0.05),
+                color: isCancelled
+                    ? Colors.red.withOpacity(0.1)
+                    : Colors.black.withOpacity(0.05),
                 blurRadius: 10,
                 offset: const Offset(0, 4),
               ),
@@ -340,13 +348,13 @@ class CircleChatInputBar extends StatelessWidget {
                       shape: BoxShape.circle,
                       color: _sendGreen,
                     ),
-                  child: const Center(
-                    child: Icon(
-                      Icons.stop_circle_rounded,
-                      color: Colors.white,
-                      size: 24,
+                    child: const Center(
+                      child: Icon(
+                        Icons.stop_circle_rounded,
+                        color: Colors.white,
+                        size: 24,
+                      ),
                     ),
-                  ),
                   ),
                 ),
               ),

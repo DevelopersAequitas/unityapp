@@ -10,6 +10,7 @@ import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/widgets/shimmer_widget.dart';
 import 'package:unity/services/circle_chat_service.dart';
+import 'package:unity/services/circle_chat_cache_service.dart';
 
 class CircleChatListScreen extends StatelessWidget {
   const CircleChatListScreen({super.key});
@@ -20,6 +21,7 @@ class CircleChatListScreen extends StatelessWidget {
       create: (context) => MyCirclesBloc(
         circleService: CircleService(),
         chatService: CircleChatService(),
+        cacheService: CircleChatCacheService(),
       )..add(FetchMyCirclesEvent()),
       child: Scaffold(
         backgroundColor: Colors.white,
