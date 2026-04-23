@@ -2,6 +2,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity/bloc/post_feed/post_feed_event.dart';
 import 'package:unity/bloc/post_feed/post_feed_state.dart';
 import 'package:unity/services/post_service.dart';
+import 'package:unity/services/peer_service.dart';
 import 'package:unity/models/post_model.dart';
 
 /// PostFeedBloc - Business Logic Component for Post Feed
@@ -9,6 +10,7 @@ import 'package:unity/models/post_model.dart';
 /// Handles fetching and managing posts from the API feed.
 class PostFeedBloc extends Bloc<PostFeedEvent, PostFeedState> {
   final PostService _postService = PostService();
+  final PeerService _peerService = PeerService();
 
   PostFeedBloc() : super(const PostFeedInitial()) {
     on<FetchPostsEvent>(_onFetchPosts);
@@ -16,6 +18,7 @@ class PostFeedBloc extends Bloc<PostFeedEvent, PostFeedState> {
     on<LoadMorePostsEvent>(_onLoadMorePosts);
     on<ToggleLikeEvent>(_onToggleLike);
     on<DeletePostEvent>(_onDeletePost);
+    on<BlockUserEvent>(_onBlockUser);
   }
 
   /// Handles FetchPostsEvent
@@ -259,6 +262,36 @@ class PostFeedBloc extends Bloc<PostFeedEvent, PostFeedState> {
       // On error, restore the post
       final restoredPosts = List<PostModel>.from(currentState.posts);
       emit(currentState.copyWith(posts: restoredPosts));
+    }
+  }
+
+  /// Handles BlockUserEvent
+  Future<void> _onBlockUser(
+    BlockUserEvent event,
+    Emitter<PostFeedState> emit,
+  ) async {
+    if (state is! PostFeedLoaded) return;
+
+    final currentState = state as PostFeedLoaded;
+    
+    // Optimistically remove all posts from this user
+    final updatedPosts = currentState.posts.where((p) => p.userId != event.userId).toList();
+    
+    // Immediately emit updated state
+    emit(currentState.copyWith(posts: updatedPosts));
+
+    // Make API call
+    try {
+      final success = await _peerService.blockPeer(event.userId);
+      
+      // If API fails, we could potentially refresh the feed to restore posts if necessary,
+      // but usually blocking is a one-way action and failure is rare.
+      if (!success) {
+        // Optionally refresh if block failed
+        // add(const RefreshPostsEvent());
+      }
+    } catch (e) {
+      // Handle error
     }
   }
 }

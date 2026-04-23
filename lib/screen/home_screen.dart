@@ -1085,6 +1085,36 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     );
   }
 
+  Future<void> _handleBlock(PostModel post) async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Block User'),
+        content: Text('Are you sure you want to block ${post.userName}? All their posts will be removed from your feed.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            style: TextButton.styleFrom(foregroundColor: AppColor.error),
+            child: const Text('Block'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirm == true) {
+      if (mounted) {
+        context.read<PostFeedBloc>().add(BlockUserEvent(userId: post.userId));
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('User blocked successfully')),
+        );
+      }
+    }
+  }
+
   Future<bool> _onWillPop() async {
     final now = DateTime.now();
     if (_lastBackPressTime == null ||
@@ -1801,6 +1831,7 @@ Just explore and see if it resonates.''';
                       DeletePostEvent(postId: post.id),
                     );
                   },
+                  onBlock: () => _handleBlock(post),
                   currentUserId: _profile?.id,
                 );
               },

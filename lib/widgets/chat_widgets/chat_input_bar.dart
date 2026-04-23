@@ -18,6 +18,9 @@ class ChatInputBar extends StatelessWidget {
   final Offset recordingSwipeOffset;
   final Function(DragUpdateDetails) onRecordingDragUpdate;
   final Function(DragEndDetails) onRecordingDragEnd;
+  final bool isBlockedByMe;
+  final bool hasBlockedMe;
+  final VoidCallback onUnblock;
 
   const ChatInputBar({
     super.key,
@@ -36,6 +39,9 @@ class ChatInputBar extends StatelessWidget {
     required this.recordingSwipeOffset,
     required this.onRecordingDragUpdate,
     required this.onRecordingDragEnd,
+    this.isBlockedByMe = false,
+    this.hasBlockedMe = false,
+    required this.onUnblock,
   });
 
   static const _inputBarBg = Colors.transparent;
@@ -45,6 +51,14 @@ class ChatInputBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (isBlockedByMe) {
+      return _buildBlockedBar(context, 'You blocked this contact. Unblock to send message.', onUnblock);
+    }
+
+    if (hasBlockedMe) {
+      return _buildBlockedBar(context, 'You cannot message this user.', null);
+    }
+
     if (isRecordingVoice) {
       return _buildRecordingInputBar(context);
     }
@@ -188,6 +202,38 @@ class ChatInputBar extends StatelessWidget {
             ],
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildBlockedBar(BuildContext context, String message, VoidCallback? onTap) {
+    return Container(
+      padding: EdgeInsets.only(
+        left: 12,
+        right: 12,
+        top: 12,
+        bottom: MediaQuery.of(context).padding.bottom + 12,
+      ),
+      child: Center(
+        child: GestureDetector(
+          onTap: onTap,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+            decoration: BoxDecoration(
+              color: Colors.grey.shade100,
+              borderRadius: BorderRadius.circular(24),
+              border: Border.all(color: Colors.grey.shade300),
+            ),
+            child: Text(
+              message,
+              textAlign: TextAlign.center,
+              style: AppTypography.bodySmall.copyWith(
+                color: Colors.grey.shade700,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }

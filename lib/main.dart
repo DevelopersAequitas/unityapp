@@ -23,6 +23,12 @@ import 'package:unity/theme/app_theme.dart';
 import 'package:unity/utils/chat_notification_helper.dart';
 import 'package:unity/services/deep_link_service.dart';
 
+import 'package:unity/bloc/chat_list/chat_list_bloc.dart';
+import 'package:unity/bloc/chat_list/chat_list_event.dart';
+import 'package:unity/services/chat_cache_service.dart';
+import 'package:unity/services/chat_service.dart';
+import 'package:unity/services/connection_service.dart';
+
 /// Global navigator key so we can show in‑app notification banners and
 /// navigate to screens from anywhere (including FCM listeners).
 final GlobalKey<NavigatorState> rootNavigatorKey = GlobalKey<NavigatorState>();
@@ -68,6 +74,16 @@ void main() async {
       userId: data['user_id']?.toString() ?? data['sender_id']?.toString(),
       avatarUrl: data['sender_avatar']?.toString(),
     );
+
+    // Instant Chat List Update (WhatsApp style)
+    // If a notification comes in, we trigger a background refresh of the chat list
+    // so the dots and messages are updated before the user even opens the screen.
+    try {
+      final context = rootNavigatorKey.currentContext;
+      if (context != null) {
+        context.read<ChatListBloc>().add(const FetchChatList(showLoading: false));
+      }
+    } catch (_) {}
   });
 
   runApp(
@@ -93,6 +109,13 @@ class MyApp extends StatelessWidget {
         BlocProvider<RegisterBloc>(create: (context) => RegisterBloc(authService: authService)),
         BlocProvider<PostFeedBloc>(create: (context) => PostFeedBloc()),
         BlocProvider<CoinBloc>(create: (context) => CoinBloc()),
+        BlocProvider<ChatListBloc>(
+          create: (context) => ChatListBloc(
+            chatService: ChatService(),
+            connectionService: ConnectionService(),
+            cacheService: ChatCacheService(),
+          ),
+        ),
       ],
       child: MaterialApp(
         debugShowCheckedModeBanner: false,

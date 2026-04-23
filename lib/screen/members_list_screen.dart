@@ -5,6 +5,7 @@ import 'package:unity/theme/avatar/app_avatar_sizes.dart';
 import 'package:unity/services/connection_service.dart';
 import 'package:unity/models/member_model.dart';
 import 'package:unity/screen/member_profile_screen.dart';
+import 'package:unity/services/peer_service.dart';
 import 'package:unity/widgets/shimmer_widget.dart';
 import 'package:unity/widgets/shared_app_bar.dart';
 
@@ -17,10 +18,12 @@ class MembersListScreen extends StatefulWidget {
 
 class _MembersListScreenState extends State<MembersListScreen> {
   final ConnectionService _connectionService = ConnectionService();
+  final PeerService _peerService = PeerService();
   final TextEditingController _searchController = TextEditingController();
 
   List<MemberListItem> _members = [];
   List<MemberListItem> _filteredMembers = [];
+  final Set<String> _blockedUserIds = {};
   bool _isLoading = true;
   bool _isLoadingMore = false;
   String? _errorMessage;
@@ -32,8 +35,33 @@ class _MembersListScreenState extends State<MembersListScreen> {
   @override
   void initState() {
     super.initState();
+    _loadBlockedUserIds();
     _loadMembers();
     _searchController.addListener(_filterMembers);
+  }
+
+  Future<void> _loadBlockedUserIds() async {
+    try {
+      final blocked = await _peerService.getBlockedPeers();
+      if (mounted) {
+        setState(() {
+          _blockedUserIds.clear();
+          for (var item in blocked) {
+            if (item['id'] != null) {
+              _blockedUserIds.add(item['id'].toString());
+            }
+          }
+        });
+        
+        // Filter current list if already loaded
+        if (_members.isNotEmpty) {
+          setState(() {
+            _members.removeWhere((m) => _blockedUserIds.contains(m.id));
+            _filterMembers();
+          });
+        }
+      }
+    } catch (_) {}
   }
 
   @override
@@ -55,9 +83,12 @@ class _MembersListScreenState extends State<MembersListScreen> {
         limit: 20,
       );
       if (mounted) {
+        // Filter blocked users
+        final filtered = members.where((m) => !_blockedUserIds.contains(m.id)).toList();
+        
         setState(() {
-          _members = members;
-          _filteredMembers = members;
+          _members = filtered;
+          _filteredMembers = filtered;
           _hasMoreMembers = members.length == 20;
           _isLoading = false;
         });
@@ -86,8 +117,11 @@ class _MembersListScreenState extends State<MembersListScreen> {
         limit: 20,
       );
       if (mounted) {
+        // Filter blocked users
+        final filtered = members.where((m) => !_blockedUserIds.contains(m.id)).toList();
+        
         setState(() {
-          _members.addAll(members);
+          _members.addAll(filtered);
           _hasMoreMembers = members.length == 20;
           _isLoadingMore = false;
         });

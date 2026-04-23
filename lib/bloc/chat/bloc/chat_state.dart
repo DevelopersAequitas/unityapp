@@ -19,6 +19,8 @@ class ChatState extends Equatable {
   final Set<String> selectedMessageIds;
   final bool isEmojiPickerVisible;
   final bool isTyping;
+  final bool isBlockedByMe;
+  final bool hasBlockedMe;
 
   const ChatState({
     this.status = ChatStatus.initial,
@@ -35,6 +37,8 @@ class ChatState extends Equatable {
     this.selectedMessageIds = const {},
     this.isEmojiPickerVisible = false,
     this.isTyping = false,
+    this.isBlockedByMe = false,
+    this.hasBlockedMe = false,
   });
 
   ChatState copyWith({
@@ -52,6 +56,8 @@ class ChatState extends Equatable {
     Set<String>? selectedMessageIds,
     bool? isEmojiPickerVisible,
     bool? isTyping,
+    bool? isBlockedByMe,
+    bool? hasBlockedMe,
   }) {
     return ChatState(
       status: status ?? this.status,
@@ -68,6 +74,8 @@ class ChatState extends Equatable {
       selectedMessageIds: selectedMessageIds ?? this.selectedMessageIds,
       isEmojiPickerVisible: isEmojiPickerVisible ?? this.isEmojiPickerVisible,
       isTyping: isTyping ?? this.isTyping,
+      isBlockedByMe: isBlockedByMe ?? this.isBlockedByMe,
+      hasBlockedMe: hasBlockedMe ?? this.hasBlockedMe,
     );
   }
 
@@ -87,5 +95,7 @@ class ChatState extends Equatable {
         selectedMessageIds,
         isEmojiPickerVisible,
         isTyping,
+        isBlockedByMe,
+        hasBlockedMe,
       ];
 }

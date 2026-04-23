@@ -109,3 +109,16 @@ class RecordingTimerUpdated extends ChatEvent {
   @override
   List<Object?> get props => [duration];
 }
+
+class BlockStatusRefreshed extends ChatEvent {
+  final bool isBlockedByMe;
+  final bool hasBlockedMe;
+  const BlockStatusRefreshed({required this.isBlockedByMe, required this.hasBlockedMe});
+
+  @override
+  List<Object?> get props => [isBlockedByMe, hasBlockedMe];
+}
+
+class PeerUnblocked extends ChatEvent {
+  const PeerUnblocked();
+}

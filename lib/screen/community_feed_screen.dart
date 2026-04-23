@@ -5,12 +5,12 @@ import 'package:unity/screen/home_screen.dart';
 import 'package:unity/screen/latest_updates_screen.dart';
 import 'package:unity/screen/my_connections_screen.dart';
 import 'package:unity/theme/color/app_color.dart';
-import 'package:unity/widgets/bottom_nav_bar.dart';
 import 'package:unity/widgets/post_card.dart';
 import 'package:unity/widgets/shared_app_bar.dart';
 import 'package:unity/widgets/comment_bottom_sheet.dart';
 import 'package:unity/services/post_service.dart';
 import 'package:unity/widgets/activities_bottom_sheet.dart';
+import 'package:unity/services/peer_service.dart';
 
 class CommunityFeedScreen extends StatefulWidget {
   const CommunityFeedScreen({super.key});
@@ -23,6 +23,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
   int _currentIndex = 1; // Feed is at index 1
   final List<PostModel> _posts = [];
   final PostService _postService = PostService();
+  final PeerService _peerService = PeerService();
 
   @override
   void initState() {
@@ -385,6 +386,41 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
     );
   }
 
+  Future<void> _handleBlock(PostModel post) async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Block User'),
+        content: Text('Are you sure you want to block ${post.userName}? All their posts will be removed from your feed.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            style: TextButton.styleFrom(foregroundColor: AppColor.error),
+            child: const Text('Block'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirm == true) {
+      final success = await _peerService.blockPeer(post.userId);
+      if (success) {
+        if (mounted) {
+          setState(() {
+            _posts.removeWhere((p) => p.userId == post.userId);
+          });
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('User blocked successfully')),
+          );
+        }
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -434,6 +470,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
                         _posts.removeAt(index);
                       });
                     },
+                    onBlock: () => _handleBlock(_posts[index]),
                     currentUserId: _posts[index].userId,
                   );
                 },

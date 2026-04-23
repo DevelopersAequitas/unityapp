@@ -9,6 +9,7 @@ import 'package:unity/theme/avatar/app_avatar_sizes.dart';
 import 'dart:convert';
 
 import 'package:unity/widgets/shared_app_bar.dart';
+import 'package:unity/services/peer_service.dart';
 
 class PostDetailScreen extends StatefulWidget {
   final PostModel post;
@@ -22,6 +23,7 @@ class PostDetailScreen extends StatefulWidget {
 class _PostDetailScreenState extends State<PostDetailScreen> {
   final PostService _postService = PostService();
   final ApiService _apiService = ApiService();
+  final PeerService _peerService = PeerService();
   final TextEditingController _commentController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
   late PostModel _post;
@@ -382,6 +384,39 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
     );
   }
 
+  Future<void> _handleBlock() async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Block User'),
+        content: Text('Are you sure you want to block ${_post.userName}? All their posts will be removed from your feed.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            style: TextButton.styleFrom(foregroundColor: AppColor.error),
+            child: const Text('Block'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirm == true) {
+      final success = await _peerService.blockPeer(_post.userId);
+      if (success) {
+        if (mounted) {
+          Navigator.pop(context, true); // Pop back to feed
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('User blocked successfully')),
+          );
+        }
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -409,6 +444,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                     onComment: _handleComment,
                     onShare: _handleShare,
                     onReport: _handleReport,
+                    onBlock: _handleBlock,
                     onDelete: _handleDelete,
                     currentUserId: _currentUserId,
                   ),
