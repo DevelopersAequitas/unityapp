@@ -180,14 +180,21 @@ class _MessageList extends StatefulWidget {
 class _MessageListState extends State<_MessageList> {
   final ScrollController _scrollController = ScrollController();
 
-  void _scrollToBottom() {
-    if (_scrollController.hasClients) {
-      _scrollController.animateTo(
-        _scrollController.position.maxScrollExtent,
-        duration: const Duration(milliseconds: 300),
-        curve: Curves.easeOut,
-      );
+  void _onScroll() {
+    if (_scrollController.position.pixels >= _scrollController.position.maxScrollExtent * 0.8) {
+      final state = context.read<CircleChatBloc>().state;
+      if (state is CircleChatLoaded) {
+        context.read<CircleChatBloc>().add(
+          LoadMoreCircleMessagesEvent(circleId: widget.circleId),
+        );
+      }
     }
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollController.addListener(_onScroll);
   }
 
   @override
@@ -217,8 +224,16 @@ class _MessageListState extends State<_MessageList> {
             controller: _scrollController,
             reverse: true, // Newest messages at the bottom
             padding: const EdgeInsets.all(16),
-            itemCount: state.messages.length,
+            itemCount: state.hasReachedMax ? state.messages.length : state.messages.length + 1,
             itemBuilder: (ctx, i) {
+              if (i >= state.messages.length) {
+                return const Center(
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(vertical: 16),
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  ),
+                );
+              }
               final message = state.messages[i];
               final isSelected = state.selectedMessageIds.contains(message.id);
               return _MessageBubble(
@@ -233,6 +248,7 @@ class _MessageListState extends State<_MessageList> {
       },
     );
   }
+
 }
 
 class _MessageBubble extends StatelessWidget {

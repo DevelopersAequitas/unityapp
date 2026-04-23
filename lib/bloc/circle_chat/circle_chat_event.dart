@@ -18,6 +18,15 @@ class LoadCircleMessagesEvent extends CircleChatEvent {
   List<Object?> get props => [circleId, page];
 }
 
+class LoadMoreCircleMessagesEvent extends CircleChatEvent {
+  final String circleId;
+  const LoadMoreCircleMessagesEvent({required this.circleId});
+
+  @override
+  List<Object?> get props => [circleId];
+}
+
+
 class SendCircleMessageEvent extends CircleChatEvent {
   final String circleId;
   final String text;

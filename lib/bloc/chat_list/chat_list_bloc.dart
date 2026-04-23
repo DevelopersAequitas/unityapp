@@ -25,6 +25,8 @@ class ChatListBloc extends Bloc<ChatListEvent, ChatListState> {
     on<SearchChatList>(_onSearchChatList);
     on<RefreshChatListSilently>(_onRefreshChatListSilently);
     on<OpenChatRequested>(_onOpenChatRequested);
+    on<LoadMoreChatList>(_onLoadMoreChatList);
+
 
     // Initial fetch
     add(const FetchChatList());
@@ -46,17 +48,31 @@ class ChatListBloc extends Bloc<ChatListEvent, ChatListState> {
       emit(ChatListLoading());
     }
 
-    await _fetchAndEmit(emit);
+    await _fetchAndEmit(emit, page: 1);
   }
+
 
   Future<void> _onRefreshChatListSilently(
     RefreshChatListSilently event,
     Emitter<ChatListState> emit,
   ) async {
-    await _fetchAndEmit(emit);
+    await _fetchAndEmit(emit, page: 1);
   }
 
-  Future<void> _fetchAndEmit(Emitter<ChatListState> emit) async {
+  Future<void> _onLoadMoreChatList(
+    LoadMoreChatList event,
+    Emitter<ChatListState> emit,
+  ) async {
+    if (state is! ChatListLoaded) return;
+    final currentState = state as ChatListLoaded;
+    if (currentState.hasReachedMax || currentState.isFetchingMore) return;
+
+    emit(currentState.copyWith(isFetchingMore: true));
+    await _fetchAndEmit(emit, page: currentState.currentPage + 1);
+  }
+
+  Future<void> _fetchAndEmit(Emitter<ChatListState> emit, {int page = 1}) async {
+
     // 1. WhatsApp Effect: Try to load from DISK first for instant display
     if (state is ChatListInitial) {
       final cachedChats = await _cacheService.loadFromDisk();
@@ -91,10 +107,10 @@ class ChatListBloc extends Bloc<ChatListEvent, ChatListState> {
     }
 
     try {
-      final connections = await _connectionService.getMyConnections();
-      final allChats = await _chatService.getChats();
+      final connections = await _connectionService.getMyConnections(); // connections usually not paginated in this app?
+      final allChats = await _chatService.getChats(page: page, perPage: 20);
 
-      final chatByUserId = <String, Chat>{};
+      final chatByUserId = page == 1 ? <String, Chat>{} : Map<String, Chat>.from((state as ChatListLoaded).chatByUserId);
       for (final c in allChats) {
         final otherId = c.otherUser?.id ?? c.user2Id;
         if (otherId.isNotEmpty) {
@@ -104,28 +120,50 @@ class ChatListBloc extends Bloc<ChatListEvent, ChatListState> {
 
       final sortedUsers = _sortUsersByChatActivity(connections, chatByUserId);
       final String currentQuery = state is ChatListLoaded ? (state as ChatListLoaded).searchQuery : '';
+      
       final filtered = _applySearchFilter(sortedUsers, chatByUserId, currentQuery);
 
-      emit(ChatListLoaded(
-        users: sortedUsers,
-        filteredUsers: filtered,
-        chatByUserId: chatByUserId,
-        searchQuery: currentQuery,
-      ));
+      if (state is ChatListLoaded) {
+        final currentState = state as ChatListLoaded;
+        emit(currentState.copyWith(
+          users: sortedUsers,
+          filteredUsers: filtered,
+          chatByUserId: chatByUserId,
+          searchQuery: currentQuery,
+          currentPage: page,
+          hasReachedMax: allChats.length < 20,
+          isFetchingMore: false,
+        ));
+      } else {
+        emit(ChatListLoaded(
+          users: sortedUsers,
+          filteredUsers: filtered,
+          chatByUserId: chatByUserId,
+          searchQuery: currentQuery,
+          currentPage: page,
+          hasReachedMax: allChats.length < 20,
+          isFetchingMore: false,
+        ));
+      }
 
       // 2. Persist to DISK for next app open
-      _cacheService.refreshCache(chats: allChats, messagesByChat: {});
-      _cacheService.saveToDisk();
-      
-      // Update message cache in background
-      _cacheChatMessages(chatByUserId);
+      if (page == 1) {
+        _cacheService.refreshCache(chats: allChats, messagesByChat: {});
+        _cacheService.saveToDisk();
+        _cacheChatMessages(chatByUserId);
+      }
     } catch (e) {
       // If we already have data from disk, don't show error screen, just log it
       if (state is! ChatListLoaded) {
         emit(ChatListError(e.toString()));
+      } else {
+        final currentState = state as ChatListLoaded;
+        emit(currentState.copyWith(isFetchingMore: false));
       }
     }
   }
+
+
 
   Future<void> _onSearchChatList(
     SearchChatList event,

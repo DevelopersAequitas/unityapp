@@ -26,17 +26,25 @@ class LeadershipMessageBubble extends StatelessWidget {
     final bool isMe = message.isMine;
 
     return GestureDetector(
-      onLongPress: () => context.read<LeadershipChatBloc>().add(LeadershipSelectionModeToggled(message.id)),
+      onLongPress: () => context.read<LeadershipChatBloc>().add(
+        LeadershipSelectionModeToggled(message.id),
+      ),
       onTap: () {
         if (isSelectionMode) {
-          context.read<LeadershipChatBloc>().add(LeadershipMessageSelected(message.id));
+          context.read<LeadershipChatBloc>().add(
+            LeadershipMessageSelected(message.id),
+          );
         }
       },
       child: Container(
-        color: isSelected ? AppColor.primary.withOpacity(0.1) : Colors.transparent,
+        color: isSelected
+            ? AppColor.primary.withOpacity(0.1)
+            : Colors.transparent,
         padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 8),
         child: Row(
-          mainAxisAlignment: isMe ? MainAxisAlignment.end : MainAxisAlignment.start,
+          mainAxisAlignment: isMe
+              ? MainAxisAlignment.end
+              : MainAxisAlignment.start,
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
             if (!isMe) ...[
@@ -45,20 +53,30 @@ class LeadershipMessageBubble extends StatelessWidget {
             ],
             Flexible(
               child: Column(
-                crossAxisAlignment: isMe ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+                crossAxisAlignment: isMe
+                    ? CrossAxisAlignment.end
+                    : CrossAxisAlignment.start,
                 children: [
                   if (!isMe)
                     Padding(
                       padding: const EdgeInsets.only(left: 4, bottom: 2),
-                      child: Text(message.senderName, style: AppTypography.captionSmall.semiBold.withColor(AppColor.primary)),
+                      child: Text(
+                        message.senderName,
+                        style: AppTypography.captionSmall.semiBold.withColor(
+                          AppColor.primary,
+                        ),
+                      ),
                     ),
                   Container(
                     constraints: BoxConstraints(
                       maxWidth: MediaQuery.of(context).size.width * 0.75,
                     ),
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
                     decoration: BoxDecoration(
-                      color: isMe ? AppColor.primary : Colors.white,
+                      color: isMe ? const Color(0xFFE7FFDB) : Colors.white,
                       borderRadius: BorderRadius.only(
                         topLeft: const Radius.circular(16),
                         topRight: const Radius.circular(16),
@@ -78,7 +96,9 @@ class LeadershipMessageBubble extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(
                     DateFormat('h:mm a').format(message.createdAt.toLocal()),
-                    style: AppTypography.captionSmall.withColor(AppColor.textSecondary).copyWith(fontSize: 10),
+                    style: AppTypography.captionSmall
+                        .withColor(AppColor.textSecondary)
+                        .copyWith(fontSize: 10),
                   ),
                 ],
               ),

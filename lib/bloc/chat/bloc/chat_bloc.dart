@@ -51,6 +51,8 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
     on<RecordingTimerUpdated>(_onRecordingTimerUpdated);
     on<BlockStatusRefreshed>(_onBlockStatusRefreshed);
     on<PeerUnblocked>(_onPeerUnblocked);
+    on<LoadMoreMessages>(_onLoadMoreMessages);
+
 
     _pollTimer = Timer.periodic(const Duration(seconds: 1), (_) {
       add(const MessagesRefreshed());
@@ -80,20 +82,24 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
     try {
       List<ChatMessage> msgs = _cacheService.getCachedMessages(chat.id);
       if (msgs.isEmpty) {
-        msgs = await _chatService.getMessages(chat.id, perPage: 500);
+        msgs = await _chatService.getMessages(chat.id, page: 1, perPage: 20);
         _cacheService.addMessagesToCache(chat.id, msgs);
       }
-      
+
       msgs.sort((a, b) => b.createdAt.compareTo(a.createdAt));
-      
+
       final metadata = _calculateUnreadMetadata(msgs);
-      
+
       emit(state.copyWith(
         status: ChatStatus.loaded,
         messages: msgs,
         unreadFromOtherCount: metadata.count,
         firstUnreadMessageId: metadata.firstId,
+        currentPage: 1,
+        hasReachedMax: msgs.length < 20,
+        isFetchingMore: false,
       ));
+
 
       await _chatService.markChatRead(chat.id);
       
@@ -110,25 +116,58 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
     if (state.status == ChatStatus.loading) return;
     
     try {
-      final msgs = await _chatService.getMessages(chat.id, perPage: 500);
+      final msgs = await _chatService.getMessages(chat.id, page: 1, perPage: 20);
       msgs.sort((a, b) => b.createdAt.compareTo(a.createdAt));
       
       if (msgs.isEmpty && state.messages.isEmpty) return;
 
-      if (msgs.length == state.messages.length && msgs.isNotEmpty && state.messages.isNotEmpty) {
-        if (msgs.last.id == state.messages.last.id && msgs.last.isRead == state.messages.last.isRead) {
-          return;
-        }
-      }
+      // Simple merge for new messages
+      final updatedMessages = _mergeMessages(state.messages, msgs);
 
-      final metadata = _calculateUnreadMetadata(msgs);
+      final metadata = _calculateUnreadMetadata(updatedMessages);
       emit(state.copyWith(
-        messages: msgs,
+        messages: updatedMessages,
         unreadFromOtherCount: metadata.count,
         firstUnreadMessageId: metadata.firstId,
       ));
     } catch (_) {}
   }
+
+  Future<void> _onLoadMoreMessages(LoadMoreMessages event, Emitter<ChatState> emit) async {
+    if (state.status != ChatStatus.loaded || state.hasReachedMax || state.isFetchingMore) return;
+
+    emit(state.copyWith(isFetchingMore: true));
+    try {
+      final nextPage = state.currentPage + 1;
+      final msgs = await _chatService.getMessages(chat.id, page: nextPage, perPage: 20);
+      
+      if (msgs.isEmpty) {
+        emit(state.copyWith(hasReachedMax: true, isFetchingMore: false));
+      } else {
+        msgs.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+        final updatedMessages = _mergeMessages(state.messages, msgs);
+        emit(state.copyWith(
+          messages: updatedMessages,
+          currentPage: nextPage,
+          isFetchingMore: false,
+          hasReachedMax: msgs.length < 20,
+        ));
+      }
+    } catch (_) {
+      emit(state.copyWith(isFetchingMore: false));
+    }
+  }
+
+  List<ChatMessage> _mergeMessages(List<ChatMessage> existing, List<ChatMessage> fresh) {
+    final Map<String, ChatMessage> map = {for (var m in existing) m.id: m};
+    for (var m in fresh) {
+      map[m.id] = m;
+    }
+    final list = map.values.toList();
+    list.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    return list;
+  }
+
 
   Future<void> _onMessageSent(MessageSent event, Emitter<ChatState> emit) async {
     final text = event.content.trim();

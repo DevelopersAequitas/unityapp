@@ -50,7 +50,7 @@ class LeadershipChatScreen extends StatelessWidget {
           }
 
           return Scaffold(
-            backgroundColor: const Color(0xFFF8FAFC),
+            backgroundColor: const Color(0xFFF0F2F5),
             appBar: LeadershipAppBar(
               circle: circle,
               isSelectionMode: isSelectionMode,
@@ -68,6 +68,7 @@ class LeadershipChatScreen extends StatelessWidget {
               ],
             ),
           );
+
         },
       ),
     );

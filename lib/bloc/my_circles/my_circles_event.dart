@@ -8,3 +8,6 @@ abstract class MyCirclesEvent extends Equatable {
 }
 
 class FetchMyCirclesEvent extends MyCirclesEvent {}
+
+class LoadMoreCirclesEvent extends MyCirclesEvent {}
+

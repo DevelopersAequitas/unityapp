@@ -49,6 +49,7 @@ class LeadershipChatBloc extends Bloc<LeadershipChatEvent, LeadershipChatState> 
     on<LeadershipVoiceRecordingStoppedEvent>(_onRecordingStopped);
     on<LeadershipVoiceRecordingCancelledEvent>(_onRecordingCancelled);
     on<LeadershipVoiceRecordingDurationUpdatedEvent>(_onRecordingTimerUpdated);
+    on<LoadMoreLeadershipMessagesEvent>(_onLoadMoreMessages);
   }
 
   @override
@@ -94,7 +95,7 @@ class LeadershipChatBloc extends Bloc<LeadershipChatEvent, LeadershipChatState> 
         return;
       }
 
-      final freshMessages = await _getMessages(event.circleId, page: event.page);
+      final freshMessages = await _getMessages(event.circleId, page: 1);
       
       // Patch isMine if we have the current user ID
       final patchedFresh = _currentUserId == null ? freshMessages : freshMessages.map((m) {
@@ -122,6 +123,9 @@ class LeadershipChatBloc extends Bloc<LeadershipChatEvent, LeadershipChatState> 
         messages: updatedMessages,
         isLeadershipMember: isLeadershipMember,
         canSendMessage: canSendMessage,
+        currentPage: 1,
+        hasReachedMax: freshMessages.length < 20,
+        isFetchingMore: false,
       ));
 
       if (cachedMessages.isEmpty) {
@@ -134,6 +138,40 @@ class LeadershipChatBloc extends Bloc<LeadershipChatEvent, LeadershipChatState> 
     }
   }
 
+  Future<void> _onLoadMoreMessages(LoadMoreLeadershipMessagesEvent event, Emitter<LeadershipChatState> emit) async {
+    if (state is! LeadershipChatLoaded) return;
+    final currentState = state as LeadershipChatLoaded;
+    
+    if (currentState.hasReachedMax || currentState.isFetchingMore) return;
+    
+    emit(currentState.copyWith(isFetchingMore: true));
+    
+    try {
+      final nextPage = currentState.currentPage + 1;
+      final freshMessages = await _getMessages(event.circleId, page: nextPage);
+      
+      if (freshMessages.isEmpty) {
+        emit(currentState.copyWith(hasReachedMax: true, isFetchingMore: false));
+      } else {
+        // Patch isMine if we have the current user ID
+        final patchedFresh = _currentUserId == null ? freshMessages : freshMessages.map((m) {
+          if (m.isMine) return m;
+          return m.copyWith(isMine: m.senderId == _currentUserId);
+        }).toList();
+
+        final updatedMessages = _mergeMessages(currentState.messages, patchedFresh);
+        emit(currentState.copyWith(
+          messages: updatedMessages,
+          currentPage: nextPage,
+          isFetchingMore: false,
+          hasReachedMax: freshMessages.length < 20,
+        ));
+      }
+    } catch (e) {
+      emit(currentState.copyWith(isFetchingMore: false));
+    }
+  }
+
   Future<void> _onSendMessage(SendLeadershipMessageEvent event, Emitter<LeadershipChatState> emit) async {
     if (state is! LeadershipChatLoaded) return;
     final currentState = state as LeadershipChatLoaded;
@@ -141,7 +179,9 @@ class LeadershipChatBloc extends Bloc<LeadershipChatEvent, LeadershipChatState> 
     emit(currentState.copyWith(isSending: true, selectedFiles: []));
     try {
       final newMessage = await _sendMessage(event.circleId, event.text, files: event.files);
-      final updatedMessages = [newMessage, ...currentState.messages];
+      // Ensure the new message is marked as mine immediately
+      final patchedNewMessage = newMessage.copyWith(isMine: true);
+      final updatedMessages = [patchedNewMessage, ...currentState.messages];
       
       // Sort newest first to ensure consistency
       updatedMessages.sort((a, b) => b.createdAt.compareTo(a.createdAt));
@@ -159,7 +199,12 @@ class LeadershipChatBloc extends Bloc<LeadershipChatEvent, LeadershipChatState> 
     try {
       final freshMessages = await _getMessages(event.circleId, page: 1);
       if (freshMessages.isNotEmpty) {
-        final updatedMessages = _mergeMessages(currentState.messages, freshMessages);
+        // Patch isMine for polled messages
+        final patchedFresh = _currentUserId == null ? freshMessages : freshMessages.map((m) {
+          return m.copyWith(isMine: m.senderId == _currentUserId);
+        }).toList();
+
+        final updatedMessages = _mergeMessages(currentState.messages, patchedFresh);
         
         // Only update if there's actual change
         if (updatedMessages.length != currentState.messages.length || 
