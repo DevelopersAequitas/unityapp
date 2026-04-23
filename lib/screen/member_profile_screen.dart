@@ -16,6 +16,7 @@ import 'package:unity/models/chat_models.dart';
 import 'package:unity/services/access_control_service.dart';
 import 'package:unity/widgets/subscription_bottom_sheet.dart';
 import 'package:unity/widgets/schedule_meeting_dialog.dart';
+import 'package:unity/services/peer_service.dart';
 
 class MemberProfileScreen extends StatefulWidget {
   final String memberId;
@@ -35,12 +36,15 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
   final ConnectionService _connectionService = ConnectionService();
   final ApiService _apiService = ApiService();
   final ChatService _chatService = ChatService();
+  final PeerService _peerService = PeerService();
 
   MemberDetail? _member;
   bool _isLoading = true;
   String? _errorMessage;
   bool _isConnecting = false;
   String? _connectionStatus; // 'connected', 'pending', 'none'
+  bool _isBlockedByMe = false;
+  bool _isBlocking = false;
 
   static const String defaultUserImage = 'assets/peersuser.png';
 
@@ -180,9 +184,14 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
 
     try {
       final member = await _connectionService.getMemberDetail(widget.memberId);
+      
+      // Load block status as well
+      final blockStatus = await _peerService.getBlockStatus(widget.memberId);
+      
       if (mounted) {
         setState(() {
           _member = member;
+          _isBlockedByMe = blockStatus?['is_blocked_by_me'] ?? false;
           _isLoading = false;
         });
         // Check connection status after loading member
@@ -194,6 +203,95 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
           _errorMessage = e.toString().replaceAll('Exception: ', '');
           _isLoading = false;
         });
+      }
+    }
+  }
+
+  Future<void> _handleBlockUser() async {
+    if (_member == null) return;
+
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Block User'),
+        content: Text('Are you sure you want to block ${_member!.displayName}? They will not be able to interact with you.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            style: TextButton.styleFrom(foregroundColor: AppColor.error),
+            child: const Text('Block'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirm != true) return;
+
+    setState(() {
+      _isBlocking = true;
+    });
+
+    try {
+      final success = await _peerService.blockPeer(widget.memberId);
+      if (success) {
+        if (mounted) {
+          setState(() {
+            _isBlockedByMe = true;
+            _isBlocking = false;
+          });
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('User blocked successfully')),
+          );
+        }
+      } else {
+        throw Exception('Failed to block user');
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _isBlocking = false;
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(e.toString().replaceAll('Exception: ', ''))),
+        );
+      }
+    }
+  }
+
+  Future<void> _handleUnblockUser() async {
+    if (_member == null) return;
+
+    setState(() {
+      _isBlocking = true;
+    });
+
+    try {
+      final success = await _peerService.unblockPeer(widget.memberId);
+      if (success) {
+        if (mounted) {
+          setState(() {
+            _isBlockedByMe = false;
+            _isBlocking = false;
+          });
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('User unblocked successfully')),
+          );
+        }
+      } else {
+        throw Exception('Failed to unblock user');
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _isBlocking = false;
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(e.toString().replaceAll('Exception: ', ''))),
+        );
       }
     }
   }
@@ -327,18 +425,18 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
 
   Future<void> _handleScheduleMeeting() async {
     // Only allow scheduling if users are already connected
-    if (_connectionStatus != 'connected') {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'You can schedule meetings only with your connections. Please connect first.',
-          ),
-          backgroundColor: AppColor.buttonbackgroundcolor,
-        ),
-      );
-      return;
-    }
+    // if (_connectionStatus != 'heyy') {
+    //   if (!mounted) return;
+    //   ScaffoldMessenger.of(context).showSnackBar(
+    //     const SnackBar(
+    //       content: Text(
+    //         'You can schedule meetings only with your connections. Please connect first.',
+    //       ),
+    //       backgroundColor: AppColor.buttonbackgroundcolor,
+    //     ),
+    //   );
+    //   return;
+    // }
 
     if (_member == null) return;
 
@@ -604,6 +702,10 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
               onSelected: (value) {
                 if (value == 'remove') {
                   _handleRemoveConnection();
+                } else if (value == 'block') {
+                  _handleBlockUser();
+                } else if (value == 'unblock') {
+                  _handleUnblockUser();
                 }
               },
               itemBuilder: (BuildContext context) => [
@@ -619,6 +721,25 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
                       const SizedBox(width: 12),
                       Text(
                         'Remove Connection',
+                        style: AppTypography.body.medium.withColor(
+                          AppColor.error,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                PopupMenuItem<String>(
+                  value: _isBlockedByMe ? 'unblock' : 'block',
+                  child: Row(
+                    children: [
+                      Icon(
+                        _isBlockedByMe ? Icons.lock_open : Icons.block,
+                        size: 20,
+                        color: AppColor.error,
+                      ),
+                      const SizedBox(width: 12),
+                      Text(
+                        _isBlockedByMe ? 'Unblock User' : 'Block User',
                         style: AppTypography.body.medium.withColor(
                           AppColor.error,
                         ),
@@ -1085,53 +1206,8 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
                           ),
                         ),
                         SizedBox(height: scaleFor(10)),
+
                         // Second row: Schedule Meeting button
-                        Container(
-                          width: double.infinity,
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(scaleFor(12)),
-                            boxShadow: [
-                              BoxShadow(
-                                color: AppColor.primary.withOpacity(0.3),
-                                blurRadius: 10,
-                                offset: const Offset(0, 3),
-                              ),
-                            ],
-                          ),
-                          child: ElevatedButton(
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: AppColor.primary,
-                              padding: EdgeInsets.symmetric(
-                                vertical: scaleFor(14),
-                              ),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(
-                                  scaleFor(12),
-                                ),
-                              ),
-                              elevation: 0,
-                            ),
-                            onPressed: _handleScheduleMeeting,
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  Icons.calendar_today,
-                                  size: scaleFor(18),
-                                  color: Colors.white,
-                                ),
-                                SizedBox(width: scaleFor(8)),
-                                Text(
-                                  'Schedule Meeting',
-                                  style: AppTypography.button.withColor(
-                                    Colors.white,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
                       ],
                     )
                   else
@@ -1189,7 +1265,107 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
                               ),
                       ),
                     ),
-
+                  SizedBox(height: scaleFor(12)),
+                  Container(
+                    width: double.infinity,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(scaleFor(12)),
+                      boxShadow: [
+                        BoxShadow(
+                          color: AppColor.primary.withOpacity(0.3),
+                          blurRadius: 10,
+                          offset: const Offset(0, 3),
+                        ),
+                      ],
+                    ),
+                    child: ElevatedButton(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColor.primary,
+                        padding: EdgeInsets.symmetric(vertical: scaleFor(14)),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(scaleFor(12)),
+                        ),
+                        elevation: 0,
+                      ),
+                      onPressed: _handleScheduleMeeting,
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.calendar_today,
+                            size: scaleFor(18),
+                            color: Colors.white,
+                          ),
+                          SizedBox(width: scaleFor(8)),
+                          Text(
+                            'Schedule Meeting',
+                            style: AppTypography.button.withColor(Colors.white),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  // Block/Unblock User Button (for non-connected users)
+                  if (_connectionStatus != 'connected')
+                    Container(
+                      width: double.infinity,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(scaleFor(12)),
+                        boxShadow: [
+                          BoxShadow(
+                            color: AppColor.error.withOpacity(0.2),
+                            blurRadius: 10,
+                            offset: const Offset(0, 3),
+                          ),
+                        ],
+                      ),
+                      child: OutlinedButton(
+                        style: OutlinedButton.styleFrom(
+                          padding: EdgeInsets.symmetric(vertical: scaleFor(14)),
+                          side: BorderSide(color: AppColor.error, width: 1.5),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(scaleFor(12)),
+                          ),
+                        ),
+                        onPressed: _isBlocking
+                            ? null
+                            : _isBlockedByMe
+                            ? _handleUnblockUser
+                            : _handleBlockUser,
+                        child: _isBlocking
+                            ? SizedBox(
+                                height: scaleFor(18),
+                                width: scaleFor(18),
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  valueColor: AlwaysStoppedAnimation<Color>(
+                                    AppColor.error,
+                                  ),
+                                ),
+                              )
+                            : Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Icon(
+                                    _isBlockedByMe
+                                        ? Icons.lock_open
+                                        : Icons.block,
+                                    size: scaleFor(18),
+                                    color: AppColor.error,
+                                  ),
+                                  SizedBox(width: scaleFor(8)),
+                                  Text(
+                                    _isBlockedByMe ? 'Unblock' : 'Block User',
+                                    style: AppTypography.button.withColor(
+                                      AppColor.error,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                      ),
+                    ),
                   SizedBox(height: scaleFor(12)),
                 ],
               ),

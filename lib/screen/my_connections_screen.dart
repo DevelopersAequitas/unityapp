@@ -21,6 +21,7 @@ import 'package:unity/models/member_model.dart';
 import 'package:unity/screen/members_list_screen.dart';
 import 'package:unity/screen/member_profile_screen.dart';
 import 'package:unity/services/chat_service.dart';
+import 'package:unity/services/peer_service.dart';
 import 'package:unity/screen/chat_screen.dart';
 import 'package:unity/models/chat_models.dart';
 import 'package:lottie/lottie.dart';
@@ -98,6 +99,8 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
   final ApiService _apiService = ApiService();
   final ConnectionService _connectionService = ConnectionService();
   final ProfileService _profileService = ProfileService();
+  final PeerService _peerService = PeerService();
+  final Set<String> _blockedUserIds = {};
   final ChatService _chatService = ChatService();
 
   // Default user image path - used when no avatar is available
@@ -167,6 +170,9 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
     // Setup search controller listeners
     _searchMembersController.addListener(_filterSearchMembers);
     _searchController.addListener(_filterConnections);
+
+    // Load blocked users to filter lists
+    _loadBlockedUserIds();
   }
 
   @override
@@ -300,6 +306,32 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
         }
       });
     }
+  }
+
+  Future<void> _loadBlockedUserIds() async {
+    try {
+      final blocked = await _peerService.getBlockedPeers();
+      if (mounted) {
+        setState(() {
+          _blockedUserIds.clear();
+          for (var item in blocked) {
+            if (item['id'] != null) {
+              _blockedUserIds.add(item['id'].toString());
+            }
+          }
+        });
+        
+        // After loading blocked IDs, if we already have members or connections, filter them
+        if (_allMembers.isNotEmpty || _connections.isNotEmpty) {
+          setState(() {
+            _allMembers.removeWhere((m) => _blockedUserIds.contains(m.id));
+            _connections.removeWhere((c) => _blockedUserIds.contains(c.id));
+            _filterConnections();
+            _filterSearchMembers();
+          });
+        }
+      }
+    } catch (_) {}
   }
 
   /// Get current user ID from auth/me endpoint
@@ -526,8 +558,8 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
     setState(() {
       _allMembers.clear();
 
-      // Filter out current user from the list - STRICT filtering
-      if (_currentUserId != null) {
+      // Filter out current user and blocked users from the list - STRICT filtering
+      if (_currentUserId != null || _blockedUserIds.isNotEmpty) {
         final beforeCount = members.length;
         members = members.where((member) {
           final memberId = member.id.toString().trim();
@@ -535,6 +567,7 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
           final isCurrentUser = memberId == currentId;
           final isAlreadyConnected =
               memberId != null && connectedIds.contains(memberId);
+          final isBlocked = _blockedUserIds.contains(memberId);
 
           if (isCurrentUser) {
             print(
@@ -544,38 +577,46 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
             print(
               'EXCLUDING already-connected member from discover list: $memberId',
             );
+          } else if (isBlocked) {
+            print('EXCLUDING blocked user from discover list: $memberId');
           }
-          // Exclude both current user and already-connected users
-          return !isCurrentUser && !isAlreadyConnected;
+          // Exclude current user, already-connected users, and blocked users
+          return !isCurrentUser && !isAlreadyConnected && !isBlocked;
         }).toList();
         final afterCount = members.length;
         print(
-          'Filtered out current user & connections: $beforeCount -> $afterCount members (current user ID: $_currentUserId)',
+          'Filtered out current user, connections & blocked: $beforeCount -> $afterCount members (current user ID: $_currentUserId)',
         );
       } else {
-        print('WARNING: Current user ID is null, cannot filter!');
+        print('WARNING: Current user ID is null and no blocked users, cannot filter!');
       }
 
-      // Add members from API (excluding current user)
+      // Add members from API (excluding current user and blocked users)
       _allMembers.addAll(members);
       print(
-        'Added ${_allMembers.length} members to discover list (current user should be excluded)',
+        'Added ${_allMembers.length} members to discover list (current user and blocked should be excluded)',
       );
 
       // Determine if there are more members to load (if we got 20, there might be more)
       _hasMoreDiscover = members.length == 20;
 
-      // Double-check: ensure current user is NOT in the list
-      if (_currentUserId != null) {
+      // Double-check: ensure current user and blocked users are NOT in the list
+      if (_currentUserId != null || _blockedUserIds.isNotEmpty) {
         final stillContains = _allMembers.any(
-          (m) => m.id.toString().trim() == _currentUserId?.toString().trim(),
+          (m) {
+            final id = m.id.toString().trim();
+            return id == _currentUserId?.toString().trim() || _blockedUserIds.contains(id);
+          },
         );
         if (stillContains) {
           print(
-            'ERROR: Current user still in list after filtering! Removing now...',
+            'ERROR: Current user or blocked still in list after filtering! Removing now...',
           );
           _allMembers.removeWhere(
-            (m) => m.id.toString().trim() == _currentUserId?.toString().trim(),
+            (m) {
+              final id = m.id.toString().trim();
+              return id == _currentUserId?.toString().trim() || _blockedUserIds.contains(id);
+            },
           );
           print('After emergency removal: ${_allMembers.length} members');
         }
@@ -664,7 +705,8 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
           final currentId = _currentUserId?.toString().trim();
           final isCurrentUser = memberId == currentId;
           final isAlreadyConnected = connectedIds.contains(memberId);
-          return !isCurrentUser && !isAlreadyConnected;
+          final isBlocked = _blockedUserIds.contains(memberId);
+          return !isCurrentUser && !isAlreadyConnected && !isBlocked;
         }).toList();
 
         setState(() {
@@ -690,7 +732,8 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
             final currentId = _currentUserId?.toString().trim();
             final isCurrentUser = memberId == currentId;
             final isAlreadyConnected = connectedIds.contains(memberId);
-            return !isCurrentUser && !isAlreadyConnected;
+            final isBlocked = _blockedUserIds.contains(memberId);
+            return !isCurrentUser && !isAlreadyConnected && !isBlocked;
           }).toList();
 
           setState(() {
@@ -728,14 +771,16 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
       } else {
         for (var member in members) {
           if (member.id.isNotEmpty && member.displayName.isNotEmpty) {
-            final connection = ConnectionModel(
-              id: member.id,
-              name: member.displayName,
-              avatar: member.profilePhotoUrl ?? defaultUserImage,
-              company: member.companyName,
-              description: member.city,
-            );
-            _connections.add(connection);
+            if (!_blockedUserIds.contains(member.id)) {
+              final connection = ConnectionModel(
+                id: member.id,
+                name: member.displayName,
+                avatar: member.profilePhotoUrl ?? defaultUserImage,
+                company: member.companyName,
+                description: member.city,
+              );
+              _connections.add(connection);
+            }
           }
         }
         await _loadChatConversationStatus();
@@ -793,14 +838,16 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
       for (var member in members) {
         // Validate member data before adding
         if (member.id.isNotEmpty && member.displayName.isNotEmpty) {
-          final connection = ConnectionModel(
-            id: member.id,
-            name: member.displayName,
-            avatar: member.profilePhotoUrl ?? defaultUserImage,
-            company: member.companyName,
-            description: member.city,
-          );
-          _connections.add(connection);
+          if (!_blockedUserIds.contains(member.id)) {
+            final connection = ConnectionModel(
+              id: member.id,
+              name: member.displayName,
+              avatar: member.profilePhotoUrl ?? defaultUserImage,
+              company: member.companyName,
+              description: member.city,
+            );
+            _connections.add(connection);
+          }
         } else {
           print(
             'Warning: Skipping invalid member data: id=${member.id}, displayName=${member.displayName}',

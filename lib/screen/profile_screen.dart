@@ -27,6 +27,8 @@ import 'package:unity/services/video_cache_service.dart';
 import 'package:unity/utils/dialog_utils.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:unity/services/api_service.dart';
+import 'package:unity/screen/blocked_users_screen.dart';
+import 'package:unity/screen/invoice_list_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
   final bool isOwnProfile;
@@ -998,9 +1000,55 @@ class _ProfileScreenState extends State<ProfileScreen>
                 onSelected: (value) {
                   if (value == 'logout') {
                     _handleLogout();
+                  } else if (value == 'blocked_users') {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => const BlockedUsersScreen(),
+                      ),
+                    );
+                  } else if (value == 'invoices') {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => const InvoiceListScreen(),
+                      ),
+                    );
                   }
                 },
                 itemBuilder: (BuildContext context) => [
+                  const PopupMenuItem<String>(
+                    value: 'invoices',
+                    child: Row(
+                      children: [
+                        Icon(Icons.receipt_long_outlined, color: Colors.black87, size: 20),
+                        SizedBox(width: 12),
+                        Text(
+                          'Invoices',
+                          style: TextStyle(
+                            color: Colors.black87,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const PopupMenuItem<String>(
+                    value: 'blocked_users',
+                    child: Row(
+                      children: [
+                        Icon(Icons.block_outlined, color: Colors.black87, size: 20),
+                        SizedBox(width: 12),
+                        Text(
+                          'Blocked Users',
+                          style: TextStyle(
+                            color: Colors.black87,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                   const PopupMenuItem<String>(
                     value: 'logout',
                     child: Row(

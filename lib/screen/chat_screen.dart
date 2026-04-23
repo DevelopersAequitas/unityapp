@@ -10,6 +10,7 @@ import 'package:unity/bloc/chat/bloc/chat_state.dart';
 import 'package:unity/screen/image_editor_screen.dart';
 import 'package:unity/services/chat_cache_service.dart';
 import 'package:unity/services/chat_service.dart';
+import 'package:unity/services/peer_service.dart';
 import 'package:unity/services/realtime_service.dart';
 import 'package:unity/services/voice_recording_service.dart';
 import 'package:unity/theme/color/app_color.dart';
@@ -35,6 +36,7 @@ class ChatScreen extends StatelessWidget {
         cacheService: ChatCacheService(),
         realtimeService: RealtimeService(),
         voiceRecordingService: VoiceRecordingService(),
+        peerService: PeerService(),
         chat: chat,
       )..add(ChatStarted(chat.id)),
       child: _ChatScreenContent(chat: chat),
@@ -421,12 +423,18 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
                   selectedFiles: state.selectedFiles,
                   isRecordingVoice: state.isRecordingVoice,
                   isEmojiPickerVisible: state.isEmojiPickerVisible,
+                  isBlockedByMe: state.isBlockedByMe,
+                  hasBlockedMe: state.hasBlockedMe,
+                  onUnblock: () {
+                    context.read<ChatBloc>().add(const PeerUnblocked());
+                  },
                   onToggleEmoji: () {
                     context.read<ChatBloc>().add(const EmojiPickerToggled());
-                    if (!state.isEmojiPickerVisible)
+                    if (!state.isEmojiPickerVisible) {
                       _inputFocusNode.unfocus();
-                    else
+                    } else {
                       _inputFocusNode.requestFocus();
+                    }
                   },
                   onShowAttachments: _showAttachmentOptions,
                   onTakePhoto: _takePhoto,

@@ -17,8 +17,10 @@ import 'package:unity/screen/timeline_feed_screen.dart';
 import 'package:unity/screen/settings_screen.dart';
 import 'package:unity/screen/ask_form_screen.dart';
 import 'package:unity/screen/meeting_schedule_screen.dart';
+import 'package:unity/screen/blocked_users_screen.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:unity/utils/dialog_utils.dart';
+import 'package:unity/screen/invoice_list_screen.dart';
 
 class HomeDrawer extends StatefulWidget {
   const HomeDrawer({super.key});
@@ -625,6 +627,25 @@ class _HomeDrawerState extends State<HomeDrawer> {
                   endIndent: 16,
                 ),
                 _buildDrawerMenuItem(
+                  icon: Icons.receipt_long_outlined,
+                  title: 'Invoices',
+                  onTap: () {
+                    Navigator.pop(context);
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => const InvoiceListScreen(),
+                      ),
+                    );
+                  },
+                ),
+                const Divider(
+                  height: 1,
+                  thickness: 1,
+                  indent: 16,
+                  endIndent: 16,
+                ),
+                _buildDrawerMenuItem(
                   icon: Icons.star_outline,
                   title: 'Rate App',
                   onTap: () {
@@ -697,6 +718,70 @@ class _HomeDrawerState extends State<HomeDrawer> {
                   margin: const EdgeInsets.symmetric(
                     horizontal: 8,
                     vertical: 2,
+                  ),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Material(
+                    color: Colors.transparent,
+                    child: InkWell(
+                      onTap: () {
+                        Navigator.pop(context);
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => const BlockedUsersScreen(),
+                          ),
+                        );
+                      },
+                      borderRadius: BorderRadius.circular(12),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 10,
+                        ),
+                        child: Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(6),
+                              decoration: BoxDecoration(
+                                color: AppColor.headingtext.withValues(
+                                  alpha: 0.1,
+                                ),
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: Icon(
+                                Icons.block_outlined,
+                                color: AppColor.headingtext,
+                                size: isSmallScreen ? 16 : 20,
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Text(
+                                'Blocked Users',
+                                style: AppTypography.bodyMedium.copyWith(
+                                  color: AppColor.headingtext,
+                                  fontWeight: FontWeight.w600,
+                                  letterSpacing: 0.2,
+                                ),
+                              ),
+                            ),
+                            Icon(
+                              Icons.chevron_right,
+                              color: Colors.grey.shade400,
+                              size: 20,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                Container(
+                  margin: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 4,
                   ),
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(12),

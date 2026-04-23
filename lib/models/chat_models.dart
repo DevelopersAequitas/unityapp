@@ -27,6 +27,16 @@ class ChatUser {
       profilePhotoUrl: json['profile_photo_url']?.toString(),
     );
   }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'display_name': displayName,
+      'first_name': firstName,
+      'last_name': lastName,
+      'profile_photo_url': profilePhotoUrl,
+    };
+  }
 }
 
 bool _parseIsRead(dynamic value) {
@@ -66,6 +76,17 @@ class ChatAttachment {
           : int.tryParse(json['size']?.toString() ?? '0') ?? 0,
       url: json['url']?.toString() ?? '',
     );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'file_id': fileId,
+      'kind': kind,
+      'name': name,
+      'mime': mime,
+      'size': size,
+      'url': url,
+    };
   }
 
   /// Check if this attachment is an image
@@ -145,6 +166,19 @@ class ChatMessage {
     );
   }
 
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'chat_id': chatId,
+      'sender_id': senderId,
+      'content': content,
+      'is_read': isRead,
+      'created_at': createdAt.toIso8601String(),
+      'sender': sender?.toJson(),
+      'attachments': attachments.map((a) => a.toJson()).toList(),
+    };
+  }
+
   /// Check if message has any attachments
   bool get hasAttachments => attachments.isNotEmpty;
 
@@ -189,15 +223,9 @@ class Chat {
       id: json['id']?.toString() ?? '',
       user1Id: json['user1_id']?.toString() ?? '',
       user2Id: json['user2_id']?.toString() ?? '',
-      lastMessageAt: DateTime.tryParse(
-        json['last_message_at']?.toString() ?? '',
-      ),
-      createdAt:
-          DateTime.tryParse(json['created_at']?.toString() ?? '') ??
-          DateTime.now(),
-      updatedAt:
-          DateTime.tryParse(json['updated_at']?.toString() ?? '') ??
-          DateTime.now(),
+      lastMessageAt: DateTime.tryParse(json['last_message_at']?.toString() ?? ''),
+      createdAt: DateTime.tryParse(json['created_at']?.toString() ?? '') ?? DateTime.now(),
+      updatedAt: DateTime.tryParse(json['updated_at']?.toString() ?? '') ?? DateTime.now(),
       otherUser: json['other_user'] is Map<String, dynamic>
           ? ChatUser.fromJson(json['other_user'] as Map<String, dynamic>)
           : null,
@@ -208,5 +236,19 @@ class Chat {
           ? json['unread_count'] as int
           : int.tryParse(json['unread_count']?.toString() ?? '0') ?? 0,
     );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'user1_id': user1Id,
+      'user2_id': user2Id,
+      'last_message_at': lastMessageAt?.toIso8601String(),
+      'created_at': createdAt.toIso8601String(),
+      'updated_at': updatedAt.toIso8601String(),
+      'other_user': otherUser?.toJson(),
+      'last_message': lastMessage?.toJson(),
+      'unread_count': unreadCount,
+    };
   }
 }

@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity/models/chat_models.dart';
 import 'package:unity/services/chat_cache_service.dart';
 import 'package:unity/services/chat_service.dart';
+import 'package:unity/services/peer_service.dart';
 import 'package:unity/services/realtime_service.dart';
 import 'package:unity/services/voice_recording_service.dart';
 import 'package:unity/bloc/chat/bloc/chat_event.dart';
@@ -14,6 +15,7 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
   final ChatCacheService _cacheService;
   final RealtimeService _realtimeService;
   final VoiceRecordingService _voiceRecordingService;
+  final PeerService _peerService;
   final Chat chat;
   
   Timer? _pollTimer;
@@ -24,11 +26,13 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
     required ChatCacheService cacheService,
     required RealtimeService realtimeService,
     required VoiceRecordingService voiceRecordingService,
+    required PeerService peerService,
     required this.chat,
   })  : _chatService = chatService,
         _cacheService = cacheService,
         _realtimeService = realtimeService,
         _voiceRecordingService = voiceRecordingService,
+        _peerService = peerService,
         super(const ChatState()) {
     on<ChatStarted>(_onChatStarted);
     on<MessagesRefreshed>(_onMessagesRefreshed);
@@ -45,6 +49,8 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
     on<VoiceRecordingStopped>(_onVoiceRecordingStopped);
     on<VoiceRecordingCancelled>(_onVoiceRecordingCancelled);
     on<RecordingTimerUpdated>(_onRecordingTimerUpdated);
+    on<BlockStatusRefreshed>(_onBlockStatusRefreshed);
+    on<PeerUnblocked>(_onPeerUnblocked);
 
     _pollTimer = Timer.periodic(const Duration(seconds: 1), (_) {
       add(const MessagesRefreshed());
@@ -90,6 +96,10 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
       ));
 
       await _chatService.markChatRead(chat.id);
+      
+      // Fetch block status
+      _fetchBlockStatus();
+      
       add(const MessagesRefreshed());
     } catch (e) {
       emit(state.copyWith(status: ChatStatus.error, error: e.toString()));
@@ -296,6 +306,40 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
     if (unread.isEmpty) return const _UnreadMetadata(0, null);
 
     return _UnreadMetadata(unread.length, unread.last.id);
+  }
+
+  void _onBlockStatusRefreshed(BlockStatusRefreshed event, Emitter<ChatState> emit) {
+    emit(state.copyWith(
+      isBlockedByMe: event.isBlockedByMe,
+      hasBlockedMe: event.hasBlockedMe,
+    ));
+  }
+
+  Future<void> _fetchBlockStatus() async {
+    final otherId = chat.otherUser?.id;
+    if (otherId == null) return;
+    
+    try {
+      final status = await _peerService.getBlockStatus(otherId);
+      if (status != null) {
+        add(BlockStatusRefreshed(
+          isBlockedByMe: status['is_blocked_by_me'] ?? false,
+          hasBlockedMe: status['has_blocked_me'] ?? false,
+        ));
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _onPeerUnblocked(PeerUnblocked event, Emitter<ChatState> emit) async {
+    final otherId = chat.otherUser?.id;
+    if (otherId == null) return;
+    
+    try {
+      final success = await _peerService.unblockPeer(otherId);
+      if (success) {
+        _fetchBlockStatus();
+      }
+    } catch (_) {}
   }
 
   @override

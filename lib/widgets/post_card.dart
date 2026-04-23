@@ -15,6 +15,7 @@ class PostCard extends StatefulWidget {
   final VoidCallback onComment;
   final VoidCallback onShare;
   final VoidCallback onReport;
+  final VoidCallback onBlock;
   final VoidCallback? onDelete;
   final String? currentUserId;
 
@@ -25,6 +26,7 @@ class PostCard extends StatefulWidget {
     required this.onComment,
     required this.onShare,
     required this.onReport,
+    required this.onBlock,
     this.onDelete,
     this.currentUserId,
   });
@@ -187,7 +189,7 @@ class _PostCardState extends State<PostCard> with TickerProviderStateMixin {
                       );
                     }
 
-                    // Only show report option if it's NOT the user's own post
+                    // Only show report and block options if it's NOT the user's own post
                     if (!isOwnPost) {
                       items.add(
                         const PopupMenuItem(
@@ -201,6 +203,18 @@ class _PostCardState extends State<PostCard> with TickerProviderStateMixin {
                           ),
                         ),
                       );
+                      items.add(
+                        const PopupMenuItem(
+                          value: 'block',
+                          child: Row(
+                            children: [
+                              Icon(Icons.block, size: 20, color: Colors.red),
+                              SizedBox(width: 8),
+                              Text('Block User', style: TextStyle(color: Colors.red)),
+                            ],
+                          ),
+                        ),
+                      );
                     }
 
                     return items;
@@ -208,6 +222,8 @@ class _PostCardState extends State<PostCard> with TickerProviderStateMixin {
                   onSelected: (value) {
                     if (value == 'report') {
                       widget.onReport();
+                    } else if (value == 'block') {
+                      widget.onBlock();
                     } else if (value == 'delete' && widget.onDelete != null) {
                       _showDeleteConfirmation(context);
                     }

@@ -19,6 +19,10 @@ class ApiService {
   
   final AuthStorage _authStorage = AuthStorage();
 
+  Future<String?> getToken() async {
+    return await _authStorage.getToken();
+  }
+
   /// Makes a GET request to the specified endpoint
   /// 
   /// Automatically includes Authorization header if token exists.
