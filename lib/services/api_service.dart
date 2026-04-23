@@ -23,6 +23,11 @@ class ApiService {
     return await _authStorage.getToken();
   }
 
+  /// Helper to get Uri for an endpoint
+  Uri getUri(String endpoint) {
+    return Uri.parse('$baseUrl$endpoint');
+  }
+
   /// Makes a GET request to the specified endpoint
   /// 
   /// Automatically includes Authorization header if token exists.

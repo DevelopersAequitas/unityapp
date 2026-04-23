@@ -48,15 +48,14 @@ class CircleChatBloc extends Bloc<CircleChatEvent, CircleChatState> {
     LoadCircleMessagesEvent event,
     Emitter<CircleChatState> emit,
   ) async {
-    if (state is! CircleChatLoaded) {
-      final cachedMessages = _cacheService.getCachedMessages(event.circleId);
-      if (cachedMessages.isNotEmpty) {
-        emit(CircleChatLoaded(circleId: event.circleId, messages: cachedMessages));
-      } else {
-        emit(CircleChatLoading());
-      }
+    final cachedMessages = _cacheService.getCachedMessages(event.circleId);
+    if (cachedMessages.isNotEmpty) {
+      emit(CircleChatLoaded(circleId: event.circleId, messages: cachedMessages));
+      _startPolling(event.circleId);
+      return;
     }
 
+    emit(CircleChatLoading());
     try {
       final result = await _chatService.getMessages(
         event.circleId,
@@ -338,5 +337,11 @@ class CircleChatBloc extends Bloc<CircleChatEvent, CircleChatState> {
     } catch (e) {
       emit(currentState.copyWith(error: 'Failed to delete messages: $e'));
     }
+  }
+  void _startPolling(String circleId) {
+    _pollingTimer?.cancel();
+    _pollingTimer = Timer.periodic(const Duration(seconds: 3), (_) {
+      add(PollCircleMessagesEvent(circleId: circleId));
+    });
   }
 }

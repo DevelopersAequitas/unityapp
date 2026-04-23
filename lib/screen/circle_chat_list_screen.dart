@@ -91,10 +91,14 @@ class CircleChatListScreen extends StatelessWidget {
             ),
           ],
         ),
-        child: Icon(
-          _getIcon(circle.icon),
-          color: Colors.white,
-          size: 28,
+        child: ClipOval(
+          child: Padding(
+            padding: const EdgeInsets.all(8.0),
+            child: Image.asset(
+              'assets/circlelogo.png',
+              fit: BoxFit.contain,
+            ),
+          ),
         ),
       ),
       title: Text(

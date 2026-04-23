@@ -9,9 +9,11 @@ class CircleChatCacheService {
 
   // Cache storage: circleId -> messages list
   final Map<String, List<CircleChatMessage>> _messagesCache = {};
+  final Map<String, List<CircleChatMessage>> _leadershipMessagesCache = {};
   
   // Cache storage for the list of circles
   List<CircleModel> _circlesCache = [];
+  List<CircleModel> _leadershipCirclesCache = [];
   
   CircleChatCacheService._internal();
 
@@ -29,6 +31,16 @@ class CircleChatCacheService {
     _circlesCache = List.from(circles);
   }
 
+  /// Get cached list of leadership circles
+  List<CircleModel> getCachedLeadershipCircles() {
+    return _leadershipCirclesCache;
+  }
+
+  /// Set/Refresh cached leadership circles
+  void setCachedLeadershipCircles(List<CircleModel> circles) {
+    _leadershipCirclesCache = List.from(circles);
+  }
+
   /// Get cached messages for a specific circle
   List<CircleChatMessage> getCachedMessages(String circleId) {
     return _messagesCache[circleId] ?? [];
@@ -39,25 +51,39 @@ class CircleChatCacheService {
     _messagesCache[circleId] = List.from(messages);
   }
 
+  /// Get cached leadership messages
+  List<CircleChatMessage> getCachedLeadershipMessages(String circleId) {
+    return _leadershipMessagesCache[circleId] ?? [];
+  }
+
+  /// Set/Refresh leadership messages
+  void setCachedLeadershipMessages(String circleId, List<CircleChatMessage> messages) {
+    _leadershipMessagesCache[circleId] = List.from(messages);
+  }
+
   /// Add a single message to the cache (e.g. after sending)
-  void addMessageToCache(String circleId, CircleChatMessage message) {
-    if (!_messagesCache.containsKey(circleId)) {
-      _messagesCache[circleId] = [];
+  void addMessageToCache(String circleId, CircleChatMessage message, {bool isLeadership = false}) {
+    final cache = isLeadership ? _leadershipMessagesCache : _messagesCache;
+    if (!cache.containsKey(circleId)) {
+      cache[circleId] = [];
     }
     // Check if message already exists to avoid duplicates
-    if (!_messagesCache[circleId]!.any((m) => m.id == message.id)) {
-      _messagesCache[circleId]!.insert(0, message); // Insert at top (newest)
+    if (!cache[circleId]!.any((m) => m.id == message.id)) {
+      cache[circleId]!.insert(0, message); // Insert at top (newest)
     }
   }
 
   /// Clear the cache completely
   void clearCache() {
     _messagesCache.clear();
+    _leadershipMessagesCache.clear();
     _circlesCache.clear();
+    _leadershipCirclesCache.clear();
   }
 
   /// Remove cache for a specific circle
   void clearCircleCache(String circleId) {
     _messagesCache.remove(circleId);
+    _leadershipMessagesCache.remove(circleId);
   }
 }

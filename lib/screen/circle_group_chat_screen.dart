@@ -131,13 +131,38 @@ class _AppBarTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
+    return Row(
       children: [
-        Text(circle.name, style: AppTypography.bodyMedium.semiBold),
-        Text(
-          circle.tagline,
-          style: AppTypography.captionSmall.withColor(AppColor.textSecondary),
+        Container(
+          width: 40,
+          height: 40,
+          decoration: BoxDecoration(
+            color: AppColor.primary.withOpacity(0.1),
+            shape: BoxShape.circle,
+          ),
+          child: ClipOval(
+            child: Padding(
+              padding: const EdgeInsets.all(8.0),
+              child: Image.asset(
+                'assets/circlelogo.png',
+                fit: BoxFit.contain,
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(circle.name, style: AppTypography.bodyMedium.semiBold),
+              Text(
+                circle.tagline,
+                style: AppTypography.captionSmall.withColor(AppColor.textSecondary),
+              ),
+            ],
+          ),
         ),
       ],
     );

@@ -5,7 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/screen/leadership_interest_form_screen.dart';
-import 'package:unity/screen/leadership_form_history_screen.dart';
+import 'package:unity/features/leadership_form/presentation/screens/leadership_form_history_screen.dart';
 import 'package:unity/screen/recommend_peer_form_screen.dart';
 import 'package:unity/screen/recommend_peer_history_screen.dart';
 import 'package:unity/screen/my_network_screen.dart';

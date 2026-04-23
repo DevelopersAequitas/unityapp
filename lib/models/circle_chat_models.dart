@@ -1,4 +1,5 @@
 import 'package:intl/intl.dart';
+import 'package:unity/utils/media_url_utils.dart';
 
 class CircleChatMessage {
   final String id;
@@ -37,6 +38,10 @@ class CircleChatMessage {
     } else {
       attachment = attachmentObj?.toString();
     }
+    
+    // Resolve attachment path to full URL
+    attachment = MediaUrlUtils.resolveMediaUrl(attachment);
+    
     var messageType = json['message_type']?.toString() ?? 'text';
     final messageText = json['message_text']?.toString() ?? 
                        json['content']?.toString() ?? 
@@ -44,8 +49,8 @@ class CircleChatMessage {
                        '';
     
     // If it's a generic type but has an attachment, try to be more specific
-    if ((messageType == 'text' || messageType.isEmpty) && attachment != null) {
-      final ext = attachment.split('.').last.toLowerCase();
+    if ((messageType == 'text' || messageType.isEmpty) && (attachment != null && attachment.isNotEmpty)) {
+      final ext = attachment.split('.').last.toLowerCase().split('?').first;
       if (['jpg', 'jpeg', 'png', 'gif', 'webp'].contains(ext)) messageType = 'image';
       else if (['mp4', 'mov', 'avi', 'webm'].contains(ext)) messageType = 'video';
       else if (['m4a', 'mp3', 'wav', 'aac', 'opus'].contains(ext)) messageType = 'voice';
@@ -56,7 +61,7 @@ class CircleChatMessage {
       circleId: json['circle_id']?.toString() ?? '',
       messageType: messageType,
       messageText: messageText,
-      attachment: attachment,
+      attachment: attachment.isEmpty ? null : attachment,
       replyToMessage: json['reply_to_message']?.toString(),
       sender: CircleChatSender.fromJson(json['sender'] ?? {}),
       isMine: json['is_mine'] == true || json['is_mine']?.toString() == '1',
@@ -86,11 +91,30 @@ class CircleChatSender {
   });
 
   factory CircleChatSender.fromJson(Map<String, dynamic> json) {
+    // Handle nested user object if present
+    final userData = json['user'] is Map ? json['user'] as Map<String, dynamic> : json;
+    
+    String? name;
+    if (userData['name'] != null) {
+      name = userData['name'].toString();
+    } else if (userData['first_name'] != null) {
+      name = userData['first_name'].toString();
+      if (userData['last_name'] != null) {
+        name += ' ${userData['last_name']}';
+      }
+    } else if (userData['full_name'] != null) {
+      name = userData['full_name'].toString();
+    } else if (userData['username'] != null) {
+      name = userData['username'].toString();
+    } else if (userData['display_name'] != null) {
+      name = userData['display_name'].toString();
+    }
+
     return CircleChatSender(
-      id: json['id']?.toString() ?? '',
-      name: json['name']?.toString() ?? 'User',
-      companyName: json['company_name']?.toString(),
-      profilePhotoUrl: json['profile_photo_url']?.toString(),
+      id: (userData['id'] ?? json['id'] ?? '').toString(),
+      name: name ?? 'User',
+      companyName: (userData['company_name'] ?? json['company_name'])?.toString(),
+      profilePhotoUrl: MediaUrlUtils.resolveMediaUrl((userData['profile_photo_url'] ?? json['profile_photo_url'] ?? userData['profile_photo'])?.toString()),
     );
   }
 }
