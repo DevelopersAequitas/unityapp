@@ -5,9 +5,12 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:sizer/sizer.dart';
 
 import 'package:unity/bloc/auth/auth_bloc.dart';
+import 'package:unity/bloc/auth/auth_event.dart';
 import 'package:unity/bloc/coin/coin_bloc.dart';
+import 'package:unity/bloc/coin/coin_event.dart';
 import 'package:unity/bloc/login/login_bloc.dart';
 import 'package:unity/bloc/post_feed/post_feed_bloc.dart';
+import 'package:unity/bloc/post_feed/post_feed_event.dart';
 import 'package:unity/bloc/register/register_bloc.dart';
 import 'package:unity/firebase_options.dart';
 import 'package:unity/http_overrides_stub.dart'
@@ -16,18 +19,31 @@ import 'package:unity/http_overrides_stub.dart'
 import 'package:unity/screen/splash_screen.dart';
 import 'package:unity/services/auth_api_service.dart';
 import 'package:unity/services/auth_service.dart';
-import 'package:unity/services/push_notification_service.dart';
-import 'package:unity/services/settings_preferences_service.dart';
 import 'package:unity/services/storage_service.dart';
 import 'package:unity/theme/app_theme.dart';
-import 'package:unity/utils/chat_notification_helper.dart';
-import 'package:unity/services/deep_link_service.dart';
 
 import 'package:unity/bloc/chat_list/chat_list_bloc.dart';
-import 'package:unity/bloc/chat_list/chat_list_event.dart';
 import 'package:unity/services/chat_cache_service.dart';
 import 'package:unity/services/chat_service.dart';
 import 'package:unity/services/connection_service.dart';
+import 'package:unity/services/api_service.dart';
+
+import 'package:unity/features/requirements/data/datasources/requirement_remote_data_source.dart';
+import 'package:unity/features/requirements/data/repositories_impl/requirement_repository_impl.dart';
+import 'package:unity/features/requirements/domain/usecases/get_incompleted_requirements_usecase.dart';
+import 'package:unity/features/requirements/domain/usecases/complete_requirement_usecase.dart';
+import 'package:unity/features/requirements/domain/usecases/create_requirement_usecase.dart';
+import 'package:unity/features/requirements/domain/usecases/fulfill_requirement_usecase.dart';
+import 'package:unity/features/requirements/domain/usecases/get_my_requirements_usecase.dart';
+import 'package:unity/features/requirements/presentation/bloc/requirement_bloc.dart';
+import 'package:unity/features/notifications/data/datasources/notification_remote_data_source.dart';
+import 'package:unity/features/notifications/data/repositories_impl/notification_repository_impl.dart';
+import 'package:unity/features/notifications/domain/usecases/notification_usecases.dart';
+import 'package:unity/features/notifications/presentation/bloc/notification_bloc.dart';
+import 'package:unity/features/meetings/data/datasources/meeting_remote_data_source.dart';
+import 'package:unity/features/meetings/data/repositories_impl/meeting_repository_impl.dart';
+import 'package:unity/features/meetings/domain/usecases/meeting_usecases.dart';
+import 'package:unity/features/meetings/presentation/bloc/meeting_bloc.dart';
 
 /// Global navigator key so we can show in‑app notification banners and
 /// navigate to screens from anywhere (including FCM listeners).
@@ -35,62 +51,16 @@ final GlobalKey<NavigatorState> rootNavigatorKey = GlobalKey<NavigatorState>();
 
 /// Top-level background message handler for Firebase Cloud Messaging (FCM).
 @pragma('vm:entry-point')
-Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
+Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
-  debugPrint('[FCM] Background message: id=${message.messageId}');
 }
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-
-  // Allow self-signed certs (api fix)
   http_overrides.initHttpOverrides();
-
-  // Initialize Firebase
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
-  FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
-
-  // Initialize Services
-  await PushNotificationService.instance.init();
-  DeepLinkService.instance.init();
-
-  // Listen for foreground FCM messages
-  FirebaseMessaging.onMessage.listen((RemoteMessage message) async {
-    final chatAlertsOn = await SettingsPreferencesService.getChatAlerts();
-    if (!chatAlertsOn) return;
-
-    final notification = message.notification;
-    final data = message.data;
-
-    final title = notification?.title ?? data['title']?.toString() ?? 'New message';
-    final body = notification?.body ?? data['body']?.toString() ?? '';
-    if (title.isEmpty && body.isEmpty) return;
-
-    ChatNotificationHelper.showInAppChatNotificationBanner(
-      navigatorKey: rootNavigatorKey,
-      title: title,
-      body: body,
-      chatId: data['chat_id']?.toString(),
-      userId: data['user_id']?.toString() ?? data['sender_id']?.toString(),
-      avatarUrl: data['sender_avatar']?.toString(),
-    );
-
-    // Instant Chat List Update (WhatsApp style)
-    // If a notification comes in, we trigger a background refresh of the chat list
-    // so the dots and messages are updated before the user even opens the screen.
-    try {
-      final context = rootNavigatorKey.currentContext;
-      if (context != null) {
-        context.read<ChatListBloc>().add(const FetchChatList(showLoading: false));
-      }
-    } catch (_) {}
-  });
-
-  runApp(
-    Sizer(
-      builder: (context, orientation, deviceType) => const MyApp(),
-    ),
-  );
+  FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
+  runApp(const MyApp());
 }
 
 class MyApp extends StatelessWidget {
@@ -98,44 +68,103 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final authApiService = AuthApiService();
-    final authService = AuthService();
-    final storageService = StorageService();
-
-    return MultiBlocProvider(
-      providers: [
-        BlocProvider<AuthBloc>(create: (context) => AuthBloc(storageService: storageService)),
-        BlocProvider<LoginBloc>(create: (context) => LoginBloc(authApiService: authApiService)),
-        BlocProvider<RegisterBloc>(create: (context) => RegisterBloc(authService: authService)),
-        BlocProvider<PostFeedBloc>(create: (context) => PostFeedBloc()),
-        BlocProvider<CoinBloc>(create: (context) => CoinBloc()),
-        BlocProvider<ChatListBloc>(
-          create: (context) => ChatListBloc(
-            chatService: ChatService(),
-            connectionService: ConnectionService(),
-            cacheService: ChatCacheService(),
-          ),
-        ),
-      ],
-      child: MaterialApp(
-        debugShowCheckedModeBanner: false,
-        title: 'Unity App',
-        navigatorKey: rootNavigatorKey,
-        theme: AppTheme.lightTheme,
-        home: const SplashScreen(),
-        builder: (context, child) {
-          final mediaQuery = MediaQuery.of(context);
-          return MediaQuery(
-            data: mediaQuery.copyWith(
-              textScaler: mediaQuery.textScaler.clamp(
-                minScaleFactor: 0.85, 
-                maxScaleFactor: 1.3,
+    return Sizer(
+      builder: (context, orientation, deviceType) {
+        return MultiBlocProvider(
+          providers: [
+            BlocProvider<AuthBloc>(
+              create: (context) =>
+                  AuthBloc(storageService: StorageService())
+                    ..add(const AuthCheckRequested()),
+            ),
+            BlocProvider<LoginBloc>(
+              create: (context) => LoginBloc(authApiService: AuthApiService()),
+            ),
+            BlocProvider<RegisterBloc>(
+              create: (context) => RegisterBloc(authService: AuthService()),
+            ),
+            BlocProvider<CoinBloc>(
+              create: (context) => CoinBloc()..add(const FetchCoinsEvent()),
+            ),
+            BlocProvider<PostFeedBloc>(
+              create: (context) =>
+                  PostFeedBloc()..add(const FetchPostsEvent(page: 1)),
+            ),
+            BlocProvider<ChatListBloc>(
+              create: (context) => ChatListBloc(
+                chatService: ChatService(),
+                connectionService: ConnectionService(),
+                cacheService: ChatCacheService(),
               ),
             ),
-            child: child!,
-          );
-        },
-      ),
+            BlocProvider<RequirementBloc>(
+              create: (context) {
+                final apiService = ApiService();
+                final dataSource = RequirementRemoteDataSourceImpl(apiService);
+                final repository = RequirementRepositoryImpl(dataSource);
+                return RequirementBloc(
+                  getIncompletedRequirementsUseCase:
+                      GetIncompletedRequirementsUseCase(repository),
+                  getMyRequirementsUseCase: GetMyRequirementsUseCase(
+                    repository,
+                  ),
+                  createRequirementUseCase: CreateRequirementUseCase(
+                    repository,
+                  ),
+                  fulfillRequirementUseCase: FulfillRequirementUseCase(
+                    repository,
+                  ),
+                  completeRequirementUseCase: CompleteRequirementUseCase(
+                    repository,
+                  ),
+                );
+              },
+            ),
+            BlocProvider<NotificationBloc>(
+              create: (context) {
+                final apiService = ApiService();
+                final dataSource = NotificationRemoteDataSourceImpl(apiService);
+                final repository = NotificationRepositoryImpl(dataSource);
+                return NotificationBloc(
+                  getNotificationsUseCase: GetNotificationsUseCase(repository),
+                  markNotificationAsReadUseCase: MarkNotificationAsReadUseCase(
+                    repository,
+                  ),
+                  clearAllNotificationsUseCase: ClearAllNotificationsUseCase(
+                    repository,
+                  ),
+                );
+              },
+            ),
+            BlocProvider<MeetingBloc>(
+              create: (context) {
+                final apiService = ApiService();
+                final dataSource = MeetingRemoteDataSourceImpl(apiService);
+                final repository = MeetingRepositoryImpl(dataSource);
+                return MeetingBloc(
+                  getSentMeetingsUseCase: GetSentMeetingsUseCase(repository),
+                  getPendingMeetingsUseCase: GetPendingMeetingsUseCase(
+                    repository,
+                  ),
+                  getMeetingHistoryUseCase: GetMeetingHistoryUseCase(
+                    repository,
+                  ),
+                  acceptMeetingUseCase: AcceptMeetingUseCase(repository),
+                  rejectMeetingUseCase: RejectMeetingUseCase(repository),
+                  createMeetingUseCase: CreateMeetingUseCase(repository),
+                );
+              },
+            ),
+          ],
+          child: MaterialApp(
+            debugShowCheckedModeBanner: false,
+            title: 'Unity App',
+            theme: AppTheme.lightTheme,
+            navigatorKey: rootNavigatorKey,
+            home: const SplashScreen(),
+          ),
+        );
+      },
     );
   }
 }

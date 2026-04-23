@@ -59,76 +59,78 @@ class _BottomNavBarState extends State<BottomNavBar>
     final double centerButtonSize = 5.5.h;
     final double horizontalPadding = 4.w;
 
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.06),
-            blurRadius: 20,
-            offset: const Offset(0, -4),
-            spreadRadius: 0,
-          ),
-        ],
-      ),
-      child: SafeArea(
-        top: false,
-        child: Container(
-          height: barHeight,
-          padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Expanded(
-                child: _buildNavItem(
-                  icon: Icons.home,
-                  label: 'Home',
-                  index: 0,
-                  iconSize: iconSize,
-                ),
-              ),
-              SizedBox(width: 1.w),
-              Expanded(
-                child: _buildNavItem(
-                  icon: Icons.people,
-                  label: 'My Peers',
-                  index: 1,
-                  iconSize: iconSize,
-                  badgeCount: widget.requestsCount,
-                ),
-              ),
-              SizedBox(width: 2.w),
-              _buildCenterButton(centerButtonSize: centerButtonSize),
-              SizedBox(width: 2.w),
-              Expanded(
-                child: _buildNavItem(
-                  iconWidget: SvgPicture.asset(
-                    'assets/circlelogo.svg',
-                    width: iconSize,
-                    height: iconSize,
-                    colorFilter: ColorFilter.mode(
-                      widget.currentIndex == 3
-                          ? AppColor.buttonbackgroundcolor
-                          : Colors.grey.shade600,
-                      BlendMode.srcIn,
-                    ),
+    return RepaintBoundary(
+      child: Container(
+        decoration: BoxDecoration(
+          color: Colors.white,
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.06),
+              blurRadius: 20,
+              offset: const Offset(0, -4),
+              spreadRadius: 0,
+            ),
+          ],
+        ),
+        child: SafeArea(
+          top: false,
+          child: Container(
+            height: barHeight,
+            padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Expanded(
+                  child: _buildNavItem(
+                    icon: Icons.home,
+                    label: 'Home',
+                    index: 0,
+                    iconSize: iconSize,
                   ),
-                  label: 'My Circle',
-                  index: 3,
-                  iconSize: iconSize,
                 ),
-              ),
-              SizedBox(width: 1.w),
-              Expanded(
-                child: _buildNavItem(
-                  icon: Icons.auto_awesome_outlined,
-                  label: 'Highlight',
-                  index: 4,
-                  iconSize: iconSize,
+                SizedBox(width: 1.w),
+                Expanded(
+                  child: _buildNavItem(
+                    icon: Icons.people,
+                    label: 'My Peers',
+                    index: 1,
+                    iconSize: iconSize,
+                    badgeCount: widget.requestsCount,
+                  ),
                 ),
-              ),
-            ],
+                SizedBox(width: 2.w),
+                _buildCenterButton(centerButtonSize: centerButtonSize),
+                SizedBox(width: 2.w),
+                Expanded(
+                  child: _buildNavItem(
+                    iconWidget: SvgPicture.asset(
+                      'assets/circlelogo.svg',
+                      width: iconSize,
+                      height: iconSize,
+                      colorFilter: ColorFilter.mode(
+                        widget.currentIndex == 3
+                            ? AppColor.buttonbackgroundcolor
+                            : Colors.grey.shade600,
+                        BlendMode.srcIn,
+                      ),
+                    ),
+                    label: 'My Circle',
+                    index: 3,
+                    iconSize: iconSize,
+                  ),
+                ),
+                SizedBox(width: 1.w),
+                Expanded(
+                  child: _buildNavItem(
+                    icon: Icons.auto_awesome_outlined,
+                    label: 'Highlight',
+                    index: 4,
+                    iconSize: iconSize,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),

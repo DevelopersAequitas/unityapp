@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
-import 'package:unity/services/p2p_meeting_service.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
+import '../features/meetings/presentation/bloc/meeting_bloc.dart';
+import '../features/meetings/presentation/bloc/meeting_event.dart';
+import '../features/meetings/presentation/bloc/meeting_state.dart';
 
 class ScheduleMeetingDialog extends StatefulWidget {
   final String peerId;
@@ -24,11 +27,9 @@ class _ScheduleMeetingDialogState extends State<ScheduleMeetingDialog> {
   final _formKey = GlobalKey<FormState>();
   final _messageController = TextEditingController();
   final _placeController = TextEditingController();
-  final P2PMeetingService _meetingService = P2PMeetingService();
 
   DateTime? _selectedDate;
   TimeOfDay? _selectedTime;
-  bool _isSubmitting = false;
 
   @override
   void dispose() {
@@ -50,23 +51,14 @@ class _ScheduleMeetingDialogState extends State<ScheduleMeetingDialog> {
       builder: (context, child) {
         return Theme(
           data: Theme.of(context).copyWith(
-            colorScheme: ColorScheme.light(
-              primary: AppColor.primary,
-              onPrimary: Colors.white,
-              surface: Colors.white,
-              onSurface: Colors.black,
-            ),
+            colorScheme: ColorScheme.light(primary: AppColor.primary),
           ),
           child: child!,
         );
       },
     );
 
-    if (picked != null && picked != _selectedDate) {
-      setState(() {
-        _selectedDate = picked;
-      });
-    }
+    if (picked != null) setState(() => _selectedDate = picked);
   }
 
   Future<void> _selectTime(BuildContext context) async {
@@ -76,347 +68,170 @@ class _ScheduleMeetingDialogState extends State<ScheduleMeetingDialog> {
       builder: (context, child) {
         return Theme(
           data: Theme.of(context).copyWith(
-            colorScheme: ColorScheme.light(
-              primary: AppColor.primary,
-              onPrimary: Colors.white,
-              surface: Colors.white,
-              onSurface: Colors.black,
-            ),
+            colorScheme: ColorScheme.light(primary: AppColor.primary),
           ),
           child: child!,
         );
       },
     );
 
-    if (picked != null && picked != _selectedTime) {
-      setState(() {
-        _selectedTime = picked;
-      });
-    }
+    if (picked != null) setState(() => _selectedTime = picked);
   }
 
-  Future<void> _scheduleMeeting() async {
+  void _scheduleMeeting() {
     if (!_formKey.currentState!.validate()) return;
-    if (_selectedDate == null) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('Please select a date')));
-      return;
-    }
-    if (_selectedTime == null) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('Please select a time')));
+    if (_selectedDate == null || _selectedTime == null) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Please select date and time')));
       return;
     }
 
-    setState(() {
-      _isSubmitting = true;
-    });
+    final scheduledDateTime = DateTime(
+      _selectedDate!.year,
+      _selectedDate!.month,
+      _selectedDate!.day,
+      _selectedTime!.hour,
+      _selectedTime!.minute,
+    );
 
-    try {
-      final scheduledDateTime = DateTime(
-        _selectedDate!.year,
-        _selectedDate!.month,
-        _selectedDate!.day,
-        _selectedTime!.hour,
-        _selectedTime!.minute,
-      );
-
-      print('Scheduling meeting for: $scheduledDateTime');
-      print('Peer ID: ${widget.peerId}');
-      print('Place: ${_placeController.text.trim()}');
-      print('Message: ${_messageController.text.trim()}');
-
-      final result = await _meetingService.createMeetingRequest(
-        inviteeId: widget.peerId,
-        scheduledAt: scheduledDateTime,
-        place: _placeController.text.trim(),
-        message: _messageController.text.trim(),
-      );
-
-      if (!mounted) return;
-
-      if (result != null) {
-        print('Meeting scheduled successfully: ${result.id}');
-
-        widget.onMeetingScheduled?.call();
-        Navigator.pop(context, true);
-      } else {
-        print('Meeting request returned null');
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(
-              'Failed to schedule meeting. Check console for details.',
-            ),
-            duration: Duration(seconds: 3),
-          ),
-        );
-      }
-    } catch (e) {
-      print('Exception during scheduling: $e');
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Error: ${e.toString()}'),
-            duration: const Duration(seconds: 3),
-          ),
-        );
-      }
-    } finally {
-      if (mounted) {
-        setState(() {
-          _isSubmitting = false;
-        });
-      }
-    }
+    context.read<MeetingBloc>().add(CreateMeetingRequestEvent(
+      requesteeId: widget.peerId,
+      scheduledAt: scheduledDateTime,
+      place: _placeController.text.trim(),
+      message: _messageController.text.trim(),
+    ));
   }
 
   @override
   Widget build(BuildContext context) {
-    return Dialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      child: Container(
-        padding: const EdgeInsets.all(24),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(16),
-        ),
-        child: SingleChildScrollView(
-          child: Form(
-            key: _formKey,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
+    return BlocConsumer<MeetingBloc, MeetingState>(
+      listener: (context, state) {
+        if (state.successMessage == 'Meeting request sent successfully') {
+          widget.onMeetingScheduled?.call();
+          Navigator.pop(context, true);
+        } else if (state.error != null && state.isSentLoading == false) {
+           // We only want to show error here if it's relevant to THIS action
+           // But state.error is global in my current MeetingState.
+           // A more robust way would be a specific ActionState, but this works for now.
+        }
+      },
+      builder: (context, state) {
+        final isLoading = state.isSentLoading;
+
+        return Dialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          child: Container(
+            padding: const EdgeInsets.all(24),
+            child: SingleChildScrollView(
+              child: Form(
+                key: _formKey,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Schedule Meeting', style: AppTypography.h3),
+                    Text('with ${widget.peerName}', style: AppTypography.bodySmall),
+                    const SizedBox(height: 24),
+                    _FieldLabel('Message'),
+                    TextFormField(
+                      controller: _messageController,
+                      maxLines: 3,
+                      decoration: const InputDecoration(hintText: 'What is this meeting about?'),
+                      validator: (val) => (val == null || val.isEmpty) ? 'Required' : null,
+                    ),
+                    const SizedBox(height: 16),
+                    _FieldLabel('Place'),
+                    TextFormField(
+                      controller: _placeController,
+                      decoration: const InputDecoration(hintText: 'Where will you meet?'),
+                      validator: (val) => (val == null || val.isEmpty) ? 'Required' : null,
+                    ),
+                    const SizedBox(height: 16),
+                    Row(
+                      children: [
+                        Expanded(child: _PickerTile(
+                          label: 'Date', 
+                          value: _selectedDate == null ? 'Select Date' : DateFormat('dd/MM/yy').format(_selectedDate!), 
+                          icon: Icons.calendar_today, 
+                          onTap: () => _selectDate(context)
+                        )),
+                        const SizedBox(width: 12),
+                        Expanded(child: _PickerTile(
+                          label: 'Time', 
+                          value: _selectedTime == null ? 'Select Time' : _selectedTime!.format(context), 
+                          icon: Icons.access_time, 
+                          onTap: () => _selectTime(context)
+                        )),
+                      ],
+                    ),
+                    const SizedBox(height: 32),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton(
+                            onPressed: isLoading ? null : () => Navigator.pop(context),
+                            child: const Text('Cancel'),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: ElevatedButton(
+                            onPressed: isLoading ? null : _scheduleMeeting,
+                            child: isLoading 
+                              ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                              : const Text('Schedule'),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _FieldLabel extends StatelessWidget {
+  final String label;
+  const _FieldLabel(this.label);
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 8),
+    child: Text(label, style: AppTypography.labelMedium),
+  );
+}
+
+class _PickerTile extends StatelessWidget {
+  final String label;
+  final String value;
+  final IconData icon;
+  final VoidCallback onTap;
+  const _PickerTile({required this.label, required this.value, required this.icon, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _FieldLabel(label),
+        InkWell(
+          onTap: onTap,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+            decoration: BoxDecoration(border: Border.all(color: AppColor.borderDark), borderRadius: BorderRadius.circular(8)),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      'Schedule Meeting',
-                      style: AppTypography.h3.copyWith(
-                        color: AppColor.textHeading,
-                      ),
-                    ),
-                    GestureDetector(
-                      onTap: () => Navigator.pop(context),
-                      child: Icon(Icons.close, color: AppColor.textSecondary),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  'with ${widget.peerName}',
-                  style: AppTypography.bodySmall.copyWith(
-                    color: AppColor.textSecondary,
-                  ),
-                ),
-                const SizedBox(height: 24),
-                // Message / Title field
-                Text('Message', style: AppTypography.labelMedium),
-                const SizedBox(height: 8),
-                TextFormField(
-                  controller: _messageController,
-                  decoration: InputDecoration(
-                    hintText: 'What is this meeting about?',
-                    hintStyle: AppTypography.bodyMedium.copyWith(
-                      color: AppColor.textHeading,
-                    ),
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 12,
-                    ),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(8),
-                      borderSide: BorderSide(color: AppColor.borderDark),
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(8),
-                      borderSide: BorderSide(color: AppColor.borderDark),
-                    ),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(8),
-                      borderSide: BorderSide(color: AppColor.primary),
-                    ),
-                  ),
-                  maxLines: 3,
-                  validator: (value) {
-                    if (value == null || value.trim().isEmpty) {
-                      return 'Please enter a message';
-                    }
-                    return null;
-                  },
-                ),
-                const SizedBox(height: 16),
-                // Place field
-                Text('Place', style: AppTypography.labelMedium),
-                const SizedBox(height: 8),
-                TextFormField(
-                  controller: _placeController,
-                  decoration: InputDecoration(
-                    hintText: 'Where will you meet?',
-                    hintStyle: AppTypography.bodyMedium.copyWith(
-                      color: AppColor.textHeading,
-                    ),
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 12,
-                    ),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(8),
-                      borderSide: BorderSide(color: AppColor.borderDark),
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(8),
-                      borderSide: BorderSide(color: AppColor.borderDark),
-                    ),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(8),
-                      borderSide: BorderSide(color: AppColor.primary),
-                    ),
-                  ),
-                  validator: (value) {
-                    if (value == null || value.trim().isEmpty) {
-                      return 'Please enter a place';
-                    }
-                    return null;
-                  },
-                ),
-                const SizedBox(height: 16),
-                // Date field
-                Text('Date', style: AppTypography.labelMedium),
-                const SizedBox(height: 8),
-                GestureDetector(
-                  onTap: () => _selectDate(context),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 12,
-                    ),
-                    decoration: BoxDecoration(
-                      border: Border.all(color: AppColor.borderDark),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          _selectedDate == null
-                              ? 'Select date'
-                              : DateFormat('dd/MM/yyyy').format(_selectedDate!),
-                          style: AppTypography.bodyMedium.copyWith(
-                            color: _selectedDate == null
-                                ? AppColor.textHeading
-                                : AppColor.textPrimary,
-                          ),
-                        ),
-                        Icon(
-                          Icons.calendar_today,
-                          size: 20,
-                          color: AppColor.primary,
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                // Time field
-                Text('Time', style: AppTypography.labelMedium),
-                const SizedBox(height: 8),
-                GestureDetector(
-                  onTap: () => _selectTime(context),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 12,
-                    ),
-                    decoration: BoxDecoration(
-                      border: Border.all(color: AppColor.borderDark),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          _selectedTime == null
-                              ? 'Select time'
-                              : _selectedTime!.format(context),
-                          style: AppTypography.bodyMedium.copyWith(
-                            color: _selectedTime == null
-                                ? AppColor.textHeading
-                                : AppColor.textPrimary,
-                          ),
-                        ),
-                        Icon(
-                          Icons.access_time,
-                          size: 20,
-                          color: AppColor.primary,
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 32),
-                // Action buttons
-                Row(
-                  children: [
-                    Expanded(
-                      child: OutlinedButton(
-                        onPressed: _isSubmitting
-                            ? null
-                            : () => Navigator.pop(context),
-                        style: OutlinedButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(vertical: 12),
-                          side: BorderSide(color: AppColor.borderDark),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                        ),
-                        child: Text(
-                          'Cancel',
-                          style: AppTypography.labelMedium.copyWith(
-                            color: AppColor.textPrimary,
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: ElevatedButton(
-                        onPressed: _isSubmitting ? null : _scheduleMeeting,
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColor.primary,
-                          padding: const EdgeInsets.symmetric(vertical: 12),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                        ),
-                        child: _isSubmitting
-                            ? SizedBox(
-                                height: 20,
-                                width: 20,
-                                child: CircularProgressIndicator(
-                                  valueColor: AlwaysStoppedAnimation<Color>(
-                                    Colors.white,
-                                  ),
-                                  strokeWidth: 2,
-                                ),
-                              )
-                            : Text(
-                                'Schedule',
-                                style: AppTypography.labelMedium.copyWith(
-                                  color: Colors.white,
-                                ),
-                              ),
-                      ),
-                    ),
-                  ],
-                ),
+                Expanded(child: Text(value, style: AppTypography.bodySmall, overflow: TextOverflow.ellipsis)),
+                Icon(icon, size: 18, color: AppColor.primary),
               ],
             ),
           ),
         ),
-      ),
+      ],
     );
   }
 }

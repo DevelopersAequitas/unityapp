@@ -133,6 +133,38 @@ class ApiService {
     }
   }
 
+  /// Makes a PATCH request to the specified endpoint
+  /// 
+  /// Automatically includes Authorization header if token exists.
+  Future<http.Response> patch(
+    String endpoint, {
+    Map<String, dynamic>? body,
+    bool requiresAuth = true,
+  }) async {
+    try {
+      final uri = Uri.parse('$baseUrl$endpoint');
+      final headers = await _buildHeaders(requiresAuth: requiresAuth);
+      headers['Content-Type'] = 'application/json; charset=utf-8';
+      headers['Accept'] = 'application/json';
+
+      final response = await http.patch(
+        uri,
+        headers: headers,
+        body: body != null ? jsonEncode(body) : null,
+      );
+      
+      // Check for authentication errors
+      if (isAuthenticationError(response)) {
+        // Clear token if authentication failed
+        await _authStorage.clearToken();
+      }
+      
+      return response;
+    } catch (e) {
+      throw Exception('PATCH request failed: $e');
+    }
+  }
+
   /// Makes a DELETE request to the specified endpoint
   /// 
   /// Automatically includes Authorization header if token exists.
