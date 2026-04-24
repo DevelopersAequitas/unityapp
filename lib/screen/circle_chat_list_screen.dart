@@ -226,20 +226,8 @@ class CircleChatListTile extends StatelessWidget {
         width: 56,
         height: 56,
         decoration: BoxDecoration(
-<<<<<<< HEAD
-          gradient: LinearGradient(
-            colors: [
-              Colors.blue.withValues(alpha: 0.1),
-              Colors.blue.withValues(alpha: 0.2),
-            ],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          ),
-          borderRadius: BorderRadius.circular(16),
-=======
           color: AppColor.primary.withOpacity(0.1),
           shape: BoxShape.circle,
->>>>>>> 89206922be56fcf05c33c65a75cc5f708463c6a4
         ),
         child: ClipOval(
           child: Padding(
@@ -342,9 +330,7 @@ class CircleChatListTile extends StatelessWidget {
       },
     );
   }
-}
 
-<<<<<<< HEAD
   Widget _buildLoadingState(BuildContext context) {
     return ListView.builder(
       padding: const EdgeInsets.all(16),
@@ -493,49 +479,5 @@ class CircleChatListTile extends StatelessWidget {
     if (difference.inHours < 24) return '${difference.inHours}h ago';
     if (difference.inDays < 7) return '${difference.inDays}d ago';
     return '${time.day}/${time.month}/${time.year}';
-=======
-Color _getBannerColor(String colorName) {
-  switch (colorName.toLowerCase()) {
-    case 'purple':
-      return const Color(0xFF8B5CF6);
-    case 'orange':
-      return const Color(0xFFF59E0B);
-    case 'green':
-      return const Color(0xFF10B981);
-    case 'blue':
-      return const Color(0xFF3B82F6);
-    case 'red':
-      return const Color(0xFFEF4444);
-    default:
-      return const Color(0xFF6366F1);
->>>>>>> 89206922be56fcf05c33c65a75cc5f708463c6a4
   }
-}
-
-IconData _getIcon(String iconName) {
-  switch (iconName.toLowerCase()) {
-    case 'design':
-      return Icons.palette_rounded;
-    case 'flame':
-      return Icons.local_fire_department_rounded;
-    case 'nature':
-      return Icons.terrain_rounded;
-    case 'project':
-      return Icons.rocket_launch_rounded;
-    case 'book':
-      return Icons.menu_book_rounded;
-    default:
-      return Icons.groups_rounded;
-  }
-}
-
-String _formatTime(DateTime time) {
-  final now = DateTime.now();
-  final difference = now.difference(time);
-
-  if (difference.inMinutes < 1) return 'Just now';
-  if (difference.inMinutes < 60) return '${difference.inMinutes}m ago';
-  if (difference.inHours < 24) return '${difference.inHours}h ago';
-  if (difference.inDays < 7) return '${difference.inDays}d ago';
-  return '${time.day}/${time.month}/${time.year}';
 }

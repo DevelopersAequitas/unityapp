@@ -18,7 +18,7 @@ import 'package:unity/services/circle_service.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/widgets/shared_app_bar.dart';
-import 'package:unity/screen/circle_chat_list_screen.dart';
+import 'package:unity/screen/circle_chat_list_screen.dart' hide Widget;
 import 'package:unity/screen/leadership_circle_list_screen.dart';
 import 'package:unity/widgets/chat_list_widgets/index.dart';
 

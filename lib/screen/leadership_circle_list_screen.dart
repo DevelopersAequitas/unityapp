@@ -17,33 +17,6 @@ class LeadershipCircleListScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-<<<<<<< HEAD
-    final repository = LeadershipChatRepositoryImpl(
-      LeadershipChatRemoteDataSourceImpl(ApiService()),
-    );
-
-    final cacheService = LeadershipChatCacheService();
-
-    return BlocProvider(
-      create: (context) => LeadershipCirclesBloc(
-        circleService: CircleService(),
-        repository: repository,
-        cacheService: cacheService,
-      )..add(FetchLeadershipCirclesEvent()),
-      child: Scaffold(
-        backgroundColor: Colors.white,
-        body: BlocBuilder<LeadershipCirclesBloc, LeadershipCirclesState>(
-          builder: (context, state) {
-            if (state is LeadershipCirclesLoading) {
-              return _buildLoadingState(context);
-            } else if (state is LeadershipCirclesError) {
-              return _buildErrorState(context, state.message);
-            } else if (state is LeadershipCirclesLoaded) {
-              if (state.circles.isEmpty) {
-                return _buildEmptyState(context);
-              }
-              return _buildCircleList(context, state.circles);
-=======
     return Scaffold(
       backgroundColor: Colors.white,
       body: BlocBuilder<LeadershipCirclesBloc, LeadershipCirclesState>(
@@ -55,7 +28,6 @@ class LeadershipCircleListScreen extends StatelessWidget {
           } else if (state is LeadershipCirclesLoaded) {
             if (state.circles.isEmpty) {
               return _buildEmptyState(context);
->>>>>>> 89206922be56fcf05c33c65a75cc5f708463c6a4
             }
             return _buildCircleList(context, state.circles);
           }
@@ -163,20 +135,8 @@ class _LeadershipCircleItem extends StatelessWidget {
         width: 56,
         height: 56,
         decoration: BoxDecoration(
-<<<<<<< HEAD
-          gradient: LinearGradient(
-            colors: [
-              Colors.blue.withValues(alpha: 0.1),
-              Colors.blue.withValues(alpha: 0.2),
-            ],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          ),
-          borderRadius: BorderRadius.circular(16),
-=======
           color: AppColor.primary.withOpacity(0.1),
           shape: BoxShape.circle,
->>>>>>> 89206922be56fcf05c33c65a75cc5f708463c6a4
         ),
         child: ClipOval(
           child: circle.icon.startsWith('http')
@@ -326,38 +286,4 @@ Widget _buildErrorState(BuildContext context, String error) {
       ],
     ),
   );
-}
-
-Color _getBannerColor(String colorName) {
-  switch (colorName.toLowerCase()) {
-    case 'purple':
-      return const Color(0xFF8B5CF6);
-    case 'orange':
-      return const Color(0xFFF59E0B);
-    case 'green':
-      return const Color(0xFF10B981);
-    case 'blue':
-      return const Color(0xFF3B82F6);
-    case 'red':
-      return const Color(0xFFEF4444);
-    default:
-      return const Color(0xFF6366F1);
-  }
-}
-
-IconData _getIcon(String iconName) {
-  switch (iconName.toLowerCase()) {
-    case 'design':
-      return Icons.palette_rounded;
-    case 'flame':
-      return Icons.local_fire_department_rounded;
-    case 'nature':
-      return Icons.terrain_rounded;
-    case 'project':
-      return Icons.rocket_launch_rounded;
-    case 'book':
-      return Icons.menu_book_rounded;
-    default:
-      return Icons.groups_rounded;
-  }
 }
