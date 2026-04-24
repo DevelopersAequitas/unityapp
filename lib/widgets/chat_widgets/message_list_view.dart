@@ -1,11 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:unity/bloc/chat/bloc/chat_bloc.dart';
+import 'package:unity/bloc/chat/bloc/chat_state.dart';
+import 'package:unity/bloc/chat/bloc/chat_event.dart';
 import 'package:unity/models/chat_models.dart';
 import 'package:unity/services/chat_service.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/widgets/chat_widgets/message_bubble.dart';
 
-class MessageListView extends StatelessWidget {
+
+class MessageListView extends StatefulWidget {
   final List<ChatMessage> messages;
   final bool isLoading;
   final String? error;
@@ -46,47 +51,90 @@ class MessageListView extends StatelessWidget {
   });
 
   @override
+  State<MessageListView> createState() => _MessageListViewState();
+}
+
+class _MessageListViewState extends State<MessageListView> {
+  @override
+  void initState() {
+    super.initState();
+    widget.scrollController.addListener(_onScroll);
+  }
+
+  @override
+  void dispose() {
+    widget.scrollController.removeListener(_onScroll);
+    super.dispose();
+  }
+
+  void _onScroll() {
+    if (widget.scrollController.position.pixels >=
+        widget.scrollController.position.maxScrollExtent * 0.8) {
+      final state = context.read<ChatBloc>().state;
+      if (state.status == ChatStatus.loaded &&
+          !state.hasReachedMax &&
+          !state.isFetchingMore) {
+        context.read<ChatBloc>().add(LoadMoreMessages());
+      }
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
-    if (isLoading) {
+    if (widget.isLoading) {
       return _buildLoading();
     }
 
-    if (error != null) {
+    if (widget.error != null) {
       return _buildError();
     }
 
-    if (messages.isEmpty) {
+    if (widget.messages.isEmpty) {
       return _buildEmpty();
     }
 
     return ListView.builder(
       reverse: true,
-      controller: scrollController,
+      controller: widget.scrollController,
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-      itemCount: messages.length,
+      itemCount: widget.messages.length + 1,
       itemBuilder: (context, index) {
-        final msg = messages[index];
-        final isMine = msg.senderId == currentUserId;
-        final isSelected = selectedMessageIds.contains(msg.id);
-        final isFirstUnread = firstUnreadMessageId != null && msg.id == firstUnreadMessageId;
-        
-        final key = messageKeys[msg.id] ??= GlobalKey();
+        if (index >= widget.messages.length) {
+          return BlocBuilder<ChatBloc, ChatState>(
+            builder: (context, state) {
+              if (state.hasReachedMax) return const SizedBox.shrink();
+              return const Center(
+                child: Padding(
+                  padding: EdgeInsets.symmetric(vertical: 16),
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                ),
+              );
+            },
+          );
+        }
+        final msg = widget.messages[index];
+        final isMine = msg.senderId == widget.currentUserId;
+        final isSelected = widget.selectedMessageIds.contains(msg.id);
+        final isFirstUnread =
+            widget.firstUnreadMessageId != null && msg.id == widget.firstUnreadMessageId;
+
+        final key = widget.messageKeys[msg.id] ??= GlobalKey();
 
         return KeyedSubtree(
           key: key,
           child: MessageBubble(
             message: msg,
             isMine: isMine,
-            isSelectionMode: isSelectionMode,
+            isSelectionMode: widget.isSelectionMode,
             isSelected: isSelected,
             isFirstUnread: isFirstUnread,
-            unreadCount: unreadCount,
-            onLongPress: () => onLongPress(msg.id),
-            onTap: () => onTap(msg.id),
-            onSelectionTap: () => onSelectionTap(msg.id),
-            chatService: chatService,
-            onShowFullScreenImage: onShowFullScreenImage,
-            onPlayVideo: onPlayVideo,
+            unreadCount: widget.unreadCount,
+            onLongPress: () => widget.onLongPress(msg.id),
+            onTap: () => widget.onTap(msg.id),
+            onSelectionTap: () => widget.onSelectionTap(msg.id),
+            chatService: widget.chatService,
+            onShowFullScreenImage: widget.onShowFullScreenImage,
+            onPlayVideo: widget.onPlayVideo,
           ),
         );
       },
@@ -150,7 +198,8 @@ class MessageListView extends StatelessWidget {
           const SizedBox(height: 20),
           Text(
             'Say hi and start the conversation',
-            style: AppTypography.titleSmall.medium.withColor(const Color(0xFF64748B)),
+            style: AppTypography.titleSmall.medium
+                .withColor(const Color(0xFF64748B)),
             textAlign: TextAlign.center,
           ),
         ],
@@ -158,3 +207,4 @@ class MessageListView extends StatelessWidget {
     );
   }
 }
+

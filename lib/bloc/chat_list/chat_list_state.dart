@@ -20,6 +20,9 @@ class ChatListLoaded extends ChatListState {
   final String searchQuery;
   final bool isOpeningChat;
   final String? error;
+  final int currentPage;
+  final bool hasReachedMax;
+  final bool isFetchingMore;
 
   const ChatListLoaded({
     required this.users,
@@ -28,6 +31,9 @@ class ChatListLoaded extends ChatListState {
     this.searchQuery = '',
     this.isOpeningChat = false,
     this.error,
+    this.currentPage = 1,
+    this.hasReachedMax = false,
+    this.isFetchingMore = false,
   });
 
   ChatListLoaded copyWith({
@@ -37,6 +43,9 @@ class ChatListLoaded extends ChatListState {
     String? searchQuery,
     bool? isOpeningChat,
     String? error,
+    int? currentPage,
+    bool? hasReachedMax,
+    bool? isFetchingMore,
   }) {
     return ChatListLoaded(
       users: users ?? this.users,
@@ -45,12 +54,26 @@ class ChatListLoaded extends ChatListState {
       searchQuery: searchQuery ?? this.searchQuery,
       isOpeningChat: isOpeningChat ?? this.isOpeningChat,
       error: error,
+      currentPage: currentPage ?? this.currentPage,
+      hasReachedMax: hasReachedMax ?? this.hasReachedMax,
+      isFetchingMore: isFetchingMore ?? this.isFetchingMore,
     );
   }
 
   @override
-  List<Object?> get props => [users, filteredUsers, chatByUserId, searchQuery, isOpeningChat, error];
+  List<Object?> get props => [
+        users,
+        filteredUsers,
+        chatByUserId,
+        searchQuery,
+        isOpeningChat,
+        error,
+        currentPage,
+        hasReachedMax,
+        isFetchingMore
+      ];
 }
+
 
 class ChatListError extends ChatListState {
   final String message;

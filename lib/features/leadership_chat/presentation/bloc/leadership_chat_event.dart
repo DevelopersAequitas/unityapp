@@ -15,6 +15,14 @@ class LoadLeadershipMessagesEvent extends LeadershipChatEvent {
   List<Object?> get props => [circleId, page];
 }
 
+class LoadMoreLeadershipMessagesEvent extends LeadershipChatEvent {
+  final String circleId;
+  const LoadMoreLeadershipMessagesEvent({required this.circleId});
+  @override
+  List<Object?> get props => [circleId];
+}
+
+
 class SendLeadershipMessageEvent extends LeadershipChatEvent {
   final String circleId;
   final String text;

@@ -23,6 +23,9 @@ class CircleChatLoaded extends CircleChatState {
   final List<File> selectedFiles;
   final bool isSelectionMode;
   final Set<String> selectedMessageIds;
+  final int currentPage;
+  final bool hasReachedMax;
+  final bool isFetchingMore;
 
   const CircleChatLoaded({
     required this.circleId,
@@ -34,6 +37,9 @@ class CircleChatLoaded extends CircleChatState {
     this.selectedFiles = const [],
     this.isSelectionMode = false,
     this.selectedMessageIds = const {},
+    this.currentPage = 1,
+    this.hasReachedMax = false,
+    this.isFetchingMore = false,
   });
 
   CircleChatLoaded copyWith({
@@ -46,6 +52,9 @@ class CircleChatLoaded extends CircleChatState {
     List<File>? selectedFiles,
     bool? isSelectionMode,
     Set<String>? selectedMessageIds,
+    int? currentPage,
+    bool? hasReachedMax,
+    bool? isFetchingMore,
   }) {
     return CircleChatLoaded(
       circleId: circleId ?? this.circleId,
@@ -57,6 +66,9 @@ class CircleChatLoaded extends CircleChatState {
       selectedFiles: selectedFiles ?? this.selectedFiles,
       isSelectionMode: isSelectionMode ?? this.isSelectionMode,
       selectedMessageIds: selectedMessageIds ?? this.selectedMessageIds,
+      currentPage: currentPage ?? this.currentPage,
+      hasReachedMax: hasReachedMax ?? this.hasReachedMax,
+      isFetchingMore: isFetchingMore ?? this.isFetchingMore,
     );
   }
 
@@ -71,6 +83,9 @@ class CircleChatLoaded extends CircleChatState {
         selectedFiles,
         isSelectionMode,
         selectedMessageIds,
+        currentPage,
+        hasReachedMax,
+        isFetchingMore,
       ];
 }
 

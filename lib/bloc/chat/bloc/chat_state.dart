@@ -21,6 +21,9 @@ class ChatState extends Equatable {
   final bool isTyping;
   final bool isBlockedByMe;
   final bool hasBlockedMe;
+  final int currentPage;
+  final bool hasReachedMax;
+  final bool isFetchingMore;
 
   const ChatState({
     this.status = ChatStatus.initial,
@@ -39,6 +42,9 @@ class ChatState extends Equatable {
     this.isTyping = false,
     this.isBlockedByMe = false,
     this.hasBlockedMe = false,
+    this.currentPage = 1,
+    this.hasReachedMax = false,
+    this.isFetchingMore = false,
   });
 
   ChatState copyWith({
@@ -58,6 +64,9 @@ class ChatState extends Equatable {
     bool? isTyping,
     bool? isBlockedByMe,
     bool? hasBlockedMe,
+    int? currentPage,
+    bool? hasReachedMax,
+    bool? isFetchingMore,
   }) {
     return ChatState(
       status: status ?? this.status,
@@ -76,6 +85,9 @@ class ChatState extends Equatable {
       isTyping: isTyping ?? this.isTyping,
       isBlockedByMe: isBlockedByMe ?? this.isBlockedByMe,
       hasBlockedMe: hasBlockedMe ?? this.hasBlockedMe,
+      currentPage: currentPage ?? this.currentPage,
+      hasReachedMax: hasReachedMax ?? this.hasReachedMax,
+      isFetchingMore: isFetchingMore ?? this.isFetchingMore,
     );
   }
 
@@ -97,5 +109,9 @@ class ChatState extends Equatable {
         isTyping,
         isBlockedByMe,
         hasBlockedMe,
+        currentPage,
+        hasReachedMax,
+        isFetchingMore,
       ];
 }
+

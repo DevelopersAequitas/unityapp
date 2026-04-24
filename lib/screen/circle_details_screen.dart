@@ -76,7 +76,6 @@ class CircleDetailsScreen extends StatefulWidget {
 
 class _CircleDetailsScreenState extends State<CircleDetailsScreen>
     with TickerProviderStateMixin, WidgetsBindingObserver {
-  late TabController _tabController;
   late AnimationController _fadeController;
   late AnimationController _checkController;
   late CircleModel _circle;
@@ -91,7 +90,6 @@ class _CircleDetailsScreenState extends State<CircleDetailsScreen>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _tabController = TabController(length: 2, vsync: this);
     _circle = widget.circle;
 
     // Initial join state comes from the CircleModel we receive.
@@ -141,7 +139,6 @@ class _CircleDetailsScreenState extends State<CircleDetailsScreen>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _refreshTimer?.cancel();
-    _tabController.dispose();
     _fadeController.dispose();
     _checkController.dispose();
     _joinReasonController.dispose();
@@ -350,27 +347,13 @@ class _CircleDetailsScreenState extends State<CircleDetailsScreen>
         child: Column(
           children: [
             Expanded(
-              child: NestedScrollView(
-                headerSliverBuilder: (context, innerBoxIsScrolled) {
-                  return [
-                    SliverToBoxAdapter(child: _buildHero(layout)),
-                    if (_isLoading)
-                      const SliverToBoxAdapter(
-                        child: LinearProgressIndicator(minHeight: 2),
-                      ),
-                    SliverPersistentHeader(
-                      pinned: true,
-                      delegate: _SliverTabBarDelegate(
-                        height: layout.tabBarHeight,
-                        child: _buildSegmentedTabs(layout),
-                      ),
-                    ),
-                  ];
-                },
-                body: TabBarView(
-                  controller: _tabController,
-                  children: [_buildAboutTab(layout), _buildMembersTab(layout)],
-                ),
+              child: ListView(
+                children: [
+                  _buildHero(layout),
+                  if (_isLoading)
+                    const LinearProgressIndicator(minHeight: 2),
+                  _buildAboutTab(layout),
+                ],
               ),
             ),
             _buildStickyCTA(layout),
@@ -602,63 +585,10 @@ class _CircleDetailsScreenState extends State<CircleDetailsScreen>
     );
   }
 
-  Widget _buildSegmentedTabs(_Layout layout) {
-    return Container(
-      color: AppColor.background,
-      padding: EdgeInsets.symmetric(
-        horizontal: layout.padding,
-        vertical: _spacing(2),
-      ),
-      child: Container(
-        padding: EdgeInsets.all(_spacing(1)),
-        decoration: BoxDecoration(
-          color: AppColor.backgroundDark,
-          borderRadius: BorderRadius.circular(_spacing(2.5)),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.04),
-              blurRadius: 8,
-              offset: const Offset(0, 2),
-            ),
-          ],
-        ),
-        child: TabBar(
-          controller: _tabController,
-          isScrollable: layout.isCompact && layout.width < 400,
-          indicator: BoxDecoration(
-            color: AppColor.background,
-            borderRadius: BorderRadius.circular(_spacing(2)),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withOpacity(0.06),
-                blurRadius: 8,
-                offset: const Offset(0, 2),
-              ),
-            ],
-          ),
-          indicatorSize: TabBarIndicatorSize.tab,
-          labelColor: AppColor.primary,
-          unselectedLabelColor: AppColor.textSecondary,
-          labelStyle: AppTypography.label,
-          unselectedLabelStyle: AppTypography.label.withColor(
-            AppColor.textSecondary,
-          ),
-          indicatorPadding: EdgeInsets.zero,
-          padding: EdgeInsets.symmetric(
-            horizontal: _spacing(1),
-            vertical: _spacing(1),
-          ),
-          tabs: const [
-            Tab(text: 'About'),
-            Tab(text: 'Members'),
-          ],
-        ),
-      ),
-    );
-  }
+
 
   Widget _buildAboutTab(_Layout layout) {
-    return SingleChildScrollView(
+    return Padding(
       padding: layout.paddingAll,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1076,125 +1006,7 @@ class _CircleDetailsScreenState extends State<CircleDetailsScreen>
     );
   }
 
-  Widget _buildMembersTab(_Layout layout) {
-    if (_isMembersLoading) {
-      return const Center(child: CircularProgressIndicator());
-    }
-    if (_circle.members.isEmpty) {
-      return Center(
-        child: Padding(
-          padding: layout.paddingAll,
-          child: Text(
-            'Members will appear here once peers join this circle.',
-            textAlign: TextAlign.center,
-            style: AppTypography.body.copyWith(color: AppColor.textSecondary),
-          ),
-        ),
-      );
-    }
-    final avatarRadius = layout.avatarSize / 2;
-    return Column(
-      children: [
-        Padding(
-          padding: EdgeInsets.all(layout.padding),
-          child: TextField(
-            decoration: InputDecoration(
-              hintText: 'Search members...',
-              prefixIcon: const Icon(Icons.search_rounded),
-              filled: true,
-              fillColor: AppColor.background,
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(_spacing(2)),
-                borderSide: BorderSide.none,
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(_spacing(2)),
-                borderSide: BorderSide(color: AppColor.borderLight),
-              ),
-              contentPadding: EdgeInsets.symmetric(
-                horizontal: layout.padding,
-                vertical: _spacing(2),
-              ),
-            ),
-          ),
-        ),
-        Expanded(
-          child: ListView.builder(
-            padding: layout.paddingHorizontal,
-            itemCount: _circle.members.length,
-            itemBuilder: (context, index) {
-              final member = _circle.members[index];
-              final avatarProvider =
-                  member.avatar.isNotEmpty && member.avatar.startsWith('http')
-                  ? NetworkImage(member.avatar)
-                  : const AssetImage('assets/peersuser.png') as ImageProvider;
-              return Container(
-                margin: EdgeInsets.only(bottom: _spacing(2)),
-                decoration: BoxDecoration(
-                  color: AppColor.cardBackground,
-                  borderRadius: BorderRadius.circular(_spacing(2)),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withOpacity(0.04),
-                      blurRadius: 8,
-                      offset: const Offset(0, 2),
-                    ),
-                  ],
-                ),
-                child: ListTile(
-                  contentPadding: EdgeInsets.symmetric(
-                    horizontal: layout.padding,
-                    vertical: _spacing(1),
-                  ),
-                  leading: CircleAvatar(
-                    radius: avatarRadius,
-                    backgroundImage: avatarProvider,
-                  ),
-                  title: Text(
-                    member.name,
-                    style: AppTypography.titleSmall.copyWith(
-                      color: AppColor.textHeading,
-                    ),
-                  ),
-                  subtitle: Text(
-                    member.username,
-                    style: AppTypography.bodyMedium.copyWith(
-                      color: AppColor.textSecondary,
-                    ),
-                  ),
-                  trailing: Icon(
-                    Icons.arrow_forward_ios_rounded,
-                    size: layout.scale(12),
-                    color: AppColor.textTertiary,
-                  ),
-                  onTap: () {
-                    if (!_circle.isJoined) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: const Text(
-                            'You are not a member of this circle. Join the circle to view member profiles.',
-                          ),
-                          backgroundColor: AppColor.buttonbackgroundcolor,
-                        ),
-                      );
-                      return;
-                    }
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) =>
-                            MemberProfileScreen(memberId: member.id),
-                      ),
-                    );
-                  },
-                ),
-              );
-            },
-          ),
-        ),
-      ],
-    );
-  }
+
 
   Widget _buildStickyCTA(_Layout layout) {
     final minHeight = layout.minTouchTarget;
@@ -1417,28 +1229,4 @@ class _CircleDetailsScreenState extends State<CircleDetailsScreen>
   }
 }
 
-class _SliverTabBarDelegate extends SliverPersistentHeaderDelegate {
-  final double height;
-  final Widget child;
 
-  _SliverTabBarDelegate({required this.height, required this.child});
-
-  @override
-  Widget build(
-    BuildContext context,
-    double shrinkOffset,
-    bool overlapsContent,
-  ) {
-    return child;
-  }
-
-  @override
-  double get maxExtent => height;
-
-  @override
-  double get minExtent => height;
-
-  @override
-  bool shouldRebuild(covariant SliverPersistentHeaderDelegate oldDelegate) =>
-      oldDelegate is _SliverTabBarDelegate && (oldDelegate).height != height;
-}

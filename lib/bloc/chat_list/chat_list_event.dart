@@ -34,3 +34,6 @@ class OpenChatRequested extends ChatListEvent {
 
 // Event for periodic silent refreshes
 class RefreshChatListSilently extends ChatListEvent {}
+
+class LoadMoreChatList extends ChatListEvent {}
+

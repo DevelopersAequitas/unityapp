@@ -8,10 +8,14 @@ import 'package:unity/services/circle_chat_service.dart';
 import 'package:unity/services/voice_recording_service.dart';
 import 'package:unity/services/circle_chat_cache_service.dart';
 
+import 'package:unity/services/auth_storage.dart';
+
 class CircleChatBloc extends Bloc<CircleChatEvent, CircleChatState> {
   final CircleChatService _chatService;
   final VoiceRecordingService _voiceService;
   final CircleChatCacheService _cacheService;
+  final AuthStorage _authStorage = AuthStorage();
+  String? _currentUserId;
   Timer? _pollingTimer;
   Timer? _recordingTimer;
 
@@ -35,6 +39,7 @@ class CircleChatBloc extends Bloc<CircleChatEvent, CircleChatState> {
     on<CircleChatSelectionModeToggled>(_onSelectionModeToggled);
     on<CircleChatMessageSelected>(_onMessageSelected);
     on<DeleteCircleMessagesEvent>(_onDeleteMessages);
+    on<LoadMoreCircleMessagesEvent>(_onLoadMoreMessages);
   }
 
   @override
@@ -57,20 +62,33 @@ class CircleChatBloc extends Bloc<CircleChatEvent, CircleChatState> {
     }
 
     try {
+      _currentUserId ??= await _authStorage.getUserId();
+
       final result = await _chatService.getMessages(
         event.circleId,
-        page: event.page,
+        page: 1,
       );
       final freshMessages = result['messages'] as List<CircleChatMessage>;
       
+      // Patch isMine
+      final patchedFresh = _currentUserId == null ? freshMessages : freshMessages.map((m) {
+        return m.copyWith(isMine: m.sender.id == _currentUserId);
+      }).toList();
+
       final currentMessages = state is CircleChatLoaded 
           ? (state as CircleChatLoaded).messages 
           : cachedMessages;
           
-      final updatedMessages = _mergeMessages(currentMessages, freshMessages);
+      final updatedMessages = _mergeMessages(currentMessages, patchedFresh);
       
       _cacheService.setCachedMessages(event.circleId, updatedMessages);
-      emit(CircleChatLoaded(circleId: event.circleId, messages: updatedMessages));
+      emit(CircleChatLoaded(
+        circleId: event.circleId, 
+        messages: updatedMessages,
+        currentPage: 1,
+        hasReachedMax: freshMessages.length < 20,
+        isFetchingMore: false,
+      ));
 
       _markRead(event.circleId, updatedMessages);
 
@@ -83,6 +101,48 @@ class CircleChatBloc extends Bloc<CircleChatEvent, CircleChatState> {
       }
     }
   }
+
+  Future<void> _onLoadMoreMessages(
+    LoadMoreCircleMessagesEvent event,
+    Emitter<CircleChatState> emit,
+  ) async {
+    if (state is! CircleChatLoaded) return;
+    final currentState = state as CircleChatLoaded;
+
+    if (currentState.hasReachedMax || currentState.isFetchingMore) return;
+
+    emit(currentState.copyWith(isFetchingMore: true));
+
+    try {
+      final nextPage = currentState.currentPage + 1;
+      final result = await _chatService.getMessages(
+        event.circleId,
+        page: nextPage,
+      );
+      final freshMessages = result['messages'] as List<CircleChatMessage>;
+
+      if (freshMessages.isEmpty) {
+        emit(currentState.copyWith(hasReachedMax: true, isFetchingMore: false));
+      } else {
+        // Patch isMine
+        final patchedFresh = _currentUserId == null ? freshMessages : freshMessages.map((m) {
+          return m.copyWith(isMine: m.sender.id == _currentUserId);
+        }).toList();
+
+        final updatedMessages = _mergeMessages(currentState.messages, patchedFresh);
+        emit(currentState.copyWith(
+          messages: updatedMessages,
+          currentPage: nextPage,
+          isFetchingMore: false,
+          hasReachedMax: freshMessages.length < 20,
+        ));
+        _markRead(event.circleId, freshMessages);
+      }
+    } catch (e) {
+      emit(currentState.copyWith(isFetchingMore: false));
+    }
+  }
+
 
   Future<void> _onSendMessage(
     SendCircleMessageEvent event,
@@ -110,7 +170,9 @@ class CircleChatBloc extends Bloc<CircleChatEvent, CircleChatState> {
         newMessage = await _chatService.sendMessage(event.circleId, text);
       }
 
-      final updatedMessages = [newMessage, ...currentState.messages];
+      // Ensure the new message is marked as mine immediately
+      final patchedNewMessage = newMessage.copyWith(isMine: true);
+      final updatedMessages = [patchedNewMessage, ...currentState.messages];
       _cacheService.setCachedMessages(event.circleId, updatedMessages);
       
       emit(
@@ -255,7 +317,12 @@ class CircleChatBloc extends Bloc<CircleChatEvent, CircleChatState> {
       final freshMessages = result['messages'] as List<CircleChatMessage>;
       
       if (freshMessages.isNotEmpty) {
-        final updatedMessages = _mergeMessages(currentState.messages, freshMessages);
+        // Patch isMine for polled messages
+        final patchedFresh = _currentUserId == null ? freshMessages : freshMessages.map((m) {
+          return m.copyWith(isMine: m.sender.id == _currentUserId);
+        }).toList();
+
+        final updatedMessages = _mergeMessages(currentState.messages, patchedFresh);
         
         if (updatedMessages.length != currentState.messages.length || 
             updatedMessages.first.id != currentState.messages.first.id) {

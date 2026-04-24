@@ -21,6 +21,9 @@ class LeadershipChatLoaded extends LeadershipChatState {
   final Set<String> selectedMessageIds;
   final bool isLeadershipMember;
   final bool canSendMessage;
+  final int currentPage;
+  final bool hasReachedMax;
+  final bool isFetchingMore;
 
   // Multimedia states
   final List<File> selectedFiles;
@@ -36,6 +39,9 @@ class LeadershipChatLoaded extends LeadershipChatState {
     this.selectedMessageIds = const {},
     this.isLeadershipMember = false,
     this.canSendMessage = false,
+    this.currentPage = 1,
+    this.hasReachedMax = false,
+    this.isFetchingMore = false,
     this.selectedFiles = const [],
     this.isRecordingVoice = false,
     this.recordingDurationSeconds = 0,
@@ -49,6 +55,9 @@ class LeadershipChatLoaded extends LeadershipChatState {
     Set<String>? selectedMessageIds,
     bool? isLeadershipMember,
     bool? canSendMessage,
+    int? currentPage,
+    bool? hasReachedMax,
+    bool? isFetchingMore,
     List<File>? selectedFiles,
     bool? isRecordingVoice,
     int? recordingDurationSeconds,
@@ -62,6 +71,9 @@ class LeadershipChatLoaded extends LeadershipChatState {
       selectedMessageIds: selectedMessageIds ?? this.selectedMessageIds,
       isLeadershipMember: isLeadershipMember ?? this.isLeadershipMember,
       canSendMessage: canSendMessage ?? this.canSendMessage,
+      currentPage: currentPage ?? this.currentPage,
+      hasReachedMax: hasReachedMax ?? this.hasReachedMax,
+      isFetchingMore: isFetchingMore ?? this.isFetchingMore,
       selectedFiles: selectedFiles ?? this.selectedFiles,
       isRecordingVoice: isRecordingVoice ?? this.isRecordingVoice,
       recordingDurationSeconds: recordingDurationSeconds ?? this.recordingDurationSeconds,
@@ -78,11 +90,15 @@ class LeadershipChatLoaded extends LeadershipChatState {
         selectedMessageIds,
         isLeadershipMember,
         canSendMessage,
+        currentPage,
+        hasReachedMax,
+        isFetchingMore,
         selectedFiles,
         isRecordingVoice,
         recordingDurationSeconds,
       ];
 }
+
 
 class LeadershipChatError extends LeadershipChatState {
   final String message;

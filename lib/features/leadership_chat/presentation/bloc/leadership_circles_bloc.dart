@@ -15,10 +15,35 @@ class LeadershipCirclesInitial extends LeadershipCirclesState {}
 class LeadershipCirclesLoading extends LeadershipCirclesState {}
 class LeadershipCirclesLoaded extends LeadershipCirclesState {
   final List<CircleModel> circles;
-  const LeadershipCirclesLoaded(this.circles);
+  final int currentPage;
+  final bool hasReachedMax;
+  final bool isFetchingMore;
+
+  const LeadershipCirclesLoaded({
+    required this.circles,
+    this.currentPage = 1,
+    this.hasReachedMax = false,
+    this.isFetchingMore = false,
+  });
+
+  LeadershipCirclesLoaded copyWith({
+    List<CircleModel>? circles,
+    int? currentPage,
+    bool? hasReachedMax,
+    bool? isFetchingMore,
+  }) {
+    return LeadershipCirclesLoaded(
+      circles: circles ?? this.circles,
+      currentPage: currentPage ?? this.currentPage,
+      hasReachedMax: hasReachedMax ?? this.hasReachedMax,
+      isFetchingMore: isFetchingMore ?? this.isFetchingMore,
+    );
+  }
+
   @override
-  List<Object?> get props => [circles];
+  List<Object?> get props => [circles, currentPage, hasReachedMax, isFetchingMore];
 }
+
 class LeadershipCirclesError extends LeadershipCirclesState {
   final String message;
   const LeadershipCirclesError(this.message);
@@ -32,6 +57,8 @@ abstract class LeadershipCirclesEvent extends Equatable {
   List<Object?> get props => [];
 }
 class FetchLeadershipCirclesEvent extends LeadershipCirclesEvent {}
+class LoadMoreLeadershipCirclesEvent extends LeadershipCirclesEvent {}
+
 
 class LeadershipCirclesBloc extends Bloc<LeadershipCirclesEvent, LeadershipCirclesState> {
   final CircleService _circleService;
@@ -45,18 +72,20 @@ class LeadershipCirclesBloc extends Bloc<LeadershipCirclesEvent, LeadershipCircl
   }) : _circleService = circleService,
        _repository = repository,
        _cacheService = cacheService,
-       super(LeadershipCirclesInitial()) {
+        super(LeadershipCirclesInitial()) {
     on<FetchLeadershipCirclesEvent>(_onFetchCircles);
+    on<LoadMoreLeadershipCirclesEvent>(_onLoadMoreCircles);
   }
 
   Future<void> _onFetchCircles(FetchLeadershipCirclesEvent event, Emitter<LeadershipCirclesState> emit) async {
     final cachedCircles = _cacheService.getCachedCircles();
     if (cachedCircles.isNotEmpty) {
-      emit(LeadershipCirclesLoaded(cachedCircles));
+      emit(LeadershipCirclesLoaded(circles: cachedCircles));
     } else {
       emit(LeadershipCirclesLoading());
     }
     try {
+      // Again, fetchMyCircles returns all joined circles.
       final allJoinedCircles = await _circleService.fetchMyCircles();
       final results = await Future.wait(allJoinedCircles.map((circle) async {
         try {
@@ -90,9 +119,19 @@ class LeadershipCirclesBloc extends Bloc<LeadershipCirclesEvent, LeadershipCircl
 
       final List<CircleModel> leadershipCircles = results.whereType<CircleModel>().toList();
       _cacheService.setCachedCircles(leadershipCircles);
-      emit(LeadershipCirclesLoaded(leadershipCircles));
+      emit(LeadershipCirclesLoaded(
+        circles: leadershipCircles,
+        currentPage: 1,
+        hasReachedMax: true,
+        isFetchingMore: false,
+      ));
     } catch (e) {
       emit(LeadershipCirclesError('Failed to fetch circles: $e'));
     }
   }
+
+  Future<void> _onLoadMoreCircles(LoadMoreLeadershipCirclesEvent event, Emitter<LeadershipCirclesState> emit) async {
+    // Placeholder for future pagination support
+  }
 }
+

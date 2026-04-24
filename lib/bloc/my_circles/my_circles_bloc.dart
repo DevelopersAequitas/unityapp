@@ -21,6 +21,7 @@ class MyCirclesBloc extends Bloc<MyCirclesEvent, MyCirclesState> {
         _cacheService = cacheService,
         super(MyCirclesInitial()) {
     on<FetchMyCirclesEvent>(_onFetchMyCircles);
+    on<LoadMoreCirclesEvent>(_onLoadMoreCircles);
   }
 
   Future<void> _onFetchMyCircles(
@@ -29,12 +30,14 @@ class MyCirclesBloc extends Bloc<MyCirclesEvent, MyCirclesState> {
   ) async {
     final cachedCircles = _cacheService.getCachedCircles();
     if (cachedCircles.isNotEmpty && state is MyCirclesInitial) {
-      emit(MyCirclesLoaded(cachedCircles));
+      emit(MyCirclesLoaded(circles: cachedCircles));
     } else if (state is! MyCirclesLoaded) {
       emit(MyCirclesLoading());
     }
 
     try {
+      // Note: CircleService.fetchMyCircles currently doesn't support pagination on backend.
+      // We'll treat it as page 1 and set hasReachedMax to true for now.
       final circles = await _circleService.fetchMyCircles();
       
       final List<CircleModel> updatedCircles = [];
@@ -70,11 +73,25 @@ class MyCirclesBloc extends Bloc<MyCirclesEvent, MyCirclesState> {
       });
 
       _cacheService.setCachedCircles(updatedCircles);
-      emit(MyCirclesLoaded(updatedCircles));
+      emit(MyCirclesLoaded(
+        circles: updatedCircles,
+        currentPage: 1,
+        hasReachedMax: true, // Assuming one page for now as per current Service
+        isFetchingMore: false,
+      ));
     } catch (e) {
       if (state is! MyCirclesLoaded) {
         emit(MyCirclesError(e.toString()));
       }
     }
   }
+
+  Future<void> _onLoadMoreCircles(
+    LoadMoreCirclesEvent event,
+    Emitter<MyCirclesState> emit,
+  ) async {
+    // If we already have backend support for /my-circles?page=N, implement it here.
+    // For now, it's a no-op as fetchMyCircles returns all.
+  }
 }
+

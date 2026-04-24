@@ -9,20 +9,28 @@ class LeadershipMediaContent extends StatelessWidget {
   final LeadershipMessage message;
   final bool isMe;
 
-  const LeadershipMediaContent({super.key, required this.message, required this.isMe});
+  const LeadershipMediaContent({
+    super.key,
+    required this.message,
+    required this.isMe,
+  });
 
   @override
   Widget build(BuildContext context) {
     if (message.messageType == 'image') {
       return _buildImageContent(context);
-    } else if (message.messageType == 'audio' || message.messageType == 'voice' || message.messageType == 'voice_note') {
+    } else if (message.messageType == 'audio' ||
+        message.messageType == 'voice' ||
+        message.messageType == 'voice_note') {
       return _buildVoiceContent();
     } else if (message.messageType == 'video') {
       return _buildVideoContent(context);
     }
     return Text(
       message.messageText,
-      style: AppTypography.bodyMedium.withColor(isMe ? Colors.white : Colors.black),
+      style: AppTypography.bodyMedium.withColor(
+        isMe ? Colors.black : Colors.black,
+      ),
     );
   }
 
@@ -37,21 +45,27 @@ class LeadershipMediaContent extends StatelessWidget {
           onTap: hasValidUrl ? () => _showFullScreenImage(context, url) : null,
           child: ClipRRect(
             borderRadius: BorderRadius.circular(8),
-            child: hasValidUrl 
-              ? Image.network(
-                  url,
-                  height: 200,
-                  width: 200,
-                  fit: BoxFit.cover,
-                  errorBuilder: (context, error, stackTrace) => _buildErrorPlaceholder(),
-                )
-              : _buildErrorPlaceholder(),
+            child: hasValidUrl
+                ? Image.network(
+                    url,
+                    height: 200,
+                    width: 200,
+                    fit: BoxFit.cover,
+                    errorBuilder: (context, error, stackTrace) =>
+                        _buildErrorPlaceholder(),
+                  )
+                : _buildErrorPlaceholder(),
           ),
         ),
         if (message.messageText.isNotEmpty)
           Padding(
             padding: const EdgeInsets.only(top: 4),
-            child: Text(message.messageText, style: AppTypography.bodyMedium.withColor(isMe ? Colors.white : Colors.black)),
+            child: Text(
+              message.messageText,
+              style: AppTypography.bodyMedium.withColor(
+                isMe ? const Color.fromARGB(255, 0, 0, 0) : Colors.black,
+              ),
+            ),
           ),
       ],
     );
@@ -83,7 +97,11 @@ class LeadershipMediaContent extends StatelessWidget {
                   color: Colors.black12,
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: const Icon(Icons.video_library_outlined, size: 40, color: Colors.grey),
+                child: const Icon(
+                  Icons.video_library_outlined,
+                  size: 40,
+                  color: Colors.grey,
+                ),
               ),
               const CircleAvatar(
                 backgroundColor: Colors.white70,
@@ -95,7 +113,12 @@ class LeadershipMediaContent extends StatelessWidget {
         if (message.messageText.isNotEmpty)
           Padding(
             padding: const EdgeInsets.only(top: 4),
-            child: Text(message.messageText, style: AppTypography.bodyMedium.withColor(isMe ? Colors.white : Colors.black)),
+            child: Text(
+              message.messageText,
+              style: AppTypography.bodyMedium.withColor(
+                isMe ? Colors.white : Colors.black,
+              ),
+            ),
           ),
       ],
     );
@@ -113,8 +136,16 @@ class LeadershipMediaContent extends StatelessWidget {
       MaterialPageRoute(
         builder: (context) => Scaffold(
           backgroundColor: Colors.black,
-          appBar: AppBar(backgroundColor: Colors.black, iconTheme: const IconThemeData(color: Colors.white)),
-          body: Center(child: PhotoView(imageProvider: NetworkImage(url), minScale: PhotoViewComputedScale.contained)),
+          appBar: AppBar(
+            backgroundColor: Colors.black,
+            iconTheme: const IconThemeData(color: Colors.white),
+          ),
+          body: Center(
+            child: PhotoView(
+              imageProvider: NetworkImage(url),
+              minScale: PhotoViewComputedScale.contained,
+            ),
+          ),
         ),
       ),
     );
@@ -125,7 +156,10 @@ class LeadershipMediaContent extends StatelessWidget {
       MaterialPageRoute(
         builder: (context) => Scaffold(
           backgroundColor: Colors.black,
-          appBar: AppBar(backgroundColor: Colors.black, iconTheme: const IconThemeData(color: Colors.white)),
+          appBar: AppBar(
+            backgroundColor: Colors.black,
+            iconTheme: const IconThemeData(color: Colors.white),
+          ),
           body: Center(child: OptimizedVideoPlayer(videoUrl: url)),
         ),
       ),

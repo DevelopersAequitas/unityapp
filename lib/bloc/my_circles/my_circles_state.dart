@@ -14,12 +14,35 @@ class MyCirclesLoading extends MyCirclesState {}
 
 class MyCirclesLoaded extends MyCirclesState {
   final List<CircleModel> circles;
+  final int currentPage;
+  final bool hasReachedMax;
+  final bool isFetchingMore;
 
-  const MyCirclesLoaded(this.circles);
+  const MyCirclesLoaded({
+    required this.circles,
+    this.currentPage = 1,
+    this.hasReachedMax = false,
+    this.isFetchingMore = false,
+  });
+
+  MyCirclesLoaded copyWith({
+    List<CircleModel>? circles,
+    int? currentPage,
+    bool? hasReachedMax,
+    bool? isFetchingMore,
+  }) {
+    return MyCirclesLoaded(
+      circles: circles ?? this.circles,
+      currentPage: currentPage ?? this.currentPage,
+      hasReachedMax: hasReachedMax ?? this.hasReachedMax,
+      isFetchingMore: isFetchingMore ?? this.isFetchingMore,
+    );
+  }
 
   @override
-  List<Object?> get props => [circles];
+  List<Object?> get props => [circles, currentPage, hasReachedMax, isFetchingMore];
 }
+
 
 class MyCirclesError extends MyCirclesState {
   final String message;

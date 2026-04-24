@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:unity/models/chat_models.dart';
 import 'package:unity/models/member_model.dart';
 import 'package:unity/theme/avatar/app_avatar_sizes.dart';
+import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 
 class ChatListTile extends StatelessWidget {
@@ -24,7 +25,11 @@ class ChatListTile extends StatelessWidget {
     const accentBlue = Color(0xFF3B82F6);
 
     final title = user.displayName;
-    final subtitle = chat?.lastMessage?.content ?? user.companyName ?? user.city ?? 'Tap to message';
+    final subtitle =
+        chat?.lastMessage?.content ??
+        user.companyName ??
+        user.city ??
+        'Tap to message';
     final time = chat?.lastMessage?.formattedTime() ?? '';
     final unreadCount = chat?.unreadCount ?? 0;
     final hasUnread = unreadCount > 0;
@@ -37,14 +42,20 @@ class ChatListTile extends StatelessWidget {
           children: [
             CircleAvatar(
               radius: AppAvatarSizes.large,
-              backgroundColor: const Color(0xFFE2E8F0),
-              backgroundImage: (user.profilePhotoUrl != null && user.profilePhotoUrl!.isNotEmpty)
+              backgroundColor: AppColor.primary.withOpacity(0.1),
+              backgroundImage:
+                  (user.profilePhotoUrl != null &&
+                      user.profilePhotoUrl!.isNotEmpty)
                   ? NetworkImage(user.profilePhotoUrl!)
                   : null,
-              child: (user.profilePhotoUrl == null || user.profilePhotoUrl!.isEmpty)
+              child:
+                  (user.profilePhotoUrl == null ||
+                      user.profilePhotoUrl!.isEmpty)
                   ? Text(
                       title.isNotEmpty ? title[0].toUpperCase() : '?',
-                      style: AppTypography.headingMedium.withColor(textSecondary),
+                      style: AppTypography.headingMedium.withColor(
+                        textSecondary,
+                      ),
                     )
                   : null,
             ),
@@ -55,7 +66,9 @@ class ChatListTile extends StatelessWidget {
                 children: [
                   Text(
                     title,
-                    style: AppTypography.listTitle.semiBold.withColor(textPrimary),
+                    style: AppTypography.listTitle.semiBold.withColor(
+                      textPrimary,
+                    ),
                     overflow: TextOverflow.ellipsis,
                   ),
                   const SizedBox(height: 2),
@@ -73,14 +86,14 @@ class ChatListTile extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 if (time.isNotEmpty)
-                  Text(
-                    time,
-                    style: AppTypography.caption.withColor(textMuted),
-                  ),
+                  Text(time, style: AppTypography.caption.withColor(textMuted)),
                 if (hasUnread) ...[
                   const SizedBox(height: 6),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 2,
+                    ),
                     decoration: BoxDecoration(
                       color: accentBlue,
                       borderRadius: BorderRadius.circular(999),

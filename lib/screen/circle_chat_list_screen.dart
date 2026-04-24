@@ -17,42 +17,180 @@ class CircleChatListScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BlocProvider(
-      create: (context) => MyCirclesBloc(
-        circleService: CircleService(),
-        chatService: CircleChatService(),
-        cacheService: CircleChatCacheService(),
-      )..add(FetchMyCirclesEvent()),
-      child: Scaffold(
-        backgroundColor: Colors.white,
-        body: BlocBuilder<MyCirclesBloc, MyCirclesState>(
-          builder: (context, state) {
-            if (state is MyCirclesLoading) {
-              return _buildLoadingState(context);
-            } else if (state is MyCirclesError) {
-              return _buildErrorState(context, state.message);
-            } else if (state is MyCirclesLoaded) {
-              if (state.circles.isEmpty) {
-                return _buildEmptyState(context);
-              }
-              return _buildCircleList(context, state.circles);
+    return Scaffold(
+      backgroundColor: Colors.white,
+      body: BlocBuilder<MyCirclesBloc, MyCirclesState>(
+        builder: (context, state) {
+          if (state is MyCirclesLoading) {
+            return _buildLoadingState(context);
+          } else if (state is MyCirclesError) {
+            return _buildErrorState(context, state.message);
+          } else if (state is MyCirclesLoaded) {
+            if (state.circles.isEmpty) {
+              return _buildEmptyState(context);
             }
-            return const SizedBox.shrink();
-          },
-        ),
+            return _CircleChatListView(circles: state.circles);
+          }
+          return const SizedBox.shrink();
+        },
       ),
     );
   }
+}
 
-  Widget _buildCircleList(BuildContext context, List<CircleModel> circles) {
+Widget _buildLoadingState(BuildContext context) {
+  return ListView.builder(
+    padding: const EdgeInsets.all(16),
+    itemCount: 8,
+    itemBuilder: (context, index) => Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Row(
+        children: [
+          const ShimmerContainer(height: 56, width: 56, borderRadius: 16),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                ShimmerContainer(
+                  height: 16,
+                  width: MediaQuery.of(context).size.width * 0.5,
+                ),
+                const SizedBox(height: 8),
+                ShimmerContainer(
+                  height: 12,
+                  width: MediaQuery.of(context).size.width * 0.3,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+Widget _buildEmptyState(BuildContext context) {
+  return Center(
+    child: Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Container(
+          padding: const EdgeInsets.all(24),
+          decoration: BoxDecoration(
+            color: AppColor.primary.withOpacity(0.05),
+            shape: BoxShape.circle,
+          ),
+          child: Icon(
+            Icons.forum_outlined,
+            size: 64,
+            color: AppColor.primary.withOpacity(0.5),
+          ),
+        ),
+        const SizedBox(height: 24),
+        Text('No circles joined yet', style: AppTypography.bodyLarge.semiBold),
+        const SizedBox(height: 8),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 48),
+          child: Text(
+            'Join circles from the highlights section to start group chatting with peers.',
+            textAlign: TextAlign.center,
+            style: AppTypography.bodyMedium.withColor(AppColor.textSecondary),
+          ),
+        ),
+        const SizedBox(height: 24),
+        ElevatedButton(
+          onPressed: () =>
+              context.read<MyCirclesBloc>().add(FetchMyCirclesEvent()),
+          style: ElevatedButton.styleFrom(
+            backgroundColor: AppColor.primary,
+            foregroundColor: Colors.white,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+          ),
+          child: const Text('Refresh'),
+        ),
+      ],
+    ),
+  );
+}
+
+Widget _buildErrorState(BuildContext context, String error) {
+  return Center(
+    child: Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        const Icon(
+          Icons.error_outline_rounded,
+          size: 48,
+          color: AppColor.error,
+        ),
+        const SizedBox(height: 16),
+        Text(error, style: AppTypography.bodyMedium),
+        const SizedBox(height: 16),
+        TextButton(
+          onPressed: () =>
+              context.read<MyCirclesBloc>().add(FetchMyCirclesEvent()),
+          child: const Text('Try Again'),
+        ),
+      ],
+    ),
+  );
+}
+
+class _CircleChatListView extends StatefulWidget {
+  final List<CircleModel> circles;
+  const _CircleChatListView({required this.circles});
+
+  @override
+  State<_CircleChatListView> createState() => _CircleChatListViewState();
+}
+
+class _CircleChatListViewState extends State<_CircleChatListView> {
+  final ScrollController _scrollController = ScrollController();
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollController.addListener(_onScroll);
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  void _onScroll() {
+    if (_scrollController.position.pixels >=
+        _scrollController.position.maxScrollExtent * 0.8) {
+      final state = context.read<MyCirclesBloc>().state;
+      if (state is MyCirclesLoaded &&
+          !state.hasReachedMax &&
+          !state.isFetchingMore) {
+        context.read<MyCirclesBloc>().add(LoadMoreCirclesEvent());
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     return RefreshIndicator(
       onRefresh: () async {
         context.read<MyCirclesBloc>().add(FetchMyCirclesEvent());
       },
       color: AppColor.primary,
       child: ListView.separated(
+        controller: _scrollController,
         padding: const EdgeInsets.symmetric(vertical: 8),
-        itemCount: circles.length,
+        itemCount:
+            context.watch<MyCirclesBloc>().state is MyCirclesLoaded &&
+                !(context.watch<MyCirclesBloc>().state as MyCirclesLoaded)
+                    .hasReachedMax
+            ? widget.circles.length + 1
+            : widget.circles.length,
         separatorBuilder: (context, index) => const Divider(
           height: 1,
           indent: 80,
@@ -60,20 +198,35 @@ class CircleChatListScreen extends StatelessWidget {
           color: AppColor.borderLight,
         ),
         itemBuilder: (context, index) {
-          final circle = circles[index];
-          return _buildCircleItem(context, circle);
+          if (index >= widget.circles.length) {
+            return const Center(
+              child: Padding(
+                padding: EdgeInsets.symmetric(vertical: 16),
+                child: CircularProgressIndicator(strokeWidth: 2),
+              ),
+            );
+          }
+          final circle = widget.circles[index];
+          return CircleChatListTile(circle: circle);
         },
       ),
     );
   }
+}
 
-  Widget _buildCircleItem(BuildContext context, CircleModel circle) {
+class CircleChatListTile extends StatelessWidget {
+  final CircleModel circle;
+  const CircleChatListTile({super.key, required this.circle});
+
+  @override
+  Widget build(BuildContext context) {
     return ListTile(
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
       leading: Container(
         width: 56,
         height: 56,
         decoration: BoxDecoration(
+<<<<<<< HEAD
           gradient: LinearGradient(
             colors: [
               Colors.blue.withValues(alpha: 0.1),
@@ -83,6 +236,10 @@ class CircleChatListScreen extends StatelessWidget {
             end: Alignment.bottomRight,
           ),
           borderRadius: BorderRadius.circular(16),
+=======
+          color: AppColor.primary.withOpacity(0.1),
+          shape: BoxShape.circle,
+>>>>>>> 89206922be56fcf05c33c65a75cc5f708463c6a4
         ),
         child: ClipOval(
           child: Padding(
@@ -162,7 +319,7 @@ class CircleChatListScreen extends StatelessWidget {
               ),
             )
           else if (circle.lastMessage != null)
-            const SizedBox(height: 22), // Space to align with chevron
+            const SizedBox(height: 22),
           const SizedBox(height: 4),
           const Icon(
             Icons.chevron_right_rounded,
@@ -178,13 +335,16 @@ class CircleChatListScreen extends StatelessWidget {
             builder: (context) => CircleGroupChatScreen(circle: circle),
           ),
         ).then((_) {
-          // Refresh when coming back
-          context.read<MyCirclesBloc>().add(FetchMyCirclesEvent());
+          if (context.mounted) {
+            context.read<MyCirclesBloc>().add(FetchMyCirclesEvent());
+          }
         });
       },
     );
   }
+}
 
+<<<<<<< HEAD
   Widget _buildLoadingState(BuildContext context) {
     return ListView.builder(
       padding: const EdgeInsets.all(16),
@@ -333,5 +493,49 @@ class CircleChatListScreen extends StatelessWidget {
     if (difference.inHours < 24) return '${difference.inHours}h ago';
     if (difference.inDays < 7) return '${difference.inDays}d ago';
     return '${time.day}/${time.month}/${time.year}';
+=======
+Color _getBannerColor(String colorName) {
+  switch (colorName.toLowerCase()) {
+    case 'purple':
+      return const Color(0xFF8B5CF6);
+    case 'orange':
+      return const Color(0xFFF59E0B);
+    case 'green':
+      return const Color(0xFF10B981);
+    case 'blue':
+      return const Color(0xFF3B82F6);
+    case 'red':
+      return const Color(0xFFEF4444);
+    default:
+      return const Color(0xFF6366F1);
+>>>>>>> 89206922be56fcf05c33c65a75cc5f708463c6a4
   }
+}
+
+IconData _getIcon(String iconName) {
+  switch (iconName.toLowerCase()) {
+    case 'design':
+      return Icons.palette_rounded;
+    case 'flame':
+      return Icons.local_fire_department_rounded;
+    case 'nature':
+      return Icons.terrain_rounded;
+    case 'project':
+      return Icons.rocket_launch_rounded;
+    case 'book':
+      return Icons.menu_book_rounded;
+    default:
+      return Icons.groups_rounded;
+  }
+}
+
+String _formatTime(DateTime time) {
+  final now = DateTime.now();
+  final difference = now.difference(time);
+
+  if (difference.inMinutes < 1) return 'Just now';
+  if (difference.inMinutes < 60) return '${difference.inMinutes}m ago';
+  if (difference.inHours < 24) return '${difference.inHours}h ago';
+  if (difference.inDays < 7) return '${difference.inDays}d ago';
+  return '${time.day}/${time.month}/${time.year}';
 }
