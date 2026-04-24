@@ -113,7 +113,7 @@ class _MyNetworkScreenState extends State<MyNetworkScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFFF8F9FA),
-      appBar: SharedAppBar(title: Text('My Network'), canShowBack: true),
+      appBar: SharedAppBar(title: Text('My Referrals'), canShowBack: true),
       body: _buildBody(),
     );
   }

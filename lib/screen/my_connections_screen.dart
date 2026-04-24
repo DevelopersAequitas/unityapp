@@ -14,6 +14,8 @@ import 'package:unity/screen/latest_updates_screen.dart';
 import 'package:unity/screen/create_post_screen.dart';
 import 'package:unity/widgets/activities_bottom_sheet.dart';
 import 'package:unity/models/connection_model.dart';
+import 'package:unity/widgets/rank_badge_widget.dart';
+import 'package:unity/widgets/animated_rank_avatar.dart';
 import 'package:unity/services/api_service.dart';
 import 'package:unity/services/connection_service.dart';
 import 'package:unity/services/profile_service.dart';
@@ -320,7 +322,7 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
             }
           }
         });
-        
+
         // After loading blocked IDs, if we already have members or connections, filter them
         if (_allMembers.isNotEmpty || _connections.isNotEmpty) {
           setState(() {
@@ -490,6 +492,10 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
         companyName: profileData['company_name']?.toString(),
         city: cityName,
         profilePhotoUrl: profilePhotoUrl,
+        medalRank:
+            profileData['medal_rank']?.toString() ??
+            profileData['rank']?.toString() ??
+            profileData['medalRank']?.toString(),
       );
 
       print('Successfully created current user member: ${member.displayName}');
@@ -588,7 +594,9 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
           'Filtered out current user, connections & blocked: $beforeCount -> $afterCount members (current user ID: $_currentUserId)',
         );
       } else {
-        print('WARNING: Current user ID is null and no blocked users, cannot filter!');
+        print(
+          'WARNING: Current user ID is null and no blocked users, cannot filter!',
+        );
       }
 
       // Add members from API (excluding current user and blocked users)
@@ -602,22 +610,20 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
 
       // Double-check: ensure current user and blocked users are NOT in the list
       if (_currentUserId != null || _blockedUserIds.isNotEmpty) {
-        final stillContains = _allMembers.any(
-          (m) {
-            final id = m.id.toString().trim();
-            return id == _currentUserId?.toString().trim() || _blockedUserIds.contains(id);
-          },
-        );
+        final stillContains = _allMembers.any((m) {
+          final id = m.id.toString().trim();
+          return id == _currentUserId?.toString().trim() ||
+              _blockedUserIds.contains(id);
+        });
         if (stillContains) {
           print(
             'ERROR: Current user or blocked still in list after filtering! Removing now...',
           );
-          _allMembers.removeWhere(
-            (m) {
-              final id = m.id.toString().trim();
-              return id == _currentUserId?.toString().trim() || _blockedUserIds.contains(id);
-            },
-          );
+          _allMembers.removeWhere((m) {
+            final id = m.id.toString().trim();
+            return id == _currentUserId?.toString().trim() ||
+                _blockedUserIds.contains(id);
+          });
           print('After emergency removal: ${_allMembers.length} members');
         }
       }
@@ -778,6 +784,7 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
                 avatar: member.profilePhotoUrl ?? defaultUserImage,
                 company: member.companyName,
                 description: member.city,
+                medalRank: member.medalRank,
               );
               _connections.add(connection);
             }
@@ -845,6 +852,7 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
               avatar: member.profilePhotoUrl ?? defaultUserImage,
               company: member.companyName,
               description: member.city,
+              medalRank: member.medalRank,
             );
             _connections.add(connection);
           }
@@ -928,6 +936,7 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
           avatar: req.requester.profilePhotoUrl ?? defaultUserImage,
           message: 'Would like to connect with you!',
           timestamp: req.createdAt,
+          medalRank: req.requester.medalRank,
         );
         _requests.add(request);
         _requestRequesterIds[req.id] = req.requester.id;
@@ -1105,6 +1114,13 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
         avatar: avatar,
         message: message,
         timestamp: timestamp,
+        medalRank: item['requester'] != null
+            ? (item['requester']['medal_rank']?.toString() ??
+                  item['requester']['rank']?.toString() ??
+                  item['requester']['medalRank']?.toString())
+            : (item['medal_rank']?.toString() ??
+                  item['rank']?.toString() ??
+                  item['medalRank']?.toString()),
       );
     } catch (e) {
       return null;
@@ -1177,6 +1193,10 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
         timestamp: timestamp,
         memberId: memberId,
         companyName: companyName,
+        medalRank:
+            userData['medal_rank']?.toString() ??
+            userData['rank']?.toString() ??
+            userData['medalRank']?.toString(),
       );
     } catch (e) {
       print('Error mapping sent request: $e');
@@ -1213,6 +1233,10 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
         mutualConnection: item['mutual_connection']?.toString(),
         company: item['company']?.toString() ?? item['city']?.toString(),
         event: item['event']?.toString(),
+        medalRank:
+            item['medal_rank']?.toString() ??
+            item['rank']?.toString() ??
+            item['medalRank']?.toString(),
       );
     } catch (e) {
       return null;
@@ -1601,18 +1625,15 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
                             ],
                           ),
                           padding: const EdgeInsets.all(2),
-                          child: CircleAvatar(
-                            radius: AppAvatarSizes.large,
-                            backgroundColor: Colors.white,
-                            child: CircleAvatar(
-                              radius: AppAvatarSizes.large - 2,
-                              backgroundImage: isNetworkImage
-                                  ? CachedNetworkImageProvider(
-                                      connection.avatar,
-                                    )
-                                  : AssetImage(connection.avatar)
-                                        as ImageProvider,
-                            ),
+                          child: AnimatedRankAvatar(
+                            avatarUrl: connection.avatar,
+                            userName: connection.name,
+                            medalRank: connection.medalRank,
+                            size:
+                                AppAvatarSizes.getDiameter(
+                                  AppAvatarSizes.large,
+                                ) +
+                                4,
                           ),
                         ),
                       ),
@@ -1624,13 +1645,23 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
                         crossAxisAlignment: CrossAxisAlignment.start,
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Text(
-                            connection.name,
-                            style: AppTypography.titleSmall.bold
-                                .withColor(AppColor.textHeading)
-                                .copyWith(letterSpacing: -0.3),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
+                          Row(
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  connection.name,
+                                  style: AppTypography.titleSmall.bold
+                                      .withColor(AppColor.textHeading)
+                                      .copyWith(letterSpacing: -0.3),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                              RankBadgeWidget(
+                                rank: connection.medalRank,
+                                size: 32,
+                              ),
+                            ],
                           ),
                           const SizedBox(height: 6),
                           if (connection.company != null &&
@@ -2105,12 +2136,21 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
                       crossAxisAlignment: CrossAxisAlignment.start,
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Text(
-                          request.name,
-                          style: AppTypography.listTitle.copyWith(
-                            fontWeight: FontWeight.w700,
-                            color: AppColor.textHeading,
-                          ),
+                        Row(
+                          children: [
+                            Flexible(
+                              child: Text(
+                                request.name,
+                                style: AppTypography.listTitle.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColor.textHeading,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            RankBadgeWidget(rank: request.medalRank),
+                          ],
                         ),
                         const SizedBox(height: 6),
                         Row(
@@ -2638,12 +2678,21 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          request.name,
-                          style: AppTypography.listTitle.copyWith(
-                            fontWeight: FontWeight.w700,
-                            color: AppColor.textHeading,
-                          ),
+                        Row(
+                          children: [
+                            Flexible(
+                              child: Text(
+                                request.name,
+                                style: AppTypography.listTitle.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColor.textHeading,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            RankBadgeWidget(rank: request.medalRank),
+                          ],
                         ),
                         const SizedBox(height: 6),
                         // Company name
@@ -3156,13 +3205,20 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           // First line: Name
-                          Text(
-                            member.displayName,
-                            style: AppTypography.titleSmall.bold
-                                .withColor(AppColor.textHeading)
-                                .copyWith(letterSpacing: -0.3),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
+                          Row(
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  member.displayName,
+                                  style: AppTypography.titleSmall.bold
+                                      .withColor(AppColor.textHeading)
+                                      .copyWith(letterSpacing: -0.3),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                              RankBadgeWidget(rank: member.medalRank),
+                            ],
                           ),
                           const SizedBox(height: 6),
                           // Second line: Company (business info)
@@ -3375,11 +3431,10 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
                       width: 2,
                     ),
                   ),
-                  child: CircleAvatar(
-                    radius: AppAvatarSizes.large,
-                    backgroundImage: isNetworkImage
-                        ? CachedNetworkImageProvider(recommendation.avatar)
-                        : AssetImage(recommendation.avatar) as ImageProvider,
+                  child: AnimatedRankAvatar(
+                    avatarUrl: recommendation.avatar,
+                    userName: recommendation.name,
+                    size: AppAvatarSizes.getDiameter(AppAvatarSizes.large),
                   ),
                 ),
                 const SizedBox(width: 16),

@@ -37,24 +37,67 @@ class ProfileService {
         };
       }
 
-      // Make GET request to http://peersunity.com/api/v1/profile
-      // Token is automatically included via ApiService when requiresAuth: true
-      final response = await _apiService.get(
+      // 1. Fetch basic profile to get the user ID
+      final profileResponse = await _apiService.get(
         '/profile',
-        requiresAuth: true, // Uses current user's token from AuthStorage
+        requiresAuth: true,
       );
 
-      if (response.statusCode == 200 || response.statusCode == 201) {
-        final data = jsonDecode(response.body);
+      if (profileResponse.statusCode == 200 || profileResponse.statusCode == 201) {
+        final profilePayload = jsonDecode(profileResponse.body);
+        
+        // Extract user ID from profile payload
+        // The API structure varies, but ID is usually under 'data' or root
+        Map<String, dynamic> profileData = {};
+        if (profilePayload is Map<String, dynamic>) {
+          if (profilePayload.containsKey('data')) {
+            profileData = profilePayload['data'] is Map<String, dynamic> 
+                ? profilePayload['data'] as Map<String, dynamic>
+                : profilePayload;
+          } else {
+            profileData = profilePayload;
+          }
+        }
+
+        final userId = profileData['id']?.toString();
+
+        // 2. Fetch enriched details from /members/{id} for rank and other info
+        if (userId != null && userId.isNotEmpty && userId != '1') {
+          try {
+            final memberResponse = await _apiService.get(
+              '/members/$userId',
+              requiresAuth: true,
+            );
+
+            if (memberResponse.statusCode == 200 || memberResponse.statusCode == 201) {
+              final memberPayload = jsonDecode(memberResponse.body);
+              if (memberPayload is Map<String, dynamic> && memberPayload.containsKey('data')) {
+                final memberData = memberPayload['data'] as Map<String, dynamic>;
+                
+                // Merge member data into profile data, prioritizing member data for rank
+                // but keeping profile data for fields like bio if missing in memberData
+                memberData.forEach((key, value) {
+                  if (value != null) {
+                    profileData[key] = value;
+                  }
+                });
+              }
+            }
+          } catch (e) {
+            // Silently fail enriched fetch and return basic profile
+            print('Enriched profile fetch failed: $e');
+          }
+        }
+
         return {
           'success': true,
-          'data': data,
+          'data': profileData,
           'message': 'Profile fetched successfully',
         };
       } else {
         return {
           'success': false,
-          'message': _apiService.extractErrorMessage(response),
+          'message': _apiService.extractErrorMessage(profileResponse),
         };
       }
     } catch (e) {

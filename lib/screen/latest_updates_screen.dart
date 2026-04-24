@@ -506,6 +506,43 @@ class _LatestUpdatesScreenState extends State<LatestUpdatesScreen> {
   Widget _buildBody(double Function(double) scaleFor) {
     final highlightItems = <_HighlightDefinition>[
       _HighlightDefinition(
+        icon: Icons.people_rounded,
+        title: 'My Referrals',
+        gradientColors: const [Color(0xFF6366F1), Color(0xFF4F46E5)],
+        onTap: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(builder: (context) => const MyNetworkScreen()),
+          );
+        },
+      ),
+      _HighlightDefinition(
+        icon: Icons.forum_rounded,
+        title: 'Circle chat',
+        gradientColors: const [Color(0xFF6366F1), Color(0xFF8B5CF6)],
+        onTap: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => const ChatListScreen(initialIndex: 1),
+            ),
+          );
+        },
+      ),
+      _HighlightDefinition(
+        icon: Icons.assignment_rounded,
+        title: 'Requirement',
+        gradientColors: const [Color(0xFF10B981), Color(0xFF059669)],
+        onTap: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => const IncompletedRequirementsScreen(),
+            ),
+          );
+        },
+      ),
+      _HighlightDefinition(
         icon: Icons.leaderboard_rounded,
         title: 'Leadership role',
         gradientColors: const [Color(0xFF6366F1), Color(0xFF8B5CF6)],
@@ -555,51 +592,12 @@ class _LatestUpdatesScreenState extends State<LatestUpdatesScreen> {
         ),
       ),
       _HighlightDefinition(
-        icon: Icons.emoji_events_rounded,
+        icon: Icons.emoji_events_rounded, 
         title: 'Entrepreneur certificate',
         gradientColors: const [Color(0xFFCA8A04), Color(0xFFEAB308)],
         onTap: () => _launchExternalUrl(
           'https://peersglobal.com/entrepreneur-certification/',
         ),
-      ),
-      _HighlightDefinition(
-        icon: Icons.people_rounded,
-        title: 'My Network',
-        gradientColors: const [Color(0xFF6366F1), Color(0xFF4F46E5)],
-        onTap: () {
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (context) => const MyNetworkScreen(),
-            ),
-          );
-        },
-      ),
-      _HighlightDefinition(
-        icon: Icons.forum_rounded,
-        title: 'Circle chat',
-        gradientColors: const [Color(0xFF6366F1), Color(0xFF8B5CF6)],
-        onTap: () {
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (context) => const ChatListScreen(initialIndex: 1),
-            ),
-          );
-        },
-      ),
-      _HighlightDefinition(
-        icon: Icons.assignment_rounded,
-        title: 'Requirement',
-        gradientColors: const [Color(0xFF10B981), Color(0xFF059669)],
-        onTap: () {
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (context) => const IncompletedRequirementsScreen(),
-            ),
-          );
-        },
       ),
     ];
 
@@ -689,7 +687,7 @@ class _LatestUpdatesScreenState extends State<LatestUpdatesScreen> {
         children: [
           if (highlightItems.isNotEmpty)
             _buildHighlightsGrid(scaleFor, highlightItems),
-          
+
           if (highlightItems.isEmpty)
             Center(
               child: Padding(

@@ -26,19 +26,11 @@ class ConnectionService {
         final data = jsonDecode(response.body);
         List<dynamic> items = _extractItems(data);
 
-        // debugPrint('Extracted ${items.length} items from response');
-
-        if (items.isEmpty) {
-          // debugPrint('Warning: No items found in API response. Response structure: $data');
-        }
-
         final members = items.map((item) {
           if (item is Map<String, dynamic>) {
             try {
               return MemberListItem.fromJson(item);
             } catch (e) {
-              // debugPrint('Error parsing member item: $e. Item: $item');
-              // Try to create a basic MemberListItem with available data
               return MemberListItem(
                 id: item['id']?.toString() ?? '',
                 displayName:
@@ -50,13 +42,15 @@ class ConnectionService {
                     ? item['city']['name']?.toString()
                     : item['city']?.toString(),
                 profilePhotoUrl: item['profile_photo_url']?.toString(),
+                medalRank: item['medal_rank']?.toString() ?? 
+                           item['rank']?.toString() ?? 
+                           item['medalRank']?.toString(),
               );
             }
           }
           throw Exception('Invalid item format: item is not a Map');
         }).toList();
 
-        // debugPrint('Successfully parsed ${members.length} members');
         return members;
       } else {
         final errorMsg = _apiService.extractErrorMessage(response);
@@ -91,7 +85,6 @@ class ConnectionService {
           }
         } catch (_) {}
       }
-      // debugPrint('Exception in getAllMembers: $e');
       throw Exception('Error loading members: $e');
     }
   }
@@ -155,7 +148,6 @@ class ConnectionService {
         final data = jsonDecode(response.body);
         List<dynamic> items = [];
 
-        // Handle different response structures
         if (data is Map<String, dynamic>) {
           if (data.containsKey('data')) {
             if (data['data'] is List) {
@@ -177,8 +169,6 @@ class ConnectionService {
           items = data;
         }
 
-        // debugPrint('Found ${items.length} connection requests');
-
         return items.map((item) {
           if (item is Map<String, dynamic>) {
             return ConnectionRequest.fromJson(item);
@@ -190,7 +180,6 @@ class ConnectionService {
         throw Exception('Failed to load connection requests: $errorMsg');
       }
     } catch (e) {
-      // debugPrint('Error loading connection requests: $e');
       throw Exception('Error loading connection requests: $e');
     }
   }
@@ -297,7 +286,6 @@ class ConnectionService {
         final data = jsonDecode(response.body);
         List<dynamic> items = [];
 
-        // Handle the new API structure: { "data": { "items": [...] } }
         if (data is Map<String, dynamic>) {
           if (data.containsKey('data')) {
             if (data['data'] is Map && data['data'].containsKey('items')) {
@@ -315,7 +303,6 @@ class ConnectionService {
         return items.map((item) {
           if (item is Map<String, dynamic>) {
             try {
-              // New API structure: item has 'user' object
               final userData = item['user'];
 
               if (userData == null || userData is! Map<String, dynamic>) {
@@ -334,7 +321,6 @@ class ConnectionService {
               final profilePhotoUrl = userData['profile_photo_url']?.toString();
               final companyName = userData['company_name']?.toString();
 
-              // Handle city - can be string or object
               String? city;
               if (userData['city'] != null) {
                 if (userData['city'] is String) {
@@ -345,12 +331,17 @@ class ConnectionService {
                 }
               }
 
+              final medalRank = userData['medal_rank']?.toString() ?? 
+                               userData['rank']?.toString() ?? 
+                               userData['medalRank']?.toString();
+
               return MemberListItem(
                 id: id,
                 displayName: displayName,
                 companyName: companyName,
                 city: city,
                 profilePhotoUrl: profilePhotoUrl,
+                medalRank: medalRank,
               );
             } catch (e) {
               rethrow;
@@ -375,7 +366,6 @@ class ConnectionService {
 
 List<dynamic> _extractItems(dynamic data) {
   if (data is Map<String, dynamic>) {
-    // Try data.data.items (nested structure)
     if (data.containsKey('data') && data['data'] is Map) {
       final dataMap = data['data'] as Map<String, dynamic>;
       if (dataMap.containsKey('items') && dataMap['items'] is List) {
@@ -385,19 +375,15 @@ List<dynamic> _extractItems(dynamic data) {
         return dataMap['data'] as List<dynamic>;
       }
     }
-    // Try data.items
     if (data.containsKey('items') && data['items'] is List) {
       return data['items'] as List<dynamic>;
     }
-    // Try data.data (direct list)
     if (data.containsKey('data') && data['data'] is List) {
       return data['data'] as List<dynamic>;
     }
-    // Try data.members (alternative field name)
     if (data.containsKey('members') && data['members'] is List) {
       return data['members'] as List<dynamic>;
     }
-    // Try data.connections (alternative field name)
     if (data.containsKey('connections') && data['connections'] is List) {
       return data['connections'] as List<dynamic>;
     }
@@ -407,7 +393,6 @@ List<dynamic> _extractItems(dynamic data) {
   return [];
 }
 
-// Models for connection API responses
 class ConnectionResponse {
   final String? id;
   final bool isApproved;
@@ -451,6 +436,7 @@ class ConnectionUser {
   final String firstName;
   final String lastName;
   final String? profilePhotoUrl;
+  final String? medalRank;
 
   ConnectionUser({
     required this.id,
@@ -458,6 +444,7 @@ class ConnectionUser {
     required this.firstName,
     required this.lastName,
     this.profilePhotoUrl,
+    this.medalRank,
   });
 
   factory ConnectionUser.fromJson(Map<String, dynamic> json) {
@@ -467,6 +454,9 @@ class ConnectionUser {
       firstName: json['first_name']?.toString() ?? '',
       lastName: json['last_name']?.toString() ?? '',
       profilePhotoUrl: json['profile_photo_url']?.toString(),
+      medalRank: json['medal_rank']?.toString() ?? 
+                 json['rank']?.toString() ?? 
+                 json['medalRank']?.toString(),
     );
   }
 }

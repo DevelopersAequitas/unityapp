@@ -76,28 +76,18 @@ class CircleChatListScreen extends StatelessWidget {
         decoration: BoxDecoration(
           gradient: LinearGradient(
             colors: [
-              _getBannerColor(circle.bannerColor).withOpacity(0.8),
-              _getBannerColor(circle.bannerColor),
+              Colors.blue.withValues(alpha: 0.1),
+              Colors.blue.withValues(alpha: 0.2),
             ],
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
           ),
           borderRadius: BorderRadius.circular(16),
-          boxShadow: [
-            BoxShadow(
-              color: _getBannerColor(circle.bannerColor).withOpacity(0.3),
-              blurRadius: 8,
-              offset: const Offset(0, 4),
-            ),
-          ],
         ),
         child: ClipOval(
           child: Padding(
             padding: const EdgeInsets.all(8.0),
-            child: Image.asset(
-              'assets/circlelogo.png',
-              fit: BoxFit.contain,
-            ),
+            child: Image.asset('assets/circlelogo.png', fit: BoxFit.contain),
           ),
         ),
       ),
@@ -114,11 +104,17 @@ class CircleChatListScreen extends StatelessWidget {
             Expanded(
               child: Text(
                 circle.lastMessage ?? circle.tagline,
-                style: AppTypography.captionSmall.withColor(
-                  circle.unreadCount > 0 ? AppColor.textPrimary : AppColor.textSecondary,
-                ).copyWith(
-                  fontWeight: circle.unreadCount > 0 ? FontWeight.bold : FontWeight.normal,
-                ),
+                style: AppTypography.captionSmall
+                    .withColor(
+                      circle.unreadCount > 0
+                          ? AppColor.textPrimary
+                          : AppColor.textSecondary,
+                    )
+                    .copyWith(
+                      fontWeight: circle.unreadCount > 0
+                          ? FontWeight.bold
+                          : FontWeight.normal,
+                    ),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
@@ -128,12 +124,18 @@ class CircleChatListScreen extends StatelessWidget {
                 padding: const EdgeInsets.only(left: 8),
                 child: Text(
                   _formatTime(circle.lastMessageTime!),
-                  style: AppTypography.captionSmall.withColor(
-                    circle.unreadCount > 0 ? AppColor.primary : AppColor.textSecondary,
-                  ).copyWith(
-                    fontSize: 10,
-                    fontWeight: circle.unreadCount > 0 ? FontWeight.bold : FontWeight.normal,
-                  ),
+                  style: AppTypography.captionSmall
+                      .withColor(
+                        circle.unreadCount > 0
+                            ? AppColor.primary
+                            : AppColor.textSecondary,
+                      )
+                      .copyWith(
+                        fontSize: 10,
+                        fontWeight: circle.unreadCount > 0
+                            ? FontWeight.bold
+                            : FontWeight.normal,
+                      ),
                 ),
               ),
           ],
@@ -152,13 +154,21 @@ class CircleChatListScreen extends StatelessWidget {
               ),
               child: Text(
                 '${circle.unreadCount}',
-                style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold),
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 10,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
             )
           else if (circle.lastMessage != null)
             const SizedBox(height: 22), // Space to align with chevron
           const SizedBox(height: 4),
-          const Icon(Icons.chevron_right_rounded, color: AppColor.textSecondary, size: 16),
+          const Icon(
+            Icons.chevron_right_rounded,
+            color: AppColor.textSecondary,
+            size: 16,
+          ),
         ],
       ),
       onTap: () {
@@ -189,9 +199,15 @@ class CircleChatListScreen extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  ShimmerContainer(height: 16, width: MediaQuery.of(context).size.width * 0.5),
+                  ShimmerContainer(
+                    height: 16,
+                    width: MediaQuery.of(context).size.width * 0.5,
+                  ),
                   const SizedBox(height: 8),
-                  ShimmerContainer(height: 12, width: MediaQuery.of(context).size.width * 0.3),
+                  ShimmerContainer(
+                    height: 12,
+                    width: MediaQuery.of(context).size.width * 0.3,
+                  ),
                 ],
               ),
             ),
@@ -212,7 +228,11 @@ class CircleChatListScreen extends StatelessWidget {
               color: AppColor.primary.withOpacity(0.05),
               shape: BoxShape.circle,
             ),
-            child: Icon(Icons.forum_outlined, size: 64, color: AppColor.primary.withOpacity(0.5)),
+            child: Icon(
+              Icons.forum_outlined,
+              size: 64,
+              color: AppColor.primary.withOpacity(0.5),
+            ),
           ),
           const SizedBox(height: 24),
           Text(
@@ -230,11 +250,14 @@ class CircleChatListScreen extends StatelessWidget {
           ),
           const SizedBox(height: 24),
           ElevatedButton(
-            onPressed: () => context.read<MyCirclesBloc>().add(FetchMyCirclesEvent()),
+            onPressed: () =>
+                context.read<MyCirclesBloc>().add(FetchMyCirclesEvent()),
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColor.primary,
               foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
               padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
             ),
             child: const Text('Refresh'),
@@ -249,12 +272,17 @@ class CircleChatListScreen extends StatelessWidget {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          const Icon(Icons.error_outline_rounded, size: 48, color: AppColor.error),
+          const Icon(
+            Icons.error_outline_rounded,
+            size: 48,
+            color: AppColor.error,
+          ),
           const SizedBox(height: 16),
           Text(error, style: AppTypography.bodyMedium),
           const SizedBox(height: 16),
           TextButton(
-            onPressed: () => context.read<MyCirclesBloc>().add(FetchMyCirclesEvent()),
+            onPressed: () =>
+                context.read<MyCirclesBloc>().add(FetchMyCirclesEvent()),
             child: const Text('Try Again'),
           ),
         ],
@@ -264,23 +292,35 @@ class CircleChatListScreen extends StatelessWidget {
 
   Color _getBannerColor(String colorName) {
     switch (colorName.toLowerCase()) {
-      case 'purple': return const Color(0xFF8B5CF6);
-      case 'orange': return const Color(0xFFF59E0B);
-      case 'green': return const Color(0xFF10B981);
-      case 'blue': return const Color(0xFF3B82F6);
-      case 'red': return const Color(0xFFEF4444);
-      default: return const Color(0xFF6366F1);
+      case 'purple':
+        return const Color(0xFF8B5CF6);
+      case 'orange':
+        return const Color(0xFFF59E0B);
+      case 'green':
+        return const Color(0xFF10B981);
+      case 'blue':
+        return const Color(0xFF3B82F6);
+      case 'red':
+        return const Color(0xFFEF4444);
+      default:
+        return const Color(0xFF6366F1);
     }
   }
 
   IconData _getIcon(String iconName) {
     switch (iconName.toLowerCase()) {
-      case 'design': return Icons.palette_rounded;
-      case 'flame': return Icons.local_fire_department_rounded;
-      case 'nature': return Icons.terrain_rounded;
-      case 'project': return Icons.rocket_launch_rounded;
-      case 'book': return Icons.menu_book_rounded;
-      default: return Icons.groups_rounded;
+      case 'design':
+        return Icons.palette_rounded;
+      case 'flame':
+        return Icons.local_fire_department_rounded;
+      case 'nature':
+        return Icons.terrain_rounded;
+      case 'project':
+        return Icons.rocket_launch_rounded;
+      case 'book':
+        return Icons.menu_book_rounded;
+      default:
+        return Icons.groups_rounded;
     }
   }
 

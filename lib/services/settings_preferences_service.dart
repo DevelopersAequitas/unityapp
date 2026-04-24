@@ -14,7 +14,7 @@ class SettingsPreferencesService {
   static const keyMobileNumberPrivacy = '${_prefix}mobile_number_privacy';
   static const keyEmailIdPrivacy = '${_prefix}email_id_privacy';
   static const keySeenNotificationsCount = '${_prefix}seen_notifications_count';
-
+  static const keyLastSeenNotificationId = '${_prefix}last_seen_notif_id';
 
   static SharedPreferences? _prefs;
 
@@ -56,5 +56,11 @@ class SettingsPreferencesService {
 
   static Future<void> setSeenNotificationsCount(int value) async =>
       (await _getPrefs()).setInt(keySeenNotificationsCount, value);
+
+  static Future<String?> getLastSeenNotificationId() async =>
+      (await _getPrefs()).getString(keyLastSeenNotificationId);
+
+  static Future<void> setLastSeenNotificationId(String value) async =>
+      (await _getPrefs()).setString(keyLastSeenNotificationId, value);
 }
 

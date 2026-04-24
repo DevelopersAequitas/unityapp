@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:unity/screen/member_profile_screen.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/theme/avatar/app_avatar_sizes.dart';
 import 'package:unity/services/connection_service.dart';
 import 'package:unity/models/member_model.dart';
-import 'package:unity/screen/member_profile_screen.dart';
+import 'package:unity/features/profile/presentation/screens/profile_screen.dart';
 import 'package:unity/services/peer_service.dart';
+import 'package:unity/widgets/animated_rank_avatar.dart';
 import 'package:unity/widgets/shimmer_widget.dart';
 import 'package:unity/widgets/shared_app_bar.dart';
 
@@ -30,7 +32,6 @@ class _MembersListScreenState extends State<MembersListScreen> {
   int _currentPage = 1;
   bool _hasMoreMembers = true;
 
-  static const String defaultUserImage = 'assets/peersuser.png';
 
   @override
   void initState() {
@@ -405,11 +406,6 @@ class _MembersListScreenState extends State<MembersListScreen> {
   }
 
   Widget _buildMemberCard(MemberListItem member) {
-    final isNetworkImage =
-        member.profilePhotoUrl != null &&
-        (member.profilePhotoUrl!.startsWith('http://') ||
-            member.profilePhotoUrl!.startsWith('https://'));
-
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
@@ -448,14 +444,11 @@ class _MembersListScreenState extends State<MembersListScreen> {
                       width: 2,
                     ),
                   ),
-                  child: CircleAvatar(
-                    radius: AppAvatarSizes.large,
-                    backgroundImage: isNetworkImage
-                        ? NetworkImage(member.profilePhotoUrl!)
-                        : AssetImage(defaultUserImage) as ImageProvider,
-                    onBackgroundImageError: (exception, stackTrace) {
-                      // Handle image loading error
-                    },
+                  child: AnimatedRankAvatar(
+                    avatarUrl: member.profilePhotoUrl ?? '',
+                    userName: member.displayName,
+                    medalRank: member.medalRank,
+                    size: AppAvatarSizes.getDiameter(AppAvatarSizes.large),
                   ),
                 ),
                 const SizedBox(width: 16),
@@ -464,11 +457,19 @@ class _MembersListScreenState extends State<MembersListScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        member.displayName,
-                        style: AppTypography.listTitle.copyWith(
-                          fontWeight: FontWeight.w600,
-                        ),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: [
+                          Flexible(
+                            child: Text(
+                              member.displayName,
+                              style: AppTypography.listTitle.copyWith(
+                                fontWeight: FontWeight.w600,
+                              ),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ],
                       ),
                       if (member.companyName != null) ...[
                         const SizedBox(height: 4),

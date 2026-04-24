@@ -8,6 +8,8 @@ class NotificationModel extends NotificationItem {
     required super.body,
     super.createdAt,
     required super.payload,
+    super.isRead = false,
+    super.readAt,
   });
 
   factory NotificationModel.fromJson(Map<String, dynamic> json) {
@@ -81,6 +83,8 @@ class NotificationModel extends NotificationItem {
       body: body,
       createdAt: json['created_at']?.toString(),
       payload: payloadMap,
+      isRead: json['read_at'] != null || json['is_read'] == true,
+      readAt: json['read_at']?.toString(),
     );
   }
 }

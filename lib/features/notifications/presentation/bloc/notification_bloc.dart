@@ -25,6 +25,15 @@ class NotificationBloc extends Bloc<NotificationEvent, NotificationState> {
     emit(NotificationLoading());
     try {
       final notifications = await getNotificationsUseCase.execute();
+      
+      // Mark all unread notifications as read in the background
+      for (final n in notifications) {
+        if (!n.isRead) {
+          // Fire and forget
+          markNotificationAsReadUseCase.execute(n.id).catchError((_) {});
+        }
+      }
+      
       emit(NotificationsLoaded(notifications));
     } catch (e) {
       emit(NotificationError(e.toString()));

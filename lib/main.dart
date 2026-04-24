@@ -44,6 +44,17 @@ import 'package:unity/features/meetings/data/datasources/meeting_remote_data_sou
 import 'package:unity/features/meetings/data/repositories_impl/meeting_repository_impl.dart';
 import 'package:unity/features/meetings/domain/usecases/meeting_usecases.dart';
 import 'package:unity/features/meetings/presentation/bloc/meeting_bloc.dart';
+import 'package:unity/features/profile/data/datasources/profile_remote_datasource.dart';
+import 'package:unity/features/profile/data/repositories_impl/profile_repository_impl.dart';
+import 'package:unity/features/profile/domain/usecases/get_profile_usecase.dart';
+import 'package:unity/features/profile/domain/usecases/get_user_posts_usecase.dart';
+import 'package:unity/features/profile/domain/usecases/get_member_detail_usecase.dart';
+import 'package:unity/features/profile/domain/usecases/refresh_membership_usecase.dart';
+import 'package:unity/features/profile/domain/usecases/get_my_connections_usecase.dart';
+import 'package:unity/features/profile/domain/usecases/get_referral_code_usecase.dart';
+import 'package:unity/features/profile/domain/usecases/generate_referral_code_usecase.dart';
+import 'package:unity/features/profile/domain/usecases/get_cached_profile_usecase.dart';
+import 'package:unity/features/profile/presentation/bloc/profile_bloc.dart';
 
 /// Global navigator key so we can show in‑app notification banners and
 /// navigate to screens from anywhere (including FCM listeners).
@@ -152,6 +163,22 @@ class MyApp extends StatelessWidget {
                   acceptMeetingUseCase: AcceptMeetingUseCase(repository),
                   rejectMeetingUseCase: RejectMeetingUseCase(repository),
                   createMeetingUseCase: CreateMeetingUseCase(repository),
+                );
+              },
+            ),
+            BlocProvider<ProfileBloc>(
+              create: (context) {
+                final dataSource = ProfileRemoteDataSourceImpl();
+                final repository = ProfileRepositoryImpl(remoteDataSource: dataSource);
+                return ProfileBloc(
+                  getProfileUseCase: GetProfileUseCase(repository),
+                  getUserPostsUseCase: GetUserPostsUseCase(repository),
+                  getMemberDetailUseCase: GetMemberDetailUseCase(repository),
+                  refreshMembershipUseCase: RefreshMembershipUseCase(repository),
+                  getMyConnectionsUseCase: GetMyConnectionsUseCase(repository),
+                  getReferralCodeUseCase: GetReferralCodeUseCase(repository),
+                  generateReferralCodeUseCase: GenerateReferralCodeUseCase(repository),
+                  getCachedProfileUseCase: GetCachedProfileUseCase(repository),
                 );
               },
             ),

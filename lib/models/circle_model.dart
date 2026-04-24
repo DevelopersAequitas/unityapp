@@ -28,6 +28,7 @@ class CircleModel {
   final String industryDirectorCity;
   final String industryDirectorCompany;
   final String stage;
+  final String medalRank;
   final String ranking;
   final String? lastMessage;
   final DateTime? lastMessageTime;
@@ -63,6 +64,7 @@ class CircleModel {
     this.industryDirectorCity = '',
     this.industryDirectorCompany = '',
     this.stage = '',
+    this.medalRank = '',
     this.ranking = '',
     this.lastMessage,
     this.lastMessageTime,
@@ -99,6 +101,7 @@ class CircleModel {
     String? industryDirectorCity,
     String? industryDirectorCompany,
     String? stage,
+    String? medalRank,
     String? ranking,
     String? lastMessage,
     DateTime? lastMessageTime,
@@ -132,8 +135,10 @@ class CircleModel {
       directorCompany: directorCompany ?? this.directorCompany,
       industryDirectorName: industryDirectorName ?? this.industryDirectorName,
       industryDirectorCity: industryDirectorCity ?? this.industryDirectorCity,
-      industryDirectorCompany: industryDirectorCompany ?? this.industryDirectorCompany,
+      industryDirectorCompany:
+          industryDirectorCompany ?? this.industryDirectorCompany,
       stage: stage ?? this.stage,
+      medalRank: medalRank ?? this.medalRank,
       ranking: ranking ?? this.ranking,
       lastMessage: lastMessage ?? this.lastMessage,
       lastMessageTime: lastMessageTime ?? this.lastMessageTime,
@@ -163,6 +168,7 @@ class CircleMember {
   final String avatar;
   final String? role;
   final String? bio;
+  final String? medalRank;
 
   CircleMember({
     required this.id,
@@ -171,6 +177,7 @@ class CircleMember {
     required this.avatar,
     this.role,
     this.bio,
+    this.medalRank,
   });
 }
 
@@ -180,6 +187,7 @@ class CircleLeader {
   final String username;
   final String avatar;
   final String role; // Founder, Lead Organizer, Admin, Moderator
+  final String? medalRank;
 
   CircleLeader({
     required this.id,
@@ -187,6 +195,7 @@ class CircleLeader {
     required this.username,
     required this.avatar,
     required this.role,
+    this.medalRank,
   });
 }
 
@@ -233,7 +242,8 @@ class CircleJoinRequest {
   final String statusLabel;
   final String displayStatus;
   final String paymentStatus;
-  final DateTime requestedAt;  CircleJoinRequest({
+  final DateTime requestedAt;
+  CircleJoinRequest({
     required this.id,
     required this.circleId,
     required this.circleName,

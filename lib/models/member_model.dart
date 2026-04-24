@@ -31,6 +31,7 @@ class MemberListItem {
   final String? companyName;
   final String? city;
   final String? profilePhotoUrl;
+  final String? medalRank;
 
   MemberListItem({
     required this.id,
@@ -38,6 +39,7 @@ class MemberListItem {
     this.companyName,
     this.city,
     this.profilePhotoUrl,
+    this.medalRank,
   });
 
   factory MemberListItem.fromJson(Map<String, dynamic> json) {
@@ -82,6 +84,9 @@ class MemberListItem {
       companyName: companyName,
       city: formattedCityName,
       profilePhotoUrl: profilePhotoUrl,
+      medalRank: json['medal_rank']?.toString() ?? 
+                 json['rank']?.toString() ?? 
+                 json['medalRank']?.toString(),
     );
   }
 }
@@ -111,6 +116,7 @@ class MemberDetail {
   final DateTime? lastLoginAt;
   final DateTime createdAt;
   final DateTime updatedAt;
+  final String? medalRank;
 
   MemberDetail({
     required this.id,
@@ -137,6 +143,7 @@ class MemberDetail {
     this.lastLoginAt,
     required this.createdAt,
     required this.updatedAt,
+    this.medalRank,
   });
 
   factory MemberDetail.fromJson(Map<String, dynamic> json) {
@@ -175,6 +182,9 @@ class MemberDetail {
       updatedAt: json['updated_at'] != null
           ? DateTime.parse(json['updated_at'].toString())
           : DateTime.now(),
+      medalRank: json['medal_rank']?.toString() ?? 
+                 json['rank']?.toString() ?? 
+                 json['medalRank']?.toString(),
     );
   }
 }

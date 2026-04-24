@@ -7,6 +7,8 @@ class NotificationItem extends Equatable {
   final String body;
   final String? createdAt;
   final Map<String, dynamic> payload;
+  final bool isRead;
+  final String? readAt;
 
   const NotificationItem({
     required this.id,
@@ -15,19 +17,36 @@ class NotificationItem extends Equatable {
     required this.body,
     this.createdAt,
     required this.payload,
+    this.isRead = false,
+    this.readAt,
   });
 
   @override
-  List<Object?> get props => [id, type, title, body, createdAt, payload];
+  List<Object?> get props => [
+    id,
+    type,
+    title,
+    body,
+    createdAt,
+    payload,
+    isRead,
+    readAt,
+  ];
 
-  bool get isMessage => type.toLowerCase().contains('message') || 
-                       payload['notification_type']?.toString().toLowerCase().contains('message') == true;
+  bool get isMessage =>
+      type.toLowerCase().contains('message') ||
+      payload['notification_type']?.toString().toLowerCase().contains(
+            'message',
+          ) ==
+          true;
 
   bool get isMeetingNotification {
-    final notificationType = payload['notification_type']?.toString().trim().toLowerCase() ?? '';
-    return (notificationType.contains('p2p') && notificationType.contains('meeting')) ||
-           notificationType.contains('meeting_request') ||
-           type.toLowerCase().contains('meeting_request') ||
-           type.toLowerCase().contains('p2p');
+    final notificationType =
+        payload['notification_type']?.toString().trim().toLowerCase() ?? '';
+    return (notificationType.contains('p2p') &&
+            notificationType.contains('meeting')) ||
+        notificationType.contains('meeting_request') ||
+        type.toLowerCase().contains('meeting_request') ||
+        type.toLowerCase().contains('p2p');
   }
 }

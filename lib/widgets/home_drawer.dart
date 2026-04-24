@@ -21,6 +21,8 @@ import 'package:unity/screen/blocked_users_screen.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:unity/utils/dialog_utils.dart';
 import 'package:unity/screen/invoice_list_screen.dart';
+import 'package:unity/widgets/rank_badge_widget.dart';
+import 'package:unity/widgets/animated_rank_avatar.dart';
 
 class HomeDrawer extends StatefulWidget {
   const HomeDrawer({super.key});
@@ -94,7 +96,9 @@ class _HomeDrawerState extends State<HomeDrawer> {
                 : (int.tryParse(data['badges']?.toString() ?? '0') ?? 0),
             designation: data['designation']?.toString(),
             companyName: data['company_name']?.toString(),
-            // isVerified: data['is_verified'] == 1 || data['is_verified'] == true,
+            medalRank: data['medal_rank']?.toString() ?? 
+                       data['rank']?.toString() ?? 
+                       data['medalRank']?.toString(),
             isOwnProfile: true,
           );
           _cachedProfile = _profile;
@@ -103,6 +107,8 @@ class _HomeDrawerState extends State<HomeDrawer> {
       setState(() => _isLoadingProfile = false);
     }
   }
+
+  // Rank lookups are handled globally by RankUtils and RankBadgeWidget.
 
   String _extractProfilePhotoUrl(Map<String, dynamic> profileData) {
     if (profileData['profile_photo'] is Map<String, dynamic>) {
@@ -432,40 +438,12 @@ class _HomeDrawerState extends State<HomeDrawer> {
                                       );
                                     }
                                   },
-                                  child: _profile!.avatar.startsWith('http')
-                                      ? CircleAvatar(
-                                          radius: AppAvatarSizes.large,
-                                          backgroundImage:
-                                              NetworkImage(_profile!.avatar)
-                                                  as ImageProvider,
-                                          onBackgroundImageError:
-                                              (exception, stackTrace) {
-                                                // Handle image loading error - fallback to default icon
-                                              },
-                                          child: null,
-                                        )
-                                      : CircleAvatar(
-                                          radius: AppAvatarSizes.large,
-                                          backgroundImage:
-                                              _profile!.avatar.startsWith(
-                                                'assets/',
-                                              )
-                                              ? AssetImage(_profile!.avatar)
-                                              : null,
-                                          child:
-                                              (!_profile!.avatar.startsWith(
-                                                'assets/',
-                                              ))
-                                              ? Icon(
-                                                  Icons.person,
-                                                  size:
-                                                      AppAvatarSizes.getDiameter(
-                                                        AppAvatarSizes.large,
-                                                      ),
-                                                  color: Colors.white70,
-                                                )
-                                              : null,
-                                        ),
+                                  child: AnimatedRankAvatar(
+                                    avatarUrl: _profile!.avatar,
+                                    userName: _profile!.fullName,
+                                    medalRank: _profile!.medalRank,
+                                    size: AppAvatarSizes.getDiameter(AppAvatarSizes.large),
+                                  ),
                                 ),
                                 const SizedBox(width: 12),
                                 // Name and Details - Flexible
@@ -476,16 +454,23 @@ class _HomeDrawerState extends State<HomeDrawer> {
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
                                       // Full Name
-                                      Text(
-                                        _profile!.fullName.isNotEmpty
-                                            ? _profile!.fullName
-                                            : 'User',
-                                        style: AppTypography.bodyLarge.copyWith(
-                                          color: Colors.white,
-                                          fontWeight: FontWeight.bold,
-                                        ),
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
+                                      Row(
+                                        children: [
+                                          Flexible(
+                                            child: Text(
+                                              _profile!.fullName.isNotEmpty
+                                                  ? _profile!.fullName
+                                                  : 'User',
+                                              style: AppTypography.bodyLarge.copyWith(
+                                                color: Colors.white,
+                                                fontWeight: FontWeight.bold,
+                                              ),
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                            ),
+                                          ),
+                                          RankBadgeWidget(rank: _profile!.medalRank, size: 24),
+                                        ],
                                       ),
                                       const SizedBox(height: 4),
                                       if ((_profile!.designation != null &&

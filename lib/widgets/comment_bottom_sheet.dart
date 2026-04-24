@@ -6,6 +6,7 @@ import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/services/post_service.dart';
 import 'package:unity/bloc/post_feed/post_feed_bloc.dart';
 import 'package:unity/bloc/post_feed/post_feed_event.dart';
+import 'package:unity/widgets/animated_rank_avatar.dart';
 
 class CommentBottomSheet extends StatefulWidget {
   final PostModel post;
@@ -188,9 +189,6 @@ class _CommentBottomSheetState extends State<CommentBottomSheet> {
 
   /// Builds a single comment item in Instagram-like style
   Widget _buildCommentItem(CommentModel comment) {
-    final isNetworkImage = comment.userAvatar.startsWith('http://') || 
-                          comment.userAvatar.startsWith('https://');
-    
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
       child: Row(
@@ -201,15 +199,10 @@ class _CommentBottomSheetState extends State<CommentBottomSheet> {
             onTap: () {
               // TODO: Navigate to user profile
             },
-            child: CircleAvatar(
-              radius: 20,
-              backgroundColor: Colors.grey.shade300,
-              backgroundImage: isNetworkImage
-                  ? NetworkImage(comment.userAvatar)
-                  : AssetImage(comment.userAvatar) as ImageProvider,
-              onBackgroundImageError: (exception, stackTrace) {
-                // Handle image load error
-              },
+            child: AnimatedRankAvatar(
+              avatarUrl: comment.userAvatar,
+              userName: comment.userName,
+              size: 40,
             ),
           ),
           const SizedBox(width: 12),

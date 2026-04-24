@@ -10,6 +10,7 @@ import 'dart:convert';
 
 import 'package:unity/widgets/shared_app_bar.dart';
 import 'package:unity/services/peer_service.dart';
+import 'package:unity/widgets/animated_rank_avatar.dart';
 
 class PostDetailScreen extends StatefulWidget {
   final PostModel post;
@@ -539,13 +540,10 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
       child: Row(
         children: [
           // Avatar
-          CircleAvatar(
-            radius: AppAvatarSizes.medium,
-            backgroundColor: Colors.grey.shade300,
-            backgroundImage: like.userAvatar.startsWith('http')
-                ? NetworkImage(like.userAvatar) as ImageProvider
-                : const AssetImage('assets/peersuser.png'),
-            onBackgroundImageError: (exception, stackTrace) {},
+          AnimatedRankAvatar(
+            avatarUrl: like.userAvatar,
+            userName: resolvedName,
+            size: AppAvatarSizes.getDiameter(AppAvatarSizes.medium),
           ),
           const SizedBox(width: 12),
           // User name
@@ -637,13 +635,10 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // Avatar
-          CircleAvatar(
-            radius: 20,
-            backgroundColor: Colors.grey.shade300,
-            backgroundImage: comment.userAvatar.startsWith('http')
-                ? NetworkImage(comment.userAvatar) as ImageProvider
-                : const AssetImage('assets/peersuser.png'),
-            onBackgroundImageError: (exception, stackTrace) {},
+          AnimatedRankAvatar(
+            avatarUrl: comment.userAvatar,
+            userName: comment.userName,
+            size: 40,
           ),
           const SizedBox(width: 12),
           // Comment content
@@ -705,13 +700,10 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
         child: Row(
           children: [
             // Avatar
-            CircleAvatar(
-              radius: AppAvatarSizes.small,
-              backgroundColor: Colors.grey.shade300,
-              backgroundImage: _post.userAvatar.startsWith('http')
-                  ? NetworkImage(_post.userAvatar) as ImageProvider
-                  : const AssetImage('assets/peersuser.png'),
-              onBackgroundImageError: (exception, stackTrace) {},
+            AnimatedRankAvatar(
+              avatarUrl: _post.userAvatar,
+              userName: _post.userName,
+              size: AppAvatarSizes.getDiameter(AppAvatarSizes.small),
             ),
             const SizedBox(width: 12),
             // Text input

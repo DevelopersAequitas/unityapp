@@ -17,7 +17,9 @@ class LeadershipCircleListScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final repository = LeadershipChatRepositoryImpl(LeadershipChatRemoteDataSourceImpl(ApiService()));
+    final repository = LeadershipChatRepositoryImpl(
+      LeadershipChatRemoteDataSourceImpl(ApiService()),
+    );
 
     final cacheService = LeadershipChatCacheService();
 
@@ -82,8 +84,8 @@ class LeadershipCircleListScreen extends StatelessWidget {
         decoration: BoxDecoration(
           gradient: LinearGradient(
             colors: [
-              _getBannerColor(circle.bannerColor).withOpacity(0.8),
-              _getBannerColor(circle.bannerColor),
+              Colors.blue.withValues(alpha: 0.1),
+              Colors.blue.withValues(alpha: 0.2),
             ],
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
@@ -92,21 +94,24 @@ class LeadershipCircleListScreen extends StatelessWidget {
         ),
         child: ClipOval(
           child: circle.icon.startsWith('http')
-            ? Image.network(
-                circle.icon,
-                fit: BoxFit.cover,
-                errorBuilder: (context, error, stackTrace) => Padding(
+              ? Image.network(
+                  circle.icon,
+                  fit: BoxFit.cover,
+                  errorBuilder: (context, error, stackTrace) => Padding(
+                    padding: const EdgeInsets.all(8.0),
+                    child: Image.asset(
+                      'assets/circlelogo.png',
+                      fit: BoxFit.contain,
+                    ),
+                  ),
+                )
+              : Padding(
                   padding: const EdgeInsets.all(8.0),
-                  child: Image.asset('assets/circlelogo.png', fit: BoxFit.contain),
+                  child: Image.asset(
+                    'assets/circlelogo.png',
+                    fit: BoxFit.contain,
+                  ),
                 ),
-              )
-            : Padding(
-                padding: const EdgeInsets.all(8.0),
-                child: Image.asset(
-                  'assets/circlelogo.png',
-                  fit: BoxFit.contain,
-                ),
-              ),
         ),
       ),
       title: Text(

@@ -38,22 +38,28 @@ class CircleChatMessage {
     } else {
       attachment = attachmentObj?.toString();
     }
-    
+
     // Resolve attachment path to full URL
     attachment = MediaUrlUtils.resolveMediaUrl(attachment);
-    
+
     var messageType = json['message_type']?.toString() ?? 'text';
-    final messageText = json['message_text']?.toString() ?? 
-                       json['content']?.toString() ?? 
-                       json['message']?.toString() ?? 
-                       '';
-    
+    final messageText =
+        json['message_text']?.toString() ??
+        json['content']?.toString() ??
+        json['message']?.toString() ??
+        '';
+
     // If it's a generic type but has an attachment, try to be more specific
-    if ((messageType == 'text' || messageType.isEmpty) && (attachment != null && attachment.isNotEmpty)) {
+    if ((messageType == 'text' || messageType.isEmpty) &&
+        (attachment.isNotEmpty)) {
       final ext = attachment.split('.').last.toLowerCase().split('?').first;
-      if (['jpg', 'jpeg', 'png', 'gif', 'webp'].contains(ext)) messageType = 'image';
-      else if (['mp4', 'mov', 'avi', 'webm'].contains(ext)) messageType = 'video';
-      else if (['m4a', 'mp3', 'wav', 'aac', 'opus'].contains(ext)) messageType = 'voice';
+      if (['jpg', 'jpeg', 'png', 'gif', 'webp'].contains(ext)) {
+        messageType = 'image';
+      } else if (['mp4', 'mov', 'avi', 'webm'].contains(ext)) {
+        messageType = 'video';
+      } else if (['m4a', 'mp3', 'wav', 'aac', 'opus'].contains(ext)){
+        messageType = 'voice';
+      }
     }
 
     return CircleChatMessage(
@@ -64,16 +70,23 @@ class CircleChatMessage {
       attachment: attachment.isEmpty ? null : attachment,
       replyToMessage: json['reply_to_message']?.toString(),
       sender: CircleChatSender.fromJson(json['sender'] ?? {}),
-      isMine: json['is_mine'] == true || 
-              json['is_mine']?.toString() == '1' || 
-              json['is_me'] == true || 
-              json['is_my'] == true || 
-              json['is_own'] == true || 
-              json['me'] == true,
-      readCount: json['read_count'] is int ? json['read_count'] : int.tryParse(json['read_count']?.toString() ?? '0') ?? 0,
+      isMine:
+          json['is_mine'] == true ||
+          json['is_mine']?.toString() == '1' ||
+          json['is_me'] == true ||
+          json['is_my'] == true ||
+          json['is_own'] == true ||
+          json['me'] == true,
+      readCount: json['read_count'] is int
+          ? json['read_count']
+          : int.tryParse(json['read_count']?.toString() ?? '0') ?? 0,
       isReadByMe: json['is_read_by_me'] == true,
-      createdAt: DateTime.tryParse(json['created_at']?.toString() ?? '') ?? DateTime.now(),
-      updatedAt: DateTime.tryParse(json['updated_at']?.toString() ?? '') ?? DateTime.now(),
+      createdAt:
+          DateTime.tryParse(json['created_at']?.toString() ?? '') ??
+          DateTime.now(),
+      updatedAt:
+          DateTime.tryParse(json['updated_at']?.toString() ?? '') ??
+          DateTime.now(),
     );
   }
 
@@ -117,18 +130,22 @@ class CircleChatSender {
   final String name;
   final String? companyName;
   final String? profilePhotoUrl;
+  final String? medalRank;
 
   CircleChatSender({
     required this.id,
     required this.name,
     this.companyName,
     this.profilePhotoUrl,
+    this.medalRank,
   });
 
   factory CircleChatSender.fromJson(Map<String, dynamic> json) {
     // Handle nested user object if present
-    final userData = json['user'] is Map ? json['user'] as Map<String, dynamic> : json;
-    
+    final userData = json['user'] is Map
+        ? json['user'] as Map<String, dynamic>
+        : json;
+
     String? name;
     if (userData['name'] != null) {
       name = userData['name'].toString();
@@ -148,8 +165,20 @@ class CircleChatSender {
     return CircleChatSender(
       id: (userData['id'] ?? json['id'] ?? '').toString(),
       name: name ?? 'User',
-      companyName: (userData['company_name'] ?? json['company_name'])?.toString(),
-      profilePhotoUrl: MediaUrlUtils.resolveMediaUrl((userData['profile_photo_url'] ?? json['profile_photo_url'] ?? userData['profile_photo'])?.toString()),
+      companyName: (userData['company_name'] ?? json['company_name'])
+          ?.toString(),
+      profilePhotoUrl: MediaUrlUtils.resolveMediaUrl(
+        (userData['profile_photo_url'] ??
+                json['profile_photo_url'] ??
+                userData['profile_photo'])
+            ?.toString(),
+      ),
+      medalRank:
+          (userData['medal_rank'] ??
+                  userData['rank'] ??
+                  json['medal_rank'] ??
+                  json['rank'])
+              ?.toString(),
     );
   }
 }
@@ -168,7 +197,9 @@ class CircleChatReadDetail {
   factory CircleChatReadDetail.fromJson(Map<String, dynamic> json) {
     return CircleChatReadDetail(
       messageId: json['message_id']?.toString() ?? '',
-      readCount: json['read_count'] is int ? json['read_count'] : int.tryParse(json['read_count']?.toString() ?? '0') ?? 0,
+      readCount: json['read_count'] is int
+          ? json['read_count']
+          : int.tryParse(json['read_count']?.toString() ?? '0') ?? 0,
       readers: (json['readers'] as List? ?? [])
           .map((e) => CircleChatReader.fromJson(e))
           .toList(),
@@ -181,6 +212,7 @@ class CircleChatReader {
   final String name;
   final String? companyName;
   final String? profilePhotoUrl;
+  final String? medalRank;
   final DateTime readAt;
 
   CircleChatReader({
@@ -188,6 +220,7 @@ class CircleChatReader {
     required this.name,
     this.companyName,
     this.profilePhotoUrl,
+    this.medalRank,
     required this.readAt,
   });
 
@@ -197,7 +230,10 @@ class CircleChatReader {
       name: json['name']?.toString() ?? 'User',
       companyName: json['company_name']?.toString(),
       profilePhotoUrl: json['profile_photo_url']?.toString(),
-      readAt: DateTime.tryParse(json['read_at']?.toString() ?? '') ?? DateTime.now(),
+      medalRank: (json['medal_rank'] ?? json['rank'])?.toString(),
+      readAt:
+          DateTime.tryParse(json['read_at']?.toString() ?? '') ??
+          DateTime.now(),
     );
   }
 }

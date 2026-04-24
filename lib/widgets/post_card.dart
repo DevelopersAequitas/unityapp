@@ -2,12 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter/gestures.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:unity/models/post_model.dart';
+import 'package:unity/screen/member_profile_screen.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/avatar/app_avatar_sizes.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:url_launcher/url_launcher.dart';
-import 'package:unity/screen/member_profile_screen.dart';
+import 'package:unity/features/profile/presentation/screens/profile_screen.dart';
 import 'package:unity/widgets/optimized_video_player.dart';
+
+import 'package:unity/widgets/animated_rank_avatar.dart';
 
 class PostCard extends StatefulWidget {
   final PostModel post;
@@ -104,6 +107,8 @@ class _PostCardState extends State<PostCard> with TickerProviderStateMixin {
               children: [
                 InkWell(
                   onTap: () {
+                    final isOwnProfile =
+                        widget.currentUserId == widget.post.userId;
                     Navigator.push(
                       context,
                       MaterialPageRoute(
@@ -113,23 +118,19 @@ class _PostCardState extends State<PostCard> with TickerProviderStateMixin {
                     );
                   },
                   borderRadius: BorderRadius.circular(AppAvatarSizes.medium),
-                  child: CircleAvatar(
-                    radius: AppAvatarSizes.medium,
-                    backgroundColor: Colors.grey.shade200,
-                    backgroundImage:
-                        widget.post.userAvatar.startsWith('http://') ||
-                            widget.post.userAvatar.startsWith('https://')
-                        ? CachedNetworkImageProvider(widget.post.userAvatar)
-                        : (widget.post.userAvatar.startsWith('assets/')
-                                  ? AssetImage(widget.post.userAvatar)
-                                  : const AssetImage('assets/peersuser.png'))
-                              as ImageProvider,
+                  child: AnimatedRankAvatar(
+                    avatarUrl: widget.post.userAvatar,
+                    userName: widget.post.userName,
+                    medalRank: widget.post.medalRank,
+                    size: AppAvatarSizes.getDiameter(AppAvatarSizes.medium),
                   ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: InkWell(
                     onTap: () {
+                      final isOwnProfile =
+                          widget.currentUserId == widget.post.userId;
                       Navigator.push(
                         context,
                         MaterialPageRoute(
@@ -147,6 +148,7 @@ class _PostCardState extends State<PostCard> with TickerProviderStateMixin {
                             fontWeight: FontWeight.w600,
                             color: AppColor.headingtext,
                           ),
+                          overflow: TextOverflow.ellipsis,
                         ),
                         Text(
                           widget.post.timeAgo,
@@ -210,7 +212,10 @@ class _PostCardState extends State<PostCard> with TickerProviderStateMixin {
                             children: [
                               Icon(Icons.block, size: 20, color: Colors.red),
                               SizedBox(width: 8),
-                              Text('Block User', style: TextStyle(color: Colors.red)),
+                              Text(
+                                'Block User',
+                                style: TextStyle(color: Colors.red),
+                              ),
                             ],
                           ),
                         ),

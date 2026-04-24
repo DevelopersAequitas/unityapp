@@ -22,6 +22,7 @@ import 'package:unity/widgets/chat_widgets/chat_emoji_picker.dart';
 import 'package:unity/widgets/chat_widgets/message_list_view.dart';
 import 'package:unity/widgets/optimized_video_player.dart';
 import 'package:photo_view/photo_view.dart';
+import 'package:unity/widgets/animated_rank_avatar.dart';
 
 class ChatScreen extends StatelessWidget {
   final Chat chat;
@@ -313,22 +314,10 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
       ),
       title: Row(
         children: [
-          CircleAvatar(
-            radius: AppAvatarSizes.medium,
-            backgroundColor: Colors.white.withOpacity(0.3),
-            backgroundImage:
-                (other?.profilePhotoUrl != null &&
-                    (other?.profilePhotoUrl ?? '').isNotEmpty)
-                ? NetworkImage(other!.profilePhotoUrl!)
-                : null,
-            child:
-                (other?.profilePhotoUrl == null ||
-                    (other?.profilePhotoUrl ?? '').isEmpty)
-                ? Text(
-                    title.isNotEmpty ? title[0].toUpperCase() : '?',
-                    style: AppTypography.titleSmall.withColor(Colors.white),
-                  )
-                : null,
+          AnimatedRankAvatar(
+            avatarUrl: other?.profilePhotoUrl ?? '',
+            userName: title,
+            size: AppAvatarSizes.getDiameter(AppAvatarSizes.medium),
           ),
           const SizedBox(width: 12),
           Expanded(

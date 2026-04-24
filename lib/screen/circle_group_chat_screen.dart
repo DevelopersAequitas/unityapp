@@ -20,6 +20,7 @@ import 'package:unity/utils/media_url_utils.dart';
 import 'package:unity/widgets/voice_message_player.dart';
 import 'package:unity/widgets/optimized_video_player.dart';
 import 'package:photo_view/photo_view.dart';
+import 'package:unity/widgets/rank_badge_widget.dart';
 
 class CircleGroupChatScreen extends StatelessWidget {
   final CircleModel circle;
@@ -299,11 +300,19 @@ class _MessageBubble extends StatelessWidget {
                       if (!isMe)
                         Padding(
                           padding: const EdgeInsets.only(bottom: 4),
-                          child: Text(
-                            message.sender.name,
-                            style: AppTypography.captionSmall.semiBold.withColor(
-                              AppColor.primary,
-                            ),
+                          child: Row(
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  message.sender.name,
+                                  style: AppTypography.captionSmall.semiBold.withColor(
+                                    AppColor.primary,
+                                  ),
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                              RankBadgeWidget(rank: message.sender.medalRank, size: 24, padding: 4),
+                            ],
                           ),
                         ),
                       _buildMessageContent(context),

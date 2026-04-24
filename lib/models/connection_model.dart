@@ -6,6 +6,7 @@ class ConnectionModel {
   final int? mutualConnections;
   final String? position;
   final String? company;
+  final String? medalRank;
 
   ConnectionModel({
     required this.id,
@@ -15,6 +16,7 @@ class ConnectionModel {
     this.mutualConnections,
     this.position,
     this.company,
+    this.medalRank,
   });
 }
 
@@ -24,6 +26,7 @@ class ConnectionRequestModel {
   final String avatar;
   final String message;
   final DateTime timestamp;
+  final String? medalRank;
 
   ConnectionRequestModel({
     required this.id,
@@ -31,6 +34,7 @@ class ConnectionRequestModel {
     required this.avatar,
     required this.message,
     required this.timestamp,
+    this.medalRank,
   });
 }
 
@@ -42,6 +46,7 @@ class SentRequestModel {
   final DateTime timestamp;
   final String memberId; // ID of the member who received the request (addressee)
   final String? companyName; // Company name of the addressee
+  final String? medalRank;
 
   SentRequestModel({
     required this.id,
@@ -51,6 +56,7 @@ class SentRequestModel {
     required this.timestamp,
     required this.memberId,
     this.companyName,
+    this.medalRank,
   });
 }
 
@@ -62,6 +68,7 @@ class RecommendationModel {
   final String? mutualConnection;
   final String? company;
   final String? event;
+  final String? medalRank;
 
   RecommendationModel({
     required this.id,
@@ -71,6 +78,7 @@ class RecommendationModel {
     this.mutualConnection,
     this.company,
     this.event,
+    this.medalRank,
   });
 }
 

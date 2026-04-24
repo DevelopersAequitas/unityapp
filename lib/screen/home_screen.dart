@@ -23,8 +23,9 @@ import 'package:unity/widgets/shimmer_widget.dart';
 import 'package:unity/services/chat_service.dart';
 import 'package:unity/screen/create_post_screen.dart';
 import 'package:unity/screen/my_connections_screen.dart';
+import 'package:unity/widgets/animated_rank_avatar.dart';
 import 'package:unity/screen/main_layout_screen.dart';
-import 'package:unity/screen/profile_screen.dart';
+import 'package:unity/features/profile/presentation/screens/profile_screen.dart';
 import 'package:unity/screen/coins_screen.dart';
 import 'package:unity/screen/timeline_feed_screen.dart';
 import 'package:unity/screen/events_list_screen.dart';
@@ -46,42 +47,31 @@ import 'package:unity/screen/chat_list_screen.dart';
 import 'package:unity/services/connection_service.dart';
 import 'package:unity/services/circle_chat_service.dart';
 import 'package:unity/services/circle_service.dart';
+import 'package:unity/services/circle_chat_service.dart';
 import 'package:unity/models/circle_chat_models.dart';
 import 'package:unity/services/access_control_service.dart';
 import 'package:unity/services/p2p_meeting_service.dart';
 import 'package:unity/models/profile_model.dart';
-import 'package:unity/screen/member_profile_screen.dart';
 import 'package:unity/widgets/subscription_bottom_sheet.dart';
-import 'package:unity/screen/life_impact_history_screen.dart'; 
+import 'package:unity/screen/life_impact_history_screen.dart';
 import 'package:unity/services/impact_service.dart';
 import 'package:unity/screen/report_post_dialog_home.dart';
+import 'package:unity/widgets/rank_badge_widget.dart';
 
 class _ProfileCompletionAvatar extends StatelessWidget {
   final String avatarUrl;
+  final String userName;
   final int completionPercentage;
   final double size;
   final double avatarRadius;
 
   const _ProfileCompletionAvatar({
     required this.avatarUrl,
+    required this.userName,
     required this.completionPercentage,
-    this.size = 44,
-    this.avatarRadius = 16,
+    this.size = 38,
+    this.avatarRadius = 14,
   });
-
-  ImageProvider _resolveAvatarImageProvider() {
-    final trimmed = avatarUrl.trim();
-    if (trimmed.isEmpty) {
-      return const AssetImage('assets/peersuser.png');
-    }
-    if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
-      return NetworkImage(trimmed);
-    }
-    if (trimmed.startsWith('assets/')) {
-      return AssetImage(trimmed);
-    }
-    return const AssetImage('assets/peersuser.png');
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -96,15 +86,16 @@ class _ProfileCompletionAvatar extends StatelessWidget {
         children: [
           CircularProgressIndicator(
             value: progress,
-            strokeWidth: 4,
+            strokeWidth: 3,
             backgroundColor: Colors.grey.shade300,
             valueColor: const AlwaysStoppedAnimation<Color>(AppColor.primary),
             strokeCap: StrokeCap.round,
           ),
-          CircleAvatar(
-            radius: avatarRadius,
-            backgroundColor: Colors.grey.shade200,
-            backgroundImage: _resolveAvatarImageProvider(),
+          AnimatedRankAvatar(
+            avatarUrl: avatarUrl,
+            userName: userName,
+            size: avatarRadius * 2,
+            showRank: false,
           ),
         ],
       ),
@@ -151,8 +142,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   int _meetingRequestsCount = 0;
 
   /// Total unread general notifications count
-  int _totalNotificationsCount = 0;
-  int _seenNotificationsCount = 0;
+  int _unreadNotificationsCount = 0;
+  String? _latestNotificationIdFetched;
 
   /// Total unread messages across all chats (Private + Circle)
   int _chatUnreadCount = 0;
@@ -224,9 +215,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     // Load total impact count for app bar
     _loadTotalImpactCount();
     // Load general notifications unread state
-    SettingsPreferencesService.getSeenNotificationsCount().then((val) {
-      if (mounted) setState(() => _seenNotificationsCount = val);
-    });
     _loadNotificationCount();
 
     _startImpactAutoRefresh();
@@ -286,61 +274,16 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       // 1) Private Chats
       final chats = await _chatService.getChats();
       for (final chat in chats) {
-        final otherId = chat.otherUser?.id;
-        if (otherId == null || otherId.isEmpty) continue;
-
-        final messages = await _chatService.getMessages(
-          chat.id,
-          page: 1,
-          perPage: 20, // Just need enough to see recent unreads
-        );
-
-        final unreadInThisChat = messages
-            .where((m) => !m.isRead && m.senderId == otherId)
-            .length;
-        totalUnreadMessages += unreadInThisChat;
-
-        // Show notification for new private message
-        if (unreadInThisChat > 0) {
-          final lastMsg = messages.firstWhere((m) => !m.isRead && m.senderId == otherId);
-          _showNewMessageNotification(
-            title: chat.otherUser?.displayName ?? 'New Message',
-            body: lastMsg.content,
-            messageId: lastMsg.id,
-          );
+        if (chat.unreadCount > 0) {
+          totalUnreadMessages += chat.unreadCount;
         }
       }
 
       // 2) Circle Chats
       final circles = await _circleService.fetchMyCircles();
       for (final circle in circles) {
-        try {
-          final result = await _circleChatService.getMessages(
-            circle.id,
-            page: 1,
-          );
-          final List<CircleChatMessage> messages = result['messages'] as List<CircleChatMessage>;
-
-          final int unreadInThisCircle = messages
-              .where((m) => !m.isReadByMe && !m.isMine)
-              .length;
-          totalUnreadMessages += unreadInThisCircle;
-
-          // Show notification for new circle message
-          if (unreadInThisCircle > 0) {
-            final lastMsg = messages.firstWhere((m) => !m.isReadByMe && !m.isMine);
-            _showNewMessageNotification(
-              title: circle.name,
-              body: '${lastMsg.sender.name}: ${lastMsg.messageText}',
-              messageId: lastMsg.id,
-              circleId: circle.id,
-              avatarUrl: null, // Circles use icons usually, could pass icon
-              isCircle: true,
-              circle: circle,
-            );
-          }
-        } catch (_) {
-          // Ignore individual circle errors
+        if (circle.unreadCount > 0) {
+          totalUnreadMessages += circle.unreadCount;
         }
       }
 
@@ -350,7 +293,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         });
       }
     } catch (_) {
-      // Silently ignore - badge will show current count or 0
+      // Silently ignore - badge will show current count
     }
   }
 
@@ -368,7 +311,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     _notifiedMessageIds.add(messageId);
 
     late OverlayEntry entry;
-    
+
     // Play sound (using existing dialog helper)
     CoinNotificationDialog.playSoundOnly();
 
@@ -396,7 +339,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     Navigator.push(
                       context,
                       MaterialPageRoute(
-                        builder: (context) => CircleGroupChatScreen(circle: circle),
+                        builder: (context) =>
+                            CircleGroupChatScreen(circle: circle),
                       ),
                     );
                   } else {
@@ -409,7 +353,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   }
                 },
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 10,
+                  ),
                   decoration: BoxDecoration(
                     color: const Color(0xFF075E54), // WhatsApp-style green
                     borderRadius: BorderRadius.circular(18),
@@ -423,19 +370,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   ),
                   child: Row(
                     children: [
-                      CircleAvatar(
-                        radius: 24,
-                        backgroundColor: Colors.white24,
-                        backgroundImage: (avatarUrl != null && avatarUrl.isNotEmpty)
-                            ? NetworkImage(avatarUrl)
-                            : null,
-                        child: (avatarUrl == null || avatarUrl.isEmpty)
-                            ? Icon(
-                                isCircle ? Icons.groups_rounded : Icons.person_rounded,
-                                color: Colors.white,
-                                size: 24,
-                              )
-                            : null,
+                      AnimatedRankAvatar(
+                        avatarUrl: avatarUrl ?? '',
+                        userName: title,
+                        size: 48,
+                        showRank: false,
                       ),
                       const SizedBox(width: 12),
                       Expanded(
@@ -445,25 +384,34 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                           children: [
                             Text(
                               isCircle ? 'New circle message' : 'New message',
-                              style: AppTypography.captionSmall.withColor(Colors.white70),
+                              style: AppTypography.captionSmall.withColor(
+                                Colors.white70,
+                              ),
                             ),
                             Text(
                               title,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: AppTypography.bodyMedium.semiBold.withColor(Colors.white),
+                              style: AppTypography.bodyMedium.semiBold
+                                  .withColor(Colors.white),
                             ),
                             Text(
                               body,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: AppTypography.bodySmall.withColor(Colors.white),
+                              style: AppTypography.bodySmall.withColor(
+                                Colors.white,
+                              ),
                             ),
                           ],
                         ),
                       ),
                       const SizedBox(width: 8),
-                      const Icon(Icons.chat_bubble_rounded, color: Colors.white70, size: 20),
+                      const Icon(
+                        Icons.chat_bubble_rounded,
+                        color: Colors.white70,
+                        size: 20,
+                      ),
                     ],
                   ),
                 ),
@@ -546,11 +494,25 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           items = data.whereType<Map<String, dynamic>>().toList();
         }
 
-        int totalCount = items.length;
+        if (items.isNotEmpty) {
+          _latestNotificationIdFetched = items.first['id'].toString();
+        }
+
+        String? lastSeenId = await SettingsPreferencesService.getLastSeenNotificationId();
+        int unreadCount = 0;
+
+        if (lastSeenId == null) {
+          unreadCount = items.length; // Default to all unread if never seen
+        } else {
+          for (var item in items) {
+            if (item['id'].toString() == lastSeenId) break;
+            unreadCount++;
+          }
+        }
 
         if (mounted) {
           setState(() {
-            _totalNotificationsCount = totalCount;
+            _unreadNotificationsCount = unreadCount;
           });
         }
       }
@@ -887,9 +849,15 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               experienceSummary: experienceSummary,
               skills: skills,
               interests: interests,
+              medalRank:
+                  profileData['medal_rank']?.toString() ??
+                  profileData['rank']?.toString() ??
+                  profileData['medalRank']?.toString(),
             );
             _isLoadingProfile = false;
           });
+
+          // Profile data is already enriched by ProfileService
         } else {
           // If API call fails, use default profile
           setState(() {
@@ -932,6 +900,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       }
     }
   }
+
+  // Rank and member details are now handled within ProfileService.getProfile()
 
   /// Extract profile photo URL from API response
   String _extractProfilePhotoUrl(Map<String, dynamic> profileData) {
@@ -1087,7 +1057,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Block User'),
-        content: Text('Are you sure you want to block ${post.userName}? All their posts will be removed from your feed.'),
+        content: Text(
+          'Are you sure you want to block ${post.userName}? All their posts will be removed from your feed.',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
@@ -1606,57 +1578,55 @@ Just explore and see if it resonates.''';
                       color: AppColor.headingtext,
                     ),
                     onPressed: () async {
+                      // Update UI immediately so badge vanishes right away
+                      if (_latestNotificationIdFetched != null) {
+                        await SettingsPreferencesService.setLastSeenNotificationId(_latestNotificationIdFetched!);
+                      }
+                      
+                      if (mounted) {
+                        setState(() {
+                          _unreadNotificationsCount = 0;
+                        });
+                      }
+
                       await Navigator.push(
                         context,
                         MaterialPageRoute(
                           builder: (context) => const NotificationScreen(),
                         ),
                       );
-
-                      // Update seen count when returning from notifications screen
-                      final currentTotal = _totalNotificationsCount;
-                      await SettingsPreferencesService.setSeenNotificationsCount(
-                        currentTotal,
-                      );
-                      if (mounted) {
-                        setState(() {
-                          _seenNotificationsCount = currentTotal;
-                        });
-                      }
+                      
+                      // Refresh after returning
+                      _loadNotificationCount();
                     },
                   ),
                   // Unified notification badge (General)
-                  // General resets when visited.
-                  // Meeting pending count removed from here per latest request.
-                  if ((_totalNotificationsCount - _seenNotificationsCount)
-                          .clamp(0, 999) >
-                      0)
+                  // Valid unread notifications derived directly from the API backend count.
+                  if (_unreadNotificationsCount > 0)
                     Positioned(
                       right: 4,
                       top: 4,
                       child: Container(
-                        padding: const EdgeInsets.all(4),
+                        alignment: Alignment.center,
+                        padding: EdgeInsets.zero,
                         decoration: const BoxDecoration(
                           color: Colors.red,
                           shape: BoxShape.circle,
                         ),
                         constraints: const BoxConstraints(
-                          minWidth: 18,
-                          minHeight: 18,
+                          minWidth: 16,
+                          minHeight: 16,
                         ),
                         child: Text(
-                          ((_totalNotificationsCount - _seenNotificationsCount)
-                                      .clamp(0, 999)) >
-                                  99
+                          _unreadNotificationsCount > 99
                               ? '99+'
-                              : ((_totalNotificationsCount -
-                                            _seenNotificationsCount)
-                                        .clamp(0, 999))
-                                    .toString(),
-
-                          style: AppTypography.captionSmall
-                              .withColor(Colors.white)
-                              .semiBold,
+                              : _unreadNotificationsCount.toString(),
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 9,
+                            fontWeight: FontWeight.bold,
+                            height: 1.1,
+                          ),
                           textAlign: TextAlign.center,
                         ),
                       ),
@@ -1693,22 +1663,26 @@ Just explore and see if it resonates.''';
                       right: 4,
                       top: 4,
                       child: Container(
-                        padding: const EdgeInsets.all(4),
+                        alignment: Alignment.center,
+                        padding: EdgeInsets.zero,
                         decoration: const BoxDecoration(
                           color: Colors.red,
                           shape: BoxShape.circle,
                         ),
                         constraints: const BoxConstraints(
-                          minWidth: 18,
-                          minHeight: 18,
+                          minWidth: 16,
+                          minHeight: 16,
                         ),
                         child: Text(
                           _chatUnreadCount > 99
                               ? '99+'
                               : _chatUnreadCount.toString(),
-                          style: AppTypography.captionSmall
-                              .withColor(Colors.white)
-                              .semiBold,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 9,
+                            fontWeight: FontWeight.bold,
+                            height: 1.1,
+                          ),
                           textAlign: TextAlign.center,
                         ),
                       ),
@@ -1730,7 +1704,8 @@ Just explore and see if it resonates.''';
                   },
                   borderRadius: BorderRadius.circular(999),
                   child: _ProfileCompletionAvatar(
-                    avatarUrl: (_profile?.avatar ?? 'assets/peersuser.png'),
+                    avatarUrl: (_profile?.avatar ?? ''),
+                    userName: _profile?.fullName ?? 'User',
                     completionPercentage: _profile?.completionPercentage ?? 0,
                   ),
                 ),
@@ -2064,11 +2039,17 @@ Just explore and see if it resonates.''';
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(20, 28, 20, 20),
-      child: Text(
-        'Hi $userName !',
-        style: AppTypography.headingMedium.semiBold.withColor(
-          AppColor.textHeading,
-        ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            'Hi $userName !',
+            style: AppTypography.headingMedium.semiBold.withColor(
+              AppColor.textHeading,
+            ),
+          ),
+          RankBadgeWidget(rank: _profile?.medalRank, size: 32),
+        ],
       ),
     );
   }
@@ -2811,7 +2792,7 @@ Just explore and see if it resonates.''';
                     context,
                     MaterialPageRoute(
                       builder: (context) =>
-                          MemberProfileScreen(memberId: memberId),
+                          ProfileScreen(isOwnProfile: false, userId: memberId),
                     ),
                   );
                 } else {

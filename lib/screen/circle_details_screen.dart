@@ -1,16 +1,15 @@
 import 'dart:async';
 import 'dart:ui';
 import 'package:flutter/material.dart';
+import 'package:unity/screen/member_profile_screen.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
-import 'package:unity/screen/circle_leadership_screen.dart';
 import 'package:unity/screen/circle_members_screen.dart';
-import 'package:unity/screen/circle_calendar_screen.dart';
-import 'package:unity/screen/circle_gallery_screen.dart';
-import 'package:unity/screen/member_profile_screen.dart';
+import 'package:unity/features/profile/presentation/screens/profile_screen.dart';
 import 'package:unity/models/circle_model.dart';
 import 'package:unity/services/circle_service.dart';
 import 'package:unity/widgets/shared_app_bar.dart';
+import 'package:unity/widgets/animated_rank_avatar.dart';
 
 /// 8dp-based spacing system (Material 3).
 const double _spacingUnit = 8.0;
@@ -864,10 +863,6 @@ class _CircleDetailsScreenState extends State<CircleDetailsScreen>
                   );
                 }
                 final member = members[index];
-                final ImageProvider avatarProvider =
-                    member.avatar.isNotEmpty && member.avatar.startsWith('http')
-                    ? NetworkImage(member.avatar)
-                    : const AssetImage('assets/peersuser.png');
                 final showOnline = index < 3;
                 return Padding(
                   padding: EdgeInsets.only(right: _spacing(1)),
@@ -918,10 +913,12 @@ class _CircleDetailsScreenState extends State<CircleDetailsScreen>
                                   ),
                                 ],
                               ),
-                              child: CircleAvatar(
-                                radius: size / 2 - 2,
-                                backgroundColor: Colors.white,
-                                backgroundImage: avatarProvider,
+                              child: AnimatedRankAvatar(
+                                avatarUrl: member.avatar,
+                                userName: member.name,
+                                medalRank: member.medalRank,
+                                size: size - 4,
+                                showRank: false,
                               ),
                             ),
                             if (showOnline)

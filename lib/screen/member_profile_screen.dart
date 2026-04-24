@@ -184,10 +184,10 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
 
     try {
       final member = await _connectionService.getMemberDetail(widget.memberId);
-      
+
       // Load block status as well
       final blockStatus = await _peerService.getBlockStatus(widget.memberId);
-      
+
       if (mounted) {
         setState(() {
           _member = member;
@@ -214,7 +214,9 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Block User'),
-        content: Text('Are you sure you want to block ${_member!.displayName}? They will not be able to interact with you.'),
+        content: Text(
+          'Are you sure you want to block ${_member!.displayName}? They will not be able to interact with you.',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
@@ -1313,13 +1315,13 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
                       width: double.infinity,
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(scaleFor(12)),
-                        boxShadow: [
-                          BoxShadow(
-                            color: AppColor.error.withOpacity(0.2),
-                            blurRadius: 10,
-                            offset: const Offset(0, 3),
-                          ),
-                        ],
+                        // boxShadow: [
+                        //   BoxShadow(
+                        //     color: AppColor.error.withOpacity(0.2),
+                        //     blurRadius: 10,
+                        //     offset: const Offset(0, 3),
+                        //   ),
+                        // ],
                       ),
                       child: OutlinedButton(
                         style: OutlinedButton.styleFrom(

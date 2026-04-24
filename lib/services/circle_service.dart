@@ -563,6 +563,7 @@ class CircleService {
         industryDirectorCompany: dedJson is Map<String, dynamic> ? (dedJson['company_name'] ?? '') : (json['industry_director_company'] ?? '').toString(),
         stage: (json['circle_stage'] ?? json['stage'] ?? '').toString(),
         ranking: rankingJson is Map<String, dynamic> ? (rankingJson['rank'] ?? '').toString() : (json['ranking'] ?? '').toString(),
+        medalRank: (json['medal_rank'] ?? json['rank'] ?? '').toString(),
       );
     } catch (_) {
       return null;
@@ -606,6 +607,7 @@ class CircleService {
         avatar: avatar,
         role: role,
         bio: bio,
+        medalRank: (user['medal_rank'] ?? user['rank'] ?? '').toString(),
       );
     } catch (_) {
       return null;
