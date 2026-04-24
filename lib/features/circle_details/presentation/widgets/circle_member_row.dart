@@ -1,0 +1,192 @@
+import 'dart:ui';
+import 'package:flutter/material.dart';
+import 'package:unity/theme/color/app_color.dart';
+import 'package:unity/theme/typography/app_typography.dart';
+import 'package:unity/screen/member_profile_screen.dart';
+import '../screens/circle_members_screen.dart';
+import '../../domain/entities/circle_details_entity.dart';
+
+class CircleMembersAvatarRow extends StatelessWidget {
+  final List<CircleMemberEntity> members;
+  final int totalCount;
+  final bool isJoined;
+  final double avatarSize;
+
+  const CircleMembersAvatarRow({
+    super.key,
+    required this.members,
+    required this.totalCount,
+    required this.isJoined,
+    required this.avatarSize,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    const maxVisible = 9;
+    final hasMore = totalCount > maxVisible;
+    final count = (hasMore ? maxVisible + 1 : members.length).clamp(
+      0,
+      members.length + 1,
+    );
+
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(24),
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+        child: Container(
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(
+            color: Colors.white.withOpacity(0.9),
+            borderRadius: BorderRadius.circular(24),
+            border: Border.all(color: AppColor.cardBorder.withOpacity(0.5), width: 1.5),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.05),
+                blurRadius: 20,
+                offset: const Offset(0, 10),
+              ),
+            ],
+          ),
+          child: GridView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 5,
+              crossAxisSpacing: 12,
+              mainAxisSpacing: 20,
+              childAspectRatio: 0.7,
+            ),
+            itemCount: count,
+            itemBuilder: (context, index) {
+              if (hasMore && index == maxVisible) {
+                final remaining = totalCount - maxVisible;
+                return Center(
+                  child: GestureDetector(
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => CircleMembersScreen(
+                            members: members,
+                            isJoined: isJoined,
+                          ),
+                        ),
+                      );
+                    },
+                    child: Column(
+                      children: [
+                        Container(
+                          width: avatarSize,
+                          height: avatarSize,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            gradient: LinearGradient(
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                              colors: [
+                                AppColor.primary.withOpacity(0.15),
+                                AppColor.primaryLight.withOpacity(0.15),
+                              ],
+                            ),
+                            border: Border.all(
+                              color: AppColor.primary.withOpacity(0.3),
+                              width: 1.5,
+                            ),
+                          ),
+                          child: Center(
+                            child: Text(
+                              '+$remaining',
+                              style: AppTypography.label.copyWith(
+                                fontWeight: FontWeight.w800,
+                                color: AppColor.primary,
+                                fontSize: 14,
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          'More',
+                          style: AppTypography.labelSmall.copyWith(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w600,
+                            color: AppColor.primary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              }
+              final member = members[index];
+              return GestureDetector(
+                onTap: () {
+                  if (!isJoined) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('Join the circle to view member profiles.'),
+                        backgroundColor: AppColor.buttonbackgroundcolor,
+                      ),
+                    );
+                    return;
+                  }
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => MemberProfileScreen(memberId: member.id),
+                    ),
+                  );
+                },
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(2),
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        gradient: LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [
+                            AppColor.primary,
+                            AppColor.primary.withOpacity(0.7),
+                          ],
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: AppColor.primary.withOpacity(0.2),
+                            blurRadius: 8,
+                            offset: const Offset(0, 3),
+                          ),
+                        ],
+                      ),
+                      child: CircleAvatar(
+                        radius: avatarSize / 2 - 2,
+                        backgroundColor: Colors.white,
+                        backgroundImage: member.avatar.isNotEmpty && member.avatar.startsWith('http')
+                            ? NetworkImage(member.avatar)
+                            : const AssetImage('assets/peersuser.png') as ImageProvider,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      member.name.split(' ')[0],
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.center,
+                      style: AppTypography.labelSmall.copyWith(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w600,
+                        color: AppColor.textHeading,
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
+        ),
+      ),
+    );
+  }
+}

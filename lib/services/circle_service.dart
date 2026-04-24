@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:unity/models/circle_model.dart';
 import 'package:unity/services/api_service.dart';
+import 'package:unity/services/auth_storage.dart';
 
 /// Service responsible for fetching Circle data for both the Home screen
 /// "circle features" row and the full Circles feed.
@@ -11,6 +12,7 @@ import 'package:unity/services/api_service.dart';
 /// development or if the API is not yet available.
 class CircleService {
   final ApiService _apiService;
+  final AuthStorage _authStorage = AuthStorage();
 
   CircleService({ApiService? apiService}) : _apiService = apiService ?? ApiService();
 
@@ -357,7 +359,7 @@ class CircleService {
   /// - `status` starting with `pending_` (e.g. `pending_cd_approval`)
   ///
   /// Returns `true` if such a request exists, otherwise `false`.
-  Future<bool> hasActiveJoinRequestForCircle(String circleId) async {
+   Future<bool> hasActiveJoinRequestForCircle(String circleId) async {
     try {
       final response = await _apiService.get(
         '/circle-join-requests/my',

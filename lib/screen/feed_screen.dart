@@ -10,6 +10,12 @@ import 'package:unity/screen/home_screen.dart';
 import 'package:unity/screen/latest_updates_screen.dart';
 import 'package:unity/screen/my_connections_screen.dart';
 import 'package:unity/screen/circle_details_screen.dart';
+import 'package:unity/features/circle_details/presentation/screens/circle_details_screen.dart' as migrated;
+import 'package:unity/features/circle_details/presentation/bloc/circle_details_bloc.dart';
+import 'package:unity/features/circle_details/domain/usecases/circle_details_usecases.dart';
+import 'package:unity/features/circle_details/data/repositories_impl/circle_details_repository_impl.dart';
+import 'package:unity/features/circle_details/data/datasources/circle_details_remote_data_source.dart';
+import 'package:unity/services/api_service.dart';
 import 'package:unity/models/circle_model.dart';
 import 'package:unity/services/circle_service.dart';
 import 'package:unity/services/access_control_service.dart';
@@ -17,6 +23,7 @@ import 'package:unity/widgets/activities_bottom_sheet.dart';
 import 'package:unity/widgets/subscription_bottom_sheet.dart';
 import 'package:unity/widgets/animated_pay_now_button.dart';
 import 'package:unity/widgets/premium_package_bottom_sheet.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
 class FeedScreen extends StatefulWidget {
   final bool isNestedTab;
@@ -802,9 +809,20 @@ class _FeedScreenState extends State<FeedScreen>
             await Navigator.push(
               context,
               MaterialPageRoute(
-                builder: (context) => CircleDetailsScreen(
-                  circle: circle.copyWith(isJoined: isJoinedEffective),
-                ),
+                builder: (context) {
+                  final repository = CircleDetailsRepositoryImpl(CircleDetailsRemoteDataSourceImpl(ApiService()));
+                  return BlocProvider(
+                    create: (context) => CircleDetailsBloc(
+                      getCircleDetailsUseCase: GetCircleDetailsUseCase(repository),
+                      getCircleMembersUseCase: GetCircleMembersUseCase(repository),
+                      checkJoinRequestUseCase: CheckJoinRequestUseCase(repository),
+                    ),
+                    child: migrated.CircleDetailsScreen(
+                      circleId: circle.id,
+                      initialName: circle.name,
+                    ),
+                  );
+                },
               ),
             );
             await _refreshAll();
@@ -946,11 +964,20 @@ class _FeedScreenState extends State<FeedScreen>
                         await Navigator.push(
                           context,
                           MaterialPageRoute(
-                            builder: (context) => CircleDetailsScreen(
-                              circle: circle.copyWith(
-                                isJoined: isJoinedEffective,
-                              ),
-                            ),
+                            builder: (context) {
+                              final repository = CircleDetailsRepositoryImpl(CircleDetailsRemoteDataSourceImpl(ApiService()));
+                              return BlocProvider(
+                                create: (context) => CircleDetailsBloc(
+                                  getCircleDetailsUseCase: GetCircleDetailsUseCase(repository),
+                                  getCircleMembersUseCase: GetCircleMembersUseCase(repository),
+                                  checkJoinRequestUseCase: CheckJoinRequestUseCase(repository),
+                                ),
+                                child: migrated.CircleDetailsScreen(
+                                  circleId: circle.id,
+                                  initialName: circle.name,
+                                ),
+                              );
+                            },
                           ),
                         );
                       },
