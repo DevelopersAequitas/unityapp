@@ -24,14 +24,14 @@ class AppTypography {
   // ============================================
   // Compact but readable font sizes for a clean, professional appearance
   // Using moderate sp values for good readability across devices
-  
+
   static double get _headingLargeSize => 15.sp;
   static double get _headingMediumSize => 14.sp;
   static double get _titleSize => 13.sp;
   static double get _bodySize => 12.sp;
   static double get _captionSize => 10.sp;
   static double get _buttonSize => 12.sp;
-  
+
   // ============================================
   // HEADING STYLES
   // ============================================
@@ -429,7 +429,7 @@ class AppTypography {
 }
 
 /// Extension methods for TextStyle customization
-/// 
+///
 /// Usage:
 ///   AppTypography.body.withColor(Colors.red)
 ///   AppTypography.title.semiBold
@@ -439,7 +439,7 @@ extension TextStyleExtension on TextStyle {
   TextStyle withColor(Color color) => copyWith(color: color);
 
   /// Apply custom opacity to the color
-  TextStyle withOpacity(double opacity) => 
+  TextStyle withOpacity(double opacity) =>
       copyWith(color: color?.withOpacity(opacity));
 
   /// Apply custom font size (use sparingly, prefer predefined styles)
@@ -452,7 +452,7 @@ extension TextStyleExtension on TextStyle {
   TextStyle withHeight(double height) => copyWith(height: height);
 
   /// Apply custom letter spacing
-  TextStyle withLetterSpacing(double spacing) => 
+  TextStyle withLetterSpacing(double spacing) =>
       copyWith(letterSpacing: spacing);
 
   // Common weight shortcuts
@@ -487,7 +487,7 @@ extension TextStyleExtension on TextStyle {
 }
 
 /// Responsive typography helper class
-/// 
+///
 /// Provides utilities for handling text scaling and responsive sizing
 class ResponsiveTypography {
   ResponsiveTypography._();
@@ -505,10 +505,10 @@ class ResponsiveTypography {
   }) {
     final mediaQuery = MediaQuery.of(context);
     final textScaleFactor = mediaQuery.textScaler.scale(1.0);
-    
+
     // Clamp the text scale factor to prevent extreme sizes
     final clampedScale = textScaleFactor.clamp(minScale, maxScale);
-    
+
     return baseSize * clampedScale;
   }
 

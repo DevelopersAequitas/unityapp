@@ -5,6 +5,8 @@ import 'package:unity/widgets/bottom_nav_bar.dart';
 import 'package:unity/models/event_model.dart';
 import 'package:unity/screen/event_details_screen.dart';
 
+import 'package:unity/widgets/shared_app_bar.dart';
+
 class EventsListScreen extends StatefulWidget {
   const EventsListScreen({super.key});
 
@@ -26,7 +28,8 @@ class _EventsListScreenState extends State<EventsListScreen>
       time: '9:00 AM',
       location: 'Convention Center',
       address: '123 Main Street, Anytown',
-      description: 'Join us for an exciting tech conference featuring the latest innovations.',
+      description:
+          'Join us for an exciting tech conference featuring the latest innovations.',
     ),
     EventModel(
       id: '2',
@@ -104,7 +107,9 @@ class _EventsListScreenState extends State<EventsListScreen>
             final daysUntilWeekend = 6 - now.weekday;
             final weekendStart = now.add(Duration(days: daysUntilWeekend));
             final weekendEnd = weekendStart.add(const Duration(days: 1));
-            return event.date.isAfter(weekendStart.subtract(const Duration(days: 1))) &&
+            return event.date.isAfter(
+                  weekendStart.subtract(const Duration(days: 1)),
+                ) &&
                 event.date.isBefore(weekendEnd.add(const Duration(days: 1)));
           case 'This Month':
             return event.date.year == now.year && event.date.month == now.month;
@@ -129,7 +134,7 @@ class _EventsListScreenState extends State<EventsListScreen>
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.grey.shade50,
-      appBar: AppBar(
+      appBar: SharedAppBar(
         backgroundColor: Colors.white,
         elevation: 0,
         leading: IconButton(
@@ -189,7 +194,9 @@ class _EventsListScreenState extends State<EventsListScreen>
                       ),
                       focusedBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),
-                        borderSide: const BorderSide(color: AppColor.buttonbackgroundcolor),
+                        borderSide: const BorderSide(
+                          color: AppColor.buttonbackgroundcolor,
+                        ),
                       ),
                       filled: true,
                       fillColor: Colors.grey.shade50,
@@ -235,10 +242,7 @@ class _EventsListScreenState extends State<EventsListScreen>
           ),
         ],
       ),
-      bottomNavigationBar: BottomNavBar(
-        currentIndex: 2,
-        onTap: (index) {},
-      ),
+      bottomNavigationBar: BottomNavBar(currentIndex: 2, onTap: (index) {}),
     );
   }
 
@@ -325,12 +329,15 @@ class _EventsListScreenState extends State<EventsListScreen>
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 // Date Display
-                Container(
+                SizedBox(
                   width: 70,
                   child: Column(
                     children: [
                       Container(
-                        padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 10),
+                        padding: const EdgeInsets.symmetric(
+                          vertical: 6,
+                          horizontal: 10,
+                        ),
                         decoration: BoxDecoration(
                           color: AppColor.buttonbackgroundcolor,
                           borderRadius: BorderRadius.circular(8),
@@ -346,15 +353,23 @@ class _EventsListScreenState extends State<EventsListScreen>
                       ),
                       const SizedBox(height: 6),
                       Container(
-                        padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 10),
+                        padding: const EdgeInsets.symmetric(
+                          vertical: 6,
+                          horizontal: 10,
+                        ),
                         decoration: BoxDecoration(
                           color: Colors.white,
                           borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: Colors.grey.shade300, width: 1.5),
+                          border: Border.all(
+                            color: Colors.grey.shade300,
+                            width: 1.5,
+                          ),
                         ),
                         child: Text(
                           day,
-                          style: AppTypography.title.bold.withColor(Colors.black87),
+                          style: AppTypography.title.bold.withColor(
+                            Colors.black87,
+                          ),
                         ),
                       ),
                     ],
@@ -368,16 +383,18 @@ class _EventsListScreenState extends State<EventsListScreen>
                     children: [
                       Text(
                         event.title,
-                        style: AppTypography.h3.copyWith(
-                          color: Colors.black87,
-                        ),
+                        style: AppTypography.h3.copyWith(color: Colors.black87),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                       ),
                       const SizedBox(height: 10),
                       Row(
                         children: [
-                          Icon(Icons.access_time, size: 16, color: Colors.grey.shade600),
+                          Icon(
+                            Icons.access_time,
+                            size: 16,
+                            color: Colors.grey.shade600,
+                          ),
                           const SizedBox(width: 6),
                           Text(
                             event.time,
@@ -390,7 +407,11 @@ class _EventsListScreenState extends State<EventsListScreen>
                       const SizedBox(height: 6),
                       Row(
                         children: [
-                          Icon(Icons.location_on, size: 16, color: Colors.grey.shade600),
+                          Icon(
+                            Icons.location_on,
+                            size: 16,
+                            color: Colors.grey.shade600,
+                          ),
                           const SizedBox(width: 6),
                           Expanded(
                             child: Text(
@@ -467,8 +488,18 @@ class _EventsListScreenState extends State<EventsListScreen>
 
   String _getMonthAbbreviation(int month) {
     const months = [
-      'JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN',
-      'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'
+      'JAN',
+      'FEB',
+      'MAR',
+      'APR',
+      'MAY',
+      'JUN',
+      'JUL',
+      'AUG',
+      'SEP',
+      'OCT',
+      'NOV',
+      'DEC',
     ];
     return months[month - 1];
   }

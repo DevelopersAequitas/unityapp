@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:unity/services/api_service.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
+import 'package:unity/widgets/shared_app_bar.dart';
 
 class FindBuildCollaborationsScreen extends StatefulWidget {
   const FindBuildCollaborationsScreen({super.key});
@@ -80,9 +81,7 @@ class _FindBuildCollaborationsScreenState
                     final id = child['id']?.toString();
                     final name = child['name']?.toString();
                     if (id != null && name != null) {
-                      childList.add(
-                        IndustryOption(id: id, label: name),
-                      );
+                      childList.add(IndustryOption(id: id, label: name));
                     }
                   }
                 }
@@ -116,8 +115,10 @@ class _FindBuildCollaborationsScreenState
     });
 
     try {
-      final response =
-          await _apiService.get('/collaboration-types', requiresAuth: true);
+      final response = await _apiService.get(
+        '/collaboration-types',
+        requiresAuth: true,
+      );
       if (response.statusCode == 200 || response.statusCode == 201) {
         final data = jsonDecode(response.body);
         final root = data is Map<String, dynamic> ? data['data'] : data;
@@ -129,9 +130,7 @@ class _FindBuildCollaborationsScreenState
               final id = item['id']?.toString();
               final name = item['name']?.toString();
               if (id != null && name != null) {
-                options.add(
-                  CollaborationTypeOption(id: id, label: name),
-                );
+                options.add(CollaborationTypeOption(id: id, label: name));
               }
             }
           }
@@ -179,10 +178,7 @@ class _FindBuildCollaborationsScreenState
                   child: Row(
                     children: [
                       Expanded(
-                        child: Text(
-                          'Select',
-                          style: AppTypography.title,
-                        ),
+                        child: Text('Select', style: AppTypography.title),
                       ),
                       IconButton(
                         icon: const Icon(Icons.close),
@@ -199,8 +195,7 @@ class _FindBuildCollaborationsScreenState
                     itemCount: parent.children.length,
                     itemBuilder: (context, index) {
                       final option = parent.children[index];
-                      final isSelected =
-                          _selectedIndustry?.id == option.id;
+                      final isSelected = _selectedIndustry?.id == option.id;
                       return ListTile(
                         title: Text(
                           option.label,
@@ -306,9 +301,9 @@ class _FindBuildCollaborationsScreenState
         Navigator.of(context).pop();
       } else {
         final message = _apiService.extractErrorMessage(response);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(message)),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(message)));
       }
     } catch (e) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -330,9 +325,7 @@ class _FindBuildCollaborationsScreenState
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Find & Build Collaborations'),
-      ),
+      appBar: SharedAppBar(title: const Text('Find & Build Collaborations')),
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) {
@@ -356,8 +349,9 @@ class _FindBuildCollaborationsScreenState
                             children: [
                               Text(
                                 'Find serious partners. Build real business.',
-                                style: AppTypography.bodyMedium
-                                    .withColor(AppColor.textSecondary),
+                                style: AppTypography.bodyMedium.withColor(
+                                  AppColor.textSecondary,
+                                ),
                               ),
                               const SizedBox(height: 24),
 
@@ -378,8 +372,9 @@ class _FindBuildCollaborationsScreenState
                                   children: [
                                     Text(
                                       _collaborationTypesError!,
-                                      style: AppTypography.bodySmall
-                                          .withColor(AppColor.error),
+                                      style: AppTypography.bodySmall.withColor(
+                                        AppColor.error,
+                                      ),
                                     ),
                                     TextButton(
                                       onPressed: _loadCollaborationTypes,
@@ -388,12 +383,14 @@ class _FindBuildCollaborationsScreenState
                                   ],
                                 )
                               else
-                                DropdownButtonFormField<CollaborationTypeOption>(
+                                DropdownButtonFormField<
+                                  CollaborationTypeOption
+                                >(
                                   isExpanded: true,
                                   decoration: const InputDecoration(
                                     labelText: 'Select Collaboration Type',
                                   ),
-                                  value: _selectedCollaborationType,
+                                  initialValue: _selectedCollaborationType,
                                   items: _collaborationTypes
                                       .map(
                                         (option) => DropdownMenuItem(
@@ -482,7 +479,7 @@ class _FindBuildCollaborationsScreenState
                                 decoration: const InputDecoration(
                                   labelText: 'Scope',
                                 ),
-                                value: _selectedScope,
+                                initialValue: _selectedScope,
                                 items: scopeOptions
                                     .map(
                                       (option) => DropdownMenuItem(
@@ -536,7 +533,7 @@ class _FindBuildCollaborationsScreenState
                                   labelText:
                                       'Preferred Collaboration Model (Optional)',
                                 ),
-                                value: _selectedPreferredModel,
+                                initialValue: _selectedPreferredModel,
                                 items: preferredModelOptions
                                     .map(
                                       (option) => DropdownMenuItem(
@@ -567,10 +564,7 @@ class _FindBuildCollaborationsScreenState
                               const SizedBox(height: 24),
 
                               // 6) Industry – parent then child
-                              Text(
-                                'Industry',
-                                style: AppTypography.titleSmall,
-                              ),
+                              Text('Industry', style: AppTypography.titleSmall),
                               const SizedBox(height: 8),
                               if (_isLoadingIndustries)
                                 const Padding(
@@ -583,8 +577,9 @@ class _FindBuildCollaborationsScreenState
                                   children: [
                                     Text(
                                       _industriesError!,
-                                      style: AppTypography.bodySmall
-                                          .withColor(AppColor.error),
+                                      style: AppTypography.bodySmall.withColor(
+                                        AppColor.error,
+                                      ),
                                     ),
                                     TextButton(
                                       onPressed: _loadIndustries,
@@ -599,7 +594,7 @@ class _FindBuildCollaborationsScreenState
                                     decoration: const InputDecoration(
                                       labelText: 'Industry',
                                     ),
-                                    value: _selectedParentIndustry,
+                                    initialValue: _selectedParentIndustry,
                                     items: _industryTree
                                         .map(
                                           (parent) => DropdownMenuItem(
@@ -629,12 +624,12 @@ class _FindBuildCollaborationsScreenState
                                       if (value != null) {
                                         WidgetsBinding.instance
                                             .addPostFrameCallback((_) {
-                                          if (mounted &&
-                                              _selectedParentIndustry ==
-                                                  value) {
-                                            _showChildIndustryPicker();
-                                          }
-                                        });
+                                              if (mounted &&
+                                                  _selectedParentIndustry ==
+                                                      value) {
+                                                _showChildIndustryPicker();
+                                              }
+                                            });
                                       }
                                     },
                                     validator: (value) {
@@ -648,7 +643,8 @@ class _FindBuildCollaborationsScreenState
                                   const SizedBox(height: 12),
                                   FormField<IndustryOption?>(
                                     key: ValueKey<String>(
-                                        _selectedIndustry?.id ?? ''),
+                                      _selectedIndustry?.id ?? '',
+                                    ),
                                     initialValue: _selectedIndustry,
                                     validator: (value) {
                                       if (value == null) {
@@ -674,8 +670,9 @@ class _FindBuildCollaborationsScreenState
                                             style: _selectedIndustry != null
                                                 ? AppTypography.bodyMedium
                                                 : AppTypography.bodyMedium
-                                                    .withColor(
-                                                        AppColor.textSecondary),
+                                                      .withColor(
+                                                        AppColor.textSecondary,
+                                                      ),
                                             overflow: TextOverflow.ellipsis,
                                             maxLines: 1,
                                           ),
@@ -693,7 +690,7 @@ class _FindBuildCollaborationsScreenState
                                 decoration: const InputDecoration(
                                   labelText: 'Business Stage',
                                 ),
-                                value: _selectedBusinessStage,
+                                initialValue: _selectedBusinessStage,
                                 items: businessStageOptions
                                     .map(
                                       (option) => DropdownMenuItem(
@@ -735,7 +732,7 @@ class _FindBuildCollaborationsScreenState
                                 decoration: const InputDecoration(
                                   labelText: 'Years in Operation',
                                 ),
-                                value: _selectedYearsInOperation,
+                                initialValue: _selectedYearsInOperation,
                                 items: yearsInOperationOptions
                                     .map(
                                       (option) => DropdownMenuItem(
@@ -777,7 +774,7 @@ class _FindBuildCollaborationsScreenState
                                 decoration: const InputDecoration(
                                   labelText: 'Urgency',
                                 ),
-                                value: _selectedUrgency,
+                                initialValue: _selectedUrgency,
                                 items: urgencyOptions
                                     .map(
                                       (option) => DropdownMenuItem(
@@ -789,16 +786,15 @@ class _FindBuildCollaborationsScreenState
                                       ),
                                     )
                                     .toList(),
-                                selectedItemBuilder: (context) =>
-                                    urgencyOptions
-                                        .map(
-                                          (option) => Text(
-                                            option.label,
-                                            overflow: TextOverflow.ellipsis,
-                                            maxLines: 1,
-                                          ),
-                                        )
-                                        .toList(),
+                                selectedItemBuilder: (context) => urgencyOptions
+                                    .map(
+                                      (option) => Text(
+                                        option.label,
+                                        overflow: TextOverflow.ellipsis,
+                                        maxLines: 1,
+                                      ),
+                                    )
+                                    .toList(),
                                 onChanged: (value) {
                                   setState(() {
                                     _selectedUrgency = value;
@@ -835,9 +831,9 @@ class _FindBuildCollaborationsScreenState
                                     width: 20,
                                     child: CircularProgressIndicator(
                                       strokeWidth: 2,
-                                      valueColor:
-                                          AlwaysStoppedAnimation<Color>(
-                                              Colors.white),
+                                      valueColor: AlwaysStoppedAnimation<Color>(
+                                        Colors.white,
+                                      ),
                                     ),
                                   )
                                 : const Text(
@@ -864,10 +860,7 @@ class CollaborationTypeOption {
   final String id;
   final String label;
 
-  const CollaborationTypeOption({
-    required this.id,
-    required this.label,
-  });
+  const CollaborationTypeOption({required this.id, required this.label});
 }
 
 class ScopeOption {
@@ -913,14 +906,8 @@ class BusinessStageOption {
 const List<BusinessStageOption> businessStageOptions = [
   BusinessStageOption(value: 'idea_stage', label: 'Idea Stage'),
   BusinessStageOption(value: 'early_revenue', label: 'Early Revenue'),
-  BusinessStageOption(
-    value: 'growing_10l_1cr',
-    label: 'Growing (₹10L–₹1Cr)',
-  ),
-  BusinessStageOption(
-    value: 'scaling_1cr_10cr',
-    label: 'Scaling (₹1Cr–₹10Cr)',
-  ),
+  BusinessStageOption(value: 'growing_10l_1cr', label: 'Growing (₹10L–₹1Cr)'),
+  BusinessStageOption(value: 'scaling_1cr_10cr', label: 'Scaling (₹1Cr–₹10Cr)'),
   BusinessStageOption(
     value: 'established_10cr_plus',
     label: 'Established (₹10Cr+)',
@@ -935,22 +922,10 @@ class YearsInOperationOption {
 }
 
 const List<YearsInOperationOption> yearsInOperationOptions = [
-  YearsInOperationOption(
-    value: 'less_than_1_year',
-    label: '<1 Year',
-  ),
-  YearsInOperationOption(
-    value: '1_3_years',
-    label: '1–3 Years',
-  ),
-  YearsInOperationOption(
-    value: '3_7_years',
-    label: '3–7 Years',
-  ),
-  YearsInOperationOption(
-    value: '7_plus_years',
-    label: '7+ Years',
-  ),
+  YearsInOperationOption(value: 'less_than_1_year', label: '<1 Year'),
+  YearsInOperationOption(value: '1_3_years', label: '1–3 Years'),
+  YearsInOperationOption(value: '3_7_years', label: '3–7 Years'),
+  YearsInOperationOption(value: '7_plus_years', label: '7+ Years'),
 ];
 
 class UrgencyOption {
@@ -965,18 +940,9 @@ const List<UrgencyOption> urgencyOptions = [
     value: 'immediate_30_days',
     label: 'Immediate (Within 30 days)',
   ),
-  UrgencyOption(
-    value: '1_3_months',
-    label: '1–3 Months',
-  ),
-  UrgencyOption(
-    value: '3_6_months',
-    label: '3–6 Months',
-  ),
-  UrgencyOption(
-    value: 'exploratory',
-    label: 'Exploratory',
-  ),
+  UrgencyOption(value: '1_3_months', label: '1–3 Months'),
+  UrgencyOption(value: '3_6_months', label: '3–6 Months'),
+  UrgencyOption(value: 'exploratory', label: 'Exploratory'),
 ];
 
 /// Parent category from industries/tree (e.g. "Food, Hospitality & Travel").
@@ -984,10 +950,7 @@ class IndustryParent {
   final String name;
   final List<IndustryOption> children;
 
-  const IndustryParent({
-    required this.name,
-    required this.children,
-  });
+  const IndustryParent({required this.name, required this.children});
 }
 
 /// Child industry under a parent (id sent as industry_id to API).
@@ -995,9 +958,5 @@ class IndustryOption {
   final String id;
   final String label;
 
-  const IndustryOption({
-    required this.id,
-    required this.label,
-  });
+  const IndustryOption({required this.id, required this.label});
 }
-

@@ -5,6 +5,7 @@ import 'package:unity/bloc/auth/auth_bloc.dart';
 import 'package:unity/bloc/auth/auth_event.dart';
 import 'package:unity/bloc/auth/auth_state.dart';
 import 'package:unity/screen/home_screen.dart';
+import 'package:unity/screen/main_layout_screen.dart';
 import 'package:unity/screen/welcomescreen.dart';
 
 class Splashscreen extends StatefulWidget {
@@ -28,7 +29,7 @@ class _SplashscreenState extends State<Splashscreen> {
       // User is logged in, go to HomeScreen
       Navigator.pushReplacement(
         context,
-        MaterialPageRoute(builder: (context) => const HomeScreen()),
+        MaterialPageRoute(builder: (context) => const MainLayoutScreen()),
       );
     } else if (state is AuthUnauthenticated) {
       // User is not logged in, go to WelcomeScreen

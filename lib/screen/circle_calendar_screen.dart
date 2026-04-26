@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/models/circle_model.dart';
+import 'package:unity/widgets/shared_app_bar.dart';
 
 class CircleCalendarScreen extends StatefulWidget {
   final CircleModel circle;
@@ -52,10 +53,14 @@ class _CircleCalendarScreenState extends State<CircleCalendarScreen> {
   ];
 
   List<CalendarEvent> _getEventsForDate(DateTime date) {
-    return _events.where((event) =>
-        event.date.year == date.year &&
-        event.date.month == date.month &&
-        event.date.day == date.day).toList();
+    return _events
+        .where(
+          (event) =>
+              event.date.year == date.year &&
+              event.date.month == date.month &&
+              event.date.day == date.day,
+        )
+        .toList();
   }
 
   List<DateTime> _getDatesWithEvents() {
@@ -76,13 +81,31 @@ class _CircleCalendarScreenState extends State<CircleCalendarScreen> {
     final double eventTimeFontSize = scaleFor(14);
 
     final monthNames = [
-      'January', 'February', 'March', 'April', 'May', 'June',
-      'July', 'August', 'September', 'October', 'November', 'December'
+      'January',
+      'February',
+      'March',
+      'April',
+      'May',
+      'June',
+      'July',
+      'August',
+      'September',
+      'October',
+      'November',
+      'December',
     ];
 
     final daysOfWeek = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
-    final firstDayOfMonth = DateTime(_currentMonth.year, _currentMonth.month, 1);
-    final lastDayOfMonth = DateTime(_currentMonth.year, _currentMonth.month + 1, 0);
+    final firstDayOfMonth = DateTime(
+      _currentMonth.year,
+      _currentMonth.month,
+      1,
+    );
+    final lastDayOfMonth = DateTime(
+      _currentMonth.year,
+      _currentMonth.month + 1,
+      0,
+    );
     final daysInMonth = lastDayOfMonth.day;
     final startingWeekday = firstDayOfMonth.weekday % 7;
 
@@ -91,7 +114,7 @@ class _CircleCalendarScreenState extends State<CircleCalendarScreen> {
 
     return Scaffold(
       backgroundColor: Colors.white,
-      appBar: AppBar(
+      appBar: SharedAppBar(
         backgroundColor: Colors.white,
         elevation: 0,
         leading: IconButton(
@@ -137,7 +160,10 @@ class _CircleCalendarScreenState extends State<CircleCalendarScreen> {
                         ),
                         onPressed: () {
                           setState(() {
-                            _currentMonth = DateTime(_currentMonth.year, _currentMonth.month - 1);
+                            _currentMonth = DateTime(
+                              _currentMonth.year,
+                              _currentMonth.month - 1,
+                            );
                           });
                         },
                       ),
@@ -155,7 +181,10 @@ class _CircleCalendarScreenState extends State<CircleCalendarScreen> {
                         ),
                         onPressed: () {
                           setState(() {
-                            _currentMonth = DateTime(_currentMonth.year, _currentMonth.month + 1);
+                            _currentMonth = DateTime(
+                              _currentMonth.year,
+                              _currentMonth.month + 1,
+                            );
                           });
                         },
                       ),
@@ -182,7 +211,9 @@ class _CircleCalendarScreenState extends State<CircleCalendarScreen> {
                         child: Center(
                           child: Text(
                             day,
-                            style: AppTypography.caption.semiBold.withColor(Colors.grey.shade700),
+                            style: AppTypography.caption.semiBold.withColor(
+                              Colors.grey.shade700,
+                            ),
                           ),
                         ),
                       );
@@ -193,16 +224,24 @@ class _CircleCalendarScreenState extends State<CircleCalendarScreen> {
                   ...List.generate(6, (weekIndex) {
                     return Row(
                       children: List.generate(7, (dayIndex) {
-                        final dateIndex = weekIndex * 7 + dayIndex - startingWeekday;
+                        final dateIndex =
+                            weekIndex * 7 + dayIndex - startingWeekday;
                         if (dateIndex < 0 || dateIndex >= daysInMonth) {
                           return Expanded(child: Container());
                         }
-                        final date = DateTime(_currentMonth.year, _currentMonth.month, dateIndex + 1);
-                        final hasEvent = datesWithEvents.any((eventDate) =>
-                            eventDate.year == date.year &&
-                            eventDate.month == date.month &&
-                            eventDate.day == date.day);
-                        final isSelected = _selectedDate.year == date.year &&
+                        final date = DateTime(
+                          _currentMonth.year,
+                          _currentMonth.month,
+                          dateIndex + 1,
+                        );
+                        final hasEvent = datesWithEvents.any(
+                          (eventDate) =>
+                              eventDate.year == date.year &&
+                              eventDate.month == date.month &&
+                              eventDate.day == date.day,
+                        );
+                        final isSelected =
+                            _selectedDate.year == date.year &&
                             _selectedDate.month == date.month &&
                             _selectedDate.day == date.day;
 
@@ -220,25 +259,29 @@ class _CircleCalendarScreenState extends State<CircleCalendarScreen> {
                                 color: isSelected
                                     ? AppColor.buttonbackgroundcolor
                                     : hasEvent
-                                        ? AppColor.buttonbackgroundcolor.withOpacity(0.1)
-                                        : Colors.transparent,
+                                    ? AppColor.buttonbackgroundcolor
+                                          .withOpacity(0.1)
+                                    : Colors.transparent,
                                 shape: BoxShape.circle,
                                 border: isSelected
                                     ? Border.all(
                                         color: AppColor.buttonbackgroundcolor,
-                                        width: 2)
+                                        width: 2,
+                                      )
                                     : null,
                               ),
                               child: Center(
                                 child: Text(
                                   '${date.day}',
                                   style: AppTypography.body.copyWith(
-                                    fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                                    fontWeight: isSelected
+                                        ? FontWeight.bold
+                                        : FontWeight.normal,
                                     color: isSelected
                                         ? Colors.white
                                         : hasEvent
-                                            ? AppColor.buttonbackgroundcolor
-                                            : Colors.black,
+                                        ? AppColor.buttonbackgroundcolor
+                                        : Colors.black,
                                   ),
                                 ),
                               ),
@@ -260,46 +303,45 @@ class _CircleCalendarScreenState extends State<CircleCalendarScreen> {
                 style: AppTypography.title.bold,
               ),
               SizedBox(height: scaleFor(12)),
-              ...selectedDateEvents.map((event) => Card(
-                    margin: EdgeInsets.only(bottom: scaleFor(12)),
-                    elevation: 0,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      side: BorderSide(color: Colors.grey.shade200),
+              ...selectedDateEvents.map(
+                (event) => Card(
+                  margin: EdgeInsets.only(bottom: scaleFor(12)),
+                  elevation: 0,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    side: BorderSide(color: Colors.grey.shade200),
+                  ),
+                  child: ListTile(
+                    contentPadding: EdgeInsets.all(scaleFor(12)),
+                    leading: Icon(
+                      event.icon == 'person'
+                          ? Icons.person
+                          : event.icon == 'document'
+                          ? Icons.description
+                          : Icons.event,
+                      color: AppColor.buttonbackgroundcolor,
+                      size: scaleFor(24),
                     ),
-                    child: ListTile(
-                      contentPadding: EdgeInsets.all(scaleFor(12)),
-                      leading: Icon(
-                        event.icon == 'person'
-                            ? Icons.person
-                            : event.icon == 'document'
-                                ? Icons.description
-                                : Icons.event,
-                        color: AppColor.buttonbackgroundcolor,
-                        size: scaleFor(24),
+                    title: Text(event.title, style: AppTypography.titleSmall),
+                    subtitle: Text(
+                      event.time,
+                      style: AppTypography.body.withColor(Colors.grey.shade600),
+                    ),
+                    trailing: Container(
+                      padding: EdgeInsets.all(scaleFor(6)),
+                      decoration: BoxDecoration(
+                        color: AppColor.backgroundLight,
+                        borderRadius: BorderRadius.circular(scaleFor(6)),
                       ),
-                      title: Text(
-                        event.title,
-                        style: AppTypography.titleSmall,
-                      ),
-                      subtitle: Text(
-                        event.time,
-                        style: AppTypography.body.withColor(Colors.grey.shade600),
-                      ),
-                      trailing: Container(
-                        padding: EdgeInsets.all(scaleFor(6)),
-                        decoration: BoxDecoration(
-                          color: AppColor.backgroundLight,
-                          borderRadius: BorderRadius.circular(scaleFor(6)),
-                        ),
-                        child: Icon(
-                          Icons.arrow_forward_ios,
-                          size: scaleFor(12),
-                          color: AppColor.iconSecondary,
-                        ),
+                      child: Icon(
+                        Icons.arrow_forward_ios,
+                        size: scaleFor(12),
+                        color: AppColor.iconSecondary,
                       ),
                     ),
-                  )),
+                  ),
+                ),
+              ),
             ],
           ],
         ),
@@ -314,4 +356,3 @@ class _CircleCalendarScreenState extends State<CircleCalendarScreen> {
     );
   }
 }
-

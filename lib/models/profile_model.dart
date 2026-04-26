@@ -36,6 +36,9 @@ class UserProfile {
   /// From API `membership_ends_at` (ISO-8601).
   final DateTime? membershipEndsAt;
 
+  /// From API `medal_rank`.
+  final String? medalRank;
+
   UserProfile({
     required this.id,
     required this.fullName,
@@ -66,6 +69,7 @@ class UserProfile {
     this.membershipStatus,
     this.membershipStartsAt,
     this.membershipEndsAt,
+    this.medalRank,
   });
 
   // Check if profile is complete
@@ -134,6 +138,7 @@ class UserProfile {
     String? membershipStatus,
     DateTime? membershipStartsAt,
     DateTime? membershipEndsAt,
+    String? medalRank,
   }) {
     return UserProfile(
       id: id ?? this.id,
@@ -165,6 +170,7 @@ class UserProfile {
       membershipStatus: membershipStatus ?? this.membershipStatus,
       membershipStartsAt: membershipStartsAt ?? this.membershipStartsAt,
       membershipEndsAt: membershipEndsAt ?? this.membershipEndsAt,
+      medalRank: medalRank ?? this.medalRank,
     );
   }
 }

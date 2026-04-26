@@ -6,23 +6,23 @@ import 'package:unity/bloc/post_feed/post_feed_state.dart';
 import 'package:unity/models/post_model.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/widgets/post_card.dart';
+import 'package:unity/widgets/shared_app_bar.dart';
 import 'package:unity/widgets/comment_bottom_sheet.dart';
 import 'package:unity/widgets/shimmer_widget.dart';
 import 'package:unity/widgets/bottom_nav_bar.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/screen/home_screen.dart';
 import 'package:unity/screen/my_connections_screen.dart';
-import 'package:unity/screen/create_post_screen.dart';
 import 'package:unity/screen/my_activity_screen.dart';
 import 'package:unity/screen/latest_updates_screen.dart';
 import 'package:unity/services/api_service.dart';
 import 'package:share_plus/share_plus.dart';
-import 'package:url_launcher/url_launcher.dart';
 import 'dart:io';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 import 'package:unity/widgets/activities_bottom_sheet.dart';
+import 'package:unity/screen/report_post_dialog_timeline.dart';
 
 class TimelineFeedScreen extends StatefulWidget {
   final bool showOnlyVideos;
@@ -49,19 +49,24 @@ class _TimelineFeedScreenState extends State<TimelineFeedScreen> {
   /// API Endpoint: GET /posts/report-reasons
   Future<List<Map<String, dynamic>>> _fetchReportReasons() async {
     try {
-      final response =
-          await _apiService.get('/posts/report-reasons', requiresAuth: true);
+      final response = await _apiService.get(
+        '/posts/report-reasons',
+        requiresAuth: true,
+      );
 
       if (response.statusCode == 200 || response.statusCode == 201) {
         final data = jsonDecode(response.body);
-        final root = data is Map<String, dynamic> ? (data['data'] ?? data) : data;
-        final items = (root is Map<String, dynamic> ? root['items'] : null)
+        final root = data is Map<String, dynamic>
+            ? (data['data'] ?? data)
+            : data;
+        final items =
+            (root is Map<String, dynamic> ? root['items'] : null)
                 as List<dynamic>? ??
             [];
 
-        final list = items
-            .whereType<Map<String, dynamic>>()
-            .toList(growable: true);
+        final list = items.whereType<Map<String, dynamic>>().toList(
+          growable: true,
+        );
         list.sort((a, b) {
           final orderA = a['sort_order'] as int? ?? 0;
           final orderB = b['sort_order'] as int? ?? 0;
@@ -81,10 +86,10 @@ class _TimelineFeedScreenState extends State<TimelineFeedScreen> {
     super.initState();
     // Fetch posts using BLoC
     context.read<PostFeedBloc>().add(const FetchPostsEvent());
-    
+
     // Get current user ID to hide report option for own posts
     _getCurrentUserId();
-    
+
     // Setup scroll listener for pagination
     _scrollController.addListener(_onScroll);
   }
@@ -114,7 +119,7 @@ class _TimelineFeedScreenState extends State<TimelineFeedScreen> {
   }
 
   void _onScroll() {
-    if (_scrollController.position.pixels >= 
+    if (_scrollController.position.pixels >=
         _scrollController.position.maxScrollExtent * 0.8) {
       // Load more when user scrolls to 80% of the list
       final state = context.read<PostFeedBloc>().state;
@@ -127,10 +132,7 @@ class _TimelineFeedScreenState extends State<TimelineFeedScreen> {
   Future<void> _handleLike(PostModel post) async {
     // Dispatch ToggleLikeEvent to BLoC for optimistic update
     context.read<PostFeedBloc>().add(
-      ToggleLikeEvent(
-        postId: post.id,
-        isLiked: post.isLiked,
-      ),
+      ToggleLikeEvent(postId: post.id, isLiked: post.isLiked),
     );
   }
 
@@ -184,7 +186,7 @@ class _TimelineFeedScreenState extends State<TimelineFeedScreen> {
       // If post has an image, share both text and image
       if (post.imageUrl != null && post.imageUrl!.isNotEmpty) {
         final imageUrl = post.imageUrl!;
-        
+
         // Check if it's a network image
         if (imageUrl.startsWith('http://') || imageUrl.startsWith('https://')) {
           // Download and share image with text
@@ -193,16 +195,18 @@ class _TimelineFeedScreenState extends State<TimelineFeedScreen> {
             if (response.statusCode == 200) {
               final bytes = response.bodyBytes;
               final tempDir = await getTemporaryDirectory();
-              final file = File('${tempDir.path}/share_image_${DateTime.now().millisecondsSinceEpoch}.jpg');
+              final file = File(
+                '${tempDir.path}/share_image_${DateTime.now().millisecondsSinceEpoch}.jpg',
+              );
               await file.writeAsBytes(bytes);
-              
+
               await Share.shareXFiles(
                 [XFile(file.path)],
                 text: shareText,
                 subject: 'Post from ${post.userName}',
                 sharePositionOrigin: sharePositionOrigin,
               );
-              
+
               // Clean up temporary file after a delay
               Future.delayed(const Duration(seconds: 5), () {
                 try {
@@ -213,7 +217,7 @@ class _TimelineFeedScreenState extends State<TimelineFeedScreen> {
                   // Ignore cleanup errors
                 }
               });
-              
+
               return;
             }
           } catch (e) {
@@ -222,7 +226,7 @@ class _TimelineFeedScreenState extends State<TimelineFeedScreen> {
           }
         }
       }
-      
+
       // Fallback to text-only share
       await Share.share(
         shareText,
@@ -232,229 +236,52 @@ class _TimelineFeedScreenState extends State<TimelineFeedScreen> {
     } catch (e) {
       // Handle any errors gracefully
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error sharing post: $e')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Error sharing post: $e')));
       }
     }
   }
 
   void _handleReport(PostModel post) {
-    final TextEditingController detailsController = TextEditingController();
-    int? selectedReasonId;
-
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (context) {
-        return FutureBuilder<List<Map<String, dynamic>>>(
-          future: _fetchReportReasons(),
-          builder: (context, snapshot) {
-            if (snapshot.connectionState == ConnectionState.waiting) {
-              return Container(
-                decoration: const BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-                ),
-                padding: const EdgeInsets.all(24),
-                child: const Center(
-                  child: CircularProgressIndicator(),
-                ),
-              );
-            }
-
-            if (snapshot.hasError || !snapshot.hasData) {
-              return Container(
-                decoration: const BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-                ),
-                padding: const EdgeInsets.all(24),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      'Unable to load report reasons.',
-                      style: AppTypography.body.withColor(AppColor.headingtext),
-                    ),
-                    const SizedBox(height: 12),
-                    ElevatedButton(
-                      onPressed: () {
-                        Navigator.pop(context);
-                      },
-                      child: const Text('Close'),
-                    ),
-                  ],
-                ),
-              );
-            }
-
-            final reasons = snapshot.data!;
-
-            return StatefulBuilder(
-              builder: (context, setModalState) => Container(
-                decoration: const BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-                ),
-                padding: const EdgeInsets.only(
-                  left: 24,
-                  right: 24,
-                  top: 24,
-                  bottom: 24,
-                ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          'Report Post',
-                          style: AppTypography.headingMedium.withColor(AppColor.headingtext),
-                        ),
-                        IconButton(
-                          icon: const Icon(Icons.close),
-                          onPressed: () => Navigator.pop(context),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      'Why are you reporting this? Your feedback is important to us.',
-                      style: AppTypography.caption.withColor(Colors.grey),
-                    ),
-                    const SizedBox(height: 20),
-                    // Dynamic radio buttons from API
-                    Flexible(
-                      child: SingleChildScrollView(
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: reasons.map((reason) {
-                            final id = reason['id'];
-                            final title =
-                                (reason['title'] ?? '').toString().trim();
-                            if (id == null || title.isEmpty) {
-                              return const SizedBox.shrink();
-                            }
-                            return RadioListTile<int>(
-                              title: Text(title),
-                              value: id as int,
-                              groupValue: selectedReasonId,
-                              onChanged: (value) {
-                                setModalState(() {
-                                  selectedReasonId = value;
-                                });
-                              },
-                              activeColor: AppColor.buttonbackgroundcolor,
-                              contentPadding: EdgeInsets.zero,
-                            );
-                          }).toList(),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    // Details input
-                    TextField(
-                      controller: detailsController,
-                      maxLines: 3,
-                      decoration: InputDecoration(
-                        hintText: 'Please Provide More Details...',
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          borderSide: BorderSide(color: Colors.grey.shade300),
-                        ),
-                        enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          borderSide: BorderSide(color: Colors.grey.shade300),
-                        ),
-                        focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          borderSide: BorderSide(
-                            color: AppColor.buttonbackgroundcolor,
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 24),
-                    // Submit button
-                    SizedBox(
-                      width: double.infinity,
-                      child: ElevatedButton(
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColor.buttonbackgroundcolor,
-                          padding: const EdgeInsets.symmetric(vertical: 16),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                        ),
-                        onPressed: () async {
-                          if (selectedReasonId == null) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text(
-                                  'Please select a reason to continue.',
-                                ),
-                              ),
-                            );
-                            return;
-                          }
-
-                          try {
-                            final response = await _apiService.post(
-                              '/posts/${post.id}/report',
-                              body: {'reason_id': selectedReasonId},
-                              requiresAuth: true,
-                            );
-
-                            if (!mounted) return;
-
-                            if (response.statusCode == 200 ||
-                                response.statusCode == 201) {
-                              Navigator.pop(context);
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content:
-                                      Text('Report submitted. Thank you!'),
-                                ),
-                              );
-                            } else {
-                              final message =
-                                  _apiService.extractErrorMessage(response);
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(content: Text(message)),
-                              );
-                            }
-                          } catch (e) {
-                            if (!mounted) return;
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text(
-                                  'Failed to submit report. Please try again.',
-                                ),
-                              ),
-                            );
-                          }
-                        },
-                        child: Text(
-                          'Submit Report',
-                          style: AppTypography.button.copyWith(
-                            color: Colors.white,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            );
-          },
-        );
+        return ReportPostDialogTimeline(post: post, apiService: _apiService);
       },
     );
+  }
+
+  Future<void> _handleBlock(PostModel post) async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Block User'),
+        content: Text('Are you sure you want to block ${post.userName}? All their posts will be removed from your feed.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            style: TextButton.styleFrom(foregroundColor: AppColor.error),
+            child: const Text('Block'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirm == true) {
+      if (mounted) {
+        context.read<PostFeedBloc>().add(BlockUserEvent(userId: post.userId));
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('User blocked successfully')),
+        );
+      }
+    }
   }
 
   void _onTabTapped(int index) {
@@ -493,9 +320,7 @@ class _TimelineFeedScreenState extends State<TimelineFeedScreen> {
       case 4:
         Navigator.pushReplacement(
           context,
-          MaterialPageRoute(
-            builder: (context) => const LatestUpdatesScreen(),
-          ),
+          MaterialPageRoute(builder: (context) => const LatestUpdatesScreen()),
         );
         break;
     }
@@ -538,11 +363,7 @@ class _TimelineFeedScreenState extends State<TimelineFeedScreen> {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceEvenly,
         children: List.generate(5, (index) {
-          return ShimmerContainer(
-            width: 64,
-            height: 64,
-            borderRadius: 32,
-          );
+          return ShimmerContainer(width: 64, height: 64, borderRadius: 32);
         }),
       ),
     );
@@ -562,18 +383,10 @@ class _TimelineFeedScreenState extends State<TimelineFeedScreen> {
           ),
           const SizedBox(height: 16),
           // First text line
-          ShimmerContainer(
-            width: double.infinity,
-            height: 14,
-            borderRadius: 7,
-          ),
+          ShimmerContainer(width: double.infinity, height: 14, borderRadius: 7),
           const SizedBox(height: 12),
           // Second text line
-          ShimmerContainer(
-            width: 220,
-            height: 14,
-            borderRadius: 7,
-          ),
+          ShimmerContainer(width: 220, height: 14, borderRadius: 7),
         ],
       ),
     );
@@ -583,19 +396,10 @@ class _TimelineFeedScreenState extends State<TimelineFeedScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.white,
-      appBar: AppBar(
-        backgroundColor: Colors.blue.shade50,
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(
-            Icons.arrow_back,
-            color: AppColor.headingtext,
-          ),
-          onPressed: () => Navigator.pop(context),
-        ),
+      appBar: SharedAppBar(
         title: Text(
           widget.title ?? 'Timeline',
-          style: AppTypography.title.withColor(AppColor.headingtext),
+          // style: AppTypography.title.withColor(AppColor.headingtext),
         ),
       ),
       body: BlocConsumer<PostFeedBloc, PostFeedState>(
@@ -616,9 +420,12 @@ class _TimelineFeedScreenState extends State<TimelineFeedScreen> {
             // Optionally filter to only video posts for the "Videos" view
             final List<PostModel> visiblePosts = widget.showOnlyVideos
                 ? state.posts
-                    .where((post) =>
-                        post.type == PostType.video || post.videoUrl != null)
-                    .toList()
+                      .where(
+                        (post) =>
+                            post.type == PostType.video ||
+                            post.videoUrl != null,
+                      )
+                      .toList()
                 : state.posts;
 
             if (visiblePosts.isEmpty) {
@@ -651,16 +458,13 @@ class _TimelineFeedScreenState extends State<TimelineFeedScreen> {
               child: ListView.builder(
                 controller: _scrollController,
                 padding: const EdgeInsets.only(bottom: 16),
-                itemCount:
-                    visiblePosts.length + (state.isLoadingMore ? 1 : 0),
+                itemCount: visiblePosts.length + (state.isLoadingMore ? 1 : 0),
                 itemBuilder: (context, index) {
                   if (index == visiblePosts.length) {
                     // Loading indicator for pagination
                     return const Padding(
                       padding: EdgeInsets.all(16.0),
-                      child: Center(
-                        child: CircularProgressIndicator(),
-                      ),
+                      child: Center(child: CircularProgressIndicator()),
                     );
                   }
 
@@ -671,6 +475,12 @@ class _TimelineFeedScreenState extends State<TimelineFeedScreen> {
                     onComment: () => _handleComment(post),
                     onShare: () => _handleShare(post),
                     onReport: () => _handleReport(post),
+                    onDelete: () {
+                      context.read<PostFeedBloc>().add(
+                        DeletePostEvent(postId: post.id),
+                      );
+                    },
+                    onBlock: () => _handleBlock(post),
                     currentUserId: _currentUserId,
                   );
                 },
@@ -703,7 +513,9 @@ class _TimelineFeedScreenState extends State<TimelineFeedScreen> {
                           const SizedBox(height: 16),
                           ElevatedButton(
                             onPressed: () {
-                              context.read<PostFeedBloc>().add(const FetchPostsEvent());
+                              context.read<PostFeedBloc>().add(
+                                const FetchPostsEvent(),
+                              );
                             },
                             child: const Text('Retry'),
                           ),
@@ -719,10 +531,10 @@ class _TimelineFeedScreenState extends State<TimelineFeedScreen> {
           return _buildShimmerLoader();
         },
       ),
-      bottomNavigationBar: BottomNavBar(
-        currentIndex: _currentIndex,
-        onTap: _onTabTapped,
-      ),
+      // bottomNavigationBar: BottomNavBar(
+      //   currentIndex: _currentIndex,
+      //   onTap: _onTabTapped,
+      // ),
     );
   }
 }

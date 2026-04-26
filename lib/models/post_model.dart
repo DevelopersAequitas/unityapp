@@ -127,6 +127,7 @@ class PostModel {
   final int comments;
   final bool isLiked;
   final List<CommentModel> commentList;
+  final String? medalRank;
 
   PostModel({
     required this.id,
@@ -143,6 +144,7 @@ class PostModel {
     required this.comments,
     required this.isLiked,
     this.commentList = const [],
+    this.medalRank,
   });
 
   /// Factory method to create PostModel from JSON
@@ -157,6 +159,9 @@ class PostModel {
     final displayName =
         author.isEmpty ? 'Unknown User' : _resolveDisplayName(authorFields);
     final profilePhotoUrl = author.isEmpty ? null : _resolveProfilePhotoUrl(authorFields);
+    final medalRank = _pickNonEmptyString(authorFields, ['medal_rank', 'rank', 'medalRank']) ??
+                      _pickNonEmptyString(author, ['medal_rank', 'rank', 'medalRank']) ??
+                      _pickNonEmptyString(json, ['medal_rank', 'rank', 'medalRank']);
 
     // Parse media
     final mediaList = json['media'] as List<dynamic>? ?? [];
@@ -220,6 +225,7 @@ class PostModel {
       comments: commentsCount,
       isLiked: isLiked,
       commentList: const [],
+      medalRank: medalRank,
     );
   }
 
@@ -238,6 +244,7 @@ class PostModel {
     int? comments,
     bool? isLiked,
     List<CommentModel>? commentList,
+    String? medalRank,
   }) {
     return PostModel(
       id: id ?? this.id,
@@ -254,6 +261,7 @@ class PostModel {
       comments: comments ?? this.comments,
       isLiked: isLiked ?? this.isLiked,
       commentList: commentList ?? this.commentList,
+      medalRank: medalRank ?? this.medalRank,
     );
   }
 

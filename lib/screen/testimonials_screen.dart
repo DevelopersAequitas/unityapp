@@ -3,6 +3,7 @@ import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/theme/avatar/app_avatar_sizes.dart';
 import 'package:unity/widgets/bottom_nav_bar.dart';
+import 'package:unity/widgets/shared_app_bar.dart';
 import 'package:unity/widgets/shimmer_widget.dart';
 import 'package:unity/models/testimonial_model.dart';
 import 'package:unity/services/api_service.dart';
@@ -36,7 +37,7 @@ class _TestimonialsScreenState extends State<TestimonialsScreen>
   bool _isLoadingReceived = false;
   String? _errorMessage;
   final ApiService _apiService = ApiService();
-  
+
   // Default user image path
   static const String defaultUserImage = 'assets/peersuser.png';
 
@@ -178,7 +179,9 @@ class _TestimonialsScreenState extends State<TestimonialsScreen>
         }
 
         // Sort by date (most recent first)
-        _receivedTestimonials.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+        _receivedTestimonials.sort(
+          (a, b) => b.createdAt.compareTo(a.createdAt),
+        );
 
         setState(() {
           _isLoadingReceived = false;
@@ -217,24 +220,27 @@ class _TestimonialsScreenState extends State<TestimonialsScreen>
     return [];
   }
 
-  TestimonialModel? _mapToTestimonialModel(Map<String, dynamic> item, bool isGiven) {
+  TestimonialModel? _mapToTestimonialModel(
+    Map<String, dynamic> item,
+    bool isGiven,
+  ) {
     try {
       final id = item['id']?.toString() ?? '';
       final fromUserId = item['from_user_id']?.toString() ?? '';
       final toUserId = item['to_user_id']?.toString() ?? '';
       final content = item['content']?.toString() ?? '';
       final media = item['media']?.toString();
-      
+
       final createdAtStr = item['created_at']?.toString() ?? '';
       final updatedAtStr = item['updated_at']?.toString() ?? '';
-      
+
       DateTime? createdAt;
       try {
         createdAt = DateTime.parse(createdAtStr);
       } catch (e) {
         createdAt = DateTime.now();
       }
-      
+
       DateTime? updatedAt;
       try {
         updatedAt = DateTime.parse(updatedAtStr);
@@ -244,10 +250,10 @@ class _TestimonialsScreenState extends State<TestimonialsScreen>
 
       // Extract other user name and profile photo URL
       final otherUserName = item['other_user_name']?.toString() ?? 'Unknown';
-      
+
       // Extract profile photo URL - try multiple field names and nested structures
       String? otherUserProfilePhotoUrl;
-      
+
       // Method 1: Direct field access (primary)
       if (item.containsKey('other_user_profile_photo_url')) {
         final value = item['other_user_profile_photo_url'];
@@ -258,10 +264,16 @@ class _TestimonialsScreenState extends State<TestimonialsScreen>
           }
         }
       }
-      
+
       // Method 2: Alternative field names
-      if (otherUserProfilePhotoUrl == null || otherUserProfilePhotoUrl.isEmpty) {
-        final altFields = ['other_user_profile_photo', 'profile_photo_url', 'avatar_url', 'photo_url'];
+      if (otherUserProfilePhotoUrl == null ||
+          otherUserProfilePhotoUrl.isEmpty) {
+        final altFields = [
+          'other_user_profile_photo',
+          'profile_photo_url',
+          'avatar_url',
+          'photo_url',
+        ];
         for (final field in altFields) {
           if (item.containsKey(field)) {
             final value = item[field];
@@ -275,10 +287,12 @@ class _TestimonialsScreenState extends State<TestimonialsScreen>
           }
         }
       }
-      
+
       // Method 3: Check nested structures (e.g., other_user object)
-      if ((otherUserProfilePhotoUrl == null || otherUserProfilePhotoUrl.isEmpty) && 
-          item.containsKey('other_user') && item['other_user'] is Map) {
+      if ((otherUserProfilePhotoUrl == null ||
+              otherUserProfilePhotoUrl.isEmpty) &&
+          item.containsKey('other_user') &&
+          item['other_user'] is Map) {
         final otherUser = item['other_user'] as Map<String, dynamic>;
         if (otherUser.containsKey('profile_photo_url')) {
           final value = otherUser['profile_photo_url'];
@@ -290,34 +304,40 @@ class _TestimonialsScreenState extends State<TestimonialsScreen>
           }
         }
       }
-      
+
       // Clean up - remove empty strings and "null" strings
       if (otherUserProfilePhotoUrl != null) {
         otherUserProfilePhotoUrl = otherUserProfilePhotoUrl.trim();
-        if (otherUserProfilePhotoUrl.isEmpty || 
-            otherUserProfilePhotoUrl == 'null' || 
+        if (otherUserProfilePhotoUrl.isEmpty ||
+            otherUserProfilePhotoUrl == 'null' ||
             otherUserProfilePhotoUrl == 'Null') {
           otherUserProfilePhotoUrl = null;
         }
       }
-      
+
       // If URL is a file ID (not a full URL), construct the full URL
-      if (otherUserProfilePhotoUrl != null && 
+      if (otherUserProfilePhotoUrl != null &&
           otherUserProfilePhotoUrl.isNotEmpty &&
           !otherUserProfilePhotoUrl.startsWith('http://') &&
           !otherUserProfilePhotoUrl.startsWith('https://')) {
-        otherUserProfilePhotoUrl = 'https://peersunity.com/api/v1/files/$otherUserProfilePhotoUrl';
+        otherUserProfilePhotoUrl =
+            'https://peersunity.com/api/v1/files/$otherUserProfilePhotoUrl';
       }
-      
+
       // Debug: Log the extracted URL for troubleshooting
-      if (otherUserProfilePhotoUrl != null && otherUserProfilePhotoUrl.isNotEmpty) {
-        debugPrint('✅ Extracted profile photo URL for ${otherUserName}: $otherUserProfilePhotoUrl');
+      if (otherUserProfilePhotoUrl != null &&
+          otherUserProfilePhotoUrl.isNotEmpty) {
+        debugPrint(
+          '✅ Extracted profile photo URL for $otherUserName: $otherUserProfilePhotoUrl',
+        );
       } else {
-        debugPrint('⚠️ No profile photo URL found for ${otherUserName}');
+        debugPrint('⚠️ No profile photo URL found for $otherUserName');
         debugPrint('   Available keys: ${item.keys.toList()}');
         // Check if the field exists but is null
         if (item.containsKey('other_user_profile_photo_url')) {
-          debugPrint('   other_user_profile_photo_url exists but value is: ${item['other_user_profile_photo_url']}');
+          debugPrint(
+            '   other_user_profile_photo_url exists but value is: ${item['other_user_profile_photo_url']}',
+          );
         }
       }
 
@@ -338,7 +358,9 @@ class _TestimonialsScreenState extends State<TestimonialsScreen>
     }
   }
 
-  List<TestimonialModel> _getFilteredTestimonials(List<TestimonialModel> testimonials) {
+  List<TestimonialModel> _getFilteredTestimonials(
+    List<TestimonialModel> testimonials,
+  ) {
     if (_searchController.text.isEmpty) {
       return testimonials;
     }
@@ -372,9 +394,11 @@ class _TestimonialsScreenState extends State<TestimonialsScreen>
                     child: CircularProgressIndicator(
                       value: loadingProgress.expectedTotalBytes != null
                           ? loadingProgress.cumulativeBytesLoaded /
-                              loadingProgress.expectedTotalBytes!
+                                loadingProgress.expectedTotalBytes!
                           : null,
-                      valueColor: const AlwaysStoppedAnimation<Color>(Colors.white),
+                      valueColor: const AlwaysStoppedAnimation<Color>(
+                        Colors.white,
+                      ),
                     ),
                   );
                 },
@@ -415,14 +439,8 @@ class _TestimonialsScreenState extends State<TestimonialsScreen>
 
     return Scaffold(
       backgroundColor: AppColor.backgroundLight,
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        shadowColor: Colors.black.withOpacity(0.05),
-        title: Text(
-          'Testimonials',
-          style: AppTypography.headingMedium,
-        ),
+      appBar: SharedAppBar(
+        title: Text('Testimonials'),
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(56),
           child: Container(
@@ -457,7 +475,12 @@ class _TestimonialsScreenState extends State<TestimonialsScreen>
         children: [
           // Enhanced Search Bar
           Container(
-            padding: EdgeInsets.fromLTRB(horizontalPadding, 16, horizontalPadding, 16),
+            padding: EdgeInsets.fromLTRB(
+              horizontalPadding,
+              16,
+              horizontalPadding,
+              16,
+            ),
             decoration: BoxDecoration(
               color: Colors.white,
               boxShadow: [
@@ -565,64 +588,67 @@ class _TestimonialsScreenState extends State<TestimonialsScreen>
           },
           backgroundColor: AppColor.buttonbackgroundcolor,
           elevation: 0,
-          icon: const Icon(
-            Icons.add_rounded,
-            color: Colors.white,
-            size: 24,
-          ),
+          icon: const Icon(Icons.add_rounded, color: Colors.white, size: 24),
           label: Text(
             'Add Testimonial',
-            style: AppTypography.button.bold.withColor(Colors.white).copyWith(
-              letterSpacing: 0.3,
-            ),
+            style: AppTypography.button.bold
+                .withColor(Colors.white)
+                .copyWith(letterSpacing: 0.3),
           ),
         ),
       ),
-      bottomNavigationBar: BottomNavBar(
-        // Keep Home tab highlighted even on activity screens
-        currentIndex: 0,
-        onTap: (index) {
-          setState(() {
-            _currentIndex = index;
-          });
-          switch (index) {
-            case 0:
-              Navigator.pushReplacement(
-                context,
-                MaterialPageRoute(builder: (context) => const HomeScreen()),
-              );
-              break;
-            case 1:
-              Navigator.pushReplacement(
-                context,
-                MaterialPageRoute(builder: (context) => const MyConnectionsScreen()),
-              );
-              break;
-            case 2:
-              // Open unified activities bottom sheet from center (+) button
-              showActivitiesBottomSheet(context);
-              break;
-            case 3:
-              Navigator.pushReplacement(
-                context,
-                MaterialPageRoute(builder: (context) => const MyActivityScreen()),
-              );
-              break;
-            case 4:
-              Navigator.pushReplacement(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => const LatestUpdatesScreen(),
-                ),
-              );
-              break;
-          }
-        },
-      ),
+      // bottomNavigationBar: BottomNavBar(
+      //   // Keep Home tab highlighted even on activity screens
+      //   currentIndex: 0,
+      //   onTap: (index) {
+      //     setState(() {
+      //       _currentIndex = index;
+      //     });
+      //     switch (index) {
+      //       case 0:
+      //         Navigator.pushReplacement(
+      //           context,
+      //           MaterialPageRoute(builder: (context) => const HomeScreen()),
+      //         );
+      //         break;
+      //       case 1:
+      //         Navigator.pushReplacement(
+      //           context,
+      //           MaterialPageRoute(
+      //             builder: (context) => const MyConnectionsScreen(),
+      //           ),
+      //         );
+      //         break;
+      //       case 2:
+      //         // Open unified activities bottom sheet from center (+) button
+      //         showActivitiesBottomSheet(context);
+      //         break;
+      //       case 3:
+      //         Navigator.pushReplacement(
+      //           context,
+      //           MaterialPageRoute(
+      //             builder: (context) => const MyActivityScreen(),
+      //           ),
+      //         );
+      //         break;
+      //       case 4:
+      //         Navigator.pushReplacement(
+      //           context,
+      //           MaterialPageRoute(
+      //             builder: (context) => const LatestUpdatesScreen(),
+      //           ),
+      //         );
+      //         break;
+      //     }
+      //   },
+      // ),
     );
   }
 
-  Widget _buildGivenTab(double Function(double) scaleFor, double horizontalPadding) {
+  Widget _buildGivenTab(
+    double Function(double) scaleFor,
+    double horizontalPadding,
+  ) {
     if (_isLoadingGiven) {
       return _buildShimmerList(scaleFor, horizontalPadding);
     }
@@ -640,16 +666,9 @@ class _TestimonialsScreenState extends State<TestimonialsScreen>
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(
-                Icons.search_off,
-                size: 64,
-                color: AppColor.textTertiary,
-              ),
+              Icon(Icons.search_off, size: 64, color: AppColor.textTertiary),
               const SizedBox(height: 16),
-              Text(
-                'No testimonials found',
-                style: AppTypography.title,
-              ),
+              Text('No testimonials found', style: AppTypography.title),
               const SizedBox(height: 8),
               Text(
                 'Try adjusting your search',
@@ -673,7 +692,10 @@ class _TestimonialsScreenState extends State<TestimonialsScreen>
       onRefresh: _loadGivenTestimonials,
       color: AppColor.buttonbackgroundcolor,
       child: ListView.builder(
-        padding: EdgeInsets.symmetric(horizontal: horizontalPadding, vertical: 20),
+        padding: EdgeInsets.symmetric(
+          horizontal: horizontalPadding,
+          vertical: 20,
+        ),
         itemCount: filtered.length,
         itemBuilder: (context, index) {
           return _buildTestimonialCard(filtered[index], index, scaleFor);
@@ -682,7 +704,10 @@ class _TestimonialsScreenState extends State<TestimonialsScreen>
     );
   }
 
-  Widget _buildReceivedTab(double Function(double) scaleFor, double horizontalPadding) {
+  Widget _buildReceivedTab(
+    double Function(double) scaleFor,
+    double horizontalPadding,
+  ) {
     if (_isLoadingReceived) {
       return _buildShimmerList(scaleFor, horizontalPadding);
     }
@@ -700,16 +725,9 @@ class _TestimonialsScreenState extends State<TestimonialsScreen>
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(
-                Icons.search_off,
-                size: 64,
-                color: AppColor.textTertiary,
-              ),
+              Icon(Icons.search_off, size: 64, color: AppColor.textTertiary),
               const SizedBox(height: 16),
-              Text(
-                'No testimonials found',
-                style: AppTypography.title,
-              ),
+              Text('No testimonials found', style: AppTypography.title),
               const SizedBox(height: 8),
               Text(
                 'Try adjusting your search',
@@ -733,7 +751,10 @@ class _TestimonialsScreenState extends State<TestimonialsScreen>
       onRefresh: _loadReceivedTestimonials,
       color: AppColor.buttonbackgroundcolor,
       child: ListView.builder(
-        padding: EdgeInsets.symmetric(horizontal: horizontalPadding, vertical: 20),
+        padding: EdgeInsets.symmetric(
+          horizontal: horizontalPadding,
+          vertical: 20,
+        ),
         itemCount: filtered.length,
         itemBuilder: (context, index) {
           return _buildTestimonialCard(filtered[index], index, scaleFor);
@@ -743,7 +764,10 @@ class _TestimonialsScreenState extends State<TestimonialsScreen>
   }
 
   Widget _buildTestimonialCard(
-      TestimonialModel testimonial, int index, double Function(double) scaleFor) {
+    TestimonialModel testimonial,
+    int index,
+    double Function(double) scaleFor,
+  ) {
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: 0.0, end: 1.0),
       duration: Duration(milliseconds: 300 + (index * 40)),
@@ -794,12 +818,14 @@ class _TestimonialsScreenState extends State<TestimonialsScreen>
                             child: CircleAvatar(
                               radius: AppAvatarSizes.medium,
                               backgroundColor: AppColor.primaryUltraLight,
-                              backgroundImage: photoUrl != null &&
+                              backgroundImage:
+                                  photoUrl != null &&
                                       photoUrl.isNotEmpty &&
                                       photoUrl.startsWith('http')
                                   ? NetworkImage(photoUrl) as ImageProvider
                                   : null,
-                              child: photoUrl == null ||
+                              child:
+                                  photoUrl == null ||
                                       photoUrl.isEmpty ||
                                       !photoUrl.startsWith('http')
                                   ? Icon(
@@ -853,7 +879,9 @@ class _TestimonialsScreenState extends State<TestimonialsScreen>
                           border: Border.all(
                             color: testimonial.isGiven
                                 ? AppColor.buttonbackgroundcolor
-                                : AppColor.buttonbackgroundcolor.withOpacity(0.3),
+                                : AppColor.buttonbackgroundcolor.withOpacity(
+                                    0.3,
+                                  ),
                             width: 1.5,
                           ),
                         ),
@@ -870,7 +898,8 @@ class _TestimonialsScreenState extends State<TestimonialsScreen>
                             const SizedBox(width: 4),
                             Text(
                               testimonial.isGiven ? 'Given' : 'Received',
-                              style: AppTypography.labelSmall.semiBold.withColor(AppColor.buttonbackgroundcolor),
+                              style: AppTypography.labelSmall.semiBold
+                                  .withColor(AppColor.buttonbackgroundcolor),
                             ),
                           ],
                         ),
@@ -879,16 +908,14 @@ class _TestimonialsScreenState extends State<TestimonialsScreen>
                   ),
                   const SizedBox(height: 12),
                   // Content text
-                  Text(
-                    testimonial.content,
-                    style: AppTypography.body,
-                  ),
+                  Text(testimonial.content, style: AppTypography.body),
                   // Media preview if exists
                   if (testimonial.mediaItems.isNotEmpty) ...[
                     const SizedBox(height: 12),
                     GestureDetector(
                       onTap: () {
-                        final mediaUrl = 'https://peersunity.com/api/v1/files/${testimonial.mediaItems.first['id']}';
+                        final mediaUrl =
+                            'https://peersunity.com/api/v1/files/${testimonial.mediaItems.first['id']}';
                         _showFullScreenImage(context, mediaUrl);
                       },
                       child: ClipRRect(
@@ -901,24 +928,32 @@ class _TestimonialsScreenState extends State<TestimonialsScreen>
                               Image.network(
                                 'https://peersunity.com/api/v1/files/${testimonial.mediaItems.first['id']}',
                                 fit: BoxFit.cover,
-                                loadingBuilder: (context, child, loadingProgress) {
-                                  if (loadingProgress == null) return child;
-                                  return Container(
-                                    color: AppColor.backgroundLight,
-                                    child: Center(
-                                      child: CircularProgressIndicator(
-                                        value: loadingProgress.expectedTotalBytes != null
-                                            ? loadingProgress.cumulativeBytesLoaded /
-                                                loadingProgress.expectedTotalBytes!
-                                            : null,
-                                        strokeWidth: 2.5,
-                                        valueColor: AlwaysStoppedAnimation<Color>(
-                                          AppColor.buttonbackgroundcolor,
+                                loadingBuilder:
+                                    (context, child, loadingProgress) {
+                                      if (loadingProgress == null) return child;
+                                      return Container(
+                                        color: AppColor.backgroundLight,
+                                        child: Center(
+                                          child: CircularProgressIndicator(
+                                            value:
+                                                loadingProgress
+                                                        .expectedTotalBytes !=
+                                                    null
+                                                ? loadingProgress
+                                                          .cumulativeBytesLoaded /
+                                                      loadingProgress
+                                                          .expectedTotalBytes!
+                                                : null,
+                                            strokeWidth: 2.5,
+                                            valueColor:
+                                                AlwaysStoppedAnimation<Color>(
+                                                  AppColor
+                                                      .buttonbackgroundcolor,
+                                                ),
+                                          ),
                                         ),
-                                      ),
-                                    ),
-                                  );
-                                },
+                                      );
+                                    },
                                 errorBuilder: (context, error, stackTrace) {
                                   return Container(
                                     color: AppColor.backgroundLight,
@@ -964,9 +999,15 @@ class _TestimonialsScreenState extends State<TestimonialsScreen>
     );
   }
 
-  Widget _buildShimmerList(double Function(double) scaleFor, double horizontalPadding) {
+  Widget _buildShimmerList(
+    double Function(double) scaleFor,
+    double horizontalPadding,
+  ) {
     return ListView.builder(
-      padding: EdgeInsets.symmetric(horizontal: horizontalPadding, vertical: 20),
+      padding: EdgeInsets.symmetric(
+        horizontal: horizontalPadding,
+        vertical: 20,
+      ),
       itemCount: 5,
       itemBuilder: (context, index) {
         return Container(
@@ -989,21 +1030,18 @@ class _TestimonialsScreenState extends State<TestimonialsScreen>
     );
   }
 
-  Widget _buildEmptyState(String title, String message, double Function(double) scaleFor) {
+  Widget _buildEmptyState(
+    String title,
+    String message,
+    double Function(double) scaleFor,
+  ) {
     return Center(
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(
-            Icons.inbox_outlined,
-            size: 100,
-            color: AppColor.iconSecondary,
-          ),
+          Icon(Icons.inbox_outlined, size: 100, color: AppColor.iconSecondary),
           const SizedBox(height: 24),
-          Text(
-            title,
-            style: AppTypography.headingMedium,
-          ),
+          Text(title, style: AppTypography.headingMedium),
           const SizedBox(height: 8),
           Text(
             message,
@@ -1022,11 +1060,7 @@ class _TestimonialsScreenState extends State<TestimonialsScreen>
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(
-              Icons.error_outline,
-              size: 64,
-              color: AppColor.error,
-            ),
+            Icon(Icons.error_outline, size: 64, color: AppColor.error),
             const SizedBox(height: 16),
             Text(
               'Error',
@@ -1046,7 +1080,10 @@ class _TestimonialsScreenState extends State<TestimonialsScreen>
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColor.buttonbackgroundcolor,
                 foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 24,
+                  vertical: 12,
+                ),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
                 ),
@@ -1058,5 +1095,3 @@ class _TestimonialsScreenState extends State<TestimonialsScreen>
     );
   }
 }
-
-

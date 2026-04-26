@@ -7,7 +7,8 @@ import 'package:unity/models/event_model.dart';
 import 'package:unity/screen/rsvp_screen.dart';
 import 'package:unity/screen/add_to_calendar_screen.dart';
 import 'package:unity/screen/join_online_screen.dart';
-import 'package:unity/screen/event_gallery_screen.dart';
+
+import 'package:unity/widgets/shared_app_bar.dart';
 
 class EventDetailsScreen extends StatelessWidget {
   final EventModel event;
@@ -18,7 +19,7 @@ class EventDetailsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.white,
-      appBar: AppBar(
+      appBar: SharedAppBar(
         backgroundColor: Colors.white,
         elevation: 0,
         leading: IconButton(
@@ -69,27 +70,40 @@ class EventDetailsScreen extends StatelessWidget {
                   // Event Information
                   Row(
                     children: [
-                      Icon(Icons.calendar_today, size: 20, color: Colors.grey.shade600),
+                      Icon(
+                        Icons.calendar_today,
+                        size: 20,
+                        color: Colors.grey.shade600,
+                      ),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
                           '${_formatDate(event.date)} | ${event.time}',
-                          style: AppTypography.body.withColor(Colors.grey.shade700),
+                          style: AppTypography.body.withColor(
+                            Colors.grey.shade700,
+                          ),
                         ),
                       ),
                       IconButton(
-                        icon: const Icon(Icons.add, color: AppColor.buttonbackgroundcolor),
+                        icon: const Icon(
+                          Icons.add,
+                          color: AppColor.buttonbackgroundcolor,
+                        ),
                         onPressed: () {
                           Navigator.push(
                             context,
                             MaterialPageRoute(
-                              builder: (context) => AddToCalendarScreen(event: event),
+                              builder: (context) =>
+                                  AddToCalendarScreen(event: event),
                             ),
                           );
                         },
                       ),
                       IconButton(
-                        icon: const Icon(Icons.share, color: AppColor.buttonbackgroundcolor),
+                        icon: const Icon(
+                          Icons.share,
+                          color: AppColor.buttonbackgroundcolor,
+                        ),
                         onPressed: () {
                           ScaffoldMessenger.of(context).showSnackBar(
                             const SnackBar(content: Text('Event shared!')),
@@ -101,7 +115,11 @@ class EventDetailsScreen extends StatelessWidget {
                   const SizedBox(height: 12),
                   Row(
                     children: [
-                      Icon(Icons.location_on, size: 20, color: Colors.grey.shade600),
+                      Icon(
+                        Icons.location_on,
+                        size: 20,
+                        color: Colors.grey.shade600,
+                      ),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Column(
@@ -109,12 +127,16 @@ class EventDetailsScreen extends StatelessWidget {
                           children: [
                             Text(
                               event.location,
-                              style: AppTypography.body.withColor(Colors.grey.shade700),
+                              style: AppTypography.body.withColor(
+                                Colors.grey.shade700,
+                              ),
                             ),
                             if (event.address != null)
                               Text(
                                 event.address!,
-                                style: AppTypography.caption.withColor(Colors.grey.shade500),
+                                style: AppTypography.caption.withColor(
+                                  Colors.grey.shade500,
+                                ),
                               ),
                           ],
                         ),
@@ -132,7 +154,9 @@ class EventDetailsScreen extends StatelessWidget {
                     const SizedBox(height: 12),
                     Text(
                       event.description!,
-                      style: AppTypography.body.withColor(Colors.grey.shade700).copyWith(height: 1.5),
+                      style: AppTypography.body
+                          .withColor(Colors.grey.shade700)
+                          .copyWith(height: 1.5),
                     ),
                     const SizedBox(height: 8),
                     TextButton(
@@ -176,12 +200,15 @@ class EventDetailsScreen extends StatelessWidget {
                               const SizedBox(height: 8),
                               Text(
                                 speaker.name,
-                                style: AppTypography.labelMedium.semiBold.withColor(Colors.black87),
+                                style: AppTypography.labelMedium.semiBold
+                                    .withColor(Colors.black87),
                                 textAlign: TextAlign.center,
                               ),
                               Text(
                                 '${speaker.title}${speaker.company != null ? ', ${speaker.company}' : ''}',
-                                style: AppTypography.labelSmall.withColor(Colors.grey.shade600),
+                                style: AppTypography.labelSmall.withColor(
+                                  Colors.grey.shade600,
+                                ),
                                 textAlign: TextAlign.center,
                               ),
                             ],
@@ -201,7 +228,8 @@ class EventDetailsScreen extends StatelessWidget {
                           Navigator.push(
                             context,
                             MaterialPageRoute(
-                              builder: (context) => JoinOnlineScreen(event: event),
+                              builder: (context) =>
+                                  JoinOnlineScreen(event: event),
                             ),
                           );
                         },
@@ -250,19 +278,25 @@ class EventDetailsScreen extends StatelessWidget {
           ],
         ),
       ),
-      bottomNavigationBar: BottomNavBar(
-        currentIndex: 2,
-        onTap: (index) {},
-      ),
+      bottomNavigationBar: BottomNavBar(currentIndex: 2, onTap: (index) {}),
     );
   }
 
   String _formatDate(DateTime date) {
     const months = [
-      'January', 'February', 'March', 'April', 'May', 'June',
-      'July', 'August', 'September', 'October', 'November', 'December'
+      'January',
+      'February',
+      'March',
+      'April',
+      'May',
+      'June',
+      'July',
+      'August',
+      'September',
+      'October',
+      'November',
+      'December',
     ];
     return '${months[date.month - 1]} ${date.day}, ${date.year}';
   }
 }
-

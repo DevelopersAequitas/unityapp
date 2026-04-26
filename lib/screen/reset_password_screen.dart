@@ -4,6 +4,7 @@ import 'package:unity/screen/login_screen.dart';
 import 'package:unity/services/api_service.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
+import 'package:unity/widgets/shared_app_bar.dart';
 
 class ResetPasswordScreen extends StatefulWidget {
   final String email;
@@ -113,21 +114,20 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
             // Navigate to login screen
             Navigator.pushAndRemoveUntil(
               context,
-              MaterialPageRoute(
-                builder: (context) => const LoginScreen(),
-              ),
+              MaterialPageRoute(builder: (context) => const LoginScreen()),
               (Route<dynamic> route) => false,
             );
           } else {
             // Handle error response
             final errorMessage = _apiService.extractErrorMessage(response);
-            String displayMessage = errorMessage.isNotEmpty 
-                ? errorMessage 
+            String displayMessage = errorMessage.isNotEmpty
+                ? errorMessage
                 : 'Failed to reset password. Please check your OTP and try again.';
-            
+
             // Check if OTP is invalid
             if (response.statusCode == 422) {
-              displayMessage = 'Invalid OTP or email. Please verify and try again.';
+              displayMessage =
+                  'Invalid OTP or email. Please verify and try again.';
             }
 
             ScaffoldMessenger.of(context).showSnackBar(
@@ -147,7 +147,9 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
 
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: const Text('Network error. Please check your connection.'),
+              content: const Text(
+                'Network error. Please check your connection.',
+              ),
               backgroundColor: Colors.red,
               behavior: SnackBarBehavior.floating,
             ),
@@ -202,22 +204,13 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
 
     return Scaffold(
       backgroundColor: AppColor.white,
-      appBar: AppBar(
+      appBar: SharedAppBar(
         backgroundColor: AppColor.white,
         elevation: 0,
-        systemOverlayStyle: SystemUiOverlayStyle.dark,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new, size: 20),
-          color: AppColor.headingtext,
-          onPressed: () {
-            Navigator.pop(context);
-          },
-        ),
+        
       ),
       body: SafeArea(
-        minimum: EdgeInsets.only(
-          bottom: keyboardVisible ? 8 : 0,
-        ),
+        minimum: EdgeInsets.only(bottom: keyboardVisible ? 8 : 0),
         child: SingleChildScrollView(
           physics: const BouncingScrollPhysics(),
           keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
@@ -284,7 +277,9 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                           },
                           validator: _validateNewPassword,
                           onFieldSubmitted: (value) {
-                            FocusScope.of(context).requestFocus(_confirmPasswordFocus);
+                            FocusScope.of(
+                              context,
+                            ).requestFocus(_confirmPasswordFocus);
                           },
                           w: w,
                           isTablet: isTablet,
@@ -313,7 +308,8 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                           obscureText: _obscureConfirmPassword,
                           onToggleVisibility: () {
                             setState(() {
-                              _obscureConfirmPassword = !_obscureConfirmPassword;
+                              _obscureConfirmPassword =
+                                  !_obscureConfirmPassword;
                             });
                           },
                           validator: _validateConfirmPassword,
@@ -386,9 +382,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
         Text(
           "Enter your new password below",
           textAlign: TextAlign.center,
-          style: AppTypography.body.copyWith(
-            color: Colors.grey.shade600,
-          ),
+          style: AppTypography.body.copyWith(color: Colors.grey.shade600),
         ),
       ],
     );
@@ -413,9 +407,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
       alignment: Alignment.centerLeft,
       child: Text(
         text,
-        style: AppTypography.inputLabel.copyWith(
-          color: AppColor.headingtext,
-        ),
+        style: AppTypography.inputLabel.copyWith(color: AppColor.headingtext),
       ),
     );
   }
@@ -446,9 +438,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
       focusNode: focusNode,
       obscureText: obscureText,
       textInputAction: TextInputAction.next,
-      style: AppTypography.input.copyWith(
-        color: AppColor.headingtext,
-      ),
+      style: AppTypography.input.copyWith(color: AppColor.headingtext),
       validator: validator,
       onFieldSubmitted: onFieldSubmitted,
       decoration: InputDecoration(
@@ -471,17 +461,11 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
         ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(
-            color: Colors.grey.shade300,
-            width: 1.5,
-          ),
+          borderSide: BorderSide(color: Colors.grey.shade300, width: 1.5),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(
-            color: Colors.grey.shade300,
-            width: 1.5,
-          ),
+          borderSide: BorderSide(color: Colors.grey.shade300, width: 1.5),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
@@ -492,17 +476,11 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(
-            color: Colors.red,
-            width: 1.5,
-          ),
+          borderSide: const BorderSide(color: Colors.red, width: 1.5),
         ),
         focusedErrorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(
-            color: Colors.red,
-            width: 2,
-          ),
+          borderSide: const BorderSide(color: Colors.red, width: 2),
         ),
       ),
     );
@@ -554,12 +532,9 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
               )
             : Text(
                 "Reset Password",
-                style: AppTypography.button.copyWith(
-                  color: AppColor.white,
-                ),
+                style: AppTypography.button.copyWith(color: AppColor.white),
               ),
       ),
     );
   }
 }
-

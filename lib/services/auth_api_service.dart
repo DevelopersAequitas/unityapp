@@ -27,6 +27,7 @@ class AuthApiService {
     String? passwordConfirmation,
     required String companyName,
     required String designation,
+    String? referralCode,
   }) async {
     try {
       final body = <String, dynamic>{
@@ -37,6 +38,11 @@ class AuthApiService {
         'company_name': companyName,
         'designation': designation,
       };
+
+      if (referralCode != null && referralCode.trim().isNotEmpty) {
+        body['referral_code'] = referralCode.trim();
+      }
+
       final p = password?.trim() ?? '';
       if (p.isNotEmpty) {
         body['password'] = p;
@@ -65,8 +71,7 @@ class AuthApiService {
             }
           }
         } catch (e) {
-          // Token extraction failed, but registration was successful
-          // User might need to login separately
+          // Token extraction failed
         }
 
         // Save token if available
@@ -89,6 +94,33 @@ class AuthApiService {
       return {
         'success': false,
         'message': 'Network error. Please check your connection.',
+      };
+    }
+  }
+
+  Future<Map<String, dynamic>> validateReferralCode(String code) async {
+    try {
+      final response = await _apiService.get(
+        '/referrals/validate?referral_code=$code',
+        requiresAuth: false,
+      );
+
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        return {
+          'success': true,
+          'data': data,
+        };
+      } else {
+        return {
+          'success': false,
+          'message': 'Invalid referral code',
+        };
+      }
+    } catch (e) {
+      return {
+        'success': false,
+        'message': 'Failed to validate referral code',
       };
     }
   }

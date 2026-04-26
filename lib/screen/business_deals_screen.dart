@@ -8,18 +8,19 @@ import 'package:unity/services/auth_storage.dart';
 import 'package:unity/screen/deal_form_screen.dart';
 import 'package:unity/screen/home_screen.dart';
 import 'package:unity/screen/my_activity_screen.dart';
-import 'package:unity/screen/create_post_screen.dart';
 import 'package:unity/screen/my_connections_screen.dart';
 import 'package:unity/screen/latest_updates_screen.dart';
+import 'package:unity/screen/main_layout_screen.dart';
 import 'package:unity/services/access_control_service.dart';
 import 'package:unity/widgets/activities_bottom_sheet.dart';
+import 'package:unity/widgets/shared_app_bar.dart';
 import 'package:unity/widgets/subscription_bottom_sheet.dart';
 import 'dart:convert';
 import 'package:intl/intl.dart';
 
 class BusinessDealsScreen extends StatefulWidget {
   final int? initialTab;
-  
+
   const BusinessDealsScreen({super.key, this.initialTab});
 
   @override
@@ -41,7 +42,11 @@ class _BusinessDealsScreenState extends State<BusinessDealsScreen>
   void initState() {
     super.initState();
     final initialIndex = widget.initialTab ?? 0;
-    _tabController = TabController(length: 2, vsync: this, initialIndex: initialIndex);
+    _tabController = TabController(
+      length: 2,
+      vsync: this,
+      initialIndex: initialIndex,
+    );
     _loadGivenDeals();
     _loadReceivedDeals();
   }
@@ -83,7 +88,7 @@ class _BusinessDealsScreenState extends State<BusinessDealsScreen>
           try {
             final data = jsonDecode(response.body);
             List<Map<String, dynamic>> deals = [];
-  
+
             if (data is Map<String, dynamic>) {
               if (data.containsKey('data') && data['data'] is Map) {
                 final dataMap = data['data'] as Map<String, dynamic>;
@@ -114,7 +119,8 @@ class _BusinessDealsScreenState extends State<BusinessDealsScreen>
           try {
             if (response.body.isNotEmpty) {
               final errorData = jsonDecode(response.body);
-              errorMessage = errorData['message'] ??
+              errorMessage =
+                  errorData['message'] ??
                   errorData['error'] ??
                   'Failed to load given deals (Status: ${response.statusCode})';
             }
@@ -200,7 +206,8 @@ class _BusinessDealsScreenState extends State<BusinessDealsScreen>
           try {
             if (response.body.isNotEmpty) {
               final errorData = jsonDecode(response.body);
-              errorMessage = errorData['message'] ??
+              errorMessage =
+                  errorData['message'] ??
                   errorData['error'] ??
                   'Failed to load received deals (Status: ${response.statusCode})';
             }
@@ -249,7 +256,8 @@ class _BusinessDealsScreenState extends State<BusinessDealsScreen>
     }
     final query = _searchController.text.toLowerCase();
     return _givenDeals.where((deal) {
-      final otherUserName = deal['other_user_name']?.toString().toLowerCase() ?? '';
+      final otherUserName =
+          deal['other_user_name']?.toString().toLowerCase() ?? '';
       final dealAmount = deal['deal_amount']?.toString() ?? '';
       final comment = deal['comment']?.toString().toLowerCase() ?? '';
       final dealDate = deal['deal_date']?.toString() ?? '';
@@ -266,7 +274,8 @@ class _BusinessDealsScreenState extends State<BusinessDealsScreen>
     }
     final query = _searchController.text.toLowerCase();
     return _receivedDeals.where((deal) {
-      final otherUserName = deal['other_user_name']?.toString().toLowerCase() ?? '';
+      final otherUserName =
+          deal['other_user_name']?.toString().toLowerCase() ?? '';
       final dealAmount = deal['deal_amount']?.toString() ?? '';
       final comment = deal['comment']?.toString().toLowerCase() ?? '';
       final dealDate = deal['deal_date']?.toString() ?? '';
@@ -319,19 +328,17 @@ class _BusinessDealsScreenState extends State<BusinessDealsScreen>
                   child: CircleAvatar(
                     radius: AppAvatarSizes.medium,
                     backgroundColor: AppColor.primaryUltraLight,
-                    backgroundImage: profilePhotoUrl != null &&
+                    backgroundImage:
+                        profilePhotoUrl != null &&
                             profilePhotoUrl.isNotEmpty &&
                             profilePhotoUrl.startsWith('http')
                         ? NetworkImage(profilePhotoUrl) as ImageProvider
                         : null,
-                    child: profilePhotoUrl == null ||
+                    child:
+                        profilePhotoUrl == null ||
                             profilePhotoUrl.isEmpty ||
                             !profilePhotoUrl.startsWith('http')
-                        ? Icon(
-                            Icons.person,
-                            size: 24,
-                            color: AppColor.primary,
-                          )
+                        ? Icon(Icons.person, size: 24, color: AppColor.primary)
                         : null,
                   ),
                 ),
@@ -463,11 +470,7 @@ class _BusinessDealsScreenState extends State<BusinessDealsScreen>
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(
-              Icons.error_outline,
-              size: 64,
-              color: AppColor.error,
-            ),
+            Icon(Icons.error_outline, size: 64, color: AppColor.error),
             const SizedBox(height: 16),
             Text(
               error,
@@ -496,9 +499,7 @@ class _BusinessDealsScreenState extends State<BusinessDealsScreen>
     // Navigate to HomeScreen (which has the drawer) instead of just popping
     Navigator.pushReplacement(
       context,
-      MaterialPageRoute(
-        builder: (context) => const HomeScreen(),
-      ),
+      MaterialPageRoute(builder: (context) => const HomeScreen()),
     );
   }
 
@@ -514,285 +515,272 @@ class _BusinessDealsScreenState extends State<BusinessDealsScreen>
       },
       child: Scaffold(
         backgroundColor: AppColor.backgroundLight,
-        appBar: AppBar(
-          backgroundColor: Colors.white,
-          elevation: 0,
-          leading: IconButton(
-            icon: const Icon(Icons.arrow_back, color: AppColor.textPrimary),
-            onPressed: _handleBackNavigation,
-          ),
-        title: Text(
-          'Business Deals',
-          style: AppTypography.h4.copyWith(
-            color: AppColor.textPrimary,
+        appBar: SharedAppBar(
+          title: Text('Business Deals'),
+          bottom: TabBar(
+            controller: _tabController,
+            labelColor: AppColor.primary,
+            unselectedLabelColor: AppColor.textSecondary,
+            indicatorColor: AppColor.primary,
+            indicatorWeight: 3,
+            tabs: const [
+              Tab(text: 'Business Deal Received'),
+              Tab(text: 'Business Deal Given'),
+            ],
           ),
         ),
-        bottom: TabBar(
-          controller: _tabController,
-          labelColor: AppColor.primary,
-          unselectedLabelColor: AppColor.textSecondary,
-          indicatorColor: AppColor.primary,
-          indicatorWeight: 3,
-          tabs: const [
-            Tab(text: 'Business Deal Received'),
-            Tab(text: 'Business Deal Given'),
-          ],
-        ),
-      ),
-      body: Column(
-        children: [
-          // Search Bar
-          Container(
-            margin: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(12),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withOpacity(0.05),
-                  blurRadius: 10,
-                  offset: const Offset(0, 2),
-                ),
-              ],
-            ),
-            child: TextField(
-              controller: _searchController,
-              decoration: InputDecoration(
-                hintText: 'Search By Name, Amount, Or Comment...',
-                hintStyle: AppTypography.bodySmall.copyWith(
-                  color: AppColor.textTertiary,
-                ),
-                prefixIcon: Icon(
-                  Icons.search,
-                  color: AppColor.iconSecondary,
-                  size: 22,
-                ),
-                suffixIcon: ValueListenableBuilder<TextEditingValue>(
-                  valueListenable: _searchController,
-                  builder: (context, value, child) {
-                    return value.text.isNotEmpty
-                        ? IconButton(
-                            icon: Icon(
-                              Icons.clear,
-                              color: AppColor.iconSecondary,
-                              size: 20,
-                            ),
-                            onPressed: () {
-                              setState(() {
-                                _searchController.clear();
-                              });
-                            },
-                          )
-                        : const SizedBox.shrink();
-                  },
-                ),
-                border: InputBorder.none,
-                enabledBorder: InputBorder.none,
-                focusedBorder: InputBorder.none,
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 14,
-                ),
+        body: Column(
+          children: [
+            // Search Bar
+            Container(
+              margin: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(12),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.05),
+                    blurRadius: 10,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
               ),
-              onChanged: (value) {
-                setState(() {});
-              },
+              child: TextField(
+                controller: _searchController,
+                decoration: InputDecoration(
+                  hintText: 'Search By Name, Amount, Or Comment...',
+                  hintStyle: AppTypography.bodySmall.copyWith(
+                    color: AppColor.textTertiary,
+                  ),
+                  prefixIcon: Icon(
+                    Icons.search,
+                    color: AppColor.iconSecondary,
+                    size: 22,
+                  ),
+                  suffixIcon: ValueListenableBuilder<TextEditingValue>(
+                    valueListenable: _searchController,
+                    builder: (context, value, child) {
+                      return value.text.isNotEmpty
+                          ? IconButton(
+                              icon: Icon(
+                                Icons.clear,
+                                color: AppColor.iconSecondary,
+                                size: 20,
+                              ),
+                              onPressed: () {
+                                setState(() {
+                                  _searchController.clear();
+                                });
+                              },
+                            )
+                          : const SizedBox.shrink();
+                    },
+                  ),
+                  border: InputBorder.none,
+                  enabledBorder: InputBorder.none,
+                  focusedBorder: InputBorder.none,
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 14,
+                  ),
+                ),
+                onChanged: (value) {
+                  setState(() {});
+                },
+              ),
             ),
-          ),
-          // Tab Content
-          Expanded(
-            child: TabBarView(
-              controller: _tabController,
-              children: [
-                // Given Deals Tab (Tab 0)
-                Builder(
-                  builder: (context) {
-                    if (_isLoadingGiven) {
-                      return const Center(child: CircularProgressIndicator());
-                    }
-                    if (_errorGiven != null) {
-                      return _buildErrorState(_errorGiven!, _loadGivenDeals);
-                    }
-                    final filtered = _getFilteredGivenDeals();
-                    if (filtered.isEmpty && _givenDeals.isNotEmpty) {
-                      return Center(
-                        child: Padding(
-                          padding: const EdgeInsets.all(32),
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(
-                                Icons.search_off,
-                                size: 64,
-                                color: AppColor.textTertiary,
-                              ),
-                              const SizedBox(height: 16),
-                              Text(
-                                'No deals found',
-                                style: AppTypography.h4.copyWith(
-                                  color: AppColor.textHeading,
+            // Tab Content
+            Expanded(
+              child: TabBarView(
+                controller: _tabController,
+                children: [
+                  // Given Deals Tab (Tab 0)
+                  Builder(
+                    builder: (context) {
+                      if (_isLoadingGiven) {
+                        return const Center(child: CircularProgressIndicator());
+                      }
+                      if (_errorGiven != null) {
+                        return _buildErrorState(_errorGiven!, _loadGivenDeals);
+                      }
+                      final filtered = _getFilteredGivenDeals();
+                      if (filtered.isEmpty && _givenDeals.isNotEmpty) {
+                        return Center(
+                          child: Padding(
+                            padding: const EdgeInsets.all(32),
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(
+                                  Icons.search_off,
+                                  size: 64,
+                                  color: AppColor.textTertiary,
                                 ),
-                              ),
-                              const SizedBox(height: 8),
-                              Text(
-                                'Try adjusting your search',
-                                style: AppTypography.bodySmall.copyWith(
-                                  color: AppColor.textSecondary,
+                                const SizedBox(height: 16),
+                                Text(
+                                  'No deals found',
+                                  style: AppTypography.h4.copyWith(
+                                    color: AppColor.textHeading,
+                                  ),
                                 ),
-                              ),
-                            ],
+                                const SizedBox(height: 8),
+                                Text(
+                                  'Try adjusting your search',
+                                  style: AppTypography.bodySmall.copyWith(
+                                    color: AppColor.textSecondary,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
-                        ),
-                      );
-                    }
-                    if (filtered.isEmpty) {
+                        );
+                      }
+                      if (filtered.isEmpty) {
+                        return RefreshIndicator(
+                          onRefresh: _loadGivenDeals,
+                          child: SingleChildScrollView(
+                            physics: const AlwaysScrollableScrollPhysics(),
+                            child: SizedBox(
+                              height: MediaQuery.of(context).size.height * 0.5,
+                              child: _buildEmptyState('No Deals Given Yet'),
+                            ),
+                          ),
+                        );
+                      }
                       return RefreshIndicator(
                         onRefresh: _loadGivenDeals,
-                        child: SingleChildScrollView(
-                          physics: const AlwaysScrollableScrollPhysics(),
-                          child: SizedBox(
-                            height: MediaQuery.of(context).size.height * 0.5,
-                            child: _buildEmptyState('No Deals Given Yet'),
-                          ),
+                        child: ListView.builder(
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          itemCount: filtered.length,
+                          itemBuilder: (context, index) {
+                            return _buildDealCard(filtered[index]);
+                          },
                         ),
                       );
-                    }
-                    return RefreshIndicator(
-                      onRefresh: _loadGivenDeals,
-                      child: ListView.builder(
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        itemCount: filtered.length,
-                        itemBuilder: (context, index) {
-                          return _buildDealCard(filtered[index]);
-                        },
-                      ),
-                    );
-                  },
-                ),
-                // Received Deals Tab (Tab 1)
-                Builder(
-                  builder: (context) {
-                    if (_isLoadingReceived) {
-                      return const Center(child: CircularProgressIndicator());
-                    }
-                    if (_errorReceived != null) {
-                      return _buildErrorState(_errorReceived!, _loadReceivedDeals);
-                    }
-                    final filtered = _getFilteredReceivedDeals();
-                    if (filtered.isEmpty && _receivedDeals.isNotEmpty) {
-                      return Center(
-                        child: Padding(
-                          padding: const EdgeInsets.all(32),
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(
-                                Icons.search_off,
-                                size: 64,
-                                color: AppColor.textTertiary,
-                              ),
-                              const SizedBox(height: 16),
-                              Text(
-                                'No deals found',
-                                style: AppTypography.h4.copyWith(
-                                  color: AppColor.textHeading,
+                    },
+                  ),
+                  // Received Deals Tab (Tab 1)
+                  Builder(
+                    builder: (context) {
+                      if (_isLoadingReceived) {
+                        return const Center(child: CircularProgressIndicator());
+                      }
+                      if (_errorReceived != null) {
+                        return _buildErrorState(
+                          _errorReceived!,
+                          _loadReceivedDeals,
+                        );
+                      }
+                      final filtered = _getFilteredReceivedDeals();
+                      if (filtered.isEmpty && _receivedDeals.isNotEmpty) {
+                        return Center(
+                          child: Padding(
+                            padding: const EdgeInsets.all(32),
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(
+                                  Icons.search_off,
+                                  size: 64,
+                                  color: AppColor.textTertiary,
                                 ),
-                              ),
-                              const SizedBox(height: 8),
-                              Text(
-                                'Try adjusting your search',
-                                style: AppTypography.bodySmall.copyWith(
-                                  color: AppColor.textSecondary,
+                                const SizedBox(height: 16),
+                                Text(
+                                  'No deals found',
+                                  style: AppTypography.h4.copyWith(
+                                    color: AppColor.textHeading,
+                                  ),
                                 ),
-                              ),
-                            ],
+                                const SizedBox(height: 8),
+                                Text(
+                                  'Try adjusting your search',
+                                  style: AppTypography.bodySmall.copyWith(
+                                    color: AppColor.textSecondary,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
-                        ),
-                      );
-                    }
-                    if (filtered.isEmpty) {
+                        );
+                      }
+                      if (filtered.isEmpty) {
+                        return RefreshIndicator(
+                          onRefresh: _loadReceivedDeals,
+                          child: SingleChildScrollView(
+                            physics: const AlwaysScrollableScrollPhysics(),
+                            child: SizedBox(
+                              height: MediaQuery.of(context).size.height * 0.5,
+                              child: _buildEmptyState('No Deals Received Yet'),
+                            ),
+                          ),
+                        );
+                      }
                       return RefreshIndicator(
                         onRefresh: _loadReceivedDeals,
-                        child: SingleChildScrollView(
-                          physics: const AlwaysScrollableScrollPhysics(),
-                          child: SizedBox(
-                            height: MediaQuery.of(context).size.height * 0.5,
-                            child: _buildEmptyState('No Deals Received Yet'),
-                          ),
+                        child: ListView.builder(
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          itemCount: filtered.length,
+                          itemBuilder: (context, index) {
+                            return _buildDealCard(filtered[index]);
+                          },
                         ),
                       );
-                    }
-                    return RefreshIndicator(
-                      onRefresh: _loadReceivedDeals,
-                      child: ListView.builder(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                        itemCount: filtered.length,
-                        itemBuilder: (context, index) {
-                          return _buildDealCard(filtered[index]);
-                        },
-                      ),
-                    );
-                  },
-                ),
-              ],
+                    },
+                  ),
+                ],
+              ),
             ),
-          ),
-        ],
-      ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () async {
-          // For free_peer users, block opening the Business Deal form.
-          await AccessControlService.refreshFromServerIfPossible();
-          if (AccessControlService.isFreePeer) {
-            showSubscriptionBottomSheet(context);
-            return;
-          }
-
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (context) => const DealFormScreen(),
-            ),
-          ).then((_) {
-            // Refresh deals after adding new one
-            _loadGivenDeals();
-            _loadReceivedDeals();
-          });
-        },
-        backgroundColor: AppColor.primary,
-        icon: const Icon(Icons.add, color: Colors.white),
-        label: const Text(
-          'Add Business Deal',
-          style: TextStyle(
-            color: Colors.white,
-            fontWeight: FontWeight.w600,
-          ),
+          ],
         ),
-      ),
-      bottomNavigationBar: BottomNavBar(
-        // Keep Home tab highlighted even on activity screens
-        currentIndex: 0,
-        onTap: (index) {
-          // Close drawer if it's open before navigation
-          try {
-            final scaffold = Scaffold.of(context);
-            if (scaffold.isDrawerOpen) {
-              scaffold.closeDrawer();
-              // Wait a frame for drawer to close before navigating
-              WidgetsBinding.instance.addPostFrameCallback((_) {
-                if (mounted) {
-                  _performNavigation(index);
-                }
-              });
+        floatingActionButton: FloatingActionButton.extended(
+          onPressed: () async {
+            // For free_peer users, block opening the Business Deal form.
+            await AccessControlService.refreshFromServerIfPossible();
+            if (AccessControlService.isFreePeer) {
+              showSubscriptionBottomSheet(context);
               return;
             }
-          } catch (e) {
-            // If context is not available, proceed with navigation
-          }
-          
-          _performNavigation(index);
-        },
-      ),
+
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (context) => const DealFormScreen()),
+            ).then((_) {
+              // Refresh deals after adding new one
+              _loadGivenDeals();
+              _loadReceivedDeals();
+            });
+          },
+          backgroundColor: AppColor.primary,
+          icon: const Icon(Icons.add, color: Colors.white),
+          label: const Text(
+            'Add Business Deal',
+            style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
+          ),
+        ),
+        // bottomNavigationBar: BottomNavBar(
+        //   // Keep Home tab highlighted even on activity screens
+        //   currentIndex: 0,
+        //   onTap: (index) {
+        //     // Close drawer if it's open before navigation
+        //     try {
+        //       final scaffold = Scaffold.of(context);
+        //       if (scaffold.isDrawerOpen) {
+        //         scaffold.closeDrawer();
+        //         // Wait a frame for drawer to close before navigating
+        //         WidgetsBinding.instance.addPostFrameCallback((_) {
+        //           if (mounted) {
+        //             _performNavigation(index);
+        //           }
+        //         });
+        //         return;
+        //       }
+        //     } catch (e) {
+        //       // If context is not available, proceed with navigation
+        //     }
+
+        //     _performNavigation(index);
+        //   },
+        // ),
       ),
     );
   }
@@ -802,9 +790,9 @@ class _BusinessDealsScreenState extends State<BusinessDealsScreen>
       MaterialPageRoute(
         builder: (context) => Scaffold(
           backgroundColor: Colors.black,
-          appBar: AppBar(
+          appBar: SharedAppBar(
             backgroundColor: Colors.black,
-            iconTheme: const IconThemeData(color: Colors.white),
+            // iconTheme: const IconThemeData(color: Colors.white),
             elevation: 0,
           ),
           body: Center(
@@ -820,9 +808,11 @@ class _BusinessDealsScreenState extends State<BusinessDealsScreen>
                     child: CircularProgressIndicator(
                       value: loadingProgress.expectedTotalBytes != null
                           ? loadingProgress.cumulativeBytesLoaded /
-                              loadingProgress.expectedTotalBytes!
+                                loadingProgress.expectedTotalBytes!
                           : null,
-                      valueColor: const AlwaysStoppedAnimation<Color>(Colors.white),
+                      valueColor: const AlwaysStoppedAnimation<Color>(
+                        Colors.white,
+                      ),
                     ),
                   );
                 },
@@ -880,12 +870,9 @@ class _BusinessDealsScreenState extends State<BusinessDealsScreen>
       case 4:
         Navigator.pushReplacement(
           context,
-          MaterialPageRoute(
-            builder: (context) => const LatestUpdatesScreen(),
-          ),
+          MaterialPageRoute(builder: (context) => const LatestUpdatesScreen()),
         );
         break;
     }
   }
 }
-

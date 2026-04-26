@@ -5,11 +5,11 @@ import 'package:unity/widgets/bottom_nav_bar.dart';
 import 'package:unity/screen/home_screen.dart';
 import 'package:unity/screen/my_connections_screen.dart';
 import 'package:unity/screen/latest_updates_screen.dart';
-import 'package:unity/screen/create_post_screen.dart';
 import 'package:unity/widgets/activities_bottom_sheet.dart';
 import 'package:unity/services/api_service.dart';
 import 'dart:convert';
 import 'package:unity/screen/circular_detail_screen.dart';
+import 'package:unity/widgets/shared_app_bar.dart';
 
 class CircularsScreen extends StatefulWidget {
   const CircularsScreen({super.key});
@@ -59,9 +59,7 @@ class _CircularsScreenState extends State<CircularsScreen> {
       case 4:
         Navigator.pushReplacement(
           context,
-          MaterialPageRoute(
-            builder: (context) => const LatestUpdatesScreen(),
-          ),
+          MaterialPageRoute(builder: (context) => const LatestUpdatesScreen()),
         );
         break;
     }
@@ -84,48 +82,8 @@ class _CircularsScreenState extends State<CircularsScreen> {
 
     return Scaffold(
       backgroundColor: const Color(0xFFF8F9FA),
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        leading: IconButton(
-          icon: Container(
-            padding: EdgeInsets.all(scaleFor(8)),
-            decoration: BoxDecoration(
-              color: AppColor.backgroundSecondary,
-              shape: BoxShape.circle,
-            ),
-            child: Icon(
-              Icons.arrow_back_ios_new_rounded,
-              color: AppColor.primary,
-              size: scaleFor(18),
-            ),
-          ),
-          onPressed: () {
-            Navigator.pop(context);
-          },
-        ),
-        title: Text(
-          'Circulars',
-          style: AppTypography.headingMedium.copyWith(
-            color: AppColor.textHeading,
-            fontSize: scaleFor(18),
-            letterSpacing: -0.2,
-          ),
-        ),
-        centerTitle: false,
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(1),
-          child: Container(
-            height: 1,
-            color: AppColor.divider.withOpacity(0.3),
-          ),
-        ),
-      ),
+      appBar: SharedAppBar(title: Text('Circulars')),
       body: _buildBody(scaleFor),
-      bottomNavigationBar: BottomNavBar(
-        currentIndex: _currentIndex,
-        onTap: _onTabTapped,
-      ),
     );
   }
 
@@ -184,10 +142,7 @@ class _CircularsScreenState extends State<CircularsScreen> {
                     vertical: scaleFor(12),
                   ),
                 ),
-                child: Text(
-                  'Try Again',
-                  style: AppTypography.button,
-                ),
+                child: Text('Try Again', style: AppTypography.button),
               ),
             ),
           ],
@@ -367,7 +322,9 @@ class _CircularsScreenState extends State<CircularsScreen> {
           _circulars
             ..clear()
             ..addAll(
-              items.whereType<Map<String, dynamic>>().map((e) => Map<String, dynamic>.from(e)),
+              items.whereType<Map<String, dynamic>>().map(
+                (e) => Map<String, dynamic>.from(e),
+              ),
             );
           _isLoading = false;
         });
@@ -515,12 +472,16 @@ class _CircularsScreenState extends State<CircularsScreen> {
               ],
             ),
           ),
-        ),  
+        ),
       ),
     );
   }
 
-  Widget _buildMiniTag(String label, Color color, double Function(double) scaleFor) {
+  Widget _buildMiniTag(
+    String label,
+    Color color,
+    double Function(double) scaleFor,
+  ) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
       decoration: BoxDecoration(
@@ -538,7 +499,11 @@ class _CircularsScreenState extends State<CircularsScreen> {
     );
   }
 
-  Widget _buildTag(IconData icon, String label, double Function(double) scaleFor) {
+  Widget _buildTag(
+    IconData icon,
+    String label,
+    double Function(double) scaleFor,
+  ) {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -552,8 +517,3 @@ class _CircularsScreenState extends State<CircularsScreen> {
     );
   }
 }
-
-
-
-
-

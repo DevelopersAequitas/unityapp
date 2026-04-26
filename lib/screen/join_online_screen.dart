@@ -3,6 +3,7 @@ import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/widgets/bottom_nav_bar.dart';
 import 'package:unity/models/event_model.dart';
+import 'package:unity/widgets/shared_app_bar.dart';
 
 class JoinOnlineScreen extends StatelessWidget {
   final EventModel event;
@@ -13,7 +14,7 @@ class JoinOnlineScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.white,
-      appBar: AppBar(
+      appBar: SharedAppBar(
         backgroundColor: Colors.white,
         elevation: 0,
         leading: IconButton(
@@ -39,11 +40,7 @@ class JoinOnlineScreen extends StatelessWidget {
                 color: AppColor.buttonbackgroundcolor,
                 shape: BoxShape.circle,
               ),
-              child: const Icon(
-                Icons.videocam,
-                size: 60,
-                color: Colors.white,
-              ),
+              child: const Icon(Icons.videocam, size: 60, color: Colors.white),
             ),
             const SizedBox(height: 40),
 
@@ -61,16 +58,24 @@ class JoinOnlineScreen extends StatelessWidget {
                 children: [
                   Text(
                     event.title,
-                    style: AppTypography.headingMedium.withColor(Colors.black87),
+                    style: AppTypography.headingMedium.withColor(
+                      Colors.black87,
+                    ),
                   ),
                   const SizedBox(height: 12),
                   Row(
                     children: [
-                      Icon(Icons.calendar_today, size: 18, color: Colors.grey.shade600),
+                      Icon(
+                        Icons.calendar_today,
+                        size: 18,
+                        color: Colors.grey.shade600,
+                      ),
                       const SizedBox(width: 8),
                       Text(
                         '${_formatDate(event.date)}, ${event.time} EST',
-                        style: AppTypography.body.withColor(Colors.grey.shade700),
+                        style: AppTypography.body.withColor(
+                          Colors.grey.shade700,
+                        ),
                       ),
                     ],
                   ),
@@ -99,10 +104,7 @@ class JoinOnlineScreen extends StatelessWidget {
                     borderRadius: BorderRadius.circular(12),
                   ),
                 ),
-                child: Text(
-                  'Join Now',
-                  style: AppTypography.button,
-                ),
+                child: Text('Join Now', style: AppTypography.button),
               ),
             ),
             const SizedBox(height: 16),
@@ -119,22 +121,28 @@ class JoinOnlineScreen extends StatelessWidget {
               },
               child: Text(
                 'Copy Meeting Link',
-                style: AppTypography.button.withColor(AppColor.buttonbackgroundcolor),
+                style: AppTypography.button.withColor(
+                  AppColor.buttonbackgroundcolor,
+                ),
               ),
             ),
           ],
         ),
       ),
-      bottomNavigationBar: BottomNavBar(
-        currentIndex: 2,
-        onTap: (index) {},
-      ),
+      bottomNavigationBar: BottomNavBar(currentIndex: 2, onTap: (index) {}),
     );
   }
 
   String _formatDate(DateTime date) {
-    const weekdays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+    const weekdays = [
+      'Monday',
+      'Tuesday',
+      'Wednesday',
+      'Thursday',
+      'Friday',
+      'Saturday',
+      'Sunday',
+    ];
     return weekdays[date.weekday - 1];
   }
 }
-

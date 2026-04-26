@@ -7,24 +7,27 @@ import 'package:unity/screen/my_connections_screen.dart';
 import 'package:unity/screen/create_post_screen.dart';
 import 'package:unity/screen/my_activity_screen.dart';
 import 'package:unity/screen/latest_updates_screen.dart';
+import 'package:unity/widgets/shared_app_bar.dart';
 
 class ReferralReceivedFormScreen extends StatefulWidget {
   const ReferralReceivedFormScreen({super.key});
 
   @override
-  State<ReferralReceivedFormScreen> createState() => _ReferralReceivedFormScreenState();
+  State<ReferralReceivedFormScreen> createState() =>
+      _ReferralReceivedFormScreenState();
 }
 
-class _ReferralReceivedFormScreenState extends State<ReferralReceivedFormScreen> {
+class _ReferralReceivedFormScreenState
+    extends State<ReferralReceivedFormScreen> {
   final _formKey = GlobalKey<FormState>();
   final _referrerNameController = TextEditingController();
   final _referredPartyController = TextEditingController();
   final _natureController = TextEditingController(text: 'Job Opportunity');
   final _dateController = TextEditingController(text: '10/27/2023');
   final _outcomesController = TextEditingController();
-  
+
   String? _selectedReferralType;
-  
+
   // Referral type options
   final List<String> _referralTypes = [
     'customer_referral',
@@ -64,18 +67,7 @@ class _ReferralReceivedFormScreenState extends State<ReferralReceivedFormScreen>
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.grey.shade100,
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.black),
-          onPressed: () => Navigator.pop(context),
-        ),
-        title: Text(
-          'Acknowledge Referral',
-          style: AppTypography.title.withColor(Colors.black),
-        ),
-      ),
+      appBar: SharedAppBar(title: Text('Acknowledge Referral')),
       body: Form(
         key: _formKey,
         child: SingleChildScrollView(
@@ -145,60 +137,59 @@ class _ReferralReceivedFormScreenState extends State<ReferralReceivedFormScreen>
                   onPressed: () {
                     if (_formKey.currentState!.validate()) {
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Referral Acknowledged Successfully!')),
+                        const SnackBar(
+                          content: Text('Referral Acknowledged Successfully!'),
+                        ),
                       );
                       Navigator.pop(context);
                     }
                   },
-                  child: Text(
-                    'Confirm Referral',
-                    style: AppTypography.button,
-                  ),
+                  child: Text('Confirm Referral', style: AppTypography.button),
                 ),
               ),
             ],
           ),
         ),
       ),
-      bottomNavigationBar: BottomNavBar(
-        currentIndex: 3,
-        onTap: (index) {
-          switch (index) {
-            case 0:
-              Navigator.pushReplacement(
-                context,
-                MaterialPageRoute(builder: (context) => const HomeScreen()),
-              );
-              break;
-            case 1:
-              Navigator.pushReplacement(
-                context,
-                MaterialPageRoute(builder: (context) => const MyConnectionsScreen()),
-              );
-              break;
-            case 2:
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (context) => const CreatePostScreen()),
-              );
-              break;
-            case 3:
-              Navigator.pushReplacement(
-                context,
-                MaterialPageRoute(builder: (context) => const MyActivityScreen()),
-              );
-              break;
-            case 4:
-              Navigator.pushReplacement(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => const LatestUpdatesScreen(),
-                ),
-              );
-              break;
-          }
-        },
-      ),
+      // bottomNavigationBar: BottomNavBar(
+      //   currentIndex: 3,
+      //   onTap: (index) {
+      //     switch (index) {
+      //       case 0:
+      //         Navigator.pushReplacement(
+      //           context,
+      //           MaterialPageRoute(builder: (context) => const HomeScreen()),
+      //         );
+      //         break;
+      //       case 1:
+      //         Navigator.pushReplacement(
+      //           context,
+      //           MaterialPageRoute(builder: (context) => const MyConnectionsScreen()),
+      //         );
+      //         break;
+      //       case 2:
+      //         Navigator.push(
+      //           context,
+      //           MaterialPageRoute(builder: (context) => const CreatePostScreen()),
+      //         );
+      //         break;
+      //       case 3:
+      //         Navigator.pushReplacement(
+      //           context,
+      //           MaterialPageRoute(builder: (context) => const MyActivityScreen()),
+      //         );
+      //         break;
+      //       case 4:
+      //         Navigator.pushReplacement(
+      //           context,
+      //           MaterialPageRoute(
+      //             builder: (context) => const LatestUpdatesScreen(),
+      //           ),
+      //         );
+      //         break;
+      //     }
+      //   },
+      // ),
     );
   }
 
@@ -214,10 +205,7 @@ class _ReferralReceivedFormScreenState extends State<ReferralReceivedFormScreen>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          label,
-          style: AppTypography.label.withColor(Colors.black87),
-        ),
+        Text(label, style: AppTypography.label.withColor(Colors.black87)),
         const SizedBox(height: 8),
         TextFormField(
           controller: controller,
@@ -225,7 +213,9 @@ class _ReferralReceivedFormScreenState extends State<ReferralReceivedFormScreen>
           onTap: onTap,
           decoration: InputDecoration(
             hintText: hint,
-            prefixIcon: icon != null ? Icon(icon, color: Colors.grey.shade600) : null,
+            prefixIcon: icon != null
+                ? Icon(icon, color: Colors.grey.shade600)
+                : null,
             suffixIcon: suffixIcon != null
                 ? Icon(suffixIcon, color: Colors.grey.shade600)
                 : null,
@@ -239,7 +229,9 @@ class _ReferralReceivedFormScreenState extends State<ReferralReceivedFormScreen>
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(color: AppColor.buttonbackgroundcolor),
+              borderSide: const BorderSide(
+                color: AppColor.buttonbackgroundcolor,
+              ),
             ),
             filled: true,
             fillColor: Colors.white,
@@ -264,10 +256,7 @@ class _ReferralReceivedFormScreenState extends State<ReferralReceivedFormScreen>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          label,
-          style: AppTypography.label.withColor(Colors.black87),
-        ),
+        Text(label, style: AppTypography.label.withColor(Colors.black87)),
         const SizedBox(height: 8),
         TextFormField(
           controller: controller,
@@ -284,7 +273,9 @@ class _ReferralReceivedFormScreenState extends State<ReferralReceivedFormScreen>
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(color: AppColor.buttonbackgroundcolor),
+              borderSide: const BorderSide(
+                color: AppColor.buttonbackgroundcolor,
+              ),
             ),
             filled: true,
             fillColor: Colors.white,
@@ -304,7 +295,7 @@ class _ReferralReceivedFormScreenState extends State<ReferralReceivedFormScreen>
         ),
         const SizedBox(height: 8),
         DropdownButtonFormField<String>(
-          value: _selectedReferralType,
+          initialValue: _selectedReferralType,
           style: const TextStyle(color: Colors.black87),
           decoration: InputDecoration(
             hintText: 'Select Referral Type',
@@ -319,7 +310,9 @@ class _ReferralReceivedFormScreenState extends State<ReferralReceivedFormScreen>
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(color: AppColor.buttonbackgroundcolor),
+              borderSide: const BorderSide(
+                color: AppColor.buttonbackgroundcolor,
+              ),
             ),
             errorBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
@@ -371,4 +364,3 @@ class _ReferralReceivedFormScreenState extends State<ReferralReceivedFormScreen>
     );
   }
 }
-

@@ -53,6 +53,7 @@ class RegisterBloc extends Bloc<RegisterEvent, RegisterState> {
         phone: event.phone,
         companyName: event.companyName,
         designation: event.designation,
+        referralCode: event.referralCode,
         password: pw.isEmpty ? null : pw,
         passwordConfirmation: pw.isEmpty ? null : pwc,
       );

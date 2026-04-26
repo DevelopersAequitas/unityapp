@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
-import 'package:unity/theme/avatar/app_avatar_sizes.dart';
 import 'package:unity/services/connection_service.dart';
 import 'package:unity/services/api_service.dart';
 import 'package:unity/models/member_model.dart';
-import 'package:unity/models/connection_model.dart';
+import 'package:unity/widgets/shared_app_bar.dart';
 import 'package:unity/widgets/shimmer_widget.dart';
 import 'package:unity/widgets/full_screen_image_viewer.dart';
+import 'package:unity/widgets/expandable_text.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'dart:convert';
 import 'package:unity/services/chat_service.dart';
@@ -15,6 +15,8 @@ import 'package:unity/screen/chat_screen.dart';
 import 'package:unity/models/chat_models.dart';
 import 'package:unity/services/access_control_service.dart';
 import 'package:unity/widgets/subscription_bottom_sheet.dart';
+import 'package:unity/widgets/schedule_meeting_dialog.dart';
+import 'package:unity/services/peer_service.dart';
 
 class MemberProfileScreen extends StatefulWidget {
   final String memberId;
@@ -34,13 +36,16 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
   final ConnectionService _connectionService = ConnectionService();
   final ApiService _apiService = ApiService();
   final ChatService _chatService = ChatService();
-  
+  final PeerService _peerService = PeerService();
+
   MemberDetail? _member;
   bool _isLoading = true;
   String? _errorMessage;
   bool _isConnecting = false;
   String? _connectionStatus; // 'connected', 'pending', 'none'
-  
+  bool _isBlockedByMe = false;
+  bool _isBlocking = false;
+
   static const String defaultUserImage = 'assets/peersuser.png';
 
   @override
@@ -70,7 +75,7 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
       // Check if this member is in the current user's connections
       final connections = await _connectionService.getMyConnections();
       final isConnected = connections.any((conn) => conn.id == widget.memberId);
-      
+
       if (isConnected) {
         if (mounted) {
           setState(() {
@@ -79,11 +84,13 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
         }
         return;
       }
-      
+
       // Check if there's a pending request from this member
       final requests = await _connectionService.getConnectionRequests();
-      final hasPendingRequestFromMember = requests.any((req) => req.requester.id == widget.memberId);
-      
+      final hasPendingRequestFromMember = requests.any(
+        (req) => req.requester.id == widget.memberId,
+      );
+
       // Check if current user sent a request to this member
       bool hasSentRequest = false;
       try {
@@ -94,15 +101,17 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
         if (response.statusCode == 200 || response.statusCode == 201) {
           final data = jsonDecode(response.body);
           List<dynamic> items = [];
-          
+
           // Extract items from various response structures
           if (data is Map<String, dynamic>) {
             if (data.containsKey('data')) {
               if (data['data'] is List) {
                 items = data['data'] as List<dynamic>;
-              } else if (data['data'] is Map && data['data'].containsKey('items')) {
+              } else if (data['data'] is Map &&
+                  data['data'].containsKey('items')) {
                 items = data['data']['items'] as List<dynamic>;
-              } else if (data['data'] is Map && data['data'].containsKey('data')) {
+              } else if (data['data'] is Map &&
+                  data['data'].containsKey('data')) {
                 final nestedData = data['data']['data'];
                 if (nestedData is List) {
                   items = nestedData;
@@ -114,7 +123,7 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
           } else if (data is List) {
             items = data;
           }
-          
+
           hasSentRequest = items.any((item) {
             if (item is Map<String, dynamic>) {
               // Check addressee (person who received the request) - this is the member we sent to
@@ -141,16 +150,20 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
             }
             return false;
           });
-          
-          print('Checked sent requests for member ${widget.memberId}: hasSentRequest = $hasSentRequest');
+
+          print(
+            'Checked sent requests for member ${widget.memberId}: hasSentRequest = $hasSentRequest',
+          );
         }
       } catch (e) {
         print('Error checking sent requests: $e');
       }
-      
+
       if (mounted) {
         setState(() {
-          _connectionStatus = (hasPendingRequestFromMember || hasSentRequest) ? 'pending' : 'none';
+          _connectionStatus = (hasPendingRequestFromMember || hasSentRequest)
+              ? 'pending'
+              : 'none';
         });
       }
     } catch (e) {
@@ -171,9 +184,14 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
 
     try {
       final member = await _connectionService.getMemberDetail(widget.memberId);
+
+      // Load block status as well
+      final blockStatus = await _peerService.getBlockStatus(widget.memberId);
+
       if (mounted) {
         setState(() {
           _member = member;
+          _isBlockedByMe = blockStatus?['is_blocked_by_me'] ?? false;
           _isLoading = false;
         });
         // Check connection status after loading member
@@ -189,6 +207,97 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
     }
   }
 
+  Future<void> _handleBlockUser() async {
+    if (_member == null) return;
+
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Block User'),
+        content: Text(
+          'Are you sure you want to block ${_member!.displayName}? They will not be able to interact with you.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            style: TextButton.styleFrom(foregroundColor: AppColor.error),
+            child: const Text('Block'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirm != true) return;
+
+    setState(() {
+      _isBlocking = true;
+    });
+
+    try {
+      final success = await _peerService.blockPeer(widget.memberId);
+      if (success) {
+        if (mounted) {
+          setState(() {
+            _isBlockedByMe = true;
+            _isBlocking = false;
+          });
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('User blocked successfully')),
+          );
+        }
+      } else {
+        throw Exception('Failed to block user');
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _isBlocking = false;
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(e.toString().replaceAll('Exception: ', ''))),
+        );
+      }
+    }
+  }
+
+  Future<void> _handleUnblockUser() async {
+    if (_member == null) return;
+
+    setState(() {
+      _isBlocking = true;
+    });
+
+    try {
+      final success = await _peerService.unblockPeer(widget.memberId);
+      if (success) {
+        if (mounted) {
+          setState(() {
+            _isBlockedByMe = false;
+            _isBlocking = false;
+          });
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('User unblocked successfully')),
+          );
+        }
+      } else {
+        throw Exception('Failed to unblock user');
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _isBlocking = false;
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(e.toString().replaceAll('Exception: ', ''))),
+        );
+      }
+    }
+  }
+
   Future<void> _handleConnect() async {
     if (_member == null) return;
 
@@ -198,7 +307,7 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
       showSubscriptionBottomSheet(context);
       return;
     }
-    
+
     // Prevent sending duplicate requests
     if (_connectionStatus == 'pending' || _connectionStatus == 'connected') {
       return;
@@ -209,16 +318,18 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
     });
 
     try {
-      final connectionResponse = await _connectionService.sendConnectionRequest(widget.memberId);
+      final connectionResponse = await _connectionService.sendConnectionRequest(
+        widget.memberId,
+      );
       if (mounted) {
         setState(() {
           _connectionStatus = 'pending';
           _isConnecting = false;
         });
-        
+
         // Re-check connection status to ensure it's properly set
         await _checkConnectionStatus();
-        
+
         // Notify parent screen to refresh sent requests
         if (widget.onConnectionStatusChanged != null) {
           widget.onConnectionStatusChanged!();
@@ -244,20 +355,24 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
     try {
       // Cancel connection request - need to find the request ID first
       // For now, use the member ID method (legacy)
-      await _connectionService.cancelConnectionRequestByMemberId(widget.memberId);
+      await _connectionService.cancelConnectionRequestByMemberId(
+        widget.memberId,
+      );
       if (mounted) {
         setState(() {
           _connectionStatus = 'none';
           _isConnecting = false;
         });
-        
+
         // Notify parent screen to refresh sent requests
         if (widget.onConnectionStatusChanged != null) {
           widget.onConnectionStatusChanged!();
         }
-        
+
         // Also notify via Navigator result
-        Navigator.of(context).pop({'action': 'cancelled', 'memberId': widget.memberId});
+        Navigator.of(
+          context,
+        ).pop({'action': 'cancelled', 'memberId': widget.memberId});
       }
     } catch (e) {
       if (mounted) {
@@ -275,7 +390,9 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('You can message only your connections. Please connect first.'),
+          content: Text(
+            'You can message only your connections. Please connect first.',
+          ),
           backgroundColor: AppColor.buttonbackgroundcolor,
         ),
       );
@@ -284,17 +401,16 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
 
     try {
       // Create or get existing chat with this member
-      final Chat chat =
-          await _chatService.createOrGetChatWithUser(widget.memberId);
+      final Chat chat = await _chatService.createOrGetChatWithUser(
+        widget.memberId,
+      );
 
       if (!mounted) return;
 
       // Open chat screen
-      await Navigator.of(context).push(
-        MaterialPageRoute(
-          builder: (context) => ChatScreen(chat: chat),
-        ),
-      );
+      await Navigator.of(
+        context,
+      ).push(MaterialPageRoute(builder: (context) => ChatScreen(chat: chat)));
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -309,17 +425,50 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
     }
   }
 
+  Future<void> _handleScheduleMeeting() async {
+    // Only allow scheduling if users are already connected
+    // if (_connectionStatus != 'heyy') {
+    //   if (!mounted) return;
+    //   ScaffoldMessenger.of(context).showSnackBar(
+    //     const SnackBar(
+    //       content: Text(
+    //         'You can schedule meetings only with your connections. Please connect first.',
+    //       ),
+    //       backgroundColor: AppColor.buttonbackgroundcolor,
+    //     ),
+    //   );
+    //   return;
+    // }
+
+    if (_member == null) return;
+
+    if (!mounted) return;
+    await showDialog(
+      context: context,
+      builder: (context) => ScheduleMeetingDialog(
+        peerId: widget.memberId,
+        peerName: _member!.displayName,
+        onMeetingScheduled: () {
+          // Refresh or handle after meeting is scheduled
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('Meeting scheduled successfully!')),
+            );
+          }
+        },
+      ),
+    );
+  }
+
   Future<void> _handleRemoveConnection() async {
     if (_member == null) return;
-    
+
     // Show confirmation dialog
     final confirm = await showDialog<bool>(
       context: context,
       barrierColor: Colors.black.withOpacity(0.5),
       builder: (context) => Dialog(
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         child: Container(
           padding: const EdgeInsets.all(24),
           decoration: BoxDecoration(
@@ -347,14 +496,18 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
               // Title
               Text(
                 'Remove Connection',
-                style: AppTypography.headingMedium.withColor(AppColor.textHeading),
+                style: AppTypography.headingMedium.withColor(
+                  AppColor.textHeading,
+                ),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 12),
               // Content
               Text(
                 'Are you sure you want to remove ${_member!.displayName} from your connections?',
-                style: AppTypography.button.regular.withColor(AppColor.textSecondary),
+                style: AppTypography.button.regular.withColor(
+                  AppColor.textSecondary,
+                ),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 24),
@@ -366,14 +519,19 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
                       onPressed: () => Navigator.of(context).pop(false),
                       style: OutlinedButton.styleFrom(
                         padding: const EdgeInsets.symmetric(vertical: 14),
-                        side: BorderSide(color: AppColor.borderMedium, width: 1.5),
+                        side: BorderSide(
+                          color: AppColor.borderMedium,
+                          width: 1.5,
+                        ),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),
                         ),
                       ),
                       child: Text(
                         'Cancel',
-                        style: AppTypography.button.withColor(AppColor.textSecondary),
+                        style: AppTypography.button.withColor(
+                          AppColor.textSecondary,
+                        ),
                       ),
                     ),
                   ),
@@ -423,13 +581,17 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
             mainAxisSize: MainAxisSize.min,
             children: [
               CircularProgressIndicator(
-                valueColor: AlwaysStoppedAnimation<Color>(AppColor.buttonbackgroundcolor),
+                valueColor: AlwaysStoppedAnimation<Color>(
+                  AppColor.buttonbackgroundcolor,
+                ),
                 strokeWidth: 3,
               ),
               const SizedBox(height: 16),
               Text(
                 'Processing...',
-                style: AppTypography.button.medium.withColor(AppColor.textSecondary),
+                style: AppTypography.button.medium.withColor(
+                  AppColor.textSecondary,
+                ),
               ),
             ],
           ),
@@ -440,9 +602,9 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
     try {
       // Delete the connection
       await _connectionService.deleteConnection(widget.memberId);
-      
+
       if (!mounted) return;
-      
+
       // Update connection status
       setState(() {
         _connectionStatus = 'none';
@@ -459,7 +621,9 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
       // Show success message
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Connection with ${_member!.displayName} has been removed'),
+          content: Text(
+            'Connection with ${_member!.displayName} has been removed',
+          ),
           backgroundColor: AppColor.success,
           duration: const Duration(seconds: 2),
         ),
@@ -473,14 +637,16 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
       });
     } catch (e) {
       if (!mounted) return;
-      
+
       // Close loading dialog
       Navigator.of(context).pop();
 
       // Show error message
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Failed to remove connection: ${e.toString().replaceAll('Exception: ', '')}'),
+          content: Text(
+            'Failed to remove connection: ${e.toString().replaceAll('Exception: ', '')}',
+          ),
           backgroundColor: AppColor.error,
           duration: const Duration(seconds: 3),
         ),
@@ -493,14 +659,14 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
     if (email.isEmpty) return email;
     final parts = email.split('@');
     if (parts.length != 2) return email;
-    
+
     final username = parts[0];
     final domain = parts[1];
-    
+
     if (username.length <= 2) {
       return '${username[0]}*****@$domain';
     }
-    
+
     final visibleChars = username.substring(0, 2);
     return '$visibleChars*****@$domain';
   }
@@ -508,11 +674,11 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
   /// Mask phone for privacy (e.g., 90******12)
   String _maskPhone(String phone) {
     if (phone.isEmpty || phone.length < 4) return phone;
-    
+
     if (phone.length <= 4) {
       return '${phone[0]}******${phone.substring(phone.length - 1)}';
     }
-    
+
     final firstTwo = phone.substring(0, 2);
     final lastTwo = phone.substring(phone.length - 2);
     return '$firstTwo******$lastTwo';
@@ -525,17 +691,8 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
 
     return Scaffold(
       backgroundColor: Colors.white,
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.black),
-          onPressed: () => Navigator.pop(context),
-        ),
-        title: Text(
-          _member?.displayName ?? 'Member Profile',
-          style: AppTypography.appBarTitle,
-        ),
+      appBar: SharedAppBar(
+        title: Text(_member?.displayName ?? 'Member Profile'),
         actions: [
           // Show menu button only when connected
           if (_connectionStatus == 'connected')
@@ -547,6 +704,10 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
               onSelected: (value) {
                 if (value == 'remove') {
                   _handleRemoveConnection();
+                } else if (value == 'block') {
+                  _handleBlockUser();
+                } else if (value == 'unblock') {
+                  _handleUnblockUser();
                 }
               },
               itemBuilder: (BuildContext context) => [
@@ -562,7 +723,28 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
                       const SizedBox(width: 12),
                       Text(
                         'Remove Connection',
-                        style: AppTypography.body.medium.withColor(AppColor.error),
+                        style: AppTypography.body.medium.withColor(
+                          AppColor.error,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                PopupMenuItem<String>(
+                  value: _isBlockedByMe ? 'unblock' : 'block',
+                  child: Row(
+                    children: [
+                      Icon(
+                        _isBlockedByMe ? Icons.lock_open : Icons.block,
+                        size: 20,
+                        color: AppColor.error,
+                      ),
+                      const SizedBox(width: 12),
+                      Text(
+                        _isBlockedByMe ? 'Unblock User' : 'Block User',
+                        style: AppTypography.body.medium.withColor(
+                          AppColor.error,
+                        ),
                       ),
                     ],
                   ),
@@ -574,10 +756,10 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
       body: _isLoading
           ? _buildShimmer(scaleFor)
           : _errorMessage != null
-              ? _buildErrorState()
-              : _member == null
-                  ? _buildEmptyState()
-                  : _buildProfileContent(scaleFor),
+          ? _buildErrorState()
+          : _member == null
+          ? _buildEmptyState()
+          : _buildProfileContent(scaleFor),
     );
   }
 
@@ -639,15 +821,13 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(
-              Icons.error_outline,
-              size: 64,
-              color: Colors.red.shade300,
-            ),
+            Icon(Icons.error_outline, size: 64, color: Colors.red.shade300),
             const SizedBox(height: 16),
             Text(
               _errorMessage ?? 'Error loading profile',
-              style: AppTypography.bodySmall.copyWith(color: Colors.grey.shade600),
+              style: AppTypography.bodySmall.copyWith(
+                color: Colors.grey.shade600,
+              ),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 16),
@@ -665,17 +845,17 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
   }
 
   Widget _buildEmptyState() {
-    return const Center(
-      child: Text('No profile data available'),
-    );
+    return const Center(child: Text('No profile data available'));
   }
 
   Widget _buildProfileContent(double Function(double) scaleFor) {
     final member = _member!;
-    final isNetworkImage = member.profilePhotoUrl != null &&
+    final isNetworkImage =
+        member.profilePhotoUrl != null &&
         (member.profilePhotoUrl!.startsWith('http://') ||
             member.profilePhotoUrl!.startsWith('https://'));
-    final hasCoverImage = member.coverPhotoUrl != null &&
+    final hasCoverImage =
+        member.coverPhotoUrl != null &&
         member.coverPhotoUrl!.isNotEmpty &&
         (member.coverPhotoUrl!.startsWith('http://') ||
             member.coverPhotoUrl!.startsWith('https://'));
@@ -695,7 +875,8 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
               child: hasCoverImage
                   ? Image.network(
                       member.coverPhotoUrl!,
-                      fit: BoxFit.fitWidth, // Fit width, height adjusts to actual image aspect ratio
+                      fit: BoxFit
+                          .fitWidth, // Fit width, height adjusts to actual image aspect ratio
                       width: double.infinity,
                       alignment: Alignment.topCenter,
                       isAntiAlias: true,
@@ -728,7 +909,7 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
                             child: CircularProgressIndicator(
                               value: loadingProgress.expectedTotalBytes != null
                                   ? loadingProgress.cumulativeBytesLoaded /
-                                      loadingProgress.expectedTotalBytes!
+                                        loadingProgress.expectedTotalBytes!
                                   : null,
                             ),
                           ),
@@ -769,7 +950,9 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
             ),
             // Profile Picture - Positioned on LEFT side, half inside cover image (always)
             Positioned(
-              bottom: -scaleFor(45), // Position center at bottom edge (radius = 45, so -45 puts center at bottom)
+              bottom: -scaleFor(
+                45,
+              ), // Position center at bottom edge (radius = 45, so -45 puts center at bottom)
               left: scaleFor(20),
               child: _buildProfilePicture(member, isNetworkImage, scaleFor),
             ),
@@ -781,7 +964,9 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
           child: Container(
             width: double.infinity,
             margin: EdgeInsets.only(
-              top: scaleFor(50), // Always add space for profile picture extending below cover
+              top: scaleFor(
+                50,
+              ), // Always add space for profile picture extending below cover
             ),
             decoration: BoxDecoration(
               color: Colors.white,
@@ -813,55 +998,90 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
                     scaleFor: scaleFor,
                     showDivider: true,
                   ),
-                  
+
                   // Company Name Row
-                  if (member.companyName != null && member.companyName!.isNotEmpty) ...[
+                  if (member.companyName != null &&
+                      member.companyName!.isNotEmpty) ...[
                     _buildInfoRow(
                       icon: Icons.business_outlined,
                       label: '', // No label
                       value: member.companyName!,
                       scaleFor: scaleFor,
-                      showDivider: true,
+                      showDivider:
+                          (member.designation != null &&
+                              member.designation!.isNotEmpty) ||
+                          (member.businessType != null &&
+                              member.businessType!.isNotEmpty),
                     ),
                   ],
-                  
+
                   // Designation Row (with company name if available)
-                  if (member.designation != null && member.designation!.isNotEmpty) ...[
+                  if (member.designation != null &&
+                      member.designation!.isNotEmpty) ...[
                     _buildInfoRow(
                       icon: Icons.work_outline,
                       label: '', // No label
-                      value: member.companyName != null && member.companyName!.isNotEmpty
+                      value:
+                          member.companyName != null &&
+                              member.companyName!.isNotEmpty
                           ? '${member.designation} at ${member.companyName}'
                           : member.designation!,
                       scaleFor: scaleFor,
-                      showDivider: true,
+                      showDivider:
+                          (member.businessType != null &&
+                              member.businessType!.isNotEmpty) ||
+                          (member.email != null && member.email!.isNotEmpty) ||
+                          (member.phone != null && member.phone!.isNotEmpty) ||
+                          member.city != null ||
+                          (member.bio != null && member.bio!.isNotEmpty),
                     ),
                   ],
-                  
+
+                  // Business Type Row
+                  if (member.businessType != null &&
+                      member.businessType!.isNotEmpty) ...[
+                    _buildInfoRow(
+                      icon: Icons.business,
+                      label: '', // No label
+                      value: member.businessType!,
+                      scaleFor: scaleFor,
+                      showDivider:
+                          (member.email != null && member.email!.isNotEmpty) ||
+                          (member.phone != null && member.phone!.isNotEmpty) ||
+                          member.city != null ||
+                          (member.bio != null && member.bio!.isNotEmpty),
+                    ),
+                  ],
+
                   // Email Row (with privacy masking)
                   if (member.email != null && member.email!.isNotEmpty)
                     _buildInfoRow(
                       icon: Icons.email_outlined,
                       label: '', // No label
-                      value: _connectionStatus == 'connected' 
-                          ? member.email! 
+                      value: _connectionStatus == 'connected'
+                          ? member.email!
                           : _maskEmail(member.email!),
                       scaleFor: scaleFor,
-                      showDivider: true,
+                      showDivider:
+                          (member.phone != null && member.phone!.isNotEmpty) ||
+                          member.city != null ||
+                          (member.bio != null && member.bio!.isNotEmpty),
                     ),
-                  
+
                   // Phone Row (with privacy masking)
                   if (member.phone != null && member.phone!.isNotEmpty)
                     _buildInfoRow(
                       icon: Icons.phone_outlined,
                       label: '', // No label
-                      value: _connectionStatus == 'connected' 
-                          ? member.phone! 
+                      value: _connectionStatus == 'connected'
+                          ? member.phone!
                           : _maskPhone(member.phone!),
                       scaleFor: scaleFor,
-                      showDivider: member.city != null || member.bio != null,
+                      showDivider:
+                          member.city != null ||
+                          (member.bio != null && member.bio!.isNotEmpty),
                     ),
-                  
+
                   // City Row
                   if (member.city != null)
                     _buildInfoRow(
@@ -869,46 +1089,192 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
                       label: '', // No label
                       value: (member.city as CityModel).name,
                       scaleFor: scaleFor,
-                      showDivider: member.bio != null,
+                      showDivider: member.bio != null && member.bio!.isNotEmpty,
                     ),
-                  
-                  // Bio Row
+
+                  // Bio Row with Expandable Text
                   if (member.bio != null && member.bio!.isNotEmpty) ...[
-                    _buildInfoRow(
-                      icon: Icons.description_outlined,
-                      label: '', // No label
-                      value: member.bio!,
-                      scaleFor: scaleFor,
-                      showDivider: member.socialLinks != null && _hasAnySocialLink(member.socialLinks),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Container(
+                              padding: EdgeInsets.all(scaleFor(6)),
+                              decoration: BoxDecoration(
+                                color: AppColor.primaryUltraLight,
+                                borderRadius: BorderRadius.circular(
+                                  scaleFor(8),
+                                ),
+                              ),
+                              child: Icon(
+                                Icons.description_outlined,
+                                size: scaleFor(18),
+                                color: AppColor.primary,
+                              ),
+                            ),
+                            SizedBox(width: scaleFor(12)),
+                            Expanded(
+                              child: ExpandableText(
+                                member.bio!,
+                                expandedLines: 2,
+                                style: AppTypography.body.withColor(
+                                  Colors.black87,
+                                ),
+                                scaleFactorForButton: scaleFor(1),
+                              ),
+                            ),
+                          ],
+                        ),
+                        SizedBox(height: scaleFor(12)),
+                        Divider(
+                          height: 1,
+                          thickness: 1,
+                          color: Colors.grey.shade300,
+                        ),
+                        SizedBox(height: scaleFor(12)),
+                      ],
                     ),
                   ],
-                  
+
                   // Social Media Links Section
-                  if (member.socialLinks != null && _hasAnySocialLink(member.socialLinks)) ...[
+                  if (member.socialLinks != null &&
+                      _hasAnySocialLink(member.socialLinks)) ...[
                     SizedBox(height: scaleFor(8)),
                     Text(
                       'Social Media',
-                      style: AppTypography.titleSmall.bold.withColor(Colors.grey.shade900),
+                      style: AppTypography.titleSmall.bold.withColor(
+                        Colors.grey.shade900,
+                      ),
                     ),
                     SizedBox(height: scaleFor(12)),
                     _buildSocialLinks(member.socialLinks!, scaleFor),
                     SizedBox(height: scaleFor(14)),
                   ],
-                  
+
                   SizedBox(height: scaleFor(20)),
-                  
-                  // Connect/Message Button with Enhanced Styling
+
+                  // Connect/Message/Schedule Meeting Button with Enhanced Styling
+                  if (_connectionStatus == 'connected')
+                    Column(
+                      children: [
+                        // First row: Message button
+                        Container(
+                          width: double.infinity,
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(scaleFor(12)),
+                            boxShadow: [
+                              BoxShadow(
+                                color: AppColor.buttonbackgroundcolor
+                                    .withOpacity(0.3),
+                                blurRadius: 10,
+                                offset: const Offset(0, 3),
+                              ),
+                            ],
+                          ),
+                          child: ElevatedButton(
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: AppColor.buttonbackgroundcolor,
+                              padding: EdgeInsets.symmetric(
+                                vertical: scaleFor(14),
+                              ),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(
+                                  scaleFor(12),
+                                ),
+                              ),
+                              elevation: 0,
+                            ),
+                            onPressed: _handleMessage,
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.chat_bubble_outline,
+                                  size: scaleFor(18),
+                                  color: Colors.white,
+                                ),
+                                SizedBox(width: scaleFor(8)),
+                                Text(
+                                  'Message',
+                                  style: AppTypography.button.withColor(
+                                    Colors.white,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        SizedBox(height: scaleFor(10)),
+
+                        // Second row: Schedule Meeting button
+                      ],
+                    )
+                  else
+                    // Original button for non-connected status
+                    Container(
+                      width: double.infinity,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(scaleFor(12)),
+                        boxShadow: [
+                          BoxShadow(
+                            color:
+                                (_connectionStatus == 'pending'
+                                        ? Colors.grey.shade400
+                                        : AppColor.buttonbackgroundcolor)
+                                    .withOpacity(0.3),
+                            blurRadius: 10,
+                            offset: const Offset(0, 3),
+                          ),
+                        ],
+                      ),
+                      child: ElevatedButton(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: _connectionStatus == 'pending'
+                              ? Colors.grey.shade400
+                              : AppColor.buttonbackgroundcolor,
+                          padding: EdgeInsets.symmetric(vertical: scaleFor(14)),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(scaleFor(12)),
+                          ),
+                          elevation: 0,
+                        ),
+                        onPressed: _isConnecting
+                            ? null
+                            : _connectionStatus == 'pending'
+                            ? _handleCancelRequest
+                            : _handleConnect,
+                        child: _isConnecting
+                            ? SizedBox(
+                                height: scaleFor(18),
+                                width: scaleFor(18),
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2.5,
+                                  valueColor: AlwaysStoppedAnimation<Color>(
+                                    Colors.white,
+                                  ),
+                                ),
+                              )
+                            : Text(
+                                _connectionStatus == 'pending'
+                                    ? 'Cancel Request'
+                                    : 'Connect',
+                                style: AppTypography.button.withColor(
+                                  Colors.white,
+                                ),
+                              ),
+                      ),
+                    ),
+                  SizedBox(height: scaleFor(12)),
                   Container(
                     width: double.infinity,
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(scaleFor(12)),
                       boxShadow: [
                         BoxShadow(
-                          color: (_connectionStatus == 'connected'
-                              ? AppColor.buttonbackgroundcolor
-                              : _connectionStatus == 'pending' 
-                                  ? Colors.grey.shade400 
-                                  : AppColor.buttonbackgroundcolor).withOpacity(0.3),
+                          color: AppColor.primary.withOpacity(0.3),
                           blurRadius: 10,
                           offset: const Offset(0, 3),
                         ),
@@ -916,58 +1282,92 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
                     ),
                     child: ElevatedButton(
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: _connectionStatus == 'connected'
-                            ? AppColor.buttonbackgroundcolor
-                            : _connectionStatus == 'pending'
-                                ? Colors.grey.shade400
-                                : AppColor.buttonbackgroundcolor,
+                        backgroundColor: AppColor.primary,
                         padding: EdgeInsets.symmetric(vertical: scaleFor(14)),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(scaleFor(12)),
                         ),
                         elevation: 0,
                       ),
-                      onPressed: _isConnecting
-                          ? null
-                          : _connectionStatus == 'connected'
-                              ? _handleMessage
-                              : _connectionStatus == 'pending'
-                                  ? _handleCancelRequest
-                                  : _handleConnect,
-                      child: _isConnecting
-                          ? SizedBox(
-                              height: scaleFor(18),
-                              width: scaleFor(18),
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2.5,
-                                valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                              ),
-                            )
-                          : Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                if (_connectionStatus == 'connected') ...[
-                                  Icon(
-                                    Icons.chat_bubble_outline,
-                                    size: scaleFor(18),
-                                    color: Colors.white,
-                                  ),
-                                  SizedBox(width: scaleFor(8)),
-                                ],
-                                Text(
-                                  _connectionStatus == 'connected'
-                                      ? 'Message'
-                                      : _connectionStatus == 'pending'
-                                          ? 'Cancel Request'
-                                          : 'Connect',
-                                  style: AppTypography.button.withColor(Colors.white),
-                                ),
-                              ],
-                            ),
+                      onPressed: _handleScheduleMeeting,
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.calendar_today,
+                            size: scaleFor(18),
+                            color: Colors.white,
+                          ),
+                          SizedBox(width: scaleFor(8)),
+                          Text(
+                            'Schedule Meeting',
+                            style: AppTypography.button.withColor(Colors.white),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
-                  
+                  const SizedBox(height: 12),
+                  // Block/Unblock User Button (for non-connected users)
+                  if (_connectionStatus != 'connected')
+                    Container(
+                      width: double.infinity,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(scaleFor(12)),
+                        // boxShadow: [
+                        //   BoxShadow(
+                        //     color: AppColor.error.withOpacity(0.2),
+                        //     blurRadius: 10,
+                        //     offset: const Offset(0, 3),
+                        //   ),
+                        // ],
+                      ),
+                      child: OutlinedButton(
+                        style: OutlinedButton.styleFrom(
+                          padding: EdgeInsets.symmetric(vertical: scaleFor(14)),
+                          side: BorderSide(color: AppColor.error, width: 1.5),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(scaleFor(12)),
+                          ),
+                        ),
+                        onPressed: _isBlocking
+                            ? null
+                            : _isBlockedByMe
+                            ? _handleUnblockUser
+                            : _handleBlockUser,
+                        child: _isBlocking
+                            ? SizedBox(
+                                height: scaleFor(18),
+                                width: scaleFor(18),
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  valueColor: AlwaysStoppedAnimation<Color>(
+                                    AppColor.error,
+                                  ),
+                                ),
+                              )
+                            : Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Icon(
+                                    _isBlockedByMe
+                                        ? Icons.lock_open
+                                        : Icons.block,
+                                    size: scaleFor(18),
+                                    color: AppColor.error,
+                                  ),
+                                  SizedBox(width: scaleFor(8)),
+                                  Text(
+                                    _isBlockedByMe ? 'Unblock' : 'Block User',
+                                    style: AppTypography.button.withColor(
+                                      AppColor.error,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                      ),
+                    ),
                   SizedBox(height: scaleFor(12)),
                 ],
               ),
@@ -984,7 +1384,7 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
     double Function(double) scaleFor,
   ) {
     final profileImageUrl = member.profilePhotoUrl ?? defaultUserImage;
-    
+
     return GestureDetector(
       onTap: () {
         // Open full screen image viewer when profile picture is clicked
@@ -1043,10 +1443,7 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
         Container(
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            border: Border.all(
-              color: Colors.white,
-              width: 3,
-            ),
+            border: Border.all(color: Colors.white, width: 3),
             boxShadow: [
               BoxShadow(
                 color: Colors.black.withOpacity(0.1),
@@ -1070,7 +1467,9 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
         // Display Name with Better Typography
         Text(
           member.displayName,
-          style: AppTypography.headingMedium.withColor(hasCoverImage ? Colors.white : Colors.grey.shade900),
+          style: AppTypography.headingMedium.withColor(
+            hasCoverImage ? Colors.white : Colors.grey.shade900,
+          ),
           textAlign: TextAlign.center,
         ),
         // Company Name / Designation with Refined Styling
@@ -1089,7 +1488,9 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
             ),
             child: Text(
               member.companyName!,
-              style: AppTypography.label.withColor(hasCoverImage ? Colors.white : AppColor.primary),
+              style: AppTypography.label.withColor(
+                hasCoverImage ? Colors.white : AppColor.primary,
+              ),
               textAlign: TextAlign.center,
             ),
           ),
@@ -1118,11 +1519,7 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
                 color: AppColor.primaryUltraLight,
                 borderRadius: BorderRadius.circular(scaleFor(8)),
               ),
-              child: Icon(
-                icon,
-                size: scaleFor(18),
-                color: AppColor.primary,
-              ),
+              child: Icon(icon, size: scaleFor(18), color: AppColor.primary),
             ),
             SizedBox(width: scaleFor(12)),
             // Value only (no label) - Left aligned, vertically centered
@@ -1140,11 +1537,7 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
         // Divider for better separation between items - Consistent spacing
         if (showDivider) ...[
           SizedBox(height: scaleFor(12)),
-          Divider(
-            height: 1,
-            thickness: 1,
-            color: Colors.grey.shade300,
-          ),
+          Divider(height: 1, thickness: 1, color: Colors.grey.shade300),
           SizedBox(height: scaleFor(12)),
         ] else ...[
           SizedBox(height: scaleFor(12)),
@@ -1172,35 +1565,62 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
   bool _hasAnySocialLink(SocialLinks? socialLinks) {
     if (socialLinks == null) return false;
     return (socialLinks.facebook != null && socialLinks.facebook!.isNotEmpty) ||
-           (socialLinks.instagram != null && socialLinks.instagram!.isNotEmpty) ||
-           (socialLinks.linkedin != null && socialLinks.linkedin!.isNotEmpty) ||
-           (socialLinks.twitter != null && socialLinks.twitter!.isNotEmpty) ||
-           (socialLinks.youtube != null && socialLinks.youtube!.isNotEmpty) ||
-           (socialLinks.website != null && socialLinks.website!.isNotEmpty);
+        (socialLinks.instagram != null && socialLinks.instagram!.isNotEmpty) ||
+        (socialLinks.linkedin != null && socialLinks.linkedin!.isNotEmpty) ||
+        (socialLinks.twitter != null && socialLinks.twitter!.isNotEmpty) ||
+        (socialLinks.youtube != null && socialLinks.youtube!.isNotEmpty) ||
+        (socialLinks.website != null && socialLinks.website!.isNotEmpty);
   }
 
   /// Build social media links section
-  Widget _buildSocialLinks(SocialLinks socialLinks, double Function(double) scaleFor) {
+  Widget _buildSocialLinks(
+    SocialLinks socialLinks,
+    double Function(double) scaleFor,
+  ) {
     final links = <Map<String, dynamic>>[];
     final isConnected = _connectionStatus == 'connected';
-    
+
     if (socialLinks.facebook != null && socialLinks.facebook!.isNotEmpty) {
-      links.add({'icon': Icons.facebook, 'url': socialLinks.facebook!, 'label': 'Facebook'});
+      links.add({
+        'icon': Icons.facebook,
+        'url': socialLinks.facebook!,
+        'label': 'Facebook',
+      });
     }
     if (socialLinks.instagram != null && socialLinks.instagram!.isNotEmpty) {
-      links.add({'icon': Icons.camera_alt, 'url': socialLinks.instagram!, 'label': 'Instagram'});
+      links.add({
+        'icon': Icons.camera_alt,
+        'url': socialLinks.instagram!,
+        'label': 'Instagram',
+      });
     }
     if (socialLinks.linkedin != null && socialLinks.linkedin!.isNotEmpty) {
-      links.add({'icon': Icons.work, 'url': socialLinks.linkedin!, 'label': 'LinkedIn'});
+      links.add({
+        'icon': Icons.work,
+        'url': socialLinks.linkedin!,
+        'label': 'LinkedIn',
+      });
     }
     if (socialLinks.twitter != null && socialLinks.twitter!.isNotEmpty) {
-      links.add({'icon': Icons.alternate_email, 'url': socialLinks.twitter!, 'label': 'Twitter'});
+      links.add({
+        'icon': Icons.alternate_email,
+        'url': socialLinks.twitter!,
+        'label': 'Twitter',
+      });
     }
     if (socialLinks.youtube != null && socialLinks.youtube!.isNotEmpty) {
-      links.add({'icon': Icons.play_circle_outline, 'url': socialLinks.youtube!, 'label': 'YouTube'});
+      links.add({
+        'icon': Icons.play_circle_outline,
+        'url': socialLinks.youtube!,
+        'label': 'YouTube',
+      });
     }
     if (socialLinks.website != null && socialLinks.website!.isNotEmpty) {
-      links.add({'icon': Icons.language, 'url': socialLinks.website!, 'label': 'Website'});
+      links.add({
+        'icon': Icons.language,
+        'url': socialLinks.website!,
+        'label': 'Website',
+      });
     }
 
     if (links.isEmpty) return const SizedBox.shrink();
@@ -1215,13 +1635,15 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
                   // Open links when connected
                   try {
                     String? urlString = link['url'] as String?;
-                    
+
                     // Validate URL string
                     if (urlString == null || urlString.trim().isEmpty) {
                       if (mounted) {
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
-                            content: Text('${link['label']} link is not available'),
+                            content: Text(
+                              '${link['label']} link is not available',
+                            ),
                             backgroundColor: AppColor.error,
                             duration: const Duration(seconds: 2),
                           ),
@@ -1229,23 +1651,27 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
                       }
                       return;
                     }
-                    
+
                     urlString = urlString.trim();
-                    
+
                     // Ensure URL has a protocol
-                    if (!urlString.startsWith('http://') && !urlString.startsWith('https://')) {
+                    if (!urlString.startsWith('http://') &&
+                        !urlString.startsWith('https://')) {
                       // Add https:// if no protocol is present
                       urlString = 'https://$urlString';
                     }
-                    
+
                     final url = Uri.parse(urlString);
-                    
+
                     // Validate URI - must have a scheme and either authority or path
-                    if (!url.hasScheme || (!url.hasAuthority && url.path.isEmpty)) {
+                    if (!url.hasScheme ||
+                        (!url.hasAuthority && url.path.isEmpty)) {
                       if (mounted) {
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
-                            content: Text('Invalid ${link['label']} URL format'),
+                            content: Text(
+                              'Invalid ${link['label']} URL format',
+                            ),
                             backgroundColor: AppColor.error,
                             duration: const Duration(seconds: 2),
                           ),
@@ -1253,7 +1679,7 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
                       }
                       return;
                     }
-                    
+
                     // Try to launch the URL
                     try {
                       // First try with external application mode (opens in browser)
@@ -1270,7 +1696,9 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
                         if (mounted) {
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
-                              content: Text('Could not open ${link['label']}. Please check if the URL is valid.'),
+                              content: Text(
+                                'Could not open ${link['label']}. Please check if the URL is valid.',
+                              ),
                               backgroundColor: AppColor.error,
                               duration: const Duration(seconds: 3),
                             ),
@@ -1282,7 +1710,9 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
                     if (mounted) {
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
-                          content: Text('Error opening ${link['label']}: ${e.toString()}'),
+                          content: Text(
+                            'Error opening ${link['label']}: ${e.toString()}',
+                          ),
                           backgroundColor: AppColor.error,
                           duration: const Duration(seconds: 3),
                         ),
@@ -1309,23 +1739,25 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
               vertical: scaleFor(8),
             ),
             decoration: BoxDecoration(
-              color: isConnected 
-                  ? AppColor.primaryUltraLight 
+              color: isConnected
+                  ? AppColor.primaryUltraLight
                   : AppColor.primaryUltraLight.withOpacity(0.5),
               borderRadius: BorderRadius.circular(scaleFor(10)),
               border: Border.all(
-                color: isConnected 
+                color: isConnected
                     ? AppColor.primary.withOpacity(0.3)
                     : AppColor.primary.withOpacity(0.1),
                 width: isConnected ? 1.5 : 1,
               ),
-              boxShadow: isConnected ? [
-                BoxShadow(
-                  color: AppColor.primary.withOpacity(0.1),
-                  blurRadius: 4,
-                  offset: const Offset(0, 2),
-                ),
-              ] : null,
+              boxShadow: isConnected
+                  ? [
+                      BoxShadow(
+                        color: AppColor.primary.withOpacity(0.1),
+                        blurRadius: 4,
+                        offset: const Offset(0, 2),
+                      ),
+                    ]
+                  : null,
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
@@ -1333,15 +1765,17 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
                 Icon(
                   link['icon'] as IconData,
                   size: scaleFor(16),
-                  color: isConnected 
-                      ? AppColor.primary 
+                  color: isConnected
+                      ? AppColor.primary
                       : AppColor.primary.withOpacity(0.5),
                 ),
                 SizedBox(width: scaleFor(6)),
                 Text(
                   link['label'] as String,
                   style: AppTypography.caption.semiBold.withColor(
-                    isConnected ? AppColor.primary : AppColor.primary.withOpacity(0.5),
+                    isConnected
+                        ? AppColor.primary
+                        : AppColor.primary.withOpacity(0.5),
                   ),
                 ),
               ],

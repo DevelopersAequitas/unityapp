@@ -8,13 +8,14 @@ import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/theme/avatar/app_avatar_sizes.dart';
 import 'dart:convert';
 
+import 'package:unity/widgets/shared_app_bar.dart';
+import 'package:unity/services/peer_service.dart';
+import 'package:unity/widgets/animated_rank_avatar.dart';
+
 class PostDetailScreen extends StatefulWidget {
   final PostModel post;
 
-  const PostDetailScreen({
-    super.key,
-    required this.post,
-  });
+  const PostDetailScreen({super.key, required this.post});
 
   @override
   State<PostDetailScreen> createState() => _PostDetailScreenState();
@@ -23,6 +24,7 @@ class PostDetailScreen extends StatefulWidget {
 class _PostDetailScreenState extends State<PostDetailScreen> {
   final PostService _postService = PostService();
   final ApiService _apiService = ApiService();
+  final PeerService _peerService = PeerService();
   final TextEditingController _commentController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
   late PostModel _post;
@@ -80,16 +82,18 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
         final data = jsonDecode(response.body) as Map<String, dynamic>;
         final payload = data['data'] ?? data;
         if (payload is! Map) return;
-        final root = Map<String, dynamic>.from(payload as Map);
+        final root = Map<String, dynamic>.from(payload);
         final nestedUser = root['user'];
         final userMap = nestedUser is Map
-            ? Map<String, dynamic>.from(nestedUser as Map)
+            ? Map<String, dynamic>.from(nestedUser)
             : root;
         if (mounted) {
           setState(() {
-            _currentUserId = userMap['id']?.toString() ?? root['id']?.toString();
+            _currentUserId =
+                userMap['id']?.toString() ?? root['id']?.toString();
             _currentUserDisplayName =
-                _parseSessionDisplayName(userMap) ?? _parseSessionDisplayName(root);
+                _parseSessionDisplayName(userMap) ??
+                _parseSessionDisplayName(root);
           });
         }
       }
@@ -112,13 +116,15 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
 
     try {
       final result = await _postService.fetchComments(_post.id);
-      
+
       if (mounted) {
         if (result['success'] == true) {
           final items = result['data']?['items'] as List<dynamic>? ?? [];
           setState(() {
             _comments = items
-                .map((item) => CommentModel.fromJson(item as Map<String, dynamic>))
+                .map(
+                  (item) => CommentModel.fromJson(item as Map<String, dynamic>),
+                )
                 .toList();
             _isLoadingComments = false;
           });
@@ -146,7 +152,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
 
     try {
       final result = await _postService.fetchLikes(_post.id);
-      
+
       if (mounted) {
         if (result['success'] == true) {
           final items = result['data']?['items'] as List<dynamic>? ?? [];
@@ -195,9 +201,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
           final likeCount = result['like_count'] as int?;
           if (likeCount != null) {
             setState(() {
-              _post = _post.copyWith(
-                likes: likeCount,
-              );
+              _post = _post.copyWith(likes: likeCount);
             });
           }
           // Reload likes to reflect the change
@@ -273,7 +277,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
 
     try {
       final result = await _postService.addComment(_post.id, content);
-      
+
       if (mounted) {
         if (result['success'] == true) {
           _commentController.clear();
@@ -312,21 +316,22 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
 
   void _handleShare() {
     // TODO: Implement share functionality
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Share feature coming soon'),
-      ),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(const SnackBar(content: Text('Share feature coming soon')));
   }
 
   Future<void> _handleDelete() async {
     try {
       final result = await _postService.deletePost(_post.id);
-      
+
       if (mounted) {
         if (result['success'] == true) {
           // Navigate back with result indicating post was deleted
-          Navigator.pop(context, true); // Return true to indicate post was deleted
+          Navigator.pop(
+            context,
+            true,
+          ); // Return true to indicate post was deleted
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
               content: Text('Post deleted successfully'),
@@ -369,11 +374,9 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
           TextButton(
             onPressed: () {
               Navigator.pop(context);
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('Post reported'),
-                ),
-              );
+              ScaffoldMessenger.of(
+                context,
+              ).showSnackBar(const SnackBar(content: Text('Post reported')));
             },
             child: const Text('Report', style: TextStyle(color: Colors.red)),
           ),
@@ -382,21 +385,46 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
     );
   }
 
+  Future<void> _handleBlock() async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Block User'),
+        content: Text('Are you sure you want to block ${_post.userName}? All their posts will be removed from your feed.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            style: TextButton.styleFrom(foregroundColor: AppColor.error),
+            child: const Text('Block'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirm == true) {
+      final success = await _peerService.blockPeer(_post.userId);
+      if (success) {
+        if (mounted) {
+          Navigator.pop(context, true); // Pop back to feed
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('User blocked successfully')),
+          );
+        }
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.white,
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.black),
-          onPressed: () => Navigator.pop(context),
-        ),
-        title: Text(
-          'Post',
-          style: AppTypography.title.withColor(Colors.black),
-        ),
+      appBar: SharedAppBar(
+      
+        title: Text('Post',),
         actions: [
           IconButton(
             icon: const Icon(Icons.more_vert, color: Colors.black),
@@ -417,6 +445,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                     onComment: _handleComment,
                     onShare: _handleShare,
                     onReport: _handleReport,
+                    onBlock: _handleBlock,
                     onDelete: _handleDelete,
                     currentUserId: _currentUserId,
                   ),
@@ -438,9 +467,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
     if (_isLoadingLikes) {
       return const Padding(
         padding: EdgeInsets.all(20.0),
-        child: Center(
-          child: CircularProgressIndicator(),
-        ),
+        child: Center(child: CircularProgressIndicator()),
       );
     }
 
@@ -461,15 +488,13 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
             },
             child: Row(
               children: [
-                const Icon(
-                  Icons.favorite,
-                  color: Colors.red,
-                  size: 18,
-                ),
+                const Icon(Icons.favorite, color: Colors.red, size: 18),
                 const SizedBox(width: 8),
                 Text(
                   '${_likes.length} ${_likes.length == 1 ? 'like' : 'likes'}',
-                  style: AppTypography.listTitle.semiBold.withColor(Colors.black),
+                  style: AppTypography.listTitle.semiBold.withColor(
+                    Colors.black,
+                  ),
                 ),
                 const Spacer(),
                 Icon(
@@ -496,31 +521,29 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
   }
 
   Widget _buildLikeItem(LikeModel like) {
-    final isMe = _currentUserId != null &&
+    final isMe =
+        _currentUserId != null &&
         like.userId.isNotEmpty &&
         like.userId == _currentUserId;
-    final resolvedName = (like.userName == 'Unknown User' ||
-            like.userName.trim().isEmpty) &&
-        isMe &&
-        (_currentUserDisplayName != null &&
-            _currentUserDisplayName!.trim().isNotEmpty)
+    final resolvedName =
+        (like.userName == 'Unknown User' || like.userName.trim().isEmpty) &&
+            isMe &&
+            (_currentUserDisplayName != null &&
+                _currentUserDisplayName!.trim().isNotEmpty)
         ? _currentUserDisplayName!.trim()
         : like.userName.trim().isEmpty
-            ? 'User'
-            : like.userName;
+        ? 'User'
+        : like.userName;
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 12.0),
       child: Row(
         children: [
           // Avatar
-          CircleAvatar(
-            radius: AppAvatarSizes.medium,
-            backgroundColor: Colors.grey.shade300,
-            backgroundImage: like.userAvatar.startsWith('http')
-                ? NetworkImage(like.userAvatar) as ImageProvider
-                : const AssetImage('assets/peersuser.png'),
-            onBackgroundImageError: (exception, stackTrace) {},
+          AnimatedRankAvatar(
+            avatarUrl: like.userAvatar,
+            userName: resolvedName,
+            size: AppAvatarSizes.getDiameter(AppAvatarSizes.medium),
           ),
           const SizedBox(width: 12),
           // User name
@@ -530,7 +553,9 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
               children: [
                 Text(
                   resolvedName,
-                  style: AppTypography.listTitle.semiBold.withColor(Colors.black),
+                  style: AppTypography.listTitle.semiBold.withColor(
+                    Colors.black,
+                  ),
                 ),
                 const SizedBox(height: 2),
                 Text(
@@ -541,11 +566,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
             ),
           ),
           // Heart icon
-          Icon(
-            Icons.favorite,
-            size: 18,
-            color: Colors.red.shade400,
-          ),
+          Icon(Icons.favorite, size: 18, color: Colors.red.shade400),
         ],
       ),
     );
@@ -555,9 +576,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
     if (_isLoadingComments) {
       return const Padding(
         padding: EdgeInsets.all(20.0),
-        child: Center(
-          child: CircularProgressIndicator(),
-        ),
+        child: Center(child: CircularProgressIndicator()),
       );
     }
 
@@ -566,15 +585,13 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
         padding: const EdgeInsets.all(40.0),
         child: Column(
           children: [
-            Icon(
-              Icons.comment_outlined,
-              size: 48,
-              color: Colors.grey.shade400,
-            ),
+            Icon(Icons.comment_outlined, size: 48, color: Colors.grey.shade400),
             const SizedBox(height: 16),
             Text(
               'No comments yet',
-              style: AppTypography.titleSmall.medium.withColor(Colors.grey.shade600),
+              style: AppTypography.titleSmall.medium.withColor(
+                Colors.grey.shade600,
+              ),
             ),
             const SizedBox(height: 8),
             Text(
@@ -593,7 +610,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
         children: [
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 12.0),
-            child:             Text(
+            child: Text(
               'Comments (${_comments.length})',
               style: AppTypography.titleSmall.withColor(Colors.black),
             ),
@@ -618,13 +635,10 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // Avatar
-          CircleAvatar(
-            radius: 20,
-            backgroundColor: Colors.grey.shade300,
-            backgroundImage: comment.userAvatar.startsWith('http')
-                ? NetworkImage(comment.userAvatar) as ImageProvider
-                : const AssetImage('assets/peersuser.png'),
-            onBackgroundImageError: (exception, stackTrace) {},
+          AnimatedRankAvatar(
+            avatarUrl: comment.userAvatar,
+            userName: comment.userName,
+            size: 40,
           ),
           const SizedBox(width: 12),
           // Comment content
@@ -643,12 +657,16 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                     children: [
                       Text(
                         comment.userName,
-                        style: AppTypography.listTitle.semiBold.withColor(Colors.black),
+                        style: AppTypography.listTitle.semiBold.withColor(
+                          Colors.black,
+                        ),
                       ),
                       const SizedBox(height: 4),
                       Text(
                         comment.content,
-                        style: AppTypography.body.withColor(Colors.black87).copyWith(height: 1.4),
+                        style: AppTypography.body
+                            .withColor(Colors.black87)
+                            .copyWith(height: 1.4),
                       ),
                     ],
                   ),
@@ -658,7 +676,9 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                   padding: const EdgeInsets.only(left: 4.0),
                   child: Text(
                     comment.timeAgo,
-                    style: AppTypography.caption.withColor(Colors.grey.shade600),
+                    style: AppTypography.caption.withColor(
+                      Colors.grey.shade600,
+                    ),
                   ),
                 ),
               ],
@@ -673,22 +693,17 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
-        border: Border(
-          top: BorderSide(color: Colors.grey.shade200, width: 1),
-        ),
+        border: Border(top: BorderSide(color: Colors.grey.shade200, width: 1)),
       ),
       padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
       child: SafeArea(
         child: Row(
           children: [
             // Avatar
-            CircleAvatar(
-              radius: AppAvatarSizes.small,
-              backgroundColor: Colors.grey.shade300,
-              backgroundImage: _post.userAvatar.startsWith('http')
-                  ? NetworkImage(_post.userAvatar) as ImageProvider
-                  : const AssetImage('assets/peersuser.png'),
-              onBackgroundImageError: (exception, stackTrace) {},
+            AnimatedRankAvatar(
+              avatarUrl: _post.userAvatar,
+              userName: _post.userName,
+              size: AppAvatarSizes.getDiameter(AppAvatarSizes.small),
             ),
             const SizedBox(width: 12),
             // Text input
@@ -708,7 +723,10 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                   ),
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(24),
-                    borderSide: BorderSide(color: AppColor.buttonbackgroundcolor, width: 2),
+                    borderSide: BorderSide(
+                      color: AppColor.buttonbackgroundcolor,
+                      width: 2,
+                    ),
                   ),
                   contentPadding: const EdgeInsets.symmetric(
                     horizontal: 16,
@@ -737,7 +755,8 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                           ? Colors.grey.shade400
                           : AppColor.buttonbackgroundcolor,
                     ),
-              onPressed: _commentController.text.trim().isEmpty || _isAddingComment
+              onPressed:
+                  _commentController.text.trim().isEmpty || _isAddingComment
                   ? null
                   : _addComment,
             ),
@@ -747,4 +766,3 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
     );
   }
 }
-

@@ -7,11 +7,15 @@ import 'package:sizer/sizer.dart';
 class BottomNavBar extends StatefulWidget {
   final int currentIndex;
   final Function(int) onTap;
+  final int? requestsCount; // Add badge count for My Peers
+  final int? meetingRequestsCount; // Add badge count for Meetings
 
   const BottomNavBar({
     super.key,
     required this.currentIndex,
     required this.onTap,
+    this.requestsCount,
+    this.meetingRequestsCount,
   });
 
   @override
@@ -33,17 +37,11 @@ class _BottomNavBarState extends State<BottomNavBar>
     )..repeat(reverse: true);
 
     _centerScale = Tween<double>(begin: 0.92, end: 1.06).animate(
-      CurvedAnimation(
-        parent: _centerButtonController,
-        curve: Curves.easeInOut,
-      ),
+      CurvedAnimation(parent: _centerButtonController, curve: Curves.easeInOut),
     );
 
     _centerRotation = Tween<double>(begin: -0.04, end: 0.04).animate(
-      CurvedAnimation(
-        parent: _centerButtonController,
-        curve: Curves.easeInOut,
-      ),
+      CurvedAnimation(parent: _centerButtonController, curve: Curves.easeInOut),
     );
   }
 
@@ -61,77 +59,78 @@ class _BottomNavBarState extends State<BottomNavBar>
     final double centerButtonSize = 5.5.h;
     final double horizontalPadding = 4.w;
 
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.06),
-            blurRadius: 20,
-            offset: const Offset(0, -4),
-            spreadRadius: 0,
-          ),
-        ],
-      ),
-      child: SafeArea(
-        top: false,
-        child: Container(
-          height: barHeight,
-          padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Expanded(
-                child: _buildNavItem(
-                  icon: Icons.home,
-                  label: 'Home',
-                  index: 0,
-                  iconSize: iconSize,
-                ),
-              ),
-              SizedBox(width: 1.w),
-              Expanded(
-                child: _buildNavItem(
-                  icon: Icons.people,
-                  label: 'My Peers',
-                  index: 1,
-                  iconSize: iconSize,
-                ),
-              ),
-              SizedBox(width: 2.w),
-              _buildCenterButton(
-                centerButtonSize: centerButtonSize,
-              ),
-              SizedBox(width: 2.w),
-              Expanded(
-                child: _buildNavItem(
-                  iconWidget: SvgPicture.asset(
-                    'assets/circlelogo.svg',
-                    width: iconSize,
-                    height: iconSize,
-                    colorFilter: ColorFilter.mode(
-                      widget.currentIndex == 3
-                          ? AppColor.buttonbackgroundcolor
-                          : Colors.grey.shade600,
-                      BlendMode.srcIn,
-                    ),
+    return RepaintBoundary(
+      child: Container(
+        decoration: BoxDecoration(
+          color: Colors.white,
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.06),
+              blurRadius: 20,
+              offset: const Offset(0, -4),
+              spreadRadius: 0,
+            ),
+          ],
+        ),
+        child: SafeArea(
+          top: false,
+          child: Container(
+            height: barHeight,
+            padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Expanded(
+                  child: _buildNavItem(
+                    icon: Icons.home,
+                    label: 'Home',
+                    index: 0,
+                    iconSize: iconSize,
                   ),
-                  label: 'My Circle',
-                  index: 3,
-                  iconSize: iconSize,
                 ),
-              ),
-              SizedBox(width: 1.w),
-              Expanded(
-                child: _buildNavItem(
-                  icon: Icons.auto_awesome_outlined,
-                  label: 'Highlight',
-                  index: 4,
-                  iconSize: iconSize,
+                SizedBox(width: 1.w),
+                Expanded(
+                  child: _buildNavItem(
+                    icon: Icons.people,
+                    label: 'My Peers',
+                    index: 1,
+                    iconSize: iconSize,
+                    badgeCount: widget.requestsCount,
+                  ),
                 ),
-              ),
-            ],
+                SizedBox(width: 2.w),
+                _buildCenterButton(centerButtonSize: centerButtonSize),
+                SizedBox(width: 2.w),
+                Expanded(
+                  child: _buildNavItem(
+                    iconWidget: SvgPicture.asset(
+                      'assets/circlelogo.svg',
+                      width: iconSize,
+                      height: iconSize,
+                      colorFilter: ColorFilter.mode(
+                        widget.currentIndex == 3
+                            ? AppColor.buttonbackgroundcolor
+                            : Colors.grey.shade600,
+                        BlendMode.srcIn,
+                      ),
+                    ),
+                    label: 'My Circle',
+                    index: 3,
+                    iconSize: iconSize,
+                  ),
+                ),
+                SizedBox(width: 1.w),
+                Expanded(
+                  child: _buildNavItem(
+                    icon: Icons.auto_awesome_outlined,
+                    label: 'Highlight',
+                    index: 4,
+                    iconSize: iconSize,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -144,6 +143,7 @@ class _BottomNavBarState extends State<BottomNavBar>
     required String label,
     required int index,
     required double iconSize,
+    int? badgeCount,
   }) {
     final isActive = widget.currentIndex == index;
     assert(
@@ -151,36 +151,63 @@ class _BottomNavBarState extends State<BottomNavBar>
       'Provide either icon or iconWidget',
     );
 
+    Widget iconElement =
+        iconWidget ??
+        Icon(
+          icon,
+          color: isActive
+              ? AppColor.buttonbackgroundcolor
+              : Colors.grey.shade600,
+          size: iconSize,
+        );
+
+    // Add Badge if badgeCount exists
+    if (badgeCount != null && badgeCount > 0) {
+      iconElement = Stack(
+        clipBehavior: Clip.none,
+        children: [
+          iconElement,
+          Positioned(
+            right: -6,
+            top: -4,
+            child: Container(
+              padding: const EdgeInsets.all(4),
+              decoration: const BoxDecoration(
+                color: Colors.red,
+                shape: BoxShape.circle,
+              ),
+              child: Text(
+                badgeCount > 99 ? '99+' : badgeCount.toString(),
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 10,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+          ),
+        ],
+      );
+    }
+
     return Material(
       color: Colors.transparent,
       child: InkWell(
         onTap: () => widget.onTap(index),
         borderRadius: BorderRadius.circular(1.5.h),
-        splashColor: AppColor.buttonbackgroundcolor.withOpacity(0.1),
-        highlightColor: AppColor.buttonbackgroundcolor.withOpacity(0.05),
+        splashColor: AppColor.buttonbackgroundcolor.withValues(alpha: 0.1),
+        highlightColor: AppColor.buttonbackgroundcolor.withValues(alpha: 0.05),
         child: Container(
-          padding: EdgeInsets.symmetric(
-            vertical: 1.h,
-            horizontal: 1.w,
-          ),
+          padding: EdgeInsets.symmetric(vertical: 1.h, horizontal: 1.w),
           decoration: BoxDecoration(
-            color: isActive
-                ? Colors.grey.shade100
-                : Colors.transparent,
+            color: isActive ? Colors.grey.shade100 : Colors.transparent,
             borderRadius: BorderRadius.circular(1.5.h),
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              iconWidget ??
-                  Icon(
-                    icon,
-                    color: isActive
-                        ? AppColor.buttonbackgroundcolor
-                        : Colors.grey.shade600,
-                    size: iconSize,
-                  ),
+              iconElement,
               SizedBox(height: 0.5.h),
               Flexible(
                 child: Text(
@@ -205,9 +232,7 @@ class _BottomNavBarState extends State<BottomNavBar>
     );
   }
 
-  Widget _buildCenterButton({
-    required double centerButtonSize,
-  }) {
+  Widget _buildCenterButton({required double centerButtonSize}) {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
