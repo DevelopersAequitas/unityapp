@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:pusher_reverb_flutter/pusher_reverb_flutter.dart';
 import 'package:unity/services/auth_storage.dart';
+import 'package:flutter/foundation.dart';
 
 typedef TypingEventCallback = void Function({
   required String chatId,
@@ -37,31 +38,37 @@ class RealtimeService {
 
     _isConnecting = true;
     try {
-      // NOTE: Values taken from your Laravel .env (live server):
-      // REVERB_APP_KEY=z8hlmhiqxac2alirbdtx
-      // REVERB_HOST=peersunity.com
-      // REVERB_PORT=8080
+      // PROD CONFIG: Most production servers proxy Reverb through Nginx on 443.
+      // Trying port 443 with TLS first as it's more reliable for mobile networks.
       final client = ReverbClient.instance(
         host: 'peersunity.com',
-        port: 8080,
+        port: 443,
         appKey: 'z8hlmhiqxac2alirbdtx',
-        useTLS: false,
-        // Auth still goes against your HTTPS API host so Bearer
-        // token + broadcasting auth keep working.
+        useTLS: true,
         authEndpoint: 'https://peersunity.com/broadcasting/auth',
         authorizer: _authorizer,
-        // Optional: keep simple callbacks for debugging while testing.
         onError: (error) {
-          // Typing is non‑critical; ignore connection errors in UI.
+          debugPrint('[RealtimeService] Internal Error: $error');
+          // If we get an internal error, we should stop the client's 
+          // internal reconnection loop to prevent unhandled exceptions.
+          _client?.disconnect();
+          _client = null;
         },
       );
 
-      await client.connect();
+      // Force a timeout to avoid hanging
+      await client.connect().timeout(const Duration(seconds: 5));
+      
       _client = client;
       return _client;
-    } catch (_) {
-      // If realtime connection fails, the rest of the chat still works
-      // over HTTP; just skip typing indicator.
+    } catch (e) {
+      debugPrint('[RealtimeService] Connection failed: $e');
+      // On failure, ensure we DISCONNECT the client to stop internal 
+      // reconnection timers that cause "Unhandled Exception" logs.
+      try {
+        _client?.disconnect();
+      } catch (_) {}
+      _client = null;
       return null;
     } finally {
       _isConnecting = false;

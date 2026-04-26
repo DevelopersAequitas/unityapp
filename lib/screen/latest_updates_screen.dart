@@ -1,25 +1,24 @@
 import 'package:flutter/material.dart';
+import 'package:unity/screen/main_layout_screen.dart';
+import 'package:unity/widgets/shared_app_bar.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
-import 'package:unity/widgets/bottom_nav_bar.dart';
-import 'package:unity/screen/home_screen.dart';
-import 'package:unity/screen/feed_screen.dart';
-import 'package:unity/screen/my_connections_screen.dart';
-import 'package:unity/screen/my_activity_screen.dart';
 import 'package:unity/screen/leadership_interest_form_screen.dart';
-import 'package:unity/screen/leadership_form_history_screen.dart';
+import 'package:unity/features/leadership_form/presentation/screens/leadership_form_history_screen.dart';
 import 'package:unity/screen/recommend_peer_form_screen.dart';
 import 'package:unity/screen/recommend_peer_history_screen.dart';
+import 'package:unity/screen/my_network_screen.dart';
 import 'package:unity/widgets/activities_bottom_sheet.dart';
-import 'package:unity/services/access_control_service.dart';
-import 'package:unity/widgets/subscription_bottom_sheet.dart';
+import 'package:unity/screen/chat_list_screen.dart';
+import 'package:unity/features/requirements/presentation/screens/incompleted_requirements_screen.dart';
 
 /// Highlight hub (formerly Latest): leadership, recommend peer, visitors, etc.
 /// Kept separate from the timeline feed, similar
 /// to how "Circulars" and "My Circles" have their own screens.
 class LatestUpdatesScreen extends StatefulWidget {
-  const LatestUpdatesScreen({super.key});
+  final bool isNestedTab;
+  const LatestUpdatesScreen({super.key, this.isNestedTab = false});
 
   @override
   State<LatestUpdatesScreen> createState() => _LatestUpdatesScreenState();
@@ -31,52 +30,35 @@ class _LatestUpdatesScreenState extends State<LatestUpdatesScreen> {
   Future<bool> _onWillPop() async {
     // From the "Highlight" tab, always go back to the Home screen
     // instead of closing the app.
-    if (context.mounted) {
-      Navigator.pushReplacement(
+    if (context.mounted && !widget.isNestedTab) {
+      Navigator.pushAndRemoveUntil(
         context,
-        MaterialPageRoute(builder: (context) => const HomeScreen()),
+        MaterialPageRoute(
+          builder: (context) => const MainLayoutScreen(initialIndex: 0),
+        ),
+        (route) => false,
       );
     }
     return false;
   }
 
   void _onTabTapped(int index) {
+    if (index == 2) {
+      showActivitiesBottomSheet(context);
+      return;
+    }
+
     setState(() {
       _currentIndex = index;
     });
 
-    switch (index) {
-      case 0:
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(builder: (context) => const HomeScreen()),
-        );
-        break;
-      case 1:
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(
-            builder: (context) => const MyConnectionsScreen(
-              showOnlyConnections: true,
-              bottomNavIndex: 1, // Highlight My Peers tab
-            ),
-          ),
-        );
-        break;
-      case 2:
-        // Open unified activities bottom sheet from center (+) button
-        showActivitiesBottomSheet(context);
-        break;
-      case 3:
-        // Bottom-nav "My Circle" should always open Circles.
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(builder: (context) => const FeedScreen()),
-        );
-        break;
-      case 4:
-        break;
-    }
+    Navigator.pushAndRemoveUntil(
+      context,
+      MaterialPageRoute(
+        builder: (context) => MainLayoutScreen(initialIndex: index),
+      ),
+      (route) => false,
+    );
   }
 
   @override
@@ -103,44 +85,11 @@ class _LatestUpdatesScreenState extends State<LatestUpdatesScreen> {
       },
       child: Scaffold(
         backgroundColor: const Color(0xFFF8F9FA),
-        appBar: AppBar(
-          backgroundColor: Colors.white,
-          elevation: 0,
-          leading: IconButton(
-            icon: Container(
-              padding: EdgeInsets.all(scaleFor(8)),
-              decoration: BoxDecoration(
-                color: const Color(0xFFF0F2F5),
-                borderRadius: BorderRadius.circular(scaleFor(12)),
-              ),
-              child: Icon(
-                Icons.arrow_back_ios_new_rounded,
-                color: AppColor.textPrimary,
-                size: scaleFor(16),
-              ),
-            ),
-            onPressed: () {
-              _onWillPop();
-            },
-          ),
-          title: Text(
-            'Highlight',
-            style: AppTypography.headingLarge.withColor(AppColor.textHeading),
-          ),
-          centerTitle: false,
-          bottom: PreferredSize(
-            preferredSize: const Size.fromHeight(1),
-            child: Container(
-              height: 1,
-              color: AppColor.divider.withOpacity(0.3),
-            ),
-          ),
-        ),
+        appBar: SharedAppBar(title: Text('Highlight'), canShowBack: false),
         body: _buildBody(scaleFor),
-        bottomNavigationBar: BottomNavBar(
-          currentIndex: _currentIndex,
-          onTap: _onTabTapped,
-        ),
+        // bottomNavigationBar: widget.isNestedTab
+        //     ? null
+        //     : BottomNavBar(currentIndex: _currentIndex, onTap: _onTabTapped),
       ),
     );
   }
@@ -152,7 +101,9 @@ class _LatestUpdatesScreenState extends State<LatestUpdatesScreen> {
       builder: (context) => Container(
         decoration: BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(scaleFor(20))),
+          borderRadius: BorderRadius.vertical(
+            top: Radius.circular(scaleFor(20)),
+          ),
         ),
         padding: EdgeInsets.all(scaleFor(20)),
         child: SafeArea(
@@ -199,7 +150,9 @@ class _LatestUpdatesScreenState extends State<LatestUpdatesScreen> {
                     decoration: BoxDecoration(
                       color: AppColor.primaryUltraLight,
                       borderRadius: BorderRadius.circular(scaleFor(12)),
-                      border: Border.all(color: AppColor.primary.withOpacity(0.3)),
+                      border: Border.all(
+                        color: AppColor.primary.withOpacity(0.3),
+                      ),
                     ),
                     child: Row(
                       children: [
@@ -222,17 +175,25 @@ class _LatestUpdatesScreenState extends State<LatestUpdatesScreen> {
                             children: [
                               Text(
                                 'Fill new form',
-                                style: AppTypography.titleSmall.withColor(AppColor.textHeading),
+                                style: AppTypography.titleSmall.withColor(
+                                  AppColor.textHeading,
+                                ),
                               ),
                               SizedBox(height: scaleFor(2)),
                               Text(
                                 'Recommend a friend or connection to Peers Global',
-                                style: AppTypography.bodyMedium.withColor(AppColor.textSecondary),
+                                style: AppTypography.bodyMedium.withColor(
+                                  AppColor.textSecondary,
+                                ),
                               ),
                             ],
                           ),
                         ),
-                        Icon(Icons.chevron_right_rounded, color: AppColor.textSecondary, size: scaleFor(24)),
+                        Icon(
+                          Icons.chevron_right_rounded,
+                          color: AppColor.textSecondary,
+                          size: scaleFor(24),
+                        ),
                       ],
                     ),
                   ),
@@ -247,7 +208,8 @@ class _LatestUpdatesScreenState extends State<LatestUpdatesScreen> {
                     Navigator.push(
                       context,
                       MaterialPageRoute(
-                        builder: (context) => const RecommendPeerHistoryScreen(),
+                        builder: (context) =>
+                            const RecommendPeerHistoryScreen(),
                       ),
                     );
                   },
@@ -280,17 +242,25 @@ class _LatestUpdatesScreenState extends State<LatestUpdatesScreen> {
                             children: [
                               Text(
                                 'We keep your applications safe.',
-                                style: AppTypography.titleSmall.withColor(AppColor.textHeading),
+                                style: AppTypography.titleSmall.withColor(
+                                  AppColor.textHeading,
+                                ),
                               ),
                               SizedBox(height: scaleFor(2)),
                               Text(
                                 'View history of your recommendations',
-                                style: AppTypography.bodyMedium.withColor(AppColor.textSecondary),
+                                style: AppTypography.bodyMedium.withColor(
+                                  AppColor.textSecondary,
+                                ),
                               ),
                             ],
                           ),
                         ),
-                        Icon(Icons.chevron_right_rounded, color: AppColor.textSecondary, size: scaleFor(24)),
+                        Icon(
+                          Icons.chevron_right_rounded,
+                          color: AppColor.textSecondary,
+                          size: scaleFor(24),
+                        ),
                       ],
                     ),
                   ),
@@ -311,7 +281,9 @@ class _LatestUpdatesScreenState extends State<LatestUpdatesScreen> {
       builder: (context) => Container(
         decoration: BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(scaleFor(20))),
+          borderRadius: BorderRadius.vertical(
+            top: Radius.circular(scaleFor(20)),
+          ),
         ),
         padding: EdgeInsets.all(scaleFor(20)),
         child: SafeArea(
@@ -349,7 +321,8 @@ class _LatestUpdatesScreenState extends State<LatestUpdatesScreen> {
                     Navigator.push(
                       context,
                       MaterialPageRoute(
-                        builder: (context) => const LeadershipInterestFormScreen(),
+                        builder: (context) =>
+                            const LeadershipInterestFormScreen(),
                       ),
                     );
                   },
@@ -359,7 +332,9 @@ class _LatestUpdatesScreenState extends State<LatestUpdatesScreen> {
                     decoration: BoxDecoration(
                       color: AppColor.primaryUltraLight,
                       borderRadius: BorderRadius.circular(scaleFor(12)),
-                      border: Border.all(color: AppColor.primary.withOpacity(0.3)),
+                      border: Border.all(
+                        color: AppColor.primary.withOpacity(0.3),
+                      ),
                     ),
                     child: Row(
                       children: [
@@ -382,17 +357,25 @@ class _LatestUpdatesScreenState extends State<LatestUpdatesScreen> {
                             children: [
                               Text(
                                 'Fill new form',
-                                style: AppTypography.titleSmall.withColor(AppColor.textHeading),
+                                style: AppTypography.titleSmall.withColor(
+                                  AppColor.textHeading,
+                                ),
                               ),
                               SizedBox(height: scaleFor(2)),
                               Text(
                                 'Submit a new leadership interest',
-                                style: AppTypography.bodyMedium.withColor(AppColor.textSecondary),
+                                style: AppTypography.bodyMedium.withColor(
+                                  AppColor.textSecondary,
+                                ),
                               ),
                             ],
                           ),
                         ),
-                        Icon(Icons.chevron_right_rounded, color: AppColor.textSecondary, size: scaleFor(24)),
+                        Icon(
+                          Icons.chevron_right_rounded,
+                          color: AppColor.textSecondary,
+                          size: scaleFor(24),
+                        ),
                       ],
                     ),
                   ),
@@ -408,7 +391,8 @@ class _LatestUpdatesScreenState extends State<LatestUpdatesScreen> {
                     Navigator.push(
                       context,
                       MaterialPageRoute(
-                        builder: (context) => const LeadershipFormHistoryScreen(),
+                        builder: (context) =>
+                            const LeadershipFormHistoryScreen(),
                       ),
                     );
                   },
@@ -441,17 +425,25 @@ class _LatestUpdatesScreenState extends State<LatestUpdatesScreen> {
                             children: [
                               Text(
                                 'We keep your applications safe.',
-                                style: AppTypography.titleSmall.withColor(AppColor.textHeading),
+                                style: AppTypography.titleSmall.withColor(
+                                  AppColor.textHeading,
+                                ),
                               ),
                               SizedBox(height: scaleFor(2)),
                               Text(
                                 'View history of your submissions',
-                                style: AppTypography.bodyMedium.withColor(AppColor.textSecondary),
+                                style: AppTypography.bodyMedium.withColor(
+                                  AppColor.textSecondary,
+                                ),
                               ),
                             ],
                           ),
                         ),
-                        Icon(Icons.chevron_right_rounded, color: AppColor.textSecondary, size: scaleFor(24)),
+                        Icon(
+                          Icons.chevron_right_rounded,
+                          color: AppColor.textSecondary,
+                          size: scaleFor(24),
+                        ),
                       ],
                     ),
                   ),
@@ -479,22 +471,23 @@ class _LatestUpdatesScreenState extends State<LatestUpdatesScreen> {
   Future<void> _launchExternalUrl(String url) async {
     try {
       var urlString = url.trim();
-      if (!urlString.startsWith('http://') && !urlString.startsWith('https://')) {
+      if (!urlString.startsWith('http://') &&
+          !urlString.startsWith('https://')) {
         urlString = 'https://$urlString';
       }
       final uri = Uri.parse(urlString);
       if (await canLaunchUrl(uri)) {
         await launchUrl(uri, mode: LaunchMode.externalApplication);
       } else if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not open link')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Could not open link')));
       }
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not open link')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Could not open link')));
       }
     }
   }
@@ -503,9 +496,7 @@ class _LatestUpdatesScreenState extends State<LatestUpdatesScreen> {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: const Text(
-          "We're working on it with passion, coming soon",
-        ),
+        content: const Text("We're working on it with passion, coming soon"),
         duration: const Duration(seconds: 4),
         behavior: SnackBarBehavior.floating,
       ),
@@ -514,6 +505,43 @@ class _LatestUpdatesScreenState extends State<LatestUpdatesScreen> {
 
   Widget _buildBody(double Function(double) scaleFor) {
     final highlightItems = <_HighlightDefinition>[
+      _HighlightDefinition(
+        icon: Icons.people_rounded,
+        title: 'My Referrals',
+        gradientColors: const [Color(0xFF6366F1), Color(0xFF4F46E5)],
+        onTap: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(builder: (context) => const MyNetworkScreen()),
+          );
+        },
+      ),
+      _HighlightDefinition(
+        icon: Icons.forum_rounded,
+        title: 'Circle chat',
+        gradientColors: const [Color(0xFF6366F1), Color(0xFF8B5CF6)],
+        onTap: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => const ChatListScreen(initialIndex: 1),
+            ),
+          );
+        },
+      ),
+      _HighlightDefinition(
+        icon: Icons.assignment_rounded,
+        title: 'Requirement',
+        gradientColors: const [Color(0xFF10B981), Color(0xFF059669)],
+        onTap: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => const IncompletedRequirementsScreen(),
+            ),
+          );
+        },
+      ),
       _HighlightDefinition(
         icon: Icons.leaderboard_rounded,
         title: 'Leadership role',
@@ -530,19 +558,22 @@ class _LatestUpdatesScreenState extends State<LatestUpdatesScreen> {
         icon: Icons.school_rounded,
         title: 'Become a mentor',
         gradientColors: const [Color(0xFF7C3AED), Color(0xFFA855F7)],
-        onTap: () => _launchExternalUrl('https://peersglobal.com/become-a-mentor/'),
+        onTap: () =>
+            _launchExternalUrl('https://peersglobal.com/become-a-mentor/'),
       ),
       _HighlightDefinition(
         icon: Icons.mic_rounded,
         title: 'Become a speaker',
         gradientColors: const [Color(0xFFEC4899), Color(0xFFF43F5E)],
-        onTap: () => _launchExternalUrl('https://peersglobal.com/become-a-speaker/'),
+        onTap: () =>
+            _launchExternalUrl('https://peersglobal.com/become-a-speaker/'),
       ),
       _HighlightDefinition(
         icon: Icons.handshake_rounded,
         title: 'Partner with us',
         gradientColors: const [Color(0xFF14B8A6), Color(0xFF0D9488)],
-        onTap: () => _launchExternalUrl('https://peersglobal.com/partner-with-us/'),
+        onTap: () =>
+            _launchExternalUrl('https://peersglobal.com/partner-with-us/'),
       ),
       _HighlightDefinition(
         icon: Icons.article_rounded,
@@ -556,24 +587,21 @@ class _LatestUpdatesScreenState extends State<LatestUpdatesScreen> {
         icon: Icons.workspace_premium_rounded,
         title: 'Leadership certificate',
         gradientColors: const [Color(0xFF2563EB), Color(0xFF1D4ED8)],
-        onTap: () => _launchExternalUrl('https://peersglobal.com/leadership-certification/'),
+        onTap: () => _launchExternalUrl(
+          'https://peersglobal.com/leadership-certification/',
+        ),
       ),
       _HighlightDefinition(
-        icon: Icons.emoji_events_rounded,
+        icon: Icons.emoji_events_rounded, 
         title: 'Entrepreneur certificate',
         gradientColors: const [Color(0xFFCA8A04), Color(0xFFEAB308)],
-        onTap: () => _launchExternalUrl('https://peersglobal.com/entrepreneur-certification/'),
+        onTap: () => _launchExternalUrl(
+          'https://peersglobal.com/entrepreneur-certification/',
+        ),
       ),
     ];
 
     final circleComingSoonItems = <_HighlightDefinition>[
-      _HighlightDefinition(
-        icon: Icons.lock_rounded,
-        title: 'Circle chat',
-        gradientColors: const [Color(0xFF6366F1), Color(0xFF8B5CF6)],
-        locked: true,
-        onTap: _showComingSoonMessage,
-      ),
       _HighlightDefinition(
         icon: Icons.lock_rounded,
         title: 'Personal dashboard',
@@ -650,11 +678,16 @@ class _LatestUpdatesScreenState extends State<LatestUpdatesScreen> {
     ];
 
     return SingleChildScrollView(
-      padding: EdgeInsets.symmetric(horizontal: scaleFor(20), vertical: scaleFor(16)),
+      padding: EdgeInsets.symmetric(
+        horizontal: scaleFor(20),
+        vertical: scaleFor(16),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (highlightItems.isNotEmpty) _buildHighlightsGrid(scaleFor, highlightItems),
+          if (highlightItems.isNotEmpty)
+            _buildHighlightsGrid(scaleFor, highlightItems),
+
           if (highlightItems.isEmpty)
             Center(
               child: Padding(
@@ -669,7 +702,9 @@ class _LatestUpdatesScreenState extends State<LatestUpdatesScreen> {
                     SizedBox(height: scaleFor(16)),
                     Text(
                       'More updates coming soon',
-                      style: AppTypography.body.withColor(AppColor.textSecondary),
+                      style: AppTypography.body.withColor(
+                        AppColor.textSecondary,
+                      ),
                     ),
                   ],
                 ),
@@ -698,9 +733,7 @@ class _LatestUpdatesScreenState extends State<LatestUpdatesScreen> {
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(scaleFor(14)),
-          border: Border.all(
-            color: AppColor.divider.withOpacity(0.35),
-          ),
+          border: Border.all(color: AppColor.divider.withOpacity(0.35)),
           boxShadow: [
             BoxShadow(
               color: Colors.black.withOpacity(0.04),
@@ -751,7 +784,9 @@ class _LatestUpdatesScreenState extends State<LatestUpdatesScreen> {
                 SizedBox(width: scaleFor(12)),
                 Text(
                   'Upcoming',
-                  style: AppTypography.title.bold.withColor(AppColor.textHeading),
+                  style: AppTypography.title.bold.withColor(
+                    AppColor.textHeading,
+                  ),
                 ),
               ],
             ),
@@ -767,7 +802,10 @@ class _LatestUpdatesScreenState extends State<LatestUpdatesScreen> {
     );
   }
 
-  Widget _buildUpcomingSubsectionLabel(double Function(double) scaleFor, String title) {
+  Widget _buildUpcomingSubsectionLabel(
+    double Function(double) scaleFor,
+    String title,
+  ) {
     return Padding(
       padding: EdgeInsets.only(bottom: scaleFor(8)),
       child: Text(
@@ -947,4 +985,3 @@ class _HighlightGridCard extends StatelessWidget {
     );
   }
 }
-

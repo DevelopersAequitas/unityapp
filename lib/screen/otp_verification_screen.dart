@@ -4,14 +4,12 @@ import 'package:unity/screen/reset_password_screen.dart';
 import 'package:unity/services/api_service.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
+import 'package:unity/widgets/shared_app_bar.dart';
 
 class OtpVerificationScreen extends StatefulWidget {
   final String email;
 
-  const OtpVerificationScreen({
-    super.key,
-    required this.email,
-  });
+  const OtpVerificationScreen({super.key, required this.email});
 
   @override
   State<OtpVerificationScreen> createState() => _OtpVerificationScreenState();
@@ -77,11 +75,11 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
         // This will verify if OTP is correct before allowing password reset
         // Note: Some APIs have separate OTP verification endpoint, but we'll verify here
         // If OTP is invalid, API will return error and we won't proceed
-        
+
         // For now, we'll just validate format and proceed to reset password screen
         // The actual OTP verification will happen when resetting password
         // If OTP is wrong, the reset-password API will return error
-        
+
         await Future.delayed(const Duration(milliseconds: 500));
 
         if (mounted) {
@@ -163,22 +161,13 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
 
     return Scaffold(
       backgroundColor: AppColor.white,
-      appBar: AppBar(
+      appBar: SharedAppBar(
         backgroundColor: AppColor.white,
-        elevation: 0,
-        systemOverlayStyle: SystemUiOverlayStyle.dark,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new, size: 20),
-          color: AppColor.headingtext,
-          onPressed: () {
-            Navigator.pop(context);
-          },
-        ),
+        elevation: 0, 
+      
       ),
       body: SafeArea(
-        minimum: EdgeInsets.only(
-          bottom: keyboardVisible ? 8 : 0,
-        ),
+        minimum: EdgeInsets.only(bottom: keyboardVisible ? 8 : 0),
         child: SingleChildScrollView(
           physics: const BouncingScrollPhysics(),
           keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
@@ -310,9 +299,7 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
         Text(
           "We have sent an OTP to ${widget.email}",
           textAlign: TextAlign.center,
-          style: AppTypography.body.copyWith(
-            color: Colors.grey.shade600,
-          ),
+          style: AppTypography.body.copyWith(color: Colors.grey.shade600),
         ),
       ],
     );
@@ -337,9 +324,7 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
       alignment: Alignment.centerLeft,
       child: Text(
         text,
-        style: AppTypography.inputLabel.copyWith(
-          color: AppColor.headingtext,
-        ),
+        style: AppTypography.inputLabel.copyWith(color: AppColor.headingtext),
       ),
     );
   }
@@ -364,9 +349,7 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
       keyboardType: TextInputType.number,
       textInputAction: TextInputAction.done,
       maxLength: 4,
-      inputFormatters: [
-        FilteringTextInputFormatter.digitsOnly,
-      ],
+      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
       style: AppTypography.title.copyWith(
         color: AppColor.headingtext,
         letterSpacing: 8,
@@ -390,17 +373,11 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
         ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(
-            color: Colors.grey.shade300,
-            width: 1.5,
-          ),
+          borderSide: BorderSide(color: Colors.grey.shade300, width: 1.5),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(
-            color: Colors.grey.shade300,
-            width: 1.5,
-          ),
+          borderSide: BorderSide(color: Colors.grey.shade300, width: 1.5),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
@@ -411,17 +388,11 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(
-            color: Colors.red,
-            width: 1.5,
-          ),
+          borderSide: const BorderSide(color: Colors.red, width: 1.5),
         ),
         focusedErrorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(
-            color: Colors.red,
-            width: 2,
-          ),
+          borderSide: const BorderSide(color: Colors.red, width: 2),
         ),
         counterText: '',
       ),
@@ -509,12 +480,9 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
               )
             : Text(
                 "Verify OTP",
-                style: AppTypography.button.copyWith(
-                  color: AppColor.white,
-                ),
+                style: AppTypography.button.copyWith(color: AppColor.white),
               ),
       ),
     );
   }
 }
-

@@ -13,6 +13,7 @@ import 'package:unity/screen/register_visitor_history_screen.dart';
 import 'package:unity/widgets/activities_bottom_sheet.dart';
 import 'package:unity/services/register_visitor_history_storage.dart';
 import 'package:intl/intl.dart';
+import 'package:unity/widgets/shared_app_bar.dart';
 
 /// Register A Visitor form – same design as Recommend A Peer (no numbers in titles).
 /// Submits to https://peersunity.com/api/v1/forms/register-visitor
@@ -157,22 +158,16 @@ class _RegisterVisitorFormScreenState extends State<RegisterVisitorFormScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColor.backgroundLight,
-      appBar: AppBar(
-        backgroundColor: AppColor.background,
-        elevation: 0,
-        scrolledUnderElevation: 1,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new, size: 20, color: AppColor.textPrimary),
-          onPressed: () => Navigator.pop(context),
-        ),
-        title: Text(
-          'Register A Visitor',
-          style: AppTypography.title.withColor(AppColor.textHeading),
-        ),
-        centerTitle: true,
+      appBar: SharedAppBar(
+        title: Text('Register A Visitor'),
+
         actions: [
           IconButton(
-            icon: const Icon(Icons.history_rounded, color: AppColor.textPrimary, size: 22),
+            icon: const Icon(
+              Icons.history_rounded,
+              color: AppColor.textPrimary,
+              size: 22,
+            ),
             tooltip: 'We keep your applications safe.',
             onPressed: () {
               Navigator.push(
@@ -223,7 +218,9 @@ class _RegisterVisitorFormScreenState extends State<RegisterVisitorFormScreen> {
                   controller: _eventNameController,
                   label: 'Event name',
                   hint: 'e.g. Unity Meetup',
-                  validator: (v) => (v == null || v.trim().isEmpty) ? 'Enter event name' : null,
+                  validator: (v) => (v == null || v.trim().isEmpty)
+                      ? 'Enter event name'
+                      : null,
                 ),
               ),
               const SizedBox(height: 16),
@@ -254,7 +251,9 @@ class _RegisterVisitorFormScreenState extends State<RegisterVisitorFormScreen> {
                   controller: _visitorFullNameController,
                   label: 'Full name',
                   hint: 'Enter visitor full name',
-                  validator: (v) => (v == null || v.trim().isEmpty) ? 'Enter full name' : null,
+                  validator: (v) => (v == null || v.trim().isEmpty)
+                      ? 'Enter full name'
+                      : null,
                 ),
               ),
               const SizedBox(height: 16),
@@ -286,7 +285,9 @@ class _RegisterVisitorFormScreenState extends State<RegisterVisitorFormScreen> {
                       return 'Enter email';
                     }
                     final value = v.trim();
-                    final emailRegex = RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$');
+                    final emailRegex = RegExp(
+                      r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$',
+                    );
                     if (!emailRegex.hasMatch(value)) {
                       return 'Enter valid email';
                     }
@@ -320,15 +321,23 @@ class _RegisterVisitorFormScreenState extends State<RegisterVisitorFormScreen> {
                   children: [
                     Text(
                       'Select one option',
-                      style: AppTypography.caption.withColor(AppColor.textSecondary),
+                      style: AppTypography.caption.withColor(
+                        AppColor.textSecondary,
+                      ),
                     ),
                     const SizedBox(height: 8),
                     DropdownButtonFormField<String>(
-                      value: _howKnown,
+                      initialValue: _howKnown,
                       decoration: _decoration(hint: 'Select how you know them'),
                       items: const [
-                        DropdownMenuItem(value: 'friend', child: Text('Friend')),
-                        DropdownMenuItem(value: 'family', child: Text('Family')),
+                        DropdownMenuItem(
+                          value: 'friend',
+                          child: Text('Friend'),
+                        ),
+                        DropdownMenuItem(
+                          value: 'family',
+                          child: Text('Family'),
+                        ),
                         DropdownMenuItem(
                           value: 'colleague',
                           child: Text('Colleague / Business contact'),
@@ -358,7 +367,9 @@ class _RegisterVisitorFormScreenState extends State<RegisterVisitorFormScreen> {
                   children: [
                     Text(
                       'Anything we should know?',
-                      style: AppTypography.caption.withColor(AppColor.textSecondary),
+                      style: AppTypography.caption.withColor(
+                        AppColor.textSecondary,
+                      ),
                     ),
                     const SizedBox(height: 8),
                     TextFormField(
@@ -380,14 +391,19 @@ class _RegisterVisitorFormScreenState extends State<RegisterVisitorFormScreen> {
                     backgroundColor: AppColor.buttonPrimary,
                     foregroundColor: AppColor.textOnPrimary,
                     padding: const EdgeInsets.symmetric(vertical: 16),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
                     elevation: 0,
                   ),
                   child: _isLoading
                       ? const SizedBox(
                           height: 22,
                           width: 22,
-                          child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
                         )
                       : Text('Submit', style: AppTypography.button),
                 ),
@@ -396,37 +412,54 @@ class _RegisterVisitorFormScreenState extends State<RegisterVisitorFormScreen> {
           ),
         ),
       ),
-      bottomNavigationBar: BottomNavBar(
-        currentIndex: 0,
-        onTap: (index) {
-          switch (index) {
-            case 0:
-              Navigator.pushReplacement(context, MaterialPageRoute(builder: (context) => const HomeScreen()));
-              break;
-            case 1:
-              Navigator.pushReplacement(context, MaterialPageRoute(builder: (context) => const MyConnectionsScreen()));
-              break;
-            case 2:
-              showActivitiesBottomSheet(context);
-              break;
-            case 3:
-              Navigator.pushReplacement(context, MaterialPageRoute(builder: (context) => const MyActivityScreen()));
-              break;
-            case 4:
-              Navigator.pushReplacement(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => const LatestUpdatesScreen(),
-                ),
-              );
-              break;
-          }
-        },
-      ),
+      // bottomNavigationBar: BottomNavBar(
+      //   currentIndex: 0,
+      //   onTap: (index) {
+      //     switch (index) {
+      //       case 0:
+      //         Navigator.pushReplacement(
+      //           context,
+      //           MaterialPageRoute(builder: (context) => const HomeScreen()),
+      //         );
+      //         break;
+      //       case 1:
+      //         Navigator.pushReplacement(
+      //           context,
+      //           MaterialPageRoute(
+      //             builder: (context) => const MyConnectionsScreen(),
+      //           ),
+      //         );
+      //         break;
+      //       case 2:
+      //         showActivitiesBottomSheet(context);
+      //         break;
+      //       case 3:
+      //         Navigator.pushReplacement(
+      //           context,
+      //           MaterialPageRoute(
+      //             builder: (context) => const MyActivityScreen(),
+      //           ),
+      //         );
+      //         break;
+      //       case 4:
+      //         Navigator.pushReplacement(
+      //           context,
+      //           MaterialPageRoute(
+      //             builder: (context) => const LatestUpdatesScreen(),
+      //           ),
+      //         );
+      //         break;
+      //     }
+      //   },
+      // ),
     );
   }
 
-  Widget _sectionCard({required String title, String? subtitle, required Widget child}) {
+  Widget _sectionCard({
+    required String title,
+    String? subtitle,
+    required Widget child,
+  }) {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(16),
@@ -434,15 +467,27 @@ class _RegisterVisitorFormScreenState extends State<RegisterVisitorFormScreen> {
         color: AppColor.background,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: AppColor.borderLight, width: 1),
-        boxShadow: [BoxShadow(color: AppColor.shadowLight, blurRadius: 8, offset: const Offset(0, 2))],
+        boxShadow: [
+          BoxShadow(
+            color: AppColor.shadowLight,
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(title, style: AppTypography.body.semiBold.withColor(AppColor.textHeading)),
+          Text(
+            title,
+            style: AppTypography.body.semiBold.withColor(AppColor.textHeading),
+          ),
           if (subtitle != null) ...[
             const SizedBox(height: 2),
-            Text(subtitle, style: AppTypography.caption.withColor(AppColor.textSecondary)),
+            Text(
+              subtitle,
+              style: AppTypography.caption.withColor(AppColor.textSecondary),
+            ),
           ],
           const SizedBox(height: 12),
           child,
@@ -451,9 +496,16 @@ class _RegisterVisitorFormScreenState extends State<RegisterVisitorFormScreen> {
     );
   }
 
-  Widget _choiceRow({required bool selected, required String label, required VoidCallback onTap, bool centerLabel = false}) {
+  Widget _choiceRow({
+    required bool selected,
+    required String label,
+    required VoidCallback onTap,
+    bool centerLabel = false,
+  }) {
     return Material(
-      color: selected ? AppColor.primaryUltraLight : AppColor.backgroundSecondary,
+      color: selected
+          ? AppColor.primaryUltraLight
+          : AppColor.backgroundSecondary,
       borderRadius: BorderRadius.circular(12),
       child: InkWell(
         onTap: onTap,
@@ -462,14 +514,28 @@ class _RegisterVisitorFormScreenState extends State<RegisterVisitorFormScreen> {
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: selected ? AppColor.primary : AppColor.borderLight, width: selected ? 2 : 1),
+            border: Border.all(
+              color: selected ? AppColor.primary : AppColor.borderLight,
+              width: selected ? 2 : 1,
+            ),
           ),
           child: Row(
-            mainAxisAlignment: centerLabel ? MainAxisAlignment.center : MainAxisAlignment.start,
+            mainAxisAlignment: centerLabel
+                ? MainAxisAlignment.center
+                : MainAxisAlignment.start,
             children: [
-              Icon(selected ? Icons.radio_button_checked : Icons.radio_button_off, size: 22, color: selected ? AppColor.primary : AppColor.textTertiary),
+              Icon(
+                selected ? Icons.radio_button_checked : Icons.radio_button_off,
+                size: 22,
+                color: selected ? AppColor.primary : AppColor.textTertiary,
+              ),
               const SizedBox(width: 12),
-              Text(label, style: selected ? AppTypography.body.withColor(AppColor.textPrimary).medium : AppTypography.body.withColor(AppColor.textPrimary)),
+              Text(
+                label,
+                style: selected
+                    ? AppTypography.body.withColor(AppColor.textPrimary).medium
+                    : AppTypography.body.withColor(AppColor.textPrimary),
+              ),
             ],
           ),
         ),
@@ -485,9 +551,21 @@ class _RegisterVisitorFormScreenState extends State<RegisterVisitorFormScreen> {
       fillColor: AppColor.inputBackground,
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: AppColor.inputBorder)),
-      focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: AppColor.inputBorderFocused, width: 1.5)),
-      errorBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: AppColor.error)),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(color: AppColor.inputBorder),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(
+          color: AppColor.inputBorderFocused,
+          width: 1.5,
+        ),
+      ),
+      errorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(color: AppColor.error),
+      ),
     );
   }
 

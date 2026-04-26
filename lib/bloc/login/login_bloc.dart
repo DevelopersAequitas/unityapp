@@ -117,6 +117,13 @@ class LoginBloc extends Bloc<LoginEvent, LoginState> {
           // Sync in-memory membership_status from storage so premium gates
           // work immediately on the first HomeScreen render.
           await AccessControlService.loadFromStorage();
+          
+          // Save User ID if available
+          final userData = result['data']?['user'] ?? result['data']?['data']?['user'] ?? result['data']?['data'];
+          if (userData != null && userData['id'] != null) {
+            await _authStorage.saveUserId(userData['id'].toString());
+          }
+
           emit(LoginSuccess(
             data: result['data'] ?? {'user': {'email': trimmedEmail}},
             token: finalToken,
@@ -222,6 +229,12 @@ class LoginBloc extends Bloc<LoginEvent, LoginState> {
         // Sync in-memory membership_status from storage so premium gates
         // work immediately on the first HomeScreen render.
         await AccessControlService.loadFromStorage();
+        
+        // Save User ID if available
+        final userData = result['data']?['user'] ?? result['data']?['data']?['user'] ?? result['data']?['data'];
+        if (userData != null && userData['id'] != null) {
+          await _authStorage.saveUserId(userData['id'].toString());
+        }
 
         // Emit success state with token
         emit(LoginSuccess(
@@ -239,4 +252,3 @@ class LoginBloc extends Bloc<LoginEvent, LoginState> {
   }
 
 }
-

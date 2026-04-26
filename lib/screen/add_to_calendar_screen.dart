@@ -3,6 +3,7 @@ import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/widgets/bottom_nav_bar.dart';
 import 'package:unity/models/event_model.dart';
+import 'package:unity/widgets/shared_app_bar.dart';
 
 class AddToCalendarScreen extends StatefulWidget {
   final EventModel event;
@@ -31,7 +32,7 @@ class _AddToCalendarScreenState extends State<AddToCalendarScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.white,
-      appBar: AppBar(
+      appBar: SharedAppBar(
         backgroundColor: Colors.white,
         elevation: 0,
         leading: IconButton(
@@ -58,7 +59,10 @@ class _AddToCalendarScreenState extends State<AddToCalendarScreen> {
               ),
               child: Row(
                 children: [
-                  Icon(Icons.calendar_today, color: AppColor.buttonbackgroundcolor),
+                  Icon(
+                    Icons.calendar_today,
+                    color: AppColor.buttonbackgroundcolor,
+                  ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
@@ -66,12 +70,16 @@ class _AddToCalendarScreenState extends State<AddToCalendarScreen> {
                       children: [
                         Text(
                           widget.event.title,
-                          style: AppTypography.titleSmall.withColor(Colors.black87),
+                          style: AppTypography.titleSmall.withColor(
+                            Colors.black87,
+                          ),
                         ),
                         const SizedBox(height: 4),
                         Text(
                           '${_formatDate(widget.event.date)}, ${widget.event.time}',
-                          style: AppTypography.bodyMedium.withColor(Colors.grey.shade600),
+                          style: AppTypography.bodyMedium.withColor(
+                            Colors.grey.shade600,
+                          ),
                         ),
                       ],
                     ),
@@ -136,7 +144,7 @@ class _AddToCalendarScreenState extends State<AddToCalendarScreen> {
                 onChanged: (value) {
                   setState(() => _isAllDay = value);
                 },
-                activeColor: AppColor.buttonbackgroundcolor,
+                activeThumbColor: AppColor.buttonbackgroundcolor,
               ),
             ),
             const SizedBox(height: 32),
@@ -161,10 +169,7 @@ class _AddToCalendarScreenState extends State<AddToCalendarScreen> {
                     borderRadius: BorderRadius.circular(12),
                   ),
                 ),
-                child: Text(
-                  'Add to Calendar',
-                  style: AppTypography.button,
-                ),
+                child: Text('Add to Calendar', style: AppTypography.button),
               ),
             ),
             const SizedBox(height: 12),
@@ -176,17 +181,16 @@ class _AddToCalendarScreenState extends State<AddToCalendarScreen> {
                 onPressed: () => Navigator.pop(context),
                 child: Text(
                   'Cancel',
-                  style: AppTypography.button.withColor(AppColor.buttonbackgroundcolor),
+                  style: AppTypography.button.withColor(
+                    AppColor.buttonbackgroundcolor,
+                  ),
                 ),
               ),
             ),
           ],
         ),
       ),
-      bottomNavigationBar: BottomNavBar(
-        currentIndex: 2,
-        onTap: (index) {},
-      ),
+      bottomNavigationBar: BottomNavBar(currentIndex: 2, onTap: (index) {}),
     );
   }
 
@@ -206,21 +210,35 @@ class _AddToCalendarScreenState extends State<AddToCalendarScreen> {
           ),
         ),
         const SizedBox(width: 16),
-        Expanded(
-          flex: 2,
-          child: child,
-        ),
+        Expanded(flex: 2, child: child),
       ],
     );
   }
 
   String _formatDate(DateTime date) {
-    const weekdays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+    const weekdays = [
+      'Monday',
+      'Tuesday',
+      'Wednesday',
+      'Thursday',
+      'Friday',
+      'Saturday',
+      'Sunday',
+    ];
     const months = [
-      'January', 'February', 'March', 'April', 'May', 'June',
-      'July', 'August', 'September', 'October', 'November', 'December'
+      'January',
+      'February',
+      'March',
+      'April',
+      'May',
+      'June',
+      'July',
+      'August',
+      'September',
+      'October',
+      'November',
+      'December',
     ];
     return '${weekdays[date.weekday - 1]}, ${months[date.month - 1]} ${date.day}';
   }
 }
-

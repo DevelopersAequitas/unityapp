@@ -73,6 +73,8 @@ android {
         release {
             if (signingConfigs.findByName("release") != null) {
                 signingConfig = signingConfigs.getByName("release")
+            } else {
+                signingConfig = signingConfigs.getByName("debug")
             }
             // R8: Zoho ASAP + transitive SDKs reference optional classes; rules in proguard-rules.pro
             proguardFiles(
@@ -98,6 +100,12 @@ flutter {
 dependencies {
     // Zoho Desk ASAP (Help Widget) SDK
     implementation("com.zoho.desk:asapsdk:3.0_BETA_26")
+
+    // Glide for image caching and lazy loading
+    implementation("com.github.bumptech.glide:glide:4.16.0")
+    annotationProcessor("com.github.bumptech.glide:compiler:4.16.0")
+    // Kotlin variant requires kapt
+    // Use kapt("com.github.bumptech.glide:compiler:4.16.0") if kapt is available
 
     // Fix transitive dependency versions published in Zoho Maven repo.
     constraints {

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/models/profile_model.dart';
+import 'package:unity/widgets/shared_app_bar.dart';
 
 class SocialLinksScreen extends StatefulWidget {
   final List<SocialLink> socialLinks;
@@ -48,17 +49,11 @@ class _SocialLinksScreenState extends State<SocialLinksScreen> {
 
     return Scaffold(
       backgroundColor: Colors.white,
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.black),
-          onPressed: () => Navigator.pop(context),
-        ),
+      appBar: SharedAppBar(
+       
         title: Text(
           'Social Links',
-          style: AppTypography.title.withColor(Colors.black),
-        ),
+          ),
       ),
       body: SingleChildScrollView(
         padding: EdgeInsets.all(padding),
@@ -72,57 +67,64 @@ class _SocialLinksScreenState extends State<SocialLinksScreen> {
             SizedBox(height: scaleFor(24)),
 
             // Social Links List
-            ..._socialLinks.map((link) => Card(
-                  margin: EdgeInsets.only(bottom: scaleFor(12)),
-                  elevation: 0,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    side: BorderSide(color: Colors.grey.shade200),
-                  ),
-                  child: ListTile(
-                    contentPadding: EdgeInsets.all(scaleFor(12)),
-                    leading: Container(
-                      width: scaleFor(48),
-                      height: scaleFor(48),
-                      decoration: BoxDecoration(
-                        color: AppColor.buttonbackgroundcolor.withOpacity(0.1),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Icon(
-                        _getIcon(link.icon),
-                        color: AppColor.buttonbackgroundcolor,
-                        size: scaleFor(24),
-                      ),
+            ..._socialLinks.map(
+              (link) => Card(
+                margin: EdgeInsets.only(bottom: scaleFor(12)),
+                elevation: 0,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  side: BorderSide(color: Colors.grey.shade200),
+                ),
+                child: ListTile(
+                  contentPadding: EdgeInsets.all(scaleFor(12)),
+                  leading: Container(
+                    width: scaleFor(48),
+                    height: scaleFor(48),
+                    decoration: BoxDecoration(
+                      color: AppColor.buttonbackgroundcolor.withOpacity(0.1),
+                      borderRadius: BorderRadius.circular(8),
                     ),
-                    title: Text(
-                      link.platform,
-                      style: AppTypography.titleSmall,
-                    ),
-                    subtitle: Text(
-                      link.username,
-                      style: AppTypography.body.withColor(Colors.grey.shade600),
-                    ),
-                    trailing: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        IconButton(
-                          icon: Icon(Icons.edit, size: scaleFor(20), color: Colors.grey.shade600),
-                          onPressed: () {
-                            // Edit functionality
-                          },
-                        ),
-                        IconButton(
-                          icon: Icon(Icons.delete, size: scaleFor(20), color: Colors.red),
-                          onPressed: () {
-                            setState(() {
-                              _socialLinks.remove(link);
-                            });
-                          },
-                        ),
-                      ],
+                    child: Icon(
+                      _getIcon(link.icon),
+                      color: AppColor.buttonbackgroundcolor,
+                      size: scaleFor(24),
                     ),
                   ),
-                )),
+                  title: Text(link.platform, style: AppTypography.titleSmall),
+                  subtitle: Text(
+                    link.username,
+                    style: AppTypography.body.withColor(Colors.grey.shade600),
+                  ),
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      IconButton(
+                        icon: Icon(
+                          Icons.edit,
+                          size: scaleFor(20),
+                          color: Colors.grey.shade600,
+                        ),
+                        onPressed: () {
+                          // Edit functionality
+                        },
+                      ),
+                      IconButton(
+                        icon: Icon(
+                          Icons.delete,
+                          size: scaleFor(20),
+                          color: Colors.red,
+                        ),
+                        onPressed: () {
+                          setState(() {
+                            _socialLinks.remove(link);
+                          });
+                        },
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
 
             SizedBox(height: scaleFor(24)),
 
@@ -140,10 +142,7 @@ class _SocialLinksScreenState extends State<SocialLinksScreen> {
                 onPressed: () {
                   _showAddSocialLinkDialog(scaleFor, buttonFontSize);
                 },
-                child: Text(
-                  'Add New Social Link',
-                  style: AppTypography.button,
-                ),
+                child: Text('Add New Social Link', style: AppTypography.button),
               ),
             ),
           ],
@@ -152,7 +151,10 @@ class _SocialLinksScreenState extends State<SocialLinksScreen> {
     );
   }
 
-  void _showAddSocialLinkDialog(double Function(double) scaleFor, double buttonFontSize) {
+  void _showAddSocialLinkDialog(
+    double Function(double) scaleFor,
+    double buttonFontSize,
+  ) {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
@@ -160,9 +162,7 @@ class _SocialLinksScreenState extends State<SocialLinksScreen> {
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            TextField(
-              decoration: const InputDecoration(labelText: 'Platform'),
-            ),
+            TextField(decoration: const InputDecoration(labelText: 'Platform')),
             SizedBox(height: scaleFor(16)),
             TextField(
               decoration: const InputDecoration(labelText: 'Username/Profile'),
@@ -186,4 +186,3 @@ class _SocialLinksScreenState extends State<SocialLinksScreen> {
     );
   }
 }
-

@@ -14,6 +14,7 @@ class RegisterSubmitted extends RegisterEvent {
   final String phone;
   final String companyName;
   final String designation;
+  final String? referralCode;
   /// When null or blank, password fields are omitted from the register request.
   final String? password;
   final String? passwordConfirmation;
@@ -25,6 +26,7 @@ class RegisterSubmitted extends RegisterEvent {
     required this.phone,
     required this.companyName,
     required this.designation,
+    this.referralCode,
     this.password,
     this.passwordConfirmation,
   });
@@ -37,6 +39,7 @@ class RegisterSubmitted extends RegisterEvent {
         phone,
         companyName,
         designation,
+        referralCode,
         password,
         passwordConfirmation,
       ];

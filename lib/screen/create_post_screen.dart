@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:unity/models/post_model.dart';
+import 'package:unity/screen/image_editor_screen.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/services/profile_service.dart';
@@ -11,7 +12,8 @@ import 'package:unity/services/auth_storage.dart';
 import 'package:unity/services/api_service.dart';
 import 'package:unity/bloc/post_feed/post_feed_bloc.dart';
 import 'package:unity/bloc/post_feed/post_feed_event.dart';
-import 'package:unity/services/access_control_service.dart';
+import 'package:unity/widgets/shared_app_bar.dart';
+import 'package:unity/widgets/shared_app_bar.dart';
 
 class CreatePostScreen extends StatefulWidget {
   const CreatePostScreen({super.key});
@@ -62,11 +64,11 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
 
     try {
       final result = await _profileService.getProfile();
-      
+
       if (mounted) {
         if (result['success'] == true) {
           final data = result['data'];
-          
+
           // Extract profile data from API response
           Map<String, dynamic> profileData;
           if (data is Map<String, dynamic>) {
@@ -80,11 +82,14 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
           }
 
           // Extract display name
-          final displayName = profileData['display_name']?.toString() ?? 
-                             (profileData['first_name'] != null || profileData['last_name'] != null
-                                 ? '${profileData['first_name'] ?? ''} ${profileData['last_name'] ?? ''}'.trim()
-                                 : 'User');
-          
+          final displayName =
+              profileData['display_name']?.toString() ??
+              (profileData['first_name'] != null ||
+                      profileData['last_name'] != null
+                  ? '${profileData['first_name'] ?? ''} ${profileData['last_name'] ?? ''}'
+                        .trim()
+                  : 'User');
+
           // Extract profile photo URL
           final profilePhotoUrl = _extractProfilePhotoUrl(profileData);
 
@@ -126,9 +131,10 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
     }
 
     // Try direct URL fields
-    final url = profileData['profile_photo_url']?.toString() ?? 
-                profileData['avatar_url']?.toString() ??
-                profileData['avatar']?.toString();
+    final url =
+        profileData['profile_photo_url']?.toString() ??
+        profileData['avatar_url']?.toString() ??
+        profileData['avatar']?.toString();
     if (url != null && url.isNotEmpty && url.startsWith('http')) {
       return url;
     }
@@ -160,12 +166,17 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 8,
+                ),
                 child: Row(
                   children: [
                     Text(
                       'Select Photo',
-                      style: AppTypography.headingMedium.withColor(Colors.black87),
+                      style: AppTypography.headingMedium.withColor(
+                        Colors.black87,
+                      ),
                     ),
                   ],
                 ),
@@ -201,24 +212,38 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
     try {
       final XFile? image = await _picker.pickImage(
         source: source,
-        maxWidth: 1920,
-        maxHeight: 1080,
-        imageQuality: 85,
+        imageQuality: 100, // Forces ImagePicker to apply EXIF orientation
       );
       if (image != null) {
-        setState(() {
-          _selectedImage = File(image.path);
-          _selectedType = PostType.image;
-          _selectedVideo = null;
-          _linkPreview = null;
-          _uploadedFileId = null; // Reset uploaded file ID when new media is selected
-        });
+        if (!mounted) return;
+
+        // Route through ImageEditorScreen with post type (1:1 aspect ratio, locked)
+        final result = await Navigator.of(context).push<Map<String, dynamic>>(
+          MaterialPageRoute(
+            builder: (context) => ImageEditorScreen(
+              imageFile: File(image.path),
+              editType: ImageEditType.post,
+              title: 'Crop Post Image',
+            ),
+          ),
+        );
+
+        if (result != null && result['success'] == true) {
+          setState(() {
+            _selectedImage = result['file'] as File;
+            _selectedType = PostType.image;
+            _selectedVideo = null;
+            _linkPreview = null;
+            _uploadedFileId =
+                null; // Reset uploaded file ID when new media is selected
+          });
+        }
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error Picking Image: $e')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Error Picking Image: $e')));
       }
     }
   }
@@ -246,12 +271,17 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 8,
+                ),
                 child: Row(
                   children: [
                     Text(
                       'Select Video',
-                      style: AppTypography.headingMedium.withColor(Colors.black87),
+                      style: AppTypography.headingMedium.withColor(
+                        Colors.black87,
+                      ),
                     ),
                   ],
                 ),
@@ -328,14 +358,16 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                   children: [
                     Text(
                       title,
-                      style: AppTypography.titleSmall.bold.withColor(const Color(0xFF1A1A1A)).copyWith(
-                        letterSpacing: -0.3,
-                      ),
+                      style: AppTypography.titleSmall.bold
+                          .withColor(const Color(0xFF1A1A1A))
+                          .copyWith(letterSpacing: -0.3),
                     ),
                     const SizedBox(height: 4),
                     Text(
                       subtitle,
-                      style: AppTypography.labelMedium.withColor(Colors.grey.shade600),
+                      style: AppTypography.labelMedium.withColor(
+                        Colors.grey.shade600,
+                      ),
                     ),
                   ],
                 ),
@@ -364,14 +396,15 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
           _selectedType = PostType.video;
           _selectedImage = null;
           _linkPreview = null;
-          _uploadedFileId = null; // Reset uploaded file ID when new media is selected
+          _uploadedFileId =
+              null; // Reset uploaded file ID when new media is selected
         });
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error Picking Video: $e')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Error Picking Video: $e')));
       }
     }
   }
@@ -424,16 +457,19 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
             _uploadedFileId = fileId;
             _uploadProgressMessage = 'Upload Complete!';
           });
-          
+
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text(uploadResult['message'] ?? 'Media Uploaded Successfully'),
+              content: Text(
+                uploadResult['message'] ?? 'Media Uploaded Successfully',
+              ),
               backgroundColor: Colors.green,
               duration: const Duration(seconds: 2),
             ),
           );
         } else {
-          final errorMessage = uploadResult['message'] ?? 'Failed To Upload Media';
+          final errorMessage =
+              uploadResult['message'] ?? 'Failed To Upload Media';
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(errorMessage),
@@ -467,7 +503,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
     // Get content directly from the text field controller
     // This is the "What's on your mind?" text field value
     final contentText = _textController.text.trim();
-    
+
     // Debug: Check what we have from the text field
     print('=== POST CREATION START ===');
     print('Text field content: "$contentText"');
@@ -475,22 +511,23 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
     print('Has image: ${_selectedImage != null}');
     print('Has video: ${_selectedVideo != null}');
     print('Has link: ${_linkPreview != null}');
-    
+
     // Check if there's any content (text, image, video, or link)
     if (contentText.isEmpty &&
         _selectedImage == null &&
         _selectedVideo == null &&
         _linkPreview == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please Add Some Content')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Please Add Some Content')));
       return;
     }
 
     // If there's media selected but not uploaded yet, upload it first
-    if ((_selectedImage != null || _selectedVideo != null) && _uploadedFileId == null) {
+    if ((_selectedImage != null || _selectedVideo != null) &&
+        _uploadedFileId == null) {
       await _uploadMedia();
-      
+
       // If upload failed, don't proceed with post creation
       if (_uploadedFileId == null) {
         return;
@@ -523,7 +560,8 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
       // API format: content_text, media array with id and type
       // Note: content_text is always included (even if empty), and media is added when image/video is attached
       final requestBody = <String, dynamic>{
-        'content_text': contentText, // Always include content text (can be empty if only image is attached)
+        'content_text':
+            contentText, // Always include content text (can be empty if only image is attached)
         'visibility': 'public', // Default visibility
       };
 
@@ -545,14 +583,11 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
           }
           return;
         }
-        
+
         // Media should be an array of objects with id and type
         final mediaType = _selectedImage != null ? 'image' : 'video';
         requestBody['media'] = [
-          {
-            'id': _uploadedFileId,
-            'type': mediaType,
-          }
+          {'id': _uploadedFileId, 'type': mediaType},
         ];
       }
 
@@ -578,17 +613,20 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
 
       if (mounted) {
         // Check for HTML response (authentication error page)
-        final isHtml = response.body.trim().startsWith('<!DOCTYPE') || 
-                      response.body.trim().startsWith('<!doctype') ||
-                      response.body.trim().startsWith('<html') ||
-                      response.body.trim().startsWith('<HTML');
-        
+        final isHtml =
+            response.body.trim().startsWith('<!DOCTYPE') ||
+            response.body.trim().startsWith('<!doctype') ||
+            response.body.trim().startsWith('<html') ||
+            response.body.trim().startsWith('<HTML');
+
         // Check for authentication errors
-        if (isHtml || response.statusCode == 401 || response.statusCode == 403) {
+        if (isHtml ||
+            response.statusCode == 401 ||
+            response.statusCode == 403) {
           setState(() {
             _isLoading = false;
           });
-          
+
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
               content: Text('Please Login Again To Continue'),
@@ -598,7 +636,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
           );
           return;
         }
-        
+
         if (response.statusCode == 200 || response.statusCode == 201) {
           // Post created successfully
           setState(() {
@@ -606,16 +644,16 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
           });
 
           Navigator.pop(context);
-          
+
           // Refresh the posts feed
           context.read<PostFeedBloc>().add(const RefreshPostsEvent());
-          
+
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(
-                _uploadedFileId != null 
-                  ? 'Post Created Successfully With Media!' 
-                  : 'Post Created Successfully!'
+                _uploadedFileId != null
+                    ? 'Post Created Successfully With Media!'
+                    : 'Post Created Successfully!',
               ),
               backgroundColor: Colors.green,
             ),
@@ -637,16 +675,17 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
               );
               return;
             }
-            
+
             final errorData = jsonDecode(response.body);
-            final errorMessage = errorData['message'] ?? 
-                               errorData['error'] ?? 
-                               errorData['errors']?.toString() ??
-                               _apiService.extractErrorMessage(response);
-            
+            final errorMessage =
+                errorData['message'] ??
+                errorData['error'] ??
+                errorData['errors']?.toString() ??
+                _apiService.extractErrorMessage(response);
+
             // Debug: Print detailed error
             print('Error response: $errorData');
-            
+
             setState(() {
               _isLoading = false;
             });
@@ -663,7 +702,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
             setState(() {
               _isLoading = false;
             });
-            
+
             final errorMessage = _apiService.extractErrorMessage(response);
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
@@ -712,35 +751,29 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
     const double maxContentWidth = 640;
 
     // Responsive media preview height based on screen width
-    final double mediaPreviewHeight =
-        isTablet ? 420 : (screenWidth * 0.75).clamp(220, 380);
-    
+    final double mediaPreviewHeight = isTablet
+        ? 420
+        : (screenWidth * 0.75).clamp(220, 380);
+
     return Scaffold(
       backgroundColor: const Color(0xFFF8F9FA),
-      appBar: AppBar(
+      appBar: SharedAppBar(
         backgroundColor: Colors.white,
         elevation: 0,
-        shadowColor: Colors.transparent,
-        surfaceTintColor: Colors.transparent,
+
         leading: IconButton(
-          icon: Container(
-            padding: EdgeInsets.all(scaleFor(10)),
-            decoration: BoxDecoration(
-              color: Colors.grey.shade50,
-              shape: BoxShape.circle,
-              border: Border.all(color: Colors.grey.shade200, width: 1),
-            ),
-            child: Icon(
-              Icons.close_rounded,
-              color: Colors.grey.shade700,
-              size: scaleFor(20),
-            ),
+          icon: Icon(
+            Icons.close_rounded,
+            color: Colors.grey.shade700,
+            size: scaleFor(24),
           ),
           onPressed: () => Navigator.pop(context),
         ),
         title: Text(
           'Create Post',
-          style: AppTypography.appBarTitle.bold.withColor(const Color(0xFF1A1A1A)),
+          style: AppTypography.appBarTitle.bold.withColor(
+            const Color(0xFF1A1A1A),
+          ),
         ),
         centerTitle: false,
         actions: [
@@ -773,7 +806,9 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                         ? null
                         : [
                             BoxShadow(
-                              color: AppColor.buttonbackgroundcolor.withOpacity(0.3),
+                              color: AppColor.buttonbackgroundcolor.withOpacity(
+                                0.3,
+                              ),
                               blurRadius: 12,
                               offset: const Offset(0, 4),
                             ),
@@ -785,12 +820,16 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                           height: scaleFor(18),
                           child: const CircularProgressIndicator(
                             strokeWidth: 2.5,
-                            valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                            valueColor: AlwaysStoppedAnimation<Color>(
+                              Colors.white,
+                            ),
                           ),
                         )
                       : Text(
                           'Publish',
-                          style: AppTypography.button.bold.withColor(Colors.white),
+                          style: AppTypography.button.bold.withColor(
+                            Colors.white,
+                          ),
                         ),
                 ),
               ),
@@ -804,7 +843,9 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   const CircularProgressIndicator(
-                    valueColor: AlwaysStoppedAnimation<Color>(AppColor.buttonbackgroundcolor),
+                    valueColor: AlwaysStoppedAnimation<Color>(
+                      AppColor.buttonbackgroundcolor,
+                    ),
                     strokeWidth: 3,
                   ),
                   const SizedBox(height: 20),
@@ -822,9 +863,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
               ),
               child: Center(
                 child: ConstrainedBox(
-                  constraints: const BoxConstraints(
-                    maxWidth: maxContentWidth,
-                  ),
+                  constraints: const BoxConstraints(maxWidth: maxContentWidth),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -834,84 +873,104 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                       Container(
                         margin: EdgeInsets.symmetric(horizontal: scaleFor(16)),
                         decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(scaleFor(20)),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withOpacity(0.04),
-                          blurRadius: 20,
-                          offset: const Offset(0, 4),
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(scaleFor(20)),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withOpacity(0.04),
+                              blurRadius: 20,
+                              offset: const Offset(0, 4),
+                            ),
+                          ],
                         ),
-                      ],
-                    ),
-                    padding: EdgeInsets.all(scaleFor(20)),
-                    child: Row(
-                      children: [
-                        Container(
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            gradient: LinearGradient(
-                              colors: [
-                                AppColor.buttonbackgroundcolor.withOpacity(0.2),
-                                AppColor.buttonbackgroundcolor.withOpacity(0.1),
-                              ],
+                        padding: EdgeInsets.all(scaleFor(20)),
+                        child: Row(
+                          children: [
+                            Container(
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                gradient: LinearGradient(
+                                  colors: [
+                                    AppColor.buttonbackgroundcolor.withOpacity(
+                                      0.2,
+                                    ),
+                                    AppColor.buttonbackgroundcolor.withOpacity(
+                                      0.1,
+                                    ),
+                                  ],
+                                ),
+                                border: Border.all(
+                                  color: AppColor.buttonbackgroundcolor
+                                      .withOpacity(0.3),
+                                  width: 2.5,
+                                ),
+                              ),
+                              child: _isLoadingProfile
+                                  ? Container(
+                                      width: scaleFor(56),
+                                      height: scaleFor(56),
+                                      alignment: Alignment.center,
+                                      child: SizedBox(
+                                        width: scaleFor(24),
+                                        height: scaleFor(24),
+                                        child: const CircularProgressIndicator(
+                                          strokeWidth: 2.5,
+                                          valueColor:
+                                              AlwaysStoppedAnimation<Color>(
+                                                AppColor.buttonbackgroundcolor,
+                                              ),
+                                        ),
+                                      ),
+                                    )
+                                  : CircleAvatar(
+                                      radius: scaleFor(28),
+                                      backgroundColor: Colors.transparent,
+                                      backgroundImage:
+                                          _profileImageUrl != null &&
+                                              _profileImageUrl!.startsWith(
+                                                'http',
+                                              )
+                                          ? NetworkImage(_profileImageUrl!)
+                                          : (_profileImageUrl != null
+                                                ? AssetImage(_profileImageUrl!)
+                                                      as ImageProvider
+                                                : const AssetImage(
+                                                    'assets/peersuser.png',
+                                                  )),
+                                      onBackgroundImageError:
+                                          (exception, stackTrace) {
+                                            // Handle error by using default image
+                                            setState(() {
+                                              _profileImageUrl =
+                                                  'assets/peersuser.png';
+                                            });
+                                          },
+                                    ),
                             ),
-                            border: Border.all(
-                              color: AppColor.buttonbackgroundcolor.withOpacity(0.3),
-                              width: 2.5,
-                            ),
-                          ),
-                          child: _isLoadingProfile
-                              ? Container(
-                                  width: scaleFor(56),
-                                  height: scaleFor(56),
-                                  alignment: Alignment.center,
-                                  child: SizedBox(
-                                    width: scaleFor(24),
-                                    height: scaleFor(24),
-                                    child: const CircularProgressIndicator(
-                                      strokeWidth: 2.5,
-                                      valueColor: AlwaysStoppedAnimation<Color>(AppColor.buttonbackgroundcolor),
+                            SizedBox(width: scaleFor(16)),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    _isLoadingProfile
+                                        ? 'Loading...'
+                                        : 'hey ${_userName ?? 'User'} !',
+                                    style: AppTypography.title.bold.withColor(
+                                      const Color(0xFF1A1A1A),
                                     ),
                                   ),
-                                )
-                              : CircleAvatar(
-                                  radius: scaleFor(28),
-                                  backgroundColor: Colors.transparent,
-                                  backgroundImage: _profileImageUrl != null && 
-                                                  _profileImageUrl!.startsWith('http')
-                                      ? NetworkImage(_profileImageUrl!)
-                                      : (_profileImageUrl != null 
-                                          ? AssetImage(_profileImageUrl!) as ImageProvider
-                                          : const AssetImage('assets/peersuser.png')),
-                                  onBackgroundImageError: (exception, stackTrace) {
-                                    // Handle error by using default image
-                                    setState(() {
-                                      _profileImageUrl = 'assets/peersuser.png';
-                                    });
-                                  },
-                                ),
-                        ),
-                        SizedBox(width: scaleFor(16)),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                _isLoadingProfile 
-                                    ? 'Loading...'
-                                    : 'hey ${_userName ?? 'User'} !',
-                                style: AppTypography.title.bold.withColor(const Color(0xFF1A1A1A)),
+                                  SizedBox(height: scaleFor(4)),
+                                  Text(
+                                    'Share your thoughts with the community',
+                                    style: AppTypography.body.medium.withColor(
+                                      const Color(0xFF6B7280),
+                                    ),
+                                  ),
+                                ],
                               ),
-                              SizedBox(height: scaleFor(4)),
-                              Text(
-                                'Share your thoughts with the community',
-                                style: AppTypography.body.medium.withColor(const Color(0xFF6B7280)),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
+                            ),
+                          ],
                         ),
                       ),
 
@@ -921,30 +980,34 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                       Container(
                         margin: EdgeInsets.symmetric(horizontal: scaleFor(16)),
                         decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(scaleFor(20)),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withOpacity(0.04),
-                          blurRadius: 20,
-                          offset: const Offset(0, 4),
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(scaleFor(20)),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withOpacity(0.04),
+                              blurRadius: 20,
+                              offset: const Offset(0, 4),
+                            ),
+                          ],
                         ),
-                      ],
-                    ),
-                    padding: EdgeInsets.all(scaleFor(20)),
-                    child: TextField(
-                      controller: _textController,
-                      maxLines: null,
-                      minLines: 1,
-                      textInputAction: TextInputAction.newline,
-                      decoration: InputDecoration(
-                        hintText: "What's on your mind?",
-                        border: InputBorder.none,
-                        hintStyle: AppTypography.inputHint.withColor(Colors.grey.shade400),
+                        padding: EdgeInsets.all(scaleFor(20)),
+                        child: TextField(
+                          controller: _textController,
+                          maxLines: null,
+                          minLines: 1,
+                          textInputAction: TextInputAction.newline,
+                          decoration: InputDecoration(
+                            hintText: "What's on your mind?",
+                            border: InputBorder.none,
+                            hintStyle: AppTypography.inputHint.withColor(
+                              Colors.grey.shade400,
+                            ),
+                          ),
+                          style: AppTypography.input.withColor(
+                            const Color(0xFF1A1A1A),
+                          ),
+                        ),
                       ),
-                      style: AppTypography.input.withColor(const Color(0xFF1A1A1A)),
-                    ),
-                        ),
 
                       SizedBox(height: scaleFor(12)),
 
@@ -956,150 +1019,171 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                             vertical: scaleFor(8),
                           ),
                           decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(scaleFor(24)),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withOpacity(0.08),
-                            blurRadius: 24,
-                            offset: const Offset(0, 8),
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(scaleFor(24)),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withOpacity(0.08),
+                                blurRadius: 24,
+                                offset: const Offset(0, 8),
+                              ),
+                            ],
                           ),
-                        ],
-                      ),
                           child: ClipRRect(
-                        borderRadius: BorderRadius.circular(scaleFor(24)),
-                        child: Stack(
-                          children: [
-                            Image.file(
-                              _selectedImage!,
-                              width: double.infinity,
-                              height: mediaPreviewHeight,
-                              fit: BoxFit.cover,
-                            ),
-                          // Upload status overlay
-                          if (_isUploading)
-                            Positioned.fill(
-                              child: Container(
-                                decoration: BoxDecoration(
-                                  gradient: LinearGradient(
-                                    begin: Alignment.topCenter,
-                                    end: Alignment.bottomCenter,
-                                    colors: [
-                                      Colors.black.withOpacity(0.7),
-                                      Colors.black.withOpacity(0.8),
-                                    ],
-                                  ),
-                                  borderRadius: BorderRadius.circular(24),
+                            borderRadius: BorderRadius.circular(scaleFor(24)),
+                            child: Stack(
+                              children: [
+                                Image.file(
+                                  _selectedImage!,
+                                  width: double.infinity,
+                                  height: mediaPreviewHeight,
+                                  fit: BoxFit.cover,
                                 ),
-                                child: Center(
-                                  child: Column(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: [
-                                      const CircularProgressIndicator(
-                                        valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                                        strokeWidth: 3.5,
+                                // Upload status overlay
+                                if (_isUploading)
+                                  Positioned.fill(
+                                    child: Container(
+                                      decoration: BoxDecoration(
+                                        gradient: LinearGradient(
+                                          begin: Alignment.topCenter,
+                                          end: Alignment.bottomCenter,
+                                          colors: [
+                                            Colors.black.withOpacity(0.7),
+                                            Colors.black.withOpacity(0.8),
+                                          ],
+                                        ),
+                                        borderRadius: BorderRadius.circular(24),
                                       ),
-                                      SizedBox(height: scaleFor(20)),
-                                      if (_uploadProgressMessage != null)
-                                        Container(
-                                          padding: EdgeInsets.symmetric(
-                                            horizontal: scaleFor(20),
-                                            vertical: scaleFor(10),
-                                          ),
-                                          decoration: BoxDecoration(
-                                            color: Colors.white.withOpacity(0.2),
-                                            borderRadius: BorderRadius.circular(scaleFor(24)),
-                                            border: Border.all(
-                                              color: Colors.white.withOpacity(0.3),
-                                              width: 1,
+                                      child: Center(
+                                        child: Column(
+                                          mainAxisAlignment:
+                                              MainAxisAlignment.center,
+                                          children: [
+                                            const CircularProgressIndicator(
+                                              valueColor:
+                                                  AlwaysStoppedAnimation<Color>(
+                                                    Colors.white,
+                                                  ),
+                                              strokeWidth: 3.5,
                                             ),
+                                            SizedBox(height: scaleFor(20)),
+                                            if (_uploadProgressMessage != null)
+                                              Container(
+                                                padding: EdgeInsets.symmetric(
+                                                  horizontal: scaleFor(20),
+                                                  vertical: scaleFor(10),
+                                                ),
+                                                decoration: BoxDecoration(
+                                                  color: Colors.white
+                                                      .withOpacity(0.2),
+                                                  borderRadius:
+                                                      BorderRadius.circular(
+                                                        scaleFor(24),
+                                                      ),
+                                                  border: Border.all(
+                                                    color: Colors.white
+                                                        .withOpacity(0.3),
+                                                    width: 1,
+                                                  ),
+                                                ),
+                                                child: Text(
+                                                  _uploadProgressMessage!,
+                                                  style: AppTypography.button,
+                                                ),
+                                              ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                // Upload success indicator
+                                if (_uploadedFileId != null && !_isUploading)
+                                  Positioned(
+                                    top: scaleFor(16),
+                                    left: scaleFor(16),
+                                    child: Container(
+                                      padding: EdgeInsets.symmetric(
+                                        horizontal: scaleFor(16),
+                                        vertical: scaleFor(10),
+                                      ),
+                                      decoration: BoxDecoration(
+                                        gradient: const LinearGradient(
+                                          colors: [
+                                            Color(0xFF10B981),
+                                            Color(0xFF059669),
+                                          ],
+                                        ),
+                                        borderRadius: BorderRadius.circular(
+                                          scaleFor(24),
+                                        ),
+                                        boxShadow: [
+                                          BoxShadow(
+                                            color: Colors.green.withOpacity(
+                                              0.4,
+                                            ),
+                                            blurRadius: 12,
+                                            offset: const Offset(0, 4),
                                           ),
-                                          child: Text(
-                                            _uploadProgressMessage!,
-                                            style: AppTypography.button,
+                                        ],
+                                      ),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Icon(
+                                            Icons.check_circle_rounded,
+                                            color: Colors.white,
+                                            size: scaleFor(20),
+                                          ),
+                                          SizedBox(width: scaleFor(8)),
+                                          Text(
+                                            'Uploaded',
+                                            style: AppTypography.listTitle.bold
+                                                .withColor(Colors.white),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                Positioned(
+                                  top: scaleFor(16),
+                                  right: scaleFor(16),
+                                  child: Material(
+                                    color: Colors.transparent,
+                                    child: InkWell(
+                                      onTap: () {
+                                        setState(() {
+                                          _selectedImage = null;
+                                          _selectedType = PostType.text;
+                                          _uploadedFileId = null;
+                                        });
+                                      },
+                                      borderRadius: BorderRadius.circular(
+                                        scaleFor(20),
+                                      ),
+                                      child: Container(
+                                        padding: EdgeInsets.all(scaleFor(10)),
+                                        decoration: BoxDecoration(
+                                          color: Colors.black.withOpacity(0.6),
+                                          shape: BoxShape.circle,
+                                          border: Border.all(
+                                            color: Colors.white.withOpacity(
+                                              0.3,
+                                            ),
+                                            width: 1.5,
                                           ),
                                         ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ),
-                          // Upload success indicator
-                          if (_uploadedFileId != null && !_isUploading)
-                            Positioned(
-                              top: scaleFor(16),
-                              left: scaleFor(16),
-                              child: Container(
-                                padding: EdgeInsets.symmetric(
-                                  horizontal: scaleFor(16),
-                                  vertical: scaleFor(10),
-                                ),
-                                decoration: BoxDecoration(
-                                  gradient: const LinearGradient(
-                                    colors: [Color(0xFF10B981), Color(0xFF059669)],
-                                  ),
-                                  borderRadius: BorderRadius.circular(scaleFor(24)),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: Colors.green.withOpacity(0.4),
-                                      blurRadius: 12,
-                                      offset: const Offset(0, 4),
-                                    ),
-                                  ],
-                                ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Icon(
-                                      Icons.check_circle_rounded,
-                                      color: Colors.white,
-                                      size: scaleFor(20),
-                                    ),
-                                    SizedBox(width: scaleFor(8)),
-                                    Text(
-                                      'Uploaded',
-                                      style: AppTypography.listTitle.bold.withColor(Colors.white),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          Positioned(
-                            top: scaleFor(16),
-                            right: scaleFor(16),
-                            child: Material(
-                              color: Colors.transparent,
-                              child: InkWell(
-                                onTap: () {
-                                  setState(() {
-                                    _selectedImage = null;
-                                    _selectedType = PostType.text;
-                                    _uploadedFileId = null;
-                                  });
-                                },
-                                borderRadius: BorderRadius.circular(scaleFor(20)),
-                                child: Container(
-                                  padding: EdgeInsets.all(scaleFor(10)),
-                                  decoration: BoxDecoration(
-                                    color: Colors.black.withOpacity(0.6),
-                                    shape: BoxShape.circle,
-                                    border: Border.all(
-                                      color: Colors.white.withOpacity(0.3),
-                                      width: 1.5,
+                                        child: Icon(
+                                          Icons.close_rounded,
+                                          color: Colors.white,
+                                          size: scaleFor(20),
+                                        ),
+                                      ),
                                     ),
                                   ),
-                                  child: Icon(
-                                    Icons.close_rounded,
-                                    color: Colors.white,
-                                    size: scaleFor(20),
-                                  ),
                                 ),
-                              ),
+                              ],
                             ),
                           ),
-                          ],
-                        ),
-                      ),
                         ),
 
                       if (_selectedVideo != null)
@@ -1109,165 +1193,183 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                             vertical: scaleFor(8),
                           ),
                           decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(scaleFor(24)),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withOpacity(0.08),
-                            blurRadius: 24,
-                            offset: const Offset(0, 8),
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(scaleFor(24)),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withOpacity(0.08),
+                                blurRadius: 24,
+                                offset: const Offset(0, 8),
+                              ),
+                            ],
                           ),
-                        ],
-                      ),
                           child: ClipRRect(
-                        borderRadius: BorderRadius.circular(scaleFor(24)),
-                        child: Stack(
-                          children: [
-                            Container(
-                              width: double.infinity,
-                              height: mediaPreviewHeight,
-                              decoration: BoxDecoration(
-                                gradient: LinearGradient(
-                                  begin: Alignment.topCenter,
-                                  end: Alignment.bottomCenter,
-                                  colors: [
-                                    Colors.black87,
-                                    Colors.black,
-                                  ],
-                                ),
-                              ),
-                              child: const Center(
-                                child: Icon(
-                                  Icons.play_circle_filled,
-                                  color: Colors.white,
-                                  size: 80,
-                                ),
-                              ),
-                            ),
-                          // Upload status overlay
-                          if (_isUploading)
-                            Positioned.fill(
-                              child: Container(
-                                decoration: BoxDecoration(
-                                  gradient: LinearGradient(
-                                    begin: Alignment.topCenter,
-                                    end: Alignment.bottomCenter,
-                                    colors: [
-                                      Colors.black.withOpacity(0.7),
-                                      Colors.black.withOpacity(0.8),
-                                    ],
+                            borderRadius: BorderRadius.circular(scaleFor(24)),
+                            child: Stack(
+                              children: [
+                                Container(
+                                  width: double.infinity,
+                                  height: mediaPreviewHeight,
+                                  decoration: BoxDecoration(
+                                    gradient: LinearGradient(
+                                      begin: Alignment.topCenter,
+                                      end: Alignment.bottomCenter,
+                                      colors: [Colors.black87, Colors.black],
+                                    ),
                                   ),
-                                  borderRadius: BorderRadius.circular(24),
+                                  child: const Center(
+                                    child: Icon(
+                                      Icons.play_circle_filled,
+                                      color: Colors.white,
+                                      size: 80,
+                                    ),
+                                  ),
                                 ),
-                                child: Center(
-                                  child: Column(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: [
-                                      const CircularProgressIndicator(
-                                        valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                                        strokeWidth: 3.5,
+                                // Upload status overlay
+                                if (_isUploading)
+                                  Positioned.fill(
+                                    child: Container(
+                                      decoration: BoxDecoration(
+                                        gradient: LinearGradient(
+                                          begin: Alignment.topCenter,
+                                          end: Alignment.bottomCenter,
+                                          colors: [
+                                            Colors.black.withOpacity(0.7),
+                                            Colors.black.withOpacity(0.8),
+                                          ],
+                                        ),
+                                        borderRadius: BorderRadius.circular(24),
                                       ),
-                                      SizedBox(height: scaleFor(20)),
-                                      if (_uploadProgressMessage != null)
-                                        Container(
-                                          padding: EdgeInsets.symmetric(
-                                            horizontal: scaleFor(20),
-                                            vertical: scaleFor(10),
-                                          ),
-                                          decoration: BoxDecoration(
-                                            color: Colors.white.withOpacity(0.2),
-                                            borderRadius: BorderRadius.circular(scaleFor(24)),
-                                            border: Border.all(
-                                              color: Colors.white.withOpacity(0.3),
-                                              width: 1,
+                                      child: Center(
+                                        child: Column(
+                                          mainAxisAlignment:
+                                              MainAxisAlignment.center,
+                                          children: [
+                                            const CircularProgressIndicator(
+                                              valueColor:
+                                                  AlwaysStoppedAnimation<Color>(
+                                                    Colors.white,
+                                                  ),
+                                              strokeWidth: 3.5,
                                             ),
+                                            SizedBox(height: scaleFor(20)),
+                                            if (_uploadProgressMessage != null)
+                                              Container(
+                                                padding: EdgeInsets.symmetric(
+                                                  horizontal: scaleFor(20),
+                                                  vertical: scaleFor(10),
+                                                ),
+                                                decoration: BoxDecoration(
+                                                  color: Colors.white
+                                                      .withOpacity(0.2),
+                                                  borderRadius:
+                                                      BorderRadius.circular(
+                                                        scaleFor(24),
+                                                      ),
+                                                  border: Border.all(
+                                                    color: Colors.white
+                                                        .withOpacity(0.3),
+                                                    width: 1,
+                                                  ),
+                                                ),
+                                                child: Text(
+                                                  _uploadProgressMessage!,
+                                                  style: AppTypography.button,
+                                                ),
+                                              ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                // Upload success indicator
+                                if (_uploadedFileId != null && !_isUploading)
+                                  Positioned(
+                                    top: scaleFor(16),
+                                    left: scaleFor(16),
+                                    child: Container(
+                                      padding: EdgeInsets.symmetric(
+                                        horizontal: scaleFor(16),
+                                        vertical: scaleFor(10),
+                                      ),
+                                      decoration: BoxDecoration(
+                                        gradient: const LinearGradient(
+                                          colors: [
+                                            Color(0xFF10B981),
+                                            Color(0xFF059669),
+                                          ],
+                                        ),
+                                        borderRadius: BorderRadius.circular(
+                                          scaleFor(24),
+                                        ),
+                                        boxShadow: [
+                                          BoxShadow(
+                                            color: Colors.green.withOpacity(
+                                              0.4,
+                                            ),
+                                            blurRadius: 12,
+                                            offset: const Offset(0, 4),
                                           ),
-                                          child: Text(
-                                            _uploadProgressMessage!,
-                                            style: AppTypography.button,
+                                        ],
+                                      ),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Icon(
+                                            Icons.check_circle_rounded,
+                                            color: Colors.white,
+                                            size: scaleFor(20),
+                                          ),
+                                          SizedBox(width: scaleFor(8)),
+                                          Text(
+                                            'Uploaded',
+                                            style: AppTypography.listTitle.bold
+                                                .withColor(Colors.white),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                Positioned(
+                                  top: scaleFor(16),
+                                  right: scaleFor(16),
+                                  child: Material(
+                                    color: Colors.transparent,
+                                    child: InkWell(
+                                      onTap: () {
+                                        setState(() {
+                                          _selectedVideo = null;
+                                          _selectedType = PostType.text;
+                                          _uploadedFileId = null;
+                                        });
+                                      },
+                                      borderRadius: BorderRadius.circular(
+                                        scaleFor(20),
+                                      ),
+                                      child: Container(
+                                        padding: EdgeInsets.all(scaleFor(10)),
+                                        decoration: BoxDecoration(
+                                          color: Colors.black.withOpacity(0.6),
+                                          shape: BoxShape.circle,
+                                          border: Border.all(
+                                            color: Colors.white.withOpacity(
+                                              0.3,
+                                            ),
+                                            width: 1.5,
                                           ),
                                         ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ),
-                          // Upload success indicator
-                          if (_uploadedFileId != null && !_isUploading)
-                            Positioned(
-                              top: scaleFor(16),
-                              left: scaleFor(16),
-                              child: Container(
-                                padding: EdgeInsets.symmetric(
-                                  horizontal: scaleFor(16),
-                                  vertical: scaleFor(10),
-                                ),
-                                decoration: BoxDecoration(
-                                  gradient: const LinearGradient(
-                                    colors: [Color(0xFF10B981), Color(0xFF059669)],
-                                  ),
-                                  borderRadius: BorderRadius.circular(scaleFor(24)),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: Colors.green.withOpacity(0.4),
-                                      blurRadius: 12,
-                                      offset: const Offset(0, 4),
-                                    ),
-                                  ],
-                                ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Icon(
-                                      Icons.check_circle_rounded,
-                                      color: Colors.white,
-                                      size: scaleFor(20),
-                                    ),
-                                    SizedBox(width: scaleFor(8)),
-                                    Text(
-                                      'Uploaded',
-                                      style: AppTypography.listTitle.bold.withColor(Colors.white),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          Positioned(
-                            top: scaleFor(16),
-                            right: scaleFor(16),
-                            child: Material(
-                              color: Colors.transparent,
-                              child: InkWell(
-                                onTap: () {
-                                  setState(() {
-                                    _selectedVideo = null;
-                                    _selectedType = PostType.text;
-                                    _uploadedFileId = null;
-                                  });
-                                },
-                                borderRadius: BorderRadius.circular(scaleFor(20)),
-                                child: Container(
-                                  padding: EdgeInsets.all(scaleFor(10)),
-                                  decoration: BoxDecoration(
-                                    color: Colors.black.withOpacity(0.6),
-                                    shape: BoxShape.circle,
-                                    border: Border.all(
-                                      color: Colors.white.withOpacity(0.3),
-                                      width: 1.5,
+                                        child: Icon(
+                                          Icons.close_rounded,
+                                          color: Colors.white,
+                                          size: scaleFor(20),
+                                        ),
+                                      ),
                                     ),
                                   ),
-                                  child: Icon(
-                                    Icons.close_rounded,
-                                    color: Colors.white,
-                                    size: scaleFor(20),
-                                  ),
                                 ),
-                              ),
+                              ],
                             ),
                           ),
-                          ],
-                        ),
-                      ),
                         ),
 
                       if (_linkPreview != null)
@@ -1277,84 +1379,94 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                             vertical: scaleFor(8),
                           ),
                           decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(scaleFor(24)),
-                        border: Border.all(color: Colors.grey.shade100, width: 1.5),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withOpacity(0.06),
-                            blurRadius: 20,
-                            offset: const Offset(0, 4),
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(scaleFor(24)),
+                            border: Border.all(
+                              color: Colors.grey.shade100,
+                              width: 1.5,
+                            ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withOpacity(0.06),
+                                blurRadius: 20,
+                                offset: const Offset(0, 4),
+                              ),
+                            ],
                           ),
-                        ],
-                      ),
                           child: Row(
-                        children: [
-                          Container(
-                            width: scaleFor(110),
-                            height: scaleFor(110),
-                            decoration: BoxDecoration(
-                              gradient: LinearGradient(
-                                colors: [
-                                  AppColor.buttonbackgroundcolor.withOpacity(0.15),
-                                  AppColor.buttonbackgroundcolor.withOpacity(0.08),
-                                ],
-                              ),
-                              borderRadius: BorderRadius.only(
-                                topLeft: Radius.circular(scaleFor(24)),
-                                bottomLeft: Radius.circular(scaleFor(24)),
-                              ),
-                            ),
-                            child: Icon(
-                              Icons.link_rounded,
-                              color: AppColor.buttonbackgroundcolor,
-                              size: scaleFor(36),
-                            ),
-                          ),
-                          Expanded(
-                            child: Padding(
-                              padding: EdgeInsets.all(scaleFor(16)),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    _linkPreview!.siteName ?? '',
-                                    style: AppTypography.labelSmall.withColor(Colors.grey.shade600),
+                            children: [
+                              Container(
+                                width: scaleFor(110),
+                                height: scaleFor(110),
+                                decoration: BoxDecoration(
+                                  gradient: LinearGradient(
+                                    colors: [
+                                      AppColor.buttonbackgroundcolor
+                                          .withOpacity(0.15),
+                                      AppColor.buttonbackgroundcolor
+                                          .withOpacity(0.08),
+                                    ],
                                   ),
-                                  SizedBox(height: scaleFor(6)),
-                                  Text(
-                                    _linkPreview!.title,
-                                    style: AppTypography.cardTitle.withColor(const Color(0xFF1A1A1A)),
-                                    maxLines: 2,
-                                    overflow: TextOverflow.ellipsis,
+                                  borderRadius: BorderRadius.only(
+                                    topLeft: Radius.circular(scaleFor(24)),
+                                    bottomLeft: Radius.circular(scaleFor(24)),
                                   ),
-                                ],
-                              ),
-                            ),
-                          ),
-                          Material(
-                            color: Colors.transparent,
-                            child: InkWell(
-                              onTap: () {
-                                setState(() {
-                                  _linkPreview = null;
-                                  _linkController.clear();
-                                  _selectedType = PostType.text;
-                                });
-                              },
-                              borderRadius: BorderRadius.circular(scaleFor(20)),
-                              child: Padding(
-                                padding: EdgeInsets.all(scaleFor(12)),
+                                ),
                                 child: Icon(
-                                  Icons.close_rounded,
-                                  color: Colors.grey.shade600,
-                                  size: scaleFor(22),
+                                  Icons.link_rounded,
+                                  color: AppColor.buttonbackgroundcolor,
+                                  size: scaleFor(36),
                                 ),
                               ),
-                            ),
+                              Expanded(
+                                child: Padding(
+                                  padding: EdgeInsets.all(scaleFor(16)),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        _linkPreview!.siteName ?? '',
+                                        style: AppTypography.labelSmall
+                                            .withColor(Colors.grey.shade600),
+                                      ),
+                                      SizedBox(height: scaleFor(6)),
+                                      Text(
+                                        _linkPreview!.title,
+                                        style: AppTypography.cardTitle
+                                            .withColor(const Color(0xFF1A1A1A)),
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                              Material(
+                                color: Colors.transparent,
+                                child: InkWell(
+                                  onTap: () {
+                                    setState(() {
+                                      _linkPreview = null;
+                                      _linkController.clear();
+                                      _selectedType = PostType.text;
+                                    });
+                                  },
+                                  borderRadius: BorderRadius.circular(
+                                    scaleFor(20),
+                                  ),
+                                  child: Padding(
+                                    padding: EdgeInsets.all(scaleFor(12)),
+                                    child: Icon(
+                                      Icons.close_rounded,
+                                      color: Colors.grey.shade600,
+                                      size: scaleFor(22),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
-                        ],
-                      ),
                         ),
 
                       SizedBox(height: scaleFor(12)),
@@ -1363,61 +1475,61 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                       Container(
                         margin: EdgeInsets.symmetric(horizontal: scaleFor(16)),
                         decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(scaleFor(24)),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withOpacity(0.06),
-                          blurRadius: 20,
-                          offset: const Offset(0, 4),
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(scaleFor(24)),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withOpacity(0.06),
+                              blurRadius: 20,
+                              offset: const Offset(0, 4),
+                            ),
+                          ],
                         ),
-                      ],
-                    ),
-                    padding: EdgeInsets.symmetric(
-                      vertical: scaleFor(16),
-                      horizontal: scaleFor(8),
-                    ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                      children: [
-                        Expanded(
-                          child: _buildActionButton(
-                            icon: Icons.image_outlined,
-                            label: 'Photo',
-                            onTap: _showImageSourceDialog,
-                            isSmallPhone: isSmallPhone,
-                            scaleFor: scaleFor,
-                          ),
+                        padding: EdgeInsets.symmetric(
+                          vertical: scaleFor(16),
+                          horizontal: scaleFor(8),
                         ),
-                        SizedBox(width: scaleFor(8)),
-                        Expanded(
-                          child: _buildActionButton(
-                            icon: Icons.videocam_outlined,
-                            label: 'Video',
-                            onTap: _showVideoSourceDialog,
-                            isSmallPhone: isSmallPhone,
-                            scaleFor: scaleFor,
-                          ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                          children: [
+                            Expanded(
+                              child: _buildActionButton(
+                                icon: Icons.image_outlined,
+                                label: 'Photo',
+                                onTap: _showImageSourceDialog,
+                                isSmallPhone: isSmallPhone,
+                                scaleFor: scaleFor,
+                              ),
+                            ),
+                            SizedBox(width: scaleFor(8)),
+                            Expanded(
+                              child: _buildActionButton(
+                                icon: Icons.videocam_outlined,
+                                label: 'Video',
+                                onTap: _showVideoSourceDialog,
+                                isSmallPhone: isSmallPhone,
+                                scaleFor: scaleFor,
+                              ),
+                            ),
+                            SizedBox(width: scaleFor(8)),
+                            Expanded(
+                              child: _buildActionButton(
+                                icon: Icons.link_rounded,
+                                label: 'Link',
+                                onTap: () {
+                                  setState(() {
+                                    _selectedType = PostType.link;
+                                    _selectedImage = null;
+                                    _selectedVideo = null;
+                                    _uploadedFileId = null;
+                                  });
+                                },
+                                isSmallPhone: isSmallPhone,
+                                scaleFor: scaleFor,
+                              ),
+                            ),
+                          ],
                         ),
-                        SizedBox(width: scaleFor(8)),
-                        Expanded(
-                          child: _buildActionButton(
-                            icon: Icons.link_rounded,
-                            label: 'Link',
-                            onTap: () {
-                              setState(() {
-                                _selectedType = PostType.link;
-                                _selectedImage = null;
-                                _selectedVideo = null;
-                                _uploadedFileId = null;
-                              });
-                            },
-                            isSmallPhone: isSmallPhone,
-                            scaleFor: scaleFor,
-                          ),
-                        ),
-                      ],
-                    ),
                       ),
 
                       // Upload button for media (if media is selected but not uploaded)
@@ -1432,8 +1544,9 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                               onTap: _uploadMedia,
                               borderRadius: BorderRadius.circular(24),
                               child: Container(
-                                padding:
-                                    EdgeInsets.symmetric(vertical: scaleFor(16)),
+                                padding: EdgeInsets.symmetric(
+                                  vertical: scaleFor(16),
+                                ),
                                 decoration: BoxDecoration(
                                   gradient: LinearGradient(
                                     colors: [
@@ -1457,12 +1570,16 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                                 child: Row(
                                   mainAxisAlignment: MainAxisAlignment.center,
                                   children: [
-                                    const Icon(Icons.cloud_upload_rounded,
-                                        color: Colors.white, size: 24),
+                                    const Icon(
+                                      Icons.cloud_upload_rounded,
+                                      color: Colors.white,
+                                      size: 24,
+                                    ),
                                     SizedBox(width: scaleFor(12)),
                                     Text(
                                       'Upload Media',
-                                      style: AppTypography.button.bold.withColor(Colors.white),
+                                      style: AppTypography.button.bold
+                                          .withColor(Colors.white),
                                     ),
                                   ],
                                 ),
@@ -1524,7 +1641,9 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                     Text(
                       label,
                       textAlign: TextAlign.center,
-                      style: AppTypography.label.withColor(AppColor.buttonbackgroundcolor),
+                      style: AppTypography.label.withColor(
+                        AppColor.buttonbackgroundcolor,
+                      ),
                     ),
                   ],
                 )
@@ -1548,7 +1667,9 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                     SizedBox(width: scaleFor(8)),
                     Text(
                       label,
-                      style: AppTypography.cardTitle.withColor(AppColor.buttonbackgroundcolor),
+                      style: AppTypography.cardTitle.withColor(
+                        AppColor.buttonbackgroundcolor,
+                      ),
                     ),
                   ],
                 ),
@@ -1557,5 +1678,3 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
     );
   }
 }
-
-

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/models/profile_model.dart';
+import 'package:unity/widgets/shared_app_bar.dart';
 
 class BadgesScreen extends StatelessWidget {
   final List<BadgeModel> badges;
@@ -71,17 +71,10 @@ class BadgesScreen extends StatelessWidget {
 
     return Scaffold(
       backgroundColor: Colors.white,
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.black),
-          onPressed: () => Navigator.pop(context),
-        ),
+      appBar: SharedAppBar(
         title: Text(
           'My Achievements',
-          style: AppTypography.title.withColor(Colors.black),
-        ),
+         ),
         actions: [
           IconButton(
             icon: const Icon(Icons.more_vert, color: Colors.black),

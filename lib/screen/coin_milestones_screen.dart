@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/models/coin_model.dart';
+import 'package:unity/widgets/shared_app_bar.dart';
 
 class CoinMilestonesScreen extends StatefulWidget {
   const CoinMilestonesScreen({super.key});
@@ -12,7 +13,7 @@ class CoinMilestonesScreen extends StatefulWidget {
 
 class _CoinMilestonesScreenState extends State<CoinMilestonesScreen> {
   String _selectedTab = 'In Progress';
-  int _totalCoins = 1250;
+  final int _totalCoins = 1250;
   final List<Milestone> _milestones = [];
 
   @override
@@ -115,16 +116,10 @@ class _CoinMilestonesScreenState extends State<CoinMilestonesScreen> {
 
     return Scaffold(
       backgroundColor: Colors.white,
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.black),
-          onPressed: () => Navigator.pop(context),
-        ),
+      appBar: SharedAppBar(
+      
         title: Text(
           'Milestones',
-          style: AppTypography.appBarTitle.semiBold.withColor(Colors.black),
         ),
       ),
       body: SingleChildScrollView(

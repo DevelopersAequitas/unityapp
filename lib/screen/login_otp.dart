@@ -4,6 +4,7 @@ import 'package:unity/constants/app_assets.dart';
 import 'package:unity/screen/welcomescreen.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
+import 'package:unity/widgets/shared_app_bar.dart';
 
 class LoginOtpScreen extends StatefulWidget {
   const LoginOtpScreen({super.key});
@@ -116,31 +117,13 @@ class _LoginOtpScreenState extends State<LoginOtpScreen> {
 
     return Scaffold(
       backgroundColor: AppColor.white,
-      appBar: AppBar(
+      appBar: SharedAppBar(
         backgroundColor: AppColor.white,
         elevation: 0,
-        systemOverlayStyle: SystemUiOverlayStyle.dark,
-        toolbarHeight: isLandscape && !isDesktop ? 48 : null,
-        leading: IconButton(
-          icon: Icon(
-            Icons.arrow_back_ios_new,
-            size: isTablet || isDesktop ? 22 : 20,
-          ),
-          color: AppColor.headingtext,
-          onPressed: () {
-            Navigator.pushReplacement(
-              context,
-              MaterialPageRoute(
-                builder: (context) => const WelcomeScreen(),
-              ),
-            );
-          },
-        ),
+     
       ),
       body: SafeArea(
-        minimum: EdgeInsets.only(
-          bottom: keyboardVisible ? 8 : 0,
-        ),
+        minimum: EdgeInsets.only(bottom: keyboardVisible ? 8 : 0),
         child: SingleChildScrollView(
           physics: const BouncingScrollPhysics(),
           keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
@@ -203,7 +186,13 @@ class _LoginOtpScreenState extends State<LoginOtpScreen> {
                         SizedBox(height: getAdaptiveSpacing(h * 0.03)),
 
                         // Divider
-                        _buildDivider(w, isTablet, isDesktop, isSmallPhone, textScaleFactor),
+                        _buildDivider(
+                          w,
+                          isTablet,
+                          isDesktop,
+                          isSmallPhone,
+                          textScaleFactor,
+                        ),
 
                         SizedBox(height: getAdaptiveSpacing(h * 0.03)),
 
@@ -222,7 +211,13 @@ class _LoginOtpScreenState extends State<LoginOtpScreen> {
                         SizedBox(height: getAdaptiveSpacing(h * 0.04)),
 
                         // Terms of Service
-                        _buildTermsText(w, isTablet, isDesktop, isSmallPhone, textScaleFactor),
+                        _buildTermsText(
+                          w,
+                          isTablet,
+                          isDesktop,
+                          isSmallPhone,
+                          textScaleFactor,
+                        ),
 
                         SizedBox(height: getAdaptiveSpacing(h * 0.02)),
                       ],
@@ -237,12 +232,15 @@ class _LoginOtpScreenState extends State<LoginOtpScreen> {
     );
   }
 
-  Widget _buildLogo(double h, bool isTablet, bool isDesktop, bool isSmallPhone) {
+  Widget _buildLogo(
+    double h,
+    bool isTablet,
+    bool isDesktop,
+    bool isSmallPhone,
+  ) {
     double logoSize = isDesktop
         ? 120
-        : (isTablet
-            ? 100
-            : (isSmallPhone ? h * 0.12 : h * 0.15));
+        : (isTablet ? 100 : (isSmallPhone ? h * 0.12 : h * 0.15));
 
     return Container(
       constraints: BoxConstraints(
@@ -314,16 +312,17 @@ class _LoginOtpScreenState extends State<LoginOtpScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         // Phone Number Label
-        _buildFieldLabel("Phone Number", w, isTablet, isDesktop, isSmallPhone, textScaleFactor),
-        SizedBox(height: isLandscape && !isDesktop ? h * 0.005 : h * 0.008),
-        // Phone Input Field
-        _buildPhoneField(
+        _buildFieldLabel(
+          "Phone Number",
           w,
           isTablet,
           isDesktop,
           isSmallPhone,
           textScaleFactor,
         ),
+        SizedBox(height: isLandscape && !isDesktop ? h * 0.005 : h * 0.008),
+        // Phone Input Field
+        _buildPhoneField(w, isTablet, isDesktop, isSmallPhone, textScaleFactor),
         SizedBox(height: getAdaptiveSpacing(h * 0.025)),
         // Send OTP Button
         _buildSendOtpButton(
@@ -363,13 +362,7 @@ class _LoginOtpScreenState extends State<LoginOtpScreen> {
         ),
         SizedBox(height: isLandscape && !isDesktop ? h * 0.005 : h * 0.008),
         // OTP Input Field
-        _buildOtpField(
-          w,
-          isTablet,
-          isDesktop,
-          isSmallPhone,
-          textScaleFactor,
-        ),
+        _buildOtpField(w, isTablet, isDesktop, isSmallPhone, textScaleFactor),
         SizedBox(height: getAdaptiveSpacing(h * 0.025)),
         // Verify Button
         _buildVerifyButton(
@@ -605,12 +598,7 @@ class _LoginOtpScreenState extends State<LoginOtpScreen> {
 
     return Row(
       children: [
-        Expanded(
-          child: Divider(
-            color: Colors.grey.shade300,
-            thickness: 1,
-          ),
-        ),
+        Expanded(child: Divider(color: Colors.grey.shade300, thickness: 1)),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12.0),
           child: Text(
@@ -618,12 +606,7 @@ class _LoginOtpScreenState extends State<LoginOtpScreen> {
             style: AppTypography.caption.withColor(Colors.grey.shade600),
           ),
         ),
-        Expanded(
-          child: Divider(
-            color: Colors.grey.shade300,
-            thickness: 1,
-          ),
-        ),
+        Expanded(child: Divider(color: Colors.grey.shade300, thickness: 1)),
       ],
     );
   }
@@ -669,10 +652,7 @@ class _LoginOtpScreenState extends State<LoginOtpScreen> {
           ),
         ),
         onPressed: _otpSent ? null : _handleSendOtp,
-        child: Text(
-          "Send OTP",
-          style: AppTypography.button,
-        ),
+        child: Text("Send OTP", style: AppTypography.button),
       ),
     );
   }
@@ -705,7 +685,8 @@ class _LoginOtpScreenState extends State<LoginOtpScreen> {
       return 12;
     }
 
-    bool isEnabled = _otpSent && _otpController.text.length == 6 && !_isVerifying;
+    bool isEnabled =
+        _otpSent && _otpController.text.length == 6 && !_isVerifying;
 
     return SizedBox(
       width: double.infinity,
@@ -728,7 +709,9 @@ class _LoginOtpScreenState extends State<LoginOtpScreen> {
                 width: getButtonFontSize(),
                 child: CircularProgressIndicator(
                   strokeWidth: 2,
-                  valueColor: AlwaysStoppedAnimation<Color>(AppColor.headingtext),
+                  valueColor: AlwaysStoppedAnimation<Color>(
+                    AppColor.headingtext,
+                  ),
                 ),
               )
             : Text(
@@ -760,4 +743,3 @@ class _LoginOtpScreenState extends State<LoginOtpScreen> {
     );
   }
 }
-

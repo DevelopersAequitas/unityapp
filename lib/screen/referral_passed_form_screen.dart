@@ -18,12 +18,14 @@ import 'package:unity/screen/my_activity_screen.dart';
 import 'package:unity/screen/latest_updates_screen.dart';
 import 'dart:convert';
 import 'package:intl/intl.dart';
+import 'package:unity/widgets/shared_app_bar.dart';
 
 class ReferralPassedFormScreen extends StatefulWidget {
   const ReferralPassedFormScreen({super.key});
 
   @override
-  State<ReferralPassedFormScreen> createState() => _ReferralPassedFormScreenState();
+  State<ReferralPassedFormScreen> createState() =>
+      _ReferralPassedFormScreenState();
 }
 
 class _ReferralPassedFormScreenState extends State<ReferralPassedFormScreen> {
@@ -93,7 +95,8 @@ class _ReferralPassedFormScreenState extends State<ReferralPassedFormScreen> {
     }
     final query = _thankYouToSearchController.text.toLowerCase();
     return _members.where((member) {
-      final displayName = member['display_name']?.toString().toLowerCase() ?? '';
+      final displayName =
+          member['display_name']?.toString().toLowerCase() ?? '';
       return displayName.contains(query);
     }).toList();
   }
@@ -127,9 +130,9 @@ class _ReferralPassedFormScreenState extends State<ReferralPassedFormScreen> {
       contacts = await ContactsService.getContactsWithPhone();
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not load contacts: $e')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Could not load contacts: $e')));
       }
       return;
     }
@@ -168,10 +171,10 @@ class _ReferralPassedFormScreenState extends State<ReferralPassedFormScreen> {
     _addressController.clear();
     _remarksController.clear();
     _thankYouToSearchController.clear();
-    
+
     // Reset form state
     _formKey.currentState?.reset();
-    
+
     // Clear all state variables
     setState(() {
       _selectedDate = null;
@@ -229,10 +232,7 @@ class _ReferralPassedFormScreenState extends State<ReferralPassedFormScreen> {
       _currentUserId = await _getCurrentUserId();
 
       final apiService = ApiService();
-      final response = await apiService.get(
-        '/members',
-        requiresAuth: true,
-      );
+      final response = await apiService.get('/members', requiresAuth: true);
 
       if (response.statusCode == 200 || response.statusCode == 201) {
         try {
@@ -294,7 +294,9 @@ class _ReferralPassedFormScreenState extends State<ReferralPassedFormScreen> {
             });
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
-                content: Text('Error parsing response: ${parseError.toString()}'),
+                content: Text(
+                  'Error parsing response: ${parseError.toString()}',
+                ),
                 backgroundColor: Colors.red,
               ),
             );
@@ -305,12 +307,14 @@ class _ReferralPassedFormScreenState extends State<ReferralPassedFormScreen> {
         try {
           if (response.body.isNotEmpty) {
             final errorData = jsonDecode(response.body);
-            errorMessage = errorData['message'] ??
+            errorMessage =
+                errorData['message'] ??
                 errorData['error'] ??
                 'Failed to load members (Status: ${response.statusCode})';
           }
         } catch (e) {
-          errorMessage = 'Failed to load members (Status: ${response.statusCode})';
+          errorMessage =
+              'Failed to load members (Status: ${response.statusCode})';
         }
 
         if (mounted) {
@@ -318,10 +322,7 @@ class _ReferralPassedFormScreenState extends State<ReferralPassedFormScreen> {
             _isLoadingMembers = false;
           });
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(errorMessage),
-              backgroundColor: Colors.red,
-            ),
+            SnackBar(content: Text(errorMessage), backgroundColor: Colors.red),
           );
         }
       }
@@ -494,19 +495,18 @@ class _ReferralPassedFormScreenState extends State<ReferralPassedFormScreen> {
           try {
             if (response.body.isNotEmpty) {
               final errorData = jsonDecode(response.body);
-              errorMessage = errorData['message'] ??
+              errorMessage =
+                  errorData['message'] ??
                   errorData['error'] ??
                   'Failed to submit referral (Status: ${response.statusCode})';
             }
           } catch (e) {
-            errorMessage = 'Failed to submit referral (Status: ${response.statusCode})';
+            errorMessage =
+                'Failed to submit referral (Status: ${response.statusCode})';
           }
 
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(errorMessage),
-              backgroundColor: Colors.red,
-            ),
+            SnackBar(content: Text(errorMessage), backgroundColor: Colors.red),
           );
         }
       }
@@ -532,17 +532,11 @@ class _ReferralPassedFormScreenState extends State<ReferralPassedFormScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.grey.shade100,
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.black),
-          onPressed: () => Navigator.pop(context),
-        ),
+      appBar: SharedAppBar(
+       
         title: Text(
           'Submit a Referral',
-          style: AppTypography.title.withColor(Colors.black),
-        ),
+           ),
       ),
       body: Form(
         key: _formKey,
@@ -620,7 +614,10 @@ class _ReferralPassedFormScreenState extends State<ReferralPassedFormScreen> {
                   if (value == null || value.isEmpty) {
                     return 'Please enter phone number';
                   }
-                  final trimmedValue = value.trim().replaceAll(RegExp(r'[^0-9]'), '');
+                  final trimmedValue = value.trim().replaceAll(
+                    RegExp(r'[^0-9]'),
+                    '',
+                  );
                   if (trimmedValue.length != 10) {
                     return 'Mobile number must be exactly 10 digits';
                   }
@@ -644,7 +641,9 @@ class _ReferralPassedFormScreenState extends State<ReferralPassedFormScreen> {
                     return 'Please enter email address';
                   }
                   final trimmedValue = value.trim();
-                  final emailRegex = RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$');
+                  final emailRegex = RegExp(
+                    r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$',
+                  );
                   if (!emailRegex.hasMatch(trimmedValue)) {
                     return 'Please enter a valid email address';
                   }
@@ -707,66 +706,62 @@ class _ReferralPassedFormScreenState extends State<ReferralPassedFormScreen> {
                           width: 20,
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
-                            valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                            valueColor: AlwaysStoppedAnimation<Color>(
+                              Colors.white,
+                            ),
                           ),
                         )
-                      : Text(
-                          'Submit Referral',
-                          style: AppTypography.button,
-                        ),
+                      : Text('Submit Referral', style: AppTypography.button),
                 ),
               ),
             ],
           ),
         ),
       ),
-      bottomNavigationBar: BottomNavBar(
-        currentIndex: 3,
-        onTap: (index) {
-          switch (index) {
-            case 0:
-              Navigator.pushReplacement(
-                context,
-                MaterialPageRoute(builder: (context) => const HomeScreen()),
-              );
-              break;
-            case 1:
-              Navigator.pushReplacement(
-                context,
-                MaterialPageRoute(builder: (context) => const MyConnectionsScreen()),
-              );
-              break;
-            case 2:
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (context) => const CreatePostScreen()),
-              );
-              break;
-            case 3:
-              Navigator.pushReplacement(
-                context,
-                MaterialPageRoute(builder: (context) => const MyActivityScreen()),
-              );
-              break;
-            case 4:
-              Navigator.pushReplacement(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => const LatestUpdatesScreen(),
-                ),
-              );
-              break;
-          }
-        },
-      ),
+      // bottomNavigationBar: BottomNavBar(
+      //   currentIndex: 3,
+      //   onTap: (index) {
+      //     switch (index) {
+      //       case 0:
+      //         Navigator.pushReplacement(
+      //           context,
+      //           MaterialPageRoute(builder: (context) => const HomeScreen()),
+      //         );
+      //         break;
+      //       case 1:
+      //         Navigator.pushReplacement(
+      //           context,
+      //           MaterialPageRoute(builder: (context) => const MyConnectionsScreen()),
+      //         );
+      //         break;
+      //       case 2:
+      //         Navigator.push(
+      //           context,
+      //           MaterialPageRoute(builder: (context) => const CreatePostScreen()),
+      //         );
+      //         break;
+      //       case 3:
+      //         Navigator.pushReplacement(
+      //           context,
+      //           MaterialPageRoute(builder: (context) => const MyActivityScreen()),
+      //         );
+      //         break;
+      //       case 4:
+      //         Navigator.pushReplacement(
+      //           context,
+      //           MaterialPageRoute(
+      //             builder: (context) => const LatestUpdatesScreen(),
+      //           ),
+      //         );
+      //         break;
+      //     }
+      //   },
+      // ),
     );
   }
 
   Widget _buildSectionHeader(String title) {
-    return Text(
-      title,
-      style: AppTypography.label.withColor(Colors.black87),
-    );
+    return Text(title, style: AppTypography.label.withColor(Colors.black87));
   }
 
   /// Build profile avatar image widget
@@ -778,7 +773,7 @@ class _ReferralPassedFormScreenState extends State<ReferralPassedFormScreen> {
         cleanUrl = null;
       }
     }
-    
+
     final hasValidUrl = cleanUrl != null && cleanUrl.isNotEmpty;
 
     return Container(
@@ -792,15 +787,13 @@ class _ReferralPassedFormScreenState extends State<ReferralPassedFormScreen> {
       child: hasValidUrl
           ? ClipOval(
               child: Image.network(
-                cleanUrl!,
+                cleanUrl,
                 width: 40,
                 height: 40,
                 fit: BoxFit.cover,
                 cacheWidth: 80,
                 cacheHeight: 80,
-                headers: {
-                  'Accept': 'image/*',
-                },
+                headers: {'Accept': 'image/*'},
                 errorBuilder: (context, error, stackTrace) {
                   return Container(
                     width: 40,
@@ -930,7 +923,9 @@ class _ReferralPassedFormScreenState extends State<ReferralPassedFormScreen> {
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(color: AppColor.buttonbackgroundcolor),
+              borderSide: const BorderSide(
+                color: AppColor.buttonbackgroundcolor,
+              ),
             ),
             errorBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
@@ -962,7 +957,8 @@ class _ReferralPassedFormScreenState extends State<ReferralPassedFormScreen> {
           ),
           onChanged: (value) {
             setState(() {
-              _showSearchResults = value.isNotEmpty && _thankYouToFocusNode.hasFocus;
+              _showSearchResults =
+                  value.isNotEmpty && _thankYouToFocusNode.hasFocus;
               _selectedToUserId = null;
             });
           },
@@ -996,10 +992,13 @@ class _ReferralPassedFormScreenState extends State<ReferralPassedFormScreen> {
             constraints: const BoxConstraints(maxHeight: 300),
             child: ListView.builder(
               shrinkWrap: true,
-              itemCount: filteredMembers.length > 10 ? 10 : filteredMembers.length,
+              itemCount: filteredMembers.length > 10
+                  ? 10
+                  : filteredMembers.length,
               itemBuilder: (context, index) {
                 final member = filteredMembers[index];
-                final displayName = member['display_name']?.toString() ?? 'Unknown';
+                final displayName =
+                    member['display_name']?.toString() ?? 'Unknown';
                 final companyName = member['company_name']?.toString();
                 final profilePhotoUrl = member['profile_photo_url']?.toString();
                 return InkWell(
@@ -1021,11 +1020,14 @@ class _ReferralPassedFormScreenState extends State<ReferralPassedFormScreen> {
                                 displayName,
                                 style: AppTypography.listTitle.semiBold,
                               ),
-                              if (companyName != null && companyName.isNotEmpty) ...[
+                              if (companyName != null &&
+                                  companyName.isNotEmpty) ...[
                                 const SizedBox(height: 4),
                                 Text(
                                   companyName,
-                                  style: AppTypography.caption.withColor(Colors.grey.shade600),
+                                  style: AppTypography.caption.withColor(
+                                    Colors.grey.shade600,
+                                  ),
                                 ),
                               ],
                             ],
@@ -1038,7 +1040,9 @@ class _ReferralPassedFormScreenState extends State<ReferralPassedFormScreen> {
               },
             ),
           ),
-        if (_showSearchResults && filteredMembers.isEmpty && _thankYouToSearchController.text.isNotEmpty)
+        if (_showSearchResults &&
+            filteredMembers.isEmpty &&
+            _thankYouToSearchController.text.isNotEmpty)
           Container(
             margin: const EdgeInsets.only(top: 4),
             padding: const EdgeInsets.all(16),
@@ -1058,7 +1062,7 @@ class _ReferralPassedFormScreenState extends State<ReferralPassedFormScreen> {
 
   Widget _buildReferralTypeDropdown() {
     return DropdownButtonFormField<String>(
-      value: _selectedReferralType,
+      initialValue: _selectedReferralType,
       style: const TextStyle(color: Colors.black87),
       decoration: InputDecoration(
         hintText: 'Select Referral Type',
@@ -1132,7 +1136,7 @@ class _ReferralPassedFormScreenState extends State<ReferralPassedFormScreen> {
 
   Widget _buildHotValueDropdown() {
     return DropdownButtonFormField<int>(
-      value: _hotValue,
+      initialValue: _hotValue,
       style: const TextStyle(color: Colors.black87),
       decoration: InputDecoration(
         hintText: 'Select Hot Value (1-5)',
@@ -1317,10 +1321,7 @@ class _ReferralPassedFormScreenState extends State<ReferralPassedFormScreen> {
 
 /// Bottom sheet to pick a contact (name + phone) from device contacts.
 class _ContactPickerSheet extends StatefulWidget {
-  const _ContactPickerSheet({
-    required this.contacts,
-    required this.onSelect,
-  });
+  const _ContactPickerSheet({required this.contacts, required this.onSelect});
 
   final List<ContactPickResult> contacts;
   final void Function(ContactPickResult) onSelect;

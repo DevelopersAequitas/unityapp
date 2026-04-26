@@ -19,6 +19,7 @@ import 'package:unity/screen/latest_updates_screen.dart';
 import 'package:unity/services/access_control_service.dart';
 import 'dart:convert';
 import 'package:intl/intl.dart';
+import 'package:unity/widgets/shared_app_bar.dart';
 
 class DealFormScreen extends StatefulWidget {
   const DealFormScreen({super.key});
@@ -45,10 +46,7 @@ class _DealFormScreenState extends State<DealFormScreen> {
   List<Map<String, dynamic>> _filteredMembers = [];
 
   // Business type options
-  final List<String> _businessTypes = [
-    'new',
-    'repeat',
-  ];
+  final List<String> _businessTypes = ['new', 'repeat'];
 
   @override
   void initState() {
@@ -115,10 +113,7 @@ class _DealFormScreenState extends State<DealFormScreen> {
       _currentUserId = await _getCurrentUserId();
 
       final apiService = ApiService();
-      final response = await apiService.get(
-        '/members',
-        requiresAuth: true,
-      );
+      final response = await apiService.get('/members', requiresAuth: true);
 
       if (response.statusCode == 200 || response.statusCode == 201) {
         try {
@@ -181,7 +176,9 @@ class _DealFormScreenState extends State<DealFormScreen> {
             });
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
-                content: Text('Error Parsing Response: ${parseError.toString()}'),
+                content: Text(
+                  'Error Parsing Response: ${parseError.toString()}',
+                ),
                 backgroundColor: Colors.red,
               ),
             );
@@ -192,12 +189,14 @@ class _DealFormScreenState extends State<DealFormScreen> {
         try {
           if (response.body.isNotEmpty) {
             final errorData = jsonDecode(response.body);
-            errorMessage = errorData['message'] ??
+            errorMessage =
+                errorData['message'] ??
                 errorData['error'] ??
                 'Failed to load members (Status: ${response.statusCode})';
           }
         } catch (e) {
-          errorMessage = 'Failed to load members (Status: ${response.statusCode})';
+          errorMessage =
+              'Failed to load members (Status: ${response.statusCode})';
         }
 
         if (mounted) {
@@ -205,10 +204,7 @@ class _DealFormScreenState extends State<DealFormScreen> {
             _isLoadingMembers = false;
           });
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(errorMessage),
-              backgroundColor: Colors.red,
-            ),
+            SnackBar(content: Text(errorMessage), backgroundColor: Colors.red),
           );
         }
       }
@@ -233,7 +229,8 @@ class _DealFormScreenState extends State<DealFormScreen> {
       context: context,
       initialDate: _selectedDate ?? now,
       firstDate: DateTime(2000),
-      lastDate: now, // Only allow current date and previous dates (no future dates)
+      lastDate:
+          now, // Only allow current date and previous dates (no future dates)
       builder: (context, child) {
         return Theme(
           data: Theme.of(context).copyWith(
@@ -364,7 +361,7 @@ class _DealFormScreenState extends State<DealFormScreen> {
 
           // Close the form screen first
           Navigator.pop(context, true);
-          
+
           // Refresh coins after closing (BlocListener will handle showing the notification)
           WidgetsBinding.instance.addPostFrameCallback((_) {
             try {
@@ -382,19 +379,18 @@ class _DealFormScreenState extends State<DealFormScreen> {
           try {
             if (response.body.isNotEmpty) {
               final errorData = jsonDecode(response.body);
-              errorMessage = errorData['message'] ??
+              errorMessage =
+                  errorData['message'] ??
                   errorData['error'] ??
                   'Failed to submit deal (Status: ${response.statusCode})';
             }
           } catch (e) {
-            errorMessage = 'Failed to submit deal (Status: ${response.statusCode})';
+            errorMessage =
+                'Failed to submit deal (Status: ${response.statusCode})';
           }
 
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(errorMessage),
-              backgroundColor: Colors.red,
-            ),
+            SnackBar(content: Text(errorMessage), backgroundColor: Colors.red),
           );
         }
       }
@@ -420,18 +416,18 @@ class _DealFormScreenState extends State<DealFormScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.grey.shade100,
-      appBar: AppBar(
+      appBar: SharedAppBar(
         backgroundColor: Colors.white,
         elevation: 0,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back, color: Colors.black),
           onPressed: () => Navigator.pop(context),
         ),
-          title: Text(
-            'Add Business Deal',
-            style: AppTypography.title.withColor(Colors.black),
-          ),
+        title: Text(
+          'Add Business Deal',
+          style: AppTypography.title.withColor(Colors.black),
         ),
+      ),
       body: Form(
         key: _formKey,
         child: SingleChildScrollView(
@@ -457,7 +453,9 @@ class _DealFormScreenState extends State<DealFormScreen> {
               _buildTextField(
                 controller: _dealAmountController,
                 hint: 'Enter deal amount (e.g., 250000.00)',
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
                 validator: (value) {
                   if (value == null || value.isEmpty) {
                     return 'Please enter deal amount';
@@ -482,7 +480,8 @@ class _DealFormScreenState extends State<DealFormScreen> {
               const SizedBox(height: 8),
               _buildTextArea(
                 controller: _commentController,
-                hint: 'Enter comment about the deal (e.g., Closed CRM implementation project from the earlier referral.)',
+                hint:
+                    'Enter comment about the deal (e.g., Closed CRM implementation project from the earlier referral.)',
                 validator: (value) {
                   if (value == null || value.isEmpty) {
                     return 'Please enter comment';
@@ -510,7 +509,9 @@ class _DealFormScreenState extends State<DealFormScreen> {
                           height: 20,
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
-                            valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                            valueColor: AlwaysStoppedAnimation<Color>(
+                              Colors.white,
+                            ),
                           ),
                         )
                       : const Icon(Icons.add_business, color: Colors.white),
@@ -524,57 +525,61 @@ class _DealFormScreenState extends State<DealFormScreen> {
           ),
         ),
       ),
-      bottomNavigationBar: BottomNavBar(
-        currentIndex: 3,
-        onTap: (index) {
-          switch (index) {
-            case 0:
-              Navigator.pushReplacement(
-                context,
-                MaterialPageRoute(builder: (context) => const HomeScreen()),
-              );
-              break;
-            case 1:
-              Navigator.pushReplacement(
-                context,
-                MaterialPageRoute(builder: (context) => const MyConnectionsScreen()),
-              );
-              break;
-            case 2:
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (context) => const CreatePostScreen()),
-              );
-              break;
-            case 3:
-              Navigator.pushReplacement(
-                context,
-                MaterialPageRoute(builder: (context) => const MyActivityScreen()),
-              );
-              break;
-            case 4:
-              Navigator.pushReplacement(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => const LatestUpdatesScreen(),
-                ),
-              );
-              break;
-          }
-        },
-      ),
+      // bottomNavigationBar: BottomNavBar(
+      //   currentIndex: 3,
+      //   onTap: (index) {
+      //     switch (index) {
+      //       case 0:
+      //         Navigator.pushReplacement(
+      //           context,
+      //           MaterialPageRoute(builder: (context) => const HomeScreen()),
+      //         );
+      //         break;
+      //       case 1:
+      //         Navigator.pushReplacement(
+      //           context,
+      //           MaterialPageRoute(builder: (context) => const MyConnectionsScreen()),
+      //         );
+      //         break;
+      //       case 2:
+      //         Navigator.push(
+      //           context,
+      //           MaterialPageRoute(builder: (context) => const CreatePostScreen()),
+      //         );
+      //         break;
+      //       case 3:
+      //         Navigator.pushReplacement(
+      //           context,
+      //           MaterialPageRoute(builder: (context) => const MyActivityScreen()),
+      //         );
+      //         break;
+      //       case 4:
+      //         Navigator.pushReplacement(
+      //           context,
+      //           MaterialPageRoute(
+      //             builder: (context) => const LatestUpdatesScreen(),
+      //           ),
+      //         );
+      //         break;
+      //     }
+      //   },
+      // ),
     );
   }
 
   String _toTitleCase(String text) {
     if (text.isEmpty) return text;
     // Split by spaces and capitalize first letter of each word
-    return text.split(' ').map((word) {
-      word = word.trim();
-      if (word.isEmpty) return word;
-      // Capitalize first letter and lowercase the rest
-      return word[0].toUpperCase() + (word.length > 1 ? word.substring(1).toLowerCase() : '');
-    }).join(' ');
+    return text
+        .split(' ')
+        .map((word) {
+          word = word.trim();
+          if (word.isEmpty) return word;
+          // Capitalize first letter and lowercase the rest
+          return word[0].toUpperCase() +
+              (word.length > 1 ? word.substring(1).toLowerCase() : '');
+        })
+        .join(' ');
   }
 
   Widget _buildSectionHeader(String title) {
@@ -595,9 +600,12 @@ class _DealFormScreenState extends State<DealFormScreen> {
       } else {
         final queryLower = query.toLowerCase();
         _filteredMembers = _members.where((member) {
-          final displayName = member['display_name']?.toString().toLowerCase() ?? '';
-          final companyName = member['company_name']?.toString().toLowerCase() ?? '';
-          return displayName.contains(queryLower) || companyName.contains(queryLower);
+          final displayName =
+              member['display_name']?.toString().toLowerCase() ?? '';
+          final companyName =
+              member['company_name']?.toString().toLowerCase() ?? '';
+          return displayName.contains(queryLower) ||
+              companyName.contains(queryLower);
         }).toList();
       }
     });
@@ -683,7 +691,9 @@ class _DealFormScreenState extends State<DealFormScreen> {
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(color: AppColor.buttonbackgroundcolor),
+              borderSide: const BorderSide(
+                color: AppColor.buttonbackgroundcolor,
+              ),
             ),
             errorBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
@@ -732,12 +742,15 @@ class _DealFormScreenState extends State<DealFormScreen> {
                 (m) => m['id']?.toString() == _selectedToUserId,
                 orElse: () => {},
               );
-              final profilePhotoUrl = selectedMember['profile_photo_url']?.toString();
+              final profilePhotoUrl = selectedMember['profile_photo_url']
+                  ?.toString();
               final companyName = selectedMember['company_name']?.toString();
-              final isNetworkImage = profilePhotoUrl != null && 
-                                     profilePhotoUrl.isNotEmpty && 
-                                     (profilePhotoUrl.startsWith('http://') || profilePhotoUrl.startsWith('https://'));
-              
+              final isNetworkImage =
+                  profilePhotoUrl != null &&
+                  profilePhotoUrl.isNotEmpty &&
+                  (profilePhotoUrl.startsWith('http://') ||
+                      profilePhotoUrl.startsWith('https://'));
+
               return Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
@@ -751,7 +764,7 @@ class _DealFormScreenState extends State<DealFormScreen> {
                       radius: AppAvatarSizes.medium,
                       backgroundColor: AppColor.primaryUltraLight,
                       backgroundImage: isNetworkImage
-                          ? NetworkImage(profilePhotoUrl!) as ImageProvider
+                          ? NetworkImage(profilePhotoUrl) as ImageProvider
                           : const AssetImage('assets/peersuser.png'),
                     ),
                     const SizedBox(width: 12),
@@ -789,7 +802,8 @@ class _DealFormScreenState extends State<DealFormScreen> {
           ),
         ],
         // Search results dropdown
-        if (_searchController.text.isNotEmpty && _filteredMembers.isNotEmpty) ...[
+        if (_searchController.text.isNotEmpty &&
+            _filteredMembers.isNotEmpty) ...[
           const SizedBox(height: 8),
           Container(
             constraints: const BoxConstraints(maxHeight: 200),
@@ -810,32 +824,37 @@ class _DealFormScreenState extends State<DealFormScreen> {
               itemCount: _filteredMembers.length,
               itemBuilder: (context, index) {
                 final member = _filteredMembers[index];
-                final displayName = member['display_name']?.toString() ?? 'Unknown';
+                final displayName =
+                    member['display_name']?.toString() ?? 'Unknown';
                 final userId = member['id']?.toString() ?? '';
                 final companyName = member['company_name']?.toString();
                 final profilePhotoUrl = member['profile_photo_url']?.toString();
-                final isNetworkImage = profilePhotoUrl != null && 
-                                       profilePhotoUrl.isNotEmpty && 
-                                       (profilePhotoUrl.startsWith('http://') || profilePhotoUrl.startsWith('https://'));
+                final isNetworkImage =
+                    profilePhotoUrl != null &&
+                    profilePhotoUrl.isNotEmpty &&
+                    (profilePhotoUrl.startsWith('http://') ||
+                        profilePhotoUrl.startsWith('https://'));
 
                 return ListTile(
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 8,
+                  ),
                   leading: CircleAvatar(
                     radius: AppAvatarSizes.medium,
                     backgroundColor: AppColor.primaryUltraLight,
                     backgroundImage: isNetworkImage
-                        ? NetworkImage(profilePhotoUrl!) as ImageProvider
+                        ? NetworkImage(profilePhotoUrl) as ImageProvider
                         : const AssetImage('assets/peersuser.png'),
                   ),
                   title: Text(
                     displayName,
-                    style: AppTypography.listTitle.copyWith(fontWeight: FontWeight.w600),
+                    style: AppTypography.listTitle.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                   subtitle: companyName != null && companyName.isNotEmpty
-                      ? Text(
-                          companyName,
-                          style: AppTypography.listSubtitle,
-                        )
+                      ? Text(companyName, style: AppTypography.listSubtitle)
                       : null,
                   trailing: _selectedToUserId == userId
                       ? Icon(
@@ -871,10 +890,7 @@ class _DealFormScreenState extends State<DealFormScreen> {
               children: [
                 Icon(Icons.info_outline, color: Colors.grey, size: 20),
                 SizedBox(width: 8),
-                Text(
-                  'No members found',
-                  style: TextStyle(color: Colors.grey),
-                ),
+                Text('No members found', style: TextStyle(color: Colors.grey)),
               ],
             ),
           ),
@@ -885,7 +901,7 @@ class _DealFormScreenState extends State<DealFormScreen> {
 
   Widget _buildBusinessTypeDropdown() {
     return DropdownButtonFormField<String>(
-      value: _selectedBusinessType,
+      initialValue: _selectedBusinessType,
       style: const TextStyle(color: Colors.black87),
       decoration: InputDecoration(
         hintText: 'Select business type',
@@ -998,33 +1014,33 @@ class _DealFormScreenState extends State<DealFormScreen> {
       keyboardType: keyboardType,
       decoration: InputDecoration(
         hintText: hint,
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(color: Colors.grey.shade300),
-            ),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(color: Colors.grey.shade300),
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(color: AppColor.buttonbackgroundcolor),
-            ),
-            errorBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(color: Colors.red),
-            ),
-            focusedErrorBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(color: Colors.red),
-            ),
-            filled: true,
-            fillColor: Colors.white,
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: 16,
-              vertical: 16,
-            ),
-          ),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide(color: Colors.grey.shade300),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide(color: Colors.grey.shade300),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: AppColor.buttonbackgroundcolor),
+        ),
+        errorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: Colors.red),
+        ),
+        focusedErrorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: Colors.red),
+        ),
+        filled: true,
+        fillColor: Colors.white,
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 16,
+          vertical: 16,
+        ),
+      ),
       validator: validator,
     );
   }
@@ -1039,30 +1055,30 @@ class _DealFormScreenState extends State<DealFormScreen> {
       maxLines: 5,
       decoration: InputDecoration(
         hintText: hint,
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(color: Colors.grey.shade300),
-            ),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(color: Colors.grey.shade300),
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(color: AppColor.buttonbackgroundcolor),
-            ),
-            errorBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(color: Colors.red),
-            ),
-            focusedErrorBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(color: Colors.red),
-            ),
-            filled: true,
-            fillColor: Colors.white,
-            contentPadding: const EdgeInsets.all(16),
-          ),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide(color: Colors.grey.shade300),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide(color: Colors.grey.shade300),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: AppColor.buttonbackgroundcolor),
+        ),
+        errorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: Colors.red),
+        ),
+        focusedErrorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: Colors.red),
+        ),
+        filled: true,
+        fillColor: Colors.white,
+        contentPadding: const EdgeInsets.all(16),
+      ),
       validator: validator,
     );
   }

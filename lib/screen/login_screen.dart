@@ -16,13 +16,14 @@ import 'package:unity/widgets/custom_button.dart';
 import 'package:unity/constants/app_assets.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
+import 'package:unity/widgets/shared_app_bar.dart';
 
 /// LoginScreen - User authentication screen with OTP-based login
-/// 
+///
 /// This screen is wrapped with GuestGuard to ensure:
 /// - If user is logged in → Redirects to HomeScreen
 /// - If user is not logged in → Shows login screen
-/// 
+///
 /// Navigation Flow:
 /// 1. User enters email and clicks "Send OTP"
 /// 2. Dispatches OtpRequested event to LoginBloc
@@ -33,7 +34,7 @@ import 'package:unity/theme/typography/app_typography.dart';
 /// 7. LoginBloc calls verify OTP API and saves token via AuthApiService
 /// 8. On success: Navigate to HomeScreen
 /// 9. On failure: Show error message via SnackBar
-/// 
+///
 /// Token Handling:
 /// - Token is automatically saved by AuthApiService after successful OTP verification
 /// - Token is stored in SharedPreferences via AuthStorage
@@ -68,18 +69,18 @@ class _LoginScreenState extends State<LoginScreen> {
     if (value == null || value.isEmpty) {
       return 'Email is required';
     }
-    
+
     // Basic email validation regex
     final emailRegex = RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$');
     if (!emailRegex.hasMatch(value)) {
       return 'Please enter a valid email address';
     }
-    
+
     return null;
   }
 
   /// Handles send OTP button press
-  /// 
+  ///
   /// Flow:
   /// 1. Validates email field
   /// 2. Dispatches OtpRequested event to LoginBloc
@@ -96,12 +97,9 @@ class _LoginScreenState extends State<LoginScreen> {
     // Dispatch OtpRequested event to LoginBloc
     // LoginBloc will handle API call and emit appropriate states
     context.read<LoginBloc>().add(
-          OtpRequested(
-            email: _emailController.text.trim(),
-          ),
-        );
+      OtpRequested(email: _emailController.text.trim()),
+    );
   }
-
 
   @override
   Widget build(BuildContext context) {
@@ -110,183 +108,191 @@ class _LoginScreenState extends State<LoginScreen> {
 
     return GuestGuard(
       child: BlocConsumer<LoginBloc, LoginState>(
-      listener: (context, state) {
-        // Handle state changes
-        if (state is OtpSent) {
-          // OTP sent successfully, navigate to OTP verification screen
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (context) => LoginOtpVerificationScreen(
-                email: state.email,
+        listener: (context, state) {
+          // Handle state changes
+          if (state is OtpSent) {
+            // OTP sent successfully, navigate to OTP verification screen
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) =>
+                    LoginOtpVerificationScreen(email: state.email),
               ),
-            ),
-          );
-        } else if (state is LoginSuccess) {
-          // Login successful - Update AuthBloc and navigate to HomeScreen
-          if (state.token != null && state.token!.isNotEmpty) {
-            if (context.mounted) {
-              context.read<AuthBloc>().add(AuthLoggedIn(state.token!));
-            }
-          } else {
-            // If token is null, try to get it from storage
-            AuthStorage().getToken().then((token) {
-              if (token != null && token.isNotEmpty && context.mounted) {
-                context.read<AuthBloc>().add(AuthLoggedIn(token));
+            );
+          } else if (state is LoginSuccess) {
+            // Login successful - Update AuthBloc and navigate to HomeScreen
+            if (state.token != null && state.token!.isNotEmpty) {
+              if (context.mounted) {
+                context.read<AuthBloc>().add(AuthLoggedIn(state.token!));
               }
-            });
+            } else {
+              // If token is null, try to get it from storage
+              AuthStorage().getToken().then((token) {
+                if (token != null && token.isNotEmpty && context.mounted) {
+                  context.read<AuthBloc>().add(AuthLoggedIn(token));
+                }
+              });
+            }
+
+            // Navigate to HomeScreen and remove all previous routes
+            Navigator.of(context).pushAndRemoveUntil(
+              MaterialPageRoute(builder: (context) => const HomeScreen()),
+              (Route<dynamic> route) => false,
+            );
+          } else if (state is LoginFailure) {
+            // Show error message
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(state.message),
+                backgroundColor: Colors.red,
+                behavior: SnackBarBehavior.floating,
+              ),
+            );
           }
+        },
+        builder: (context, state) {
+          // Determine loading state
+          final isLoading = state is LoginLoading;
 
-          // Navigate to HomeScreen and remove all previous routes
-          Navigator.of(context).pushAndRemoveUntil(
-            MaterialPageRoute(builder: (context) => const HomeScreen()),
-            (Route<dynamic> route) => false,
-          );
-        } else if (state is LoginFailure) {
-          // Show error message
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(state.message),
-              backgroundColor: Colors.red,
-              behavior: SnackBarBehavior.floating,
-            ),
-          );
-        }
-      },
-      builder: (context, state) {
-        // Determine loading state
-        final isLoading = state is LoginLoading;
-
-        return Scaffold(
-          appBar: AppBar(
-            backgroundColor: AppColor.white,
-            elevation: 0,
-            leading: IconButton(
-              icon: const Icon(Icons.arrow_back),
-              color: Colors.black,
-              onPressed: () {
-                Navigator.pushReplacement(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => const WelcomeScreen(),
-                  ),
-                );
-              },
-            ),
-          ),
-          backgroundColor: Colors.white,
-          body: SafeArea(
-            child: Center(
-              child: SingleChildScrollView(
-                physics: const BouncingScrollPhysics(),
-                child: LayoutBuilder(builder: (context, constraints) {
-                  // Limit max width for large tablets / desktops
-                  double contentWidth = constraints.maxWidth > 500
-                      ? 450
-                      : constraints.maxWidth * 0.90;
-
-                  return Container(
-                    width: contentWidth,
-                    padding: EdgeInsets.only(
-                      top: screenHeight * 0.02,
-                      bottom: screenHeight * 0.03,
-                    ),
-                    child: Form(
-                      key: _formKey,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.center,
-                        children: [
-                      /// LOGO
-                      Container(
-                        constraints: BoxConstraints(
-                          maxHeight: screenHeight * 0.15,
-                          maxWidth: screenWidth * 0.35,
-                        ),
-                        padding: const EdgeInsets.all(8),
-                        alignment: Alignment.center,
-                        child: Image.asset(
-                          AppAssets.peersGlobalLogo,
-                          fit: BoxFit.contain,
-                          alignment: Alignment.center,
-                        ),
-                      ),
-                      SizedBox(height: screenHeight * 0.03),
-
-                      /// Heading
-                      Text(
-                        "Welcome Back",
-                        style: AppTypography.headingLarge.withColor(AppColor.headingtext),
-                      ),
-                      SizedBox(height: screenHeight * 0.008),
-
-                      Text(
-                        "Log in to your account",
-                        style: AppTypography.body.withColor(Colors.grey.shade600),
-                      ),
-                      SizedBox(height: screenHeight * 0.05),
-
-                      /// Email Field
-                      CustomTextField(
-                        controller: _emailController,
-                        label: "Email Address",
-                        hint: "you@example.com",
-                        keyboardType: TextInputType.emailAddress,
-                        validator: _validateEmail,
-                        focusNode: _emailFocus,
-                        onSubmitted: (value) {
-                          _handleSendOtp();
-                        },
-                      ),
-
-                      SizedBox(height: screenHeight * 0.04),
-
-                      /// Send OTP Button
-                      CustomButton(
-                        text: "Send OTP",
-                        onPressed: _handleSendOtp,
-                        isLoading: isLoading,
-                        backgroundColor: AppColor.buttonbackgroundcolor,
-                        height: screenHeight * 0.065,
-                      ),
-
-                      SizedBox(height: screenHeight * 0.03),
-
-                      /// Signup Link
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Text(
-                            "Don't have an account? ",
-                            style: AppTypography.body,
-                          ),
-                          GestureDetector(
-                            onTap: () {
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (context) => const RegisterScreen(),
-                                ),
-                              );
-                            },
-                            child: Text(
-                              "Sign up",
-                              style: AppTypography.body.bold.withColor(AppColor.buttonbackgroundcolor),
-                            ),
-                          ),
-                        ],
-                      ),
-
-                          SizedBox(height: screenHeight * 0.02),
-                        ],
-                      ),
+          return Scaffold(
+            appBar: SharedAppBar(
+              backgroundColor: AppColor.white,
+              elevation: 0,
+              leading: IconButton(
+                icon: const Icon(Icons.arrow_back),
+                color: Colors.black,
+                onPressed: () {
+                  Navigator.pushReplacement(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => const WelcomeScreen(),
                     ),
                   );
-                }),
+                },
               ),
             ),
-          ),
-        );
-      },
+            backgroundColor: Colors.white,
+            body: SafeArea(
+              child: Center(
+                child: SingleChildScrollView(
+                  physics: const BouncingScrollPhysics(),
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      // Limit max width for large tablets / desktops
+                      double contentWidth = constraints.maxWidth > 500
+                          ? 450
+                          : constraints.maxWidth * 0.90;
+
+                      return Container(
+                        width: contentWidth,
+                        padding: EdgeInsets.only(
+                          top: screenHeight * 0.02,
+                          bottom: screenHeight * 0.03,
+                        ),
+                        child: Form(
+                          key: _formKey,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.center,
+                            children: [
+                              /// LOGO
+                              Container(
+                                constraints: BoxConstraints(
+                                  maxHeight: screenHeight * 0.15,
+                                  maxWidth: screenWidth * 0.35,
+                                ),
+                                padding: const EdgeInsets.all(8),
+                                alignment: Alignment.center,
+                                child: Image.asset(
+                                  AppAssets.peersGlobalLogo,
+                                  fit: BoxFit.contain,
+                                  alignment: Alignment.center,
+                                ),
+                              ),
+                              SizedBox(height: screenHeight * 0.03),
+
+                              /// Heading
+                              Text(
+                                "Welcome Back",
+                                style: AppTypography.headingLarge.withColor(
+                                  AppColor.headingtext,
+                                ),
+                              ),
+                              SizedBox(height: screenHeight * 0.008),
+
+                              Text(
+                                "Log in to your account",
+                                style: AppTypography.body.withColor(
+                                  Colors.grey.shade600,
+                                ),
+                              ),
+                              SizedBox(height: screenHeight * 0.05),
+
+                              /// Email Field
+                              CustomTextField(
+                                controller: _emailController,
+                                label: "Email Address",
+                                hint: "you@example.com",
+                                keyboardType: TextInputType.emailAddress,
+                                validator: _validateEmail,
+                                focusNode: _emailFocus,
+                                onSubmitted: (value) {
+                                  _handleSendOtp();
+                                },
+                              ),
+
+                              SizedBox(height: screenHeight * 0.04),
+
+                              /// Send OTP Button
+                              CustomButton(
+                                text: "Send OTP",
+                                onPressed: _handleSendOtp,
+                                isLoading: isLoading,
+                                backgroundColor: AppColor.buttonbackgroundcolor,
+                                height: screenHeight * 0.065,
+                              ),
+
+                              SizedBox(height: screenHeight * 0.03),
+
+                              /// Signup Link
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Text(
+                                    "Don't have an account? ",
+                                    style: AppTypography.body,
+                                  ),
+                                  GestureDetector(
+                                    onTap: () {
+                                      Navigator.push(
+                                        context,
+                                        MaterialPageRoute(
+                                          builder: (context) =>
+                                              const RegisterScreen(),
+                                        ),
+                                      );
+                                    },
+                                    child: Text(
+                                      "Sign up",
+                                      style: AppTypography.body.bold.withColor(
+                                        AppColor.buttonbackgroundcolor,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+
+                              SizedBox(height: screenHeight * 0.02),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ),
+            ),
+          );
+        },
       ),
     );
   }

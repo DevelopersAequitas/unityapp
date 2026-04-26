@@ -11,6 +11,7 @@ import 'package:unity/screen/my_activity_screen.dart';
 import 'package:unity/screen/latest_updates_screen.dart';
 import 'package:unity/widgets/activities_bottom_sheet.dart';
 import 'package:intl/intl.dart';
+import 'package:unity/widgets/shared_app_bar.dart';
 
 /// Displays past Leadership Interest form submissions (from API or local history).
 class LeadershipFormHistoryScreen extends StatefulWidget {
@@ -21,7 +22,8 @@ class LeadershipFormHistoryScreen extends StatefulWidget {
       _LeadershipFormHistoryScreenState();
 }
 
-class _LeadershipFormHistoryScreenState extends State<LeadershipFormHistoryScreen> {
+class _LeadershipFormHistoryScreenState
+    extends State<LeadershipFormHistoryScreen> {
   List<Map<String, dynamic>> _submissions = [];
   bool _loading = true;
   String? _loadError;
@@ -135,20 +137,11 @@ class _LeadershipFormHistoryScreenState extends State<LeadershipFormHistoryScree
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColor.backgroundLight,
-      appBar: AppBar(
-        backgroundColor: AppColor.background,
-        elevation: 0,
-        scrolledUnderElevation: 1,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new,
-              size: 20, color: AppColor.textPrimary),
-          onPressed: () => Navigator.pop(context),
-        ),
+      appBar: SharedAppBar(
+        
         title: Text(
           'Past leadership forms',
-          style: AppTypography.title.withColor(AppColor.textHeading),
         ),
-        centerTitle: true,
       ),
       body: SafeArea(
         child: _loading
@@ -159,20 +152,20 @@ class _LeadershipFormHistoryScreenState extends State<LeadershipFormHistoryScree
                 ),
               )
             : _submissions.isEmpty
-                ? _buildEmpty()
-                : RefreshIndicator(
-                    onRefresh: _loadHistory,
-                    color: AppColor.primary,
-                    child: ListView.builder(
-                      physics: const AlwaysScrollableScrollPhysics(),
-                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-                      itemCount: _submissions.length,
-                      itemBuilder: (context, index) {
-                        final s = _submissions[index];
-                        return _buildSubmissionCard(s);
-                      },
-                    ),
-                  ),
+            ? _buildEmpty()
+            : RefreshIndicator(
+                onRefresh: _loadHistory,
+                color: AppColor.primary,
+                child: ListView.builder(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+                  itemCount: _submissions.length,
+                  itemBuilder: (context, index) {
+                    final s = _submissions[index];
+                    return _buildSubmissionCard(s);
+                  },
+                ),
+              ),
       ),
       bottomNavigationBar: BottomNavBar(
         currentIndex: 0,
@@ -188,7 +181,8 @@ class _LeadershipFormHistoryScreenState extends State<LeadershipFormHistoryScree
               Navigator.pushReplacement(
                 context,
                 MaterialPageRoute(
-                    builder: (context) => const MyConnectionsScreen()),
+                  builder: (context) => const MyConnectionsScreen(),
+                ),
               );
               break;
             case 2:
@@ -198,7 +192,8 @@ class _LeadershipFormHistoryScreenState extends State<LeadershipFormHistoryScree
               Navigator.pushReplacement(
                 context,
                 MaterialPageRoute(
-                    builder: (context) => const MyActivityScreen()),
+                  builder: (context) => const MyActivityScreen(),
+                ),
               );
               break;
             case 4:
@@ -253,7 +248,8 @@ class _LeadershipFormHistoryScreenState extends State<LeadershipFormHistoryScree
 
   Widget _buildSubmissionCard(Map<String, dynamic> s) {
     final applied = s['applying_for']?.toString() ?? '';
-    final submittedAt = s['submitted_at']?.toString() ?? s['created_at']?.toString();
+    final submittedAt =
+        s['submitted_at']?.toString() ?? s['created_at']?.toString();
 
     return Card(
       margin: const EdgeInsets.only(bottom: 14),
@@ -293,14 +289,18 @@ class _LeadershipFormHistoryScreenState extends State<LeadershipFormHistoryScree
                     children: [
                       Text(
                         _summary(s),
-                        style: AppTypography.cardTitle.withColor(AppColor.textHeading),
+                        style: AppTypography.cardTitle.withColor(
+                          AppColor.textHeading,
+                        ),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                       ),
                       const SizedBox(height: 6),
                       Text(
                         _formatDate(submittedAt),
-                        style: AppTypography.caption.withColor(AppColor.textSecondary),
+                        style: AppTypography.caption.withColor(
+                          AppColor.textSecondary,
+                        ),
                       ),
                     ],
                   ),
@@ -320,7 +320,8 @@ class _LeadershipFormHistoryScreenState extends State<LeadershipFormHistoryScree
 
   void _showDetail(Map<String, dynamic> s) {
     final applied = s['applying_for']?.toString() ?? '';
-    final submittedAt = s['submitted_at']?.toString() ?? s['created_at']?.toString();
+    final submittedAt =
+        s['submitted_at']?.toString() ?? s['created_at']?.toString();
 
     showModalBottomSheet(
       context: context,
@@ -355,10 +356,15 @@ class _LeadershipFormHistoryScreenState extends State<LeadershipFormHistoryScree
                     children: [
                       Text(
                         'Form details',
-                        style: AppTypography.headingMedium.withColor(AppColor.textHeading),
+                        style: AppTypography.headingMedium.withColor(
+                          AppColor.textHeading,
+                        ),
                       ),
                       IconButton(
-                        icon: Icon(Icons.close_rounded, color: AppColor.textSecondary),
+                        icon: Icon(
+                          Icons.close_rounded,
+                          color: AppColor.textSecondary,
+                        ),
                         onPressed: () => Navigator.pop(context),
                       ),
                     ],
@@ -371,23 +377,69 @@ class _LeadershipFormHistoryScreenState extends State<LeadershipFormHistoryScree
                     children: [
                       _detailSectionLabel('Overview'),
                       _detailRow('Submitted', _formatDate(submittedAt)),
-                      _detailRow('Applying for', applied == 'referring_friend' ? 'Referring a friend' : 'Myself'),
+                      _detailRow(
+                        'Applying for',
+                        applied == 'referring_friend'
+                            ? 'Referring a friend'
+                            : 'Myself',
+                      ),
                       if (applied == 'referring_friend') ...[
-                        _detailRow('Referred name', s['referred_name']?.toString() ?? '—'),
-                        _detailRow('Referred mobile', s['referred_mobile']?.toString() ?? '—'),
+                        _detailRow(
+                          'Referred name',
+                          s['referred_name']?.toString() ?? '—',
+                        ),
+                        _detailRow(
+                          'Referred mobile',
+                          s['referred_mobile']?.toString() ?? '—',
+                        ),
                       ] else ...[
                         _detailSectionLabel('Your response'),
-                        _detailRow('Leadership roles', _formatLeadershipRoles(s['leadership_roles'])),
-                        _detailRow('City / region', s['contribute_city']?.toString() ?? '—'),
-                        _detailRow('Primary domain', s['primary_domain']?.toString() ?? '—'),
-                        _detailRow('Why interested', s['why_interested']?.toString() ?? '—'),
-                        _detailRow('Excitement', _excitementLabels[s['excitement']?.toString()] ?? s['excitement']?.toString() ?? '—'),
-                        _detailRow('Ownership', _ownershipLabels[s['ownership']?.toString()] ?? s['ownership']?.toString() ?? '—'),
-                        _detailRow('Time commitment', _timeCommitmentLabels[s['time_commitment']?.toString()] ?? s['time_commitment']?.toString() ?? '—'),
-                        _detailRow('Has led before', _formatBool(s['has_led_before'])),
+                        _detailRow(
+                          'Leadership roles',
+                          _formatLeadershipRoles(s['leadership_roles']),
+                        ),
+                        _detailRow(
+                          'City / region',
+                          s['contribute_city']?.toString() ?? '—',
+                        ),
+                        _detailRow(
+                          'Primary domain',
+                          s['primary_domain']?.toString() ?? '—',
+                        ),
+                        _detailRow(
+                          'Why interested',
+                          s['why_interested']?.toString() ?? '—',
+                        ),
+                        _detailRow(
+                          'Excitement',
+                          _excitementLabels[s['excitement']?.toString()] ??
+                              s['excitement']?.toString() ??
+                              '—',
+                        ),
+                        _detailRow(
+                          'Ownership',
+                          _ownershipLabels[s['ownership']?.toString()] ??
+                              s['ownership']?.toString() ??
+                              '—',
+                        ),
+                        _detailRow(
+                          'Time commitment',
+                          _timeCommitmentLabels[s['time_commitment']
+                                  ?.toString()] ??
+                              s['time_commitment']?.toString() ??
+                              '—',
+                        ),
+                        _detailRow(
+                          'Has led before',
+                          _formatBool(s['has_led_before']),
+                        ),
                         if ((s['message']?.toString() ?? '').isNotEmpty) ...[
                           _detailSectionLabel('Message'),
-                          _detailRow('', s['message']!.toString(), isMessage: true),
+                          _detailRow(
+                            '',
+                            s['message']!.toString(),
+                            isMessage: true,
+                          ),
                         ],
                       ],
                     ],
@@ -415,7 +467,10 @@ class _LeadershipFormHistoryScreenState extends State<LeadershipFormHistoryScree
     if (roles == null) return '—';
     if (roles is List) {
       if (roles.isEmpty) return '—';
-      return roles.map((r) => _roleLabels[r?.toString()] ?? r?.toString() ?? '').where((s) => s.isNotEmpty).join(', ');
+      return roles
+          .map((r) => _roleLabels[r?.toString()] ?? r?.toString() ?? '')
+          .where((s) => s.isNotEmpty)
+          .join(', ');
     }
     return _roleLabels[roles.toString()] ?? roles.toString();
   }
@@ -441,7 +496,9 @@ class _LeadershipFormHistoryScreenState extends State<LeadershipFormHistoryScree
               padding: const EdgeInsets.only(bottom: 6),
               child: Text(
                 label,
-                style: AppTypography.labelMedium.withColor(AppColor.textSecondary),
+                style: AppTypography.labelMedium.withColor(
+                  AppColor.textSecondary,
+                ),
               ),
             ),
           Text(
@@ -449,8 +506,8 @@ class _LeadershipFormHistoryScreenState extends State<LeadershipFormHistoryScree
             style: isMessage
                 ? AppTypography.cardTitle.withColor(AppColor.textPrimary)
                 : (isEmpty
-                    ? AppTypography.body.withColor(AppColor.textTertiary)
-                    : AppTypography.body.withColor(AppColor.textPrimary)),
+                      ? AppTypography.body.withColor(AppColor.textTertiary)
+                      : AppTypography.body.withColor(AppColor.textPrimary)),
           ),
         ],
       ),

@@ -707,7 +707,7 @@ class _ProfileScreenState extends State<ProfileScreen>
       },
       child: Scaffold(
         backgroundColor: Colors.white,
-        appBar: AppBar(
+        appBar: SharedAppBar(
         backgroundColor: Colors.white,
         elevation: 0,
         leading: IconButton(

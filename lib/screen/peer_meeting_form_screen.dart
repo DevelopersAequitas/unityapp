@@ -17,9 +17,21 @@ import 'package:unity/screen/my_activity_screen.dart';
 import 'package:unity/screen/latest_updates_screen.dart';
 import 'dart:convert';
 import 'package:intl/intl.dart';
+import 'package:unity/widgets/shared_app_bar.dart';
 
 class PeerMeetingFormScreen extends StatefulWidget {
-  const PeerMeetingFormScreen({super.key});
+  final String? prefilledPeerName;
+  final DateTime? prefilledDate;
+  final String? prefilledPlace;
+  final String? prefilledPeerId;
+
+  const PeerMeetingFormScreen({
+    super.key,
+    this.prefilledPeerName,
+    this.prefilledDate,
+    this.prefilledPlace,
+    this.prefilledPeerId,
+  });
 
   @override
   State<PeerMeetingFormScreen> createState() => _PeerMeetingFormScreenState();
@@ -30,14 +42,14 @@ class _PeerMeetingFormScreenState extends State<PeerMeetingFormScreen> {
   final _meetingPlaceController = TextEditingController();
   final _remarksController = TextEditingController();
   final _memberSearchController = TextEditingController();
-  
+
   DateTime? _selectedDate;
   String? _selectedPeerUserId;
   String? _selectedPeerUserName;
   bool _isSubmitting = false;
   bool _isLoadingMembers = false;
   String? _currentUserId;
-  
+
   // Members list - will be populated from API
   List<Map<String, dynamic>> _members = [];
   List<Map<String, dynamic>> _filteredMembers = [];
@@ -48,6 +60,19 @@ class _PeerMeetingFormScreenState extends State<PeerMeetingFormScreen> {
     super.initState();
     _loadMembers();
     _memberSearchController.addListener(_filterMembers);
+
+    // Pre-fill data if provided
+    if (widget.prefilledPeerName != null) {
+      _selectedPeerUserName = widget.prefilledPeerName;
+      _memberSearchController.text = widget.prefilledPeerName!;
+      _selectedPeerUserId = widget.prefilledPeerId;
+    }
+    if (widget.prefilledDate != null) {
+      _selectedDate = widget.prefilledDate;
+    }
+    if (widget.prefilledPlace != null) {
+      _meetingPlaceController.text = widget.prefilledPlace!;
+    }
   }
 
   @override
@@ -80,13 +105,13 @@ class _PeerMeetingFormScreenState extends State<PeerMeetingFormScreen> {
         _filteredMembers = _members;
         _showMemberSuggestions = false;
       } else {
-        _filteredMembers = _members
-            .where((member) {
-              final displayName = member['display_name']?.toString().toLowerCase() ?? '';
-              final businessType = member['business_type']?.toString().toLowerCase() ?? '';
-              return displayName.contains(query) || businessType.contains(query);
-            })
-            .toList();
+        _filteredMembers = _members.where((member) {
+          final displayName =
+              member['display_name']?.toString().toLowerCase() ?? '';
+          final businessType =
+              member['business_type']?.toString().toLowerCase() ?? '';
+          return displayName.contains(query) || businessType.contains(query);
+        }).toList();
         _showMemberSuggestions = true;
       }
     });
@@ -139,10 +164,7 @@ class _PeerMeetingFormScreenState extends State<PeerMeetingFormScreen> {
       _currentUserId = await _getCurrentUserId();
 
       final apiService = ApiService();
-      final response = await apiService.get(
-        '/members',
-        requiresAuth: true,
-      );
+      final response = await apiService.get('/members', requiresAuth: true);
 
       if (response.statusCode == 200 || response.statusCode == 201) {
         try {
@@ -151,10 +173,10 @@ class _PeerMeetingFormScreenState extends State<PeerMeetingFormScreen> {
           }
 
           final data = jsonDecode(response.body);
-          
+
           // Extract items from response structure
           List<Map<String, dynamic>> members = [];
-          
+
           if (data is Map<String, dynamic>) {
             // Handle structure: data.data.items (nested)
             if (data.containsKey('data') && data['data'] is Map) {
@@ -181,24 +203,24 @@ class _PeerMeetingFormScreenState extends State<PeerMeetingFormScreen> {
             final validMembers = members.where((member) {
               final memberId = member['id']?.toString() ?? '';
               final displayName = member['display_name']?.toString() ?? '';
-              
+
               // Filter out current user
               if (_currentUserId != null && memberId == _currentUserId) {
                 return false;
               }
-              
+
               // Filter out invalid display names
-              return displayName.isNotEmpty && 
-                     !displayName.toLowerCase().contains('overridden') &&
-                     !displayName.toLowerCase().contains('overriden');
+              return displayName.isNotEmpty &&
+                  !displayName.toLowerCase().contains('overridden') &&
+                  !displayName.toLowerCase().contains('overriden');
             }).toList();
-            
+
             setState(() {
               _members = validMembers;
               _filteredMembers = validMembers;
               _isLoadingMembers = false;
             });
-            
+
             if (validMembers.isEmpty) {
               ScaffoldMessenger.of(context).showSnackBar(
                 const SnackBar(
@@ -215,7 +237,9 @@ class _PeerMeetingFormScreenState extends State<PeerMeetingFormScreen> {
             });
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
-                content: Text('Error Parsing Response: ${parseError.toString()}'),
+                content: Text(
+                  'Error Parsing Response: ${parseError.toString()}',
+                ),
                 backgroundColor: Colors.red,
               ),
             );
@@ -226,23 +250,22 @@ class _PeerMeetingFormScreenState extends State<PeerMeetingFormScreen> {
         try {
           if (response.body.isNotEmpty) {
             final errorData = jsonDecode(response.body);
-            errorMessage = errorData['message'] ?? 
-                          errorData['error'] ?? 
-                          'Failed to load members (Status: ${response.statusCode})';
+            errorMessage =
+                errorData['message'] ??
+                errorData['error'] ??
+                'Failed to load members (Status: ${response.statusCode})';
           }
         } catch (e) {
-          errorMessage = 'Failed to load members (Status: ${response.statusCode})';
+          errorMessage =
+              'Failed to load members (Status: ${response.statusCode})';
         }
-        
+
         if (mounted) {
           setState(() {
             _isLoadingMembers = false;
           });
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(errorMessage),
-              backgroundColor: Colors.red,
-            ),
+            SnackBar(content: Text(errorMessage), backgroundColor: Colors.red),
           );
         }
       }
@@ -344,6 +367,7 @@ class _PeerMeetingFormScreenState extends State<PeerMeetingFormScreen> {
       // The meeting is automatically associated with the current user via token
       final body = {
         'peer_user_id': _selectedPeerUserId,
+        'peer_name': _selectedPeerUserName,
         'meeting_date': formattedDate,
         'meeting_place': _meetingPlaceController.text.trim(),
         'remarks': _remarksController.text.trim(),
@@ -361,10 +385,10 @@ class _PeerMeetingFormScreenState extends State<PeerMeetingFormScreen> {
         if (response.statusCode == 200 || response.statusCode == 201) {
           // Clear all form data
           _clearFormData();
-          
+
           // Close the form screen first
           Navigator.pop(context, true);
-          
+
           // Refresh coins after closing (BlocListener will handle showing the notification)
           WidgetsBinding.instance.addPostFrameCallback((_) {
             try {
@@ -382,19 +406,18 @@ class _PeerMeetingFormScreenState extends State<PeerMeetingFormScreen> {
           try {
             if (response.body.isNotEmpty) {
               final errorData = jsonDecode(response.body);
-              errorMessage = errorData['message'] ?? 
-                           errorData['error'] ?? 
-                           'Failed to submit meeting (Status: ${response.statusCode})';
+              errorMessage =
+                  errorData['message'] ??
+                  errorData['error'] ??
+                  'Failed to submit meeting (Status: ${response.statusCode})';
             }
           } catch (e) {
-            errorMessage = 'Failed to submit meeting (Status: ${response.statusCode})';
+            errorMessage =
+                'Failed to submit meeting (Status: ${response.statusCode})';
           }
-          
+
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(errorMessage),
-              backgroundColor: Colors.red,
-            ),
+            SnackBar(content: Text(errorMessage), backgroundColor: Colors.red),
           );
         }
       }
@@ -420,18 +443,7 @@ class _PeerMeetingFormScreenState extends State<PeerMeetingFormScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColor.backgroundLight,
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.black),
-          onPressed: () => Navigator.pop(context),
-        ),
-        title: Text(
-          'Log a Peer Meeting',
-          style: AppTypography.appBarTitle,
-        ),
-      ),
+      appBar: SharedAppBar(title: Text('Log a Peer Meeting')),
       body: Form(
         key: _formKey,
         child: SingleChildScrollView(
@@ -460,7 +472,7 @@ class _PeerMeetingFormScreenState extends State<PeerMeetingFormScreen> {
                   if (value == null || value.isEmpty) {
                     return 'Please enter meeting place';
                   }
-                  return null;  
+                  return null;
                 },
               ),
               const SizedBox(height: 16),
@@ -469,7 +481,8 @@ class _PeerMeetingFormScreenState extends State<PeerMeetingFormScreen> {
               _buildTextArea(
                 controller: _remarksController,
                 label: 'Remarks',
-                hint: 'Enter Meeting Remarks (E.g., First P2P Sync About Collaboration Opportunities.)',
+                hint:
+                    'Enter Meeting Remarks (E.g., First P2P Sync About Collaboration Opportunities.)',
                 validator: (value) {
                   if (value == null || value.isEmpty) {
                     return 'Please enter remarks';
@@ -478,7 +491,7 @@ class _PeerMeetingFormScreenState extends State<PeerMeetingFormScreen> {
                 },
               ),
               const SizedBox(height: 24),
-              
+
               // Submit Button
               SizedBox(
                 width: double.infinity,
@@ -497,66 +510,62 @@ class _PeerMeetingFormScreenState extends State<PeerMeetingFormScreen> {
                           width: 20,
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
-                            valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                            valueColor: AlwaysStoppedAnimation<Color>(
+                              Colors.white,
+                            ),
                           ),
                         )
-                      : Text(
-                          'Submit Meeting',
-                          style: AppTypography.button,
-                        ),
+                      : Text('Submit Meeting', style: AppTypography.button),
                 ),
               ),
             ],
           ),
         ),
       ),
-      bottomNavigationBar: BottomNavBar(
-        currentIndex: 3,
-        onTap: (index) {
-          switch (index) {
-            case 0:
-              Navigator.pushReplacement(
-                context,
-                MaterialPageRoute(builder: (context) => const HomeScreen()),
-              );
-              break;
-            case 1:
-              Navigator.pushReplacement(
-                context,
-                MaterialPageRoute(builder: (context) => const MyConnectionsScreen()),
-              );
-              break;
-            case 2:
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (context) => const CreatePostScreen()),
-              );
-              break;
-            case 3:
-              Navigator.pushReplacement(
-                context,
-                MaterialPageRoute(builder: (context) => const MyActivityScreen()),
-              );
-              break;
-            case 4:
-              Navigator.pushReplacement(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => const LatestUpdatesScreen(),
-                ),
-              );
-              break;
-          }
-        },
-      ),
+      // bottomNavigationBar: BottomNavBar(
+      //   currentIndex: 3,
+      //   onTap: (index) {
+      //     switch (index) {
+      //       case 0:
+      //         Navigator.pushReplacement(
+      //           context,
+      //           MaterialPageRoute(builder: (context) => const HomeScreen()),
+      //         );
+      //         break;
+      //       case 1:
+      //         Navigator.pushReplacement(
+      //           context,
+      //           MaterialPageRoute(builder: (context) => const MyConnectionsScreen()),
+      //         );
+      //         break;
+      //       case 2:
+      //         Navigator.push(
+      //           context,
+      //           MaterialPageRoute(builder: (context) => const CreatePostScreen()),
+      //         );
+      //         break;
+      //       case 3:
+      //         Navigator.pushReplacement(
+      //           context,
+      //           MaterialPageRoute(builder: (context) => const MyActivityScreen()),
+      //         );
+      //         break;
+      //       case 4:
+      //         Navigator.pushReplacement(
+      //           context,
+      //           MaterialPageRoute(
+      //             builder: (context) => const LatestUpdatesScreen(),
+      //           ),
+      //         );
+      //         break;
+      //     }
+      //   },
+      // ),
     );
   }
 
   Widget _buildSectionHeader(String title) {
-    return Text(
-      title,
-      style: AppTypography.label,
-    );
+    return Text(title, style: AppTypography.label);
   }
 
   Widget _buildMemberSearchField() {
@@ -578,7 +587,10 @@ class _PeerMeetingFormScreenState extends State<PeerMeetingFormScreen> {
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(color: AppColor.buttonbackgroundcolor, width: 2),
+              borderSide: const BorderSide(
+                color: AppColor.buttonbackgroundcolor,
+                width: 2,
+              ),
             ),
             errorBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
@@ -608,15 +620,15 @@ class _PeerMeetingFormScreenState extends State<PeerMeetingFormScreen> {
                     },
                   )
                 : _isLoadingMembers
-                    ? const Padding(
-                        padding: EdgeInsets.all(12),
-                        child: SizedBox(
-                          width: 20,
-                          height: 20,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        ),
-                      )
-                    : null,
+                ? const Padding(
+                    padding: EdgeInsets.all(12),
+                    child: SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    ),
+                  )
+                : null,
           ),
           onTap: () {
             if (_memberSearchController.text.isEmpty) {
@@ -640,11 +652,14 @@ class _PeerMeetingFormScreenState extends State<PeerMeetingFormScreen> {
                 (m) => m['id']?.toString() == _selectedPeerUserId,
                 orElse: () => {},
               );
-              final profilePhotoUrl = selectedMember['profile_photo_url']?.toString();
-              final isNetworkImage = profilePhotoUrl != null && 
-                                     profilePhotoUrl.isNotEmpty && 
-                                     (profilePhotoUrl.startsWith('http://') || profilePhotoUrl.startsWith('https://'));
-              
+              final profilePhotoUrl = selectedMember['profile_photo_url']
+                  ?.toString();
+              final isNetworkImage =
+                  profilePhotoUrl != null &&
+                  profilePhotoUrl.isNotEmpty &&
+                  (profilePhotoUrl.startsWith('http://') ||
+                      profilePhotoUrl.startsWith('https://'));
+
               return Container(
                 margin: const EdgeInsets.only(top: 8),
                 padding: const EdgeInsets.all(12),
@@ -661,7 +676,7 @@ class _PeerMeetingFormScreenState extends State<PeerMeetingFormScreen> {
                       radius: AppAvatarSizes.medium,
                       backgroundColor: AppColor.primaryUltraLight,
                       backgroundImage: isNetworkImage
-                          ? NetworkImage(profilePhotoUrl!) as ImageProvider
+                          ? NetworkImage(profilePhotoUrl) as ImageProvider
                           : const AssetImage('assets/peersuser.png'),
                     ),
                     const SizedBox(width: 12),
@@ -671,10 +686,14 @@ class _PeerMeetingFormScreenState extends State<PeerMeetingFormScreen> {
                         children: [
                           Text(
                             _selectedPeerUserName!,
-                            style: AppTypography.label.withColor(AppColor.buttonbackgroundcolor),
+                            style: AppTypography.label.withColor(
+                              AppColor.buttonbackgroundcolor,
+                            ),
                           ),
-                          if (selectedMember['company_name'] != null && 
-                              selectedMember['company_name'].toString().isNotEmpty)
+                          if (selectedMember['company_name'] != null &&
+                              selectedMember['company_name']
+                                  .toString()
+                                  .isNotEmpty)
                             Text(
                               selectedMember['company_name'].toString(),
                               style: AppTypography.caption,
@@ -682,14 +701,20 @@ class _PeerMeetingFormScreenState extends State<PeerMeetingFormScreen> {
                         ],
                       ),
                     ),
-                    Icon(Icons.check_circle, color: AppColor.buttonbackgroundcolor, size: 20),
+                    Icon(
+                      Icons.check_circle,
+                      color: AppColor.buttonbackgroundcolor,
+                      size: 20,
+                    ),
                   ],
                 ),
               );
             },
           ),
         // Member suggestions dropdown
-        if (_showMemberSuggestions && _filteredMembers.isNotEmpty && _selectedPeerUserId == null)
+        if (_showMemberSuggestions &&
+            _filteredMembers.isNotEmpty &&
+            _selectedPeerUserId == null)
           Container(
             margin: const EdgeInsets.only(top: 8),
             constraints: BoxConstraints(
@@ -712,32 +737,37 @@ class _PeerMeetingFormScreenState extends State<PeerMeetingFormScreen> {
               itemCount: _filteredMembers.length,
               itemBuilder: (context, index) {
                 final member = _filteredMembers[index];
-                final displayName = member['display_name']?.toString() ?? 'Unknown';
+                final displayName =
+                    member['display_name']?.toString() ?? 'Unknown';
                 final userId = member['id']?.toString() ?? '';
                 final companyName = member['company_name']?.toString();
                 final profilePhotoUrl = member['profile_photo_url']?.toString();
-                final isNetworkImage = profilePhotoUrl != null && 
-                                       profilePhotoUrl.isNotEmpty && 
-                                       (profilePhotoUrl.startsWith('http://') || profilePhotoUrl.startsWith('https://'));
-                
+                final isNetworkImage =
+                    profilePhotoUrl != null &&
+                    profilePhotoUrl.isNotEmpty &&
+                    (profilePhotoUrl.startsWith('http://') ||
+                        profilePhotoUrl.startsWith('https://'));
+
                 return ListTile(
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 8,
+                  ),
                   leading: CircleAvatar(
                     radius: AppAvatarSizes.medium,
                     backgroundColor: AppColor.primaryUltraLight,
                     backgroundImage: isNetworkImage
-                        ? NetworkImage(profilePhotoUrl!) as ImageProvider
+                        ? NetworkImage(profilePhotoUrl) as ImageProvider
                         : const AssetImage('assets/peersuser.png'),
                   ),
                   title: Text(
                     displayName,
-                    style: AppTypography.listTitle.copyWith(fontWeight: FontWeight.w600),
+                    style: AppTypography.listTitle.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                   subtitle: companyName != null && companyName.isNotEmpty
-                      ? Text(
-                          companyName,
-                          style: AppTypography.listSubtitle,
-                        )
+                      ? Text(companyName, style: AppTypography.listSubtitle)
                       : null,
                   onTap: () {
                     setState(() {
@@ -788,7 +818,9 @@ class _PeerMeetingFormScreenState extends State<PeerMeetingFormScreen> {
               ? 'Select meeting date'
               : DateFormat('yyyy-MM-dd').format(_selectedDate!),
           style: AppTypography.input.withColor(
-            _selectedDate == null ? AppColor.textTertiary : AppColor.textPrimary,
+            _selectedDate == null
+                ? AppColor.textTertiary
+                : AppColor.textPrimary,
           ),
         ),
       ),
@@ -804,10 +836,7 @@ class _PeerMeetingFormScreenState extends State<PeerMeetingFormScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          label,
-          style: AppTypography.label,
-        ),
+        Text(label, style: AppTypography.label),
         const SizedBox(height: 8),
         TextFormField(
           controller: controller,
@@ -823,7 +852,9 @@ class _PeerMeetingFormScreenState extends State<PeerMeetingFormScreen> {
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(color: AppColor.buttonbackgroundcolor),
+              borderSide: const BorderSide(
+                color: AppColor.buttonbackgroundcolor,
+              ),
             ),
             errorBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
@@ -855,10 +886,7 @@ class _PeerMeetingFormScreenState extends State<PeerMeetingFormScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          label,
-          style: AppTypography.label,
-        ),
+        Text(label, style: AppTypography.label),
         const SizedBox(height: 8),
         TextFormField(
           controller: controller,
@@ -875,7 +903,9 @@ class _PeerMeetingFormScreenState extends State<PeerMeetingFormScreen> {
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(color: AppColor.buttonbackgroundcolor),
+              borderSide: const BorderSide(
+                color: AppColor.buttonbackgroundcolor,
+              ),
             ),
             errorBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),

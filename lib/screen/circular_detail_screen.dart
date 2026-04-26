@@ -1,18 +1,15 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:unity/widgets/shared_app_bar.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/services/api_service.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 class CircularDetailScreen extends StatefulWidget {
   final String circularId;
 
-  const CircularDetailScreen({
-    super.key,
-    required this.circularId,
-  });
+  const CircularDetailScreen({super.key, required this.circularId});
 
   @override
   State<CircularDetailScreen> createState() => _CircularDetailScreenState();
@@ -79,7 +76,7 @@ class _CircularDetailScreenState extends State<CircularDetailScreen> {
 
     return Scaffold(
       backgroundColor: Colors.white,
-      appBar: AppBar(
+      appBar: SharedAppBar(
         backgroundColor: AppColor.primary,
         elevation: 0,
         leading: IconButton(
@@ -105,9 +102,7 @@ class _CircularDetailScreenState extends State<CircularDetailScreen> {
 
   Widget _buildBody(MediaQueryData mq) {
     if (_isLoading) {
-      return const Center(
-        child: CircularProgressIndicator(),
-      );
+      return const Center(child: CircularProgressIndicator());
     }
 
     if (_error != null) {
@@ -115,11 +110,7 @@ class _CircularDetailScreenState extends State<CircularDetailScreen> {
         padding: const EdgeInsets.all(24),
         children: [
           const SizedBox(height: 80),
-          Icon(
-            Icons.error_outline,
-            size: 56,
-            color: AppColor.error,
-          ),
+          Icon(Icons.error_outline, size: 56, color: AppColor.error),
           const SizedBox(height: 16),
           Text(
             'Unable to load circular',
@@ -168,11 +159,7 @@ class _CircularDetailScreenState extends State<CircularDetailScreen> {
     return Column(
       children: [
         // App-colored Header Accent
-        Container(
-          width: double.infinity,
-          height: 12,
-          color: AppColor.primary,
-        ),
+        Container(width: double.infinity, height: 12, color: AppColor.primary),
         Expanded(
           child: ListView(
             padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
@@ -180,7 +167,10 @@ class _CircularDetailScreenState extends State<CircularDetailScreen> {
               if (isImportant)
                 Container(
                   margin: const EdgeInsets.only(bottom: 20),
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 12,
+                  ),
                   decoration: BoxDecoration(
                     color: AppColor.error.withOpacity(0.05),
                     borderRadius: BorderRadius.circular(12),
@@ -188,7 +178,11 @@ class _CircularDetailScreenState extends State<CircularDetailScreen> {
                   ),
                   child: Row(
                     children: [
-                      const Icon(Icons.campaign_rounded, color: AppColor.error, size: 20),
+                      const Icon(
+                        Icons.campaign_rounded,
+                        color: AppColor.error,
+                        size: 20,
+                      ),
                       const SizedBox(width: 12),
                       Text(
                         'URGENT ANNOUNCEMENT',
@@ -201,7 +195,7 @@ class _CircularDetailScreenState extends State<CircularDetailScreen> {
                     ],
                   ),
                 ),
-              
+
               Text(
                 title.isEmpty ? 'Official Announcement' : title,
                 style: AppTypography.headingLarge.copyWith(
@@ -211,7 +205,7 @@ class _CircularDetailScreenState extends State<CircularDetailScreen> {
                 ),
               ),
               const SizedBox(height: 16),
-              
+
               Row(
                 children: [
                   _buildInfoTag(
@@ -227,9 +221,9 @@ class _CircularDetailScreenState extends State<CircularDetailScreen> {
                   ),
                 ],
               ),
-              
+
               const SizedBox(height: 32),
-              
+
               // Summary / Lead Paragraph
               if (summary.isNotEmpty)
                 Container(
@@ -237,7 +231,9 @@ class _CircularDetailScreenState extends State<CircularDetailScreen> {
                   decoration: BoxDecoration(
                     color: AppColor.backgroundLight,
                     borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: AppColor.divider.withOpacity(0.5)),
+                    border: Border.all(
+                      color: AppColor.divider.withOpacity(0.5),
+                    ),
                   ),
                   child: Text(
                     summary,
@@ -249,7 +245,7 @@ class _CircularDetailScreenState extends State<CircularDetailScreen> {
                     ),
                   ),
                 ),
-              
+
               if (summary.isNotEmpty && contentText.isNotEmpty)
                 const SizedBox(height: 32),
 
@@ -281,18 +277,19 @@ class _CircularDetailScreenState extends State<CircularDetailScreen> {
                         const SizedBox(height: 16),
                         Text(
                           'No detailed content available.',
-                          style: AppTypography.bodySmall.copyWith(color: AppColor.textSecondary),
+                          style: AppTypography.bodySmall.copyWith(
+                            color: AppColor.textSecondary,
+                          ),
                         ),
                       ],
                     ),
                   ),
                 ),
-              
+
               const SizedBox(height: 60),
             ],
           ),
         ),
-        
       ],
     );
   }
@@ -333,6 +330,4 @@ class _CircularDetailScreenState extends State<CircularDetailScreen> {
     final withoutTags = html.replaceAll(RegExp(r'<[^>]*>'), ' ');
     return withoutTags.replaceAll(RegExp(r'\s+'), ' ').trim();
   }
-
 }
-

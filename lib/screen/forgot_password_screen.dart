@@ -5,6 +5,7 @@ import 'package:unity/screen/otp_verification_screen.dart';
 import 'package:unity/services/api_service.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
+import 'package:unity/widgets/shared_app_bar.dart';
 
 class ForgotPasswordScreen extends StatefulWidget {
   const ForgotPasswordScreen({super.key});
@@ -47,7 +48,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     final trimmedValue = value.trim();
     // Basic email validation
     final emailRegex = RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$');
-    
+
     if (!emailRegex.hasMatch(trimmedValue)) {
       return 'Please enter a valid email address';
     }
@@ -59,25 +60,23 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       setState(() {
         _isLoading = true;
       });
-      
+
       // Unfocus keyboard
       FocusScope.of(context).unfocus();
-      
+
       try {
         // Call forgot password API
         final response = await _apiService.post(
           '/auth/forgot-password',
-          body: {
-            'email': _emailController.text.trim(),
-          },
+          body: {'email': _emailController.text.trim()},
           requiresAuth: false,
         );
-        
+
         if (mounted) {
           setState(() {
             _isLoading = false;
           });
-          
+
           if (response.statusCode == 200) {
             // Email found - show professional alert for 4 seconds
             _showSuccessAlert();
@@ -86,9 +85,11 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
             final errorMessage = _apiService.extractErrorMessage(response);
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
-                content: Text(errorMessage.isNotEmpty 
-                    ? errorMessage 
-                    : 'Email not found. Please check and try again.'),
+                content: Text(
+                  errorMessage.isNotEmpty
+                      ? errorMessage
+                      : 'Email not found. Please check and try again.',
+                ),
                 backgroundColor: Colors.red,
                 behavior: SnackBarBehavior.floating,
               ),
@@ -98,9 +99,11 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
             final errorMessage = _apiService.extractErrorMessage(response);
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
-                content: Text(errorMessage.isNotEmpty 
-                    ? errorMessage 
-                    : 'An error occurred. Please try again.'),
+                content: Text(
+                  errorMessage.isNotEmpty
+                      ? errorMessage
+                      : 'An error occurred. Please try again.',
+                ),
                 backgroundColor: Colors.red,
                 behavior: SnackBarBehavior.floating,
               ),
@@ -112,10 +115,12 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
           setState(() {
             _isLoading = false;
           });
-          
+
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: const Text('Network error. Please check your connection.'),
+              content: const Text(
+                'Network error. Please check your connection.',
+              ),
               backgroundColor: Colors.red,
               behavior: SnackBarBehavior.floating,
             ),
@@ -138,16 +143,15 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
             Navigator.pushReplacement(
               context,
               MaterialPageRoute(
-                builder: (context) => OtpVerificationScreen(
-                  email: _emailController.text.trim(),
-                ),
+                builder: (context) =>
+                    OtpVerificationScreen(email: _emailController.text.trim()),
               ),
             );
           },
         );
       },
     );
-    
+
     // Auto-close after 4 seconds
     Future.delayed(const Duration(seconds: 4), () {
       if (mounted && Navigator.of(context).canPop()) {
@@ -156,9 +160,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
         Navigator.pushReplacement(
           context,
           MaterialPageRoute(
-            builder: (context) => OtpVerificationScreen(
-              email: _emailController.text.trim(),
-            ),
+            builder: (context) =>
+                OtpVerificationScreen(email: _emailController.text.trim()),
           ),
         );
       }
@@ -211,22 +214,13 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
 
     return Scaffold(
       backgroundColor: AppColor.white,
-      appBar: AppBar(
+      appBar: SharedAppBar(
         backgroundColor: AppColor.white,
-        elevation: 0,
-        systemOverlayStyle: SystemUiOverlayStyle.dark,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new, size: 20),
-          color: AppColor.headingtext,
-          onPressed: () {
-            Navigator.pop(context);
-          },
-        ),
+        elevation: 0, 
+       
       ),
       body: SafeArea(
-        minimum: EdgeInsets.only(
-          bottom: keyboardVisible ? 8 : 0,
-        ),
+        minimum: EdgeInsets.only(bottom: keyboardVisible ? 8 : 0),
         child: SingleChildScrollView(
           physics: const BouncingScrollPhysics(),
           keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
@@ -362,9 +356,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
         Text(
           "Enter your email address and we will send you an OTP.",
           textAlign: TextAlign.center,
-          style: AppTypography.body.copyWith(
-            color: Colors.grey.shade600,
-          ),
+          style: AppTypography.body.copyWith(color: Colors.grey.shade600),
         ),
       ],
     );
@@ -389,9 +381,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       alignment: Alignment.centerLeft,
       child: Text(
         text,
-        style: AppTypography.inputLabel.copyWith(
-          color: AppColor.headingtext,
-        ),
+        style: AppTypography.inputLabel.copyWith(color: AppColor.headingtext),
       ),
     );
   }
@@ -419,9 +409,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       focusNode: focusNode,
       keyboardType: keyboardType,
       textInputAction: TextInputAction.done,
-      style: AppTypography.input.copyWith(
-        color: AppColor.headingtext,
-      ),
+      style: AppTypography.input.copyWith(color: AppColor.headingtext),
       validator: _validateEmail,
       onFieldSubmitted: (value) {
         focusNode.unfocus();
@@ -440,17 +428,11 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
         ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(
-            color: Colors.grey.shade300,
-            width: 1.5,
-          ),
+          borderSide: BorderSide(color: Colors.grey.shade300, width: 1.5),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(
-            color: Colors.grey.shade300,
-            width: 1.5,
-          ),
+          borderSide: BorderSide(color: Colors.grey.shade300, width: 1.5),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
@@ -461,17 +443,11 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(
-            color: Colors.red,
-            width: 1.5,
-          ),
+          borderSide: const BorderSide(color: Colors.red, width: 1.5),
         ),
         focusedErrorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(
-            color: Colors.red,
-            width: 2,
-          ),
+          borderSide: const BorderSide(color: Colors.red, width: 2),
         ),
       ),
     );
@@ -523,9 +499,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
               )
             : Text(
                 "Send OTP",
-                style: AppTypography.button.copyWith(
-                  color: AppColor.white,
-                ),
+                style: AppTypography.button.copyWith(color: AppColor.white),
               ),
       ),
     );
@@ -549,9 +523,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       onTap: () {
         Navigator.pushReplacement(
           context,
-          MaterialPageRoute(
-            builder: (context) => const LoginScreen(),
-          ),
+          MaterialPageRoute(builder: (context) => const LoginScreen()),
         );
       },
       child: Text(
@@ -570,10 +542,7 @@ class _SuccessAlertDialog extends StatelessWidget {
   final String email;
   final VoidCallback onClose;
 
-  const _SuccessAlertDialog({
-    required this.email,
-    required this.onClose,
-  });
+  const _SuccessAlertDialog({required this.email, required this.onClose});
 
   @override
   Widget build(BuildContext context) {
@@ -583,9 +552,7 @@ class _SuccessAlertDialog extends StatelessWidget {
     final bool isDesktop = w >= 900;
 
     return Dialog(
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
-      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       elevation: 0,
       backgroundColor: Colors.transparent,
       child: Container(
@@ -633,7 +600,7 @@ class _SuccessAlertDialog extends StatelessWidget {
               ),
             ),
             SizedBox(height: isDesktop ? 24 : (isTablet ? 20 : 18)),
-            
+
             // Title
             Text(
               'OTP Sent Successfully!',
@@ -643,7 +610,7 @@ class _SuccessAlertDialog extends StatelessWidget {
               textAlign: TextAlign.center,
             ),
             SizedBox(height: isDesktop ? 16 : (isTablet ? 14 : 12)),
-            
+
             // Message
             Text(
               'Your OTP is sent in email\nplease check',
@@ -653,7 +620,7 @@ class _SuccessAlertDialog extends StatelessWidget {
               textAlign: TextAlign.center,
             ),
             SizedBox(height: isDesktop ? 8 : 6),
-            
+
             // Email display
             Container(
               padding: EdgeInsets.symmetric(
@@ -663,10 +630,7 @@ class _SuccessAlertDialog extends StatelessWidget {
               decoration: BoxDecoration(
                 color: Colors.grey.shade50,
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                  color: Colors.grey.shade200,
-                  width: 1,
-                ),
+                border: Border.all(color: Colors.grey.shade200, width: 1),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
@@ -691,7 +655,7 @@ class _SuccessAlertDialog extends StatelessWidget {
               ),
             ),
             SizedBox(height: isDesktop ? 24 : (isTablet ? 20 : 18)),
-            
+
             // Close Button
             SizedBox(
               width: double.infinity,
@@ -710,9 +674,7 @@ class _SuccessAlertDialog extends StatelessWidget {
                 onPressed: onClose,
                 child: Text(
                   'Continue',
-                  style: AppTypography.button.copyWith(
-                    color: Colors.white,
-                  ),
+                  style: AppTypography.button.copyWith(color: Colors.white),
                 ),
               ),
             ),

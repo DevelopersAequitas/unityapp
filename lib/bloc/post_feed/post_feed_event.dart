@@ -54,5 +54,17 @@ class DeletePostEvent extends PostFeedEvent {
   List<Object?> get props => [postId];
 }
 
+/// BlockUserEvent - Event to block a user and remove their posts from feed
+class BlockUserEvent extends PostFeedEvent {
+  final String userId;
+  
+  const BlockUserEvent({
+    required this.userId,
+  });
+
+  @override
+  List<Object?> get props => [userId];
+}
+
 
 

@@ -1,6 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:unity/theme/color/app_color.dart';
-import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/widgets/event_gallery_video_fullscreen.dart';
 
 class EventGalleryVideoTile extends StatelessWidget {

@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:unity/features/requirements/presentation/screens/my_requirements_screen.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/bloc/coin/coin_bloc.dart';
 import 'package:unity/bloc/coin/coin_event.dart';
 import 'package:unity/screen/business_deals_screen.dart';
 import 'package:unity/screen/p2p_meetings_screen.dart';
-import 'package:unity/screen/requirements_screen.dart';
 import 'package:unity/screen/referrals_screen.dart';
 import 'package:unity/screen/testimonials_screen.dart';
 import 'package:unity/screen/find_build_collaborations_screen.dart';
@@ -31,16 +31,12 @@ Future<void> showActivitiesBottomSheet(BuildContext context) async {
       final bottomInset = mediaQuery.padding.bottom;
       final maxSheetHeight = screenHeight * 0.75;
 
-      final crossSpacing =
-          (screenWidth * 0.018).clamp(5.0, 8.0);
+      final crossSpacing = (screenWidth * 0.018).clamp(5.0, 8.0);
 
       Future<void> onActivityTap(_ActivityDefinition activity) async {
         await AccessControlService.refreshFromServerIfPossible();
         if (AccessControlService.isFreePeer) {
-          final allowedTitles = {
-            'Referral',
-            'Testimonial',
-          };
+          final allowedTitles = {'Referral', 'Testimonial'};
           if (!allowedTitles.contains(activity.title)) {
             Navigator.of(sheetContext).pop();
             await showSubscriptionBottomSheet(context);
@@ -52,9 +48,7 @@ Future<void> showActivitiesBottomSheet(BuildContext context) async {
 
         Navigator.push(
           context,
-          MaterialPageRoute(
-            builder: (context) => activity.screen,
-          ),
+          MaterialPageRoute(builder: (context) => activity.screen),
         ).then((_) {
           if (activity.refreshCoins) {
             try {
@@ -123,8 +117,9 @@ Future<void> showActivitiesBottomSheet(BuildContext context) async {
                     children: [
                       Text(
                         'Activities',
-                        style: AppTypography.title.bold
-                            .withColor(AppColor.textHeading),
+                        style: AppTypography.title.bold.withColor(
+                          AppColor.textHeading,
+                        ),
                       ),
                       IconButton(
                         icon: const Icon(
@@ -198,7 +193,7 @@ const List<_ActivityDefinition> _activities = [
     icon: Icons.description_rounded,
     title: 'Requirement',
     gradientColors: [Color(0xFF10B981), Color(0xFF059669)],
-    screen: RequirementsScreen(),
+    screen: MyRequirementsScreen(),
     refreshCoins: true,
   ),
   _ActivityDefinition(
@@ -253,8 +248,9 @@ class _ActivityCard extends StatelessWidget {
     final width = mediaQuery.size.width;
     double scale(double base) => base * (width / 375).clamp(0.82, 1.02);
 
-    final double iconContainerSize =
-        assetIconPath != null ? scale(28) : scale(26);
+    final double iconContainerSize = assetIconPath != null
+        ? scale(28)
+        : scale(26);
     final double assetPadding = assetIconPath != null ? 0 : scale(3);
     final double iconSize = scale(22).clamp(20, 24);
     final double titleFontSize = scale(11).clamp(11, 12);
@@ -320,11 +316,7 @@ class _ActivityCard extends StatelessWidget {
                               fit: BoxFit.contain,
                             ),
                           )
-                        : Icon(
-                            icon,
-                            color: Colors.white,
-                            size: iconSize,
-                          ),
+                        : Icon(icon, color: Colors.white, size: iconSize),
                   ),
                   SizedBox(height: scale(6)),
                   Text(
@@ -349,4 +341,3 @@ class _ActivityCard extends StatelessWidget {
     );
   }
 }
-

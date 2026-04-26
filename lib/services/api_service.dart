@@ -19,6 +19,15 @@ class ApiService {
   
   final AuthStorage _authStorage = AuthStorage();
 
+  Future<String?> getToken() async {
+    return await _authStorage.getToken();
+  }
+
+  /// Helper to get Uri for an endpoint
+  Uri getUri(String endpoint) {
+    return Uri.parse('$baseUrl$endpoint');
+  }
+
   /// Makes a GET request to the specified endpoint
   /// 
   /// Automatically includes Authorization header if token exists.
@@ -71,7 +80,7 @@ class ApiService {
       final headers = await _buildHeaders(requiresAuth: requiresAuth);
       
       // Add Content-Type header for POST requests
-      headers['Content-Type'] = 'application/json';
+      headers['Content-Type'] = 'application/json; charset=utf-8';
       headers['Accept'] = 'application/json';
 
       final response = await http.post(
@@ -103,7 +112,7 @@ class ApiService {
     try {
       final uri = Uri.parse('$baseUrl$endpoint');
       final headers = await _buildHeaders(requiresAuth: requiresAuth);
-      headers['Content-Type'] = 'application/json';
+      headers['Content-Type'] = 'application/json; charset=utf-8';
       headers['Accept'] = 'application/json';
 
       final response = await http.put(
@@ -121,6 +130,38 @@ class ApiService {
       return response;
     } catch (e) {
       throw Exception('PUT request failed: $e');
+    }
+  }
+
+  /// Makes a PATCH request to the specified endpoint
+  /// 
+  /// Automatically includes Authorization header if token exists.
+  Future<http.Response> patch(
+    String endpoint, {
+    Map<String, dynamic>? body,
+    bool requiresAuth = true,
+  }) async {
+    try {
+      final uri = Uri.parse('$baseUrl$endpoint');
+      final headers = await _buildHeaders(requiresAuth: requiresAuth);
+      headers['Content-Type'] = 'application/json; charset=utf-8';
+      headers['Accept'] = 'application/json';
+
+      final response = await http.patch(
+        uri,
+        headers: headers,
+        body: body != null ? jsonEncode(body) : null,
+      );
+      
+      // Check for authentication errors
+      if (isAuthenticationError(response)) {
+        // Clear token if authentication failed
+        await _authStorage.clearToken();
+      }
+      
+      return response;
+    } catch (e) {
+      throw Exception('PATCH request failed: $e');
     }
   }
 

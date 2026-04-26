@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/theme/avatar/app_avatar_sizes.dart';
 import 'package:unity/widgets/bottom_nav_bar.dart';
+import 'package:unity/widgets/shared_app_bar.dart';
 import 'package:unity/widgets/shimmer_widget.dart';
 import 'package:unity/models/p2p_meeting_model.dart';
 import 'package:unity/services/api_service.dart';
@@ -13,12 +13,10 @@ import 'package:unity/screen/my_activity_screen.dart';
 import 'package:unity/screen/home_screen.dart';
 import 'package:unity/screen/my_connections_screen.dart';
 import 'package:unity/screen/latest_updates_screen.dart';
-import 'package:unity/screen/create_post_screen.dart';
-import 'package:lottie/lottie.dart';
 import 'dart:convert';
-import 'package:intl/intl.dart';
 import 'package:unity/widgets/activities_bottom_sheet.dart';
 import 'package:unity/services/access_control_service.dart';
+import 'package:unity/widgets/shared_app_bar.dart';
 
 class P2PMeetingsScreen extends StatefulWidget {
   const P2PMeetingsScreen({super.key});
@@ -40,7 +38,8 @@ class _P2PMeetingsScreenState extends State<P2PMeetingsScreen>
   bool _isLoadingPeerInitiated = false;
   String? _errorMessage;
   final ApiService _apiService = ApiService();
-  
+  String? _currentUserId;
+
   // Default user image path
   static const String defaultUserImage = 'assets/peersuser.png';
 
@@ -53,6 +52,13 @@ class _P2PMeetingsScreenState extends State<P2PMeetingsScreen>
         _loadTabData(_tabController.index);
       }
     });
+    // Get current user ID first, then load meetings
+    _initializeAndLoad();
+  }
+
+  Future<void> _initializeAndLoad() async {
+    // Get current user ID first
+    _currentUserId = await _getCurrentUserId();
     // Load initiated meetings initially
     _loadInitiatedMeetings();
   }
@@ -114,7 +120,7 @@ class _P2PMeetingsScreenState extends State<P2PMeetingsScreen>
         _initiatedMeetings.clear();
         for (var item in items) {
           if (item is Map<String, dynamic>) {
-            final meeting = _mapToInitiatedMeetingModel(item);
+            final meeting = _mapToInitiatedMeetingModel(item, _currentUserId ?? '');
             if (meeting != null) {
               _initiatedMeetings.add(meeting);
             }
@@ -122,7 +128,9 @@ class _P2PMeetingsScreenState extends State<P2PMeetingsScreen>
         }
 
         // Sort by date (most recent first)
-        _initiatedMeetings.sort((a, b) => b.meetingDate.compareTo(a.meetingDate));
+        _initiatedMeetings.sort(
+          (a, b) => b.meetingDate.compareTo(a.meetingDate),
+        );
 
         setState(() {
           _isLoadingInitiated = false;
@@ -182,7 +190,7 @@ class _P2PMeetingsScreenState extends State<P2PMeetingsScreen>
         for (var item in items) {
           if (item is Map<String, dynamic>) {
             // For received meetings, the "other user" is the person who invited me
-            final meeting = _mapToInitiatedMeetingModel(item);
+            final meeting = _mapToInitiatedMeetingModel(item, _currentUserId ?? '');
             if (meeting != null) {
               // Mark these as not initiated by me for clarity
               _peerInitiatedMeetings.add(
@@ -204,7 +212,9 @@ class _P2PMeetingsScreenState extends State<P2PMeetingsScreen>
         }
 
         // Sort by date (most recent first)
-        _peerInitiatedMeetings.sort((a, b) => b.meetingDate.compareTo(a.meetingDate));
+        _peerInitiatedMeetings.sort(
+          (a, b) => b.meetingDate.compareTo(a.meetingDate),
+        );
 
         setState(() {
           _isLoadingPeerInitiated = false;
@@ -264,19 +274,22 @@ class _P2PMeetingsScreenState extends State<P2PMeetingsScreen>
 
   // Map meeting model for "I Initiated" tab using filter=given endpoint
   // Also used for "Peer Initiated" tab using filter=received endpoint
-  P2PMeetingModel? _mapToInitiatedMeetingModel(Map<String, dynamic> item) {
+  P2PMeetingModel? _mapToInitiatedMeetingModel(
+    Map<String, dynamic> item,
+    String currentUserId,
+  ) {
     try {
       final id = item['id']?.toString() ?? '';
       final meetingDateStr = item['meeting_date']?.toString() ?? '';
       final createdAtStr = item['created_at']?.toString() ?? '';
-      
+
       DateTime? meetingDate;
       try {
         meetingDate = DateTime.parse(meetingDateStr);
       } catch (e) {
         meetingDate = DateTime.now();
       }
-      
+
       DateTime? createdAt;
       try {
         createdAt = DateTime.parse(createdAtStr);
@@ -284,40 +297,32 @@ class _P2PMeetingsScreenState extends State<P2PMeetingsScreen>
         createdAt = DateTime.now();
       }
 
-      // Get peer user information from API response
-      // For filter=given: other_user_name is the person I invited (peer_user_id)
-      // For filter=received: other_user_name is the person who invited me (initiator_user_id)
-      // API provides: other_user_name and other_user_profile_photo_url
-      
-      // Use peer_user_id for given, initiator_user_id for received
-      final peerUserId = item['peer_user_id']?.toString() ?? 
-                        item['initiator_user_id']?.toString() ?? '';
-      
-      // Extract name - other_user_name should be present in both endpoints
-      String? peerDisplayName = item['other_user_name']?.toString();
-      if (peerDisplayName != null) {
-        peerDisplayName = peerDisplayName.trim();
-        if (peerDisplayName.isEmpty) peerDisplayName = null;
-      }
-      
+      // Use peer_name that we passed when logging the meeting
+      // or fall back to other_user_name from the API
+      String displayName =
+          item['peer_name']?.toString()?.trim() ??
+          item['other_user_name']?.toString()?.trim() ??
+          'Unknown';
+
+      // Get peer user ID
+      final peerUserId = item['peer_user_id']?.toString() ?? '';
+
       // Extract profile photo URL
       String? peerAvatarUrl = item['other_user_profile_photo_url']?.toString();
       if (peerAvatarUrl != null) {
         peerAvatarUrl = peerAvatarUrl.trim();
         if (peerAvatarUrl.isEmpty) peerAvatarUrl = null;
       }
-      
-      // Use display name as user name if available
-      final peerUserName = (peerDisplayName != null && peerDisplayName.isNotEmpty) 
-          ? peerDisplayName 
-          : 'Unknown';
 
       // Use profile photo URL if available and valid, otherwise use default
       String avatar = defaultUserImage;
-      if (peerAvatarUrl != null && peerAvatarUrl.isNotEmpty && peerAvatarUrl.trim().isNotEmpty) {
+      if (peerAvatarUrl != null &&
+          peerAvatarUrl.isNotEmpty &&
+          peerAvatarUrl.trim().isNotEmpty) {
         // Check if it's a valid URL (starts with http:// or https://)
         final trimmedUrl = peerAvatarUrl.trim();
-        if (trimmedUrl.startsWith('http://') || trimmedUrl.startsWith('https://')) {
+        if (trimmedUrl.startsWith('http://') ||
+            trimmedUrl.startsWith('https://')) {
           avatar = trimmedUrl;
         }
       }
@@ -325,33 +330,36 @@ class _P2PMeetingsScreenState extends State<P2PMeetingsScreen>
       return P2PMeetingModel(
         id: id,
         peerUserId: peerUserId,
-        peerUserName: peerUserName,
-        peerDisplayName: peerDisplayName,
+        peerUserName: displayName,
+        peerDisplayName: displayName,
         peerAvatar: avatar,
         meetingDate: meetingDate,
         meetingPlace: item['meeting_place']?.toString() ?? '',
         remarks: item['remarks']?.toString() ?? '',
         createdAt: createdAt,
-        isInitiatedByMe: true, // All meetings from filter=given are initiated by current user
+        isInitiatedByMe: true,
       );
     } catch (e) {
       return null;
     }
   }
 
-  P2PMeetingModel? _mapToMeetingModel(Map<String, dynamic> item, String currentUserId) {
+  P2PMeetingModel? _mapToMeetingModel(
+    Map<String, dynamic> item,
+    String currentUserId,
+  ) {
     try {
       final id = item['id']?.toString() ?? '';
       final meetingDateStr = item['meeting_date']?.toString() ?? '';
       final createdAtStr = item['created_at']?.toString() ?? '';
-      
+
       DateTime? meetingDate;
       try {
         meetingDate = DateTime.parse(meetingDateStr);
       } catch (e) {
         meetingDate = DateTime.now();
       }
-      
+
       DateTime? createdAt;
       try {
         createdAt = DateTime.parse(createdAtStr);
@@ -370,8 +378,9 @@ class _P2PMeetingsScreenState extends State<P2PMeetingsScreen>
         peerUserId = peerUser['id']?.toString() ?? '';
         peerUserName = peerUser['username']?.toString() ?? 'Unknown';
         peerDisplayName = peerUser['display_name']?.toString();
-        peerAvatar = peerUser['profile_photo_url']?.toString() ?? 
-                    peerUser['avatar']?.toString();
+        peerAvatar =
+            peerUser['profile_photo_url']?.toString() ??
+            peerUser['avatar']?.toString();
       } else {
         // Fallback: try direct fields
         peerUserId = item['peer_user_id']?.toString() ?? '';
@@ -379,11 +388,14 @@ class _P2PMeetingsScreenState extends State<P2PMeetingsScreen>
 
       // Determine if initiated by current user
       // Assuming the API includes user_id field for the initiator
-      final initiatorUserId = item['user_id']?.toString() ?? 
-                             item['created_by']?.toString() ?? '';
+      final initiatorUserId =
+          item['user_id']?.toString() ?? item['created_by']?.toString() ?? '';
       final isInitiatedByMe = initiatorUserId == currentUserId;
 
-      final avatar = (peerAvatar != null && peerAvatar.isNotEmpty && peerAvatar.startsWith('http'))
+      final avatar =
+          (peerAvatar != null &&
+              peerAvatar.isNotEmpty &&
+              peerAvatar.startsWith('http'))
           ? peerAvatar
           : defaultUserImage;
 
@@ -459,9 +471,7 @@ class _P2PMeetingsScreenState extends State<P2PMeetingsScreen>
       case 4:
         Navigator.pushReplacement(
           context,
-          MaterialPageRoute(
-            builder: (context) => const LatestUpdatesScreen(),
-          ),
+          MaterialPageRoute(builder: (context) => const LatestUpdatesScreen()),
         );
         break;
     }
@@ -470,87 +480,79 @@ class _P2PMeetingsScreenState extends State<P2PMeetingsScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-        backgroundColor: AppColor.backgroundLight,
-        appBar: AppBar(
-          backgroundColor: Colors.white,
-          elevation: 0,
-          centerTitle: false,
-          title: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'P2P Meetings',
-                style: AppTypography.headingMedium,
-              ),
-              Text(
-                'Manage your peer meetings',
-                style: AppTypography.appBarSubtitle,
-              ),
-            ],
-          ),
-          bottom: PreferredSize(
-            preferredSize: const Size.fromHeight(60),
-            child: Container(
-              color: Colors.white,
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-              child: Column(
-                children: [
-                  TabBar(
-                    controller: _tabController,
-                    indicatorColor: AppColor.buttonbackgroundcolor,
-                    indicatorWeight: 3,
-                    indicatorSize: TabBarIndicatorSize.label,
-                    labelColor: AppColor.buttonbackgroundcolor,
-                    unselectedLabelColor: AppColor.textSecondary,
-                    labelStyle: AppTypography.tabLabelSelected,
-                    unselectedLabelStyle: AppTypography.tabLabel.copyWith(fontWeight: FontWeight.w500),
-                    tabs: const [
-                      Tab(text: 'I Initiated'),
-                      Tab(text: 'Peer Initiated'),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-        floatingActionButton: Container(
-          margin: const EdgeInsets.only(bottom: 16, right: 16),
-          child: FloatingActionButton.extended(
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => const PeerMeetingFormScreen(),
-                ),
-              ).then((_) {
-                // Refresh meetings after creating new one
-                _loadInitiatedMeetings();
-                _loadPeerInitiatedMeetings();
-              });
-            },
-            backgroundColor: AppColor.buttonbackgroundcolor,
-            elevation: 4,
-            icon: const Icon(Icons.add, color: Colors.white),
-            label: Text(
-              'Add P2P Meeting',
-              style: AppTypography.button,
-            ),
-          ),
-        ),
-        body: TabBarView(
-          controller: _tabController,
+      backgroundColor: AppColor.backgroundLight,
+      appBar: SharedAppBar(
+        backgroundColor: Colors.white,
+        elevation: 0,
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _buildInitiatedTab(),
-            _buildPeerInitiatedTab(),
+            Text('P2P Meetings'),
+            Text(
+              'Manage your peer meetings',
+              style: AppTypography.appBarSubtitle,
+            ),
           ],
         ),
-        bottomNavigationBar: BottomNavBar(
-          // Keep Home tab highlighted even on activity screens
-          currentIndex: 0,
-          onTap: _onTabTapped,
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(60),
+          child: Container(
+            color: Colors.white,
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+            child: Column(
+              children: [
+                TabBar(
+                  controller: _tabController,
+                  indicatorColor: AppColor.buttonbackgroundcolor,
+                  indicatorWeight: 3,
+                  indicatorSize: TabBarIndicatorSize.label,
+                  labelColor: AppColor.buttonbackgroundcolor,
+                  unselectedLabelColor: AppColor.textSecondary,
+                  labelStyle: AppTypography.tabLabelSelected,
+                  unselectedLabelStyle: AppTypography.tabLabel.copyWith(
+                    fontWeight: FontWeight.w500,
+                  ),
+                  tabs: const [
+                    Tab(text: 'I Initiated'),
+                    Tab(text: 'Peer Initiated'),
+                  ],
+                ),
+              ],
+            ),
+          ),
         ),
+      ),
+      floatingActionButton: Container(
+        margin: const EdgeInsets.only(bottom: 16, right: 16),
+        child: FloatingActionButton.extended(
+          onPressed: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => const PeerMeetingFormScreen(),
+              ),
+            ).then((_) {
+              // Refresh meetings after creating new one
+              _loadInitiatedMeetings();
+              _loadPeerInitiatedMeetings();
+            });
+          },
+          backgroundColor: AppColor.buttonbackgroundcolor,
+          elevation: 4,
+          icon: const Icon(Icons.add, color: Colors.white),
+          label: Text('Add P2P Meeting', style: AppTypography.button),
+        ),
+      ),
+      body: TabBarView(
+        controller: _tabController,
+        children: [_buildInitiatedTab(), _buildPeerInitiatedTab()],
+      ),
 
+      // bottomNavigationBar: BottomNavBar(
+      //   // Keep Home tab highlighted even on activity screens
+      //   currentIndex: 0,
+      //   onTap: _onTabTapped,
+      // ),
     );
   }
 
@@ -614,7 +616,10 @@ class _P2PMeetingsScreenState extends State<P2PMeetingsScreen>
               border: InputBorder.none,
               enabledBorder: InputBorder.none,
               focusedBorder: InputBorder.none,
-              contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 20,
+                vertical: 16,
+              ),
             ),
             onChanged: (value) {
               setState(() {});
@@ -639,14 +644,13 @@ class _P2PMeetingsScreenState extends State<P2PMeetingsScreen>
                           color: AppColor.textTertiary,
                         ),
                         const SizedBox(height: 16),
-                        Text(
-                          'No meetings found',
-                          style: AppTypography.title,
-                        ),
+                        Text('No meetings found', style: AppTypography.title),
                         const SizedBox(height: 8),
                         Text(
                           'Try adjusting your search',
-                          style: AppTypography.body.withColor(AppColor.textSecondary),
+                          style: AppTypography.body.withColor(
+                            AppColor.textSecondary,
+                          ),
                         ),
                       ],
                     ),
@@ -707,10 +711,7 @@ class _P2PMeetingsScreenState extends State<P2PMeetingsScreen>
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(24),
-            border: Border.all(
-              color: AppColor.borderLight,
-              width: 1.5,
-            ),
+            border: Border.all(color: AppColor.borderLight, width: 1.5),
             boxShadow: [
               BoxShadow(
                 color: Colors.black.withOpacity(0.05),
@@ -759,7 +760,10 @@ class _P2PMeetingsScreenState extends State<P2PMeetingsScreen>
               border: InputBorder.none,
               enabledBorder: InputBorder.none,
               focusedBorder: InputBorder.none,
-              contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 16,
+                vertical: 18,
+              ),
             ),
             onChanged: (value) {
               setState(() {});
@@ -784,14 +788,13 @@ class _P2PMeetingsScreenState extends State<P2PMeetingsScreen>
                           color: AppColor.textTertiary,
                         ),
                         const SizedBox(height: 16),
-                        Text(
-                          'No meetings found',
-                          style: AppTypography.title,
-                        ),
+                        Text('No meetings found', style: AppTypography.title),
                         const SizedBox(height: 8),
                         Text(
                           'Try adjusting your search',
-                          style: AppTypography.body.withColor(AppColor.textSecondary),
+                          style: AppTypography.body.withColor(
+                            AppColor.textSecondary,
+                          ),
                         ),
                       ],
                     ),
@@ -807,7 +810,8 @@ class _P2PMeetingsScreenState extends State<P2PMeetingsScreen>
                       height: MediaQuery.of(context).size.height * 0.7,
                       child: _buildEmptyState(
                         title: 'No peer-initiated meetings',
-                        message: 'Meetings initiated by others will appear here',
+                        message:
+                            'Meetings initiated by others will appear here',
                         icon: Icons.inbox_outlined,
                       ),
                     ),
@@ -832,10 +836,15 @@ class _P2PMeetingsScreenState extends State<P2PMeetingsScreen>
     );
   }
 
-  Widget _buildMeetingCard(P2PMeetingModel meeting, int index, double Function(double) scaleFor) {
+  Widget _buildMeetingCard(
+    P2PMeetingModel meeting,
+    int index,
+    double Function(double) scaleFor,
+  ) {
     final avatar = meeting.peerAvatar ?? '';
-    final isNetworkImage = avatar.isNotEmpty && 
-                          (avatar.startsWith('http://') || avatar.startsWith('https://'));
+    final isNetworkImage =
+        avatar.isNotEmpty &&
+        (avatar.startsWith('http://') || avatar.startsWith('https://'));
 
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: 0.0, end: 1.0),
@@ -844,10 +853,7 @@ class _P2PMeetingsScreenState extends State<P2PMeetingsScreen>
       builder: (context, value, child) {
         return Transform.translate(
           offset: Offset(0, 20 * (1 - value)),
-          child: Opacity(
-            opacity: value,
-            child: child,
-          ),
+          child: Opacity(opacity: value, child: child),
         );
       },
       child: Container(
@@ -903,17 +909,24 @@ class _P2PMeetingsScreenState extends State<P2PMeetingsScreen>
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              meeting.displayName,
-                              style: AppTypography.title.bold.withColor(AppColor.textHeading),
+                              'Meeting with ${meeting.displayName}',
+                              style: AppTypography.title.bold.withColor(
+                                AppColor.textHeading,
+                              ),
                             ),
                             const SizedBox(height: 4),
                             Row(
                               children: [
-                                Icon(Icons.calendar_today, size: 14, color: AppColor.iconSecondary),
+                                Icon(
+                                  Icons.calendar_today,
+                                  size: 14,
+                                  color: AppColor.iconSecondary,
+                                ),
                                 const SizedBox(width: 6),
                                 Text(
                                   meeting.formattedDate,
-                                  style: AppTypography.bodyMedium.medium.withColor(AppColor.textSecondary),
+                                  style: AppTypography.bodyMedium.medium
+                                      .withColor(AppColor.textSecondary),
                                 ),
                               ],
                             ),
@@ -929,12 +942,18 @@ class _P2PMeetingsScreenState extends State<P2PMeetingsScreen>
                   // Location
                   Row(
                     children: [
-                      Icon(Icons.location_on, size: 18, color: AppColor.buttonbackgroundcolor),
+                      Icon(
+                        Icons.location_on,
+                        size: 18,
+                        color: AppColor.buttonbackgroundcolor,
+                      ),
                       const SizedBox(width: 10),
                       Expanded(
                         child: Text(
                           meeting.meetingPlace,
-                          style: AppTypography.listTitle.withColor(AppColor.textBody),
+                          style: AppTypography.listTitle.withColor(
+                            AppColor.textBody,
+                          ),
                         ),
                       ),
                     ],
@@ -945,12 +964,18 @@ class _P2PMeetingsScreenState extends State<P2PMeetingsScreen>
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Icon(Icons.comment_outlined, size: 18, color: AppColor.iconSecondary),
+                        Icon(
+                          Icons.comment_outlined,
+                          size: 18,
+                          color: AppColor.iconSecondary,
+                        ),
                         const SizedBox(width: 10),
                         Expanded(
                           child: Text(
                             meeting.remarks,
-                            style: AppTypography.body.withColor(AppColor.textSecondary),
+                            style: AppTypography.body.withColor(
+                              AppColor.textSecondary,
+                            ),
                           ),
                         ),
                       ],
@@ -965,7 +990,6 @@ class _P2PMeetingsScreenState extends State<P2PMeetingsScreen>
     );
   }
 
-
   Widget _buildShimmerLoading(double Function(double) scaleFor) {
     return ListView.builder(
       padding: const EdgeInsets.all(16),
@@ -978,9 +1002,7 @@ class _P2PMeetingsScreenState extends State<P2PMeetingsScreen>
             color: Colors.white,
             borderRadius: BorderRadius.circular(24),
           ),
-          child: ShimmerWidget(
-            child: Container(),
-          ),
+          child: ShimmerWidget(child: Container()),
         );
       },
     );
@@ -1037,14 +1059,11 @@ class _P2PMeetingsScreenState extends State<P2PMeetingsScreen>
             ),
           ),
           const SizedBox(height: 24),
-          Text(
-            title,
-            style: AppTypography.headingMedium,
-          ),
+          Text(title, style: AppTypography.headingMedium),
           const SizedBox(height: 8),
-            Text(
-              message,
-              style: AppTypography.body.withColor(AppColor.textSecondary),
+          Text(
+            message,
+            style: AppTypography.body.withColor(AppColor.textSecondary),
             textAlign: TextAlign.center,
           ),
         ],
@@ -1057,9 +1076,9 @@ class _P2PMeetingsScreenState extends State<P2PMeetingsScreen>
       MaterialPageRoute(
         builder: (context) => Scaffold(
           backgroundColor: Colors.black,
-          appBar: AppBar(
+          appBar: SharedAppBar(
             backgroundColor: Colors.black,
-            iconTheme: const IconThemeData(color: Colors.white),
+            // iconTheme: const IconThemeData(color: Colors.white),
             elevation: 0,
           ),
           body: Center(
@@ -1075,9 +1094,11 @@ class _P2PMeetingsScreenState extends State<P2PMeetingsScreen>
                     child: CircularProgressIndicator(
                       value: loadingProgress.expectedTotalBytes != null
                           ? loadingProgress.cumulativeBytesLoaded /
-                              loadingProgress.expectedTotalBytes!
+                                loadingProgress.expectedTotalBytes!
                           : null,
-                      valueColor: const AlwaysStoppedAnimation<Color>(Colors.white),
+                      valueColor: const AlwaysStoppedAnimation<Color>(
+                        Colors.white,
+                      ),
                     ),
                   );
                 },
@@ -1108,4 +1129,3 @@ class _P2PMeetingsScreenState extends State<P2PMeetingsScreen>
     );
   }
 }
-

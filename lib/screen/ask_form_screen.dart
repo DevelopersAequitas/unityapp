@@ -11,6 +11,7 @@ import 'package:unity/screen/create_post_screen.dart';
 import 'package:unity/screen/my_activity_screen.dart';
 import 'package:unity/screen/latest_updates_screen.dart';
 import 'package:unity/widgets/activities_bottom_sheet.dart';
+import 'package:unity/widgets/shared_app_bar.dart';
 
 class AskFormScreen extends StatefulWidget {
   const AskFormScreen({super.key});
@@ -25,8 +26,8 @@ class _AskFormScreenState extends State<AskFormScreen> {
   final _questionController = TextEditingController();
   final ImagePicker _imagePicker = ImagePicker();
   String? _selectedCategory;
-  List<XFile> _attachments = [];
-  List<String> _uploadedMediaIds = []; // Store uploaded file IDs
+  final List<XFile> _attachments = [];
+  final List<String> _uploadedMediaIds = []; // Store uploaded file IDs
   bool _isUploadingImage = false;
   final ProfileService _profileService = ProfileService();
 
@@ -74,7 +75,10 @@ class _AskFormScreenState extends State<AskFormScreen> {
             mainAxisSize: MainAxisSize.min,
             children: [
               ListTile(
-                leading: const Icon(Icons.photo_library, color: AppColor.buttonbackgroundcolor),
+                leading: const Icon(
+                  Icons.photo_library,
+                  color: AppColor.buttonbackgroundcolor,
+                ),
                 title: const Text('Choose from Gallery'),
                 onTap: () {
                   Navigator.pop(context);
@@ -82,7 +86,10 @@ class _AskFormScreenState extends State<AskFormScreen> {
                 },
               ),
               ListTile(
-                leading: const Icon(Icons.camera_alt, color: AppColor.buttonbackgroundcolor),
+                leading: const Icon(
+                  Icons.camera_alt,
+                  color: AppColor.buttonbackgroundcolor,
+                ),
                 title: const Text('Take a Photo'),
                 onTap: () {
                   Navigator.pop(context);
@@ -120,7 +127,7 @@ class _AskFormScreenState extends State<AskFormScreen> {
         setState(() {
           _attachments.add(image);
         });
-        
+
         // Upload image immediately after selection
         await _uploadImage(file, _attachments.length - 1);
       }
@@ -143,7 +150,7 @@ class _AskFormScreenState extends State<AskFormScreen> {
 
     try {
       final uploadResult = await _profileService.uploadFile(file);
-      
+
       if (mounted) {
         if (uploadResult['success'] == true) {
           final fileId = uploadResult['file_id']?.toString();
@@ -169,7 +176,9 @@ class _AskFormScreenState extends State<AskFormScreen> {
           });
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text(uploadResult['message'] ?? 'Failed To Upload Image'),
+              content: Text(
+                uploadResult['message'] ?? 'Failed To Upload Image',
+              ),
               backgroundColor: Colors.red,
             ),
           );
@@ -203,19 +212,7 @@ class _AskFormScreenState extends State<AskFormScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.grey.shade100,
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.black),
-          onPressed: () => Navigator.pop(context),
-        ),
-        title: Text(
-          'Ask Form',
-          style: AppTypography.title.withColor(AppColor.buttonbackgroundcolor),
-        ),
-        centerTitle: true,
-      ),
+      appBar: SharedAppBar(title: Text('Ask Form')),
       body: Form(
         key: _formKey,
         child: SingleChildScrollView(
@@ -270,13 +267,13 @@ class _AskFormScreenState extends State<AskFormScreen> {
 
                       // Add attachment button
                       _buildAttachmentButton(),
-                      
+
                       // Show selected attachments
                       if (_attachments.isNotEmpty) ...[
                         const SizedBox(height: 16),
                         _buildAttachmentsList(),
                       ],
-                      
+
                       // Show upload status
                       if (_isUploadingImage)
                         Padding(
@@ -286,12 +283,16 @@ class _AskFormScreenState extends State<AskFormScreen> {
                               const SizedBox(
                                 width: 16,
                                 height: 16,
-                                child: CircularProgressIndicator(strokeWidth: 2),
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
                               ),
                               const SizedBox(width: 8),
                               Text(
                                 'Uploading image...',
-                                style: AppTypography.caption.withColor(Colors.grey.shade600),
+                                style: AppTypography.caption.withColor(
+                                  Colors.grey.shade600,
+                                ),
                               ),
                             ],
                           ),
@@ -301,16 +302,22 @@ class _AskFormScreenState extends State<AskFormScreen> {
                           padding: const EdgeInsets.only(top: 8),
                           child: Row(
                             children: [
-                              Icon(Icons.check_circle, color: Colors.green, size: 16),
+                              Icon(
+                                Icons.check_circle,
+                                color: Colors.green,
+                                size: 16,
+                              ),
                               const SizedBox(width: 8),
                               Text(
                                 '${_uploadedMediaIds.where((id) => id.isNotEmpty).length} image(s) uploaded successfully',
-                                style: AppTypography.caption.withColor(Colors.green),
+                                style: AppTypography.caption.withColor(
+                                  Colors.green,
+                                ),
                               ),
                             ],
                           ),
                         ),
-                      
+
                       const SizedBox(height: 30),
 
                       // Submit button
@@ -340,44 +347,48 @@ class _AskFormScreenState extends State<AskFormScreen> {
           ),
         ),
       ),
-      bottomNavigationBar: BottomNavBar(
-        // Keep Home tab highlighted even on activity screens
-        currentIndex: 0,
-        onTap: (index) {
-          switch (index) {
-            case 0:
-              Navigator.pushReplacement(
-                context,
-                MaterialPageRoute(builder: (context) => const HomeScreen()),
-              );
-              break;
-            case 1:
-              Navigator.pushReplacement(
-                context,
-                MaterialPageRoute(builder: (context) => const MyConnectionsScreen()),
-              );
-              break;
-            case 2:
-              // Open unified activities bottom sheet from center (+) button
-              showActivitiesBottomSheet(context);
-              break;
-            case 3:
-              Navigator.pushReplacement(
-                context,
-                MaterialPageRoute(builder: (context) => const MyActivityScreen()),
-              );
-              break;
-            case 4:
-              Navigator.pushReplacement(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => const LatestUpdatesScreen(),
-                ),
-              );
-              break;
-          }
-        },
-      ),
+      // bottomNavigationBar: BottomNavBar(
+      //   // Keep Home tab highlighted even on activity screens
+      //   currentIndex: 0,
+      //   onTap: (index) {
+      //     switch (index) {
+      //       case 0:
+      //         Navigator.pushReplacement(
+      //           context,
+      //           MaterialPageRoute(builder: (context) => const HomeScreen()),
+      //         );
+      //         break;
+      //       case 1:
+      //         Navigator.pushReplacement(
+      //           context,
+      //           MaterialPageRoute(
+      //             builder: (context) => const MyConnectionsScreen(),
+      //           ),
+      //         );
+      //         break;
+      //       case 2:
+      //         // Open unified activities bottom sheet from center (+) button
+      //         showActivitiesBottomSheet(context);
+      //         break;
+      //       case 3:
+      //         Navigator.pushReplacement(
+      //           context,
+      //           MaterialPageRoute(
+      //             builder: (context) => const MyActivityScreen(),
+      //           ),
+      //         );
+      //         break;
+      //       case 4:
+      //         Navigator.pushReplacement(
+      //           context,
+      //           MaterialPageRoute(
+      //             builder: (context) => const LatestUpdatesScreen(),
+      //           ),
+      //         );
+      //         break;
+      //     }
+      //   },
+      // ),
     );
   }
 
@@ -390,10 +401,7 @@ class _AskFormScreenState extends State<AskFormScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          label,
-          style: AppTypography.inputLabel.withColor(Colors.black87),
-        ),
+        Text(label, style: AppTypography.inputLabel.withColor(Colors.black87)),
         const SizedBox(height: 8),
         TextFormField(
           controller: controller,
@@ -410,7 +418,9 @@ class _AskFormScreenState extends State<AskFormScreen> {
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(color: AppColor.buttonbackgroundcolor),
+              borderSide: const BorderSide(
+                color: AppColor.buttonbackgroundcolor,
+              ),
             ),
             errorBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
@@ -443,7 +453,7 @@ class _AskFormScreenState extends State<AskFormScreen> {
         ),
         const SizedBox(height: 8),
         DropdownButtonFormField<String>(
-          value: _selectedCategory,
+          initialValue: _selectedCategory,
           decoration: InputDecoration(
             hintText: 'Select a category',
             hintStyle: const TextStyle(color: Colors.black87),
@@ -457,7 +467,9 @@ class _AskFormScreenState extends State<AskFormScreen> {
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(color: AppColor.buttonbackgroundcolor),
+              borderSide: const BorderSide(
+                color: AppColor.buttonbackgroundcolor,
+              ),
             ),
             filled: true,
             fillColor: Colors.white,
@@ -504,10 +516,7 @@ class _AskFormScreenState extends State<AskFormScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          label,
-          style: AppTypography.inputLabel.withColor(Colors.black87),
-        ),
+        Text(label, style: AppTypography.inputLabel.withColor(Colors.black87)),
         const SizedBox(height: 8),
         TextFormField(
           controller: controller,
@@ -525,7 +534,9 @@ class _AskFormScreenState extends State<AskFormScreen> {
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(color: AppColor.buttonbackgroundcolor),
+              borderSide: const BorderSide(
+                color: AppColor.buttonbackgroundcolor,
+              ),
             ),
             errorBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
@@ -646,4 +657,3 @@ class _AskFormScreenState extends State<AskFormScreen> {
     );
   }
 }
-
