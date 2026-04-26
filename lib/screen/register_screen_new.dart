@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:unity/screen/home_screen.dart';
+import 'package:unity/screen/main_layout_screen.dart';
 import 'package:unity/screen/welcomescreen.dart';
 import 'package:unity/services/auth_api_service.dart';
 import 'package:unity/services/push_notification_service.dart';
@@ -7,15 +8,16 @@ import 'package:unity/widgets/custom_textfield.dart';
 import 'package:unity/widgets/custom_button.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
+import 'package:unity/widgets/shared_app_bar.dart';
 
 /// RegisterScreen - User registration screen
-/// 
+///
 /// Navigation Flow:
 /// 1. User fills registration form with all required fields
 /// 2. On successful registration, token is saved via AuthStorage
 /// 3. User is navigated to HomeScreen
 /// 4. On failure, error message is shown via SnackBar
-/// 
+///
 /// Token Handling:
 /// - Token is automatically saved by AuthApiService after successful registration
 /// - Token is stored in SharedPreferences via AuthStorage
@@ -143,7 +145,7 @@ class _RegisterScreenNewState extends State<RegisterScreenNew> {
   }
 
   /// Handles register button press
-  /// 
+  ///
   /// Flow:
   /// 1. Validates all form fields
   /// 2. Validates password match
@@ -212,7 +214,7 @@ class _RegisterScreenNewState extends State<RegisterScreenNew> {
           // Navigate to HomeScreen and remove all previous routes
           // This ensures user cannot go back to register screen
           Navigator.of(context).pushAndRemoveUntil(
-            MaterialPageRoute(builder: (context) => const HomeScreen()),
+            MaterialPageRoute(builder: (context) => const MainLayoutScreen()),
             (Route<dynamic> route) => false,
           );
         } else {
@@ -249,28 +251,7 @@ class _RegisterScreenNewState extends State<RegisterScreenNew> {
     final double screenWidth = MediaQuery.of(context).size.width;
 
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: AppColor.white,
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          color: Colors.black,
-          onPressed: () {
-            Navigator.pushReplacement(
-              context,
-              MaterialPageRoute(
-                builder: (context) => const WelcomeScreen(),
-              ),
-            );
-          },
-        ),
-        title: Text(
-          'Register',
-          style: AppTypography.appBarTitle.copyWith(
-            color: AppColor.headingtext,
-          ),
-        ),
-      ),
+      appBar: SharedAppBar(title: Text('Register')),
       backgroundColor: Colors.white,
       body: SafeArea(
         child: SingleChildScrollView(
@@ -391,7 +372,9 @@ class _RegisterScreenNewState extends State<RegisterScreenNew> {
                     validator: _validatePassword,
                     focusNode: _passwordFocus,
                     onSubmitted: (value) {
-                      FocusScope.of(context).requestFocus(_confirmPasswordFocus);
+                      FocusScope.of(
+                        context,
+                      ).requestFocus(_confirmPasswordFocus);
                     },
                   ),
 
@@ -430,4 +413,3 @@ class _RegisterScreenNewState extends State<RegisterScreenNew> {
     );
   }
 }
-

@@ -3,6 +3,7 @@ import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/widgets/bottom_nav_bar.dart';
 import 'package:unity/models/event_model.dart';
+import 'package:unity/widgets/shared_app_bar.dart';
 
 class RSVPScreen extends StatefulWidget {
   final EventModel event;
@@ -21,17 +22,9 @@ class _RSVPScreenState extends State<RSVPScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.white,
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.black),
-          onPressed: () => Navigator.pop(context),
-        ),
-        title: Text(
-          'RSVP',
-          style: AppTypography.title.withColor(Colors.black),
-        ),
+      appBar: SharedAppBar(
+       
+        title: Text('RSVP',),
       ),
       body: SingleChildScrollView(
         child: Column(
@@ -64,19 +57,27 @@ class _RSVPScreenState extends State<RSVPScreen> {
                   // Event Title
                   Text(
                     widget.event.title,
-                    style: AppTypography.headingMedium.withColor(Colors.black87),
+                    style: AppTypography.headingMedium.withColor(
+                      Colors.black87,
+                    ),
                   ),
                   const SizedBox(height: 20),
 
                   // Event Information
                   Row(
                     children: [
-                      Icon(Icons.calendar_today, size: 18, color: Colors.grey.shade600),
+                      Icon(
+                        Icons.calendar_today,
+                        size: 18,
+                        color: Colors.grey.shade600,
+                      ),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
                           '${_formatDate(widget.event.date)} | ${widget.event.time}',
-                          style: AppTypography.body.withColor(Colors.grey.shade700),
+                          style: AppTypography.body.withColor(
+                            Colors.grey.shade700,
+                          ),
                         ),
                       ),
                     ],
@@ -84,12 +85,18 @@ class _RSVPScreenState extends State<RSVPScreen> {
                   const SizedBox(height: 12),
                   Row(
                     children: [
-                      Icon(Icons.location_on, size: 18, color: Colors.grey.shade600),
+                      Icon(
+                        Icons.location_on,
+                        size: 18,
+                        color: Colors.grey.shade600,
+                      ),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
                           widget.event.address ?? widget.event.location,
-                          style: AppTypography.body.withColor(Colors.grey.shade700),
+                          style: AppTypography.body.withColor(
+                            Colors.grey.shade700,
+                          ),
                         ),
                       ),
                     ],
@@ -127,11 +134,17 @@ class _RSVPScreenState extends State<RSVPScreen> {
                   if (_isAttending) ...[
                     Row(
                       children: [
-                        Icon(Icons.person, size: 20, color: Colors.grey.shade600),
+                        Icon(
+                          Icons.person,
+                          size: 20,
+                          color: Colors.grey.shade600,
+                        ),
                         const SizedBox(width: 8),
                         Text(
                           'Additional Guests',
-                          style: AppTypography.titleSmall.withColor(Colors.black87),
+                          style: AppTypography.titleSmall.withColor(
+                            Colors.black87,
+                          ),
                         ),
                       ],
                     ),
@@ -166,7 +179,11 @@ class _RSVPScreenState extends State<RSVPScreen> {
                               color: AppColor.buttonbackgroundcolor,
                               borderRadius: BorderRadius.circular(8),
                             ),
-                            child: const Icon(Icons.add, size: 20, color: Colors.white),
+                            child: const Icon(
+                              Icons.add,
+                              size: 20,
+                              color: Colors.white,
+                            ),
                           ),
                           onPressed: () {
                             setState(() => _additionalGuests++);
@@ -201,10 +218,7 @@ class _RSVPScreenState extends State<RSVPScreen> {
                           borderRadius: BorderRadius.circular(12),
                         ),
                       ),
-                      child: Text(
-                        'Confirm RSVP',
-                        style: AppTypography.button,
-                      ),
+                      child: Text('Confirm RSVP', style: AppTypography.button),
                     ),
                   ),
                 ],
@@ -213,10 +227,7 @@ class _RSVPScreenState extends State<RSVPScreen> {
           ],
         ),
       ),
-      bottomNavigationBar: BottomNavBar(
-        currentIndex: 2,
-        onTap: (index) {},
-      ),
+      bottomNavigationBar: BottomNavBar(currentIndex: 2, onTap: (index) {}),
     );
   }
 
@@ -253,10 +264,19 @@ class _RSVPScreenState extends State<RSVPScreen> {
   String _formatDate(DateTime date) {
     const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
     const months = [
-      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
     ];
     return '${weekdays[date.weekday - 1]}, ${months[date.month - 1]} ${date.day}, ${date.year}';
   }
 }
-

@@ -1,494 +1,277 @@
 import 'dart:async';
-
 import 'package:flutter/material.dart';
-import 'package:unity/models/chat_models.dart';
-import 'package:unity/models/member_model.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:unity/bloc/chat_list/chat_list_bloc.dart';
+import 'package:unity/bloc/chat_list/chat_list_event.dart';
+import 'package:unity/bloc/chat_list/chat_list_state.dart';
+import 'package:unity/bloc/my_circles/my_circles_bloc.dart';
+import 'package:unity/bloc/my_circles/my_circles_event.dart';
+import 'package:unity/features/leadership_chat/data/datasources/leadership_chat_cache_service.dart';
+import 'package:unity/features/leadership_chat/data/datasources/leadership_chat_remote_datasource.dart';
+import 'package:unity/features/leadership_chat/data/repositories_impl/leadership_chat_repository_impl.dart';
+import 'package:unity/features/leadership_chat/presentation/bloc/leadership_circles_bloc.dart';
 import 'package:unity/screen/chat_screen.dart';
-import 'package:unity/services/chat_service.dart';
-import 'package:unity/services/connection_service.dart';
+import 'package:unity/services/api_service.dart';
+import 'package:unity/services/circle_chat_cache_service.dart';
+import 'package:unity/services/circle_chat_service.dart';
+import 'package:unity/services/circle_service.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
-import 'package:unity/theme/avatar/app_avatar_sizes.dart';
+import 'package:unity/widgets/shared_app_bar.dart';
+import 'package:unity/screen/circle_chat_list_screen.dart' hide Widget;
+import 'package:unity/screen/leadership_circle_list_screen.dart';
+import 'package:unity/widgets/chat_list_widgets/index.dart';
 
 class ChatListScreen extends StatefulWidget {
-  const ChatListScreen({super.key});
+  final int initialIndex;
+  const ChatListScreen({super.key, this.initialIndex = 0});
 
   @override
   State<ChatListScreen> createState() => _ChatListScreenState();
 }
 
 class _ChatListScreenState extends State<ChatListScreen> {
-  final ChatService _chatService = ChatService();
-  final ConnectionService _connectionService = ConnectionService();
   final TextEditingController _searchController = TextEditingController();
-
-  List<MemberListItem> _users = [];
-  List<MemberListItem> _filteredUsers = [];
-  Map<String, Chat> _chatByUserId = {};
-  bool _isLoading = true;
-  bool _isOpeningChat = false;
-  String? _error;
-
-  /// Lightweight periodic refresh so that new messages and unread
-  /// counts appear automatically while the user is on the messages
-  /// list, without needing to manually refresh.
-  Timer? _refreshTimer;
-  bool _isRefreshingSilently = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _loadData();
-    _searchController.addListener(_applySearch);
-
-    // Periodically refresh chats/unread counts while this screen is open.
-    _refreshTimer = Timer.periodic(const Duration(seconds: 5), (_) {
-      if (!mounted || _isLoading || _isRefreshingSilently) return;
-      _isRefreshingSilently = true;
-      _loadData(showLoading: false).whenComplete(() {
-        _isRefreshingSilently = false;
-      });
-    });
-  }
 
   @override
   void dispose() {
     _searchController.dispose();
-    _refreshTimer?.cancel();
     super.dispose();
   }
 
-  Future<void> _loadData({bool showLoading = true}) async {
-    if (showLoading) {
-      setState(() {
-        _isLoading = true;
-        _error = null;
-      });
-    }
+  @override
+  Widget build(BuildContext context) {
+    const textSecondary = Color(0xFF64748B);
 
-    try {
-      final connections = await _connectionService.getMyConnections();
-      final allChats = await _chatService.getChats();
-      if (!mounted) return;
+    return MultiBlocProvider(
+      providers: [
+        BlocProvider(
+          create: (context) => MyCirclesBloc(
+            circleService: CircleService(),
+            chatService: CircleChatService(),
+            cacheService: CircleChatCacheService(),
+          )..add(FetchMyCirclesEvent()),
+        ),
+        BlocProvider(
+          create: (context) {
+            final repository = LeadershipChatRepositoryImpl(
+              LeadershipChatRemoteDataSourceImpl(ApiService()),
+            );
+            final cacheService = LeadershipChatCacheService();
+            return LeadershipCirclesBloc(
+              circleService: CircleService(),
+              repository: repository,
+              cacheService: cacheService,
+            )..add(FetchLeadershipCirclesEvent());
+          },
+        ),
+      ],
+      child: BlocListener<ChatListBloc, ChatListState>(
+        listener: (context, state) {
+          if (state is OpenChatSuccess) {
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => ChatScreen(chat: state.chat)),
+            ).then((_) {
+              if (context.mounted) {
+                context.read<ChatListBloc>().add(
+                      const FetchChatList(showLoading: false),
+                    );
+              }
+            });
+          } else if (state is ChatListLoaded && state.error != null) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text(state.error!), backgroundColor: Colors.red),
+            );
+          }
+        },
+        child: DefaultTabController(
+          length: 3,
+          initialIndex: widget.initialIndex,
+          child: BlocBuilder<ChatListBloc, ChatListState>(
+            builder: (context, state) {
+              final isOpeningChat =
+                  state is ChatListLoaded && state.isOpeningChat;
 
-      final chatByUserId = <String, Chat>{};
-      for (final c in allChats) {
-        final otherId = c.otherUser?.id ?? c.user2Id;
-        if (otherId.isNotEmpty) {
-          chatByUserId[otherId] = c;
-        }
-      }
-
-      setState(() {
-        // Sort so that chats with most recent activity appear at the top.
-        _chatByUserId = chatByUserId;
-        _users = _sortUsersByChatActivity(connections, _chatByUserId);
-        _filteredUsers = _users;
-        _isLoading = false;
-        _error = null;
-      });
-    } catch (e) {
-      if (!mounted) return;
-      if (showLoading) {
-        setState(() {
-          _error = e.toString();
-          _isLoading = false;
-        });
-      }
-    }
+              return Stack(
+                children: [
+                  Scaffold(
+                    backgroundColor: Colors.white,
+                    appBar: SharedAppBar(
+                      titleText: 'Message',
+                      bottom: TabBar(
+                        tabAlignment: TabAlignment.start,
+                        labelPadding:
+                            const EdgeInsets.symmetric(horizontal: 16),
+                        indicatorColor: AppColor.primary,
+                        indicatorWeight: 3,
+                        labelColor: AppColor.primary,
+                        unselectedLabelColor: textSecondary,
+                        labelStyle: AppTypography.bodyLarge.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                        unselectedLabelStyle: AppTypography.bodyLarge.copyWith(
+                          fontWeight: FontWeight.w500,
+                        ),
+                        isScrollable: true,
+                        tabs: const [
+                          Tab(text: 'Messages'),
+                          Tab(text: 'Circle Chat'),
+                          Tab(text: 'Leaders Chat'),
+                        ],
+                      ),
+                    ),
+                    body: TabBarView(
+                      children: [
+                        _MessagesTabView(searchController: _searchController),
+                        const CircleChatListScreen(),
+                        const LeadershipCircleListScreen(),
+                      ],
+                    ),
+                  ),
+                  if (isOpeningChat)
+                    Container(
+                      color: Colors.black26,
+                      child: const Center(
+                        child: CircularProgressIndicator(color: Colors.white),
+                      ),
+                    ),
+                ],
+              );
+            },
+          ),
+        ),
+      ),
+    );
   }
+}
 
-  void _applySearch() {
-    final query = _searchController.text.trim().toLowerCase();
-    if (query.isEmpty) {
-      setState(() => _filteredUsers = _users);
-      return;
-    }
 
-    setState(() {
-      final filtered = _users.where((u) {
-        final name = u.displayName.toLowerCase();
-        final company = (u.companyName ?? '').toLowerCase();
-        return name.contains(query) || company.contains(query);
-      }).toList();
-
-      // Preserve "recent chat on top" ordering inside search results.
-      _filteredUsers = _sortUsersByChatActivity(filtered, _chatByUserId);
-    });
-  }
-
-  static const _bg = Color(0xFFFFFFFF);
-  static const _textPrimary = Color(0xFF0F172A);
-  static const _textSecondary = Color(0xFF64748B);
-  static const _textMuted = Color(0xFF94A3B8);
-  static const _accentBlue = Color(0xFF3B82F6);
-  static const _onlineGreen = Color(0xFF22C55E);
-
-  static const _appBarGradient = LinearGradient(
-    begin: Alignment.centerLeft,
-    end: Alignment.centerRight,
-    colors: [Color(0xFF6366F1), Color(0xFF3B82F6), Color(0xFF0EA5E9)],
-  );
+class _MessagesTabView extends StatelessWidget {
+  final TextEditingController searchController;
+  const _MessagesTabView({required this.searchController});
 
   @override
   Widget build(BuildContext context) {
-    return Stack(
+    return Column(
       children: [
-        Scaffold(
-      backgroundColor: _bg,
-      appBar: AppBar(
-        backgroundColor: AppColor.primary,
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
-          onPressed: () => Navigator.pop(context),
+        ChatSearchBar(
+          controller: searchController,
+          onChanged: (value) =>
+              context.read<ChatListBloc>().add(SearchChatList(value)),
         ),
-        title: Text(
-          'Message',
-          style: AppTypography.appBarTitle.withColor(Colors.white),
-        ),
-        centerTitle: true,
-      ),
-      body: Column(
-        children: [
-          Container(
-            color: Colors.white,
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            child: TextField(
-              controller: _searchController,
-              style: AppTypography.body.withColor(_textPrimary),
-              decoration: InputDecoration(
-                hintText: 'Search',
-                hintStyle: AppTypography.body.withColor(_textMuted),
-                prefixIcon: const Icon(Icons.search_rounded, color: _textMuted, size: 22),
-                filled: true,
-                fillColor: const Color(0xFFF1F5F9),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide.none,
-                ),
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 12,
-                ),
-              ),
-            ),
-          ),
-          Expanded(child: _buildBody()),
-        ],
-      ),
-        ),
-        if (_isOpeningChat)
-          Container(
-            color: Colors.black26,
-            child: const Center(
-              child: CircularProgressIndicator(color: Colors.white),
-            ),
-          ),
+        const Expanded(child: _ChatListView()),
       ],
     );
   }
+}
 
-  /// Sort a list of users so that the ones with the most recent chat
-  /// activity (last message sent/received) appear first.
-  /// Users without a chat are placed at the bottom, sorted by name.
-  List<MemberListItem> _sortUsersByChatActivity(
-    List<MemberListItem> users,
-    Map<String, Chat> chatByUserId,
-  ) {
-    final sorted = List<MemberListItem>.from(users);
+class _ChatListView extends StatefulWidget {
+  const _ChatListView();
 
-    DateTime? _chatTimeFor(Chat? chat) {
-      return chat?.lastMessageAt ?? chat?.updatedAt;
-    }
+  @override
+  State<_ChatListView> createState() => _ChatListViewState();
+}
 
-    sorted.sort((a, b) {
-      final chatA = chatByUserId[a.id];
-      final chatB = chatByUserId[b.id];
-      final timeA = _chatTimeFor(chatA);
-      final timeB = _chatTimeFor(chatB);
+class _ChatListViewState extends State<_ChatListView> {
+  final ScrollController _scrollController = ScrollController();
 
-      // Both have no chat: sort alphabetically by name
-      if (timeA == null && timeB == null) {
-        return a.displayName.toLowerCase().compareTo(
-              b.displayName.toLowerCase(),
-            );
+  @override
+  void initState() {
+    super.initState();
+    _scrollController.addListener(_onScroll);
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  void _onScroll() {
+    if (_scrollController.position.pixels >=
+        _scrollController.position.maxScrollExtent * 0.8) {
+      final state = context.read<ChatListBloc>().state;
+      if (state is ChatListLoaded) {
+        context.read<ChatListBloc>().add(LoadMoreChatList());
       }
-
-      // Users with chats come before users without chats
-      if (timeA == null) return 1;
-      if (timeB == null) return -1;
-
-      // More recent chat first
-      return timeB.compareTo(timeA);
-    });
-
-    return sorted;
+    }
   }
 
-  Widget _buildBody() {
-    if (_isLoading) {
-      return Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            SizedBox(
-              width: 28,
-              height: 28,
-              child: CircularProgressIndicator(
-                strokeWidth: 2,
-                valueColor: const AlwaysStoppedAnimation<Color>(_textPrimary),
-              ),
-            ),
-            const SizedBox(height: 16),
-            Text(
-              'Loading',
-              style: AppTypography.bodySmall.withColor(_textMuted),
-            ),
-          ],
-        ),
-      );
-    }
+  @override
+  Widget build(BuildContext context) {
+    return BlocBuilder<ChatListBloc, ChatListState>(
+      buildWhen: (previous, current) => current is! OpenChatSuccess,
+      builder: (context, state) {
+        if (state is ChatListLoading) {
+          return const ChatListShimmer();
+        }
 
-    if (_error != null) {
-      return Center(
-        child: Text(
-          'Something went wrong',
-          style: AppTypography.body.withColor(_textSecondary),
-          textAlign: TextAlign.center,
-        ),
-      );
-    }
-
-    if (_filteredUsers.isEmpty) {
-      return Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(Icons.forum_outlined, size: 56, color: _textMuted),
-            const SizedBox(height: 20),
-            Text(
-              'No connections yet',
-              style: AppTypography.titleSmall.withColor(_textPrimary),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 8),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 40),
-              child: Text(
-                'Connect with members from My Peers to message them.',
-                style: AppTypography.bodySmall.withColor(_textMuted),
-                textAlign: TextAlign.center,
-              ),
-            ),
-          ],
-        ),
-      );
-    }
-
-    return ListView.builder(
-      padding: const EdgeInsets.only(top: 8, bottom: 80),
-      itemCount: _filteredUsers.length,
-      itemBuilder: (context, index) => _buildUserTile(_filteredUsers[index]),
-    );
-  }
-
-  Widget _buildUserTile(MemberListItem user) {
-    final chat = _chatByUserId[user.id];
-    final title = user.displayName;
-    final subtitle = chat?.lastMessage?.content ??
-        user.companyName ??
-        user.city ??
-        'Tap to message';
-    final time = chat?.lastMessage?.formattedTime() ?? '';
-    final unreadCount = chat?.unreadCount ?? 0;
-    final hasUnread = unreadCount > 0;
-
-    return InkWell(
-      onTap: () => _openChat(user),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        child: Row(
-          children: [
-            CircleAvatar(
-              radius: AppAvatarSizes.large,
-              backgroundColor: const Color(0xFFE2E8F0),
-              backgroundImage: (user.profilePhotoUrl != null &&
-                      (user.profilePhotoUrl ?? '').isNotEmpty)
-                  ? NetworkImage(user.profilePhotoUrl!)
-                  : null,
-              child: (user.profilePhotoUrl == null ||
-                      (user.profilePhotoUrl ?? '').isEmpty)
-                  ? Text(
-                      title.isNotEmpty ? title[0].toUpperCase() : '?',
-                      style: AppTypography.headingMedium.withColor(_textSecondary),
-                    )
-                  : null,
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: AppTypography.listTitle.semiBold.withColor(_textPrimary),
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    subtitle,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTypography.listSubtitle.withColor(_textSecondary),
-                  ),
-                ],
-              ),
-            ),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              mainAxisSize: MainAxisSize.min,
+        if (state is ChatListError && state is! ChatListLoaded) {
+          return Center(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                if (time.isNotEmpty)
-                  Text(
-                    time,
-                    style: AppTypography.caption.withColor(_textMuted),
-                  ),
-                if (hasUnread) ...[
-                  const SizedBox(height: 6),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 6,
-                      vertical: 2,
-                    ),
-                    decoration: BoxDecoration(
-                      color: _accentBlue,
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                    child: Text(
-                      unreadCount > 99 ? '99+' : unreadCount.toString(),
-                      style:
-                          AppTypography.captionSmall.withColor(Colors.white),
-                    ),
-                  ),
-                ],
+                const Text('Something went wrong'),
+                const SizedBox(height: 16),
+                ElevatedButton(
+                  onPressed: () =>
+                      context.read<ChatListBloc>().add(const FetchChatList()),
+                  child: const Text('Retry'),
+                ),
               ],
             ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Future<void> _openChat(MemberListItem user) async {
-    if (_isOpeningChat) return;
-
-    Chat? chat = _chatByUserId[user.id];
-    if (chat == null) {
-      setState(() => _isOpeningChat = true);
-      try {
-        chat = await _chatService.createOrGetChatWithUser(user.id);
-        if (!mounted) return;
-        setState(() {
-          _chatByUserId[user.id] = chat!;
-          _isOpeningChat = false;
-        });
-      } catch (e) {
-        // Some backend issues can still create the chat successfully but
-        // respond with a generic "Server Error". In that case, a second tap
-        // usually works because the chat already exists. To avoid forcing the
-        // user to tap twice, try to recover by reloading chats and checking
-        // if the conversation was actually created.
-        try {
-          final allChats = await _chatService.getChats();
-          final recoveredChat = allChats.firstWhere(
-            (c) =>
-                c.otherUser?.id == user.id ||
-                c.user1Id == user.id ||
-                c.user2Id == user.id,
-            orElse: () => Chat(
-              id: '',
-              user1Id: '',
-              user2Id: '',
-              createdAt: DateTime.now(),
-              updatedAt: DateTime.now(),
-            ),
           );
-
-          if (recoveredChat.id.isNotEmpty) {
-            if (!mounted) return;
-            setState(() {
-              _chatByUserId[user.id] = recoveredChat;
-              _isOpeningChat = false;
-            });
-            chat = recoveredChat;
-          } else {
-            if (!mounted) return;
-            setState(() => _isOpeningChat = false);
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text('Unable to open chat. Please try again.'),
-                backgroundColor: Colors.red,
-              ),
-            );
-            return;
-          }
-        } catch (_) {
-          if (!mounted) return;
-          setState(() => _isOpeningChat = false);
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Unable to open chat. Please try again.'),
-              backgroundColor: Colors.red,
-            ),
-          );
-          return;
         }
-      }
-    }
 
-    if (!mounted) return;
+        if (state is ChatListLoaded) {
+          if (state.filteredUsers.isEmpty && state.searchQuery.isEmpty) {
+            return const ChatListEmptyState();
+          }
 
-    // Ensure chat has otherUser for display (API may not return it for new chats)
-    // and make sure we carry over the latest profile photo from the member list.
-    Chat chatToShow = chat!;
-    final existingOther = chatToShow.otherUser;
-    final shouldUpdateOtherUser =
-        existingOther == null ||
-        (existingOther.profilePhotoUrl == null ||
-            existingOther.profilePhotoUrl!.isEmpty) &&
-            (user.profilePhotoUrl != null && user.profilePhotoUrl!.isNotEmpty);
+          return RefreshIndicator(
+            onRefresh: () async {
+              context.read<ChatListBloc>().add(
+                    const FetchChatList(showLoading: false),
+                  );
+              await context.read<ChatListBloc>().stream.firstWhere(
+                    (s) => s is ChatListLoaded,
+                  );
+            },
+            color: AppColor.primary,
+            child: ListView.builder(
+              controller: _scrollController,
+              padding: const EdgeInsets.only(top: 8, bottom: 80),
+              physics: const AlwaysScrollableScrollPhysics(),
+              itemCount: state.hasReachedMax
+                  ? state.filteredUsers.length
+                  : state.filteredUsers.length + 1,
+              itemBuilder: (context, index) {
+                if (index >= state.filteredUsers.length) {
+                  return const Center(
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(vertical: 16),
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    ),
+                  );
+                }
+                final user = state.filteredUsers[index];
+                final chat = state.chatByUserId[user.id];
 
-    if (shouldUpdateOtherUser) {
-      chatToShow = Chat(
-        id: chatToShow.id,
-        user1Id: chatToShow.user1Id,
-        user2Id: chatToShow.user2Id,
-        createdAt: chatToShow.createdAt,
-        updatedAt: chatToShow.updatedAt,
-        lastMessageAt: chatToShow.lastMessageAt,
-        lastMessage: chatToShow.lastMessage,
-        unreadCount: chatToShow.unreadCount,
-        otherUser: ChatUser(
-          id: user.id,
-          displayName: user.displayName,
-          profilePhotoUrl: user.profilePhotoUrl,
-        ),
-      );
-    }
+                return ChatListTile(
+                  user: user,
+                  chat: chat,
+                  onTap: () =>
+                      context.read<ChatListBloc>().add(OpenChatRequested(user)),
+                );
+              },
+            ),
+          );
+        }
 
-    await Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => ChatScreen(chat: chatToShow),
-      ),
+        return const SizedBox.shrink();
+      },
     );
-
-    // When returning from the chat, reload chats so unread counts update
-    // immediately (no blue dot / unread badge after messages are viewed).
-    if (mounted) {
-      _loadData();
-    }
   }
 }
 

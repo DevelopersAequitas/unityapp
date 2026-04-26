@@ -17,6 +17,8 @@ import 'package:image_picker/image_picker.dart';
 import 'dart:io';
 import 'dart:convert';
 
+import 'package:unity/widgets/shared_app_bar.dart';
+
 class TestimonialFormScreen extends StatefulWidget {
   const TestimonialFormScreen({super.key});
 
@@ -29,7 +31,7 @@ class _TestimonialFormScreenState extends State<TestimonialFormScreen> {
   final _testimonialController = TextEditingController();
   final _searchController = TextEditingController();
   final _searchFocusNode = FocusNode();
-  
+
   String? _selectedToUserId;
   String? _selectedMemberName;
   bool _isSubmitting = false;
@@ -85,8 +87,10 @@ class _TestimonialFormScreenState extends State<TestimonialFormScreen> {
         _filteredMembers = _members;
       } else {
         _filteredMembers = _members.where((member) {
-          final displayName = member['display_name']?.toString().toLowerCase() ?? '';
-          final companyName = member['company_name']?.toString().toLowerCase() ?? '';
+          final displayName =
+              member['display_name']?.toString().toLowerCase() ?? '';
+          final companyName =
+              member['company_name']?.toString().toLowerCase() ?? '';
           return displayName.contains(query) || companyName.contains(query);
         }).toList();
       }
@@ -143,10 +147,7 @@ class _TestimonialFormScreenState extends State<TestimonialFormScreen> {
       _currentUserId = await _getCurrentUserId();
 
       final apiService = ApiService();
-      final response = await apiService.get(
-        '/members',
-        requiresAuth: true,
-      );
+      final response = await apiService.get('/members', requiresAuth: true);
 
       if (response.statusCode == 200 || response.statusCode == 201) {
         try {
@@ -209,7 +210,9 @@ class _TestimonialFormScreenState extends State<TestimonialFormScreen> {
             });
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
-                content: Text('Error Parsing Response: ${parseError.toString()}'),
+                content: Text(
+                  'Error Parsing Response: ${parseError.toString()}',
+                ),
                 backgroundColor: Colors.red,
               ),
             );
@@ -220,12 +223,14 @@ class _TestimonialFormScreenState extends State<TestimonialFormScreen> {
         try {
           if (response.body.isNotEmpty) {
             final errorData = jsonDecode(response.body);
-            errorMessage = errorData['message'] ??
+            errorMessage =
+                errorData['message'] ??
                 errorData['error'] ??
                 'Failed to load members (Status: ${response.statusCode})';
           }
         } catch (e) {
-          errorMessage = 'Failed to load members (Status: ${response.statusCode})';
+          errorMessage =
+              'Failed to load members (Status: ${response.statusCode})';
         }
 
         if (mounted) {
@@ -233,10 +238,7 @@ class _TestimonialFormScreenState extends State<TestimonialFormScreen> {
             _isLoadingMembers = false;
           });
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(errorMessage),
-              backgroundColor: Colors.red,
-            ),
+            SnackBar(content: Text(errorMessage), backgroundColor: Colors.red),
           );
         }
       }
@@ -258,7 +260,7 @@ class _TestimonialFormScreenState extends State<TestimonialFormScreen> {
   Future<void> _pickMedia() async {
     final mediaQuery = MediaQuery.of(context);
     final isSmallScreen = mediaQuery.size.width < 360;
-    
+
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
@@ -277,10 +279,7 @@ class _TestimonialFormScreenState extends State<TestimonialFormScreen> {
                   color: AppColor.buttonbackgroundcolor,
                   size: isSmallScreen ? 22.0 : 24.0,
                 ),
-                title: Text(
-                  'Choose from Gallery',
-                  style: AppTypography.body,
-                ),
+                title: Text('Choose from Gallery', style: AppTypography.body),
                 contentPadding: EdgeInsets.symmetric(
                   horizontal: isSmallScreen ? 16.0 : 24.0,
                   vertical: isSmallScreen ? 8.0 : 12.0,
@@ -296,10 +295,7 @@ class _TestimonialFormScreenState extends State<TestimonialFormScreen> {
                   color: AppColor.buttonbackgroundcolor,
                   size: isSmallScreen ? 22.0 : 24.0,
                 ),
-                title: Text(
-                  'Take a Photo',
-                  style: AppTypography.body,
-                ),
+                title: Text('Take a Photo', style: AppTypography.body),
                 contentPadding: EdgeInsets.symmetric(
                   horizontal: isSmallScreen ? 16.0 : 24.0,
                   vertical: isSmallScreen ? 8.0 : 12.0,
@@ -339,9 +335,10 @@ class _TestimonialFormScreenState extends State<TestimonialFormScreen> {
         }
         setState(() {
           _selectedMedia = file;
-          _uploadedMediaId = null; // Reset uploaded ID when new image is selected
+          _uploadedMediaId =
+              null; // Reset uploaded ID when new image is selected
         });
-        
+
         // Upload image immediately after selection
         await _uploadImage(file);
       }
@@ -364,7 +361,7 @@ class _TestimonialFormScreenState extends State<TestimonialFormScreen> {
 
     try {
       final uploadResult = await _profileService.uploadFile(file);
-      
+
       if (mounted) {
         if (uploadResult['success'] == true) {
           final fileId = uploadResult['file_id']?.toString();
@@ -384,7 +381,9 @@ class _TestimonialFormScreenState extends State<TestimonialFormScreen> {
           });
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text(uploadResult['message'] ?? 'Failed To Upload Image'),
+              content: Text(
+                uploadResult['message'] ?? 'Failed To Upload Image',
+              ),
               backgroundColor: Colors.red,
             ),
           );
@@ -464,7 +463,8 @@ class _TestimonialFormScreenState extends State<TestimonialFormScreen> {
       final body = {
         'to_user_id': _selectedToUserId,
         'content': _testimonialController.text.trim(),
-        if (_uploadedMediaId != null && _uploadedMediaId!.isNotEmpty) 'media_id': _uploadedMediaId,
+        if (_uploadedMediaId != null && _uploadedMediaId!.isNotEmpty)
+          'media_id': _uploadedMediaId,
       };
 
       // Call API - testimonial activity
@@ -516,19 +516,18 @@ class _TestimonialFormScreenState extends State<TestimonialFormScreen> {
           try {
             if (response.body.isNotEmpty) {
               final errorData = jsonDecode(response.body);
-              errorMessage = errorData['message'] ??
+              errorMessage =
+                  errorData['message'] ??
                   errorData['error'] ??
                   'Failed to submit testimonial (Status: ${response.statusCode})';
             }
           } catch (e) {
-            errorMessage = 'Failed to submit testimonial (Status: ${response.statusCode})';
+            errorMessage =
+                'Failed to submit testimonial (Status: ${response.statusCode})';
           }
 
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(errorMessage),
-              backgroundColor: Colors.red,
-            ),
+            SnackBar(content: Text(errorMessage), backgroundColor: Colors.red),
           );
         }
       }
@@ -557,36 +556,29 @@ class _TestimonialFormScreenState extends State<TestimonialFormScreen> {
     final isTablet = width > 600;
     final isSmallScreen = width < 360;
     final isVerySmallScreen = width < 340;
-    final horizontalPadding = isTablet ? 24.0 : (isVerySmallScreen ? 8.0 : (isSmallScreen ? 12.0 : 16.0));
+    final horizontalPadding = isTablet
+        ? 24.0
+        : (isVerySmallScreen ? 8.0 : (isSmallScreen ? 12.0 : 16.0));
     final verticalPadding = isSmallScreen ? 12.0 : 20.0;
     final headerFontSize = isSmallScreen ? 16.0 : (isTablet ? 20.0 : 18.0);
     final bodyFontSize = isSmallScreen ? 12.0 : (isTablet ? 14.0 : 13.0);
 
     return Scaffold(
       backgroundColor: AppColor.background,
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back, color: AppColor.textHeading),
-          onPressed: () => Navigator.pop(context),
-        ),
-        title: Text(
-          'Write a Testimonial',
-          style: AppTypography.headingMedium,
-        ),
+      appBar: SharedAppBar(
+        title: Text('Write a Testimonial'),
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(1),
-          child: Container(
-            height: 1,
-            color: AppColor.borderLight,
-          ),
+          child: Container(height: 1, color: AppColor.borderLight),
         ),
       ),
       body: Form(
         key: _formKey,
         child: SingleChildScrollView(
-          padding: EdgeInsets.symmetric(horizontal: horizontalPadding, vertical: verticalPadding),
+          padding: EdgeInsets.symmetric(
+            horizontal: horizontalPadding,
+            vertical: verticalPadding,
+          ),
           child: Center(
             child: ConstrainedBox(
               constraints: BoxConstraints(
@@ -596,13 +588,23 @@ class _TestimonialFormScreenState extends State<TestimonialFormScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   // Thank You To Section
-                  _buildSectionHeader('Thank You To', Icons.person_outline, isSmallScreen, isTablet),
+                  _buildSectionHeader(
+                    'Thank You To',
+                    Icons.person_outline,
+                    isSmallScreen,
+                    isTablet,
+                  ),
                   SizedBox(height: isSmallScreen ? 8.0 : 12.0),
                   _buildThankYouToDropdown(isSmallScreen, isTablet),
                   SizedBox(height: isSmallScreen ? 16.0 : 24.0),
 
                   // Testimonial Text Area
-                  _buildSectionHeader('Your Testimonial', Icons.edit_note, isSmallScreen, isTablet),
+                  _buildSectionHeader(
+                    'Your Testimonial',
+                    Icons.edit_note,
+                    isSmallScreen,
+                    isTablet,
+                  ),
                   SizedBox(height: isSmallScreen ? 8.0 : 12.0),
                   _buildTextArea(
                     controller: _testimonialController,
@@ -619,7 +621,12 @@ class _TestimonialFormScreenState extends State<TestimonialFormScreen> {
                   SizedBox(height: isSmallScreen ? 16.0 : 24.0),
 
                   // Media Section
-                  _buildSectionHeader('Add Media (Optional)', Icons.image_outlined, isSmallScreen, isTablet),
+                  _buildSectionHeader(
+                    'Add Media (Optional)',
+                    Icons.image_outlined,
+                    isSmallScreen,
+                    isTablet,
+                  ),
                   SizedBox(height: isSmallScreen ? 8.0 : 12.0),
                   _buildMediaUploadArea(isSmallScreen, isTablet),
                   if (_isUploadingImage)
@@ -630,7 +637,9 @@ class _TestimonialFormScreenState extends State<TestimonialFormScreen> {
                         color: AppColor.primaryUltraLight,
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(
-                          color: AppColor.buttonbackgroundcolor.withOpacity(0.3),
+                          color: AppColor.buttonbackgroundcolor.withOpacity(
+                            0.3,
+                          ),
                         ),
                       ),
                       child: Row(
@@ -640,14 +649,18 @@ class _TestimonialFormScreenState extends State<TestimonialFormScreen> {
                             height: isSmallScreen ? 14.0 : 16.0,
                             child: CircularProgressIndicator(
                               strokeWidth: 2,
-                              valueColor: AlwaysStoppedAnimation<Color>(AppColor.buttonbackgroundcolor),
+                              valueColor: AlwaysStoppedAnimation<Color>(
+                                AppColor.buttonbackgroundcolor,
+                              ),
                             ),
                           ),
                           SizedBox(width: isSmallScreen ? 8.0 : 12.0),
                           Flexible(
                             child: Text(
                               'Uploading image...',
-                              style: AppTypography.caption.medium.withColor(AppColor.textSecondary),
+                              style: AppTypography.caption.medium.withColor(
+                                AppColor.textSecondary,
+                              ),
                             ),
                           ),
                         ],
@@ -666,12 +679,18 @@ class _TestimonialFormScreenState extends State<TestimonialFormScreen> {
                       ),
                       child: Row(
                         children: [
-                          Icon(Icons.check_circle, color: Colors.green.shade700, size: isSmallScreen ? 18.0 : 20.0),
+                          Icon(
+                            Icons.check_circle,
+                            color: Colors.green.shade700,
+                            size: isSmallScreen ? 18.0 : 20.0,
+                          ),
                           SizedBox(width: isSmallScreen ? 8.0 : 12.0),
                           Flexible(
                             child: Text(
                               'Image uploaded successfully',
-                              style: AppTypography.caption.semiBold.withColor(Colors.green.shade700),
+                              style: AppTypography.caption.semiBold.withColor(
+                                Colors.green.shade700,
+                              ),
                             ),
                           ),
                         ],
@@ -682,10 +701,14 @@ class _TestimonialFormScreenState extends State<TestimonialFormScreen> {
                   // Submit Button
                   Container(
                     decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(isSmallScreen ? 12.0 : 16.0),
+                      borderRadius: BorderRadius.circular(
+                        isSmallScreen ? 12.0 : 16.0,
+                      ),
                       boxShadow: [
                         BoxShadow(
-                          color: AppColor.buttonbackgroundcolor.withOpacity(0.25),
+                          color: AppColor.buttonbackgroundcolor.withOpacity(
+                            0.25,
+                          ),
                           blurRadius: 10,
                           offset: const Offset(0, 4),
                         ),
@@ -701,24 +724,34 @@ class _TestimonialFormScreenState extends State<TestimonialFormScreen> {
                             horizontal: isSmallScreen ? 12.0 : 16.0,
                           ),
                           shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(isSmallScreen ? 12.0 : 16.0),
+                            borderRadius: BorderRadius.circular(
+                              isSmallScreen ? 12.0 : 16.0,
+                            ),
                           ),
                           elevation: 0,
                         ),
-                        onPressed: (_isSubmitting || _isUploadingImage) ? null : _handleSubmit,
+                        onPressed: (_isSubmitting || _isUploadingImage)
+                            ? null
+                            : _handleSubmit,
                         child: _isSubmitting
                             ? SizedBox(
                                 height: isSmallScreen ? 20.0 : 22.0,
                                 width: isSmallScreen ? 20.0 : 22.0,
                                 child: const CircularProgressIndicator(
                                   strokeWidth: 2.5,
-                                  valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                                  valueColor: AlwaysStoppedAnimation<Color>(
+                                    Colors.white,
+                                  ),
                                 ),
                               )
                             : Row(
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
-                                  Icon(Icons.send, color: Colors.white, size: isSmallScreen ? 18.0 : 20.0),
+                                  Icon(
+                                    Icons.send,
+                                    color: Colors.white,
+                                    size: isSmallScreen ? 18.0 : 20.0,
+                                  ),
                                   SizedBox(width: isSmallScreen ? 6.0 : 8.0),
                                   Text(
                                     'Submit Testimonial',
@@ -735,49 +768,54 @@ class _TestimonialFormScreenState extends State<TestimonialFormScreen> {
           ),
         ),
       ),
-      bottomNavigationBar: BottomNavBar(
-        currentIndex: 3,
-        onTap: (index) {
-          switch (index) {
-            case 0:
-              Navigator.pushReplacement(
-                context,
-                MaterialPageRoute(builder: (context) => const HomeScreen()),
-              );
-              break;
-            case 1:
-              Navigator.pushReplacement(
-                context,
-                MaterialPageRoute(builder: (context) => const MyConnectionsScreen()),
-              );
-              break;
-            case 2:
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (context) => const CreatePostScreen()),
-              );
-              break;
-            case 3:
-              Navigator.pushReplacement(
-                context,
-                MaterialPageRoute(builder: (context) => const MyActivityScreen()),
-              );
-              break;
-            case 4:
-              Navigator.pushReplacement(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => const LatestUpdatesScreen(),
-                ),
-              );
-              break;
-          }
-        },
-      ),
+      // bottomNavigationBar: BottomNavBar(
+      //   currentIndex: 3,
+      //   onTap: (index) {
+      //     switch (index) {
+      //       case 0:
+      //         Navigator.pushReplacement(
+      //           context,
+      //           MaterialPageRoute(builder: (context) => const HomeScreen()),
+      //         );
+      //         break;
+      //       case 1:
+      //         Navigator.pushReplacement(
+      //           context,
+      //           MaterialPageRoute(builder: (context) => const MyConnectionsScreen()),
+      //         );
+      //         break;
+      //       case 2:
+      //         Navigator.push(
+      //           context,
+      //           MaterialPageRoute(builder: (context) => const CreatePostScreen()),
+      //         );
+      //         break;
+      //       case 3:
+      //         Navigator.pushReplacement(
+      //           context,
+      //           MaterialPageRoute(builder: (context) => const MyActivityScreen()),
+      //         );
+      //         break;
+      //       case 4:
+      //         Navigator.pushReplacement(
+      //           context,
+      //           MaterialPageRoute(
+      //             builder: (context) => const LatestUpdatesScreen(),
+      //           ),
+      //         );
+      //         break;
+      //     }
+      //   },
+      // ),
     );
   }
 
-  Widget _buildSectionHeader(String title, IconData icon, bool isSmallScreen, bool isTablet) {
+  Widget _buildSectionHeader(
+    String title,
+    IconData icon,
+    bool isSmallScreen,
+    bool isTablet,
+  ) {
     return Row(
       children: [
         Container(
@@ -808,7 +846,9 @@ class _TestimonialFormScreenState extends State<TestimonialFormScreen> {
     final isVerySmallScreen = MediaQuery.of(context).size.width < 340;
     final fontSize = isSmallScreen ? 14.0 : (isTablet ? 16.0 : 15.0);
     final borderRadius = isSmallScreen ? 12.0 : 16.0;
-    final padding = isVerySmallScreen ? 10.0 : (isSmallScreen ? 12.0 : (isTablet ? 20.0 : 18.0));
+    final padding = isVerySmallScreen
+        ? 10.0
+        : (isSmallScreen ? 12.0 : (isTablet ? 20.0 : 18.0));
     final iconSize = isVerySmallScreen ? 18.0 : (isSmallScreen ? 20.0 : 24.0);
 
     if (_isLoadingMembers) {
@@ -826,7 +866,9 @@ class _TestimonialFormScreenState extends State<TestimonialFormScreen> {
               height: isSmallScreen ? 18.0 : 20.0,
               child: CircularProgressIndicator(
                 strokeWidth: 2,
-                valueColor: AlwaysStoppedAnimation<Color>(AppColor.buttonbackgroundcolor),
+                valueColor: AlwaysStoppedAnimation<Color>(
+                  AppColor.buttonbackgroundcolor,
+                ),
               ),
             ),
             SizedBox(width: isSmallScreen ? 8.0 : 12.0),
@@ -851,11 +893,17 @@ class _TestimonialFormScreenState extends State<TestimonialFormScreen> {
         ),
         child: Column(
           children: [
-            Icon(Icons.people_outline, size: isSmallScreen ? 40.0 : 48.0, color: AppColor.iconSecondary),
+            Icon(
+              Icons.people_outline,
+              size: isSmallScreen ? 40.0 : 48.0,
+              color: AppColor.iconSecondary,
+            ),
             SizedBox(height: isSmallScreen ? 8.0 : 12.0),
             Text(
               'No members found',
-              style: AppTypography.body.medium.withColor(AppColor.textSecondary),
+              style: AppTypography.body.medium.withColor(
+                AppColor.textSecondary,
+              ),
             ),
             SizedBox(height: isSmallScreen ? 8.0 : 12.0),
             TextButton.icon(
@@ -891,7 +939,10 @@ class _TestimonialFormScreenState extends State<TestimonialFormScreen> {
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(borderRadius),
-              borderSide: const BorderSide(color: AppColor.buttonbackgroundcolor, width: 2),
+              borderSide: const BorderSide(
+                color: AppColor.buttonbackgroundcolor,
+                width: 2,
+              ),
             ),
             errorBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(borderRadius),
@@ -907,10 +958,18 @@ class _TestimonialFormScreenState extends State<TestimonialFormScreen> {
               horizontal: padding,
               vertical: padding,
             ),
-            prefixIcon: Icon(Icons.search, color: AppColor.iconSecondary, size: iconSize),
+            prefixIcon: Icon(
+              Icons.search,
+              color: AppColor.iconSecondary,
+              size: iconSize,
+            ),
             suffixIcon: _selectedMemberName != null
                 ? IconButton(
-                    icon: Icon(Icons.clear, color: AppColor.iconSecondary, size: iconSize),
+                    icon: Icon(
+                      Icons.clear,
+                      color: AppColor.iconSecondary,
+                      size: iconSize,
+                    ),
                     onPressed: () {
                       setState(() {
                         _searchController.clear();
@@ -935,7 +994,8 @@ class _TestimonialFormScreenState extends State<TestimonialFormScreen> {
           },
           onTap: () {
             setState(() {
-              if (_selectedMemberName != null && _searchController.text == _selectedMemberName) {
+              if (_selectedMemberName != null &&
+                  _searchController.text == _selectedMemberName) {
                 // Clear the field when tapping to search for a different member
                 _searchController.clear();
                 _filteredMembers = _members;
@@ -967,7 +1027,8 @@ class _TestimonialFormScreenState extends State<TestimonialFormScreen> {
               itemCount: _filteredMembers.length,
               itemBuilder: (context, index) {
                 final member = _filteredMembers[index];
-                final displayName = member['display_name']?.toString() ?? 'Unknown';
+                final displayName =
+                    member['display_name']?.toString() ?? 'Unknown';
                 final userId = member['id']?.toString() ?? '';
 
                 return InkWell(
@@ -1003,8 +1064,11 @@ class _TestimonialFormScreenState extends State<TestimonialFormScreen> {
                             shape: BoxShape.circle,
                             color: AppColor.borderLight,
                           ),
-                          child: member['profile_photo_url'] != null && 
-                                 member['profile_photo_url'].toString().isNotEmpty
+                          child:
+                              member['profile_photo_url'] != null &&
+                                  member['profile_photo_url']
+                                      .toString()
+                                      .isNotEmpty
                               ? ClipOval(
                                   child: Image.network(
                                     member['profile_photo_url'].toString(),
@@ -1034,16 +1098,22 @@ class _TestimonialFormScreenState extends State<TestimonialFormScreen> {
                             children: [
                               Text(
                                 displayName,
-                                style: AppTypography.body.semiBold.withColor(AppColor.textPrimary),
+                                style: AppTypography.body.semiBold.withColor(
+                                  AppColor.textPrimary,
+                                ),
                                 overflow: TextOverflow.ellipsis,
                               ),
-                              if (member['company_name'] != null && 
+                              if (member['company_name'] != null &&
                                   member['company_name'].toString().isNotEmpty)
                                 Padding(
-                                  padding: EdgeInsets.only(top: isSmallScreen ? 2.0 : 4.0),
+                                  padding: EdgeInsets.only(
+                                    top: isSmallScreen ? 2.0 : 4.0,
+                                  ),
                                   child: Text(
                                     member['company_name'].toString(),
-                                    style: AppTypography.caption.withColor(AppColor.textSecondary),
+                                    style: AppTypography.caption.withColor(
+                                      AppColor.textSecondary,
+                                    ),
                                     overflow: TextOverflow.ellipsis,
                                   ),
                                 ),
@@ -1057,7 +1127,9 @@ class _TestimonialFormScreenState extends State<TestimonialFormScreen> {
               },
             ),
           ),
-        if (_showSearchResults && _filteredMembers.isEmpty && _searchController.text.isNotEmpty)
+        if (_showSearchResults &&
+            _filteredMembers.isEmpty &&
+            _searchController.text.isNotEmpty)
           Container(
             margin: const EdgeInsets.only(top: 4),
             padding: EdgeInsets.all(padding),
@@ -1110,7 +1182,10 @@ class _TestimonialFormScreenState extends State<TestimonialFormScreen> {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(borderRadius),
-          borderSide: const BorderSide(color: AppColor.buttonbackgroundcolor, width: 2),
+          borderSide: const BorderSide(
+            color: AppColor.buttonbackgroundcolor,
+            width: 2,
+          ),
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(borderRadius),
@@ -1173,7 +1248,11 @@ class _TestimonialFormScreenState extends State<TestimonialFormScreen> {
                         shape: BoxShape.circle,
                       ),
                       child: IconButton(
-                        icon: Icon(Icons.close, color: Colors.white, size: closeButtonSize),
+                        icon: Icon(
+                          Icons.close,
+                          color: Colors.white,
+                          size: closeButtonSize,
+                        ),
                         padding: EdgeInsets.all(closeButtonPadding),
                         constraints: BoxConstraints(),
                         onPressed: () {
@@ -1205,12 +1284,16 @@ class _TestimonialFormScreenState extends State<TestimonialFormScreen> {
                   SizedBox(height: isSmallScreen ? 8.0 : 12.0),
                   Text(
                     'Tap to add media',
-                    style: AppTypography.body.medium.withColor(AppColor.textSecondary),
+                    style: AppTypography.body.medium.withColor(
+                      AppColor.textSecondary,
+                    ),
                   ),
                   SizedBox(height: isSmallScreen ? 2.0 : 4.0),
                   Text(
                     'Photo or image',
-                    style: AppTypography.caption.withColor(AppColor.textTertiary),
+                    style: AppTypography.caption.withColor(
+                      AppColor.textTertiary,
+                    ),
                   ),
                 ],
               ),

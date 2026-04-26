@@ -11,6 +11,7 @@ import 'package:unity/screen/my_activity_screen.dart';
 import 'package:unity/screen/latest_updates_screen.dart';
 import 'package:unity/widgets/activities_bottom_sheet.dart';
 import 'package:intl/intl.dart';
+import 'package:unity/widgets/shared_app_bar.dart';
 
 /// Displays past Register A Visitor form submissions (from API or local history).
 class RegisterVisitorHistoryScreen extends StatefulWidget {
@@ -21,7 +22,8 @@ class RegisterVisitorHistoryScreen extends StatefulWidget {
       _RegisterVisitorHistoryScreenState();
 }
 
-class _RegisterVisitorHistoryScreenState extends State<RegisterVisitorHistoryScreen> {
+class _RegisterVisitorHistoryScreenState
+    extends State<RegisterVisitorHistoryScreen> {
   List<Map<String, dynamic>> _submissions = [];
   bool _loading = true;
   final ApiService _apiService = ApiService();
@@ -98,20 +100,7 @@ class _RegisterVisitorHistoryScreenState extends State<RegisterVisitorHistoryScr
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColor.backgroundLight,
-      appBar: AppBar(
-        backgroundColor: AppColor.background,
-        elevation: 0,
-        scrolledUnderElevation: 1,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new, size: 20, color: AppColor.textPrimary),
-          onPressed: () => Navigator.pop(context),
-        ),
-        title: Text(
-          'Past visitor registrations',
-          style: AppTypography.title.withColor(AppColor.textHeading),
-        ),
-        centerTitle: true,
-      ),
+      appBar: SharedAppBar(title: Text('Past visitor registrations')),
       body: SafeArea(
         child: _loading
             ? Center(
@@ -121,48 +110,61 @@ class _RegisterVisitorHistoryScreenState extends State<RegisterVisitorHistoryScr
                 ),
               )
             : _submissions.isEmpty
-                ? _buildEmpty()
-                : RefreshIndicator(
-                    onRefresh: _loadHistory,
-                    color: AppColor.primary,
-                    child: ListView.builder(
-                      physics: const AlwaysScrollableScrollPhysics(),
-                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-                      itemCount: _submissions.length,
-                      itemBuilder: (context, index) {
-                        final s = _submissions[index];
-                        return _buildSubmissionCard(s);
-                      },
-                    ),
-                  ),
-      ),
-      bottomNavigationBar: BottomNavBar(
-        currentIndex: 0,
-        onTap: (index) {
-          switch (index) {
-            case 0:
-              Navigator.pushReplacement(context, MaterialPageRoute(builder: (context) => const HomeScreen()));
-              break;
-            case 1:
-              Navigator.pushReplacement(context, MaterialPageRoute(builder: (context) => const MyConnectionsScreen()));
-              break;
-            case 2:
-              showActivitiesBottomSheet(context);
-              break;
-            case 3:
-              Navigator.pushReplacement(context, MaterialPageRoute(builder: (context) => const MyActivityScreen()));
-              break;
-            case 4:
-              Navigator.pushReplacement(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => const LatestUpdatesScreen(),
+            ? _buildEmpty()
+            : RefreshIndicator(
+                onRefresh: _loadHistory,
+                color: AppColor.primary,
+                child: ListView.builder(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+                  itemCount: _submissions.length,
+                  itemBuilder: (context, index) {
+                    final s = _submissions[index];
+                    return _buildSubmissionCard(s);
+                  },
                 ),
-              );
-              break;
-          }
-        },
+              ),
       ),
+      // bottomNavigationBar: BottomNavBar(
+      //   currentIndex: 0,
+      //   onTap: (index) {
+      //     switch (index) {
+      //       case 0:
+      //         Navigator.pushReplacement(
+      //           context,
+      //           MaterialPageRoute(builder: (context) => const HomeScreen()),
+      //         );
+      //         break;
+      //       case 1:
+      //         Navigator.pushReplacement(
+      //           context,
+      //           MaterialPageRoute(
+      //             builder: (context) => const MyConnectionsScreen(),
+      //           ),
+      //         );
+      //         break;
+      //       case 2:
+      //         showActivitiesBottomSheet(context);
+      //         break;
+      //       case 3:
+      //         Navigator.pushReplacement(
+      //           context,
+      //           MaterialPageRoute(
+      //             builder: (context) => const MyActivityScreen(),
+      //           ),
+      //         );
+      //         break;
+      //       case 4:
+      //         Navigator.pushReplacement(
+      //           context,
+      //           MaterialPageRoute(
+      //             builder: (context) => const LatestUpdatesScreen(),
+      //           ),
+      //         );
+      //         break;
+      //     }
+      //   },
+      // ),
     );
   }
 
@@ -186,10 +188,7 @@ class _RegisterVisitorHistoryScreenState extends State<RegisterVisitorHistoryScr
               ),
             ),
             const SizedBox(height: 24),
-            Text(
-              'No past registrations',
-              style: AppTypography.emptyStateTitle,
-            ),
+            Text('No past registrations', style: AppTypography.emptyStateTitle),
             const SizedBox(height: 10),
             Text(
               'Visitor registrations you submit from the Register A Visitor screen will appear here.',
@@ -203,7 +202,8 @@ class _RegisterVisitorHistoryScreenState extends State<RegisterVisitorHistoryScr
   }
 
   Widget _buildSubmissionCard(Map<String, dynamic> s) {
-    final submittedAt = s['submitted_at']?.toString() ?? s['created_at']?.toString();
+    final submittedAt =
+        s['submitted_at']?.toString() ?? s['created_at']?.toString();
 
     return Card(
       margin: const EdgeInsets.only(bottom: 14),
@@ -253,7 +253,11 @@ class _RegisterVisitorHistoryScreenState extends State<RegisterVisitorHistoryScr
                     ],
                   ),
                 ),
-                Icon(Icons.chevron_right_rounded, color: AppColor.textTertiary, size: 24),
+                Icon(
+                  Icons.chevron_right_rounded,
+                  color: AppColor.textTertiary,
+                  size: 24,
+                ),
               ],
             ),
           ),
@@ -263,11 +267,16 @@ class _RegisterVisitorHistoryScreenState extends State<RegisterVisitorHistoryScr
   }
 
   void _showDetail(Map<String, dynamic> s) {
-    final submittedAt = s['submitted_at']?.toString() ?? s['created_at']?.toString();
+    final submittedAt =
+        s['submitted_at']?.toString() ?? s['created_at']?.toString();
     final eventType = s['event_type']?.toString() ?? '—';
-    final eventTypeLabel = eventType == 'physical' ? 'Physical' : (eventType == 'online' ? 'Online' : eventType);
+    final eventTypeLabel = eventType == 'physical'
+        ? 'Physical'
+        : (eventType == 'online' ? 'Online' : eventType);
     final status = s['status']?.toString() ?? '—';
-    final statusLabel = status == 'approved' ? 'Approved' : (status == 'pending' ? 'Pending' : status);
+    final statusLabel = status == 'approved'
+        ? 'Approved'
+        : (status == 'pending' ? 'Pending' : status);
 
     showModalBottomSheet(
       context: context,
@@ -305,7 +314,10 @@ class _RegisterVisitorHistoryScreenState extends State<RegisterVisitorHistoryScr
                         style: AppTypography.headingMedium,
                       ),
                       IconButton(
-                        icon: Icon(Icons.close_rounded, color: AppColor.textSecondary),
+                        icon: Icon(
+                          Icons.close_rounded,
+                          color: AppColor.textSecondary,
+                        ),
                         onPressed: () => Navigator.pop(context),
                       ),
                     ],
@@ -321,34 +333,49 @@ class _RegisterVisitorHistoryScreenState extends State<RegisterVisitorHistoryScr
                       _detailRow('Status', statusLabel),
                       _detailSectionLabel('Event'),
                       _detailRow('Event type', eventTypeLabel),
-                      _detailRow('Event name', s['event_name']?.toString() ?? '—'),
-                      _detailRow('Event date', _formatEventDate(s['event_date']?.toString())),
-                      _detailSectionLabel('Visitor'),
-                      _detailRow('Full name', s['visitor_full_name']?.toString() ?? '—'),
-                      _detailRow('Mobile', s['visitor_mobile']?.toString() ?? '—'),
-                      _detailRow('City', s['visitor_city']?.toString() ?? '—'),
-                      _detailRow('Business / Profession', s['visitor_business']?.toString() ?? '—'),
-                      _detailRow('Email', s['visitor_email']?.toString() ?? '—'),
                       _detailRow(
-                        'How known',
-                        () {
-                          final raw = s['how_known']?.toString() ?? '';
-                          switch (raw) {
-                            case 'friend':
-                              return 'Friend';
-                            case 'family':
-                              return 'Family';
-                            case 'colleague':
-                              return 'Colleague / Business contact';
-                            case 'social_media':
-                              return 'Social media';
-                            case 'other':
-                              return 'Other';
-                            default:
-                              return raw.isEmpty ? '—' : raw;
-                          }
-                        }(),
+                        'Event name',
+                        s['event_name']?.toString() ?? '—',
                       ),
+                      _detailRow(
+                        'Event date',
+                        _formatEventDate(s['event_date']?.toString()),
+                      ),
+                      _detailSectionLabel('Visitor'),
+                      _detailRow(
+                        'Full name',
+                        s['visitor_full_name']?.toString() ?? '—',
+                      ),
+                      _detailRow(
+                        'Mobile',
+                        s['visitor_mobile']?.toString() ?? '—',
+                      ),
+                      _detailRow('City', s['visitor_city']?.toString() ?? '—'),
+                      _detailRow(
+                        'Business / Profession',
+                        s['visitor_business']?.toString() ?? '—',
+                      ),
+                      _detailRow(
+                        'Email',
+                        s['visitor_email']?.toString() ?? '—',
+                      ),
+                      _detailRow('How known', () {
+                        final raw = s['how_known']?.toString() ?? '';
+                        switch (raw) {
+                          case 'friend':
+                            return 'Friend';
+                          case 'family':
+                            return 'Family';
+                          case 'colleague':
+                            return 'Colleague / Business contact';
+                          case 'social_media':
+                            return 'Social media';
+                          case 'other':
+                            return 'Other';
+                          default:
+                            return raw.isEmpty ? '—' : raw;
+                        }
+                      }()),
                       _detailRow(
                         'Note',
                         s['note']?.toString() ?? '—',
@@ -387,14 +414,24 @@ class _RegisterVisitorHistoryScreenState extends State<RegisterVisitorHistoryScr
               padding: const EdgeInsets.only(bottom: 6),
               child: Text(
                 label,
-                style: AppTypography.labelMedium.withColor(AppColor.textSecondary).semiBold,
+                style: AppTypography.labelMedium
+                    .withColor(AppColor.textSecondary)
+                    .semiBold,
               ),
             ),
           Text(
             value.isEmpty ? '—' : value,
-            style: isMessage 
-                ? AppTypography.cardTitle.withColor(isEmpty && !isMessage ? AppColor.textTertiary : AppColor.textPrimary)
-                : AppTypography.body.withColor(isEmpty && !isMessage ? AppColor.textTertiary : AppColor.textPrimary),
+            style: isMessage
+                ? AppTypography.cardTitle.withColor(
+                    isEmpty && !isMessage
+                        ? AppColor.textTertiary
+                        : AppColor.textPrimary,
+                  )
+                : AppTypography.body.withColor(
+                    isEmpty && !isMessage
+                        ? AppColor.textTertiary
+                        : AppColor.textPrimary,
+                  ),
           ),
         ],
       ),

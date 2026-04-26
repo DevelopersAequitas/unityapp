@@ -46,7 +46,8 @@ class ChatService {
       if (container is List) {
         items = container;
       } else if (container is Map<String, dynamic>) {
-        items = (container['items'] as List<dynamic>?) ??
+        items =
+            (container['items'] as List<dynamic>?) ??
             (container['data'] as List<dynamic>?) ??
             const [];
       } else {
@@ -101,9 +102,7 @@ class ChatService {
   Future<Chat> createOrGetChatWithUser(String otherUserId) async {
     final response = await _apiService.post(
       '/chats',
-      body: {
-        'user_id': otherUserId,
-      },
+      body: {'user_id': otherUserId},
       requiresAuth: true,
     );
 
@@ -114,10 +113,10 @@ class ChatService {
         chatJson = data['data'] is Map<String, dynamic>
             ? data['data'] as Map<String, dynamic>
             : data['chat'] is Map<String, dynamic>
-                ? data['chat'] as Map<String, dynamic>
-                : data.containsKey('id')
-                    ? data
-                    : null;
+            ? data['chat'] as Map<String, dynamic>
+            : data.containsKey('id')
+            ? data
+            : null;
       }
       if (chatJson != null) {
         return Chat.fromJson(chatJson);
@@ -132,8 +131,11 @@ class ChatService {
   /// Fetch messages for a chat.
   ///
   /// GET /chats/{chatId}/messages
-  Future<List<ChatMessage>> getMessages(String chatId,
-      {int page = 1, int perPage = 50}) async {
+  Future<List<ChatMessage>> getMessages(
+    String chatId, {
+    int page = 1,
+    int perPage = 50,
+  }) async {
     final response = await _apiService.get(
       '/chats/$chatId/messages?page=$page&per_page=$perPage',
       requiresAuth: true,
@@ -159,7 +161,8 @@ class ChatService {
       if (container is List) {
         items = container;
       } else if (container is Map<String, dynamic>) {
-        items = (container['items'] as List<dynamic>?) ??
+        items =
+            (container['items'] as List<dynamic>?) ??
             (container['data'] as List<dynamic>?) ??
             const [];
       } else {
@@ -182,9 +185,7 @@ class ChatService {
   Future<ChatMessage> sendMessage(String chatId, String content) async {
     final response = await _apiService.post(
       '/chats/$chatId/messages',
-      body: {
-        'content': content,
-      },
+      body: {'content': content},
       requiresAuth: true,
     );
 
@@ -246,7 +247,7 @@ class ChatService {
       final file = files[i];
       final fileName = file.path.split('/').last.split('\\').last;
       final mimeType = _getMimeType(fileName);
-      
+
       request.files.add(
         await http.MultipartFile.fromPath(
           'files[]',
@@ -283,6 +284,16 @@ class ChatService {
   String? _getMimeType(String fileName) {
     final ext = fileName.split('.').last.toLowerCase();
     switch (ext) {
+      case 'm4a':
+        return 'audio/mp4';
+      case 'mp3':
+        return 'audio/mpeg';
+      case 'wav':
+        return 'audio/wav';
+      case 'aac':
+        return 'audio/aac';
+      case 'ogg':
+        return 'audio/ogg';
       case 'jpg':
       case 'jpeg':
         return 'image/jpeg';
@@ -310,10 +321,16 @@ class ChatService {
   /// Get the full URL for an attachment
   String getAttachmentUrl(String relativeUrl) {
     if (relativeUrl.startsWith('http')) {
+      if (relativeUrl.startsWith('http://peersunity.com')) {
+        return relativeUrl.replaceFirst('http://', 'https://');
+      }
       return relativeUrl;
     }
     // Base URL without /api/v1 suffix for file URLs
     const fileBaseUrl = 'https://peersunity.com';
+    if (!relativeUrl.startsWith('/')) {
+      return '$fileBaseUrl/$relativeUrl';
+    }
     return '$fileBaseUrl$relativeUrl';
   }
 
@@ -415,4 +432,3 @@ class ChatService {
     }
   }
 }
-

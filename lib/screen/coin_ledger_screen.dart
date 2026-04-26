@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/models/coin_model.dart';
+import 'package:unity/widgets/shared_app_bar.dart';
 
 class CoinLedgerScreen extends StatefulWidget {
   const CoinLedgerScreen({super.key});
@@ -13,7 +14,7 @@ class CoinLedgerScreen extends StatefulWidget {
 class _CoinLedgerScreenState extends State<CoinLedgerScreen> {
   String _selectedFilter = 'All';
   final List<CoinTransaction> _allTransactions = [];
-  int _totalBalance = 1250;
+  final int _totalBalance = 1250;
 
   @override
   void initState() {
@@ -135,16 +136,10 @@ class _CoinLedgerScreenState extends State<CoinLedgerScreen> {
 
     return Scaffold(
       backgroundColor: Colors.white,
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.black),
-          onPressed: () => Navigator.pop(context),
-        ),
+      appBar: SharedAppBar(
+       
         title: Text(
           'Coin Ledger',
-          style: AppTypography.title.withColor(Colors.black),
         ),
         actions: [
           IconButton(

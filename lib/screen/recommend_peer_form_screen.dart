@@ -12,6 +12,7 @@ import 'package:unity/screen/latest_updates_screen.dart';
 import 'package:unity/screen/recommend_peer_history_screen.dart';
 import 'package:unity/widgets/activities_bottom_sheet.dart';
 import 'package:unity/services/recommend_peer_history_storage.dart';
+import 'package:unity/widgets/shared_app_bar.dart';
 
 /// Recommend A Peer form – same design as Leadership Interest.
 /// Submits to https://peersunity.com/api/v1/forms/recommend-peer
@@ -19,7 +20,8 @@ class RecommendPeerFormScreen extends StatefulWidget {
   const RecommendPeerFormScreen({super.key});
 
   @override
-  State<RecommendPeerFormScreen> createState() => _RecommendPeerFormScreenState();
+  State<RecommendPeerFormScreen> createState() =>
+      _RecommendPeerFormScreenState();
 }
 
 class _RecommendPeerFormScreenState extends State<RecommendPeerFormScreen> {
@@ -113,7 +115,8 @@ class _RecommendPeerFormScreenState extends State<RecommendPeerFormScreen> {
       if (cityCountry.isNotEmpty) body['peer_city_country'] = cityCountry;
       final business = _peerBusinessController.text.trim();
       if (business.isNotEmpty) body['peer_business'] = business;
-      if (_peerIndustry != null && _peerIndustry!.isNotEmpty) body['peer_industry'] = _peerIndustry;
+      if (_peerIndustry != null && _peerIndustry!.isNotEmpty)
+        body['peer_industry'] = _peerIndustry;
       final whyValuable = _whyValuableController.text.trim();
       if (whyValuable.isNotEmpty) body['why_valuable'] = whyValuable;
       final note = _noteController.text.trim();
@@ -163,22 +166,19 @@ class _RecommendPeerFormScreenState extends State<RecommendPeerFormScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColor.backgroundLight,
-      appBar: AppBar(
-        backgroundColor: AppColor.background,
-        elevation: 0,
-        scrolledUnderElevation: 1,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new, size: 20, color: AppColor.textPrimary),
-          onPressed: () => Navigator.pop(context),
-        ),
+      appBar: SharedAppBar(
+       
         title: Text(
           'Recommend A Peer',
-          style: AppTypography.title.withColor(AppColor.textHeading),
-        ),
+            ),
         centerTitle: true,
         actions: [
           IconButton(
-            icon: const Icon(Icons.history_rounded, color: AppColor.textPrimary, size: 22),
+            icon: const Icon(
+              Icons.history_rounded,
+              color: AppColor.textPrimary,
+              size: 22,
+            ),
             tooltip: 'We keep your applications safe.',
             onPressed: () {
               Navigator.push(
@@ -204,7 +204,8 @@ class _RecommendPeerFormScreenState extends State<RecommendPeerFormScreen> {
                   controller: _peerNameController,
                   label: 'Friend\'s Full Name',
                   hint: 'Enter full name',
-                  validator: (v) => (v == null || v.trim().isEmpty) ? 'Enter name' : null,
+                  validator: (v) =>
+                      (v == null || v.trim().isEmpty) ? 'Enter name' : null,
                 ),
               ),
               const SizedBox(height: 16),
@@ -257,28 +258,38 @@ class _RecommendPeerFormScreenState extends State<RecommendPeerFormScreen> {
               _sectionCard(
                 title: 'Friend\'s Industry / Domain',
                 child: DropdownButtonFormField<String>(
-                  value: _peerIndustry,
+                  initialValue: _peerIndustry,
                   dropdownColor: Colors.white,
                   style: AppTypography.body.withColor(AppColor.textPrimary),
                   decoration: _decoration(hint: 'Select industry'),
                   items: _industryOptions
-                      .map((o) => DropdownMenuItem<String>(
-                            value: o['value']!,
-                            child: Text(o['label']!, style: AppTypography.body.withColor(AppColor.textPrimary)),
-                          ))
+                      .map(
+                        (o) => DropdownMenuItem<String>(
+                          value: o['value']!,
+                          child: Text(
+                            o['label']!,
+                            style: AppTypography.body.withColor(
+                              AppColor.textPrimary,
+                            ),
+                          ),
+                        ),
+                      )
                       .toList(),
                   onChanged: (v) => setState(() => _peerIndustry = v),
                 ),
               ),
               const SizedBox(height: 16),
               _sectionCard(
-                title: 'Why do you think Peers Global will be valuable for them?',
+                title:
+                    'Why do you think Peers Global will be valuable for them?',
                 subtitle: 'One line / short answer',
                 child: TextFormField(
                   controller: _whyValuableController,
                   maxLines: 2,
                   decoration: _decoration(hint: 'Share your thoughts'),
-                  validator: (v) => (v == null || v.trim().isEmpty) ? 'Please share your thoughts' : null,
+                  validator: (v) => (v == null || v.trim().isEmpty)
+                      ? 'Please share your thoughts'
+                      : null,
                 ),
               ),
               const SizedBox(height: 16),
@@ -329,7 +340,9 @@ class _RecommendPeerFormScreenState extends State<RecommendPeerFormScreen> {
                 child: TextFormField(
                   controller: _noteController,
                   maxLines: 3,
-                  decoration: _decoration(hint: 'Any note you\'d like to share'),
+                  decoration: _decoration(
+                    hint: 'Any note you\'d like to share',
+                  ),
                 ),
               ),
               const SizedBox(height: 24),
@@ -341,14 +354,19 @@ class _RecommendPeerFormScreenState extends State<RecommendPeerFormScreen> {
                     backgroundColor: AppColor.buttonPrimary,
                     foregroundColor: AppColor.textOnPrimary,
                     padding: const EdgeInsets.symmetric(vertical: 16),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
                     elevation: 0,
                   ),
                   child: _isLoading
                       ? const SizedBox(
                           height: 22,
                           width: 22,
-                          child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
                         )
                       : Text('Submit', style: AppTypography.button),
                 ),
@@ -357,37 +375,41 @@ class _RecommendPeerFormScreenState extends State<RecommendPeerFormScreen> {
           ),
         ),
       ),
-      bottomNavigationBar: BottomNavBar(
-        currentIndex: 0,
-        onTap: (index) {
-          switch (index) {
-            case 0:
-              Navigator.pushReplacement(context, MaterialPageRoute(builder: (context) => const HomeScreen()));
-              break;
-            case 1:
-              Navigator.pushReplacement(context, MaterialPageRoute(builder: (context) => const MyConnectionsScreen()));
-              break;
-            case 2:
-              showActivitiesBottomSheet(context);
-              break;
-            case 3:
-              Navigator.pushReplacement(context, MaterialPageRoute(builder: (context) => const MyActivityScreen()));
-              break;
-            case 4:
-              Navigator.pushReplacement(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => const LatestUpdatesScreen(),
-                ),
-              );
-              break;
-          }
-        },
-      ),
+      // bottomNavigationBar: BottomNavBar(
+      //   currentIndex: 0,
+      //   onTap: (index) {
+      //     switch (index) {
+      //       case 0:
+      //         Navigator.pushReplacement(context, MaterialPageRoute(builder: (context) => const HomeScreen()));
+      //         break;
+      //       case 1:
+      //         Navigator.pushReplacement(context, MaterialPageRoute(builder: (context) => const MyConnectionsScreen()));
+      //         break;
+      //       case 2:
+      //         showActivitiesBottomSheet(context);
+      //         break;
+      //       case 3:
+      //         Navigator.pushReplacement(context, MaterialPageRoute(builder: (context) => const MyActivityScreen()));
+      //         break;
+      //       case 4:
+      //         Navigator.pushReplacement(
+      //           context,
+      //           MaterialPageRoute(
+      //             builder: (context) => const LatestUpdatesScreen(),
+      //           ),
+      //         );
+      //         break;
+      //     }
+      //   },
+      // ),
     );
   }
 
-  Widget _sectionCard({required String title, String? subtitle, required Widget child}) {
+  Widget _sectionCard({
+    required String title,
+    String? subtitle,
+    required Widget child,
+  }) {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(16),
@@ -395,7 +417,13 @@ class _RecommendPeerFormScreenState extends State<RecommendPeerFormScreen> {
         color: AppColor.background,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: AppColor.borderLight, width: 1),
-        boxShadow: [BoxShadow(color: AppColor.shadowLight, blurRadius: 8, offset: const Offset(0, 2))],
+        boxShadow: [
+          BoxShadow(
+            color: AppColor.shadowLight,
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -412,9 +440,16 @@ class _RecommendPeerFormScreenState extends State<RecommendPeerFormScreen> {
     );
   }
 
-  Widget _choiceRow({required bool selected, required String label, required VoidCallback onTap, bool centerLabel = false}) {
+  Widget _choiceRow({
+    required bool selected,
+    required String label,
+    required VoidCallback onTap,
+    bool centerLabel = false,
+  }) {
     return Material(
-      color: selected ? AppColor.primaryUltraLight : AppColor.backgroundSecondary,
+      color: selected
+          ? AppColor.primaryUltraLight
+          : AppColor.backgroundSecondary,
       borderRadius: BorderRadius.circular(12),
       child: InkWell(
         onTap: onTap,
@@ -423,14 +458,28 @@ class _RecommendPeerFormScreenState extends State<RecommendPeerFormScreen> {
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: selected ? AppColor.primary : AppColor.borderLight, width: selected ? 2 : 1),
+            border: Border.all(
+              color: selected ? AppColor.primary : AppColor.borderLight,
+              width: selected ? 2 : 1,
+            ),
           ),
           child: Row(
-            mainAxisAlignment: centerLabel ? MainAxisAlignment.center : MainAxisAlignment.start,
+            mainAxisAlignment: centerLabel
+                ? MainAxisAlignment.center
+                : MainAxisAlignment.start,
             children: [
-              Icon(selected ? Icons.radio_button_checked : Icons.radio_button_off, size: 22, color: selected ? AppColor.primary : AppColor.textTertiary),
+              Icon(
+                selected ? Icons.radio_button_checked : Icons.radio_button_off,
+                size: 22,
+                color: selected ? AppColor.primary : AppColor.textTertiary,
+              ),
               const SizedBox(width: 12),
-              Text(label, style: selected ? AppTypography.listTitle.withColor(AppColor.textPrimary) : AppTypography.body.withColor(AppColor.textPrimary)),
+              Text(
+                label,
+                style: selected
+                    ? AppTypography.listTitle.withColor(AppColor.textPrimary)
+                    : AppTypography.body.withColor(AppColor.textPrimary),
+              ),
             ],
           ),
         ),
@@ -438,9 +487,15 @@ class _RecommendPeerFormScreenState extends State<RecommendPeerFormScreen> {
     );
   }
 
-  Widget _chip({required String label, required bool selected, required VoidCallback onTap}) {
+  Widget _chip({
+    required String label,
+    required bool selected,
+    required VoidCallback onTap,
+  }) {
     return Material(
-      color: selected ? AppColor.primaryUltraLight : AppColor.backgroundSecondary,
+      color: selected
+          ? AppColor.primaryUltraLight
+          : AppColor.backgroundSecondary,
       borderRadius: BorderRadius.circular(20),
       child: InkWell(
         onTap: onTap,
@@ -449,9 +504,17 @@ class _RecommendPeerFormScreenState extends State<RecommendPeerFormScreen> {
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: selected ? AppColor.primary : AppColor.borderLight, width: selected ? 1.5 : 1),
+            border: Border.all(
+              color: selected ? AppColor.primary : AppColor.borderLight,
+              width: selected ? 1.5 : 1,
+            ),
           ),
-          child: Text(label, style: selected ? AppTypography.label.withColor(AppColor.primary) : AppTypography.bodyMedium.withColor(AppColor.textPrimary)),
+          child: Text(
+            label,
+            style: selected
+                ? AppTypography.label.withColor(AppColor.primary)
+                : AppTypography.bodyMedium.withColor(AppColor.textPrimary),
+          ),
         ),
       ),
     );
@@ -465,9 +528,21 @@ class _RecommendPeerFormScreenState extends State<RecommendPeerFormScreen> {
       fillColor: AppColor.inputBackground,
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: AppColor.inputBorder)),
-      focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: AppColor.inputBorderFocused, width: 1.5)),
-      errorBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: AppColor.error)),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(color: AppColor.inputBorder),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(
+          color: AppColor.inputBorderFocused,
+          width: 1.5,
+        ),
+      ),
+      errorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(color: AppColor.error),
+      ),
     );
   }
 

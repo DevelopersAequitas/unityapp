@@ -1,15 +1,14 @@
-
-import 'package:flutter/material.dart';       
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:unity/bloc/auth/auth_bloc.dart';
-import 'package:unity/bloc/auth/auth_event.dart';
 import 'package:unity/bloc/post_feed/post_feed_bloc.dart';
 import 'package:unity/bloc/post_feed/post_feed_event.dart';
 import 'package:unity/bloc/post_feed/post_feed_state.dart';
 import 'package:unity/bloc/coin/coin_bloc.dart';
 import 'package:unity/bloc/coin/coin_event.dart';
 import 'package:unity/bloc/coin/coin_state.dart';
+import 'package:unity/features/notifications/presentation/screens/notification_screen.dart';
+import 'package:unity/features/requirements/presentation/screens/my_requirements_screen.dart';
 import 'package:unity/widgets/coin_notification_dialog.dart';
 import 'package:unity/services/coin_service.dart';
 import 'package:unity/services/settings_preferences_service.dart';
@@ -19,27 +18,21 @@ import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/widgets/post_card.dart';
 import 'package:unity/widgets/comment_bottom_sheet.dart';
 import 'package:unity/widgets/bottom_nav_bar.dart';
+// import 'package:unity/widgets/shared_app_bar.dart';
 import 'package:unity/widgets/shimmer_widget.dart';
-import 'package:unity/screen/my_activity_screen.dart';
+import 'package:unity/services/chat_service.dart';
 import 'package:unity/screen/create_post_screen.dart';
 import 'package:unity/screen/my_connections_screen.dart';
-import 'package:unity/screen/profile_screen.dart';
+import 'package:unity/widgets/animated_rank_avatar.dart';
+import 'package:unity/screen/main_layout_screen.dart';
+import 'package:unity/features/profile/presentation/screens/profile_screen.dart';
 import 'package:unity/screen/coins_screen.dart';
-import 'package:unity/screen/login_screen.dart';
 import 'package:unity/screen/timeline_feed_screen.dart';
-import 'package:unity/screen/requirements_screen.dart';
 import 'package:unity/screen/events_list_screen.dart';
 import 'package:unity/screen/event_gallery_screen.dart';
-import 'package:unity/screen/feed_screen.dart';
-import 'package:unity/screen/p2p_meetings_screen.dart';
 import 'package:unity/services/profile_service.dart';
-import 'package:unity/models/profile_model.dart';
-import 'package:unity/screen/member_profile_screen.dart';
-import 'package:unity/screen/circulars_screen.dart';
-import 'package:unity/screen/settings_screen.dart';
-import 'package:unity/screen/ask_form_screen.dart';
-import 'package:unity/screen/latest_updates_screen.dart';
-import 'package:unity/theme/avatar/app_avatar_sizes.dart';
+import 'package:unity/models/circle_model.dart';
+import 'package:unity/screen/circle_group_chat_screen.dart';
 import 'package:unity/widgets/activities_bottom_sheet.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'dart:io';
@@ -52,39 +45,33 @@ import 'package:path_provider/path_provider.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:unity/screen/chat_list_screen.dart';
 import 'package:unity/services/connection_service.dart';
-import 'package:unity/services/chat_service.dart';
+import 'package:unity/services/circle_chat_service.dart';
+import 'package:unity/services/circle_service.dart';
+import 'package:unity/services/circle_chat_service.dart';
+import 'package:unity/models/circle_chat_models.dart';
 import 'package:unity/services/access_control_service.dart';
+import 'package:unity/services/p2p_meeting_service.dart';
+import 'package:unity/models/profile_model.dart';
 import 'package:unity/widgets/subscription_bottom_sheet.dart';
 import 'package:unity/screen/life_impact_history_screen.dart';
-import 'package:unity/screen/notifications_screen.dart';
 import 'package:unity/services/impact_service.dart';
+import 'package:unity/screen/report_post_dialog_home.dart';
+import 'package:unity/widgets/rank_badge_widget.dart';
 
 class _ProfileCompletionAvatar extends StatelessWidget {
   final String avatarUrl;
+  final String userName;
   final int completionPercentage;
   final double size;
   final double avatarRadius;
 
   const _ProfileCompletionAvatar({
     required this.avatarUrl,
+    required this.userName,
     required this.completionPercentage,
-    this.size = 44,
-    this.avatarRadius = 16,
+    this.size = 38,
+    this.avatarRadius = 14,
   });
-
-  ImageProvider _resolveAvatarImageProvider() {
-    final trimmed = avatarUrl.trim();
-    if (trimmed.isEmpty) {
-      return const AssetImage('assets/peersuser.png');
-    }
-    if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
-      return NetworkImage(trimmed);
-    }
-    if (trimmed.startsWith('assets/')) {
-      return AssetImage(trimmed);
-    }
-    return const AssetImage('assets/peersuser.png');
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -99,16 +86,16 @@ class _ProfileCompletionAvatar extends StatelessWidget {
         children: [
           CircularProgressIndicator(
             value: progress,
-            strokeWidth: 4,
+            strokeWidth: 3,
             backgroundColor: Colors.grey.shade300,
-            valueColor:
-                const AlwaysStoppedAnimation<Color>(AppColor.primary),
+            valueColor: const AlwaysStoppedAnimation<Color>(AppColor.primary),
             strokeCap: StrokeCap.round,
           ),
-          CircleAvatar(
-            radius: avatarRadius,
-            backgroundColor: Colors.grey.shade200,
-            backgroundImage: _resolveAvatarImageProvider(),
+          AnimatedRankAvatar(
+            avatarUrl: avatarUrl,
+            userName: userName,
+            size: avatarRadius * 2,
+            showRank: false,
           ),
         ],
       ),
@@ -117,11 +104,12 @@ class _ProfileCompletionAvatar extends StatelessWidget {
 }
 
 /// HomeScreen - Protected screen that requires authentication
-/// 
+///
 /// This screen is wrapped with AuthGuard to ensure only logged-in users can access it.
 /// If user is not logged in, they will be redirected to LoginScreen.
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key});
+  final bool isNestedTab;
+  const HomeScreen({super.key, this.isNestedTab = false});
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -138,6 +126,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   final ImpactService _impactService = ImpactService();
   final ConnectionService _connectionService = ConnectionService();
   final ChatService _chatService = ChatService();
+  final CircleChatService _circleChatService = CircleChatService();
+  final CircleService _circleService = CircleService();
+  final P2PMeetingService _meetingService = P2PMeetingService();
 
   /// Periodic timer to keep badges (connections + chat unread) in sync
   /// without requiring manual refresh or navigation.
@@ -146,29 +137,47 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   /// Pending connection requests count (who can connect with you)
   int _connectionRequestsCount = 0;
-  /// Total unread messages across all chats
+
+  /// Pending meeting requests count
+  int _meetingRequestsCount = 0;
+
+  /// Total unread general notifications count
+  int _unreadNotificationsCount = 0;
+  String? _latestNotificationIdFetched;
+
+  /// Total unread messages across all chats (Private + Circle)
   int _chatUnreadCount = 0;
-  // Notification badge count removed.
+
+  /// Track last seen message IDs to show notifications for new ones
+  final Set<String> _notifiedMessageIds = {};
 
   /// Total Impact (from GET /life-impact/history)
   int _totalImpactCount = 0;
-  bool _loadingTotalImpact = false; // used only for first load / explicit refresh
+  bool _loadingTotalImpact =
+      false; // used only for first load / explicit refresh
   bool _impactPollInFlight = false; // prevents overlapping silent refreshes
-  int _impactLoadGeneration = 0; // ignore stale responses if a newer load started
-
+  int _impactLoadGeneration =
+      0; // ignore stale responses if a newer load started
 
   /// Fetch report reasons from API: GET /posts/report-reasons
   Future<List<Map<String, dynamic>>> _fetchReportReasons() async {
     try {
-      final response =
-          await _apiService.get('/posts/report-reasons', requiresAuth: true);
+      final response = await _apiService.get(
+        '/posts/report-reasons',
+        requiresAuth: true,
+      );
       if (response.statusCode == 200 || response.statusCode == 201) {
         final data = jsonDecode(response.body);
-        final root = data is Map<String, dynamic> ? (data['data'] ?? data) : data;
-        final items = (root is Map<String, dynamic> ? root['items'] : null)
+        final root = data is Map<String, dynamic>
+            ? (data['data'] ?? data)
+            : data;
+        final items =
+            (root is Map<String, dynamic> ? root['items'] : null)
                 as List<dynamic>? ??
             [];
-        final list = items.whereType<Map<String, dynamic>>().toList(growable: true);
+        final list = items.whereType<Map<String, dynamic>>().toList(
+          growable: true,
+        );
         list.sort((a, b) {
           final orderA = a['sort_order'] as int? ?? 0;
           final orderB = b['sort_order'] as int? ?? 0;
@@ -199,11 +208,15 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     context.read<PostFeedBloc>().add(const FetchPostsEvent());
     // Load connection requests count (who can connect with you)
     _loadConnectionRequestsCount();
+    // Load meeting requests count (pending P2P meetings)
+    _loadMeetingRequestsCount();
     // Load chat unread count (conversation status)
     _loadChatUnreadCount();
     // Load total impact count for app bar
     _loadTotalImpactCount();
-    // Notifications badge count removed per UI requirement.
+    // Load general notifications unread state
+    _loadNotificationCount();
+
     _startImpactAutoRefresh();
 
     // Keep badges up to date automatically while the user is on HomeScreen,
@@ -212,8 +225,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       // Avoid calling setState after dispose
       if (!mounted) return;
       _loadConnectionRequestsCount();
+      _loadMeetingRequestsCount();
       _loadChatUnreadCount();
-      // Notifications badge count removed per UI requirement.
+      _loadNotificationCount();
     });
 
     // Setup scroll listener for pagination
@@ -228,50 +242,192 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         setState(() {
           _connectionRequestsCount = requests.length;
         });
+        // Sync badge with the bottom navigation bar
+        final layoutState = context
+            .findAncestorStateOfType<MainLayoutScreenState>();
+        layoutState?.refreshRequestsCount();
       }
     } catch (_) {
       // Silently ignore - badge will show 0
     }
   }
 
-  /// Load total unread messages across all chats
-  Future<void> _loadChatUnreadCount() async {
+  /// Load pending meeting requests count
+  Future<void> _loadMeetingRequestsCount() async {
     try {
-      // 1) Load all chats
-      final chats = await _chatService.getChats();
-
-      // 2) For each chat, load its messages and count ONLY messages that:
-      //    - are not read (isRead == false)
-      //    - are sent by the OTHER user (so we don't count your own messages)
-      //
-      // This ensures we never count "today's messages" or old messages,
-      // only the ones that are truly unread for the current user.
-      int totalUnreadMessages = 0;
-      for (final chat in chats) {
-        final otherId = chat.otherUser?.id;
-        if (otherId == null || otherId.isEmpty) continue;
-
-        final messages = await _chatService.getMessages(
-          chat.id,
-          page: 1,
-          perPage: 100,
-        );
-
-        final unreadInThisChat = messages
-            .where((m) => !m.isRead && m.senderId == otherId)
-            .length;
-        totalUnreadMessages += unreadInThisChat;
-      }
-
+      final count = await _meetingService.getPendingMeetingCount();
       if (mounted) {
         setState(() {
-          _chatUnreadCount =
-              totalUnreadMessages < 0 ? 0 : totalUnreadMessages;
+          _meetingRequestsCount = count;
         });
       }
     } catch (_) {
       // Silently ignore - badge will show 0
     }
+  }
+
+  /// Load total unread messages across all chats (Private + Circle)
+  Future<void> _loadChatUnreadCount() async {
+    try {
+      int totalUnreadMessages = 0;
+
+      // 1) Private Chats
+      final chats = await _chatService.getChats();
+      for (final chat in chats) {
+        if (chat.unreadCount > 0) {
+          totalUnreadMessages += chat.unreadCount;
+        }
+      }
+
+      // 2) Circle Chats
+      final circles = await _circleService.fetchMyCircles();
+      for (final circle in circles) {
+        if (circle.unreadCount > 0) {
+          totalUnreadMessages += circle.unreadCount;
+        }
+      }
+
+      if (mounted) {
+        setState(() {
+          _chatUnreadCount = totalUnreadMessages < 0 ? 0 : totalUnreadMessages;
+        });
+      }
+    } catch (_) {
+      // Silently ignore - badge will show current count
+    }
+  }
+
+  /// Show an in-app notification for a new message (WhatsApp style)
+  void _showNewMessageNotification({
+    required String title,
+    required String body,
+    required String messageId,
+    String? circleId,
+    String? avatarUrl,
+    bool isCircle = false,
+    CircleModel? circle,
+  }) {
+    if (_notifiedMessageIds.contains(messageId)) return;
+    _notifiedMessageIds.add(messageId);
+
+    late OverlayEntry entry;
+
+    // Play sound (using existing dialog helper)
+    CoinNotificationDialog.playSoundOnly();
+
+    entry = OverlayEntry(
+      builder: (context) {
+        final mediaQuery = MediaQuery.of(context);
+        final topPadding = mediaQuery.padding.top + 8;
+
+        return Positioned(
+          top: topPadding,
+          left: 8,
+          right: 8,
+          child: Material(
+            color: Colors.transparent,
+            child: Dismissible(
+              key: UniqueKey(),
+              direction: DismissDirection.horizontal,
+              onDismissed: (_) {
+                if (entry.mounted) entry.remove();
+              },
+              child: GestureDetector(
+                onTap: () {
+                  if (entry.mounted) entry.remove();
+                  if (isCircle && circle != null) {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) =>
+                            CircleGroupChatScreen(circle: circle),
+                      ),
+                    );
+                  } else {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => const ChatListScreen(),
+                      ),
+                    );
+                  }
+                },
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 10,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF075E54), // WhatsApp-style green
+                    borderRadius: BorderRadius.circular(18),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withOpacity(0.28),
+                        blurRadius: 14,
+                        offset: const Offset(0, 6),
+                      ),
+                    ],
+                  ),
+                  child: Row(
+                    children: [
+                      AnimatedRankAvatar(
+                        avatarUrl: avatarUrl ?? '',
+                        userName: title,
+                        size: 48,
+                        showRank: false,
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              isCircle ? 'New circle message' : 'New message',
+                              style: AppTypography.captionSmall.withColor(
+                                Colors.white70,
+                              ),
+                            ),
+                            Text(
+                              title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppTypography.bodyMedium.semiBold
+                                  .withColor(Colors.white),
+                            ),
+                            Text(
+                              body,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppTypography.bodySmall.withColor(
+                                Colors.white,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      const Icon(
+                        Icons.chat_bubble_rounded,
+                        color: Colors.white70,
+                        size: 20,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+
+    Overlay.of(context).insert(entry);
+
+    // Auto-dismiss
+    Future.delayed(const Duration(milliseconds: 3200), () {
+      if (entry.mounted) entry.remove();
+    });
   }
 
   @override
@@ -284,7 +440,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   void _onScroll() {
-    if (_scrollController.position.pixels >= 
+    if (_scrollController.position.pixels >=
         _scrollController.position.maxScrollExtent * 0.8) {
       // Load more when user scrolls to 80% of the list
       final state = context.read<PostFeedBloc>().state;
@@ -315,15 +471,63 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     });
   }
 
-  // Notification badge count removed.
+  /// Load total number of non-meeting notifications to track unread state
+  Future<void> _loadNotificationCount() async {
+    try {
+      final response = await _apiService.get(
+        '/notifications',
+        requiresAuth: true,
+      );
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        final decoded = jsonDecode(response.body);
+        dynamic data = decoded;
+        if (decoded is Map<String, dynamic>) {
+          data = decoded['data'] ?? decoded;
+        }
+
+        List<Map<String, dynamic>> items = const [];
+        if (data is Map<String, dynamic> && data['items'] is List) {
+          items = (data['items'] as List)
+              .whereType<Map<String, dynamic>>()
+              .toList();
+        } else if (data is List) {
+          items = data.whereType<Map<String, dynamic>>().toList();
+        }
+
+        if (items.isNotEmpty) {
+          _latestNotificationIdFetched = items.first['id'].toString();
+        }
+
+        String? lastSeenId = await SettingsPreferencesService.getLastSeenNotificationId();
+        int unreadCount = 0;
+
+        if (lastSeenId == null) {
+          unreadCount = items.length; // Default to all unread if never seen
+        } else {
+          for (var item in items) {
+            if (item['id'].toString() == lastSeenId) break;
+            unreadCount++;
+          }
+        }
+
+        if (mounted) {
+          setState(() {
+            _unreadNotificationsCount = unreadCount;
+          });
+        }
+      }
+    } catch (_) {
+      // Silently ignore
+    }
+  }
+
+  // Notification badge logic helpers
 
   /// JSON objects from [jsonDecode] are not always typed as [Map<String, dynamic>].
   Map<String, dynamic>? _jsonObjectToStringKeyMap(dynamic value) {
     if (value is Map<String, dynamic>) return value;
     if (value is Map) {
-      return value.map(
-        (dynamic k, dynamic v) => MapEntry(k.toString(), v),
-      );
+      return value.map((dynamic k, dynamic v) => MapEntry(k.toString(), v));
     }
     return null;
   }
@@ -374,7 +578,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           if (v is Map || v is List) walk(v);
         }
       } else if (node is List) {
-        for (final e in node) walk(e);
+        for (final e in node) {
+          walk(e);
+        }
       }
     }
 
@@ -384,7 +590,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   /// Parses GET `/life-impact/history` JSON.
   (int total, bool hadExplicitTotal) _parseTotalLifeImpactedFromHistory(
-      dynamic decoded) {
+    dynamic decoded,
+  ) {
     final fromKey = _deepReadTotalLifeImpacted(decoded);
     if (fromKey != null) return (fromKey, true);
     final sum = _sumImpactValuesUnderItemsTrees(decoded);
@@ -400,14 +607,17 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     }
     final int generation = ++_impactLoadGeneration;
     try {
-      final response =
-          await _apiService.get('/life-impact/history', requiresAuth: true);
+      final response = await _apiService.get(
+        '/life-impact/history',
+        requiresAuth: true,
+      );
       if (response.statusCode != 200 && response.statusCode != 201) {
         throw Exception(_apiService.extractErrorMessage(response));
       }
 
-      final rawUtf8 =
-          utf8.decode(response.bodyBytes, allowMalformed: true).trimLeft();
+      final rawUtf8 = utf8
+          .decode(response.bodyBytes, allowMalformed: true)
+          .trimLeft();
       final rawJson = rawUtf8.startsWith('\uFEFF')
           ? rawUtf8.substring(1)
           : rawUtf8;
@@ -517,11 +727,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
     try {
       final result = await _profileService.getProfile();
-      
+
       if (mounted) {
         if (result['success'] == true) {
           final data = result['data'];
-          
+
           // Extract profile data from API response
           Map<String, dynamic> profileData;
           if (data is Map<String, dynamic>) {
@@ -538,11 +748,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           await AccessControlService.initFromProfile(profileData);
 
           final String? about = (() {
-            final raw = (profileData['about']?.toString() ??
-                    profileData['short_bio']?.toString() ??
-                    profileData['bio']?.toString() ??
-                    '')
-                .trim();
+            final raw =
+                (profileData['about']?.toString() ??
+                        profileData['short_bio']?.toString() ??
+                        profileData['bio']?.toString() ??
+                        '')
+                    .trim();
             return raw.isNotEmpty ? raw : null;
           })();
 
@@ -567,8 +778,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           })();
 
           final String? experienceSummary = (() {
-            final raw =
-                (profileData['experience_summary']?.toString() ?? '').trim();
+            final raw = (profileData['experience_summary']?.toString() ?? '')
+                .trim();
             return raw.isNotEmpty ? raw : null;
           })();
 
@@ -596,24 +807,36 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           setState(() {
             _profile = UserProfile(
               id: profileData['id']?.toString() ?? '1',
-              fullName: profileData['display_name']?.toString() ?? 
-                       (profileData['first_name'] != null || profileData['last_name'] != null
-                           ? '${profileData['first_name'] ?? ''} ${profileData['last_name'] ?? ''}'.trim()
-                           : 'User'),
+              fullName:
+                  profileData['display_name']?.toString() ??
+                  (profileData['first_name'] != null ||
+                          profileData['last_name'] != null
+                      ? '${profileData['first_name'] ?? ''} ${profileData['last_name'] ?? ''}'
+                            .trim()
+                      : 'User'),
               username: profileData['username']?.toString() ?? '@user',
-              bio: profileData['short_bio']?.toString() ?? 
-                   profileData['bio']?.toString() ?? 
-                   profileData['about']?.toString() ?? 
-                   '',
+              bio:
+                  profileData['short_bio']?.toString() ??
+                  profileData['bio']?.toString() ??
+                  profileData['about']?.toString() ??
+                  '',
               avatar: _extractProfilePhotoUrl(profileData),
               location: profileData['location']?.toString(),
               website: profileData['website']?.toString(),
-              posts: profileData['posts'] is int ? profileData['posts'] : 
-                     (int.tryParse(profileData['posts']?.toString() ?? '0') ?? 0),
-              connections: profileData['connections'] is int ? profileData['connections'] : 
-                          (int.tryParse(profileData['connections']?.toString() ?? '0') ?? 0),
-              badges: profileData['badges'] is int ? profileData['badges'] : 
-                     (int.tryParse(profileData['badges']?.toString() ?? '0') ?? 0),
+              posts: profileData['posts'] is int
+                  ? profileData['posts']
+                  : (int.tryParse(profileData['posts']?.toString() ?? '0') ??
+                        0),
+              connections: profileData['connections'] is int
+                  ? profileData['connections']
+                  : (int.tryParse(
+                          profileData['connections']?.toString() ?? '0',
+                        ) ??
+                        0),
+              badges: profileData['badges'] is int
+                  ? profileData['badges']
+                  : (int.tryParse(profileData['badges']?.toString() ?? '0') ??
+                        0),
               isOwnProfile: true,
               firstName: profileData['first_name']?.toString(),
               lastName: profileData['last_name']?.toString(),
@@ -626,10 +849,15 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               experienceSummary: experienceSummary,
               skills: skills,
               interests: interests,
+              medalRank:
+                  profileData['medal_rank']?.toString() ??
+                  profileData['rank']?.toString() ??
+                  profileData['medalRank']?.toString(),
             );
             _isLoadingProfile = false;
           });
 
+          // Profile data is already enriched by ProfileService
         } else {
           // If API call fails, use default profile
           setState(() {
@@ -673,6 +901,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     }
   }
 
+  // Rank and member details are now handled within ProfileService.getProfile()
+
   /// Extract profile photo URL from API response
   String _extractProfilePhotoUrl(Map<String, dynamic> profileData) {
     // Try to get URL from nested profile_photo object
@@ -685,9 +915,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     }
 
     // Try direct URL fields
-    final url = profileData['profile_photo_url']?.toString() ?? 
-                profileData['avatar_url']?.toString() ??
-                profileData['avatar']?.toString();
+    final url =
+        profileData['profile_photo_url']?.toString() ??
+        profileData['avatar_url']?.toString() ??
+        profileData['avatar']?.toString();
     if (url != null && url.isNotEmpty && url.startsWith('http')) {
       return url;
     }
@@ -699,10 +930,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   Future<void> _handleLike(PostModel post) async {
     // Dispatch ToggleLikeEvent to BLoC for optimistic update
     context.read<PostFeedBloc>().add(
-      ToggleLikeEvent(
-        postId: post.id,
-        isLiked: post.isLiked,
-      ),
+      ToggleLikeEvent(postId: post.id, isLiked: post.isLiked),
     );
   }
 
@@ -756,7 +984,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       // If post has an image, share both text and image
       if (post.imageUrl != null && post.imageUrl!.isNotEmpty) {
         final imageUrl = post.imageUrl!;
-        
+
         // Check if it's a network image
         if (imageUrl.startsWith('http://') || imageUrl.startsWith('https://')) {
           // Download and share image with text
@@ -765,16 +993,18 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             if (response.statusCode == 200) {
               final bytes = response.bodyBytes;
               final tempDir = await getTemporaryDirectory();
-              final file = File('${tempDir.path}/share_image_${DateTime.now().millisecondsSinceEpoch}.jpg');
+              final file = File(
+                '${tempDir.path}/share_image_${DateTime.now().millisecondsSinceEpoch}.jpg',
+              );
               await file.writeAsBytes(bytes);
-              
+
               await Share.shareXFiles(
                 [XFile(file.path)],
                 text: shareText,
                 subject: 'Post from ${post.userName}',
                 sharePositionOrigin: sharePositionOrigin,
               );
-              
+
               // Clean up temporary file after a delay
               Future.delayed(const Duration(seconds: 5), () {
                 try {
@@ -785,7 +1015,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   // Ignore cleanup errors
                 }
               });
-              
+
               return;
             }
           } catch (e) {
@@ -794,7 +1024,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           }
         }
       }
-      
+
       // Fallback to text-only share
       await Share.share(
         shareText,
@@ -804,222 +1034,54 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     } catch (e) {
       // Handle any errors gracefully
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error sharing post: $e')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Error sharing post: $e')));
       }
     }
   }
 
   void _handleReport(PostModel post) {
-    final TextEditingController detailsController = TextEditingController();
-    int? selectedReasonId;
-
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (context) {
-        return FutureBuilder<List<Map<String, dynamic>>>(
-          future: _fetchReportReasons(),
-          builder: (context, snapshot) {
-            if (snapshot.connectionState == ConnectionState.waiting) {
-              return Container(
-                decoration: const BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-                ),
-                padding: const EdgeInsets.all(24),
-                child: const Center(child: CircularProgressIndicator()),
-              );
-            }
-            if (snapshot.hasError || !snapshot.hasData) {
-              return Container(
-                decoration: const BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-                ),
-                padding: const EdgeInsets.all(24),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      'Unable to load report reasons.',
-                      style: AppTypography.bodyLarge.copyWith(
-                        color: AppColor.headingtext,
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    ElevatedButton(
-                      onPressed: () => Navigator.pop(context),
-                      child: const Text('Close'),
-                    ),
-                  ],
-                ),
-              );
-            }
-            final reasons = snapshot.data!;
-            return StatefulBuilder(
-              builder: (context, setModalState) => Container(
-                decoration: const BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-                ),
-                padding: const EdgeInsets.only(
-                  left: 24,
-                  right: 24,
-                  top: 24,
-                  bottom: 24,
-                ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          'Report Post',
-                          style: AppTypography.h2.copyWith(
-                            color: AppColor.headingtext,
-                          ),
-                        ),
-                        IconButton(
-                          icon: const Icon(Icons.close),
-                          onPressed: () => Navigator.pop(context),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      'Why are you reporting this? Your feedback is important to us.',
-                      style: AppTypography.bodySmall.copyWith(
-                        color: Colors.grey,
-                      ),
-                    ),
-                    const SizedBox(height: 20),
-                    Flexible(
-                      child: SingleChildScrollView(
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: reasons.map((reason) {
-                            final id = reason['id'];
-                            final title =
-                                (reason['title'] ?? '').toString().trim();
-                            if (id == null || title.isEmpty) {
-                              return const SizedBox.shrink();
-                            }
-                            return RadioListTile<int>(
-                              title: Text(title),
-                              value: id as int,
-                              groupValue: selectedReasonId,
-                              onChanged: (value) {
-                                setModalState(() {
-                                  selectedReasonId = value;
-                                });
-                              },
-                              activeColor: AppColor.buttonbackgroundcolor,
-                              contentPadding: EdgeInsets.zero,
-                            );
-                          }).toList(),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    TextField(
-                      controller: detailsController,
-                      maxLines: 3,
-                      decoration: InputDecoration(
-                        hintText: 'Please Provide More Details...',
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          borderSide: BorderSide(color: Colors.grey.shade300),
-                        ),
-                        enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          borderSide: BorderSide(color: Colors.grey.shade300),
-                        ),
-                        focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          borderSide: BorderSide(
-                              color: AppColor.buttonbackgroundcolor),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 24),
-                    SizedBox(
-                      width: double.infinity,
-                      child: ElevatedButton(
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColor.buttonbackgroundcolor,
-                          padding: const EdgeInsets.symmetric(vertical: 16),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                        ),
-                        onPressed: () async {
-                          if (selectedReasonId == null) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text(
-                                  'Please select a reason to continue.',
-                                ),
-                              ),
-                            );
-                            return;
-                          }
-                          try {
-                            final response = await _apiService.post(
-                              '/posts/${post.id}/report',
-                              body: {'reason_id': selectedReasonId},
-                              requiresAuth: true,
-                            );
-                            if (!mounted) return;
-                            if (response.statusCode == 200 ||
-                                response.statusCode == 201) {
-                              Navigator.pop(context);
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text(
-                                    'Report submitted. Thank you!',
-                                  ),
-                                ),
-                              );
-                            } else {
-                              final message =
-                                  _apiService.extractErrorMessage(response);
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(content: Text(message)),
-                              );
-                            }
-                          } catch (e) {
-                            if (!mounted) return;
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text(
-                                  'Failed to submit report. Please try again.',
-                                ),
-                              ),
-                            );
-                          }
-                        },
-                        child: Text(
-                          'Submit Report',
-                          style: AppTypography.bodyLarge.copyWith(
-                            color: Colors.white,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            );
-          },
-        );
+        return ReportPostDialogHomeScreen(post: post, apiService: _apiService);
       },
     );
+  }
+
+  Future<void> _handleBlock(PostModel post) async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Block User'),
+        content: Text(
+          'Are you sure you want to block ${post.userName}? All their posts will be removed from your feed.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            style: TextButton.styleFrom(foregroundColor: AppColor.error),
+            child: const Text('Block'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirm == true) {
+      if (mounted) {
+        context.read<PostFeedBloc>().add(BlockUserEvent(userId: post.userId));
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('User blocked successfully')),
+        );
+      }
+    }
   }
 
   Future<bool> _onWillPop() async {
@@ -1037,23 +1099,24 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         );
         return false;
       }
-    } 
+    }
     return true;
   }
-
-
 
   Future<void> _rateApp() async {
     try {
       String url;
       if (Platform.isAndroid) {
-        url = 'https://play.google.com/store/apps/details?id=com.peers.peersunity';
+        url =
+            'https://play.google.com/store/apps/details?id=com.peers.peersunity';
       } else if (Platform.isIOS) {
         // Note: Replace with actual App Store ID when app is published
         url = 'https://apps.apple.com/app/id1234567890';
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Rating not available on this platform')),
+          const SnackBar(
+            content: Text('Rating not available on this platform'),
+          ),
         );
         return;
       }
@@ -1070,9 +1133,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error: $e')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Error: $e')));
       }
     }
   }
@@ -1105,9 +1168,9 @@ Just explore and see if it resonates.''';
       );
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error sharing app: $e')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Error sharing app: $e')));
       }
     }
   }
@@ -1142,7 +1205,6 @@ Just explore and see if it resonates.''';
     );
   }
 
-
   void _onTabTapped(int index) {
     // Close drawer if it's open before navigation
     try {
@@ -1160,58 +1222,45 @@ Just explore and see if it resonates.''';
     } catch (e) {
       // If context is not available, proceed with navigation
     }
-    
+
     _performNavigation(index);
   }
 
   void _performNavigation(int index) {
+    if (index == 2) {
+      // Open unified activities bottom sheet from center (+) button
+      showActivitiesBottomSheet(context);
+      return;
+    }
+
     setState(() {
       _currentIndex = index;
     });
 
-    switch (index) {
-      case 0:
-        // If already on home, scroll feed to top.
-        if (_scrollController.hasClients) {
-          _scrollController.animateTo(
-            0,
-            duration: const Duration(milliseconds: 350),
-            curve: Curves.easeOutCubic,
-          );
-        }
-        break;
-      case 1:
-        // My Peers tab: for free_peer users allow only follow-style connections,
-        // but still navigate to connections list (MyConnectionsScreen enforces details).
-        Navigator.pushReplacement(
+    if (index == 0) {
+      // If already on home, scroll feed to top.
+      if (_scrollController.hasClients) {
+        _scrollController.animateTo(
+          0,
+          duration: const Duration(milliseconds: 350),
+          curve: Curves.easeOutCubic,
+        );
+      }
+    } else {
+      if (!widget.isNestedTab) {
+        Navigator.pushAndRemoveUntil(
           context,
           MaterialPageRoute(
-            builder: (context) => const MyConnectionsScreen(
-              showOnlyConnections: true,
-              bottomNavIndex: 1, // Highlight My Peers tab
-            ),
+            builder: (context) => MainLayoutScreen(initialIndex: index),
           ),
+          (route) => false,
         );
-        break;
-      case 2:
-        // Open unified activities bottom sheet from center (+) button
-        showActivitiesBottomSheet(context);
-        break;
-      case 3:
-        // Always open Circles from the bottom-nav "My Circle" tab.
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(builder: (context) => const FeedScreen()),
+      } else {
+        // If we are nested, find the MainLayoutScreen State and change the tab.
+        context.findAncestorStateOfType<MainLayoutScreenState>()?.changeTab(
+          index,
         );
-        break;
-      case 4:
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(
-            builder: (context) => const LatestUpdatesScreen(),
-          ),
-        );
-        break;
+      }
     }
   }
 
@@ -1219,7 +1268,7 @@ Just explore and see if it resonates.''';
   Widget build(BuildContext context) {
     // Don't refresh recommendations on every build
     // Only refresh when app reopens (handled in didChangeAppLifecycleState)
-    
+
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (bool didPop, dynamic result) async {
@@ -1239,10 +1288,12 @@ Just explore and see if it resonates.''';
       child: BlocListener<CoinBloc, CoinState>(
         listener: (context, state) async {
           // Show notification when coins increase
-          if (state is CoinLoaded && state.hasIncreased && state.increaseAmount != null) {
+          if (state is CoinLoaded &&
+              state.hasIncreased &&
+              state.increaseAmount != null) {
             // Get the latest transaction to determine activity type
             String message = 'Peers Global Coins';
-            
+
             // Try to fetch coin history to get latest activity type
             try {
               final coinService = CoinService();
@@ -1252,14 +1303,22 @@ Just explore and see if it resonates.''';
                 final items = data['items'] as List<dynamic>? ?? [];
                 if (items.isNotEmpty) {
                   final latestItem = items.first as Map<String, dynamic>;
-                  final activityType = latestItem['activity_type']?.toString().toLowerCase() ?? '';
-                  final reasonLabel = latestItem['reason_label']?.toString().toLowerCase() ?? '';
-                  final activityTitle = latestItem['activity_title']?.toString().toLowerCase() ?? '';
+                  final activityType =
+                      latestItem['activity_type']?.toString().toLowerCase() ??
+                      '';
+                  final reasonLabel =
+                      latestItem['reason_label']?.toString().toLowerCase() ??
+                      '';
+                  final activityTitle =
+                      latestItem['activity_title']?.toString().toLowerCase() ??
+                      '';
                   final combined = '$activityType $reasonLabel $activityTitle';
 
-                  if (combined.contains('business') && combined.contains('deal')) {
+                  if (combined.contains('business') &&
+                      combined.contains('deal')) {
                     message = 'Peers Global Coins for Business Deal';
-                  } else if (combined.contains('p2p') || combined.contains('meeting')) {
+                  } else if (combined.contains('p2p') ||
+                      combined.contains('meeting')) {
                     message = 'Peers Global Coins for P2P Meeting';
                   } else if (combined.contains('referral')) {
                     message = 'Peers Global Coins for Referral Passed';
@@ -1276,8 +1335,12 @@ Just explore and see if it resonates.''';
 
             final isRequirement = message.toLowerCase().contains('requirement');
             final isTimeline = message.toLowerCase().contains('timeline');
-            if (isRequirement && !(await SettingsPreferencesService.getRequirementAlerts())) return;
-            if (isTimeline && !(await SettingsPreferencesService.getTimelineAlerts())) return;
+            if (isRequirement &&
+                !(await SettingsPreferencesService.getRequirementAlerts()))
+              return;
+            if (isTimeline &&
+                !(await SettingsPreferencesService.getTimelineAlerts()))
+              return;
 
             if (context.mounted) {
               CoinNotificationDialog.show(
@@ -1290,277 +1353,375 @@ Just explore and see if it resonates.''';
         },
         child: Scaffold(
           backgroundColor: Colors.white,
-          drawer: _buildDrawer(),
           appBar: AppBar(
-                  backgroundColor: Colors.blue.shade50,
-                  elevation: 0,
-                  actionsPadding: EdgeInsets.zero,
-                  titleSpacing: 6,
-                  toolbarHeight: 68,
-                  leading: Builder(
-                    builder: (context) => IconButton(
-                      icon: const Icon(
-                        Icons.menu,
-                        color: AppColor.headingtext,
-                      ),
-                      onPressed: () => Scaffold.of(context).openDrawer(),
-                    ),
+            backgroundColor: Colors.blue.shade50,
+            leading: Builder(
+              builder: (context) => Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  IconButton(
+                    icon: const Icon(Icons.menu, color: AppColor.headingtext),
+                    onPressed: () => context
+                        .findAncestorStateOfType<MainLayoutScreenState>()
+                        ?.openDrawer(),
                   ),
-                  title: const SizedBox.shrink(),
-                  actions: [
-                    Center(
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: Alignment.center,
-                        child: _buildTotalImpactAction(),
+                  // Meeting badge on drawer icon
+                  if (_meetingRequestsCount > 0)
+                    Positioned(
+                      right: 10,
+                      top: 4,
+                      child: Container(
+                        padding: const EdgeInsets.all(4),
+                        decoration: const BoxDecoration(
+                          color: Colors.red,
+                          shape: BoxShape.circle,
+                        ),
+                        constraints: const BoxConstraints(
+                          minWidth: 16,
+                          minHeight: 16,
+                        ),
+                        child: Text(
+                          _meetingRequestsCount > 99
+                              ? '99+'
+                              : _meetingRequestsCount.toString(),
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 10,
+                            fontWeight: FontWeight.bold,
+                          ),
+                          textAlign: TextAlign.center,
+                        ),
                       ),
                     ),
-                    // Coins Button
-                    BlocBuilder<CoinBloc, CoinState>(
-                      builder: (context, coinState) {
-                        final w = MediaQuery.sizeOf(context).width;
-                        final compact = w < 380;
-                        final ultraCompact = w < 370;
-                        // Get coins balance from state
-                        int coinsBalance = 0;
-                        if (coinState is CoinLoaded) {
-                          coinsBalance = coinState.coinsBalance;
-                        }
-                        
-                        // Format number with commas
-                        String formattedCoins;
-                        if (ultraCompact && coinsBalance >= 1000) {
-                          if (coinsBalance >= 1000000) {
-                            formattedCoins =
-                                '${(coinsBalance / 1000000).toStringAsFixed(1)}M';
-                          } else {
-                            formattedCoins =
-                                '${(coinsBalance / 1000).toStringAsFixed(1)}K';
-                          }
-                        } else {
-                          formattedCoins = coinsBalance.toString();
-                          if (coinsBalance >= 1000) {
-                            formattedCoins =
-                                coinsBalance.toString().replaceAllMapped(
-                              RegExp(r'(\d)(?=(\d{3})+(?!\d))'),
-                              (Match m) => '${m[1]},',
-                            );
-                          }
-                        }
-                        
-                        return Container(
-                          margin: const EdgeInsets.only(right: 2),
-                          child: Material(
-                            color: Colors.transparent,
-                            child: InkWell(
-                              onTap: () async {
-                                // For free_peer users, block opening the Coins screen and show subscription sheet.
-                                await AccessControlService.refreshFromServerIfPossible();
-                                if (AccessControlService.isFreePeer) {
-                                  showSubscriptionBottomSheet(context);
-                                  return;
-                                }
+                ],
+              ),
+            ),
+            // title: const SizedBox.shrink(),
+            actions: [
+              Center(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.center,
+                  child: _buildTotalImpactAction(),
+                ),
+              ),
+              // Coins Button
+              BlocBuilder<CoinBloc, CoinState>(
+                builder: (context, coinState) {
+                  final w = MediaQuery.sizeOf(context).width;
+                  final compact = w < 380;
+                  final ultraCompact = w < 370;
+                  // Get coins balance from state
+                  int coinsBalance = 0;
+                  if (coinState is CoinLoaded) {
+                    coinsBalance = coinState.coinsBalance;
+                  }
 
-                                Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (context) => const CoinsScreen(),
-                                  ),
-                                );
-                              },
-                              borderRadius: BorderRadius.circular(20),
-                              child: Padding(
-                                padding: EdgeInsets.fromLTRB(
-                                  ultraCompact ? 3 : (compact ? 4 : 5),
-                                  ultraCompact ? 5 : (compact ? 6 : 8),
-                                  ultraCompact ? 5 : (compact ? 6 : 8),
-                                  ultraCompact ? 5 : (compact ? 6 : 8),
-                                ),
-                                child: Row(
-                                  children: [
-                                    SizedBox(
-                                      width: ultraCompact ? 24 : (compact ? 28 : 32),
-                                      height: ultraCompact ? 24 : (compact ? 28 : 32),
-                                      child: Image.asset(
-                                        'assets/coin.png',
-                                        fit: BoxFit.contain,
-                                      ),
-                                    ),
-                                    SizedBox(width: ultraCompact ? 2 : (compact ? 3 : 4)),
-                                    Text(
-                                      formattedCoins,
-                                      style: AppTypography.bodyLarge.copyWith(
-                                        color: AppColor.headingtext,
-                                        fontWeight: FontWeight.w600,
-                                        fontSize: ultraCompact ? 13 : null,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ),
-                        );
-                      },
-                    ),
-                    // Connection requests badge - who can connect with you
-                    if (_connectionRequestsCount > 0)
-                      Stack(
-                        clipBehavior: Clip.none,
-                        children: [
-                          IconButton(
-                            icon: const Icon(
-                              Icons.people_outline,
-                              color: AppColor.headingtext,
-                            ),
-                            onPressed: () {
-                              // For free_peer users, block opening full connection requests and show subscription sheet.
-                              if (AccessControlService.isFreePeer) {
-                                showSubscriptionBottomSheet(context);
-                                return;
-                              }
+                  // Format number with commas
+                  String formattedCoins;
+                  if (coinsBalance >= 1000) {
+                    if (coinsBalance >= 1000000) {
+                      formattedCoins =
+                          '${(coinsBalance / 1000000).toStringAsFixed(1)}M';
+                    } else {
+                      formattedCoins =
+                          '${(coinsBalance / 1000).toStringAsFixed(1)}K';
+                    }
+                  } else {
+                    formattedCoins = coinsBalance.toString();
+                  }
 
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (context) => MyConnectionsScreen(
-                                    showOnlyConnections: true,
-                                    initialTabIndex: 2, // Requests tab
-                                    bottomNavIndex: 1,
-                                  ),
-                                ),
-                              ).then((_) {
-                                _loadConnectionRequestsCount();
-                              });
-                            },
-                          ),
-                          Positioned(
-                            right: 4,
-                            top: 4,
-                            child: Container(
-                              padding: const EdgeInsets.all(4),
-                              decoration: const BoxDecoration(
-                                color: Colors.red,
-                                shape: BoxShape.circle,
-                              ),
-                              constraints: const BoxConstraints(
-                                minWidth: 18,
-                                minHeight: 18,
-                              ),
-                              child: Text(
-                                _connectionRequestsCount > 99
-                                    ? '99+'
-                                    : _connectionRequestsCount.toString(),
-                                style: AppTypography.captionSmall.withColor(Colors.white).semiBold,
-                                textAlign: TextAlign.center,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    // Notification bell (before chat icon)
-                    Stack(
-                      clipBehavior: Clip.none,
-                      children: [
-                        IconButton(
-                          tooltip: 'Notifications',
-                          visualDensity: VisualDensity.compact,
-                          padding: EdgeInsets.zero,
-                          constraints: const BoxConstraints(
-                              minWidth: 36, minHeight: 36),
-                          icon: const Icon(
-                            Icons.notifications_none_rounded,
-                            color: AppColor.headingtext,
-                          ),
-                          onPressed: () async {
-                            await Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (context) =>
-                                    const NotificationsScreen(),
-                              ),
-                            );
-                          },
-                        ),
-                        // Notification badge removed.
-                      ],
-                    ),
-                    // Messages icon with unread badge
-                    Stack(
-                      clipBehavior: Clip.none,
-                      children: [
-                        IconButton(
-                          visualDensity: VisualDensity.compact,
-                          padding: EdgeInsets.zero,
-                          constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
-                          icon: const Icon(
-                            Icons.message_outlined,
-                            color: AppColor.headingtext,
-                          ),
-                          onPressed: () async {
-                            await Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (context) => const ChatListScreen(),
-                              ),
-                            );
-                            _loadChatUnreadCount();
-                          },
-                        ),
-                        if (_chatUnreadCount > 0)
-                          Positioned(
-                            right: 4,
-                            top: 4,
-                            child: Container(
-                              padding: const EdgeInsets.all(4),
-                              decoration: const BoxDecoration(
-                                color: Colors.red,
-                                shape: BoxShape.circle,
-                              ),
-                              constraints: const BoxConstraints(
-                                minWidth: 18,
-                                minHeight: 18,
-                              ),
-                              child: Text(
-                                _chatUnreadCount > 99
-                                    ? '99+'
-                                    : _chatUnreadCount.toString(),
-                                style: AppTypography.captionSmall.withColor(Colors.white).semiBold,
-                                textAlign: TextAlign.center,
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
-                    // Profile avatar (image) - after chat icon
-                    Padding(
-                      padding: EdgeInsets.zero,
+                  return Container(
+                    margin: const EdgeInsets.only(right: 0),
+                    child: Material(
+                      color: Colors.transparent,
                       child: InkWell(
-                        onTap: () {
+                        onTap: () async {
+                          // For free_peer users, block opening the Coins screen and show subscription sheet.
+                          await AccessControlService.refreshFromServerIfPossible();
+                          if (AccessControlService.isFreePeer) {
+                            showSubscriptionBottomSheet(context);
+                            return;
+                          }
+
                           Navigator.push(
                             context,
                             MaterialPageRoute(
-                              builder: (context) =>
-                                  const ProfileScreen(isOwnProfile: true),
+                              builder: (context) => const CoinsScreen(),
                             ),
                           );
                         },
-                        borderRadius: BorderRadius.circular(999),
-                        child: _ProfileCompletionAvatar(
-                          avatarUrl: (_profile?.avatar ?? 'assets/peersuser.png'),
-                          completionPercentage:
-                              _profile?.completionPercentage ?? 0,
+                        borderRadius: BorderRadius.circular(20),
+                        child: Padding(
+                          padding: EdgeInsets.fromLTRB(
+                            ultraCompact ? 3 : (compact ? 4 : 5),
+                            ultraCompact ? 5 : (compact ? 6 : 8),
+                            ultraCompact ? 5 : (compact ? 6 : 8),
+                            ultraCompact ? 5 : (compact ? 6 : 8),
+                          ),
+                          child: Row(
+                            children: [
+                              SizedBox(
+                                width: ultraCompact ? 24 : (compact ? 28 : 32),
+                                height: ultraCompact ? 24 : (compact ? 28 : 32),
+                                child: Image.asset(
+                                  'assets/coin.png',
+                                  fit: BoxFit.contain,
+                                ),
+                              ),
+                              SizedBox(
+                                // width: ultraCompact ? 2 : (compact ? 2 : 2),
+                              ),
+                              Text(
+                                formattedCoins,
+                                style: AppTypography.bodyLarge.copyWith(
+                                  color: AppColor.headingtext,
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: ultraCompact ? 13 : null,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ),
-                  ],
+                  );
+                },
+              ),
+              // Connection requests badge - who can connect with you
+              // if (_connectionRequestsCount > 0)
+              //   Stack(
+              //     clipBehavior: Clip.none,
+              //     children: [
+              //       // IconButton(
+              //       //   icon: const Icon(
+              //       //     Icons.people_outline,
+              //       //     color: AppColor.headingtext,
+              //       //   ),
+              //       //   onPressed: () {
+              //       //     // For free_peer users, block opening full connection requests and show subscription sheet.
+              //       //     if (AccessControlService.isFreePeer) {
+              //       //       showSubscriptionBottomSheet(context);
+              //       //       return;
+              //       //     }
+
+              //       //     final layoutState = context
+              //       //         .findAncestorStateOfType<MainLayoutScreenState>();
+              //       //     if (layoutState != null) {
+              //       //       layoutState.changeTab(
+              //       //         1,
+              //       //         connectionsTab: 2,
+              //       //         connectionsShowOnly: false,
+              //       //       );
+              //       //     } else {
+              //       //       Navigator.push(
+              //       //         context,
+              //       //         MaterialPageRoute(
+              //       //           builder: (context) => const MyConnectionsScreen(
+              //       //             showOnlyConnections: false,
+              //       //             initialTabIndex: 2, // Requests tab
+              //       //             bottomNavIndex: 1,
+              //       //             isNestedTab: true,
+              //       //           ),
+              //       //         ),
+              //       //       ).then((_) {
+              //       //         _loadConnectionRequestsCount();
+              //       //         final layoutState = context
+              //       //             .findAncestorStateOfType<
+              //       //               MainLayoutScreenState
+              //       //             >();
+              //       //         layoutState?.refreshRequestsCount();
+              //       //       });
+              //       //     }
+              //       //   },
+              //       // ),
+              //       Positioned(
+              //         right: 4,
+              //         top: 4,
+              //         child: Container(
+              //           padding: const EdgeInsets.all(4),
+              //           decoration: const BoxDecoration(
+              //             color: Colors.red,
+              //             shape: BoxShape.circle,
+              //           ),
+              //           constraints: const BoxConstraints(
+              //             minWidth: 18,
+              //             minHeight: 18,
+              //           ),
+              //           child: Text(
+              //             _connectionRequestsCount > 99
+              //                 ? '99+'
+              //                 : _connectionRequestsCount.toString(),
+              //             style: AppTypography.captionSmall
+              //                 .withColor(Colors.white)
+              //                 .semiBold,
+              //             textAlign: TextAlign.center,
+              //           ),
+              //         ),
+              //       ),
+              //     ],
+              //   ),
+              // Notification bell (before chat icon)
+              Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  IconButton(
+                    tooltip: 'Notifications',
+                    visualDensity: VisualDensity.compact,
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(
+                      minWidth: 36,
+                      minHeight: 36,
+                    ),
+                    icon: const Icon(
+                      Icons.notifications_none_rounded,
+                      color: AppColor.headingtext,
+                    ),
+                    onPressed: () async {
+                      // Update UI immediately so badge vanishes right away
+                      if (_latestNotificationIdFetched != null) {
+                        await SettingsPreferencesService.setLastSeenNotificationId(_latestNotificationIdFetched!);
+                      }
+                      
+                      if (mounted) {
+                        setState(() {
+                          _unreadNotificationsCount = 0;
+                        });
+                      }
+
+                      await Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => const NotificationScreen(),
+                        ),
+                      );
+                      
+                      // Refresh after returning
+                      _loadNotificationCount();
+                    },
+                  ),
+                  // Unified notification badge (General)
+                  // Valid unread notifications derived directly from the API backend count.
+                  if (_unreadNotificationsCount > 0)
+                    Positioned(
+                      right: 4,
+                      top: 4,
+                      child: Container(
+                        alignment: Alignment.center,
+                        padding: EdgeInsets.zero,
+                        decoration: const BoxDecoration(
+                          color: Colors.red,
+                          shape: BoxShape.circle,
+                        ),
+                        constraints: const BoxConstraints(
+                          minWidth: 16,
+                          minHeight: 16,
+                        ),
+                        child: Text(
+                          _unreadNotificationsCount > 99
+                              ? '99+'
+                              : _unreadNotificationsCount.toString(),
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 9,
+                            fontWeight: FontWeight.bold,
+                            height: 1.1,
+                          ),
+                          textAlign: TextAlign.center,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+              // Messages icon with unread badge
+              Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  IconButton(
+                    visualDensity: VisualDensity.compact,
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(
+                      minWidth: 36,
+                      minHeight: 36,
+                    ),
+                    icon: const Icon(
+                      Icons.message_outlined,
+                      color: AppColor.headingtext,
+                    ),
+                    onPressed: () async {
+                      await Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => const ChatListScreen(),
+                        ),
+                      );
+                      _loadChatUnreadCount();
+                    },
+                  ),
+                  if (_chatUnreadCount > 0)
+                    Positioned(
+                      right: 4,
+                      top: 4,
+                      child: Container(
+                        alignment: Alignment.center,
+                        padding: EdgeInsets.zero,
+                        decoration: const BoxDecoration(
+                          color: Colors.red,
+                          shape: BoxShape.circle,
+                        ),
+                        constraints: const BoxConstraints(
+                          minWidth: 16,
+                          minHeight: 16,
+                        ),
+                        child: Text(
+                          _chatUnreadCount > 99
+                              ? '99+'
+                              : _chatUnreadCount.toString(),
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 9,
+                            fontWeight: FontWeight.bold,
+                            height: 1.1,
+                          ),
+                          textAlign: TextAlign.center,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+              // Profile avatar (image) - after chat icon
+              Padding(
+                padding: EdgeInsets.only(right: 10),
+                child: InkWell(
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) =>
+                            const ProfileScreen(isOwnProfile: true),
+                      ),
+                    );
+                  },
+                  borderRadius: BorderRadius.circular(999),
+                  child: _ProfileCompletionAvatar(
+                    avatarUrl: (_profile?.avatar ?? ''),
+                    userName: _profile?.fullName ?? 'User',
+                    completionPercentage: _profile?.completionPercentage ?? 0,
+                  ),
                 ),
+              ),
+            ],
+          ),
           body: _buildHomeBody(),
-        bottomNavigationBar: BottomNavBar(
-          currentIndex: _currentIndex,
-          onTap: _onTabTapped,
+          bottomNavigationBar: widget.isNestedTab
+              ? null
+              : BottomNavBar(
+                  currentIndex: _currentIndex,
+                  onTap: _onTabTapped,
+                  requestsCount: _connectionRequestsCount,
+                  meetingRequestsCount: _meetingRequestsCount,
+                ),
         ),
-      ),
       ),
     );
   }
@@ -1570,10 +1731,7 @@ Just explore and see if it resonates.''';
       listener: (context, state) {
         if (state is PostFeedError) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(state.message),
-              backgroundColor: Colors.red,
-            ),
+            SnackBar(content: Text(state.message), backgroundColor: Colors.red),
           );
         }
       },
@@ -1617,22 +1775,19 @@ Just explore and see if it resonates.''';
                 if (index == 0) {
                   return Column(
                     mainAxisSize: MainAxisSize.min,
-                    children: [
-                      _buildWhatsOnYourMindCard(),
-                    ],
+                    children: [_buildWhatsOnYourMindCard()],
                   );
                 }
 
                 final bool hasLoadingMore = state.isLoadingMore;
-                final int lastIndex = state.posts.length + (hasLoadingMore ? 1 : 0);
+                final int lastIndex =
+                    state.posts.length + (hasLoadingMore ? 1 : 0);
 
                 if (hasLoadingMore && index == lastIndex) {
                   // Loading indicator for pagination
                   return const Padding(
                     padding: EdgeInsets.all(16.0),
-                    child: Center(
-                      child: CircularProgressIndicator(),
-                    ),
+                    child: Center(child: CircularProgressIndicator()),
                   );
                 }
 
@@ -1643,6 +1798,12 @@ Just explore and see if it resonates.''';
                   onComment: () => _handleComment(post),
                   onShare: () => _handleShare(post),
                   onReport: () => _handleReport(post),
+                  onDelete: () {
+                    context.read<PostFeedBloc>().add(
+                      DeletePostEvent(postId: post.id),
+                    );
+                  },
+                  onBlock: () => _handleBlock(post),
                   currentUserId: _profile?.id,
                 );
               },
@@ -1677,7 +1838,9 @@ Just explore and see if it resonates.''';
                         const SizedBox(height: 16),
                         ElevatedButton(
                           onPressed: () {
-                            context.read<PostFeedBloc>().add(const FetchPostsEvent());
+                            context.read<PostFeedBloc>().add(
+                              const FetchPostsEvent(),
+                            );
                           },
                           child: const Text('Retry'),
                         ),
@@ -1697,7 +1860,6 @@ Just explore and see if it resonates.''';
 
   // Top quick-access menu removed; Circles lives in the Circles tab screen now.
 
-
   /// "What's on your mind?" pill below the top menu
   Widget _buildWhatsOnYourMindCard() {
     final avatar = _profile?.avatar ?? 'assets/peersuser.png';
@@ -1708,10 +1870,7 @@ Just explore and see if it resonates.''';
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(
-          color: AppColor.borderLight,
-          width: 1,
-        ),
+        border: Border.all(color: AppColor.borderLight, width: 1),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withOpacity(0.03),
@@ -1725,9 +1884,7 @@ Just explore and see if it resonates.''';
         onTap: () {
           Navigator.push(
             context,
-            MaterialPageRoute(
-              builder: (context) => const CreatePostScreen(),
-            ),
+            MaterialPageRoute(builder: (context) => const CreatePostScreen()),
           );
         },
         child: Row(
@@ -1759,19 +1916,20 @@ Just explore and see if it resonates.''';
             const SizedBox(width: 10),
             Expanded(
               child: Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 10,
+                ),
                 decoration: BoxDecoration(
                   color: AppColor.backgroundLight,
                   borderRadius: BorderRadius.circular(20),
-                  border: Border.all(
-                    color: AppColor.borderLight,
-                    width: 1,
-                  ),
+                  border: Border.all(color: AppColor.borderLight, width: 1),
                 ),
                 child: Text(
                   "What's on your mind?",
-                  style: AppTypography.bodyMedium.withColor(AppColor.textSecondary),
+                  style: AppTypography.bodyMedium.withColor(
+                    AppColor.textSecondary,
+                  ),
                 ),
               ),
             ),
@@ -1794,24 +1952,19 @@ Just explore and see if it resonates.''';
         decoration: BoxDecoration(
           color: AppColor.backgroundLight,
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(
-            color: AppColor.borderLight,
-            width: 1,
-          ),
+          border: Border.all(color: AppColor.borderLight, width: 1),
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(
-              icon,
-              size: 22,
-              color: AppColor.buttonbackgroundcolor,
-            ),
+            Icon(icon, size: 22, color: AppColor.buttonbackgroundcolor),
             const SizedBox(height: 6),
             Text(
               label,
-              style: AppTypography.labelSmall.semiBold.withColor(AppColor.textPrimary),
+              style: AppTypography.labelSmall.semiBold.withColor(
+                AppColor.textPrimary,
+              ),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
@@ -1847,11 +2000,7 @@ Just explore and see if it resonates.''';
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceEvenly,
         children: List.generate(5, (index) {
-          return ShimmerContainer(
-            width: 64,
-            height: 64,
-            borderRadius: 32,
-          );
+          return ShimmerContainer(width: 64, height: 64, borderRadius: 32);
         }),
       ),
     );
@@ -1871,35 +2020,36 @@ Just explore and see if it resonates.''';
           ),
           const SizedBox(height: 16),
           // First text line
-          ShimmerContainer(
-            width: double.infinity,
-            height: 14,
-            borderRadius: 7,
-          ),
+          ShimmerContainer(width: double.infinity, height: 14, borderRadius: 7),
           const SizedBox(height: 12),
           // Second text line
-          ShimmerContainer(
-            width: 220,
-            height: 14,
-            borderRadius: 7,
-          ),
+          ShimmerContainer(width: 220, height: 14, borderRadius: 7),
         ],
       ),
     );
   }
 
   Widget _buildGreetingBanner() {
-    final userName = _profile?.fullName ?? 
-                     (_profile?.firstName != null && _profile?.lastName != null
-                        ? '${_profile!.firstName} ${_profile!.lastName}'
-                        : 'User');
-    
+    final userName =
+        _profile?.fullName ??
+        (_profile?.firstName != null && _profile?.lastName != null
+            ? '${_profile!.firstName} ${_profile!.lastName}'
+            : 'User');
+
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(20, 28, 20, 20),
-      child: Text(
-        'Hi $userName !',
-        style: AppTypography.headingMedium.semiBold.withColor(AppColor.textHeading),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            'Hi $userName !',
+            style: AppTypography.headingMedium.semiBold.withColor(
+              AppColor.textHeading,
+            ),
+          ),
+          RankBadgeWidget(rank: _profile?.medalRank, size: 32),
+        ],
       ),
     );
   }
@@ -1911,10 +2061,7 @@ Just explore and see if it resonates.''';
       decoration: BoxDecoration(
         color: AppColor.primaryUltraLight,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: AppColor.primary.withOpacity(0.2),
-          width: 1,
-        ),
+        border: Border.all(color: AppColor.primary.withOpacity(0.2), width: 1),
       ),
       child: Row(
         children: [
@@ -1953,15 +2100,27 @@ Just explore and see if it resonates.''';
             label: 'Members',
             size: cardWidth,
             onTap: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => const MyConnectionsScreen(
-                    initialTabIndex: 0,
-                    bottomNavIndex: 0, // Keep Home tab active, don't switch to My Peers
+              final layoutState = context
+                  .findAncestorStateOfType<MainLayoutScreenState>();
+              if (layoutState != null) {
+                // Switch to "My Peers" tab (index 1) and specifically to "Discover" or "Members" (tab 0)
+                layoutState.changeTab(
+                  1,
+                  connectionsTab: 0,
+                  connectionsShowOnly: false,
+                );
+              } else {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => const MyConnectionsScreen(
+                      initialTabIndex: 0,
+                      bottomNavIndex: 0,
+                      isNestedTab: true,
+                    ),
                   ),
-                ),
-              );
+                );
+              }
             },
           ),
           _buildFeatureIcon(
@@ -1980,7 +2139,9 @@ Just explore and see if it resonates.''';
             size: cardWidth,
             onTap: () {
               ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Seasonal Greetings feature coming soon!')),
+                const SnackBar(
+                  content: Text('Seasonal Greetings feature coming soon!'),
+                ),
               );
             },
           ),
@@ -2014,10 +2175,7 @@ Just explore and see if it resonates.''';
         decoration: BoxDecoration(
           color: AppColor.backgroundLight,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: AppColor.borderLight,
-            width: 1,
-          ),
+          border: Border.all(color: AppColor.borderLight, width: 1),
         ),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -2028,7 +2186,9 @@ Just explore and see if it resonates.''';
             Text(
               label,
               textAlign: TextAlign.center,
-              style: AppTypography.labelSmall.medium.withColor(AppColor.textPrimary),
+              style: AppTypography.labelSmall.medium.withColor(
+                AppColor.textPrimary,
+              ),
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
             ),
@@ -2037,7 +2197,6 @@ Just explore and see if it resonates.''';
       ),
     );
   }
-
 
   Widget _buildTripFactorySlide({
     required String title,
@@ -2053,10 +2212,7 @@ Just explore and see if it resonates.''';
       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
       decoration: BoxDecoration(
         gradient: LinearGradient(
-          colors: [
-            AppColor.buttonbackgroundcolor,
-            AppColor.secondary,
-          ],
+          colors: [AppColor.buttonbackgroundcolor, AppColor.secondary],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
@@ -2098,29 +2254,38 @@ Just explore and see if it resonates.''';
                       color: Colors.white.withOpacity(0.18),
                       borderRadius: BorderRadius.circular(10),
                     ),
-                    child: const Icon(Icons.groups_2_rounded,
-                        color: Colors.white, size: 18),
+                    child: const Icon(
+                      Icons.groups_2_rounded,
+                      color: Colors.white,
+                      size: 18,
+                    ),
                   ),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
                       title,
-                      style: AppTypography.cardTitle.bold.withColor(Colors.white),
+                      style: AppTypography.cardTitle.bold.withColor(
+                        Colors.white,
+                      ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
                   const SizedBox(width: 8),
                   Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
                     decoration: BoxDecoration(
                       color: Colors.white.withOpacity(0.18),
                       borderRadius: BorderRadius.circular(999),
                     ),
                     child: Text(
                       'LIVE',
-                      style: AppTypography.captionSmall.semiBold.withColor(Colors.white).withLetterSpacing(0.8),
+                      style: AppTypography.captionSmall.semiBold
+                          .withColor(Colors.white)
+                          .withLetterSpacing(0.8),
                     ),
                   ),
                 ],
@@ -2130,12 +2295,16 @@ Just explore and see if it resonates.''';
               // Main Text
               Text(
                 line1,
-                style: AppTypography.bodyMedium.semiBold.withColor(Colors.white70).withLetterSpacing(0.7),
+                style: AppTypography.bodyMedium.semiBold
+                    .withColor(Colors.white70)
+                    .withLetterSpacing(0.7),
               ),
               const SizedBox(height: 2),
               Text(
                 highlight,
-                style: AppTypography.title.bold.withColor(Colors.yellow.shade300).withLetterSpacing(0.8),
+                style: AppTypography.title.bold
+                    .withColor(Colors.yellow.shade300)
+                    .withLetterSpacing(0.8),
               ),
               const SizedBox(height: 8),
 
@@ -2155,8 +2324,10 @@ Just explore and see if it resonates.''';
               Align(
                 alignment: Alignment.centerLeft,
                 child: Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 18,
+                    vertical: 10,
+                  ),
                   decoration: BoxDecoration(
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(999),
@@ -2164,16 +2335,24 @@ Just explore and see if it resonates.''';
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.explore_rounded,
-                          color: AppColor.buttonbackgroundcolor, size: 18),
+                      Icon(
+                        Icons.explore_rounded,
+                        color: AppColor.buttonbackgroundcolor,
+                        size: 18,
+                      ),
                       const SizedBox(width: 8),
                       Text(
                         cta,
-                        style: AppTypography.bodyMedium.bold.withColor(AppColor.buttonbackgroundcolor).withLetterSpacing(0.3),
+                        style: AppTypography.bodyMedium.bold
+                            .withColor(AppColor.buttonbackgroundcolor)
+                            .withLetterSpacing(0.3),
                       ),
                       const SizedBox(width: 6),
-                      Icon(Icons.arrow_forward_rounded,
-                          color: AppColor.buttonbackgroundcolor, size: 18),
+                      Icon(
+                        Icons.arrow_forward_rounded,
+                        color: AppColor.buttonbackgroundcolor,
+                        size: 18,
+                      ),
                     ],
                   ),
                 ),
@@ -2281,8 +2460,8 @@ Just explore and see if it resonates.''';
               ),
             ],
           ),
-              const SizedBox(height: 10),
-          
+          const SizedBox(height: 10),
+
           // Navigation Cards Grid - Reduced height
           SizedBox(
             height: 180,
@@ -2300,7 +2479,8 @@ Just explore and see if it resonates.''';
                             Navigator.push(
                               context,
                               MaterialPageRoute(
-                                builder: (context) => const TimelineFeedScreen(),
+                                builder: (context) =>
+                                    const TimelineFeedScreen(),
                               ),
                             );
                           },
@@ -2315,7 +2495,8 @@ Just explore and see if it resonates.''';
                             Navigator.push(
                               context,
                               MaterialPageRoute(
-                                builder: (context) => const RequirementsScreen(),
+                                builder: (context) =>
+                                    const MyRequirementsScreen(),
                               ),
                             );
                           },
@@ -2351,7 +2532,8 @@ Just explore and see if it resonates.''';
                             Navigator.push(
                               context,
                               MaterialPageRoute(
-                                builder: (context) => const EventGalleryScreen(),
+                                builder: (context) =>
+                                    const EventGalleryScreen(),
                               ),
                             );
                           },
@@ -2381,10 +2563,7 @@ Just explore and see if it resonates.''';
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: AppColor.borderLight,
-            width: 1,
-          ),
+          border: Border.all(color: AppColor.borderLight, width: 1),
           boxShadow: [
             BoxShadow(
               color: Colors.black.withOpacity(0.04),
@@ -2420,7 +2599,9 @@ Just explore and see if it resonates.''';
                   child: Text(
                     label,
                     textAlign: TextAlign.center,
-                    style: AppTypography.labelSmall.semiBold.withColor(AppColor.textPrimary),
+                    style: AppTypography.labelSmall.semiBold.withColor(
+                      AppColor.textPrimary,
+                    ),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -2437,10 +2618,7 @@ Just explore and see if it resonates.''';
                   decoration: BoxDecoration(
                     color: AppColor.error,
                     shape: BoxShape.circle,
-                    border: Border.all(
-                      color: Colors.white,
-                      width: 1.5,
-                    ),
+                    border: Border.all(color: Colors.white, width: 1.5),
                   ),
                 ),
               ),
@@ -2455,10 +2633,7 @@ Just explore and see if it resonates.''';
       margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
       decoration: BoxDecoration(
         gradient: LinearGradient(
-          colors: [
-            AppColor.primaryUltraLight,
-            Colors.white,
-          ],
+          colors: [AppColor.primaryUltraLight, Colors.white],
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
         ),
@@ -2485,18 +2660,24 @@ Just explore and see if it resonates.''';
                   children: [
                     Text(
                       'Recommended Meet-Ups',
-                      style: AppTypography.title.bold.withColor(AppColor.textHeading),
+                      style: AppTypography.title.bold.withColor(
+                        AppColor.textHeading,
+                      ),
                     ),
                     const SizedBox(height: 4),
                     Text(
                       'People you should connect with',
-                      style: AppTypography.caption.withColor(AppColor.textSecondary),
+                      style: AppTypography.caption.withColor(
+                        AppColor.textSecondary,
+                      ),
                     ),
                   ],
                 ),
                 Container(
                   padding: const EdgeInsets.symmetric(
-                      horizontal: 10, vertical: 6),
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
                   decoration: BoxDecoration(
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(999),
@@ -2504,12 +2685,17 @@ Just explore and see if it resonates.''';
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.auto_awesome,
-                          size: 14, color: AppColor.buttonbackgroundcolor),
+                      Icon(
+                        Icons.auto_awesome,
+                        size: 14,
+                        color: AppColor.buttonbackgroundcolor,
+                      ),
                       const SizedBox(width: 4),
                       Text(
                         'Smart',
-                        style: AppTypography.labelSmall.semiBold.withColor(AppColor.buttonbackgroundcolor),
+                        style: AppTypography.labelSmall.semiBold.withColor(
+                          AppColor.buttonbackgroundcolor,
+                        ),
                       ),
                     ],
                   ),
@@ -2517,21 +2703,15 @@ Just explore and see if it resonates.''';
               ],
             ),
           ),
-          
+
           // Business Section
-          _buildMeetUpSection(
-            title: 'Business',
-            isBusiness: true,
-          ),
-          
+          _buildMeetUpSection(title: 'Business', isBusiness: true),
+
           const SizedBox(height: 20),
-          
+
           // Interest Section
-          _buildMeetUpSection(
-            title: 'Interest',
-            isBusiness: false,
-          ),
-          
+          _buildMeetUpSection(title: 'Interest', isBusiness: false),
+
           const SizedBox(height: 20),
         ],
       ),
@@ -2552,19 +2732,22 @@ Just explore and see if it resonates.''';
             children: [
               Text(
                 title,
-                style: AppTypography.cardTitle.bold.withColor(AppColor.textHeading),
+                style: AppTypography.cardTitle.bold.withColor(
+                  AppColor.textHeading,
+                ),
               ),
               const SizedBox(width: 8),
               Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(999),
                 ),
                 child: Text(
                   isBusiness ? 'Business Matches' : 'By Interests',
-                  style: AppTypography.captionSmall.withColor(AppColor.textSecondary),
+                  style: AppTypography.captionSmall.withColor(
+                    AppColor.textSecondary,
+                  ),
                 ),
               ),
             ],
@@ -2586,44 +2769,9 @@ Just explore and see if it resonates.''';
     // Filter to only show profiles with available profile images
     final profilesWithImages = profiles.where((profile) {
       final avatar = profile['avatar'] ?? '';
-      return avatar.isNotEmpty && 
-             (avatar.startsWith('http://') || avatar.startsWith('https://'));
+      return avatar.isNotEmpty &&
+          (avatar.startsWith('http://') || avatar.startsWith('https://'));
     }).toList();
-
-    // Show loading state (always false since we're not loading)
-    if (false) {
-      return Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 20),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-          children: List.generate(4, (index) {
-            return Expanded(
-              child: Column(
-                children: [
-                  ShimmerContainer(
-                    width: 70,
-                    height: 70,
-                    borderRadius: 35,
-                  ),
-                  const SizedBox(height: 10),
-                  ShimmerContainer(
-                    width: 50,
-                    height: 12,
-                    borderRadius: 6,
-                  ),
-                  const SizedBox(height: 4),
-                  ShimmerContainer(
-                    width: 50,
-                    height: 12,
-                    borderRadius: 6,
-                  ),
-                ],
-              ),
-            );
-          }),
-        ),
-      );
-    }
 
     // If no profiles with images, return empty container
     if (profilesWithImages.isEmpty) {
@@ -2643,14 +2791,16 @@ Just explore and see if it resonates.''';
                   Navigator.push(
                     context,
                     MaterialPageRoute(
-                      builder: (context) => MemberProfileScreen(memberId: memberId),
+                      builder: (context) =>
+                          ProfileScreen(isOwnProfile: false, userId: memberId),
                     ),
                   );
                 } else {
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
                       content: Text(
-                          'View ${profile['firstName']} ${profile['lastName']}\'s profile'),
+                        'View ${profile['firstName']} ${profile['lastName']}\'s profile',
+                      ),
                       duration: const Duration(seconds: 1),
                     ),
                   );
@@ -2701,13 +2851,19 @@ Just explore and see if it resonates.''';
                                       height: 20,
                                       child: CircularProgressIndicator(
                                         strokeWidth: 2,
-                                        value: loadingProgress.expectedTotalBytes != null
-                                            ? loadingProgress.cumulativeBytesLoaded /
-                                                loadingProgress.expectedTotalBytes!
+                                        value:
+                                            loadingProgress
+                                                    .expectedTotalBytes !=
+                                                null
+                                            ? loadingProgress
+                                                      .cumulativeBytesLoaded /
+                                                  loadingProgress
+                                                      .expectedTotalBytes!
                                             : null,
-                                        valueColor: AlwaysStoppedAnimation<Color>(
-                                          AppColor.buttonbackgroundcolor,
-                                        ),
+                                        valueColor:
+                                            AlwaysStoppedAnimation<Color>(
+                                              AppColor.buttonbackgroundcolor,
+                                            ),
                                       ),
                                     ),
                                   ),
@@ -2731,681 +2887,22 @@ Just explore and see if it resonates.''';
                   Text(
                     profile['firstName']!,
                     textAlign: TextAlign.center,
-                    style: AppTypography.caption.medium.withColor(AppColor.textPrimary),
+                    style: AppTypography.caption.medium.withColor(
+                      AppColor.textPrimary,
+                    ),
                   ),
                   Text(
                     profile['lastName']!,
                     textAlign: TextAlign.center,
-                    style: AppTypography.caption.medium.withColor(AppColor.textPrimary),
+                    style: AppTypography.caption.medium.withColor(
+                      AppColor.textPrimary,
+                    ),
                   ),
                 ],
               ),
             ),
           );
         }).toList(),
-      ),
-    );
-  }
-
-  Widget _buildDrawer() {
-    final screenHeight = MediaQuery.of(context).size.height;
-    final screenWidth = MediaQuery.of(context).size.width;
-    final isSmallScreen = screenHeight < 700;
-    
-    // Smaller drawer width (max 240px or 65% on screens) for a very compact menu
-    final drawerWidth = screenWidth > 350 ? 240.0 : screenWidth * 0.65;
-    
-    return Drawer(
-      width: drawerWidth,
-      child: Column(
-        children: [
-          Expanded(
-            child: ListView(
-              padding: EdgeInsets.zero,
-              children: [
-          // Drawer Header - Responsive
-          Container(
-            decoration: BoxDecoration(
-              color: AppColor.buttonbackgroundcolor,
-            ),
-            padding: EdgeInsets.only(
-              top: MediaQuery.of(context).padding.top + 8,
-              left: 12,
-              right: 12,
-              bottom: 12,
-            ),
-            child: _isLoadingProfile
-                ? SizedBox(
-                    height: isSmallScreen ? 120 : 160,
-                    child: const Center(
-                      child: CircularProgressIndicator(
-                        valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                      ),
-                    ),
-                  )
-                : Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          // Profile Avatar - Clickable
-                          GestureDetector(
-                            onTap: () {
-                              if (_profile!.avatar.startsWith('http')) {
-                                _showFullScreenImage(context, _profile!.avatar);
-                              }
-                            },
-                            child: _profile!.avatar.startsWith('http')
-                                ? CircleAvatar(
-                                    radius: AppAvatarSizes.large,
-                                    backgroundImage: NetworkImage(_profile!.avatar) as ImageProvider,
-                                    onBackgroundImageError: (exception, stackTrace) {
-                                      // Handle image loading error - fallback to default icon
-                                    },
-                                    child: null,
-                                  )
-                                : CircleAvatar(
-                                    radius: AppAvatarSizes.large,
-                                    backgroundImage: _profile!.avatar.startsWith('assets/')
-                                        ? AssetImage(_profile!.avatar)
-                                        : null,
-                                    child: (!_profile!.avatar.startsWith('assets/'))
-                                        ? Icon(
-                                            Icons.person,
-                                            size: AppAvatarSizes.getDiameter(AppAvatarSizes.large),
-                                            color: Colors.white70,
-                                          )
-                                        : null,
-                                  ),
-                          ),
-                          const SizedBox(width: 12),
-                          // Name and Details - Flexible
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                // Full Name
-                                Text(
-                                  _profile!.fullName.isNotEmpty ? _profile!.fullName : 'User',
-                                  style: AppTypography.bodyLarge.copyWith(
-                                    color: Colors.white,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                                const SizedBox(height: 4),
-                                // Show designation and company
-                                if ((_profile!.designation != null && _profile!.designation!.isNotEmpty) || 
-                                    (_profile!.companyName != null && _profile!.companyName!.isNotEmpty))
-                                  Flexible(
-                                    child: Text(
-                                      [
-                                        if (_profile!.designation != null && _profile!.designation!.isNotEmpty) 
-                                          _profile!.designation!,
-                                        if (_profile!.companyName != null && _profile!.companyName!.isNotEmpty) 
-                                          'at ${_profile!.companyName!}',
-                                      ].join(' '),
-                                      style: AppTypography.bodySmall.copyWith(
-                                        color: Colors.white70,
-                                        fontWeight: FontWeight.w500,
-                                      ),
-                                      maxLines: 2,
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
-                                  )
-                                else
-                                  Text(
-                                    _profile!.username.isNotEmpty ? _profile!.username : '@user',
-                                    style: AppTypography.bodySmall.copyWith(
-                                      color: Colors.white70,
-                                    ),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-          ),
-          // Menu Items - Responsive
-          const Divider(height: 1, thickness: 1),
-          _buildDrawerMenuItem(
-            icon: Icons.description_outlined,
-            title: 'Circulars',
-            onTap: () {
-              Navigator.pop(context);
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (context) => const CircularsScreen()),
-              );
-            },
-          ),
-          const Divider(height: 1, thickness: 1, indent: 16, endIndent: 16),
-          _buildDrawerMenuItem(
-            icon: Icons.photo_library_outlined,
-            title: 'Gallery',
-            onTap: () {
-              Navigator.pop(context);
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => const EventGalleryScreen(),
-                ),
-              );
-            },
-          ),
-          const Divider(height: 1, thickness: 1, indent: 16, endIndent: 16),
-          _buildDrawerMenuItem(
-            icon: Icons.play_circle_outline,
-            title: 'Videos',
-            onTap: () {
-              Navigator.pop(context);
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => const TimelineFeedScreen(
-                    showOnlyVideos: true,
-                    title: 'Videos',
-                  ),
-                ),
-              );
-            },
-          ),
-          const Divider(height: 1, thickness: 1, indent: 16, endIndent: 16),
-          _buildDrawerMenuItem(
-            icon: Icons.star_outline,
-            title: 'Rate App',
-            onTap: () {
-              Navigator.pop(context);
-              _rateApp();
-            },
-          ),
-          const Divider(height: 1, thickness: 1, indent: 16, endIndent: 16),
-          _buildDrawerMenuItem(
-            icon: Icons.share_outlined,
-            title: 'Share App',
-            onTap: () {
-              Navigator.pop(context);
-              _shareApp();
-            },
-          ),
-          const Divider(height: 1, thickness: 1, indent: 16, endIndent: 16),
-          _buildDrawerMenuItem(
-            icon: Icons.settings_outlined,
-            title: 'Settings',
-            onTap: () {
-              Navigator.pop(context);
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => const SettingsScreen(),
-                ),
-              );
-            },
-          ),
-          const Divider(height: 1, thickness: 1, indent: 16, endIndent: 16),
-          _buildDrawerMenuItem(
-            icon: Icons.feedback_outlined,
-            title: 'Submit Feedback',
-            onTap: () {
-              Navigator.pop(context);
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => const AskFormScreen(),
-                ),
-              ).then((_) {
-                if (!mounted) return;
-                try {
-                  context.read<CoinBloc>().add(const RefreshCoinsEvent());
-                } catch (_) {}
-              });
-            },
-          ),
-          const Divider(height: 1, thickness: 1),
-          Container(
-            margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(12),
-              color: Colors.transparent,
-            ),
-            child: Material(
-              color: Colors.transparent,
-              child: InkWell(
-                onTap: () {
-                  Navigator.pop(context);
-                  showDialog(
-                    context: context,
-                    builder: (BuildContext context) {
-                      return AlertDialog(
-                        title: Text(
-                          'Logout',
-                          style: TextStyle(
-                            fontWeight: FontWeight.bold,
-                            color: AppColor.headingtext,
-                          ),
-                        ),
-                        content: const Text(
-                          'Are you sure you want to logout?',
-                          style: TextStyle(color: Colors.black87),
-                        ),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        actions: [
-                          TextButton(
-                            onPressed: () => Navigator.pop(context),
-                            child: Text(
-                              'Cancel',
-                              style: TextStyle(
-                                color: Colors.grey.shade600,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                          ElevatedButton(
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: AppColor.buttonbackgroundcolor,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                            ),
-                            onPressed: () {
-                              Navigator.pop(context); // Close dialog
-                              // Logout - clear auth state
-                              context.read<AuthBloc>().add(const AuthLoggedOut());
-                              // Navigate to login screen and clear navigation stack
-                              Navigator.of(context).pushAndRemoveUntil(
-                                MaterialPageRoute(
-                                  builder: (context) => const LoginScreen(),
-                                ),
-                                (route) => false,
-                              );
-                            },
-                            child: Text(
-                              'Logout',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                        ],
-                      );
-                    },
-                  );
-                },
-                borderRadius: BorderRadius.circular(12),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                  child: Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(6),
-                        decoration: BoxDecoration(
-                          color: AppColor.headingtext.withOpacity(0.1),
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: Icon(
-                          Icons.logout,
-                          color: AppColor.headingtext,
-                          size: isSmallScreen ? 16 : 20,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Text(
-                          'Logout',
-                          style: AppTypography.bodyMedium.copyWith(
-                            color: AppColor.headingtext,
-                            fontWeight: FontWeight.w600,
-                            letterSpacing: 0.2,
-                          ),
-                        ),
-                      ),
-                      Icon(
-                        Icons.chevron_right,
-                        color: Colors.grey.shade400,
-                        size: 20,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-          const Divider(height: 1, thickness: 1),
-          // Follow Us On Section
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 32, 16, 12),
-            child: Center(
-              child: Text(
-                'Follow Us On',
-                style: AppTypography.bodySmall.copyWith(
-                  fontWeight: FontWeight.w600,
-                  color: Colors.grey.shade700,
-                  letterSpacing: 0.5,
-                ),
-              ),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  _buildSocialLogo(
-                    imagePath: 'assets/linkdin.png',
-                    url: 'https://www.linkedin.com/company/peersglobal',
-                    isSmallScreen: isSmallScreen,
-                  ),
-                  const SizedBox(width: 16),
-                  _buildSocialLogo(
-                    imagePath: 'assets/instagram.png',
-                    url: 'https://www.instagram.com/peersglobal/?hl=en',
-                    isSmallScreen: isSmallScreen,
-                  ),
-                  const SizedBox(width: 16),
-                  _buildSocialLogo(
-                    imagePath: 'assets/facebook.png',
-                    url: 'https://www.facebook.com/PeersGlobalCommunity/',
-                    isSmallScreen: isSmallScreen,
-                  ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 24),
-              ],
-            ),
-          ),
-          // Website Link at bottom
-          Container(
-            padding: const EdgeInsets.only(bottom: 48),
-            child: Center(
-              child: InkWell(
-                onTap: () async {
-                  try {
-                    const urlString = 'https://www.peersglobal.com';
-                    final uri = Uri.parse(urlString);
-                    
-                    // Try to launch the URL with multiple fallback modes
-                    try {
-                      await launchUrl(
-                        uri,
-                        mode: LaunchMode.externalApplication,
-                      );
-                    } catch (launchError) {
-                      try {
-                        await launchUrl(uri, mode: LaunchMode.platformDefault);
-                      } catch (e) {
-                        try {
-                          await launchUrl(uri, mode: LaunchMode.inAppWebView);
-                        } catch (finalError) {
-                          if (mounted) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: Text('Could not open link. Error: $finalError'),
-                                duration: const Duration(seconds: 3),
-                              ),
-                            );
-                          }
-                        }
-                      }
-                    }
-                  } catch (e) {
-                    if (mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text('Error opening link: $e'),
-                          duration: const Duration(seconds: 3),
-                        ),
-                      );
-                    }
-                  }
-                },
-                child: Text(
-                  'www.peersglobal.com',
-                  style: AppTypography.bodySmall.copyWith(
-                    fontWeight: FontWeight.w500,
-                    color: AppColor.buttonbackgroundcolor,
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  /// Helper method to build responsive drawer menu items
-  Widget _buildDrawerMenuItem({
-    required IconData icon,
-    required String title,
-    required VoidCallback onTap,
-    Color? iconColor,
-    Color? textColor,
-    FontWeight? fontWeight,
-  }) {
-    final screenHeight = MediaQuery.of(context).size.height;
-    final isSmallScreen = screenHeight < 700;
-    
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(12),
-        color: Colors.transparent,
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(12),
-          child: Container(
-            padding: EdgeInsets.symmetric(
-              horizontal: 12,
-              vertical: isSmallScreen ? 8 : 10,
-            ),
-            child: Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(6),
-                  decoration: BoxDecoration(
-                    color: (iconColor ?? AppColor.headingtext).withOpacity(0.1),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Icon(
-                    icon,
-                    color: iconColor ?? AppColor.headingtext,
-                    size: isSmallScreen ? 16 : 20,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    title,
-                    style: AppTypography.bodyMedium.copyWith(
-                      color: textColor ?? AppColor.headingtext,
-                      fontWeight: FontWeight.w600,
-                      letterSpacing: 0.2,
-                    ),
-                  ),
-                ),
-                Icon(
-                  Icons.chevron_right,
-                  color: Colors.grey.shade400,
-                  size: 20,
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  /// Helper method to build social media logo buttons
-  Widget _buildSocialLogo({
-    required String imagePath,
-    required String url,
-    bool isSmallScreen = false,
-  }) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: () async {
-          try {
-            String urlString = url.trim();
-            
-            // Ensure URL has a protocol
-            if (!urlString.startsWith('http://') && !urlString.startsWith('https://')) {
-              urlString = 'https://$urlString';
-            }
-            
-            final uri = Uri.parse(urlString);
-            
-            // Validate URI
-            if (!uri.hasScheme || (!uri.hasAuthority && uri.path.isEmpty)) {
-              if (mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Invalid URL format')),
-                );
-              }
-              return;
-            }
-            
-            // Try to launch the URL with multiple fallback modes
-            try {
-              // First try with external application mode (opens in browser)
-              await launchUrl(
-                uri,
-                mode: LaunchMode.externalApplication,
-              );
-            } catch (launchError) {
-              // If external application fails, try with platform default mode
-              try {
-                await launchUrl(uri, mode: LaunchMode.platformDefault);
-              } catch (e) {
-                // If both modes fail, try inAppWebView as last resort
-                try {
-                  await launchUrl(uri, mode: LaunchMode.inAppWebView);
-                } catch (finalError) {
-                  // If all modes fail, show error
-                  if (mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text('Could not open link. Error: $finalError'),
-                        duration: const Duration(seconds: 3),
-                      ),
-                    );
-                  }
-                }
-              }
-            }
-          } catch (e) {
-            if (mounted) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text('Error opening link: $e'),
-                  duration: const Duration(seconds: 3),
-                ),
-              );
-            }
-          }
-        },
-        borderRadius: BorderRadius.circular(12),
-        child: Container(
-          padding: EdgeInsets.all(isSmallScreen ? 8 : 12),
-          decoration: BoxDecoration(
-            color: Colors.grey.shade50,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-              color: Colors.grey.shade200,
-              width: 1,
-            ),
-          ),
-          child: Image.asset(
-            imagePath,
-            width: isSmallScreen ? 28 : 36,
-            height: isSmallScreen ? 28 : 36,
-            fit: BoxFit.contain,
-            errorBuilder: (context, error, stackTrace) {
-              return Icon(
-                Icons.link,
-                size: isSmallScreen ? 24 : 32,
-                color: Colors.grey.shade600,
-              );
-            },
-          ),
-        ),
-      ),
-    );
-  }
-
-  void _showFullScreenImage(BuildContext context, String imageUrl) {
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (context) => Scaffold(
-          backgroundColor: Colors.black,
-          appBar: AppBar(
-            backgroundColor: Colors.black,
-            iconTheme: const IconThemeData(color: Colors.white),
-            elevation: 0,
-          ),
-          body: Center(
-            child: InteractiveViewer(
-              minScale: 0.5,
-              maxScale: 4.0,
-              child: Image.network(
-                imageUrl,
-                fit: BoxFit.contain,
-                loadingBuilder: (context, child, loadingProgress) {
-                  if (loadingProgress == null) return child;
-                  return Center(
-                    child: CircularProgressIndicator(
-                      value: loadingProgress.expectedTotalBytes != null
-                          ? loadingProgress.cumulativeBytesLoaded /
-                              loadingProgress.expectedTotalBytes!
-                          : null,
-                      valueColor: const AlwaysStoppedAnimation<Color>(Colors.white),
-                    ),
-                  );
-                },
-                errorBuilder: (context, error, stackTrace) {
-                  return Center(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        const Icon(
-                          Icons.broken_image_rounded,
-                          size: 64,
-                          color: Colors.white70,
-                        ),
-                        const SizedBox(height: 16),
-                        Text(
-                          'Failed to load image',
-                          style: AppTypography.bodyLarge.copyWith(
-                            color: Colors.white70,
-                          ),
-                        ),
-                      ],
-                    ),
-                  );
-                },
-              ),
-            ),
-          ),
-        ),
       ),
     );
   }

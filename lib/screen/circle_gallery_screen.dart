@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:unity/widgets/shared_app_bar.dart';
 import 'package:unity/theme/color/app_color.dart';
-import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/models/circle_model.dart';
 
 class CircleGalleryScreen extends StatefulWidget {
@@ -135,30 +135,25 @@ class _CircleGalleryScreenState extends State<CircleGalleryScreen>
     final double padding = scaleFor(16);
 
     // Responsive grid columns
-    final int crossAxisCount = isLargeTablet ? 4 : isTablet ? 3 : 2;
+    final int crossAxisCount = isLargeTablet
+        ? 4
+        : isTablet
+        ? 3
+        : 2;
     final double childAspectRatio = isTablet ? 1.1 : 1.0;
 
     return Scaffold(
       backgroundColor: Colors.white,
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.black),
-          onPressed: () => Navigator.pop(context),
-        ),
-        title: Text(
-          'Gallery',
-          style: AppTypography.title.withColor(Colors.black),
-        ),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.add, color: Colors.black),
-            onPressed: () {
-              // Add media functionality
-            },
-          ),
-        ],
+      appBar: SharedAppBar(
+        title: Text('Gallery'),
+        // actions: [
+        //   IconButton(
+        //     icon: const Icon(Icons.add, color: Colors.black),
+        //     onPressed: () {
+        //       // Add media functionality
+        //     },
+        // ),
+        // ],
         bottom: TabBar(
           controller: _tabController,
           labelColor: AppColor.buttonbackgroundcolor,
@@ -233,4 +228,3 @@ class _CircleGalleryScreenState extends State<CircleGalleryScreen>
     );
   }
 }
-

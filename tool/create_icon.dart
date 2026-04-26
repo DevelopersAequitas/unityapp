@@ -36,7 +36,7 @@ img.Image buildIconCanvas({
   final offsetY = (canvasSize - newH) ~/ 2;
   img.compositeImage(canvas, scaled, dstX: offsetX, dstY: offsetY);
 
-  print('  Logo: ${newW}x${newH}, offset: x=$offsetX y=$offsetY');
+  print('  Logo: ${newW}x$newH, offset: x=$offsetX y=$offsetY');
   return canvas;
 }
 

@@ -13,10 +13,23 @@ import 'package:shared_preferences/shared_preferences.dart';
 class AuthStorage {
   static const String _tokenKey = 'auth_token';
   static const String _isLoggedInKey = 'is_logged_in';
+  static const String _userIdKey = 'user_id';
 
   final FlutterSecureStorage _secureStorage = const FlutterSecureStorage(
     aOptions: AndroidOptions(), // Uses Keychain/Keystore - persists across updates
   );
+
+  /// Saves the user ID to SharedPreferences
+  Future<void> saveUserId(String userId) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_userIdKey, userId);
+  }
+
+  /// Retrieves the saved user ID
+  Future<String?> getUserId() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString(_userIdKey);
+  }
 
   /// Saves the authentication token to BOTH secure storage and SharedPreferences
   /// Ensures token survives app updates and provides redundancy

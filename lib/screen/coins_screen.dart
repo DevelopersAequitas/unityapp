@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:lottie/lottie.dart';
-import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/models/coin_model.dart';
 import 'package:unity/bloc/coin/coin_bloc.dart';
 import 'package:unity/bloc/coin/coin_event.dart';
@@ -11,6 +10,7 @@ import 'package:unity/widgets/coin_notification_dialog.dart';
 import 'package:unity/services/coin_service.dart';
 import 'package:unity/services/settings_preferences_service.dart';
 import 'package:unity/utils/string_utils.dart';
+import 'package:unity/widgets/shared_app_bar.dart';
 
 class CoinsScreen extends StatefulWidget {
   const CoinsScreen({super.key});
@@ -59,7 +59,8 @@ class _CoinsScreenState extends State<CoinsScreen> {
       } else {
         setState(() {
           _isLoadingTransactions = false;
-          _transactionError = result['message']?.toString() ?? 'Failed to load coin history';
+          _transactionError =
+              result['message']?.toString() ?? 'Failed to load coin history';
         });
       }
     } catch (e) {
@@ -72,12 +73,13 @@ class _CoinsScreenState extends State<CoinsScreen> {
 
   CoinTransaction _mapApiItemToTransaction(Map<String, dynamic> item) {
     final id = item['id']?.toString() ?? '';
-    final coinsDelta = int.tryParse(item['coins_delta']?.toString() ?? '0') ?? 0;
+    final coinsDelta =
+        int.tryParse(item['coins_delta']?.toString() ?? '0') ?? 0;
     String reasonLabel = item['reason_label']?.toString() ?? '';
     final activityTitle = item['activity_title']?.toString() ?? '';
     final createdAt = item['created_at']?.toString() ?? '';
     final activityType = item['activity_type']?.toString() ?? '';
-    
+
     // Remove "Activity:" prefix from reasonLabel if present
     final trimmedReasonLabel = reasonLabel.trim();
     if (trimmedReasonLabel.toLowerCase().startsWith('activity:')) {
@@ -85,7 +87,7 @@ class _CoinsScreenState extends State<CoinsScreen> {
     } else {
       reasonLabel = trimmedReasonLabel;
     }
-    
+
     // Extract related user name
     String? relatedUserName;
     if (item['related_user'] != null && item['related_user'] is Map) {
@@ -111,8 +113,8 @@ class _CoinsScreenState extends State<CoinsScreen> {
     // Format title based on activity type
     String title;
     final lowerActivityTypeForTitle = activityType.toLowerCase();
-    
-    if (lowerActivityTypeForTitle.contains('p2p') || 
+
+    if (lowerActivityTypeForTitle.contains('p2p') ||
         lowerActivityTypeForTitle.contains('meeting')) {
       // For P2P meetings
       if (relatedUserName != null && relatedUserName.isNotEmpty) {
@@ -120,14 +122,15 @@ class _CoinsScreenState extends State<CoinsScreen> {
       } else {
         title = reasonLabel.isNotEmpty ? reasonLabel : 'p2p meeting';
       }
-    } else if (lowerActivityTypeForTitle.contains('referral') || 
-               lowerActivityTypeForTitle.contains('refer')) {
+    } else if (lowerActivityTypeForTitle.contains('referral') ||
+        lowerActivityTypeForTitle.contains('refer') ||
+        reasonLabel.toLowerCase().contains('referral') ||
+        activityTitle.toLowerCase().contains('referral')) {
       // For referral
-      if (relatedUserName != null && relatedUserName.isNotEmpty) {
-        title = 'referral given $relatedUserName';
-      } else {
-        title = 'referral given';
-      }
+      final isSignup = lowerActivityTypeForTitle.contains('signup') ||
+          reasonLabel.toLowerCase().contains('signup') ||
+          activityTitle.toLowerCase().contains('signup');
+      title = isSignup ? 'referral signup' : 'referral given';
     } else if (lowerActivityTypeForTitle.contains('testimonial')) {
       // For testimonial
       if (relatedUserName != null && relatedUserName.isNotEmpty) {
@@ -138,8 +141,8 @@ class _CoinsScreenState extends State<CoinsScreen> {
     } else if (lowerActivityTypeForTitle.contains('requirement')) {
       // For requirement
       title = 'my requirement shared';
-    } else if (lowerActivityTypeForTitle.contains('business') && 
-               lowerActivityTypeForTitle.contains('deal')) {
+    } else if (lowerActivityTypeForTitle.contains('business') &&
+        lowerActivityTypeForTitle.contains('deal')) {
       // For business deal
       if (relatedUserName != null && relatedUserName.isNotEmpty) {
         title = 'business deal with $relatedUserName';
@@ -148,8 +151,9 @@ class _CoinsScreenState extends State<CoinsScreen> {
       }
     } else {
       // Default: use reason_label or activity_title
-      title = reasonLabel.isNotEmpty ? reasonLabel : 
-              (activityTitle.isNotEmpty ? activityTitle : 'Coin Transaction');
+      title = reasonLabel.isNotEmpty
+          ? reasonLabel
+          : (activityTitle.isNotEmpty ? activityTitle : 'Coin Transaction');
     }
 
     // Title-case the title and ensure description starts with a capital letter
@@ -174,23 +178,23 @@ class _CoinsScreenState extends State<CoinsScreen> {
   String _getIconFromActivityType(String activityType, String reasonLabel) {
     final lowerActivityType = activityType.toLowerCase();
     final lowerReasonLabel = reasonLabel.toLowerCase();
-    
+
     // Check activity_type first, then reason_label
-    if (lowerActivityType.contains('meeting') || 
-        lowerReasonLabel.contains('p2p') || 
+    if (lowerActivityType.contains('meeting') ||
+        lowerReasonLabel.contains('p2p') ||
         lowerReasonLabel.contains('meeting')) {
       return 'handshake';
-    } else if (lowerActivityType.contains('login') || 
-               lowerReasonLabel.contains('login')) {
+    } else if (lowerActivityType.contains('login') ||
+        lowerReasonLabel.contains('login')) {
       return 'star';
-    } else if (lowerActivityType.contains('challenge') || 
-               lowerReasonLabel.contains('challenge')) {
+    } else if (lowerActivityType.contains('challenge') ||
+        lowerReasonLabel.contains('challenge')) {
       return 'emoji_events';
-    } else if (lowerActivityType.contains('check-in') || 
-               lowerReasonLabel.contains('check-in')) {
+    } else if (lowerActivityType.contains('check-in') ||
+        lowerReasonLabel.contains('check-in')) {
       return 'calendar_today';
-    } else if (lowerActivityType.contains('purchase') || 
-               lowerReasonLabel.contains('purchase')) {
+    } else if (lowerActivityType.contains('purchase') ||
+        lowerReasonLabel.contains('purchase')) {
       return 'shopping_bag';
     }
     return 'coins'; // default icon - using coins icon instead of money
@@ -205,8 +209,18 @@ class _CoinsScreenState extends State<CoinsScreen> {
 
   String _formatDate(DateTime date) {
     final months = [
-      'January', 'February', 'March', 'April', 'May', 'June',
-      'July', 'August', 'September', 'October', 'November', 'December'
+      'January',
+      'February',
+      'March',
+      'April',
+      'May',
+      'June',
+      'July',
+      'August',
+      'September',
+      'October',
+      'November',
+      'December',
     ];
     return '${date.day}, ${months[date.month - 1]} ${date.year}';
   }
@@ -223,9 +237,11 @@ class _CoinsScreenState extends State<CoinsScreen> {
     // e.g., 'business_deal' -> 'Business Deal'
     return activityType
         .split('_')
-        .map((word) => word.isNotEmpty
-            ? word[0].toUpperCase() + word.substring(1).toLowerCase()
-            : '')
+        .map(
+          (word) => word.isNotEmpty
+              ? word[0].toUpperCase() + word.substring(1).toLowerCase()
+              : '',
+        )
         .join(' ');
   }
 
@@ -271,19 +287,23 @@ class _CoinsScreenState extends State<CoinsScreen> {
     return BlocListener<CoinBloc, CoinState>(
       listener: (context, state) async {
         // Show notification when coins increase
-        if (state is CoinLoaded && state.hasIncreased && state.increaseAmount != null) {
+        if (state is CoinLoaded &&
+            state.hasIncreased &&
+            state.increaseAmount != null) {
           // Get the latest transaction to determine activity type
           String message = 'Peers Global Coins';
-          
+
           // Try to get activity type from loaded transactions first
           if (_allTransactions.isNotEmpty) {
             final latestTransaction = _allTransactions.first;
-            final activityType = latestTransaction.activityType?.toLowerCase() ?? '';
+            final activityType =
+                latestTransaction.activityType?.toLowerCase() ?? '';
             final combined = activityType;
 
             if (combined.contains('business') && combined.contains('deal')) {
               message = 'Peers Global Coins for Business Deal';
-            } else if (combined.contains('p2p') || combined.contains('meeting')) {
+            } else if (combined.contains('p2p') ||
+                combined.contains('meeting')) {
               message = 'Peers Global Coins for P2P Meeting';
             } else if (combined.contains('referral')) {
               message = 'Peers Global Coins for Referral Passed';
@@ -301,14 +321,22 @@ class _CoinsScreenState extends State<CoinsScreen> {
                 final items = data['items'] as List<dynamic>? ?? [];
                 if (items.isNotEmpty) {
                   final latestItem = items.first as Map<String, dynamic>;
-                  final activityType = latestItem['activity_type']?.toString().toLowerCase() ?? '';
-                  final reasonLabel = latestItem['reason_label']?.toString().toLowerCase() ?? '';
-                  final activityTitle = latestItem['activity_title']?.toString().toLowerCase() ?? '';
+                  final activityType =
+                      latestItem['activity_type']?.toString().toLowerCase() ??
+                      '';
+                  final reasonLabel =
+                      latestItem['reason_label']?.toString().toLowerCase() ??
+                      '';
+                  final activityTitle =
+                      latestItem['activity_title']?.toString().toLowerCase() ??
+                      '';
                   final combined = '$activityType $reasonLabel $activityTitle';
 
-                  if (combined.contains('business') && combined.contains('deal')) {
+                  if (combined.contains('business') &&
+                      combined.contains('deal')) {
                     message = 'Peers Global Coins for Business Deal';
-                  } else if (combined.contains('p2p') || combined.contains('meeting')) {
+                  } else if (combined.contains('p2p') ||
+                      combined.contains('meeting')) {
                     message = 'Peers Global Coins for P2P Meeting';
                   } else if (combined.contains('referral')) {
                     message = 'Peers Global Coins for Referral Passed';
@@ -326,8 +354,12 @@ class _CoinsScreenState extends State<CoinsScreen> {
 
           final isRequirement = message.toLowerCase().contains('requirement');
           final isTimeline = message.toLowerCase().contains('timeline');
-          if (isRequirement && !(await SettingsPreferencesService.getRequirementAlerts())) return;
-          if (isTimeline && !(await SettingsPreferencesService.getTimelineAlerts())) return;
+          if (isRequirement &&
+              !(await SettingsPreferencesService.getRequirementAlerts()))
+            return;
+          if (isTimeline &&
+              !(await SettingsPreferencesService.getTimelineAlerts()))
+            return;
 
           if (mounted) {
             setState(() {
@@ -350,13 +382,10 @@ class _CoinsScreenState extends State<CoinsScreen> {
       },
       child: Scaffold(
         backgroundColor: Colors.white,
-        appBar: AppBar(
+        appBar: SharedAppBar(
           backgroundColor: Colors.white,
           elevation: 0,
-          leading: IconButton(
-            icon: const Icon(Icons.arrow_back, color: Colors.black),
-            onPressed: () => Navigator.pop(context),
-          ),
+
           title: Text(
             'Coin Wallet',
             style: AppTypography.title.withColor(Colors.black),
@@ -366,9 +395,7 @@ class _CoinsScreenState extends State<CoinsScreen> {
           builder: (context, state) {
             // Show loading indicator
             if (state is CoinLoading) {
-              return const Center(
-                child: CircularProgressIndicator(),
-              );
+              return const Center(child: CircularProgressIndicator());
             }
 
             // Show error message
@@ -424,9 +451,11 @@ class _CoinsScreenState extends State<CoinsScreen> {
                             children: [
                               Text(
                                 'Available Balance',
-                                style: AppTypography.body.withColor(Colors.grey.shade600),
+                                style: AppTypography.body.withColor(
+                                  Colors.grey.shade600,
+                                ),
                               ),
-                              SizedBox(height: scaleFor(8)),
+                              // SizedBox(height: scaleFor(8)),
                               Stack(
                                 alignment: Alignment.center,
                                 children: [
@@ -442,19 +471,22 @@ class _CoinsScreenState extends State<CoinsScreen> {
                                           fit: BoxFit.contain,
                                         ),
                                       ),
-                                      SizedBox(width: scaleFor(12)),
+                                      // SizedBox(width: scaleFor(0)),
                                       TweenAnimationBuilder<double>(
                                         tween: Tween<double>(
                                           begin: 0,
                                           end: coinsBalance.toDouble(),
                                         ),
-                                        duration:
-                                            const Duration(milliseconds: 700),
+                                        duration: const Duration(
+                                          milliseconds: 700,
+                                        ),
                                         curve: Curves.easeOutCubic,
                                         builder: (context, value, child) {
                                           return Text(
                                             _formatNumber(value.round()),
-                                            style: AppTypography.headingLarge.withColor(Colors.black87).withSize(scaleFor(32)),
+                                            style: AppTypography.headingLarge
+                                                .withColor(Colors.black87)
+                                                .withSize(scaleFor(32)),
                                           );
                                         },
                                       ),
@@ -479,13 +511,15 @@ class _CoinsScreenState extends State<CoinsScreen> {
                         SizedBox(height: scaleFor(16)),
 
                         // Tab Header
-                          Padding(
-                            padding: EdgeInsets.only(left: scaleFor(16)),
-                            child: Text(
-                              'Coin History',
-                              style: AppTypography.title.withColor(Colors.black87),
+                        Padding(
+                          padding: EdgeInsets.only(left: scaleFor(16)),
+                          child: Text(
+                            'Coin History',
+                            style: AppTypography.title.withColor(
+                              Colors.black87,
                             ),
                           ),
+                        ),
                         SizedBox(height: scaleFor(12)),
 
                         // Earned Coin History List
@@ -497,181 +531,172 @@ class _CoinsScreenState extends State<CoinsScreen> {
                                 ),
                               )
                             : _transactionError != null
-                                ? Container(
-                                    padding: EdgeInsets.all(scaleFor(32)),
-                                    child: Center(
-                                      child: Column(
-                                        children: [
-                                          Icon(
-                                            Icons.error_outline,
-                                            size: scaleFor(48),
-                                            color: Colors.grey.shade400,
-                                          ),
-                                          SizedBox(height: scaleFor(16)),
-                                                      Text(
-                                                        _transactionError!,
-                                                        style: AppTypography.body.withColor(Colors.grey.shade600),
-                                                        textAlign: TextAlign.center,
-                                                      ),
-                                          SizedBox(height: scaleFor(16)),
-                                          ElevatedButton(
-                                            onPressed: _loadTransactions,
-                                            child: const Text('Retry'),
-                                          ),
-                                        ],
+                            ? Container(
+                                padding: EdgeInsets.all(scaleFor(32)),
+                                child: Center(
+                                  child: Column(
+                                    children: [
+                                      Icon(
+                                        Icons.error_outline,
+                                        size: scaleFor(48),
+                                        color: Colors.grey.shade400,
                                       ),
-                                    ),
-                                  )
-                                : _earnedTransactions.isEmpty
-                                    ? Container(
-                                        padding:
-                                            EdgeInsets.all(scaleFor(32)),
-                                        child: Center(
-                                          child: Column(
-                                            children: [
-                                              Icon(
-                                                Icons.history,
-                                                size: scaleFor(48),
-                                                color: Colors.grey.shade400,
-                                              ),
-                                              SizedBox(
-                                                  height: scaleFor(16)),
-                                              Text(
-                                                'No Earned Coins Yet',
-                                                style: AppTypography.titleSmall.withColor(Colors.grey.shade600),
-                                              ),
-                                            ],
-                                          ),
+                                      SizedBox(height: scaleFor(16)),
+                                      Text(
+                                        _transactionError!,
+                                        style: AppTypography.body.withColor(
+                                          Colors.grey.shade600,
                                         ),
-                                      )
-                                    : ListView.builder(
-                                        shrinkWrap: true,
-                                        physics:
-                                            const NeverScrollableScrollPhysics(),
-                                        itemCount:
-                                            _earnedTransactions.length,
-                                        itemBuilder: (context, index) {
-                                          final transaction =
-                                              _earnedTransactions[index];
-                                          final bool isLast =
-                                              index ==
-                                                  _earnedTransactions
-                                                          .length -
-                                                      1;
+                                        textAlign: TextAlign.center,
+                                      ),
+                                      SizedBox(height: scaleFor(16)),
+                                      ElevatedButton(
+                                        onPressed: _loadTransactions,
+                                        child: const Text('Retry'),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              )
+                            : _earnedTransactions.isEmpty
+                            ? Container(
+                                padding: EdgeInsets.all(scaleFor(32)),
+                                child: Center(
+                                  child: Column(
+                                    children: [
+                                      Icon(
+                                        Icons.history,
+                                        size: scaleFor(48),
+                                        color: Colors.grey.shade400,
+                                      ),
+                                      SizedBox(height: scaleFor(16)),
+                                      Text(
+                                        'No Earned Coins Yet',
+                                        style: AppTypography.titleSmall
+                                            .withColor(Colors.grey.shade600),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              )
+                            : ListView.builder(
+                                shrinkWrap: true,
+                                physics: const NeverScrollableScrollPhysics(),
+                                itemCount: _earnedTransactions.length,
+                                itemBuilder: (context, index) {
+                                  final transaction =
+                                      _earnedTransactions[index];
+                                  final bool isLast =
+                                      index == _earnedTransactions.length - 1;
 
-                                          final description =
-                                              transaction.description;
-                                          final bool showDescription =
-                                              description.isNotEmpty &&
-                                                  !_isDescriptionDuplicate(
+                                  final description = transaction.description;
+                                  final bool showDescription =
+                                      description.isNotEmpty &&
+                                      !_isDescriptionDuplicate(
+                                        transaction.title,
+                                        description,
+                                      );
+
+                                  return Column(
+                                    children: [
+                                      Padding(
+                                        padding: EdgeInsets.symmetric(
+                                          horizontal: scaleFor(4),
+                                          vertical: scaleFor(10),
+                                        ),
+                                        child: Row(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.center,
+                                          children: [
+                                            // Left: title and optional description
+                                            Expanded(
+                                              child: Column(
+                                                crossAxisAlignment:
+                                                    CrossAxisAlignment.start,
+                                                children: [
+                                                  Text(
                                                     transaction.title,
-                                                    description,
-                                                  );
-
-                                          return Column(
-                                            children: [
-                                              Padding(
-                                                padding:
-                                                    EdgeInsets.symmetric(
-                                                  horizontal: scaleFor(4),
-                                                  vertical: scaleFor(10),
-                                                ),
-                                                child: Row(
-                                                  crossAxisAlignment:
-                                                      CrossAxisAlignment
-                                                          .center,
-                                                  children: [
-                                                    // Left: title and optional description
-                                                    Expanded(
-                                                      child: Column(
-                                                        crossAxisAlignment:
-                                                            CrossAxisAlignment
-                                                                .start,
-                                                        children: [
-                                                          Text(
-                                                            transaction
-                                                                .title,
-                                                            style:
-                                                                AppTypography.cardTitle.withColor(Colors.black87),
-                                                            maxLines: 2,
-                                                            overflow:
-                                                                TextOverflow
-                                                                    .ellipsis,
-                                                          ),
-                                                          if (showDescription)
-                                                            ...[
-                                                              SizedBox(
-                                                                  height:
-                                                                      scaleFor(
-                                                                          2)),
-                                                              Text(
-                                                                description,
-                                                                style:
-                                                                    AppTypography.caption.withColor(Colors.grey.shade600),
-                                                                maxLines: 1,
-                                                                overflow:
-                                                                    TextOverflow
-                                                                        .ellipsis,
-                                                              ),
-                                                            ],
-                                                        ],
-                                                      ),
-                                                    ),
-
+                                                    style: AppTypography
+                                                        .cardTitle
+                                                        .withColor(
+                                                          Colors.black87,
+                                                        ),
+                                                    maxLines: 2,
+                                                    overflow:
+                                                        TextOverflow.ellipsis,
+                                                  ),
+                                                  if (showDescription) ...[
                                                     SizedBox(
-                                                        width:
-                                                            scaleFor(12)),
-
-                                                    // Right: amount (top) and date (bottom)
-                                                    Column(
-                                                      crossAxisAlignment:
-                                                          CrossAxisAlignment
-                                                              .end,
-                                                      mainAxisSize:
-                                                          MainAxisSize.min,
-                                                      children: [
-                                                        Text(
-                                                          '+${_formatNumber(transaction.amount)}',
-                                                          style:
-                                                              AppTypography.titleSmall.bold.withColor(Colors.green.shade700),
-                                                        ),
-                                                        SizedBox(
-                                                            height:
-                                                                scaleFor(
-                                                                    2)),
-                                                        Text(
-                                                          _formatDate(
-                                                              transaction
-                                                                  .date),
-                                                          style:
-                                                              AppTypography.labelSmall.withColor(Colors.grey.shade500),
-                                                        ),
-                                                      ],
+                                                      height: scaleFor(2),
+                                                    ),
+                                                    Text(
+                                                      description,
+                                                      style: AppTypography
+                                                          .caption
+                                                          .withColor(
+                                                            Colors
+                                                                .grey
+                                                                .shade600,
+                                                          ),
+                                                      maxLines: 1,
+                                                      overflow:
+                                                          TextOverflow.ellipsis,
                                                     ),
                                                   ],
-                                                ),
+                                                ],
                                               ),
-                                              if (!isLast)
-                                                Divider(
-                                                  height: 0,
-                                                  thickness: 0.6,
-                                                  color: Colors
-                                                      .grey.shade300,
+                                            ),
+
+                                            SizedBox(width: scaleFor(12)),
+
+                                            // Right: amount (top) and date (bottom)
+                                            Column(
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.end,
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                Text(
+                                                  '+${_formatNumber(transaction.amount)}',
+                                                  style: AppTypography
+                                                      .titleSmall
+                                                      .bold
+                                                      .withColor(
+                                                        Colors.green.shade700,
+                                                      ),
                                                 ),
-                                            ],
-                                      );
-                                    },
-                                  ),
+                                                SizedBox(height: scaleFor(2)),
+                                                Text(
+                                                  _formatDate(transaction.date),
+                                                  style: AppTypography
+                                                      .labelSmall
+                                                      .withColor(
+                                                        Colors.grey.shade500,
+                                                      ),
+                                                ),
+                                              ],
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      if (!isLast)
+                                        Divider(
+                                          height: 0,
+                                          thickness: 0.6,
+                                          color: Colors.grey.shade300,
+                                        ),
+                                    ],
+                                  );
+                                },
+                              ),
                       ],
                     ),
                   ),
                 ),
               ],
             );
-          }
-          ),
-      )
+          },
+        ),
+      ),
     );
   }
 }
-

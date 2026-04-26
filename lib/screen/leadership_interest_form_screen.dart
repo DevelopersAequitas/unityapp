@@ -9,9 +9,10 @@ import 'package:unity/screen/home_screen.dart';
 import 'package:unity/screen/my_connections_screen.dart';
 import 'package:unity/screen/my_activity_screen.dart';
 import 'package:unity/screen/latest_updates_screen.dart';
-import 'package:unity/screen/leadership_form_history_screen.dart';
+import 'package:unity/features/leadership_form/presentation/screens/leadership_form_history_screen.dart';
 import 'package:unity/widgets/activities_bottom_sheet.dart';
 import 'package:unity/services/leader_form_history_storage.dart';
+import 'package:unity/widgets/shared_app_bar.dart';
 
 /// Leadership Interest form – clean, card-based layout.
 /// Submits to https://peersunity.com/api/v1/forms/leader-interest
@@ -186,23 +187,21 @@ class _LeadershipInterestFormScreenState
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColor.backgroundLight,
-      appBar: AppBar(
+      appBar: SharedAppBar(
         backgroundColor: AppColor.background,
         elevation: 0,
-        scrolledUnderElevation: 1,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new,
-              size: 20, color: AppColor.textPrimary),
-          onPressed: () => Navigator.pop(context),
-        ),
+       
         title: Text(
           'Leadership Interest',
-          style: AppTypography.title.withColor(AppColor.textHeading),
         ),
         centerTitle: true,
         actions: [
           IconButton(
-            icon: const Icon(Icons.history_rounded, color: AppColor.textPrimary, size: 22),
+            icon: const Icon(
+              Icons.history_rounded,
+              color: AppColor.textPrimary,
+              size: 22,
+            ),
             tooltip: 'We keep your applications safe.',
             onPressed: () {
               Navigator.push(
@@ -266,8 +265,10 @@ class _LeadershipInterestFormScreenState
                         hint: '10-digit number',
                         keyboardType: TextInputType.phone,
                         validator: (v) {
-                          if (v == null || v.trim().isEmpty) return 'Enter mobile';
-                          if (v.trim().length < 10) return 'Valid 10-digit number';
+                          if (v == null || v.trim().isEmpty)
+                            return 'Enter mobile';
+                          if (v.trim().length < 10)
+                            return 'Valid 10-digit number';
                           return null;
                         },
                       ),
@@ -281,18 +282,22 @@ class _LeadershipInterestFormScreenState
                 _sectionCard(
                   title: 'Leadership role',
                   child: DropdownButtonFormField<String>(
-                    value: _selectedLeadershipRole,
+                    initialValue: _selectedLeadershipRole,
                     dropdownColor: Colors.white,
                     style: AppTypography.body.withColor(AppColor.textPrimary),
                     decoration: _decoration(hint: 'Select role'),
                     items: _leadershipRoles
-                        .map((r) => DropdownMenuItem<String>(
-                              value: r['code']!,
-                              child: Text(
-                                r['label']!,
-                                style: AppTypography.body.withColor(AppColor.textPrimary),
+                        .map(
+                          (r) => DropdownMenuItem<String>(
+                            value: r['code']!,
+                            child: Text(
+                              r['label']!,
+                              style: AppTypography.body.withColor(
+                                AppColor.textPrimary,
                               ),
-                            ))
+                            ),
+                          ),
+                        )
                         .toList(),
                     onChanged: (v) =>
                         setState(() => _selectedLeadershipRole = v),
@@ -336,10 +341,9 @@ class _LeadershipInterestFormScreenState
                     controller: _whyInterestedController,
                     maxLines: 3,
                     decoration: _decoration(hint: 'Share your motivation'),
-                    validator: (v) =>
-                        (v == null || v.trim().isEmpty)
-                            ? 'Please share your reason'
-                            : null,
+                    validator: (v) => (v == null || v.trim().isEmpty)
+                        ? 'Please share your reason'
+                        : null,
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -426,7 +430,9 @@ class _LeadershipInterestFormScreenState
                   child: TextFormField(
                     controller: _messageController,
                     maxLines: 3,
-                    decoration: _decoration(hint: 'Any note you\'d like to share'),
+                    decoration: _decoration(
+                      hint: 'Any note you\'d like to share',
+                    ),
                   ),
                 ),
                 const SizedBox(height: 24),
@@ -455,10 +461,7 @@ class _LeadershipInterestFormScreenState
                             color: Colors.white,
                           ),
                         )
-                      : Text(
-                          'Submit',
-                          style: AppTypography.button,
-                        ),
+                      : Text('Submit', style: AppTypography.button),
                 ),
               ),
             ],
@@ -479,7 +482,8 @@ class _LeadershipInterestFormScreenState
               Navigator.pushReplacement(
                 context,
                 MaterialPageRoute(
-                    builder: (context) => const MyConnectionsScreen()),
+                  builder: (context) => const MyConnectionsScreen(),
+                ),
               );
               break;
             case 2:
@@ -489,7 +493,8 @@ class _LeadershipInterestFormScreenState
               Navigator.pushReplacement(
                 context,
                 MaterialPageRoute(
-                    builder: (context) => const MyActivityScreen()),
+                  builder: (context) => const MyActivityScreen(),
+                ),
               );
               break;
             case 4:
@@ -571,8 +576,9 @@ class _LeadershipInterestFormScreenState
             ),
           ),
           child: Row(
-            mainAxisAlignment:
-                centerLabel ? MainAxisAlignment.center : MainAxisAlignment.start,
+            mainAxisAlignment: centerLabel
+                ? MainAxisAlignment.center
+                : MainAxisAlignment.start,
             children: [
               Icon(
                 selected ? Icons.radio_button_checked : Icons.radio_button_off,
@@ -584,15 +590,21 @@ class _LeadershipInterestFormScreenState
                   ? Text(
                       label,
                       style: selected
-                          ? AppTypography.body.withColor(AppColor.textPrimary).medium
+                          ? AppTypography.body
+                                .withColor(AppColor.textPrimary)
+                                .medium
                           : AppTypography.body.withColor(AppColor.textPrimary),
                     )
                   : Expanded(
                       child: Text(
                         label,
                         style: selected
-                            ? AppTypography.body.withColor(AppColor.textPrimary).medium
-                            : AppTypography.body.withColor(AppColor.textPrimary),
+                            ? AppTypography.body
+                                  .withColor(AppColor.textPrimary)
+                                  .medium
+                            : AppTypography.body.withColor(
+                                AppColor.textPrimary,
+                              ),
                       ),
                     ),
             ],
@@ -656,7 +668,10 @@ class _LeadershipInterestFormScreenState
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: AppColor.inputBorderFocused, width: 1.5),
+        borderSide: const BorderSide(
+          color: AppColor.inputBorderFocused,
+          width: 1.5,
+        ),
       ),
       errorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),

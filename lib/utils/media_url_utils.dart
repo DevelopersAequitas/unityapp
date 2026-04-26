@@ -13,6 +13,9 @@ class MediaUrlUtils {
     if (raw.isEmpty) return '';
 
     if (raw.startsWith('http://') || raw.startsWith('https://')) {
+      if (raw.startsWith('http://peersunity.com')) {
+        return raw.replaceFirst('http://', 'https://');
+      }
       return raw;
     }
 
@@ -28,4 +31,3 @@ class MediaUrlUtils {
     return '$baseUrl/$raw';
   }
 }
-

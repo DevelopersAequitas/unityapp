@@ -21,6 +21,7 @@ class AuthService {
     String? passwordConfirmation,
     required String companyName,
     required String designation,
+    String? referralCode,
   }) async {
     try {
       final body = <String, dynamic>{
@@ -31,6 +32,11 @@ class AuthService {
         'company_name': companyName,
         'designation': designation,
       };
+
+      if (referralCode != null && referralCode.trim().isNotEmpty) {
+        body['referral_code'] = referralCode.trim();
+      }
+
       final p = password?.trim() ?? '';
       if (p.isNotEmpty) {
         body['password'] = p;
@@ -82,6 +88,38 @@ class AuthService {
       return {
         'success': false,
         'message': 'An unexpected error occurred. Please try again.',
+      };
+    }
+  }
+
+  Future<Map<String, dynamic>> validateReferralCode(String code) async {
+    try {
+      final response = await _dio.get(
+        '$baseUrl/referrals/validate',
+        queryParameters: {'referral_code': code},
+        options: Options(
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+          },
+        ),
+      );
+
+      if (response.statusCode == 200) {
+        return {
+          'success': true,
+          'data': response.data,
+        };
+      } else {
+        return {
+          'success': false,
+          'message': response.data['message'] ?? 'Invalid referral code',
+        };
+      }
+    } catch (e) {
+      return {
+        'success': false,
+        'message': 'Failed to validate referral code',
       };
     }
   }

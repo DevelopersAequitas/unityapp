@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:unity/widgets/shared_app_bar.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/widgets/bottom_nav_bar.dart';
@@ -15,7 +16,7 @@ class ActivityTypeListScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.grey.shade100,
-      appBar: AppBar(
+      appBar: SharedAppBar(
         backgroundColor: Colors.white,
         elevation: 0,
         leading: IconButton(
@@ -31,7 +32,9 @@ class ActivityTypeListScreen extends StatelessWidget {
             onPressed: () {},
             child: Text(
               'Create Post',
-              style: AppTypography.buttonOutline.withColor(AppColor.buttonbackgroundcolor),
+              style: AppTypography.buttonOutline.withColor(
+                AppColor.buttonbackgroundcolor,
+              ),
             ),
           ),
         ],
@@ -62,9 +65,7 @@ class ActivityTypeListScreen extends StatelessWidget {
             onTap: () {
               Navigator.push(
                 context,
-                MaterialPageRoute(
-                  builder: (context) => const DealFormScreen(),
-                ),
+                MaterialPageRoute(builder: (context) => const DealFormScreen()),
               );
             },
           ),
@@ -121,16 +122,15 @@ class ActivityTypeListScreen extends StatelessWidget {
             description: 'A general post to praise or thank someone.',
             onTap: () {
               ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Community Shout-out coming soon!')),
+                const SnackBar(
+                  content: Text('Community Shout-out coming soon!'),
+                ),
               );
             },
           ),
         ],
       ),
-      bottomNavigationBar: BottomNavBar(
-        currentIndex: 2,
-        onTap: (index) {},
-      ),
+      bottomNavigationBar: BottomNavBar(currentIndex: 2, onTap: (index) {}),
     );
   }
 
@@ -148,7 +148,10 @@ class ActivityTypeListScreen extends StatelessWidget {
         side: BorderSide(color: Colors.grey.shade200),
       ),
       child: ListTile(
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 16,
+          vertical: 12,
+        ),
         leading: Container(
           width: 48,
           height: 48,
@@ -156,16 +159,9 @@ class ActivityTypeListScreen extends StatelessWidget {
             color: AppColor.buttonbackgroundcolor.withOpacity(0.1),
             borderRadius: BorderRadius.circular(8),
           ),
-          child: Icon(
-            icon,
-            color: AppColor.buttonbackgroundcolor,
-            size: 24,
-          ),
+          child: Icon(icon, color: AppColor.buttonbackgroundcolor, size: 24),
         ),
-        title: Text(
-          title,
-          style: AppTypography.titleSmall,
-        ),
+        title: Text(title, style: AppTypography.titleSmall),
         subtitle: Padding(
           padding: const EdgeInsets.only(top: 4),
           child: Text(
@@ -190,4 +186,3 @@ class ActivityTypeListScreen extends StatelessWidget {
     );
   }
 }
-

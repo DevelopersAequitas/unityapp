@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:unity/services/settings_preferences_service.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
+import 'package:unity/widgets/shared_app_bar.dart';
 
 /// Settings screen:
 /// - General Settings (notification sound, alerts)
@@ -31,11 +32,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Future<void> _loadAll() async {
     setState(() => _loading = true);
-    _notificationSound = await SettingsPreferencesService.getNotificationSound();
-    _requirementAlerts = await SettingsPreferencesService.getRequirementAlerts();
+    _notificationSound =
+        await SettingsPreferencesService.getNotificationSound();
+    _requirementAlerts =
+        await SettingsPreferencesService.getRequirementAlerts();
     _timelineAlerts = await SettingsPreferencesService.getTimelineAlerts();
     _chatAlerts = await SettingsPreferencesService.getChatAlerts();
-    _mobileNumberPrivacy = await SettingsPreferencesService.getMobileNumberPrivacy();
+    _mobileNumberPrivacy =
+        await SettingsPreferencesService.getMobileNumberPrivacy();
     _emailIdPrivacy = await SettingsPreferencesService.getEmailIdPrivacy();
     if (mounted) setState(() => _loading = false);
   }
@@ -61,7 +65,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColor.backgroundSecondary,
-      appBar: AppBar(
+      appBar: SharedAppBar(
         title: Text(
           'Settings',
           style: AppTypography.bodyLarge.copyWith(
@@ -71,11 +75,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ),
         backgroundColor: AppColor.background,
         elevation: 0,
-        scrolledUnderElevation: 0.5,
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back_ios_new, size: 20, color: AppColor.headingtext),
-          onPressed: () => Navigator.pop(context),
-        ),
       ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
@@ -85,17 +84,31 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 _buildSectionCard(
                   title: 'GENERAL SETTINGS',
                   children: [
-                    _buildSettingSwitch('Notification Sound', _notificationSound, (v) async {
-                      setState(() => _notificationSound = v);
-                      await SettingsPreferencesService.setNotificationSound(v);
-                    }),
+                    _buildSettingSwitch(
+                      'Notification Sound',
+                      _notificationSound,
+                      (v) async {
+                        setState(() => _notificationSound = v);
+                        await SettingsPreferencesService.setNotificationSound(
+                          v,
+                        );
+                      },
+                    ),
                     _divider(),
-                    _buildSettingSwitch('Requirement Alerts', _requirementAlerts, (v) async {
-                      setState(() => _requirementAlerts = v);
-                      await SettingsPreferencesService.setRequirementAlerts(v);
-                    }),
+                    _buildSettingSwitch(
+                      'Requirement Alerts',
+                      _requirementAlerts,
+                      (v) async {
+                        setState(() => _requirementAlerts = v);
+                        await SettingsPreferencesService.setRequirementAlerts(
+                          v,
+                        );
+                      },
+                    ),
                     _divider(),
-                    _buildSettingSwitch('Timeline Alerts', _timelineAlerts, (v) async {
+                    _buildSettingSwitch('Timeline Alerts', _timelineAlerts, (
+                      v,
+                    ) async {
                       setState(() => _timelineAlerts = v);
                       await SettingsPreferencesService.setTimelineAlerts(v);
                     }),
@@ -110,12 +123,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 _buildSectionCard(
                   title: 'PRIVACY SETTINGS',
                   children: [
-                    _buildSettingSwitch('Mobile Number Privacy', _mobileNumberPrivacy, (v) async {
-                      setState(() => _mobileNumberPrivacy = v);
-                      await SettingsPreferencesService.setMobileNumberPrivacy(v);
-                    }),
+                    _buildSettingSwitch(
+                      'Mobile Number Privacy',
+                      _mobileNumberPrivacy,
+                      (v) async {
+                        setState(() => _mobileNumberPrivacy = v);
+                        await SettingsPreferencesService.setMobileNumberPrivacy(
+                          v,
+                        );
+                      },
+                    ),
                     _divider(),
-                    _buildSettingSwitch('Email ID Privacy', _emailIdPrivacy, (v) async {
+                    _buildSettingSwitch('Email ID Privacy', _emailIdPrivacy, (
+                      v,
+                    ) async {
                       setState(() => _emailIdPrivacy = v);
                       await SettingsPreferencesService.setEmailIdPrivacy(v);
                     }),
@@ -126,7 +147,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
-  Widget _divider() => Divider(height: 1, indent: 16, endIndent: 16, color: AppColor.dividerLight);
+  Widget _divider() => Divider(
+    height: 1,
+    indent: 16,
+    endIndent: 16,
+    color: AppColor.dividerLight,
+  );
 
   Widget _buildSectionCard({
     required String title,
@@ -175,7 +201,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
-  Widget _buildSettingSwitch(String label, bool value, ValueChanged<bool> onChanged) {
+  Widget _buildSettingSwitch(
+    String label,
+    bool value,
+    ValueChanged<bool> onChanged,
+  ) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
       child: Row(
@@ -193,12 +223,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
             value: value,
             onChanged: onChanged,
             activeTrackColor: AppColor.primary.withOpacity(0.5),
-            activeColor: AppColor.primary,
+            activeThumbColor: AppColor.primary,
             materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
           ),
         ],
       ),
     );
   }
-
 }

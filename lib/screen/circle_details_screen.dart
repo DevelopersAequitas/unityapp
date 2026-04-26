@@ -1,15 +1,20 @@
 import 'dart:async';
 import 'dart:ui';
 import 'package:flutter/material.dart';
+import 'package:unity/screen/member_profile_screen.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
-import 'package:unity/screen/circle_leadership_screen.dart';
 import 'package:unity/screen/circle_members_screen.dart';
-import 'package:unity/screen/circle_calendar_screen.dart';
-import 'package:unity/screen/circle_gallery_screen.dart';
-import 'package:unity/screen/member_profile_screen.dart';
+import 'package:unity/features/profile/presentation/screens/profile_screen.dart';
 import 'package:unity/models/circle_model.dart';
 import 'package:unity/services/circle_service.dart';
+import 'package:unity/widgets/shared_app_bar.dart';
+import 'package:unity/widgets/animated_rank_avatar.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:unity/features/circle_join/presentation/bloc/circle_join_bloc.dart';
+import 'package:unity/features/circle_join/presentation/widgets/circle_join_dialog.dart';
+import 'package:unity/features/circle_join/data/repositories_impl/circle_join_repository_impl.dart';
+import 'package:unity/services/api_service.dart';
 
 /// 8dp-based spacing system (Material 3).
 const double _spacingUnit = 8.0;
@@ -41,7 +46,10 @@ class _Layout {
     final shortestSide = _size.shortestSide;
     isCompact = width < 600;
     isTablet = width >= 600;
-    padding = (width < 360 ? 16.0 : (width > 840 ? 24.0 : 20.0)).clamp(16.0, 24.0);
+    padding = (width < 360 ? 16.0 : (width > 840 ? 24.0 : 20.0)).clamp(
+      16.0,
+      24.0,
+    );
     tabBarHeight = 48.0 + _spacing(2);
     if (width >= 900) {
       gridColumns = 4;
@@ -73,7 +81,6 @@ class CircleDetailsScreen extends StatefulWidget {
 
 class _CircleDetailsScreenState extends State<CircleDetailsScreen>
     with TickerProviderStateMixin, WidgetsBindingObserver {
-  late TabController _tabController;
   late AnimationController _fadeController;
   late AnimationController _checkController;
   late CircleModel _circle;
@@ -88,7 +95,6 @@ class _CircleDetailsScreenState extends State<CircleDetailsScreen>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _tabController = TabController(length: 2, vsync: this);
     _circle = widget.circle;
 
     // Initial join state comes from the CircleModel we receive.
@@ -138,7 +144,6 @@ class _CircleDetailsScreenState extends State<CircleDetailsScreen>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _refreshTimer?.cancel();
-    _tabController.dispose();
     _fadeController.dispose();
     _checkController.dispose();
     _joinReasonController.dispose();
@@ -193,8 +198,9 @@ class _CircleDetailsScreenState extends State<CircleDetailsScreen>
     // If already joined, no need to check join requests.
     if (_circle.isJoined) return;
     try {
-      final hasRequest =
-          await _circleService.hasActiveJoinRequestForCircle(_circle.id);
+      final hasRequest = await _circleService.hasActiveJoinRequestForCircle(
+        _circle.id,
+      );
       if (!mounted) return;
       if (hasRequest) {
         setState(() {
@@ -239,285 +245,179 @@ class _CircleDetailsScreenState extends State<CircleDetailsScreen>
   }
 
   Future<void> _onJoinTap() async {
-    // Only allow starting a join flow when no request has been sent yet.
     if (_joinState != _JoinButtonState.join) return;
 
-    // Before starting a new join flow, double-check with the server
-    // if there is already an active/pending join request for this circle.
     setState(() => _isLoading = true);
-    bool hasExistingRequest = false;
     try {
-      hasExistingRequest =
-          await _circleService.hasActiveJoinRequestForCircle(_circle.id);
-    } catch (_) {
-      // If this check fails, we still allow the user to try submitting.
-    }
-    if (!mounted) return;
-
-    setState(() => _isLoading = false);
-
-    if (hasExistingRequest) {
-      setState(() => _joinState = _JoinButtonState.requestSent);
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'You already have a pending join request for this circle.',
-          ),
-        ),
+      final hasRequest = await _circleService.hasActiveJoinRequestForCircle(
+        _circle.id,
       );
-      return;
-    }
+      if (!mounted) return;
+      setState(() => _isLoading = false);
 
-    await _showJoinReasonDialog();
-  }
-
-  Future<void> _showJoinReasonDialog() async {
-    final reason = await showDialog<String>(
-      context: context,
-      builder: (context) {
-        return AlertDialog(
-          title: const Text('Why do you want to join this circle?'),
-          content: TextField(
-            controller: _joinReasonController,
-            maxLines: 4,
-            decoration: const InputDecoration(
-              hintText: 'Enter your reason for joining',
+      if (hasRequest) {
+        setState(() => _joinState = _JoinButtonState.requestSent);
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'You already have a pending join request for this circle.',
             ),
           ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: const Text('Cancel'),
-            ),
-            TextButton(
-              onPressed: () {
-                final text = _joinReasonController.text.trim();
-                if (text.isEmpty) return;
-                _joinReasonController.clear();
-                Navigator.of(context).pop(text);
-              },
-              child: const Text('Submit'),
-            ),
-          ],
         );
-      },
-    );
+        return;
+      }
 
-    if (reason == null || reason.isEmpty) return;
-
-    setState(() => _isLoading = true);
-    final success = await _circleService.submitJoinRequest(
-      circleId: _circle.id,
-      reasonForJoining: reason,
-    );
-    if (!mounted) return;
-
-    setState(() => _isLoading = false);
-
-    if (success) {
-      setState(() => _joinState = _JoinButtonState.requestSent);
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Circle join request submitted successfully.'),
+      final result = await showDialog<bool>(
+        context: context,
+        builder: (context) => BlocProvider(
+          create: (context) =>
+              CircleJoinBloc(CircleJoinRepositoryImpl(ApiService()))..add(
+                FetchCategoriesEvent(
+                  _circle.id,
+                  defaultSectorName: _circle.type,
+                ),
+              ),
+          child: CircleJoinDialog(circleId: _circle.id),
         ),
       );
-    } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Failed to submit join request. Please try again.'),
-        ),
-      );
+
+      if (result == true && mounted) {
+        setState(() => _joinState = _JoinButtonState.requestSent);
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Circle join request submitted successfully.'),
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) setState(() => _isLoading = false);
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final layout = _Layout(context);
+    final primary = _getBannerColor();
 
     return Scaffold(
       backgroundColor: AppColor.backgroundSecondary,
-      appBar: AppBar(
-        backgroundColor: AppColor.background,
-        elevation: 0,
-        scrolledUnderElevation: 1,
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back_ios_new_rounded, size: 20),
-          onPressed: () => Navigator.pop(context),
-        ),
-        title: Text(
-          'Circle Details',
-          style: AppTypography.title.withColor(AppColor.textHeading),
-        ),
-      ),
       body: FadeTransition(
         opacity: CurvedAnimation(
           parent: _fadeController,
           curve: Curves.easeOut,
         ),
-        child: Column(
+        child: Stack(
           children: [
-            Expanded(
-              child: NestedScrollView(
-                headerSliverBuilder: (context, innerBoxIsScrolled) {
-                  return [
-                    SliverToBoxAdapter(child: _buildHero(layout)),
-                    if (_isLoading)
-                      const SliverToBoxAdapter(
-                        child: LinearProgressIndicator(minHeight: 2),
-                      ),
-                    SliverPersistentHeader(
-                      pinned: true,
-                      delegate: _SliverTabBarDelegate(
-                        height: layout.tabBarHeight,
-                        child: _buildSegmentedTabs(layout),
-                      ),
-                    ),
-                  ];
-                },
-                body: TabBarView(
-                  controller: _tabController,
-                  children: [
-                    _buildAboutTab(layout),
-                    _buildMembersTab(layout),
-                  ],
+            CustomScrollView(
+              slivers: [
+                SliverAppBar(
+                  expandedHeight: 240,
+                  pinned: true,
+                  stretch: true,
+                  backgroundColor: primary,
+                  elevation: 0,
+                  leading: const BackButton(color: Colors.white),
+                  title: Text(
+                    _circle.name,
+                    style: AppTypography.title.copyWith(color: Colors.white),
+                  ),
+                  flexibleSpace: FlexibleSpaceBar(
+                    background: _buildHeroBackground(layout, primary),
+                    stretchModes: const [
+                      StretchMode.zoomBackground,
+                      StretchMode.blurBackground,
+                    ],
+                  ),
                 ),
-              ),
+                SliverToBoxAdapter(
+                  child: Column(
+                    children: [
+                      if (_isLoading)
+                        const LinearProgressIndicator(minHeight: 2),
+                      _buildAboutTab(layout),
+                    ],
+                  ),
+                ),
+              ],
             ),
-            _buildStickyCTA(layout),
+            Positioned(
+              bottom: 0,
+              left: 0,
+              right: 0,
+              child: _buildStickyCTA(layout),
+            ),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildHero(_Layout layout) {
-    final primary = _getBannerColor();
+  Widget _buildHeroBackground(_Layout layout, Color primary) {
     final secondary = AppColor.primaryLight;
-    final s = layout.scale;
-    final radius = _spacing(3);
-
-    return Padding(
-      padding:
-          EdgeInsets.fromLTRB(layout.padding, 0, layout.padding, _spacing(2)),
+    return Container(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            primary.withOpacity(0.95),
+            primary,
+            secondary.withOpacity(0.95),
+          ],
+          stops: const [0.0, 0.45, 1.0],
+        ),
+      ),
       child: Stack(
-        clipBehavior: Clip.none,
         children: [
-          Container(
-            width: double.infinity,
-            padding: EdgeInsets.only(
-              top: layout.heroLogoSize * 0.7,
-              left: layout.padding,
-              right: layout.padding,
-              bottom: _spacing(3),
-            ),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(radius * 1.1),
-              boxShadow: [
-                BoxShadow(
-                  color: primary.withOpacity(0.28),
-                  blurRadius: 30,
-                  offset: const Offset(0, 16),
-                  spreadRadius: -6,
-                ),
-                BoxShadow(
-                  color: Colors.black.withOpacity(0.06),
-                  blurRadius: 18,
-                  offset: const Offset(0, 10),
-                ),
-              ],
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  primary.withOpacity(0.95),
-                  primary,
-                  secondary.withOpacity(0.95),
-                ],
-                stops: const [0.0, 0.45, 1.0],
-              ),
-            ),
+          Positioned(
+            bottom: _spacing(4),
+            left: layout.padding,
+            right: layout.padding,
             child: Column(
-              mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
               children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                Text(
+                  _circle.tagline.isNotEmpty ? _circle.tagline : 'Community',
+                  style: AppTypography.titleSmall.copyWith(
+                    color: Colors.white.withOpacity(0.9),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: _spacing(1),
+                  runSpacing: _spacing(1),
                   children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            _circle.name,
-                            style: AppTypography.headingLarge.copyWith(
-                              color: Colors.white,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: -0.6,
-                            ),
-                          ),
-                          SizedBox(height: _spacing(1)),
-                          Wrap(
-                            spacing: _spacing(1),
-                            runSpacing: _spacing(1),
-                            children: [
-                              _buildPill(
-                                layout,
-                                Icons.location_on_rounded,
-                                _circle.tagline.isNotEmpty
-                                    ? _circle.tagline
-                                    : 'Community',
-                              ),
-                              _buildPill(
-                                  layout, Icons.lock_rounded, 'Private'),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
+                    _buildPill(layout, Icons.location_on_rounded, 'Global'),
+                    _buildPill(layout, Icons.lock_rounded, 'Private'),
                   ],
                 ),
               ],
             ),
           ),
           Positioned(
-            top: -layout.heroLogoSize * 0.35,
             right: layout.padding,
-            child: Container(
-              width: layout.heroLogoSize,
-              height: layout.heroLogoSize,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withOpacity(0.16),
-                    blurRadius: 22,
-                    offset: const Offset(0, 10),
-                  ),
-                  BoxShadow(
-                    color: primary.withOpacity(0.32),
-                    blurRadius: 18,
-                    spreadRadius: -4,
-                  ),
-                ],
-                border: Border.all(
-                  color: Colors.white.withOpacity(0.9),
-                  width: 2,
-                ),
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [
-                    Colors.white,
-                    Colors.white.withOpacity(0.96),
+            bottom: _spacing(2),
+            child: Hero(
+              tag: 'circle_logo_${_circle.id}',
+              child: Container(
+                width: layout.heroLogoSize,
+                height: layout.heroLogoSize,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(color: Colors.white, width: 3),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withOpacity(0.2),
+                      blurRadius: 10,
+                      offset: const Offset(0, 5),
+                    ),
                   ],
                 ),
-              ),
-              child: ClipOval(
-                child: Padding(
-                  padding: EdgeInsets.all(layout.heroLogoSize * 0.18),
+                child: ClipOval(
                   child: Image.asset(
                     'assets/circlelogo.png',
-                    fit: BoxFit.contain,
+                    fit: BoxFit.cover,
                   ),
                 ),
               ),
@@ -544,9 +444,11 @@ class _CircleDetailsScreenState extends State<CircleDetailsScreen>
           children: [
             Row(
               children: [
-                Icon(icon,
-                    size: layout.scale(14),
-                    color: Colors.white.withOpacity(0.9)),
+                Icon(
+                  icon,
+                  size: layout.scale(14),
+                  color: Colors.white.withOpacity(0.9),
+                ),
                 SizedBox(width: _spacing(0.5)),
                 Text(label, style: textStyleLabel),
               ],
@@ -567,8 +469,11 @@ class _CircleDetailsScreenState extends State<CircleDetailsScreen>
       ),
       child: Row(
         children: [
-          buildStat(Icons.calendar_today_rounded, 'Activities',
-              activitiesCount.toString()),
+          buildStat(
+            Icons.calendar_today_rounded,
+            'Activities',
+            activitiesCount.toString(),
+          ),
           SizedBox(width: _spacing(1.5)),
           buildStat(Icons.bolt_rounded, 'Activity', _circle.activityFrequency),
         ],
@@ -607,126 +512,103 @@ class _CircleDetailsScreenState extends State<CircleDetailsScreen>
     );
   }
 
-  Widget _buildSegmentedTabs(_Layout layout) {
-    return Container(
-      color: AppColor.background,
-      padding: EdgeInsets.symmetric(
-        horizontal: layout.padding,
-        vertical: _spacing(2),
-      ),
-      child: Container(
-        padding: EdgeInsets.all(_spacing(1)),
-        decoration: BoxDecoration(
-          color: AppColor.backgroundDark,
-          borderRadius: BorderRadius.circular(_spacing(2.5)),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.04),
-              blurRadius: 8,
-              offset: const Offset(0, 2),
-            ),
-          ],
-        ),
-        child: TabBar(
-          controller: _tabController,
-          isScrollable: layout.isCompact && layout.width < 400,
-          indicator: BoxDecoration(
-            color: AppColor.background,
-            borderRadius: BorderRadius.circular(_spacing(2)),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withOpacity(0.06),
-                blurRadius: 8,
-                offset: const Offset(0, 2),
-              ),
-            ],
-          ),
-          indicatorSize: TabBarIndicatorSize.tab,
-          labelColor: AppColor.primary,
-          unselectedLabelColor: AppColor.textSecondary,
-          labelStyle: AppTypography.label,
-          unselectedLabelStyle: AppTypography.label.withColor(AppColor.textSecondary),
-          indicatorPadding: EdgeInsets.zero,
-          padding: EdgeInsets.symmetric(
-            horizontal: _spacing(1),
-            vertical: _spacing(1),
-          ),
-          tabs: const [
-            Tab(text: 'About'),
-            Tab(text: 'Members'),
-          ],
-        ),
-      ),
-    );
-  }
-
   Widget _buildAboutTab(_Layout layout) {
-    return SingleChildScrollView(
+    return Padding(
       padding: layout.paddingAll,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // Basic Info & Status Card
-          _buildInfoSection(
-            layout,
-            'General Information',
-            [
-              _buildDetailInfoRow(layout, 'Circle Type', _circle.type.isNotEmpty ? _circle.type : 'Community'),
-              _buildDetailInfoRow(layout, 'Industry', _circle.industryTag.isNotEmpty ? _circle.industryTag : 'Global'),
-              _buildDetailInfoRow(layout, 'Stage', _circle.stage.isNotEmpty ? _circle.stage : 'Established'),
-              _buildDetailInfoRow(layout, 'Ranking', _circle.ranking.isNotEmpty ? _circle.ranking : 'N/A'),
-              _buildDetailInfoRow(layout, 'Launch Date', _circle.launchDate.isNotEmpty ? _circle.launchDate : 'N/A'),
-              _buildDetailInfoRow(layout, 'Location', '${_circle.cityState}, ${_circle.country}'),
-            ],
-            Icons.info_outline_rounded,
-          ),
+          _buildInfoSection(layout, 'General Information', [
+            _buildDetailInfoRow(
+              layout,
+              'Circle Type',
+              _circle.type.isNotEmpty ? _circle.type : 'Community',
+            ),
+            _buildDetailInfoRow(
+              layout,
+              'Industry',
+              _circle.industryTag.isNotEmpty ? _circle.industryTag : 'Global',
+            ),
+            _buildDetailInfoRow(
+              layout,
+              'Stage',
+              _circle.stage.isNotEmpty ? _circle.stage : 'Established',
+            ),
+            _buildDetailInfoRow(
+              layout,
+              'Ranking',
+              _circle.ranking.isNotEmpty ? _circle.ranking : 'N/A',
+            ),
+            _buildDetailInfoRow(
+              layout,
+              'Launch Date',
+              _circle.launchDate.isNotEmpty ? _circle.launchDate : 'N/A',
+            ),
+            _buildDetailInfoRow(
+              layout,
+              'Location',
+              '${_circle.cityState}, ${_circle.country}',
+            ),
+          ], Icons.info_outline_rounded),
           SizedBox(height: _spacing(3)),
 
           // Description Card
-          _buildInfoSection(
-            layout,
-            'Description',
-            [
-              Text(
-                _circle.description.isNotEmpty
-                    ? _circle.description
-                    : 'Details about this circle will appear here once they\'re added.',
-                style: AppTypography.bodySmall.copyWith(
-                  color: AppColor.textSecondary,
-                  height: 1.55,
-                ),
+          _buildInfoSection(layout, 'Description', [
+            Text(
+              _circle.description.isNotEmpty
+                  ? _circle.description
+                  : 'Details about this circle will appear here once they\'re added.',
+              style: AppTypography.bodySmall.copyWith(
+                color: AppColor.textSecondary,
+                height: 1.55,
               ),
-            ],
-            Icons.description_outlined,
-          ),
+            ),
+          ], Icons.description_outlined),
           SizedBox(height: _spacing(3)),
 
           // Meeting Logistics Card
-          _buildInfoSection(
-            layout,
-            'Meeting Logistics',
-            [
-              _buildDetailInfoRow(layout, 'Meeting Date', _circle.meetingDate.isNotEmpty ? _circle.meetingDate : 'TBD'),
-              _buildDetailInfoRow(layout, 'Frequency', _circle.activityFrequency),
-              _buildDetailInfoRow(layout, 'Repeat Pattern', _circle.meetingRepeat.isNotEmpty ? _circle.meetingRepeat : 'N/A'),
-            ],
-            Icons.event_repeat_rounded,
-          ),
+          _buildInfoSection(layout, 'Meeting Logistics', [
+            _buildDetailInfoRow(
+              layout,
+              'Meeting Date',
+              _circle.meetingDate.isNotEmpty ? _circle.meetingDate : 'TBD',
+            ),
+            _buildDetailInfoRow(layout, 'Frequency', _circle.activityFrequency),
+            _buildDetailInfoRow(
+              layout,
+              'Repeat Pattern',
+              _circle.meetingRepeat.isNotEmpty ? _circle.meetingRepeat : 'N/A',
+            ),
+          ], Icons.event_repeat_rounded),
           SizedBox(height: _spacing(3)),
 
           // Leadership Card (Founder & Directors)
-          _buildInfoSection(
-            layout,
-            'Leadership',
-            [
-              _buildLeadershipDetail(layout, 'Founder', _circle.founderName, _circle.founderCity, _circle.founderCompany),
-              const Divider(height: 32),
-              _buildLeadershipDetail(layout, 'Circle Director', _circle.directorName, _circle.directorCity, _circle.directorCompany),
-              const Divider(height: 32),
-              _buildLeadershipDetail(layout, 'Industry Director', _circle.industryDirectorName, _circle.industryDirectorCity, _circle.industryDirectorCompany),
-            ],
-            Icons.admin_panel_settings_outlined,
-          ),
+          _buildInfoSection(layout, 'Leadership', [
+            _buildLeadershipDetail(
+              layout,
+              'Founder',
+              _circle.founderName,
+              _circle.founderCity,
+              _circle.founderCompany,
+            ),
+            const Divider(height: 32),
+            _buildLeadershipDetail(
+              layout,
+              'Circle Director',
+              _circle.directorName,
+              _circle.directorCity,
+              _circle.directorCompany,
+            ),
+            const Divider(height: 32),
+            _buildLeadershipDetail(
+              layout,
+              'Industry Director',
+              _circle.industryDirectorName,
+              _circle.industryDirectorCity,
+              _circle.industryDirectorCompany,
+            ),
+          ], Icons.admin_panel_settings_outlined),
           SizedBox(height: _spacing(3)),
 
           // Peers Section
@@ -744,8 +626,7 @@ class _CircleDetailsScreenState extends State<CircleDetailsScreen>
                 onPressed: () => Navigator.push(
                   context,
                   MaterialPageRoute(
-                    builder: (context) =>
-                        CircleMembersScreen(circle: _circle),
+                    builder: (context) => CircleMembersScreen(circle: _circle),
                   ),
                 ),
                 child: Text(
@@ -763,13 +644,14 @@ class _CircleDetailsScreenState extends State<CircleDetailsScreen>
     );
   }
 
-
-
   Widget _buildMembersAvatarRow(_Layout layout) {
     const maxVisible = 10;
     final members = _circle.members;
     final hasMore = _circle.memberCount > maxVisible;
-    final count = (hasMore ? maxVisible + 1 : members.length).clamp(0, members.length + 1);
+    final count = (hasMore ? maxVisible + 1 : members.length).clamp(
+      0,
+      members.length + 1,
+    );
     final size = layout.avatarSize;
 
     return ClipRRect(
@@ -784,10 +666,7 @@ class _CircleDetailsScreenState extends State<CircleDetailsScreen>
           decoration: BoxDecoration(
             color: Colors.white.withOpacity(0.85),
             borderRadius: BorderRadius.circular(_spacing(2.5)),
-            border: Border.all(
-              color: AppColor.cardBorder,
-              width: 1,
-            ),
+            border: Border.all(color: AppColor.cardBorder, width: 1),
             boxShadow: [
               BoxShadow(
                 color: Colors.black.withOpacity(0.06),
@@ -822,10 +701,7 @@ class _CircleDetailsScreenState extends State<CircleDetailsScreen>
                                 AppColor.primaryLight.withOpacity(0.2),
                               ],
                             ),
-                            border: Border.all(
-                              color: Colors.white,
-                              width: 2,
-                            ),
+                            border: Border.all(color: Colors.white, width: 2),
                           ),
                           child: Center(
                             child: Text(
@@ -842,10 +718,6 @@ class _CircleDetailsScreenState extends State<CircleDetailsScreen>
                   );
                 }
                 final member = members[index];
-                final ImageProvider avatarProvider =
-                    member.avatar.isNotEmpty && member.avatar.startsWith('http')
-                        ? NetworkImage(member.avatar)
-                        : const AssetImage('assets/peersuser.png');
                 final showOnline = index < 3;
                 return Padding(
                   padding: EdgeInsets.only(right: _spacing(1)),
@@ -896,10 +768,12 @@ class _CircleDetailsScreenState extends State<CircleDetailsScreen>
                                   ),
                                 ],
                               ),
-                              child: CircleAvatar(
-                                radius: size / 2 - 2,
-                                backgroundColor: Colors.white,
-                                backgroundImage: avatarProvider,
+                              child: AnimatedRankAvatar(
+                                avatarUrl: member.avatar,
+                                userName: member.name,
+                                medalRank: member.medalRank,
+                                size: size - 4,
+                                showRank: false,
                               ),
                             ),
                             if (showOnline)
@@ -948,8 +822,18 @@ class _CircleDetailsScreenState extends State<CircleDetailsScreen>
 
   Widget _buildActivityCard(CircleActivity activity, _Layout layout) {
     final monthNames = [
-      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
     ];
     return Container(
       margin: EdgeInsets.only(bottom: _spacing(2)),
@@ -1047,126 +931,6 @@ class _CircleDetailsScreenState extends State<CircleDetailsScreen>
     );
   }
 
-  Widget _buildMembersTab(_Layout layout) {
-    if (_isMembersLoading) {
-      return const Center(child: CircularProgressIndicator());
-    }
-    if (_circle.members.isEmpty) {
-      return Center(
-        child: Padding(
-          padding: layout.paddingAll,
-          child: Text(
-            'Members will appear here once peers join this circle.',
-            textAlign: TextAlign.center,
-            style: AppTypography.body.copyWith(color: AppColor.textSecondary),
-          ),
-        ),
-      );
-    }
-    final avatarRadius = layout.avatarSize / 2;
-    return Column(
-      children: [
-        Padding(
-          padding: EdgeInsets.all(layout.padding),
-          child: TextField(
-            decoration: InputDecoration(
-              hintText: 'Search members...',
-              prefixIcon: const Icon(Icons.search_rounded),
-              filled: true,
-              fillColor: AppColor.background,
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(_spacing(2)),
-                borderSide: BorderSide.none,
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(_spacing(2)),
-                borderSide: BorderSide(color: AppColor.borderLight),
-              ),
-              contentPadding: EdgeInsets.symmetric(
-                horizontal: layout.padding,
-                vertical: _spacing(2),
-              ),
-            ),
-          ),
-        ),
-        Expanded(
-          child: ListView.builder(
-            padding: layout.paddingHorizontal,
-            itemCount: _circle.members.length,
-            itemBuilder: (context, index) {
-              final member = _circle.members[index];
-              final avatarProvider =
-                  member.avatar.isNotEmpty && member.avatar.startsWith('http')
-                      ? NetworkImage(member.avatar)
-                      : const AssetImage('assets/peersuser.png') as ImageProvider;
-              return Container(
-                margin: EdgeInsets.only(bottom: _spacing(2)),
-                decoration: BoxDecoration(
-                  color: AppColor.cardBackground,
-                  borderRadius: BorderRadius.circular(_spacing(2)),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withOpacity(0.04),
-                      blurRadius: 8,
-                      offset: const Offset(0, 2),
-                    ),
-                  ],
-                ),
-                child: ListTile(
-                  contentPadding: EdgeInsets.symmetric(
-                    horizontal: layout.padding,
-                    vertical: _spacing(1),
-                  ),
-                  leading: CircleAvatar(
-                    radius: avatarRadius,
-                    backgroundImage: avatarProvider,
-                  ),
-                  title: Text(
-                    member.name,
-                    style: AppTypography.titleSmall.copyWith(
-                      color: AppColor.textHeading,
-                    ),
-                  ),
-                  subtitle: Text(
-                    member.username,
-                    style: AppTypography.bodyMedium.copyWith(
-                      color: AppColor.textSecondary,
-                    ),
-                  ),
-                  trailing: Icon(
-                    Icons.arrow_forward_ios_rounded,
-                    size: layout.scale(12),
-                    color: AppColor.textTertiary,
-                  ),
-                  onTap: () {
-                    if (!_circle.isJoined) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: const Text(
-                            'You are not a member of this circle. Join the circle to view member profiles.',
-                          ),
-                          backgroundColor: AppColor.buttonbackgroundcolor,
-                        ),
-                      );
-                      return;
-                    }
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) =>
-                            MemberProfileScreen(memberId: member.id),
-                      ),
-                    );
-                  },
-                ),
-              );
-            },
-          ),
-        ),
-      ],
-    );
-  }
-
   Widget _buildStickyCTA(_Layout layout) {
     final minHeight = layout.minTouchTarget;
     final horizontalPadding = layout.padding;
@@ -1258,10 +1022,7 @@ class _CircleDetailsScreenState extends State<CircleDetailsScreen>
                 gradient: LinearGradient(
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
-                  colors: [
-                    AppColor.primary,
-                    AppColor.primaryLight,
-                  ],
+                  colors: [AppColor.primary, AppColor.primaryLight],
                 ),
               ),
               child: Row(
@@ -1289,7 +1050,12 @@ class _CircleDetailsScreenState extends State<CircleDetailsScreen>
     );
   }
 
-  Widget _buildInfoSection(_Layout layout, String title, List<Widget> children, IconData icon) {
+  Widget _buildInfoSection(
+    _Layout layout,
+    String title,
+    List<Widget> children,
+    IconData icon,
+  ) {
     return Container(
       width: double.infinity,
       padding: EdgeInsets.all(_spacing(2)),
@@ -1336,7 +1102,9 @@ class _CircleDetailsScreenState extends State<CircleDetailsScreen>
         children: [
           Text(
             label,
-            style: AppTypography.bodySmall.copyWith(color: AppColor.textSecondary),
+            style: AppTypography.bodySmall.copyWith(
+              color: AppColor.textSecondary,
+            ),
           ),
           Text(
             value,
@@ -1350,13 +1118,22 @@ class _CircleDetailsScreenState extends State<CircleDetailsScreen>
     );
   }
 
-  Widget _buildLeadershipDetail(_Layout layout, String title, String name, String city, String company) {
+  Widget _buildLeadershipDetail(
+    _Layout layout,
+    String title,
+    String name,
+    String city,
+    String company,
+  ) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           title,
-          style: AppTypography.labelSmall.copyWith(color: AppColor.primary, fontWeight: FontWeight.bold),
+          style: AppTypography.labelSmall.copyWith(
+            color: AppColor.primary,
+            fontWeight: FontWeight.bold,
+          ),
         ),
         SizedBox(height: _spacing(1)),
         Text(
@@ -1366,35 +1143,11 @@ class _CircleDetailsScreenState extends State<CircleDetailsScreen>
         if (company.isNotEmpty || city.isNotEmpty)
           Text(
             '${company.isNotEmpty ? company : ''}${company.isNotEmpty && city.isNotEmpty ? ' • ' : ''}${city.isNotEmpty ? city : ''}',
-            style: AppTypography.captionSmall.copyWith(color: AppColor.textSecondary),
+            style: AppTypography.captionSmall.copyWith(
+              color: AppColor.textSecondary,
+            ),
           ),
       ],
     );
   }
-}
-
-class _SliverTabBarDelegate extends SliverPersistentHeaderDelegate {
-  final double height;
-  final Widget child;
-
-  _SliverTabBarDelegate({required this.height, required this.child});
-
-  @override
-  Widget build(
-    BuildContext context,
-    double shrinkOffset,
-    bool overlapsContent,
-  ) {
-    return child;
-  }
-
-  @override
-  double get maxExtent => height;
-
-  @override
-  double get minExtent => height;
-
-  @override
-  bool shouldRebuild(covariant SliverPersistentHeaderDelegate oldDelegate) =>
-      oldDelegate is _SliverTabBarDelegate && (oldDelegate as _SliverTabBarDelegate).height != height;
 }

@@ -8,9 +8,10 @@ import 'package:unity/widgets/custom_button.dart';
 import 'package:unity/services/profile_service.dart';
 import 'package:unity/services/auth_storage.dart';
 import 'package:intl/intl.dart';
+import 'package:unity/widgets/shared_app_bar.dart';
 
 /// CompleteProfileScreen - Form to complete user profile
-/// 
+///
 /// This screen allows users to fill in the remaining profile fields:
 /// - About
 /// - Gender
@@ -43,7 +44,7 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
   final _formKey = GlobalKey<FormState>();
   final ProfileService _profileService = ProfileService();
   final AuthStorage _authStorage = AuthStorage();
-  
+
   // Controllers
   final _aboutController = TextEditingController();
   final _experienceSummaryController = TextEditingController();
@@ -85,7 +86,9 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
   Future<void> _selectDate(BuildContext context) async {
     final DateTime? picked = await showDatePicker(
       context: context,
-      initialDate: _selectedDate ?? DateTime.now().subtract(const Duration(days: 365 * 25)),
+      initialDate:
+          _selectedDate ??
+          DateTime.now().subtract(const Duration(days: 365 * 25)),
       firstDate: DateTime(1950),
       lastDate: DateTime.now(),
       builder: (context, child) {
@@ -146,7 +149,7 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
         maxHeight: 1920,
         imageQuality: 85,
       );
-      
+
       if (image != null) {
         setState(() {
           _selectedProfileImage = File(image.path);
@@ -178,7 +181,10 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
             mainAxisSize: MainAxisSize.min,
             children: [
               ListTile(
-                leading: const Icon(Icons.photo_library, color: AppColor.buttonbackgroundcolor),
+                leading: const Icon(
+                  Icons.photo_library,
+                  color: AppColor.buttonbackgroundcolor,
+                ),
                 title: const Text('Choose from Gallery'),
                 onTap: () {
                   Navigator.pop(context);
@@ -186,7 +192,10 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
                 },
               ),
               ListTile(
-                leading: const Icon(Icons.camera_alt, color: AppColor.buttonbackgroundcolor),
+                leading: const Icon(
+                  Icons.camera_alt,
+                  color: AppColor.buttonbackgroundcolor,
+                ),
                 title: const Text('Take a Photo'),
                 onTap: () {
                   Navigator.pop(context);
@@ -237,14 +246,17 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
 
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text(result['message'] ?? 'Profile picture uploaded successfully'),
+              content: Text(
+                result['message'] ?? 'Profile picture uploaded successfully',
+              ),
               backgroundColor: Colors.green,
               duration: const Duration(seconds: 3),
             ),
           );
         } else {
           // Show detailed error message
-          final errorMessage = result['message'] ?? 'Failed to upload profile picture';
+          final errorMessage =
+              result['message'] ?? 'Failed to upload profile picture';
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(errorMessage),
@@ -320,7 +332,7 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
       // Call API to update profile
       // Include profile photo ID if it was uploaded
       print('Submitting profile with photo ID: $_profilePhotoId');
-      
+
       final result = await _profileService.updateProfile(
         firstName: widget.firstName ?? '',
         lastName: widget.lastName ?? '',
@@ -331,13 +343,23 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
         dob: _selectedDate!,
         experienceYears: int.tryParse(_experienceYearsController.text) ?? 0,
         experienceSummary: _experienceSummaryController.text.trim(),
-        city: _cityController.text.trim().isNotEmpty ? _cityController.text.trim() : null,
+        city: _cityController.text.trim().isNotEmpty
+            ? _cityController.text.trim()
+            : null,
         skills: _skills,
         interests: _interests,
-        linkedin: _linkedinController.text.trim().isNotEmpty ? _linkedinController.text.trim() : null,
-        facebook: _facebookController.text.trim().isNotEmpty ? _facebookController.text.trim() : null,
-        instagram: _instagramController.text.trim().isNotEmpty ? _instagramController.text.trim() : null,
-        website: _websiteController.text.trim().isNotEmpty ? _websiteController.text.trim() : null,
+        linkedin: _linkedinController.text.trim().isNotEmpty
+            ? _linkedinController.text.trim()
+            : null,
+        facebook: _facebookController.text.trim().isNotEmpty
+            ? _facebookController.text.trim()
+            : null,
+        instagram: _instagramController.text.trim().isNotEmpty
+            ? _instagramController.text.trim()
+            : null,
+        website: _websiteController.text.trim().isNotEmpty
+            ? _websiteController.text.trim()
+            : null,
         profilePhotoId: _profilePhotoId, // Include profile photo ID if uploaded
       );
 
@@ -345,7 +367,9 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
         if (result['success'] == true) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text(result['message'] ?? 'Profile completed successfully!'),
+              content: Text(
+                result['message'] ?? 'Profile completed successfully!',
+              ),
               backgroundColor: Colors.green,
             ),
           );
@@ -385,7 +409,7 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
 
     return Scaffold(
       backgroundColor: Colors.white,
-      appBar: AppBar(
+      appBar: SharedAppBar(
         backgroundColor: Colors.white,
         elevation: 0,
         leading: IconButton(
@@ -394,9 +418,7 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
         ),
         title: Text(
           'Complete Your Profile',
-          style: AppTypography.appBarTitle.copyWith(
-            color: Colors.black,
-          ),
+          style: AppTypography.appBarTitle.copyWith(color: Colors.black),
         ),
       ),
       body: SingleChildScrollView(
@@ -477,7 +499,9 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         ElevatedButton.icon(
-                          onPressed: _isUploadingImage ? null : _showImageSourceDialog,
+                          onPressed: _isUploadingImage
+                              ? null
+                              : _showImageSourceDialog,
                           icon: const Icon(Icons.camera_alt, size: 18),
                           label: const Text('Select Image'),
                           style: ElevatedButton.styleFrom(
@@ -489,7 +513,9 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
                           SizedBox(
                             width: double.infinity,
                             child: ElevatedButton(
-                              onPressed: _isUploadingImage ? null : _uploadProfileImage,
+                              onPressed: _isUploadingImage
+                                  ? null
+                                  : _uploadProfileImage,
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: Colors.green,
                               ),
@@ -499,7 +525,10 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
                                       width: 20,
                                       child: CircularProgressIndicator(
                                         strokeWidth: 2,
-                                        valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                                        valueColor:
+                                            AlwaysStoppedAnimation<Color>(
+                                              Colors.white,
+                                            ),
                                       ),
                                     )
                                   : const Text('Upload Image'),
@@ -606,7 +635,10 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
               InkWell(
                 onTap: () => _selectDate(context),
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 12,
+                  ),
                   decoration: BoxDecoration(
                     border: Border.all(color: Colors.grey.shade300),
                     borderRadius: BorderRadius.circular(10),
@@ -619,9 +651,11 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
                         _selectedDate != null
                             ? DateFormat('yyyy-MM-dd').format(_selectedDate!)
                             : 'Select date of birth',
-                        style: _selectedDate != null 
+                        style: _selectedDate != null
                             ? AppTypography.input.copyWith(color: Colors.black)
-                            : AppTypography.inputHint.copyWith(color: Colors.grey.shade500),
+                            : AppTypography.inputHint.copyWith(
+                                color: Colors.grey.shade500,
+                              ),
                       ),
                     ],
                   ),
@@ -699,9 +733,15 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
                     onPressed: _addSkill,
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppColor.buttonbackgroundcolor,
-                      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 20,
+                        vertical: 16,
+                      ),
                     ),
-                    child: const Text('Add', style: TextStyle(color: Colors.white)),
+                    child: const Text(
+                      'Add',
+                      style: TextStyle(color: Colors.white),
+                    ),
                   ),
                 ],
               ),
@@ -715,7 +755,8 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
                       label: Text(entry.value),
                       onDeleted: () => _removeSkill(entry.key),
                       deleteIcon: const Icon(Icons.close, size: 18),
-                      backgroundColor: AppColor.buttonbackgroundcolor.withOpacity(0.1),
+                      backgroundColor: AppColor.buttonbackgroundcolor
+                          .withOpacity(0.1),
                     );
                   }).toList(),
                 ),
@@ -745,9 +786,15 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
                     onPressed: _addInterest,
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppColor.buttonbackgroundcolor,
-                      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 20,
+                        vertical: 16,
+                      ),
                     ),
-                    child: const Text('Add', style: TextStyle(color: Colors.white)),
+                    child: const Text(
+                      'Add',
+                      style: TextStyle(color: Colors.white),
+                    ),
                   ),
                 ],
               ),
@@ -761,7 +808,8 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
                       label: Text(entry.value),
                       onDeleted: () => _removeInterest(entry.key),
                       deleteIcon: const Icon(Icons.close, size: 18),
-                      backgroundColor: AppColor.buttonbackgroundcolor.withOpacity(0.1),
+                      backgroundColor: AppColor.buttonbackgroundcolor
+                          .withOpacity(0.1),
                     );
                   }).toList(),
                 ),
@@ -784,7 +832,7 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
                 validator: (value) {
                   // Optional field - only validate format if provided
                   if (value != null && value.trim().isNotEmpty) {
-                    if (!value.trim().startsWith('http://') && 
+                    if (!value.trim().startsWith('http://') &&
                         !value.trim().startsWith('https://')) {
                       return 'Please enter a valid URL';
                     }
@@ -801,7 +849,7 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
                 validator: (value) {
                   // Optional field - only validate format if provided
                   if (value != null && value.trim().isNotEmpty) {
-                    if (!value.trim().startsWith('http://') && 
+                    if (!value.trim().startsWith('http://') &&
                         !value.trim().startsWith('https://')) {
                       return 'Please enter a valid URL';
                     }
@@ -818,7 +866,7 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
                 validator: (value) {
                   // Optional field - only validate format if provided
                   if (value != null && value.trim().isNotEmpty) {
-                    if (!value.trim().startsWith('http://') && 
+                    if (!value.trim().startsWith('http://') &&
                         !value.trim().startsWith('https://')) {
                       return 'Please enter a valid URL';
                     }
@@ -835,7 +883,7 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
                 validator: (value) {
                   // Optional field - only validate format if provided
                   if (value != null && value.trim().isNotEmpty) {
-                    if (!value.trim().startsWith('http://') && 
+                    if (!value.trim().startsWith('http://') &&
                         !value.trim().startsWith('https://')) {
                       return 'Please enter a valid URL';
                     }
@@ -861,4 +909,3 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
     );
   }
 }
-

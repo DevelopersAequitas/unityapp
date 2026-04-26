@@ -1,23 +1,18 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:unity/bloc/auth/auth_bloc.dart';
-import 'package:unity/bloc/auth/auth_event.dart';
+import 'package:unity/screen/main_layout_screen.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
-import 'package:unity/widgets/bottom_nav_bar.dart';
 import 'package:unity/screen/my_activity_screen.dart';
 import 'package:unity/screen/home_screen.dart';
 import 'package:unity/screen/my_connections_screen.dart';
-import 'package:unity/screen/create_post_screen.dart';
 import 'package:unity/widgets/activities_bottom_sheet.dart';
 import 'package:unity/screen/edit_profile_screen.dart';
-import 'package:unity/screen/social_links_screen.dart';
-import 'package:unity/screen/badges_screen.dart';
-import 'package:unity/screen/login_screen.dart';
 import 'package:unity/screen/latest_updates_screen.dart';
+import 'package:unity/widgets/shared_app_bar.dart';
 import 'package:unity/widgets/shimmer_widget.dart';
 import 'package:unity/models/profile_model.dart';
 import 'package:unity/services/profile_service.dart';
@@ -29,6 +24,11 @@ import 'package:unity/screen/post_detail_screen.dart';
 import 'package:unity/widgets/subscription_bottom_sheet.dart';
 import 'package:unity/utils/membership_api_dates.dart';
 import 'package:unity/services/video_cache_service.dart';
+import 'package:unity/utils/dialog_utils.dart';
+import 'package:share_plus/share_plus.dart';
+import 'package:unity/services/api_service.dart';
+import 'package:unity/screen/blocked_users_screen.dart';
+import 'package:unity/screen/invoice_list_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
   final bool isOwnProfile;
@@ -57,10 +57,15 @@ class _ProfileScreenState extends State<ProfileScreen>
   final ProfileService _profileService = ProfileService();
   final PostService _postService = PostService();
   final ConnectionService _connectionService = ConnectionService();
+  final ApiService _apiService = ApiService();
   List<PostModel> _posts = [];
   bool _isLoadingPosts = false;
   int _totalConnections = 0;
   bool _isLoadingConnections = false;
+  String? _myReferralCode;
+  String? _myReferralLink;
+  bool _isLoadingReferral = false;
+  bool _isGeneratingCode = false;
 
   /// Cover image URL from API (full image shown with [BoxFit.contain] — no cropping).
   String? _coverPhotoUrl;
@@ -70,6 +75,9 @@ class _ProfileScreenState extends State<ProfileScreen>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _loadProfileData();
+    if (widget.isOwnProfile) {
+      _loadReferralCode();
+    }
   }
 
   @override
@@ -366,7 +374,8 @@ class _ProfileScreenState extends State<ProfileScreen>
                 lastName: profileData['last_name']?.toString(),
                 companyName: profileData['company_name']?.toString(),
                 designation: profileData['designation']?.toString(),
-                about: (profileData['about'] ?? profileData['bio'])?.toString() ??
+                about:
+                    (profileData['about'] ?? profileData['bio'])?.toString() ??
                     bio,
                 gender: profileData['gender']?.toString(),
                 dob: dob,
@@ -688,11 +697,15 @@ class _ProfileScreenState extends State<ProfileScreen>
     final url = _coverPhotoUrl;
     final bool hasUrl = url != null && url.isNotEmpty;
 
+    /// Fixed aspect ratio for cover photos (compact banner)
+    /// 16:4 or approximately 4:1 for consistent display
+    const double coverAspectRatio = 16 / 4;
+
     Widget coverLayer;
     if (hasUrl && url.startsWith('http')) {
       coverLayer = Image.network(
         url,
-        fit: BoxFit.cover,
+        fit: BoxFit.fitWidth,
         alignment: Alignment.center,
         width: double.infinity,
         height: coverH,
@@ -717,7 +730,7 @@ class _ProfileScreenState extends State<ProfileScreen>
     } else if (hasUrl && url.startsWith('assets/')) {
       coverLayer = Image.asset(
         url,
-        fit: BoxFit.cover,
+        fit: BoxFit.fitWidth,
         alignment: Alignment.center,
         width: double.infinity,
         height: coverH,
@@ -888,9 +901,7 @@ class _ProfileScreenState extends State<ProfileScreen>
       case 4:
         Navigator.pushReplacement(
           context,
-          MaterialPageRoute(
-            builder: (context) => const LatestUpdatesScreen(),
-          ),
+          MaterialPageRoute(builder: (context) => const LatestUpdatesScreen()),
         );
         break;
     }
@@ -905,12 +916,16 @@ class _ProfileScreenState extends State<ProfileScreen>
       return false;
     }
 
-    // From own profile (opened from header), go back to Home instead of exiting.
+    // From own profile (opened from header or drawer), go back via pop.
     if (context.mounted) {
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(builder: (context) => const HomeScreen()),
-      );
+      if (Navigator.of(context).canPop()) {
+        Navigator.of(context).pop();
+      } else {
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (context) => const MainLayoutScreen()),
+        );
+      }
     }
 
     // We handled navigation manually, so don't pop this route.
@@ -918,116 +933,7 @@ class _ProfileScreenState extends State<ProfileScreen>
   }
 
   void _handleLogout() {
-    showDialog(
-      context: context,
-      barrierColor: Colors.black.withOpacity(0.5),
-      builder: (BuildContext context) {
-        return Dialog(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
-          ),
-          child: Container(
-            padding: const EdgeInsets.all(24),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                // Icon
-                Container(
-                  width: 64,
-                  height: 64,
-                  decoration: BoxDecoration(
-                    color: AppColor.errorLight,
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    Icons.logout_rounded,
-                    color: AppColor.error,
-                    size: 32,
-                  ),
-                ),
-                const SizedBox(height: 20),
-                // Title
-                Text(
-                  'Logout',
-                  style: AppTypography.h3.copyWith(color: AppColor.textHeading),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 12),
-                // Content
-                Text(
-                  'Are you sure you want to logout?',
-                  style: AppTypography.bodyMedium.copyWith(
-                    color: AppColor.textSecondary,
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 24),
-                // Buttons
-                Row(
-                  children: [
-                    Expanded(
-                      child: OutlinedButton(
-                        onPressed: () => Navigator.pop(context),
-                        style: OutlinedButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(vertical: 14),
-                          side: BorderSide(
-                            color: AppColor.borderMedium,
-                            width: 1.5,
-                          ),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                        ),
-                        child: Text(
-                          'Cancel',
-                          style: AppTypography.bodyMedium.copyWith(
-                            fontWeight: FontWeight.w600,
-                            color: AppColor.textSecondary,
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: ElevatedButton(
-                        onPressed: () {
-                          Navigator.pop(context); // Close dialog
-                          // Logout - clear auth state
-                          context.read<AuthBloc>().add(const AuthLoggedOut());
-                          // Navigate to login screen and clear navigation stack
-                          Navigator.of(context).pushAndRemoveUntil(
-                            MaterialPageRoute(
-                              builder: (context) => const LoginScreen(),
-                            ),
-                            (route) => false, // Remove all previous routes
-                          );
-                        },
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColor.error,
-                          padding: const EdgeInsets.symmetric(vertical: 14),
-                          elevation: 0,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                        ),
-                        child: Text(
-                          'Logout',
-                          style: AppTypography.button.withColor(Colors.white),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        );
-      },
-    );
+    DialogUtils.showLogoutDialog(context);
   }
 
   @override
@@ -1060,36 +966,8 @@ class _ProfileScreenState extends State<ProfileScreen>
       },
       child: Scaffold(
         backgroundColor: Colors.white,
-        appBar: AppBar(
-          backgroundColor: Colors.white,
-          elevation: 0,
-          scrolledUnderElevation: 0,
-          surfaceTintColor: Colors.white,
-          foregroundColor: Colors.black,
-          toolbarHeight: _kProfileAppBarToolbarHeight,
-          titleSpacing: 0,
-          leadingWidth: 36,
-          leading: IconButton(
-            padding: EdgeInsets.zero,
-            constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
-            icon: const Icon(Icons.arrow_back, color: Colors.black),
-            onPressed: () {
-              if (widget.isOwnProfile) {
-                Navigator.pushReplacement(
-                  context,
-                  MaterialPageRoute(builder: (context) => const HomeScreen()),
-                );
-              } else {
-                Navigator.pop(context);
-              }
-            },
-          ),
-          title: widget.isOwnProfile
-              ? null
-              : Text(
-                  _profile?.fullName ?? 'Profile',
-                  style: AppTypography.h4.copyWith(color: Colors.black),
-                ),
+        appBar: SharedAppBar(
+          title: Text('Profile'),
           actions: [
             if (widget.isOwnProfile) ...[
               // Edit icon before menu (Instagram style)
@@ -1122,9 +1000,55 @@ class _ProfileScreenState extends State<ProfileScreen>
                 onSelected: (value) {
                   if (value == 'logout') {
                     _handleLogout();
+                  } else if (value == 'blocked_users') {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => const BlockedUsersScreen(),
+                      ),
+                    );
+                  } else if (value == 'invoices') {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => const InvoiceListScreen(),
+                      ),
+                    );
                   }
                 },
                 itemBuilder: (BuildContext context) => [
+                  const PopupMenuItem<String>(
+                    value: 'invoices',
+                    child: Row(
+                      children: [
+                        Icon(Icons.receipt_long_outlined, color: Colors.black87, size: 20),
+                        SizedBox(width: 12),
+                        Text(
+                          'Invoices',
+                          style: TextStyle(
+                            color: Colors.black87,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const PopupMenuItem<String>(
+                    value: 'blocked_users',
+                    child: Row(
+                      children: [
+                        Icon(Icons.block_outlined, color: Colors.black87, size: 20),
+                        SizedBox(width: 12),
+                        Text(
+                          'Blocked Users',
+                          style: TextStyle(
+                            color: Colors.black87,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                   const PopupMenuItem<String>(
                     value: 'logout',
                     child: Row(
@@ -1244,7 +1168,11 @@ class _ProfileScreenState extends State<ProfileScreen>
                                         _profile!.designation!,
                                       if (_profile!.companyName != null &&
                                           _profile!.companyName!.isNotEmpty)
-                                        'at ${_profile!.companyName!}',
+                                        (_profile!.designation != null &&
+                                                _profile!
+                                                    .designation!.isNotEmpty)
+                                            ? 'at ${_profile!.companyName!}'
+                                            : _profile!.companyName!,
                                     ].join(' '),
                                     textAlign: TextAlign.start,
                                     style: AppTypography.bodySmall.copyWith(
@@ -1312,6 +1240,10 @@ class _ProfileScreenState extends State<ProfileScreen>
                                   SizedBox(height: scaleFor(12)),
                                   _buildProfileCompletionBanner(scaleFor),
                                 ],
+                                if (widget.isOwnProfile) ...[
+                                  SizedBox(height: scaleFor(12)),
+                                  _buildReferralSection(scaleFor),
+                                ],
                                 if (_shouldShowMembershipCard()) ...[
                                   SizedBox(height: scaleFor(12)),
                                   _buildMembershipDetailCard(scaleFor),
@@ -1349,10 +1281,10 @@ class _ProfileScreenState extends State<ProfileScreen>
                   ],
                 ),
               ),
-        bottomNavigationBar: BottomNavBar(
-          currentIndex: _currentIndex,
-          onTap: _onTabTapped,
-        ),
+        // bottomNavigationBar: BottomNavBar(
+        //   currentIndex: _currentIndex,
+        //   onTap: _onTabTapped,
+        // ),
       ),
     );
   }
@@ -2140,6 +2072,224 @@ class _ProfileScreenState extends State<ProfileScreen>
       ),
     );
   }
+
+  Future<void> _loadReferralCode() async {
+    if (!mounted) return;
+    print('Referral: _loadReferralCode called');
+    setState(() => _isLoadingReferral = true);
+    try {
+      final response = await _apiService.post(
+        '/referrals/generate',
+        body: null,
+        requiresAuth: true,
+      );
+      print('Referral: Load status: ${response.statusCode}');
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        final data = jsonDecode(response.body);
+        if (data['success'] == true && data['data'] != null) {
+          if (mounted) {
+            setState(() {
+              _myReferralCode = data['data']['referral_code'];
+              _myReferralLink = data['data']['referral_link'];
+            });
+          }
+        }
+      }
+    } catch (e) {
+      print('Referral: Error in load: $e');
+    }
+    if (mounted) setState(() => _isLoadingReferral = false);
+  }
+
+  Future<void> _generateReferralCode() async {
+    if (!mounted) return;
+    print('Referral: _generateReferralCode called');
+    setState(() => _isGeneratingCode = true);
+    try {
+      print('Referral: sending POST to /referrals/generate');
+      final response = await _apiService.post(
+        '/referrals/generate',
+        body: null,
+        requiresAuth: true,
+      );
+      print('Referral: Response Status Code: ${response.statusCode}');
+      print('Referral: Response Body: ${response.body}');
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        final data = jsonDecode(response.body);
+
+        print("data-------------------: $data");
+        if (data['success'] == true && data['data'] != null) {
+          if (mounted) {
+            setState(() {
+              _myReferralCode = data['data']['referral_code'];
+              _myReferralLink = data['data']['referral_link'];
+            });
+          }
+          final snackBar = SnackBar(
+            content: const Text('Referral code generated successfully!'),
+            backgroundColor: AppColor.buttonbackgroundcolor,
+          );
+          if (mounted) ScaffoldMessenger.of(context).showSnackBar(snackBar);
+        } else {
+          print('Referral: success was false or data was null');
+        }
+      } else {
+        final errorMsg = _apiService.extractErrorMessage(response);
+        print('Referral: API error: $errorMsg');
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Failed to generate code: $errorMsg')),
+          );
+        }
+      }
+    } catch (e) {
+      print('Referral: Exception during generation: $e');
+      if (mounted) {
+        final snackBar = SnackBar(
+          content: Text('Error generating code: $e'),
+          backgroundColor: Colors.red,
+        );
+        ScaffoldMessenger.of(context).showSnackBar(snackBar);
+      }
+    }
+    if (mounted) setState(() => _isGeneratingCode = false);
+  }
+
+  Widget _buildReferralSection(double Function(double) scaleFor) {
+    final hasCode = _myReferralCode != null && _myReferralCode!.isNotEmpty;
+
+    return Container(
+      margin: EdgeInsets.only(bottom: scaleFor(12)),
+      padding: EdgeInsets.all(scaleFor(12)),
+      decoration: BoxDecoration(
+        color: AppColor.backgroundSecondary,
+        borderRadius: BorderRadius.circular(scaleFor(10)),
+        border: Border.all(color: AppColor.cardBorder, width: 1),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.04),
+            blurRadius: scaleFor(8),
+            offset: Offset(0, scaleFor(2)),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(
+                Icons.share_outlined,
+                size: scaleFor(16),
+                color: AppColor.primary,
+              ),
+              SizedBox(width: scaleFor(8)),
+              Text(
+                'Referral Code',
+                style: AppTypography.caption.copyWith(
+                  color: AppColor.textSecondary,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+          SizedBox(height: scaleFor(12)),
+          if (_isLoadingReferral && _myReferralCode == null)
+            const Center(child: CircularProgressIndicator())
+          else if (!hasCode)
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton(
+                onPressed: _isGeneratingCode ? null : _generateReferralCode,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColor.buttonbackgroundcolor,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(scaleFor(8)),
+                  ),
+                ),
+                child: _isGeneratingCode
+                    ? SizedBox(
+                        height: 20,
+                        width: 20,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      )
+                    : const Text(
+                        'Generate Referral Code',
+                        style: TextStyle(color: Colors.white),
+                      ),
+              ),
+            )
+          else
+            Row(
+              children: [
+                Expanded(
+                  child: Container(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: scaleFor(12),
+                      vertical: scaleFor(10),
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(scaleFor(8)),
+                      border: Border.all(color: AppColor.borderLight),
+                    ),
+                    child: Text(
+                      _myReferralCode!,
+                      style: AppTypography.bodyMedium.copyWith(
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 1.2,
+                        color: AppColor.primary,
+                      ),
+                    ),
+                  ),
+                ),
+                SizedBox(width: scaleFor(8)),
+                IconButton(
+                  onPressed: () {
+                    Clipboard.setData(ClipboardData(text: _myReferralCode!));
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('Code copied to clipboard')),
+                    );
+                  },
+                  icon: Icon(
+                    Icons.copy,
+                    size: scaleFor(20),
+                    color: AppColor.textSecondary,
+                  ),
+                  style: IconButton.styleFrom(
+                    backgroundColor: Colors.white,
+                    side: BorderSide(color: AppColor.borderLight),
+                  ),
+                ),
+                SizedBox(width: scaleFor(8)),
+                IconButton(
+                  onPressed: () {
+                    if (_myReferralLink != null) {
+                      Share.share(
+                        'Join Peers Unity using my referral code: $_myReferralCode\nLink: $_myReferralLink',
+                      );
+                    }
+                  },
+                  icon: Icon(
+                    Icons.share,
+                    size: scaleFor(20),
+                    color: AppColor.textSecondary,
+                  ),
+                  style: IconButton.styleFrom(
+                    backgroundColor: Colors.white,
+                    side: BorderSide(color: AppColor.borderLight),
+                  ),
+                ),
+              ],
+            ),
+        ],
+      ),
+    );
+  }
 }
 
 /// **Grow** CTA with layered motion: scale, glow, color breathe, icon wiggle.
@@ -2388,7 +2538,9 @@ class _AnimatedPrimaryPillButtonState extends State<_AnimatedPrimaryPillButton>
               borderRadius: BorderRadius.circular(widget.borderRadius),
               boxShadow: [
                 BoxShadow(
-                  color: AppColor.primary.withValues(alpha: (glowA + 0.06).clamp(0.0, 0.45)),
+                  color: AppColor.primary.withValues(
+                    alpha: (glowA + 0.06).clamp(0.0, 0.45),
+                  ),
                   blurRadius: 20,
                   spreadRadius: 1,
                   offset: const Offset(0, 6),
@@ -2456,7 +2608,9 @@ class _AnimatedPrimaryPillButtonState extends State<_AnimatedPrimaryPillButton>
                           child: InkWell(
                             onTap: _busy ? null : _handlePress,
                             splashColor: Colors.white.withValues(alpha: 0.18),
-                            highlightColor: Colors.white.withValues(alpha: 0.10),
+                            highlightColor: Colors.white.withValues(
+                              alpha: 0.10,
+                            ),
                             child: Padding(
                               padding: widget.padding,
                               child: Center(
@@ -2468,17 +2622,17 @@ class _AnimatedPrimaryPillButtonState extends State<_AnimatedPrimaryPillButton>
                                           strokeWidth: 2,
                                           valueColor:
                                               AlwaysStoppedAnimation<Color>(
-                                            AppColor.textOnPrimary,
-                                          ),
+                                                AppColor.textOnPrimary,
+                                              ),
                                         ),
                                       )
                                     : Text(
                                         widget.label,
-                                        style:
-                                            AppTypography.labelMedium.copyWith(
-                                          color: AppColor.textOnPrimary,
-                                          fontWeight: FontWeight.w800,
-                                        ),
+                                        style: AppTypography.labelMedium
+                                            .copyWith(
+                                              color: AppColor.textOnPrimary,
+                                              fontWeight: FontWeight.w800,
+                                            ),
                                       ),
                               ),
                             ),

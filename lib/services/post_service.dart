@@ -1,8 +1,9 @@
 import 'dart:convert';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:unity/services/api_service.dart';
 
 /// PostService - Handles post-related API calls
-/// 
+///
 /// This service provides methods for:
 /// - Fetching posts from feed
 /// - Liking/unliking posts
@@ -14,49 +15,64 @@ class PostService {
   bool _isHtmlResponse(String body) {
     if (body.isEmpty) return false;
     final trimmed = body.trim();
-    return trimmed.startsWith('<!DOCTYPE') || 
-           trimmed.startsWith('<!doctype') ||
-           trimmed.startsWith('<html') ||
-           trimmed.startsWith('<HTML');
+    return trimmed.startsWith('<!DOCTYPE') ||
+        trimmed.startsWith('<!doctype') ||
+        trimmed.startsWith('<html') ||
+        trimmed.startsWith('<HTML');
   }
 
-  /// Fetches posts from the feed
-  /// 
+  /// Fetches posts from the feed with pagination and caching support
+  ///
   /// API Endpoint: GET /posts/feed
-  /// 
+  ///
   /// [page] - Page number for pagination (default: 1)
-  /// 
+  /// [perPage] - Items per page (default: 20)
+  ///
   /// Returns: Map with 'success' boolean, 'data' containing 'items' and 'pagination'
-  Future<Map<String, dynamic>> fetchPosts({int page = 1}) async {
+  ///
+  /// Caching Strategy:
+  /// - Each page is cached separately: cached_posts_feed_page_$page
+  /// - Page 1 is also cached as main feed cache for offline support
+  /// - If API fails, tries to load from cache
+  Future<Map<String, dynamic>> fetchPosts({
+    int page = 1,
+    int perPage = 20,
+  }) async {
     try {
       final response = await _apiService.get(
-        '/posts/feed?page=$page',
+        '/posts/feed?page=$page&per_page=$perPage',
         requiresAuth: true,
       );
 
       // Check for HTML response (authentication error page)
       if (_isHtmlResponse(response.body)) {
-        return {
-          'success': false,
-          'message': 'Please login again to continue',
-        };
+        return await _tryLoadCachedPosts(
+          page,
+          'Please login again to continue',
+        );
       }
 
       // Check for authentication errors
       if (response.statusCode == 401 || response.statusCode == 403) {
-        return {
-          'success': false,
-          'message': 'Please login again to continue',
-        };
+        return await _tryLoadCachedPosts(
+          page,
+          'Please login again to continue',
+        );
       }
 
       if (response.statusCode == 200 || response.statusCode == 201) {
         final responseBody = response.body;
         if (responseBody.isEmpty) {
-          return {
-            'success': false,
-            'message': 'Response body is empty',
-          };
+          return await _tryLoadCachedPosts(page, 'Response body is empty');
+        }
+
+        // Cache this page
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setString('cached_posts_feed_page_$page', responseBody);
+
+        // Also cache page 1 as the main feed cache for quick reference
+        if (page == 1) {
+          await prefs.setString('cached_posts_feed', responseBody);
         }
 
         final data = jsonDecode(responseBody);
@@ -72,63 +88,108 @@ class PostService {
         }
 
         final items = responseData?['items'] as List<dynamic>? ?? [];
-        final pagination = responseData?['pagination'] as Map<String, dynamic>? ?? {};
+        final pagination =
+            responseData?['pagination'] as Map<String, dynamic>? ?? {};
 
         return {
           'success': true,
-          'data': {
-            'items': items,
-            'pagination': pagination,
-          },
+          'data': {'items': items, 'pagination': pagination},
           'message': 'Posts fetched successfully',
         };
       } else {
         // Check if response is HTML before trying to parse JSON
         if (_isHtmlResponse(response.body)) {
-          return {
-            'success': false,
-            'message': 'Please login again to continue',
-          };
+          return await _tryLoadCachedPosts(
+            page,
+            'Please login again to continue',
+          );
         }
-        
+
         try {
-          final errorData = response.body.isNotEmpty 
-              ? jsonDecode(response.body) 
+          final errorData = response.body.isNotEmpty
+              ? jsonDecode(response.body)
               : <String, dynamic>{};
-          return {
-            'success': false,
-            'message': errorData['message'] ?? 
-                      errorData['error'] ?? 
-                      _apiService.extractErrorMessage(response),
-          };
+          return await _tryLoadCachedPosts(
+            page,
+            errorData['message'] ??
+                errorData['error'] ??
+                _apiService.extractErrorMessage(response),
+          );
         } catch (e) {
-          return {
-            'success': false,
-            'message': _apiService.extractErrorMessage(response),
-          };
+          return await _tryLoadCachedPosts(
+            page,
+            _apiService.extractErrorMessage(response),
+          );
         }
       }
     } catch (e) {
       // Check if error is due to HTML response
-      if (e.toString().contains('FormatException') || 
+      if (e.toString().contains('FormatException') ||
           e.toString().contains('DOCTYPE') ||
           e.toString().contains('Unexpected character')) {
-        return {
-          'success': false,
-          'message': 'Please login again to continue',
-        };
+        return await _tryLoadCachedPosts(
+          page,
+          'Please login again to continue',
+        );
       }
-      return {
-        'success': false,
-        'message': 'Error fetching posts: ${e.toString()}',
-      };
+      return await _tryLoadCachedPosts(
+        page,
+        'Failed to load posts. Please check your connection and try again.',
+      );
     }
   }
 
+  /// Try to load posts from cache if offline or error occurs
+  /// Tries to load specific page cache first, then falls back to page 1 cache
+  Future<Map<String, dynamic>> _tryLoadCachedPosts(
+    int page,
+    String defaultMessage,
+  ) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+
+      // Try to load the specific page cache first
+      String? cached = prefs.getString('cached_posts_feed_page_$page');
+
+      // If specific page cache not found, try page 1 cache
+      if (cached == null && page != 1) {
+        cached = prefs.getString('cached_posts_feed');
+      }
+
+      if (cached != null) {
+        final data = jsonDecode(cached);
+
+        Map<String, dynamic>? responseData;
+        if (data is Map<String, dynamic>) {
+          if (data.containsKey('data') && data['data'] is Map) {
+            responseData = data['data'] as Map<String, dynamic>;
+          } else {
+            responseData = data;
+          }
+        }
+
+        final items = responseData?['items'] as List<dynamic>? ?? [];
+        final pagination =
+            responseData?['pagination'] as Map<String, dynamic>? ?? {};
+
+        return {
+          'success': true,
+          'data': {'items': items, 'pagination': pagination},
+          'message': 'Loaded from offline cache - page $page',
+        };
+      }
+    } catch (e) {
+      print('Cache loading error: $e');
+      // Cache parsing failed - will return error below
+    }
+
+    return {'success': false, 'message': defaultMessage};
+  }
+
   /// Likes a post
-  /// 
+  ///
   /// API Endpoint: POST /posts/{postId}/like
-  /// 
+  ///
   /// Returns: Map with 'success' boolean, 'message' string, and 'like_count' in data
   Future<Map<String, dynamic>> likePost(String postId) async {
     try {
@@ -139,22 +200,20 @@ class PostService {
 
       // Check for HTML response (authentication error page)
       if (_isHtmlResponse(response.body)) {
-        return {
-          'success': false,
-          'message': 'Please login again to continue',
-        };
+        return {'success': false, 'message': 'Please login again to continue'};
       }
 
       if (response.statusCode == 200 || response.statusCode == 201) {
         final data = jsonDecode(response.body);
-        final likeCount = data['data']?['like_count'] ?? 
-                         data['like_count'] ?? 
-                         0;
-        
+        final likeCount =
+            data['data']?['like_count'] ?? data['like_count'] ?? 0;
+
         return {
           'success': true,
           'message': data['message'] ?? 'Post liked',
-          'like_count': likeCount is int ? likeCount : int.tryParse(likeCount.toString()) ?? 0,
+          'like_count': likeCount is int
+              ? likeCount
+              : int.tryParse(likeCount.toString()) ?? 0,
         };
       } else {
         // Check if response is HTML before trying to parse JSON
@@ -164,14 +223,15 @@ class PostService {
             'message': 'Please login again to continue',
           };
         }
-        
+
         try {
           final errorData = jsonDecode(response.body);
           return {
             'success': false,
-            'message': errorData['message'] ?? 
-                      errorData['error'] ?? 
-                      _apiService.extractErrorMessage(response),
+            'message':
+                errorData['message'] ??
+                errorData['error'] ??
+                _apiService.extractErrorMessage(response),
           };
         } catch (e) {
           return {
@@ -182,13 +242,10 @@ class PostService {
       }
     } catch (e) {
       // Check if error is due to HTML response
-      if (e.toString().contains('FormatException') || 
+      if (e.toString().contains('FormatException') ||
           e.toString().contains('DOCTYPE') ||
           e.toString().contains('Unexpected character')) {
-        return {
-          'success': false,
-          'message': 'Please login again to continue',
-        };
+        return {'success': false, 'message': 'Please login again to continue'};
       }
       return {
         'success': false,
@@ -198,9 +255,9 @@ class PostService {
   }
 
   /// Unlikes a post
-  /// 
+  ///
   /// API Endpoint: DELETE /posts/{postId}/like
-  /// 
+  ///
   /// Returns: Map with 'success' boolean, 'message' string, and 'like_count' in data
   Future<Map<String, dynamic>> unlikePost(String postId) async {
     try {
@@ -209,18 +266,21 @@ class PostService {
         requiresAuth: true,
       );
 
-      if (response.statusCode == 200 || response.statusCode == 201 || response.statusCode == 204) {
+      if (response.statusCode == 200 ||
+          response.statusCode == 201 ||
+          response.statusCode == 204) {
         final responseBody = response.body;
         if (responseBody.isNotEmpty) {
           final data = jsonDecode(responseBody);
-          final likeCount = data['data']?['like_count'] ?? 
-                           data['like_count'] ?? 
-                           0;
-          
+          final likeCount =
+              data['data']?['like_count'] ?? data['like_count'] ?? 0;
+
           return {
             'success': true,
             'message': data['message'] ?? 'Post unliked',
-            'like_count': likeCount is int ? likeCount : int.tryParse(likeCount.toString()) ?? 0,
+            'like_count': likeCount is int
+                ? likeCount
+                : int.tryParse(likeCount.toString()) ?? 0,
           };
         } else {
           // Some APIs return 204 No Content on successful delete
@@ -231,14 +291,15 @@ class PostService {
           };
         }
       } else {
-        final errorData = response.body.isNotEmpty 
-            ? jsonDecode(response.body) 
+        final errorData = response.body.isNotEmpty
+            ? jsonDecode(response.body)
             : <String, dynamic>{};
         return {
           'success': false,
-          'message': errorData['message'] ?? 
-                    errorData['error'] ?? 
-                    'Failed to unlike post',
+          'message':
+              errorData['message'] ??
+              errorData['error'] ??
+              'Failed to unlike post',
         };
       }
     } catch (e) {
@@ -250,12 +311,12 @@ class PostService {
   }
 
   /// Fetches likes for a post
-  /// 
+  ///
   /// API Endpoint: GET /posts/{postId}/likes
-  /// 
+  ///
   /// [postId] - The ID of the post to fetch likes for
   /// [page] - Page number for pagination (default: 1)
-  /// 
+  ///
   /// Returns: Map with 'success' boolean, 'data' containing 'items' and 'pagination'
   Future<Map<String, dynamic>> fetchLikes(String postId, {int page = 1}) async {
     try {
@@ -266,27 +327,18 @@ class PostService {
 
       // Check for HTML response (authentication error page)
       if (_isHtmlResponse(response.body)) {
-        return {
-          'success': false,
-          'message': 'Please login again to continue',
-        };
+        return {'success': false, 'message': 'Please login again to continue'};
       }
 
       // Check for authentication errors
       if (response.statusCode == 401 || response.statusCode == 403) {
-        return {
-          'success': false,
-          'message': 'Please login again to continue',
-        };
+        return {'success': false, 'message': 'Please login again to continue'};
       }
 
       if (response.statusCode == 200 || response.statusCode == 201) {
         final responseBody = response.body;
         if (responseBody.isEmpty) {
-          return {
-            'success': false,
-            'message': 'Response body is empty',
-          };
+          return {'success': false, 'message': 'Response body is empty'};
         }
 
         final data = jsonDecode(responseBody);
@@ -302,14 +354,12 @@ class PostService {
         }
 
         final items = responseData?['items'] as List<dynamic>? ?? [];
-        final pagination = responseData?['pagination'] as Map<String, dynamic>? ?? {};
+        final pagination =
+            responseData?['pagination'] as Map<String, dynamic>? ?? {};
 
         return {
           'success': true,
-          'data': {
-            'items': items,
-            'pagination': pagination,
-          },
+          'data': {'items': items, 'pagination': pagination},
           'message': 'Likes fetched successfully',
         };
       } else {
@@ -320,16 +370,17 @@ class PostService {
             'message': 'Please login again to continue',
           };
         }
-        
+
         try {
-          final errorData = response.body.isNotEmpty 
-              ? jsonDecode(response.body) 
+          final errorData = response.body.isNotEmpty
+              ? jsonDecode(response.body)
               : <String, dynamic>{};
           return {
             'success': false,
-            'message': errorData['message'] ?? 
-                      errorData['error'] ?? 
-                      'Failed to fetch likes',
+            'message':
+                errorData['message'] ??
+                errorData['error'] ??
+                'Failed to fetch likes',
           };
         } catch (e) {
           return {
@@ -340,13 +391,10 @@ class PostService {
       }
     } catch (e) {
       // Check if error is due to HTML response
-      if (e.toString().contains('FormatException') || 
+      if (e.toString().contains('FormatException') ||
           e.toString().contains('DOCTYPE') ||
           e.toString().contains('Unexpected character')) {
-        return {
-          'success': false,
-          'message': 'Please login again to continue',
-        };
+        return {'success': false, 'message': 'Please login again to continue'};
       }
       return {
         'success': false,
@@ -356,14 +404,17 @@ class PostService {
   }
 
   /// Fetches comments for a post
-  /// 
+  ///
   /// API Endpoint: GET /posts/{postId}/comments
-  /// 
+  ///
   /// [postId] - The ID of the post to fetch comments for
   /// [page] - Page number for pagination (default: 1)
-  /// 
+  ///
   /// Returns: Map with 'success' boolean, 'data' containing 'items' and 'pagination'
-  Future<Map<String, dynamic>> fetchComments(String postId, {int page = 1}) async {
+  Future<Map<String, dynamic>> fetchComments(
+    String postId, {
+    int page = 1,
+  }) async {
     try {
       final response = await _apiService.get(
         '/posts/$postId/comments?page=$page',
@@ -373,10 +424,7 @@ class PostService {
       if (response.statusCode == 200 || response.statusCode == 201) {
         final responseBody = response.body;
         if (responseBody.isEmpty) {
-          return {
-            'success': false,
-            'message': 'Response body is empty',
-          };
+          return {'success': false, 'message': 'Response body is empty'};
         }
 
         final data = jsonDecode(responseBody);
@@ -392,25 +440,24 @@ class PostService {
         }
 
         final items = responseData?['items'] as List<dynamic>? ?? [];
-        final pagination = responseData?['pagination'] as Map<String, dynamic>? ?? {};
+        final pagination =
+            responseData?['pagination'] as Map<String, dynamic>? ?? {};
 
         return {
           'success': true,
-          'data': {
-            'items': items,
-            'pagination': pagination,
-          },
+          'data': {'items': items, 'pagination': pagination},
           'message': 'Comments fetched successfully',
         };
       } else {
-        final errorData = response.body.isNotEmpty 
-            ? jsonDecode(response.body) 
+        final errorData = response.body.isNotEmpty
+            ? jsonDecode(response.body)
             : <String, dynamic>{};
         return {
           'success': false,
-          'message': errorData['message'] ?? 
-                    errorData['error'] ?? 
-                    'Failed to fetch comments',
+          'message':
+              errorData['message'] ??
+              errorData['error'] ??
+              'Failed to fetch comments',
         };
       }
     } catch (e) {
@@ -422,11 +469,11 @@ class PostService {
   }
 
   /// Fetches posts for the current logged-in user
-  /// 
+  ///
   /// API Endpoint: GET /profile/posts
-  /// 
+  ///
   /// [page] - Page number for pagination (default: 1)
-  /// 
+  ///
   /// Returns: Map with 'success' boolean, 'data' containing 'items' and 'pagination'
   Future<Map<String, dynamic>> fetchCurrentUserPosts({int page = 1}) async {
     try {
@@ -437,27 +484,18 @@ class PostService {
 
       // Check for HTML response (authentication error page)
       if (_isHtmlResponse(response.body)) {
-        return {
-          'success': false,
-          'message': 'Please login again to continue',
-        };
+        return {'success': false, 'message': 'Please login again to continue'};
       }
 
       // Check for authentication errors
       if (response.statusCode == 401 || response.statusCode == 403) {
-        return {
-          'success': false,
-          'message': 'Please login again to continue',
-        };
+        return {'success': false, 'message': 'Please login again to continue'};
       }
 
       if (response.statusCode == 200 || response.statusCode == 201) {
         final responseBody = response.body;
         if (responseBody.isEmpty) {
-          return {
-            'success': false,
-            'message': 'Response body is empty',
-          };
+          return {'success': false, 'message': 'Response body is empty'};
         }
 
         final data = jsonDecode(responseBody);
@@ -473,14 +511,12 @@ class PostService {
         }
 
         final items = responseData?['items'] as List<dynamic>? ?? [];
-        final pagination = responseData?['pagination'] as Map<String, dynamic>? ?? {};
+        final pagination =
+            responseData?['pagination'] as Map<String, dynamic>? ?? {};
 
         return {
           'success': true,
-          'data': {
-            'items': items,
-            'pagination': pagination,
-          },
+          'data': {'items': items, 'pagination': pagination},
           'message': 'Current user posts fetched successfully',
         };
       } else {
@@ -491,16 +527,17 @@ class PostService {
             'message': 'Please login again to continue',
           };
         }
-        
+
         try {
-          final errorData = response.body.isNotEmpty 
-              ? jsonDecode(response.body) 
+          final errorData = response.body.isNotEmpty
+              ? jsonDecode(response.body)
               : <String, dynamic>{};
           return {
             'success': false,
-            'message': errorData['message'] ?? 
-                      errorData['error'] ?? 
-                      _apiService.extractErrorMessage(response),
+            'message':
+                errorData['message'] ??
+                errorData['error'] ??
+                _apiService.extractErrorMessage(response),
           };
         } catch (e) {
           return {
@@ -511,13 +548,10 @@ class PostService {
       }
     } catch (e) {
       // Check if error is due to HTML response
-      if (e.toString().contains('FormatException') || 
+      if (e.toString().contains('FormatException') ||
           e.toString().contains('DOCTYPE') ||
           e.toString().contains('Unexpected character')) {
-        return {
-          'success': false,
-          'message': 'Please login again to continue',
-        };
+        return {'success': false, 'message': 'Please login again to continue'};
       }
       return {
         'success': false,
@@ -527,14 +561,17 @@ class PostService {
   }
 
   /// Fetches posts for a specific user
-  /// 
+  ///
   /// API Endpoint: GET /users/{userId}/posts
-  /// 
+  ///
   /// [userId] - The ID of the user whose posts to fetch
   /// [page] - Page number for pagination (default: 1)
-  /// 
+  ///
   /// Returns: Map with 'success' boolean, 'data' containing 'items' and 'pagination'
-  Future<Map<String, dynamic>> fetchUserPosts(String userId, {int page = 1}) async {
+  Future<Map<String, dynamic>> fetchUserPosts(
+    String userId, {
+    int page = 1,
+  }) async {
     try {
       final response = await _apiService.get(
         '/users/$userId/posts?page=$page',
@@ -544,10 +581,7 @@ class PostService {
       if (response.statusCode == 200 || response.statusCode == 201) {
         final responseBody = response.body;
         if (responseBody.isEmpty) {
-          return {
-            'success': false,
-            'message': 'Response body is empty',
-          };
+          return {'success': false, 'message': 'Response body is empty'};
         }
 
         final data = jsonDecode(responseBody);
@@ -562,28 +596,30 @@ class PostService {
           }
         }
 
-        final items = responseData?['items'] as List<dynamic>? ?? 
-                     responseData?['posts'] as List<dynamic>? ?? 
-                     (responseData?['data'] is List ? (responseData?['data'] as List<dynamic>) : <dynamic>[]);
-        final pagination = responseData?['pagination'] as Map<String, dynamic>? ?? {};
+        final items =
+            responseData?['items'] as List<dynamic>? ??
+            responseData?['posts'] as List<dynamic>? ??
+            (responseData?['data'] is List
+                ? (responseData?['data'] as List<dynamic>)
+                : <dynamic>[]);
+        final pagination =
+            responseData?['pagination'] as Map<String, dynamic>? ?? {};
 
         return {
           'success': true,
-          'data': {
-            'items': items,
-            'pagination': pagination,
-          },
+          'data': {'items': items, 'pagination': pagination},
           'message': 'User posts fetched successfully',
         };
       } else {
-        final errorData = response.body.isNotEmpty 
-            ? jsonDecode(response.body) 
+        final errorData = response.body.isNotEmpty
+            ? jsonDecode(response.body)
             : <String, dynamic>{};
         return {
           'success': false,
-          'message': errorData['message'] ?? 
-                    errorData['error'] ?? 
-                    'Failed to fetch user posts',
+          'message':
+              errorData['message'] ??
+              errorData['error'] ??
+              'Failed to fetch user posts',
         };
       }
     } catch (e) {
@@ -595,27 +631,22 @@ class PostService {
   }
 
   /// Adds a comment to a post
-  /// 
+  ///
   /// API Endpoint: POST /posts/{postId}/comments
-  /// 
+  ///
   /// [postId] - The ID of the post to comment on
   /// [content] - The comment text
-  /// 
+  ///
   /// Returns: Map with 'success' boolean and 'message' string
   Future<Map<String, dynamic>> addComment(String postId, String content) async {
     try {
       if (content.trim().isEmpty) {
-        return {
-          'success': false,
-          'message': 'Comment cannot be empty',
-        };
+        return {'success': false, 'message': 'Comment cannot be empty'};
       }
 
       final response = await _apiService.post(
         '/posts/$postId/comments',
-        body: {
-          'content': content.trim(),
-        },
+        body: {'content': content.trim()},
         requiresAuth: true,
       );
 
@@ -630,9 +661,10 @@ class PostService {
         final errorData = jsonDecode(response.body);
         return {
           'success': false,
-          'message': errorData['message'] ?? 
-                    errorData['error'] ?? 
-                    'Failed to add comment',
+          'message':
+              errorData['message'] ??
+              errorData['error'] ??
+              'Failed to add comment',
         };
       }
     } catch (e) {
@@ -644,11 +676,11 @@ class PostService {
   }
 
   /// Deletes a post
-  /// 
+  ///
   /// API Endpoint: DELETE /posts/{postId}
-  /// 
+  ///
   /// [postId] - The ID of the post to delete
-  /// 
+  ///
   /// Returns: Map with 'success' boolean and 'message' string
   Future<Map<String, dynamic>> deletePost(String postId) async {
     try {
@@ -659,13 +691,12 @@ class PostService {
 
       // Check for HTML response (authentication error page)
       if (_isHtmlResponse(response.body)) {
-        return {
-          'success': false,
-          'message': 'Please login again to continue',
-        };
+        return {'success': false, 'message': 'Please login again to continue'};
       }
 
-      if (response.statusCode == 200 || response.statusCode == 201 || response.statusCode == 204) {
+      if (response.statusCode == 200 ||
+          response.statusCode == 201 ||
+          response.statusCode == 204) {
         final responseBody = response.body;
         if (responseBody.isNotEmpty) {
           try {
@@ -676,17 +707,11 @@ class PostService {
             };
           } catch (e) {
             // If JSON parsing fails but status is success, still return success
-            return {
-              'success': true,
-              'message': 'Post deleted successfully',
-            };
+            return {'success': true, 'message': 'Post deleted successfully'};
           }
         } else {
           // Some APIs return 204 No Content on successful delete
-          return {
-            'success': true,
-            'message': 'Post deleted successfully',
-          };
+          return {'success': true, 'message': 'Post deleted successfully'};
         }
       } else {
         // Check if response is HTML before trying to parse JSON
@@ -696,16 +721,17 @@ class PostService {
             'message': 'Please login again to continue',
           };
         }
-        
+
         try {
-          final errorData = response.body.isNotEmpty 
-              ? jsonDecode(response.body) 
+          final errorData = response.body.isNotEmpty
+              ? jsonDecode(response.body)
               : <String, dynamic>{};
           return {
             'success': false,
-            'message': errorData['message'] ?? 
-                      errorData['error'] ?? 
-                      'Failed to delete post',
+            'message':
+                errorData['message'] ??
+                errorData['error'] ??
+                'Failed to delete post',
           };
         } catch (e) {
           return {
@@ -716,13 +742,10 @@ class PostService {
       }
     } catch (e) {
       // Check if error is due to HTML response
-      if (e.toString().contains('FormatException') || 
+      if (e.toString().contains('FormatException') ||
           e.toString().contains('DOCTYPE') ||
           e.toString().contains('Unexpected character')) {
-        return {
-          'success': false,
-          'message': 'Please login again to continue',
-        };
+        return {'success': false, 'message': 'Please login again to continue'};
       }
       return {
         'success': false,

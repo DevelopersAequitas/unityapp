@@ -1,16 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:unity/models/post_model.dart';
 import 'package:unity/theme/typography/app_typography.dart';
-import 'package:unity/screen/create_post_screen.dart';
 import 'package:unity/screen/home_screen.dart';
 import 'package:unity/screen/latest_updates_screen.dart';
 import 'package:unity/screen/my_connections_screen.dart';
 import 'package:unity/theme/color/app_color.dart';
-import 'package:unity/widgets/bottom_nav_bar.dart';
 import 'package:unity/widgets/post_card.dart';
+import 'package:unity/widgets/shared_app_bar.dart';
 import 'package:unity/widgets/comment_bottom_sheet.dart';
 import 'package:unity/services/post_service.dart';
 import 'package:unity/widgets/activities_bottom_sheet.dart';
+import 'package:unity/services/peer_service.dart';
 
 class CommunityFeedScreen extends StatefulWidget {
   const CommunityFeedScreen({super.key});
@@ -23,6 +23,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
   int _currentIndex = 1; // Feed is at index 1
   final List<PostModel> _posts = [];
   final PostService _postService = PostService();
+  final PeerService _peerService = PeerService();
 
   @override
   void initState() {
@@ -113,9 +114,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
       case 4:
         Navigator.pushReplacement(
           context,
-          MaterialPageRoute(
-            builder: (context) => const LatestUpdatesScreen(),
-          ),
+          MaterialPageRoute(builder: (context) => const LatestUpdatesScreen()),
         );
         break;
     }
@@ -129,7 +128,9 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
         final newIsLiked = !post.isLiked;
         _posts[index] = post.copyWith(
           isLiked: newIsLiked,
-          likes: newIsLiked ? post.likes + 1 : (post.likes > 0 ? post.likes - 1 : 0),
+          likes: newIsLiked
+              ? post.likes + 1
+              : (post.likes > 0 ? post.likes - 1 : 0),
         );
       }
     });
@@ -148,10 +149,9 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
         setState(() {
           final index = _posts.indexWhere((p) => p.id == post.id);
           if (index != -1) {
-            final likeCount = result['like_count'] as int? ?? _posts[index].likes;
-            _posts[index] = _posts[index].copyWith(
-              likes: likeCount,
-            );
+            final likeCount =
+                result['like_count'] as int? ?? _posts[index].likes;
+            _posts[index] = _posts[index].copyWith(likes: likeCount);
           }
         });
       } else if (result['success'] != true && mounted) {
@@ -221,7 +221,9 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
           children: [
             Text(
               'Share Post',
-              style: AppTypography.headingLarge.withColor(AppColor.buttonbackgroundcolor),
+              style: AppTypography.headingLarge.withColor(
+                AppColor.buttonbackgroundcolor,
+              ),
             ),
             const SizedBox(height: 24),
             // 2x2 Grid
@@ -298,9 +300,9 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
                 ),
                 onPressed: () {
                   Navigator.pop(context);
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Link copied!')),
-                  );
+                  ScaffoldMessenger.of(
+                    context,
+                  ).showSnackBar(const SnackBar(content: Text('Link copied!')));
                 },
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
@@ -309,7 +311,9 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
                     const SizedBox(width: 8),
                     Text(
                       'Copy Link ',
-                      style: AppTypography.body.semiBold.withColor(Colors.white),
+                      style: AppTypography.body.semiBold.withColor(
+                        Colors.white,
+                      ),
                     ),
                   ],
                 ),
@@ -322,7 +326,9 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
               child: OutlinedButton(
                 style: OutlinedButton.styleFrom(
                   padding: const EdgeInsets.symmetric(vertical: 16),
-                  side: BorderSide(color: AppColor.buttonbackgroundcolor.withOpacity(0.3)),
+                  side: BorderSide(
+                    color: AppColor.buttonbackgroundcolor.withOpacity(0.3),
+                  ),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),
@@ -330,7 +336,9 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
                 onPressed: () => Navigator.pop(context),
                 child: Text(
                   'Close',
-                  style: AppTypography.button.withColor(AppColor.buttonbackgroundcolor),
+                  style: AppTypography.button.withColor(
+                    AppColor.buttonbackgroundcolor,
+                  ),
                 ),
               ),
             ),
@@ -369,150 +377,61 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
   }
 
   void _handleReport(PostModel post) {
-    String? selectedReason;
-    final TextEditingController detailsController = TextEditingController();
-
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       backgroundColor: Colors.transparent,
-      builder: (context) => StatefulBuilder(
-        builder: (context, setModalState) => Container(
-          decoration: const BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-          ),
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    'Report Post',
-                    style: AppTypography.headingLarge.withColor(AppColor.headingtext),
-                  ),
-                  IconButton(
-                    icon: const Icon(Icons.close),
-                    onPressed: () => Navigator.pop(context),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'Why are you reporting this? Your feedback is important to us.',
-                style: AppTypography.body.withColor(Colors.grey),
-              ),
-              const SizedBox(height: 20),
-              // Radio buttons
-              _buildReportOption(
-                'Spam or Misleading',
-                selectedReason,
-                (value) => setModalState(() => selectedReason = value),
-              ),
-              _buildReportOption(
-                'Harassment or Hate Speech',
-                selectedReason,
-                (value) => setModalState(() => selectedReason = value),
-              ),
-              _buildReportOption(
-                'Inappropriate Content',
-                selectedReason,
-                (value) => setModalState(() => selectedReason = value),
-              ),
-              _buildReportOption(
-                'Violence or Self-Harm',
-                selectedReason,
-                (value) => setModalState(() => selectedReason = value),
-              ),
-              _buildReportOption(
-                'Something Else',
-                selectedReason,
-                (value) => setModalState(() => selectedReason = value),
-              ),
-              const SizedBox(height: 16),
-              TextField(
-                controller: detailsController,
-                maxLines: 3,
-                decoration:InputDecoration(
-                  hintText: 'Please Provide More Details...',
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide(color: Colors.grey.shade300),
-                  ),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide(color: Colors.grey.shade300),
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: const BorderSide(color: AppColor.buttonbackgroundcolor),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 24),
-              // Submit button
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColor.buttonbackgroundcolor,
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                  onPressed: () {
-                    Navigator.pop(context);
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Report submitted. Thank you!')),
-                    );
-                  },
-                  child: Text(
-                    'Submit Report',
-                    style: AppTypography.button.withColor(Colors.white),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
+      builder: (context) => ReportPostDialog(post: post),
     );
   }
 
-  Widget _buildReportOption(
-    String label,
-    String? selectedValue,
-    Function(String?) onChanged,
-  ) {
-    return RadioListTile<String>(
-      title: Text(label),
-      value: label,
-      groupValue: selectedValue,
-      onChanged: onChanged,
-      activeColor: AppColor.buttonbackgroundcolor,
-      contentPadding: EdgeInsets.zero,
+  Future<void> _handleBlock(PostModel post) async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Block User'),
+        content: Text('Are you sure you want to block ${post.userName}? All their posts will be removed from your feed.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            style: TextButton.styleFrom(foregroundColor: AppColor.error),
+            child: const Text('Block'),
+          ),
+        ],
+      ),
     );
+
+    if (confirm == true) {
+      final success = await _peerService.blockPeer(post.userId);
+      if (success) {
+        if (mounted) {
+          setState(() {
+            _posts.removeWhere((p) => p.userId == post.userId);
+          });
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('User blocked successfully')),
+          );
+        }
+      }
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.white,
-      appBar: AppBar(
+      appBar: SharedAppBar(
         backgroundColor: Colors.blue.shade50,
         elevation: 0,
         leading: Row(
           children: [
             const SizedBox(width: 8),
-            Image.asset(
-              'assets/unity.png',
-              width: 32,
-              height: 32,
-            ),
+            Image.asset('assets/unity.png', width: 32, height: 32),
             const SizedBox(width: 8),
             Text(
               'CommunityFeed',
@@ -520,7 +439,6 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
             ),
           ],
         ),
-        leadingWidth: 200,
         actions: [
           IconButton(
             icon: const Icon(Icons.search, color: AppColor.headingtext),
@@ -536,9 +454,7 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
           _loadPosts();
         },
         child: _posts.isEmpty
-            ? const Center(
-                child: Text('No Posts Yet. Create One!'),
-              )
+            ? const Center(child: Text('No Posts Yet. Create One!'))
             : ListView.builder(
                 padding: const EdgeInsets.only(bottom: 80),
                 itemCount: _posts.length,
@@ -549,15 +465,213 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
                     onComment: () => _handleComment(_posts[index]),
                     onShare: () => _handleShare(_posts[index]),
                     onReport: () => _handleReport(_posts[index]),
+                    onDelete: () {
+                      setState(() {
+                        _posts.removeAt(index);
+                      });
+                    },
+                    onBlock: () => _handleBlock(_posts[index]),
+                    currentUserId: _posts[index].userId,
                   );
                 },
               ),
       ),
-      bottomNavigationBar: BottomNavBar(
-        currentIndex: _currentIndex,
-        onTap: _onTabTapped,
-      ),
+      // bottomNavigationBar: BottomNavBar(
+      //   currentIndex: _currentIndex,
+      //   onTap: _onTabTapped,
+      // ),
     );
   }
 }
 
+/// Dedicated Report Post Dialog Widget
+/// This is extracted into its own StatefulWidget to maintain state independently
+/// and prevent cursor reset issues when the parent screen rebuilds
+class ReportPostDialog extends StatefulWidget {
+  final PostModel post;
+
+  const ReportPostDialog({super.key, required this.post});
+
+  @override
+  State<ReportPostDialog> createState() => _ReportPostDialogState();
+}
+
+class _ReportPostDialogState extends State<ReportPostDialog> {
+  late TextEditingController _detailsController;
+  late FocusNode _focusNode;
+  late ScrollController _scrollController;
+  String? _selectedReason;
+  final List<String> _reportReasons = [
+    'Spam or Misleading',
+    'Harassment or Hate Speech',
+    'Inappropriate Content',
+    'Violence or Self-Harm',
+    'Something Else',
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    _detailsController = TextEditingController();
+    _focusNode = FocusNode();
+    _scrollController = ScrollController();
+
+    // Listen for focus changes to scroll TextField into view
+    _focusNode.addListener(_handleFocusChange);
+  }
+
+  void _handleFocusChange() {
+    if (_focusNode.hasFocus) {
+      // Scroll to show the text field well above the keyboard
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (_scrollController.hasClients) {
+          final maxScroll = _scrollController.position.maxScrollExtent;
+          final keyboardHeight = MediaQuery.of(context).viewInsets.bottom;
+
+          // Scroll extra to ensure text field is well above keyboard
+          final targetScroll = maxScroll + (keyboardHeight * 0.3);
+
+          _scrollController
+              .animateTo(
+                targetScroll,
+                duration: const Duration(milliseconds: 400),
+                curve: Curves.easeOut,
+              )
+              .catchError((_) {
+                // If scroll fails, try jumping directly
+                if (_scrollController.hasClients) {
+                  _scrollController.jumpTo(maxScroll);
+                }
+              });
+        }
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _detailsController.dispose();
+    _focusNode.removeListener(_handleFocusChange);
+    _focusNode.dispose();
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.only(
+        bottom: MediaQuery.of(context).viewInsets.bottom,
+      ),
+      child: Container(
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        ),
+        child: ListView(
+          controller: _scrollController,
+          shrinkWrap: true,
+          padding: const EdgeInsets.only(
+            left: 24,
+            right: 24,
+            top: 24,
+            bottom: 24,
+          ),
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  'Report Post',
+                  style: AppTypography.headingLarge.withColor(
+                    AppColor.headingtext,
+                  ),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.close),
+                  onPressed: () => Navigator.pop(context),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Why are you reporting this? Your feedback is important to us.',
+              style: AppTypography.body.withColor(Colors.grey),
+            ),
+            const SizedBox(height: 20),
+            // Radio buttons
+            ..._reportReasons.map(
+              (reason) => _buildReportOption(
+                reason,
+                (value) => setState(() => _selectedReason = value),
+              ),
+            ),
+            const SizedBox(height: 16),
+            TextField(
+              controller: _detailsController,
+              focusNode: _focusNode,
+              maxLines: 3,
+              textInputAction: TextInputAction.done,
+              keyboardType: TextInputType.multiline,
+              decoration: InputDecoration(
+                hintText: 'Please Provide More Details...',
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide(color: Colors.grey.shade300),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide(color: Colors.grey.shade300),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: const BorderSide(
+                    color: AppColor.buttonbackgroundcolor,
+                  ),
+                ),
+                contentPadding: const EdgeInsets.all(12),
+              ),
+            ),
+            const SizedBox(height: 24),
+            // Submit button
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColor.buttonbackgroundcolor,
+                  padding: const EdgeInsets.symmetric(vertical: 16),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+                onPressed: () {
+                  Navigator.pop(context);
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Report submitted. Thank you!'),
+                    ),
+                  );
+                },
+                child: Text(
+                  'Submit Report',
+                  style: AppTypography.button.withColor(Colors.white),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildReportOption(String label, Function(String?) onChanged) {
+    return RadioListTile<String>(
+      title: Text(label),
+      value: label,
+      groupValue: _selectedReason,
+      onChanged: onChanged,
+      activeColor: AppColor.buttonbackgroundcolor,
+      contentPadding: EdgeInsets.zero,
+    );
+  }
+}
