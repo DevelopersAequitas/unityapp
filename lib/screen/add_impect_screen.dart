@@ -962,8 +962,17 @@ class _AddImpectScreenState extends State<AddImpectScreen>
     return Scaffold(
       backgroundColor: Colors.white,
       resizeToAvoidBottomInset: true,
-      appBar: SharedAppBar(
-        title: Text('Add Impact'),
+      appBar: AppBar(
+        backgroundColor: Colors.white,
+        elevation: 0.5,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back, color: AppColor.textPrimary),
+          onPressed: () => Navigator.pop(context),
+        ),
+        title: Text(
+          'Add Impact',
+          style: AppTypography.title.withColor(AppColor.textPrimary),
+        ),
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(52),
           child: _buildSegmentedTabs(),
