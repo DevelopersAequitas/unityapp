@@ -2,8 +2,6 @@ allprojects {
     repositories {
         google()
         mavenCentral()
-        // Zoho Desk ASAP SDK artifacts
-        maven { url = uri("https://maven.zohodl.com") }
     }
 }
 

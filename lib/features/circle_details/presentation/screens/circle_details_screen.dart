@@ -193,10 +193,11 @@ class CircleDetailsScreen extends StatelessWidget {
           value: circle.launchDate.isNotEmpty ? circle.launchDate : 'N/A',
         ),
         CircleDetailInfoRow(label: 'Location', value: circle.cityState),
-        CircleDetailInfoRow(
-          label: 'Category',
-          value: circle.categories.map((c) => c.name).join(', '),
-        ),
+        if (circle.categories.isNotEmpty)
+          CircleDetailInfoRow(
+            label: 'Category',
+            value: circle.categories.map((c) => c.name).join(', '),
+          ),
       ],
     );
   }
