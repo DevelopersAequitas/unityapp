@@ -13,6 +13,7 @@ import 'package:intl/intl.dart';
 import 'package:http/http.dart' as http;
 import 'package:sizer/sizer.dart';
 import 'package:unity/widgets/shared_app_bar.dart';
+import 'package:iconsax/iconsax.dart';
 
 /// EditProfileScreen - Form to edit user profile
 ///
@@ -206,10 +207,16 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           _experienceYearsController.text =
               profileData['experience_years']?.toString() ??
               _experienceYearsController.text;
-          _cityController.text =
-              profileData['city']?.toString() ??
-              profileData['city_id']?.toString() ??
-              _cityController.text;
+          final cityData = profileData['city'];
+          if (cityData is Map) {
+            _cityController.text =
+                cityData['name']?.toString() ?? _cityController.text;
+          } else if (cityData != null) {
+            _cityController.text = cityData.toString();
+          } else {
+            _cityController.text =
+                profileData['city_id']?.toString() ?? _cityController.text;
+          }
 
           // Gender
           _selectedGender =
@@ -450,7 +457,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             children: [
               ListTile(
                 leading: Icon(
-                  Icons.photo_library,
+                  Iconsax.gallery,
                   color: AppColor.buttonbackgroundcolor,
                   size: 24.sp,
                 ),
@@ -462,7 +469,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               ),
               ListTile(
                 leading: Icon(
-                  Icons.camera_alt,
+                  Iconsax.camera,
                   color: AppColor.buttonbackgroundcolor,
                   size: 24.sp,
                 ),
@@ -559,7 +566,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                                   mainAxisAlignment: MainAxisAlignment.center,
                                   children: [
                                     Icon(
-                                      Icons.photo_library,
+                                      Iconsax.gallery,
                                       size: 16.sp,
                                       color: AppColor.buttonbackgroundcolor,
                                     ),
@@ -609,7 +616,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                                   mainAxisAlignment: MainAxisAlignment.center,
                                   children: [
                                     Icon(
-                                      Icons.camera_alt,
+                                      Iconsax.camera,
                                       size: 16.sp,
                                       color: AppColor.buttonbackgroundcolor,
                                     ),
@@ -1177,59 +1184,65 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      extendBody: true,
       backgroundColor: Colors.white,
-      appBar: SharedAppBar(
-        title: Text('Edit Profile'),
-        actions: [
-          if (_isLoading)
-            Padding(
-              padding: EdgeInsets.only(right: 4.w),
-              child: SizedBox(
-                width: 24,
-                height: 24,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  valueColor: AlwaysStoppedAnimation<Color>(
-                    AppColor.buttonbackgroundcolor,
-                  ),
-                ),
+      appBar: SharedAppBar(title: Text('Edit Profile')),
+      bottomNavigationBar: SafeArea(
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(4.w, 0, 4.w, 2.h),
+          child: ElevatedButton(
+            onPressed: _isLoading ? null : _submitProfile,
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColor.buttonbackgroundcolor,
+              padding: EdgeInsets.symmetric(vertical: 1.8.h),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(1.5.h),
               ),
-            )
-          else
-            Padding(
-              padding: EdgeInsets.only(right: 2.w),
-              child: ElevatedButton(
-                onPressed: _submitProfile,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColor.buttonbackgroundcolor,
-                  foregroundColor: Colors.white,
-                  padding: EdgeInsets.symmetric(
-                    horizontal: 4.w,
-                    vertical: 1.2.h,
-                  ),
-                  minimumSize: Size(0, 4.h),
-                ),
-                child: Text(
-                  'Save Changes',
-                  style: AppTypography.body.semiBold.withColor(Colors.white),
-                ),
-              ),
+              elevation: 0,
             ),
-        ],
+            child: _isLoading
+                ? SizedBox(
+                    height: 24,
+                    width: 24,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      valueColor: const AlwaysStoppedAnimation<Color>(
+                        Colors.white,
+                      ),
+                    ),
+                  )
+                : Text(
+                    'Save Changes',
+                    style: AppTypography.titleSmall.semiBold.withColor(
+                      Colors.white,
+                    ),
+                  ),
+          ),
+        ),
       ),
       body: SingleChildScrollView(
-        padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 2.h),
+        padding: EdgeInsets.fromLTRB(4.w, 2.h, 4.w, 12.h),
         child: Form(
           key: _formKey,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               // Cover Image Upload Section
-              Text(
-                'Cover Image',
-                style: AppTypography.titleSmall.medium.withColor(
-                  AppColor.headingtext,
-                ),
+              Row(
+                children: [
+                  Icon(
+                    Iconsax.image,
+                    color: AppColor.buttonbackgroundcolor,
+                    size: 18.sp,
+                  ),
+                  SizedBox(width: 2.w),
+                  Text(
+                    'Cover Image',
+                    style: AppTypography.titleSmall.medium.withColor(
+                      AppColor.headingtext,
+                    ),
+                  ),
+                ],
               ),
               SizedBox(height: 1.5.h),
               Stack(
@@ -1277,7 +1290,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                                       ),
                                     ),
                                     child: Icon(
-                                      Icons.image,
+                                      Iconsax.image,
                                       size: 6.h,
                                       color: Colors.grey.shade400,
                                     ),
@@ -1306,7 +1319,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                                       ),
                                     ),
                                     child: Icon(
-                                      Icons.image,
+                                      Iconsax.image,
                                       size: 6.h,
                                       color: Colors.grey.shade400,
                                     ),
@@ -1374,7 +1387,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                                 ),
                               )
                             : Icon(
-                                Icons.edit,
+                                Iconsax.edit,
                                 size: 2.5.h,
                                 color: Colors.white,
                               ),
@@ -1394,11 +1407,21 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               SizedBox(height: 2.5.h),
 
               // Profile Picture Upload Section
-              Text(
-                'Profile Picture',
-                style: AppTypography.titleSmall.medium.withColor(
-                  AppColor.headingtext,
-                ),
+              Row(
+                children: [
+                  Icon(
+                    Iconsax.user_square,
+                    color: AppColor.buttonbackgroundcolor,
+                    size: 18.sp,
+                  ),
+                  SizedBox(width: 2.w),
+                  Text(
+                    'Profile Picture',
+                    style: AppTypography.titleSmall.medium.withColor(
+                      AppColor.headingtext,
+                    ),
+                  ),
+                ],
               ),
               SizedBox(height: 1.5.h),
               Row(
@@ -1420,29 +1443,15 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                               _selectedProfileImage!,
                               fit: BoxFit.cover,
                             )
-                          : (widget.profile.avatar.startsWith('http')
+                          : (widget.profile.avatar.isNotEmpty && widget.profile.avatar.startsWith('http')
                                 ? Image.network(
                                     widget.profile.avatar,
                                     fit: BoxFit.cover,
                                     errorBuilder: (context, error, stackTrace) {
-                                      return Container(
-                                        color: Colors.grey.shade200,
-                                        child: Icon(
-                                          Icons.person,
-                                          size: 6.h,
-                                          color: Colors.grey.shade400,
-                                        ),
-                                      );
+                                      return _buildDefaultAvatar();
                                     },
                                   )
-                                : Container(
-                                    color: Colors.grey.shade200,
-                                    child: Icon(
-                                      Icons.person,
-                                      size: 6.h,
-                                      color: Colors.grey.shade400,
-                                    ),
-                                  )),
+                                : _buildDefaultAvatar()),
                     ),
                   ),
                   SizedBox(width: 4.w),
@@ -1455,7 +1464,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                               ? null
                               : _showImageSourceDialog,
                           icon: Icon(
-                            Icons.camera_alt,
+                            Iconsax.camera,
                             size: 18.sp,
                             color: Colors.white,
                           ),
@@ -1487,41 +1496,27 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               ),
               SizedBox(height: 2.5.h),
 
-              // First Name
-              CustomTextField(
-                controller: _firstNameController,
-                label: 'First Name',
-                hint: 'Enter your first name',
-                // Optional in edit screen
+              // Basic Fields
+              _buildBasicField(
+                _firstNameController,
+                'First Name',
+                'Enter your first name',
               ),
-              SizedBox(height: 2.5.h),
-
-              // Last Name
-              CustomTextField(
-                controller: _lastNameController,
-                label: 'Last Name',
-                hint: 'Enter your last name',
-                // Optional in edit screen
+              _buildBasicField(
+                _lastNameController,
+                'Last Name',
+                'Enter your last name',
               ),
-              SizedBox(height: 2.5.h),
-
-              // Company Name
-              CustomTextField(
-                controller: _companyNameController,
-                label: 'Company Name',
-                hint: 'Enter your company name',
-                // Optional in edit screen
+              _buildBasicField(
+                _companyNameController,
+                'Company Name',
+                'Enter your company name',
               ),
-              SizedBox(height: 2.5.h),
-
-              // Designation
-              CustomTextField(
-                controller: _designationController,
-                label: 'Designation',
-                hint: 'Enter your designation',
-                // Optional in edit screen
+              _buildBasicField(
+                _designationController,
+                'Designation',
+                'Enter your designation',
               ),
-              SizedBox(height: 3.h),
 
               // About Section
               CustomTextField(
@@ -1544,11 +1539,21 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               SizedBox(height: 2.5.h),
 
               // Gender Section - simple, responsive (vertical list avoids truncation on small screens)
-              Text(
-                'Gender',
-                style: AppTypography.titleSmall.medium.withColor(
-                  AppColor.headingtext,
-                ),
+              Row(
+                children: [
+                  Icon(
+                    Iconsax.profile_2user,
+                    color: AppColor.buttonbackgroundcolor,
+                    size: 18.sp,
+                  ),
+                  SizedBox(width: 2.w),
+                  Text(
+                    'Gender',
+                    style: AppTypography.titleSmall.medium.withColor(
+                      AppColor.headingtext,
+                    ),
+                  ),
+                ],
               ),
               SizedBox(height: 1.5.h),
               _buildGenderOption('Male', 'male'),
@@ -1557,11 +1562,21 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               SizedBox(height: 2.5.h),
 
               // Date of Birth
-              Text(
-                'Date of Birth',
-                style: AppTypography.titleSmall.medium.withColor(
-                  AppColor.headingtext,
-                ),
+              Row(
+                children: [
+                  Icon(
+                    Iconsax.calendar_1,
+                    color: AppColor.buttonbackgroundcolor,
+                    size: 18.sp,
+                  ),
+                  SizedBox(width: 2.w),
+                  Text(
+                    'Date of Birth',
+                    style: AppTypography.titleSmall.medium.withColor(
+                      AppColor.headingtext,
+                    ),
+                  ),
+                ],
               ),
               SizedBox(height: 1.5.h),
               InkWell(
@@ -1578,7 +1593,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   child: Row(
                     children: [
                       Icon(
-                        Icons.calendar_today,
+                        Iconsax.calendar_1,
                         color: Colors.grey.shade600,
                         size: 20.sp,
                       ),
@@ -1639,48 +1654,55 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               SizedBox(height: 2.5.h),
 
               // City
-              CustomTextField(
-                controller: _cityController,
-                label: 'City',
-                hint: 'Enter your city',
-                keyboardType: TextInputType.text,
-              ),
-              SizedBox(height: 2.5.h),
+              _buildBasicField(_cityController, 'City', 'Enter your city'),
 
               // Skills Section
-              Text(
-                'Skills',
-                style: AppTypography.titleSmall.medium.withColor(
-                  AppColor.headingtext,
-                ),
-              ),
-              SizedBox(height: 1.5.h),
               Row(
                 children: [
-                  Expanded(
-                    child: CustomTextField(
-                      controller: _skillController,
-                      label: '',
-                      hint: 'Add a skill',
-                      onSubmitted: (_) => _addSkill(),
-                    ),
+                  Icon(
+                    Iconsax.star_1,
+                    color: AppColor.buttonbackgroundcolor,
+                    size: 18.sp,
                   ),
                   SizedBox(width: 2.w),
-                  ElevatedButton(
-                    onPressed: _addSkill,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColor.buttonbackgroundcolor,
-                      padding: EdgeInsets.symmetric(
-                        horizontal: 5.w,
-                        vertical: 2.h,
-                      ),
-                    ),
-                    child: Text(
-                      'Add',
-                      style: AppTypography.body.withColor(Colors.white),
+                  Text(
+                    'Skills',
+                    style: AppTypography.titleSmall.medium.withColor(
+                      AppColor.headingtext,
                     ),
                   ),
                 ],
+              ),
+              // SizedBox(height: 1.5.h),
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(
+                      child: CustomTextField(
+                        controller: _skillController,
+                        label: '',
+                        hint: 'Add a skill',
+                        onSubmitted: (_) => _addSkill(),
+                      ),
+                    ),
+                    SizedBox(width: 2.w),
+                    ElevatedButton(
+                      onPressed: _addSkill,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColor.buttonbackgroundcolor,
+                        padding: EdgeInsets.symmetric(horizontal: 5.w),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                      ),
+                      child: Text(
+                        'Add',
+                        style: AppTypography.body.withColor(Colors.white),
+                      ),
+                    ),
+                  ],
+                ),
               ),
               if (_skills.isNotEmpty) ...[
                 SizedBox(height: 1.5.h),
@@ -1691,7 +1713,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                     return Chip(
                       label: Text(entry.value, style: AppTypography.body),
                       onDeleted: () => _removeSkill(entry.key),
-                      deleteIcon: Icon(Icons.close, size: 18.sp),
+                      deleteIcon: Icon(Iconsax.close_circle, size: 18.sp),
                       backgroundColor: AppColor.buttonbackgroundcolor
                           .withOpacity(0.1),
                     );
@@ -1701,39 +1723,52 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               SizedBox(height: 2.5.h),
 
               // Interests Section
-              Text(
-                'Interests',
-                style: AppTypography.titleSmall.medium.withColor(
-                  AppColor.headingtext,
-                ),
-              ),
-              SizedBox(height: 1.5.h),
               Row(
                 children: [
-                  Expanded(
-                    child: CustomTextField(
-                      controller: _interestController,
-                      label: '',
-                      hint: 'Add an interest',
-                      onSubmitted: (_) => _addInterest(),
-                    ),
+                  Icon(
+                    Iconsax.heart,
+                    color: AppColor.buttonbackgroundcolor,
+                    size: 18.sp,
                   ),
                   SizedBox(width: 2.w),
-                  ElevatedButton(
-                    onPressed: _addInterest,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColor.buttonbackgroundcolor,
-                      padding: EdgeInsets.symmetric(
-                        horizontal: 5.w,
-                        vertical: 2.h,
-                      ),
-                    ),
-                    child: Text(
-                      'Add',
-                      style: AppTypography.body.withColor(Colors.white),
+                  Text(
+                    'Interests',
+                    style: AppTypography.titleSmall.medium.withColor(
+                      AppColor.headingtext,
                     ),
                   ),
                 ],
+              ),
+              SizedBox(height: 1.5.h),
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(
+                      child: CustomTextField(
+                        controller: _interestController,
+                        label: '',
+                        hint: 'Add an interest',
+                        onSubmitted: (_) => _addInterest(),
+                      ),
+                    ),
+                    SizedBox(width: 2.w),
+                    ElevatedButton(
+                      onPressed: _addInterest,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColor.buttonbackgroundcolor,
+                        padding: EdgeInsets.symmetric(horizontal: 5.w),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                      ),
+                      child: Text(
+                        'Add',
+                        style: AppTypography.body.withColor(Colors.white),
+                      ),
+                    ),
+                  ],
+                ),
               ),
               if (_interests.isNotEmpty) ...[
                 SizedBox(height: 1.5.h),
@@ -1744,7 +1779,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                     return Chip(
                       label: Text(entry.value, style: AppTypography.body),
                       onDeleted: () => _removeInterest(entry.key),
-                      deleteIcon: Icon(Icons.close, size: 18.sp),
+                      deleteIcon: Icon(Iconsax.close_circle, size: 18.sp),
                       backgroundColor: AppColor.buttonbackgroundcolor
                           .withOpacity(0.1),
                     );
@@ -1754,83 +1789,107 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               SizedBox(height: 2.5.h),
 
               // Social Links Section (Optional)
-              Text(
-                'Social Links (Optional)',
-                style: AppTypography.title.withColor(AppColor.headingtext),
+              Row(
+                children: [
+                  Icon(
+                    Iconsax.global,
+                    color: AppColor.buttonbackgroundcolor,
+                    size: 18.sp,
+                  ),
+                  SizedBox(width: 2.w),
+                  Text(
+                    'Social Links (Optional)',
+                    style: AppTypography.title.withColor(AppColor.headingtext),
+                  ),
+                ],
               ),
-              SizedBox(height: 2.h),
-              CustomTextField(
+              _buildSocialLinkField(
                 controller: _linkedinController,
                 label: 'LinkedIn (Optional)',
                 hint: 'https://linkedin.com/in/username',
-                keyboardType: TextInputType.url,
-                validator: (value) {
-                  // Optional field - only validate format if provided
-                  if (value != null && value.trim().isNotEmpty) {
-                    if (!value.trim().startsWith('http://') &&
-                        !value.trim().startsWith('https://')) {
-                      return 'Please enter a valid URL';
-                    }
-                  }
-                  return null;
-                },
               ),
-              SizedBox(height: 2.h),
-              CustomTextField(
+              _buildSocialLinkField(
                 controller: _facebookController,
                 label: 'Facebook (Optional)',
                 hint: 'https://facebook.com/username',
-                keyboardType: TextInputType.url,
-                validator: (value) {
-                  // Optional field - only validate format if provided
-                  if (value != null && value.trim().isNotEmpty) {
-                    if (!value.trim().startsWith('http://') &&
-                        !value.trim().startsWith('https://')) {
-                      return 'Please enter a valid URL';
-                    }
-                  }
-                  return null;
-                },
               ),
-              SizedBox(height: 2.h),
-              CustomTextField(
+              _buildSocialLinkField(
                 controller: _instagramController,
                 label: 'Instagram (Optional)',
                 hint: 'https://instagram.com/username',
-                keyboardType: TextInputType.url,
-                validator: (value) {
-                  // Optional field - only validate format if provided
-                  if (value != null && value.trim().isNotEmpty) {
-                    if (!value.trim().startsWith('http://') &&
-                        !value.trim().startsWith('https://')) {
-                      return 'Please enter a valid URL';
-                    }
-                  }
-                  return null;
-                },
               ),
-              SizedBox(height: 2.h),
-              CustomTextField(
+              _buildSocialLinkField(
                 controller: _websiteController,
                 label: 'Website (Optional)',
                 hint: 'https://yourwebsite.com',
-                keyboardType: TextInputType.url,
-                validator: (value) {
-                  // Optional field - only validate format if provided
-                  if (value != null && value.trim().isNotEmpty) {
-                    if (!value.trim().startsWith('http://') &&
-                        !value.trim().startsWith('https://')) {
-                      return 'Please enter a valid URL';
-                    }
-                  }
-                  return null;
-                },
               ),
-              SizedBox(height: 2.h),
             ],
           ),
         ),
       ),
+    );
+  }
+
+  Widget _buildBasicField(
+    TextEditingController controller,
+    String label,
+    String hint,
+  ) {
+    return Padding(
+      padding: EdgeInsets.only(bottom: 2.5.h),
+      child: CustomTextField(controller: controller, label: label, hint: hint),
+    );
+  }
+
+  Color _getAvatarBackgroundColor(String name) {
+    return AppColor.buttonbackgroundcolor;
+  }
+
+  Widget _buildDefaultAvatar() {
+    final name = _firstNameController.text.isNotEmpty 
+        ? _firstNameController.text 
+        : widget.profile.fullName;
+    final initial = name.isNotEmpty ? name[0].toUpperCase() : '?';
+    
+    return Container(
+      color: _getAvatarBackgroundColor(name),
+      child: Center(
+        child: Text(
+          initial,
+          style: TextStyle(
+            color: Colors.white,
+            fontSize: 4.5.h,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSocialLinkField({
+    required TextEditingController controller,
+    required String label,
+    required String hint,
+  }) {
+    return Column(
+      children: [
+        CustomTextField(
+          controller: controller,
+          label: label,
+          hint: hint,
+          keyboardType: TextInputType.url,
+          validator: (value) {
+            if (value != null && value.trim().isNotEmpty) {
+              if (!value.trim().startsWith('http://') &&
+                  !value.trim().startsWith('https://')) {
+                return 'Please enter a valid URL';
+              }
+            }
+            return null;
+          },
+        ),
+        SizedBox(height: 2.h),
+      ],
     );
   }
 

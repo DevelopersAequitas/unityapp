@@ -42,7 +42,13 @@ class ProfileHeader extends StatelessWidget {
             left: 0,
             right: 0,
             height: _coverBandHeight,
-            child: _buildCoverLayer(),
+            child: ClipRRect(
+              borderRadius: const BorderRadius.only(
+                bottomLeft: Radius.circular(20),
+                bottomRight: Radius.circular(20),
+              ),
+              child: _buildCoverLayer(),
+            ),
           ),
           Positioned(
             top: _coverBandHeight - outerR,

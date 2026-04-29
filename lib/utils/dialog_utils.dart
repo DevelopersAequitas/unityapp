@@ -106,9 +106,14 @@ class DialogUtils {
                     Expanded(
                       child: ElevatedButton(
                         onPressed: () {
-                          Navigator.pop(dialogContext);
-                          context.read<AuthBloc>().add(const AuthLoggedOut());
-                          Navigator.of(context).pushAndRemoveUntil(
+                          // Capture navigator and bloc using dialogContext BEFORE popping
+                          final nav = Navigator.of(dialogContext, rootNavigator: true);
+                          final authBloc = dialogContext.read<AuthBloc>();
+                          
+                          nav.pop(); // Pop the dialog
+                          
+                          authBloc.add(const AuthLoggedOut());
+                          nav.pushAndRemoveUntil(
                             materialPageRoute(const LoginScreen()),
                             (route) => false,
                           );

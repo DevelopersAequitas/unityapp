@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/gestures.dart';
+import 'package:iconsax/iconsax.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:unity/models/post_model.dart';
 import 'package:unity/screen/member_profile_screen.dart';
@@ -90,20 +91,36 @@ class _PostCardState extends State<PostCard> with TickerProviderStateMixin {
     final screenWidth = MediaQuery.of(context).size.width;
 
     return Container(
-      margin: const EdgeInsets.only(bottom: 16),
+      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
       decoration: BoxDecoration(
         color: Colors.white,
-        border: Border(
-          bottom: BorderSide(color: Colors.grey.shade200, width: 1),
+        borderRadius: BorderRadius.only(
+          topRight: Radius.circular(20),
+          bottomLeft: Radius.circular(20),
         ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.06),
+            blurRadius: 20,
+            offset: const Offset(0, 0),
+            spreadRadius: 1,
+          ),
+        ],
       ),
+      clipBehavior: Clip.none,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // Header with profile and name - with padding
           Padding(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.only(
+              left: 16,
+              top: 16,
+              right: 8,
+              bottom: 8,
+            ),
             child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 InkWell(
                   onTap: () {
@@ -145,170 +162,237 @@ class _PostCardState extends State<PostCard> with TickerProviderStateMixin {
                         Text(
                           widget.post.userName,
                           style: AppTypography.listTitle.copyWith(
-                            fontWeight: FontWeight.w600,
+                            fontWeight: FontWeight.w700,
                             color: AppColor.headingtext,
+                            fontSize: 15,
                           ),
                           overflow: TextOverflow.ellipsis,
                         ),
-                        Text(
-                          widget.post.timeAgo,
-                          style: AppTypography.caption.copyWith(
-                            color: Colors.grey.shade600,
+                        if (widget.post.content.isNotEmpty)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 2),
+                            child: _buildExpandableClickableText(
+                              widget.post.content,
+                            ),
                           ),
-                        ),
                       ],
                     ),
                   ),
                 ),
-                PopupMenuButton(
-                  icon: const Icon(Icons.more_vert, color: Colors.grey),
-                  itemBuilder: (context) {
-                    final isOwnPost =
-                        widget.currentUserId != null &&
-                        widget.post.userId == widget.currentUserId;
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    PopupMenuButton(
+                      color: Colors.white,
+                      surfaceTintColor: Colors.white,
+                      elevation: 6,
+                      shadowColor: Colors.black.withOpacity(0.1),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                        side: BorderSide(color: AppColor.borderLight, width: 1),
+                      ),
+                      padding: EdgeInsets.zero,
+                      icon: const Icon(Iconsax.more, color: Colors.grey),
+                      itemBuilder: (context) {
+                        final isOwnPost =
+                            widget.currentUserId != null &&
+                            widget.post.userId == widget.currentUserId;
 
-                    final items = <PopupMenuEntry<String>>[];
+                        final items = <PopupMenuEntry<String>>[];
 
-                    if (isOwnPost && widget.onDelete != null) {
-                      items.add(
-                        const PopupMenuItem(
-                          value: 'delete',
-                          child: Row(
-                            children: [
-                              Icon(
-                                Icons.delete_outline,
-                                color: Colors.red,
-                                size: 20,
+                        if (isOwnPost && widget.onDelete != null) {
+                          items.add(
+                            const PopupMenuItem(
+                              value: 'delete',
+                              child: Row(
+                                children: [
+                                  Icon(
+                                    Iconsax.trash,
+                                    color: AppColor.error,
+                                    size: 20,
+                                  ),
+                                  SizedBox(width: 12),
+                                  Text(
+                                    'Delete Post',
+                                    style: TextStyle(
+                                      color: AppColor.error,
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                                  ),
+                                ],
                               ),
-                              SizedBox(width: 8),
-                              Text(
-                                'Delete',
-                                style: TextStyle(color: Colors.red),
-                              ),
-                            ],
-                          ),
-                        ),
-                      );
-                    }
+                            ),
+                          );
+                        }
 
-                    // Only show report and block options if it's NOT the user's own post
-                    if (!isOwnPost) {
-                      items.add(
-                        const PopupMenuItem(
-                          value: 'report',
-                          child: Row(
-                            children: [
-                              Icon(Icons.flag_outlined, size: 20),
-                              SizedBox(width: 8),
-                              Text('Report'),
-                            ],
-                          ),
-                        ),
-                      );
-                      items.add(
-                        const PopupMenuItem(
-                          value: 'block',
-                          child: Row(
-                            children: [
-                              Icon(Icons.block, size: 20, color: Colors.red),
-                              SizedBox(width: 8),
-                              Text(
-                                'Block User',
-                                style: TextStyle(color: Colors.red),
+                        // Only show report and block options if it's NOT the user's own post
+                        if (!isOwnPost) {
+                          items.add(
+                            const PopupMenuItem(
+                              value: 'report',
+                              child: Row(
+                                children: [
+                                  Icon(
+                                    Iconsax.flag,
+                                    size: 20,
+                                    color: AppColor.textSecondary,
+                                  ),
+                                  SizedBox(width: 12),
+                                  Text(
+                                    'Report Post',
+                                    style: TextStyle(
+                                      color: AppColor.textPrimary,
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                                  ),
+                                ],
                               ),
-                            ],
-                          ),
-                        ),
-                      );
-                    }
+                            ),
+                          );
+                          
+                          items.add(
+                            const PopupMenuDivider(height: 1),
+                          );
+                          
+                          items.add(
+                            const PopupMenuItem(
+                              value: 'block',
+                              child: Row(
+                                children: [
+                                  Icon(
+                                    Iconsax.close_circle,
+                                    size: 20,
+                                    color: AppColor.error,
+                                  ),
+                                  SizedBox(width: 12),
+                                  Text(
+                                    'Block User',
+                                    style: TextStyle(
+                                      color: AppColor.error,
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          );
+                        }
 
-                    return items;
-                  },
-                  onSelected: (value) {
-                    if (value == 'report') {
-                      widget.onReport();
-                    } else if (value == 'block') {
-                      widget.onBlock();
-                    } else if (value == 'delete' && widget.onDelete != null) {
-                      _showDeleteConfirmation(context);
-                    }
-                  },
+                        return items;
+                      },
+                      onSelected: (value) {
+                        if (value == 'report') {
+                          widget.onReport();
+                        } else if (value == 'block') {
+                          widget.onBlock();
+                        } else if (value == 'delete' &&
+                            widget.onDelete != null) {
+                          _showDeleteConfirmation(context);
+                        }
+                      },
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.only(right: 12),
+                      child: Text(
+                        widget.post.timeAgo,
+                        style: AppTypography.caption.copyWith(
+                          color: Colors.grey.shade400,
+                          fontSize: 11,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
           ),
           const SizedBox(height: 12),
 
-          // Post content - with padding
-          if (widget.post.content.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: _buildExpandableClickableText(widget.post.content),
-            ),
-          if (widget.post.content.isNotEmpty) const SizedBox(height: 12),
+          const SizedBox(height: 8),
 
-          // Media content - Full width, no padding
+          // Media content - Padded with rounded corners
           if (widget.post.type == PostType.image &&
               widget.post.imageUrl != null)
-            Stack(
-              children: [
-                GestureDetector(
-                  onDoubleTap: _handleDoubleTap,
-                  child: _buildImageMedia(widget.post.imageUrl!, screenWidth),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: ClipRRect(
+                borderRadius: const BorderRadius.only(
+                  topRight: Radius.circular(20),
+                  bottomLeft: Radius.circular(20),
                 ),
-                if (_showHeartAnimation)
-                  Positioned.fill(
-                    child: Center(
-                      child: AnimatedBuilder(
-                        animation: _heartAnimController,
-                        builder: (context, child) {
-                          return Transform.scale(
-                            scale: _heartScaleAnimation.value,
-                            child: Opacity(
-                              opacity: _heartOpacityAnimation.value,
-                              child: const Icon(
-                                Icons.favorite,
-                                size: 100,
-                                color: Colors.red,
-                              ),
-                            ),
-                          );
-                        },
+                child: Stack(
+                  children: [
+                    GestureDetector(
+                      onDoubleTap: _handleDoubleTap,
+                      child: _buildImageMedia(
+                        widget.post.imageUrl!,
+                        screenWidth,
                       ),
                     ),
-                  ),
-              ],
+                    if (_showHeartAnimation)
+                      Positioned.fill(
+                        child: Center(
+                          child: AnimatedBuilder(
+                            animation: _heartAnimController,
+                            builder: (context, child) {
+                              return Transform.scale(
+                                scale: _heartScaleAnimation.value,
+                                child: Opacity(
+                                  opacity: _heartOpacityAnimation.value,
+                                  child: const Icon(
+                                    Iconsax.heart5,
+                                    size: 100,
+                                    color: Colors.red,
+                                  ),
+                                ),
+                              );
+                            },
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
             )
           else if (widget.post.type == PostType.video &&
               widget.post.videoUrl != null)
-            Stack(
-              children: [
-                GestureDetector(
-                  onDoubleTap: _handleDoubleTap,
-                  child: _buildVideoMedia(),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: ClipRRect(
+                borderRadius: const BorderRadius.only(
+                  topRight: Radius.circular(20),
+                  bottomLeft: Radius.circular(20),
                 ),
-                if (_showHeartAnimation)
-                  Positioned.fill(
-                    child: Center(
-                      child: AnimatedBuilder(
-                        animation: _heartAnimController,
-                        builder: (context, child) {
-                          return Transform.scale(
-                            scale: _heartScaleAnimation.value,
-                            child: Opacity(
-                              opacity: _heartOpacityAnimation.value,
-                              child: const Icon(
-                                Icons.favorite,
-                                size: 100,
-                                color: Colors.red,
-                              ),
-                            ),
-                          );
-                        },
-                      ),
+                child: Stack(
+                  children: [
+                    GestureDetector(
+                      onDoubleTap: _handleDoubleTap,
+                      child: _buildVideoMedia(),
                     ),
-                  ),
-              ],
+                    if (_showHeartAnimation)
+                      Positioned.fill(
+                        child: Center(
+                          child: AnimatedBuilder(
+                            animation: _heartAnimController,
+                            builder: (context, child) {
+                              return Transform.scale(
+                                scale: _heartScaleAnimation.value,
+                                child: Opacity(
+                                  opacity: _heartOpacityAnimation.value,
+                                  child: const Icon(
+                                    Iconsax.heart5,
+                                    size: 100,
+                                    color: Colors.red,
+                                  ),
+                                ),
+                              );
+                            },
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
             )
           else if (widget.post.type == PostType.link &&
               widget.post.linkPreview != null)
@@ -317,49 +401,82 @@ class _PostCardState extends State<PostCard> with TickerProviderStateMixin {
               child: _buildLinkPreview(widget.post.linkPreview!),
             ),
 
-          const SizedBox(height: 12),
+          const SizedBox(height: 16),
 
-          // Engagement stats - with padding
+          // Engagement stats & Actions
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
+            padding: const EdgeInsets.fromLTRB(20, 0, 16, 16),
             child: Row(
               children: [
-                Text(
-                  '${widget.post.likes} Likes',
-                  style: AppTypography.labelMedium.copyWith(
-                    color: Colors.grey.shade600,
+                // Likes
+                InkWell(
+                  onTap: widget.onLike,
+                  borderRadius: BorderRadius.circular(20),
+                  child: Row(
+                    children: [
+                      Icon(
+                        widget.post.isLiked ? Iconsax.heart5 : Iconsax.heart,
+                        color: widget.post.isLiked
+                            ? Colors.pinkAccent
+                            : Colors.grey.shade400,
+                        size: 22,
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        '${widget.post.likes}',
+                        style: AppTypography.labelMedium.copyWith(
+                          color: Colors.grey.shade700,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                const SizedBox(width: 16),
-                Text(
-                  '${widget.post.comments} Comments',
-                  style: AppTypography.labelMedium.copyWith(
-                    color: Colors.grey.shade600,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 12),
-
-          // Action buttons - with padding
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceAround,
-              children: [
-                _buildLikeButton(),
-                _buildActionButton(
-                  icon: Icons.comment_outlined,
-                  label: 'Comment',
-                  isActive: false,
+                const SizedBox(width: 20),
+                // Comments
+                InkWell(
                   onTap: widget.onComment,
+                  borderRadius: BorderRadius.circular(20),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Iconsax.message,
+                        color: Colors.amber.shade400,
+                        size: 20,
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        '${widget.post.comments}',
+                        style: AppTypography.labelMedium.copyWith(
+                          color: Colors.grey.shade700,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-                _buildActionButton(
-                  icon: Icons.share_outlined,
-                  label: 'Share',
-                  isActive: false,
+                const Spacer(),
+                // Share / Action button
+                InkWell(
                   onTap: widget.onShare,
+                  borderRadius: BorderRadius.circular(12),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 18,
+                      vertical: 10,
+                    ),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF232532), // Dark slate like image
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Text(
+                      'Share Post',
+                      style: AppTypography.labelMedium.copyWith(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
                 ),
               ],
             ),
@@ -386,8 +503,14 @@ class _PostCardState extends State<PostCard> with TickerProviderStateMixin {
                     width: double.infinity,
                     color: Colors.grey.shade200,
                     height: screenWidth * 0.75,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.only(
+                        topRight: Radius.circular(20),
+                        bottomLeft: Radius.circular(20),
+                      ),
+                    ),
                     child: const Center(
-                      child: Icon(Icons.broken_image, color: Colors.grey),
+                      child: Icon(Iconsax.image, color: Colors.grey),
                     ),
                   );
                 },
@@ -410,7 +533,7 @@ class _PostCardState extends State<PostCard> with TickerProviderStateMixin {
                     color: Colors.grey.shade200,
                     height: screenWidth * 0.75,
                     child: const Center(
-                      child: Icon(Icons.broken_image, color: Colors.grey),
+                      child: Icon(Iconsax.image, color: Colors.grey),
                     ),
                   );
                 },
@@ -528,7 +651,7 @@ class _PostCardState extends State<PostCard> with TickerProviderStateMixin {
   }
 
   Widget _buildExpandableClickableText(String text) {
-    const collapsedMaxLines = 5;
+    const collapsedMaxLines = 1;
 
     // Regex to detect URLs
     final urlRegex = RegExp(
@@ -663,7 +786,7 @@ class _PostCardState extends State<PostCard> with TickerProviderStateMixin {
                             height: 100,
                             color: Colors.grey.shade200,
                             child: const Icon(
-                              Icons.broken_image,
+                              Iconsax.image,
                               color: Colors.grey,
                             ),
                           );
@@ -706,67 +829,6 @@ class _PostCardState extends State<PostCard> with TickerProviderStateMixin {
             ),
           ],
         ),
-      ),
-    );
-  }
-
-  Widget _buildLikeButton() {
-    final isLiked = widget.post.isLiked;
-
-    return InkWell(
-      onTap: widget.onLike,
-      borderRadius: BorderRadius.circular(4),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
-        child: Row(
-          children: [
-            Icon(
-              isLiked ? Icons.favorite : Icons.favorite_border,
-              size: 24,
-              color: isLiked ? Colors.red : Colors.grey.shade700,
-            ),
-            const SizedBox(width: 6),
-            Text(
-              'Like',
-              style: AppTypography.labelMedium.copyWith(
-                color: isLiked ? Colors.red : Colors.grey.shade700,
-                fontWeight: isLiked ? FontWeight.w600 : FontWeight.normal,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildActionButton({
-    required IconData icon,
-    required String label,
-    required bool isActive,
-    required VoidCallback onTap,
-  }) {
-    return InkWell(
-      onTap: onTap,
-      child: Row(
-        children: [
-          Icon(
-            icon,
-            color: isActive
-                ? AppColor.buttonbackgroundcolor
-                : Colors.grey.shade700,
-            size: 20,
-          ),
-          const SizedBox(width: 6),
-          Text(
-            label,
-            style: AppTypography.labelMedium.copyWith(
-              color: isActive
-                  ? AppColor.buttonbackgroundcolor
-                  : Colors.grey.shade700,
-              fontWeight: isActive ? FontWeight.w600 : FontWeight.normal,
-            ),
-          ),
-        ],
       ),
     );
   }

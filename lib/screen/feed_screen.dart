@@ -10,7 +10,8 @@ import 'package:unity/screen/home_screen.dart';
 import 'package:unity/screen/latest_updates_screen.dart';
 import 'package:unity/screen/my_connections_screen.dart';
 import 'package:unity/screen/circle_details_screen.dart';
-import 'package:unity/features/circle_details/presentation/screens/circle_details_screen.dart' as migrated;
+import 'package:unity/features/circle_details/presentation/screens/circle_details_screen.dart'
+    as migrated;
 import 'package:unity/features/circle_details/presentation/bloc/circle_details_bloc.dart';
 import 'package:unity/features/circle_details/domain/usecases/circle_details_usecases.dart';
 import 'package:unity/features/circle_details/data/repositories_impl/circle_details_repository_impl.dart';
@@ -810,12 +811,20 @@ class _FeedScreenState extends State<FeedScreen>
               context,
               MaterialPageRoute(
                 builder: (context) {
-                  final repository = CircleDetailsRepositoryImpl(CircleDetailsRemoteDataSourceImpl(ApiService()));
+                  final repository = CircleDetailsRepositoryImpl(
+                    CircleDetailsRemoteDataSourceImpl(ApiService()),
+                  );
                   return BlocProvider(
                     create: (context) => CircleDetailsBloc(
-                      getCircleDetailsUseCase: GetCircleDetailsUseCase(repository),
-                      getCircleMembersUseCase: GetCircleMembersUseCase(repository),
-                      checkJoinRequestUseCase: CheckJoinRequestUseCase(repository),
+                      getCircleDetailsUseCase: GetCircleDetailsUseCase(
+                        repository,
+                      ),
+                      getCircleMembersUseCase: GetCircleMembersUseCase(
+                        repository,
+                      ),
+                      checkJoinRequestUseCase: CheckJoinRequestUseCase(
+                        repository,
+                      ),
                     ),
                     child: migrated.CircleDetailsScreen(
                       circleId: circle.id,
@@ -965,12 +974,17 @@ class _FeedScreenState extends State<FeedScreen>
                           context,
                           MaterialPageRoute(
                             builder: (context) {
-                              final repository = CircleDetailsRepositoryImpl(CircleDetailsRemoteDataSourceImpl(ApiService()));
+                              final repository = CircleDetailsRepositoryImpl(
+                                CircleDetailsRemoteDataSourceImpl(ApiService()),
+                              );
                               return BlocProvider(
                                 create: (context) => CircleDetailsBloc(
-                                  getCircleDetailsUseCase: GetCircleDetailsUseCase(repository),
-                                  getCircleMembersUseCase: GetCircleMembersUseCase(repository),
-                                  checkJoinRequestUseCase: CheckJoinRequestUseCase(repository),
+                                  getCircleDetailsUseCase:
+                                      GetCircleDetailsUseCase(repository),
+                                  getCircleMembersUseCase:
+                                      GetCircleMembersUseCase(repository),
+                                  checkJoinRequestUseCase:
+                                      CheckJoinRequestUseCase(repository),
                                 ),
                                 child: migrated.CircleDetailsScreen(
                                   circleId: circle.id,

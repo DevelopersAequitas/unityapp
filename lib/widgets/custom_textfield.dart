@@ -52,11 +52,13 @@ class _CustomTextFieldState extends State<CustomTextField> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         // Label
-        Text(
-          widget.label,
-          style: AppTypography.inputLabel.withColor(Colors.grey.shade700),
-        ),
-        const SizedBox(height: 8),
+        if (widget.label.isNotEmpty) ...[
+          Text(
+            widget.label,
+            style: AppTypography.inputLabel.withColor(Colors.grey.shade700),
+          ),
+          const SizedBox(height: 8),
+        ],
         
         // Text Field
         TextFormField(

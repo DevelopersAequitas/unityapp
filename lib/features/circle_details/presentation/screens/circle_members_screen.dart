@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:unity/theme/color/app_color.dart';
+import 'package:unity/widgets/animated_rank_avatar.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/screen/member_profile_screen.dart';
 import 'package:unity/widgets/shared_app_bar.dart';
@@ -92,7 +93,10 @@ class _CircleMembersScreenState extends State<CircleMembersScreen> {
                 ),
                 filled: true,
                 fillColor: Colors.grey.shade50,
-                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 12,
+                ),
               ),
             ),
           ),
@@ -146,10 +150,7 @@ class _CircleMembersScreenState extends State<CircleMembersScreen> {
               gradient: LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
-                colors: [
-                  AppColor.primary,
-                  AppColor.primary.withOpacity(0.6),
-                ],
+                colors: [AppColor.primary, AppColor.primary.withOpacity(0.6)],
               ),
               boxShadow: [
                 BoxShadow(
@@ -159,12 +160,11 @@ class _CircleMembersScreenState extends State<CircleMembersScreen> {
                 ),
               ],
             ),
-            child: CircleAvatar(
-              radius: 42,
-              backgroundColor: Colors.white,
-              backgroundImage: member.avatar.isNotEmpty && member.avatar.startsWith('http')
-                  ? NetworkImage(member.avatar)
-                  : const AssetImage('assets/peersuser.png') as ImageProvider,
+            child: AnimatedRankAvatar(
+              avatarUrl: member.avatar,
+              userName: member.name,
+              size: 84, // radius 42 * 2
+              showRank: false,
             ),
           ),
           const SizedBox(height: 12),

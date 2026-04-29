@@ -107,6 +107,7 @@ class MainLayoutScreenState extends State<MainLayoutScreen> {
       },
       child: Scaffold(
         key: _scaffoldKey,
+        extendBody: true,
         drawer: const HomeDrawer(),
         body: IndexedStack(
           index: _currentIndex == 2 ? 0 : _currentIndex,

@@ -2,8 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
-import 'circle_members_screen.dart';
-import 'package:unity/models/circle_model.dart';
 import 'package:unity/services/api_service.dart';
 import 'package:unity/features/circle_join/presentation/bloc/circle_join_bloc.dart';
 import 'package:unity/features/circle_join/presentation/widgets/circle_join_dialog.dart';
@@ -11,9 +9,12 @@ import 'package:unity/features/circle_join/data/repositories_impl/circle_join_re
 
 import '../bloc/circle_details_bloc.dart';
 import '../widgets/circle_hero_background.dart';
-import '../widgets/circle_info_section.dart';
-import '../widgets/circle_member_row.dart';
 import '../widgets/circle_sticky_cta.dart';
+import '../widgets/circle_about_section.dart';
+import '../widgets/circle_description_section.dart';
+import '../widgets/circle_logistics_section.dart';
+import '../widgets/circle_leadership_section.dart';
+import '../widgets/circle_peers_section.dart';
 import '../../domain/entities/circle_details_entity.dart';
 
 class CircleDetailsScreen extends StatelessWidget {
@@ -126,19 +127,18 @@ class CircleDetailsScreen extends StatelessWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            _buildAboutSection(circle),
+                            CircleAboutSection(circle: circle),
                             const SizedBox(height: 24),
-                            _buildDescriptionSection(circle),
+                            CircleDescriptionSection(circle: circle),
                             const SizedBox(height: 24),
-                            _buildLogisticsSection(circle),
+                            CircleLogisticsSection(circle: circle),
                             const SizedBox(height: 24),
-                            _buildLeadershipSection(circle),
+                            CircleLeadershipSection(circle: circle),
                             const SizedBox(height: 24),
-                            _buildPeersSection(
-                              context,
-                              circle,
-                              state.members,
-                              avatarSize,
+                            CirclePeersSection(
+                              circle: circle,
+                              members: state.members,
+                              avatarSize: avatarSize,
                             ),
                             const SizedBox(height: 100),
                           ],
@@ -164,157 +164,6 @@ class CircleDetailsScreen extends StatelessWidget {
 
         return const SizedBox.shrink();
       },
-    );
-  }
-
-  Widget _buildAboutSection(CircleDetailsEntity circle) {
-    return CircleInfoSection(
-      title: 'General Information',
-      icon: Icons.info_outline_rounded,
-      children: [
-        CircleDetailInfoRow(
-          label: 'Circle Type',
-          value: circle.type.isNotEmpty ? circle.type : 'Community',
-        ),
-        CircleDetailInfoRow(
-          label: 'Industry',
-          value: circle.industryTag.isNotEmpty ? circle.industryTag : 'Global',
-        ),
-        CircleDetailInfoRow(
-          label: 'Stage',
-          value: circle.stage.isNotEmpty ? circle.stage : 'Established',
-        ),
-        CircleDetailInfoRow(
-          label: 'Ranking',
-          value: circle.ranking.isNotEmpty ? circle.ranking : 'N/A',
-        ),
-        CircleDetailInfoRow(
-          label: 'Launch Date',
-          value: circle.launchDate.isNotEmpty ? circle.launchDate : 'N/A',
-        ),
-        CircleDetailInfoRow(label: 'Location', value: circle.cityState),
-        CircleDetailInfoRow(
-          label: 'Category',
-          value: circle.categories.map((c) => c.name).join(', '),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildDescriptionSection(CircleDetailsEntity circle) {
-    return CircleInfoSection(
-      title: 'Description',
-      icon: Icons.description_outlined,
-      children: [
-        Text(
-          circle.description.isNotEmpty
-              ? circle.description
-              : 'Details about this circle will appear here.',
-          style: AppTypography.bodySmall.copyWith(
-            color: AppColor.textSecondary,
-            height: 1.55,
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildLogisticsSection(CircleDetailsEntity circle) {
-    return CircleInfoSection(
-      title: 'Meeting Logistics',
-      icon: Icons.event_repeat_rounded,
-      children: [
-        CircleDetailInfoRow(
-          label: 'Meeting Date',
-          value: circle.meetingDate.isNotEmpty ? circle.meetingDate : 'TBD',
-        ),
-        CircleDetailInfoRow(
-          label: 'Frequency',
-          value: circle.activityFrequency,
-        ),
-        CircleDetailInfoRow(
-          label: 'Repeat Pattern',
-          value: circle.meetingRepeat.isNotEmpty ? circle.meetingRepeat : 'N/A',
-        ),
-      ],
-    );
-  }
-
-  Widget _buildLeadershipSection(CircleDetailsEntity circle) {
-    return CircleInfoSection(
-      title: 'Leadership',
-      icon: Icons.admin_panel_settings_outlined,
-      children: [
-        CircleLeadershipDetail(
-          role: 'Founder',
-          name: circle.founderName,
-          city: circle.founderCity,
-          company: circle.founderCompany,
-        ),
-        const Divider(height: 32),
-        CircleLeadershipDetail(
-          role: 'Circle Director',
-          name: circle.directorName,
-          city: circle.directorCity,
-          company: circle.directorCompany,
-        ),
-        const Divider(height: 32),
-        CircleLeadershipDetail(
-          role: 'Industry Director',
-          name: circle.industryDirectorName,
-          city: circle.industryDirectorCity,
-          company: circle.industryDirectorCompany,
-        ),
-      ],
-    );
-  }
-
-  Widget _buildPeersSection(
-    BuildContext context,
-    CircleDetailsEntity circle,
-    List<CircleMemberEntity> members,
-    double avatarSize,
-  ) {
-    return Column(
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(
-              'Circle Peers (${circle.memberCount})',
-              style: AppTypography.title.copyWith(
-                fontWeight: FontWeight.w700,
-                color: AppColor.textHeading,
-              ),
-            ),
-            TextButton(
-              onPressed: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => CircleMembersScreen(
-                      members: members,
-                      isJoined: circle.isJoined,
-                    ),
-                  ),
-                );
-              },
-              child: Text(
-                'See all',
-                style: AppTypography.label.copyWith(color: AppColor.primary),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 16),
-        if (members.isNotEmpty)
-          CircleMembersAvatarRow(
-            members: members,
-            totalCount: circle.memberCount,
-            isJoined: circle.isJoined,
-            avatarSize: avatarSize,
-          ),
-      ],
     );
   }
 
@@ -366,3 +215,4 @@ class CircleDetailsScreen extends StatelessWidget {
     }
   }
 }
+

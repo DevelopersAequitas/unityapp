@@ -143,6 +143,30 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
     return 'assets/peersuser.png';
   }
 
+  Widget _buildInitialAvatar(double radius) {
+    final initial = (_userName != null && _userName!.isNotEmpty) 
+        ? _userName![0].toUpperCase() 
+        : '?';
+    return Container(
+      width: radius * 2,
+      height: radius * 2,
+      decoration: const BoxDecoration(
+        color: AppColor.buttonbackgroundcolor,
+        shape: BoxShape.circle,
+      ),
+      child: Center(
+        child: Text(
+          initial,
+          style: TextStyle(
+            color: Colors.white,
+            fontSize: radius * 0.9,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+      ),
+    );
+  }
+
   Future<void> _showImageSourceDialog() async {
     showModalBottomSheet(
       context: context,
@@ -922,30 +946,21 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                                         ),
                                       ),
                                     )
-                                  : CircleAvatar(
-                                      radius: scaleFor(28),
-                                      backgroundColor: Colors.transparent,
-                                      backgroundImage:
-                                          _profileImageUrl != null &&
-                                              _profileImageUrl!.startsWith(
-                                                'http',
-                                              )
-                                          ? NetworkImage(_profileImageUrl!)
-                                          : (_profileImageUrl != null
-                                                ? AssetImage(_profileImageUrl!)
-                                                      as ImageProvider
-                                                : const AssetImage(
-                                                    'assets/peersuser.png',
-                                                  )),
-                                      onBackgroundImageError:
-                                          (exception, stackTrace) {
-                                            // Handle error by using default image
+                                  : ((_profileImageUrl != null &&
+                                          _profileImageUrl!.startsWith('http') &&
+                                          _profileImageUrl != 'assets/peersuser.png' &&
+                                          _profileImageUrl != 'assets/images/peersuser.png')
+                                      ? CircleAvatar(
+                                          radius: scaleFor(28),
+                                          backgroundColor: Colors.transparent,
+                                          backgroundImage: NetworkImage(_profileImageUrl!),
+                                          onBackgroundImageError: (exception, stackTrace) {
                                             setState(() {
-                                              _profileImageUrl =
-                                                  'assets/peersuser.png';
+                                              _profileImageUrl = 'assets/peersuser.png';
                                             });
                                           },
-                                    ),
+                                        )
+                                      : _buildInitialAvatar(scaleFor(28))),
                             ),
                             SizedBox(width: scaleFor(16)),
                             Expanded(

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:unity/widgets/animated_rank_avatar.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/services/connection_service.dart';
@@ -1416,15 +1417,11 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
               ),
             ],
           ),
-          child: CircleAvatar(
-            radius: scaleFor(45), // Slightly smaller to reduce space
-            backgroundColor: Colors.white,
-            backgroundImage: isNetworkImage
-                ? NetworkImage(member.profilePhotoUrl!)
-                : AssetImage(defaultUserImage) as ImageProvider,
-            onBackgroundImageError: (exception, stackTrace) {
-              // Handle error
-            },
+          child: AnimatedRankAvatar(
+            avatarUrl: member.profilePhotoUrl ?? defaultUserImage,
+            userName: member.displayName,
+            size: scaleFor(45) * 2, // Equivalent to radius 45 * 2
+            showRank: false,
           ),
         ),
       ),
@@ -1452,15 +1449,11 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
               ),
             ],
           ),
-          child: CircleAvatar(
-            radius: scaleFor(40),
-            backgroundColor: Colors.white,
-            backgroundImage: isNetworkImage
-                ? NetworkImage(member.profilePhotoUrl!)
-                : AssetImage(defaultUserImage) as ImageProvider,
-            onBackgroundImageError: (exception, stackTrace) {
-              // Handle error
-            },
+          child: AnimatedRankAvatar(
+            avatarUrl: member.profilePhotoUrl ?? defaultUserImage,
+            userName: member.displayName,
+            size: scaleFor(40) * 2, // Equivalent to radius 40 * 2
+            showRank: false,
           ),
         ),
         SizedBox(height: scaleFor(12)),

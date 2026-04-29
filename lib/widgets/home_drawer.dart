@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:iconsax/iconsax.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity/features/meetings/presentation/screens/meeting_schedule_screen.dart';
 import 'package:unity/models/profile_model.dart';
@@ -275,7 +276,7 @@ class _HomeDrawerState extends State<HomeDrawer> {
                   ),
                 ),
                 Icon(
-                  Icons.chevron_right,
+                  Iconsax.arrow_right_3,
                   color: Colors.grey.shade400,
                   size: 20,
                 ),
@@ -324,7 +325,7 @@ class _HomeDrawerState extends State<HomeDrawer> {
             height: isSmallScreen ? 28 : 36,
             fit: BoxFit.contain,
             errorBuilder: (_, __, ___) => Icon(
-              Icons.link,
+              Iconsax.link,
               size: isSmallScreen ? 24 : 32,
               color: Colors.grey.shade600,
             ),
@@ -363,7 +364,7 @@ class _HomeDrawerState extends State<HomeDrawer> {
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       const Icon(
-                        Icons.broken_image_rounded,
+                        Iconsax.image,
                         size: 64,
                         color: Colors.white70,
                       ),
@@ -532,7 +533,7 @@ class _HomeDrawerState extends State<HomeDrawer> {
                 ),
                 const Divider(height: 1, thickness: 1),
                 _buildDrawerMenuItem(
-                  icon: Icons.description_outlined,
+                  icon: Iconsax.document_text,
                   title: 'Circulars',
                   onTap: () {
                     Navigator.pop(context);
@@ -551,7 +552,7 @@ class _HomeDrawerState extends State<HomeDrawer> {
                   endIndent: 16,
                 ),
                 _buildDrawerMenuItem(
-                  icon: Icons.photo_library_outlined,
+                  icon: Iconsax.gallery,
                   title: 'Gallery',
                   onTap: () {
                     Navigator.pop(context);
@@ -570,7 +571,7 @@ class _HomeDrawerState extends State<HomeDrawer> {
                   endIndent: 16,
                 ),
                 _buildDrawerMenuItem(
-                  icon: Icons.play_circle_outline,
+                  icon: Iconsax.play_circle,
                   title: 'Videos',
                   onTap: () {
                     Navigator.pop(context);
@@ -592,7 +593,7 @@ class _HomeDrawerState extends State<HomeDrawer> {
                   endIndent: 16,
                 ),
                 _buildDrawerMenuItem(
-                  icon: Icons.calendar_month_outlined,
+                  icon: Iconsax.calendar_1,
                   title: 'Meeting Schedule',
                   badgeCount: _meetingRequestsCount,
                   onTap: () {
@@ -612,7 +613,7 @@ class _HomeDrawerState extends State<HomeDrawer> {
                   endIndent: 16,
                 ),
                 _buildDrawerMenuItem(
-                  icon: Icons.receipt_long_outlined,
+                  icon: Iconsax.receipt_2,
                   title: 'Invoices',
                   onTap: () {
                     Navigator.pop(context);
@@ -631,7 +632,7 @@ class _HomeDrawerState extends State<HomeDrawer> {
                   endIndent: 16,
                 ),
                 _buildDrawerMenuItem(
-                  icon: Icons.star_outline,
+                  icon: Iconsax.star1,
                   title: 'Rate App',
                   onTap: () {
                     Navigator.pop(context);
@@ -645,7 +646,7 @@ class _HomeDrawerState extends State<HomeDrawer> {
                   endIndent: 16,
                 ),
                 _buildDrawerMenuItem(
-                  icon: Icons.share_outlined,
+                  icon: Iconsax.share,
                   title: 'Share App',
                   onTap: () {
                     Navigator.pop(context);
@@ -659,7 +660,7 @@ class _HomeDrawerState extends State<HomeDrawer> {
                   endIndent: 16,
                 ),
                 _buildDrawerMenuItem(
-                  icon: Icons.settings_outlined,
+                  icon: Iconsax.setting_2,
                   title: 'Settings',
                   onTap: () {
                     Navigator.pop(context);
@@ -678,7 +679,7 @@ class _HomeDrawerState extends State<HomeDrawer> {
                   endIndent: 16,
                 ),
                 _buildDrawerMenuItem(
-                  icon: Icons.feedback_outlined,
+                  icon: Iconsax.message_question,
                   title: 'Submit Feedback',
                   onTap: () {
                     Navigator.pop(context);
@@ -736,7 +737,7 @@ class _HomeDrawerState extends State<HomeDrawer> {
                                 borderRadius: BorderRadius.circular(10),
                               ),
                               child: Icon(
-                                Icons.block_outlined,
+                                Iconsax.close_circle,
                                 color: AppColor.headingtext,
                                 size: isSmallScreen ? 16 : 20,
                               ),
@@ -753,7 +754,7 @@ class _HomeDrawerState extends State<HomeDrawer> {
                               ),
                             ),
                             Icon(
-                              Icons.chevron_right,
+                              Iconsax.arrow_right_3,
                               color: Colors.grey.shade400,
                               size: 20,
                             ),
@@ -775,9 +776,11 @@ class _HomeDrawerState extends State<HomeDrawer> {
                     color: Colors.transparent,
                     child: InkWell(
                       onTap: () {
+                        // Capture root context before popping
+                        final rootContext = Navigator.of(context, rootNavigator: true).context;
                         Navigator.pop(context);
                         _cachedProfile = null;
-                        DialogUtils.showLogoutDialog(context);
+                        DialogUtils.showLogoutDialog(rootContext);
                       },
                       borderRadius: BorderRadius.circular(12),
                       child: Container(
@@ -796,7 +799,7 @@ class _HomeDrawerState extends State<HomeDrawer> {
                                 borderRadius: BorderRadius.circular(10),
                               ),
                               child: Icon(
-                                Icons.logout,
+                                Iconsax.logout,
                                 color: AppColor.headingtext,
                                 size: isSmallScreen ? 16 : 20,
                               ),
@@ -813,7 +816,7 @@ class _HomeDrawerState extends State<HomeDrawer> {
                               ),
                             ),
                             Icon(
-                              Icons.chevron_right,
+                              Iconsax.arrow_right_3,
                               color: Colors.grey.shade400,
                               size: 20,
                             ),

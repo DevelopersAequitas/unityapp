@@ -2122,11 +2122,11 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
                         ),
                       ],
                     ),
-                    child: CircleAvatar(
-                      radius: AppAvatarSizes.large,
-                      backgroundImage: isNetworkImage
-                          ? CachedNetworkImageProvider(request.avatar)
-                          : AssetImage(request.avatar) as ImageProvider,
+                    child: AnimatedRankAvatar(
+                      avatarUrl: request.avatar,
+                      userName: request.name,
+                      size: AppAvatarSizes.getDiameter(AppAvatarSizes.large),
+                      showRank: false,
                     ),
                   ),
                   const SizedBox(width: 16),
@@ -2666,11 +2666,11 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
                         ),
                       ],
                     ),
-                    child: CircleAvatar(
-                      radius: AppAvatarSizes.large,
-                      backgroundImage: isNetworkImage
-                          ? CachedNetworkImageProvider(request.avatar)
-                          : AssetImage(request.avatar) as ImageProvider,
+                    child: AnimatedRankAvatar(
+                      avatarUrl: request.avatar,
+                      userName: request.name,
+                      size: AppAvatarSizes.getDiameter(AppAvatarSizes.large),
+                      showRank: false,
                     ),
                   ),
                   const SizedBox(width: 16),
@@ -2867,7 +2867,7 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
           margin: const EdgeInsets.fromLTRB(16, 20, 16, 12),
           decoration: BoxDecoration(
             color: AppColor.backgroundLight,
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(30),
             border: Border.all(
               color: AppColor.borderLight.withOpacity(0.5),
               width: 1,
@@ -3184,16 +3184,11 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
                       child: CircleAvatar(
                         radius: AppAvatarSizes.large,
                         backgroundColor: Colors.white,
-                        child: CircleAvatar(
-                          radius: AppAvatarSizes.large - 2,
-                          backgroundImage: isNetworkImage
-                              ? CachedNetworkImageProvider(
-                                  member.profilePhotoUrl!,
-                                )
-                              : AssetImage(defaultUserImage) as ImageProvider,
-                          onBackgroundImageError: (exception, stackTrace) {
-                            // Handle image loading error
-                          },
+                        child: AnimatedRankAvatar(
+                          avatarUrl: member.profilePhotoUrl ?? defaultUserImage,
+                          userName: member.displayName,
+                          size: AppAvatarSizes.getDiameter(AppAvatarSizes.large - 2),
+                          showRank: false,
                         ),
                       ),
                     ),

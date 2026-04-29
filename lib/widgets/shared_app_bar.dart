@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:iconsax/iconsax.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
@@ -77,6 +78,12 @@ class SharedAppBar extends StatelessWidget implements PreferredSizeWidget {
     }
 
     return AppBar(
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.only(
+          bottomLeft: Radius.circular(20),
+          bottomRight: Radius.circular(20),
+        ),
+      ),
       backgroundColor: bgColor,
       elevation: elevation,
       automaticallyImplyLeading: automaticallyImplyLeading,
@@ -86,7 +93,7 @@ class SharedAppBar extends StatelessWidget implements PreferredSizeWidget {
           leading ??
           (canShowBack && automaticallyImplyLeading && Navigator.canPop(context)
               ? IconButton(
-                  icon: Icon(Icons.arrow_back_rounded, color: contentColor),
+                  icon: Icon(Iconsax.arrow_left, color: contentColor),
                   onPressed: () => Navigator.pop(context),
                 )
               : null),

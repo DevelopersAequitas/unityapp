@@ -78,5 +78,18 @@
 		<string>UIInterfaceOrientationPortrait</string>
 		<string>UIInterfaceOrientationPortraitUpsideDown</string>
 	</array>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>CFBundleURLName</key>
+			<string>com.unity.peersglobal</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>peersunity</string>
+			</array>
+		</dict>
+	</array>
 </dict>
 </plist>

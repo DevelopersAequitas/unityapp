@@ -10,24 +10,28 @@ import 'package:unity/features/profile/presentation/widgets/profile_info_section
 import 'package:unity/features/profile/presentation/widgets/profile_completion_banner.dart';
 import 'package:unity/features/profile/presentation/widgets/profile_posts_grid.dart';
 import 'package:unity/features/profile/presentation/widgets/profile_shimmer.dart';
+import 'package:unity/features/profile/presentation/widgets/profile_referral_section.dart';
+import 'package:unity/features/profile/presentation/widgets/profile_membership_row.dart';
+import 'package:unity/features/profile/presentation/widgets/profile_connection_buttons.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/widgets/shared_app_bar.dart';
-import 'package:unity/screen/edit_profile_screen.dart';
+import 'package:unity/features/profile/presentation/screens/edit_profile_screen.dart';
 import 'package:unity/screen/post_detail_screen.dart';
+import 'package:unity/screen/qr_share_screen.dart';
 import 'package:flutter_animate/flutter_animate.dart';
-import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/models/profile_model.dart';
 import 'package:unity/screen/blocked_users_screen.dart';
 import 'package:unity/utils/dialog_utils.dart';
 import 'package:unity/screen/invoice_list_screen.dart';
+import 'package:iconsax/iconsax.dart';
 
 class ProfileScreen extends StatefulWidget {
   final bool isOwnProfile;
-  final String? userId; // Added to support navigating by ID
+  final String? userId;
   final ProfileEntity? userProfile;
-  final VoidCallback? onConnectionStatusChanged; // Callback for status changes
+  final VoidCallback? onConnectionStatusChanged;
 
   const ProfileScreen({
     super.key,
@@ -87,9 +91,26 @@ class _ProfileScreenState extends State<ProfileScreen>
         titleText: 'Profile',
         canShowBack: true,
         actions: [
-          if (widget.isOwnProfile)
+          if (widget.isOwnProfile) ...[
             IconButton(
-              icon: Icon(Icons.edit_outlined, color: AppColor.textPrimary),
+              icon: Icon(Iconsax.scan_barcode, color: AppColor.textPrimary),
+              onPressed: () {
+                if (context.read<ProfileBloc>().state is! ProfileSuccess) return;
+                final profile = (context.read<ProfileBloc>().state as ProfileSuccess).profile;
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => QrShareScreen(
+                      userId: profile.id,
+                      userName: profile.fullName,
+                      userAvatar: profile.avatar,
+                    ),
+                  ),
+                );
+              },
+            ),
+            IconButton(
+              icon: Icon(Iconsax.edit, color: AppColor.textPrimary),
               onPressed: () =>
                   context.read<ProfileBloc>().state is ProfileSuccess
                   ? _onEditProfile(
@@ -98,8 +119,9 @@ class _ProfileScreenState extends State<ProfileScreen>
                     )
                   : null,
             ),
+          ],
           IconButton(
-            icon: Icon(Icons.more_vert, color: AppColor.textPrimary),
+            icon: Icon(Iconsax.more, color: AppColor.textPrimary),
             onPressed: () {
               if (context.read<ProfileBloc>().state is! ProfileSuccess) return;
               final profile = (context.read<ProfileBloc>().state as ProfileSuccess).profile;
@@ -110,7 +132,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                 shape: const RoundedRectangleBorder(
                   borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
                 ),
-                builder: (context) {
+                builder: (bottomSheetContext) {
                   return SafeArea(
                     child: Padding(
                       padding: const EdgeInsets.symmetric(vertical: 16),
@@ -119,10 +141,10 @@ class _ProfileScreenState extends State<ProfileScreen>
                         children: [
                           if (widget.isOwnProfile) ...[
                             ListTile(
-                              leading: Icon(Icons.receipt_long_outlined, color: AppColor.textPrimary),
+                              leading: Icon(Iconsax.receipt_2, color: AppColor.textPrimary),
                               title: const Text('My Invoices'),
                               onTap: () {
-                                Navigator.pop(context);
+                                Navigator.pop(bottomSheetContext);
                                 Navigator.push(
                                   context,
                                   MaterialPageRoute(
@@ -132,10 +154,10 @@ class _ProfileScreenState extends State<ProfileScreen>
                               },
                             ),
                             ListTile(
-                              leading: Icon(Icons.block_outlined, color: AppColor.textPrimary),
+                              leading: Icon(Iconsax.close_circle, color: AppColor.textPrimary),
                               title: const Text('Blocked Users'),
                               onTap: () {
-                                Navigator.pop(context);
+                                Navigator.pop(bottomSheetContext);
                                 Navigator.push(
                                   context,
                                   MaterialPageRoute(
@@ -145,28 +167,28 @@ class _ProfileScreenState extends State<ProfileScreen>
                               },
                             ),
                             ListTile(
-                              leading: const Icon(Icons.logout, color: Colors.redAccent),
+                              leading: const Icon(Iconsax.logout, color: Colors.redAccent),
                               title: const Text('Logout', style: TextStyle(color: Colors.redAccent)),
                               focusColor: Colors.red.shade50,
                               onTap: () {
-                                Navigator.pop(context);
+                                Navigator.pop(bottomSheetContext);
                                 DialogUtils.showLogoutDialog(context);
                               },
                             ),
                           ],
                           if (!widget.isOwnProfile) ...[
                             ListTile(
-                              leading: Icon(Icons.share_outlined, color: AppColor.textPrimary),
+                              leading: Icon(Iconsax.share, color: AppColor.textPrimary),
                               title: const Text('Share Profile'),
                               onTap: () {
                                 Navigator.pop(context);
                                 Share.share(
-                                  'Check out ${profile.fullName}\'s profile on Peers Unity: https://peersunity.com/profile/${profile.id}',
+                                  'Check out ${profile.fullName}\'s profile on Peers Unity: https://peersunity.com/?profile=${profile.id}\n\n(Already have the app? Tap: peersunity://profile/${profile.id})',
                                 );
                               },
                             ),
                             ListTile(
-                              leading: const Icon(Icons.report_outlined, color: Colors.redAccent),
+                              leading: const Icon(Iconsax.warning_2, color: Colors.redAccent),
                               title: const Text('Report User', style: TextStyle(color: Colors.redAccent)),
                               focusColor: Colors.red.shade50,
                               onTap: () {
@@ -271,15 +293,22 @@ class _ProfileScreenState extends State<ProfileScreen>
                           ],
                           if (widget.isOwnProfile) ...[
                             SizedBox(height: _scaleFor(24)),
-                            _buildReferralSection(
-                              state.referralCode ?? profile.referralCode,
+                            ProfileReferralSection(
+                              referralCode: state.referralCode ?? profile.referralCode,
+                              scaleFor: _scaleFor,
                             ),
                           ],
                           SizedBox(height: _scaleFor(24)),
-                          _buildMembershipRow(profile),
+                          ProfileMembershipRow(
+                            profile: profile,
+                            scaleFor: _scaleFor,
+                          ),
                           if (!widget.isOwnProfile) ...[
                             SizedBox(height: _scaleFor(24)),
-                            _buildConnectionButtons(profile),
+                            ProfileConnectionButtons(
+                              profile: profile,
+                              scaleFor: _scaleFor,
+                            ),
                           ],
                           SizedBox(height: _scaleFor(32)),
                           Text(
@@ -318,50 +347,6 @@ class _ProfileScreenState extends State<ProfileScreen>
     );
   }
 
-  Widget _buildConnectionButtons(ProfileEntity profile) {
-    // For now, simple placeholders. In a full implementation,
-    // this would check connection status (connected, pending, none).
-    return Row(
-      children: [
-        Expanded(
-          child: ElevatedButton.icon(
-            onPressed: () {
-              // Handle connect tap
-            },
-            icon: const Icon(Icons.person_add_outlined, size: 20),
-            label: const Text('Connect'),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColor.primary,
-              foregroundColor: Colors.white,
-              padding: EdgeInsets.symmetric(vertical: _scaleFor(12)),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(_scaleFor(12)),
-              ),
-            ),
-          ),
-        ),
-        SizedBox(width: _scaleFor(12)),
-        Expanded(
-          child: OutlinedButton.icon(
-            onPressed: () {
-              // Handle message tap
-            },
-            icon: const Icon(Icons.mail_outline, size: 20),
-            label: const Text('Message'),
-            style: OutlinedButton.styleFrom(
-              foregroundColor: AppColor.primary,
-              side: BorderSide(color: AppColor.primary),
-              padding: EdgeInsets.symmetric(vertical: _scaleFor(12)),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(_scaleFor(12)),
-              ),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
   void _onEditProfile(ProfileEntity profile) async {
     final result = await Navigator.push(
       context,
@@ -386,168 +371,22 @@ class _ProfileScreenState extends State<ProfileScreen>
       );
     }
   }
+}
 
-  Widget _buildReferralSection(String? referralCode) {
+class _ReadUserInfo extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
     return Container(
-      padding: EdgeInsets.all(_scaleFor(16)),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [AppColor.primary, AppColor.primary.withOpacity(0.8)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
+      padding: const EdgeInsets.all(16),
+      color: Colors.grey[100],
+      child: const SafeArea(
+        child: Text(
+          'You can only read messages in this group.',
+          textAlign: TextAlign.center,
+          style: TextStyle(color: AppColor.textSecondary, fontSize: 12),
         ),
-        borderRadius: BorderRadius.circular(_scaleFor(16)),
-        boxShadow: [
-          BoxShadow(
-            color: AppColor.primary.withOpacity(0.3),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(
-                Icons.share_outlined,
-                size: _scaleFor(20),
-                color: Colors.white.withOpacity(0.9),
-              ),
-              SizedBox(width: _scaleFor(8)),
-              Text(
-                'Referral Code',
-                style: AppTypography.bodySmall.copyWith(
-                  color: Colors.white.withOpacity(0.9),
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
-          ),
-          SizedBox(height: _scaleFor(12)),
-          Row(
-            children: [
-              Expanded(
-                child: Container(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: _scaleFor(16),
-                    vertical: _scaleFor(12),
-                  ),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.2),
-                    borderRadius: BorderRadius.circular(_scaleFor(12)),
-                    border: Border.all(color: Colors.white.withOpacity(0.3)),
-                  ),
-                  child: referralCode == null
-                      ? Row(
-                          children: [
-                            const SizedBox(
-                              width: 14,
-                              height: 14,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: Colors.white,
-                              ),
-                            ),
-                            SizedBox(width: _scaleFor(12)),
-                            Text(
-                              'Fetching...',
-                              style: AppTypography.bodySmall.copyWith(
-                                color: Colors.white,
-                              ),
-                            ),
-                          ],
-                        )
-                      : Text(
-                          referralCode,
-                          style: AppTypography.titleSmall.copyWith(
-                            color: Colors.white,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: 1.5,
-                          ),
-                        ),
-                ),
-              ),
-              SizedBox(width: _scaleFor(12)),
-              _buildIconButton(Icons.copy_outlined, () {
-                if (referralCode != null) {
-                  Clipboard.setData(ClipboardData(text: referralCode));
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Referral code copied!')),
-                  );
-                }
-              }),
-              SizedBox(width: _scaleFor(12)),
-              _buildIconButton(Icons.share_outlined, () {
-                if (referralCode != null) {
-                  Share.share(
-                    'Join me on Peers Unity! Use my referral code: $referralCode\nhttps://peersunity.com',
-                  );
-                }
-              }),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildIconButton(IconData icon, VoidCallback onTap) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.2),
-        shape: BoxShape.circle,
-        border: Border.all(color: Colors.white.withOpacity(0.3)),
-      ),
-      child: IconButton(
-        icon: Icon(icon, size: _scaleFor(20), color: Colors.white),
-        onPressed: onTap,
-        padding: EdgeInsets.all(_scaleFor(8)),
-        constraints: const BoxConstraints(),
-      ),
-    );
-  }
-
-  Widget _buildMembershipRow(ProfileEntity profile) {
-    return Container(
-      padding: EdgeInsets.symmetric(
-        horizontal: _scaleFor(16),
-        vertical: _scaleFor(12),
-      ),
-      decoration: BoxDecoration(
-        color: AppColor.backgroundDark,
-        borderRadius: BorderRadius.circular(_scaleFor(12)),
-        border: Border.all(color: AppColor.borderLight),
-      ),
-      child: Row(
-        children: [
-          Icon(
-            Icons.verified_user_outlined,
-            size: _scaleFor(20),
-            color: AppColor.primary,
-          ),
-          SizedBox(width: _scaleFor(12)),
-          RichText(
-            text: TextSpan(
-              style: AppTypography.bodySmall,
-              children: [
-                TextSpan(
-                  text: 'Membership  |  ',
-                  style: TextStyle(color: AppColor.textSecondary),
-                ),
-                TextSpan(
-                  text: profile.membershipStatus ?? 'Only unity peer',
-                  style: TextStyle(
-                    color: AppColor.textHeading,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
       ),
     );
   }
 }
+

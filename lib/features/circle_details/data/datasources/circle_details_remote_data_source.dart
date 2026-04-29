@@ -1,10 +1,10 @@
 import 'dart:convert';
 import 'package:unity/services/api_service.dart';
-import 'package:unity/models/circle_model.dart';
+import '../models/circle_details_model.dart';
 
 abstract class CircleDetailsRemoteDataSource {
-  Future<Map<String, dynamic>> fetchCircleDetails(String circleId);
-  Future<List<Map<String, dynamic>>> fetchCircleMembers(String circleId);
+  Future<CircleDetailsModel> fetchCircleDetails(String circleId);
+  Future<List<CircleMemberModel>> fetchCircleMembers(String circleId);
   Future<List<Map<String, dynamic>>> fetchMyJoinRequests();
 }
 
@@ -13,13 +13,13 @@ class CircleDetailsRemoteDataSourceImpl implements CircleDetailsRemoteDataSource
   CircleDetailsRemoteDataSourceImpl(this.apiService);
 
   @override
-  Future<Map<String, dynamic>> fetchCircleDetails(String circleId) async {
+  Future<CircleDetailsModel> fetchCircleDetails(String circleId) async {
     final response = await apiService.get('/circles/$circleId', requiresAuth: true);
     if (response.statusCode == 200 || response.statusCode == 201) {
       final decoded = jsonDecode(response.body);
       final data = decoded is Map<String, dynamic> ? (decoded['data'] ?? decoded) : decoded;
       if (data is Map<String, dynamic>) {
-        return data;
+        return CircleDetailsModel.fromJson(data);
       }
       throw Exception('Invalid data format for circle details');
     }
@@ -27,7 +27,7 @@ class CircleDetailsRemoteDataSourceImpl implements CircleDetailsRemoteDataSource
   }
 
   @override
-  Future<List<Map<String, dynamic>>> fetchCircleMembers(String circleId) async {
+  Future<List<CircleMemberModel>> fetchCircleMembers(String circleId) async {
     final response = await apiService.get('/circles/$circleId/members', requiresAuth: true);
     if (response.statusCode == 200 || response.statusCode == 201) {
       final decoded = jsonDecode(response.body);
@@ -35,7 +35,10 @@ class CircleDetailsRemoteDataSourceImpl implements CircleDetailsRemoteDataSource
       
       final dynamic itemsDynamic = data is Map<String, dynamic> ? (data['items'] ?? data) : data;
       if (itemsDynamic is List) {
-        return List<Map<String, dynamic>>.from(itemsDynamic.whereType<Map<String, dynamic>>());
+        return itemsDynamic
+            .whereType<Map<String, dynamic>>()
+            .map((e) => CircleMemberModel.fromJson(e))
+            .toList();
       }
       return [];
     }
@@ -53,3 +56,4 @@ class CircleDetailsRemoteDataSourceImpl implements CircleDetailsRemoteDataSource
     throw Exception('Failed to fetch join requests');
   }
 }
+

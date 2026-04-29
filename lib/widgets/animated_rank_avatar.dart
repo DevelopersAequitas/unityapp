@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:unity/utils/rank_utils.dart';
+import 'package:unity/theme/color/app_color.dart';
 
 /// Instagram-style animated profile avatar.
 ///
@@ -40,15 +41,7 @@ class AnimatedRankAvatar extends StatelessWidget {
   }
 
   Color _getBackgroundColor(String name) {
-    final colors = [
-      Color(0xFF1ABC9C), Color(0xFF2ECC71), Color(0xFF3498DB),
-      Color(0xFF9B59B6), Color(0xFF34495E), Color(0xFF16A085),
-      Color(0xFF27AE60), Color(0xFF2980B9), Color(0xFF8E44AD),
-      Color(0xFF2C3E50), Color(0xFFF1C40F), Color(0xFFE67E22),
-      Color(0xFFE74C3C), Color(0xFF95A5A6), Color(0xFFD35400),
-      Color(0xFFC0392B), Color(0xFFBDC3C7), Color(0xFF7F8C8D),
-    ];
-    return colors[name.hashCode % colors.length];
+    return AppColor.buttonbackgroundcolor;
   }
 
   @override
