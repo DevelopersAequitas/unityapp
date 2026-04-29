@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_animate/flutter_animate.dart';
 import 'package:unity/utils/rank_utils.dart';
 import 'package:unity/theme/color/app_color.dart';
 
