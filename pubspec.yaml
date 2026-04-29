@@ -126,7 +126,7 @@ flutter:
     - assets/Peers Global Unity Logo.png
     - assets/coin.png
     - assets/colaboration.png
-    # - assets/peersuser.png
+    - assets/peersuser.png
     - assets/facebook.png
     - assets/linkdin.png
     - assets/instagram.png

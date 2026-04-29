@@ -61,22 +61,25 @@ class _BottomNavBarState extends State<BottomNavBar>
     final double horizontalPadding = 4.w;
 
     return RepaintBoundary(
-      child: SafeArea(
-        top: false,
-        child: Container(
-          margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(20),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withOpacity(0.06),
-                blurRadius: 20,
-                offset: const Offset(0, 0),
-                spreadRadius: 1,
-              ),
-            ],
+      child: Container(
+        decoration: BoxDecoration(
+          color: Colors.white,
+          border: Border(
+            top: BorderSide(
+              color: Colors.black.withOpacity(0.05),
+              width: 1,
+            ),
           ),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.03),
+              blurRadius: 10,
+              offset: const Offset(0, -5),
+            ),
+          ],
+        ),
+        child: SafeArea(
+          top: false,
           child: Container(
             height: barHeight,
             padding: EdgeInsets.symmetric(horizontal: horizontalPadding),

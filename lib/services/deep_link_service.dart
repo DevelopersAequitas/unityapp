@@ -31,42 +31,70 @@ class DeepLinkService {
 
   void _handleUri(Uri uri) {
     debugPrint('[DeepLink] Handling URI: $uri');
+    debugPrint('[DeepLink] Scheme: ${uri.scheme}, Host: ${uri.host}, Path: ${uri.path}, Query: ${uri.queryParameters}');
     
+    // 1. Custom Scheme: peersunity://
     if (uri.scheme == 'peersunity') {
-      // Profile Link: peersunity://profile/USER_ID
+      String? profileId;
+      String? refCode;
+
+      // Handle profile: peersunity://profile/USER_ID or peersunity:///profile/USER_ID
       if (uri.host == 'profile') {
-        final profileId = uri.pathSegments.isNotEmpty ? uri.pathSegments.first : null;
-        if (profileId != null && profileId.isNotEmpty) {
-          _navigateToProfile(profileId);
-          return;
-        }
+        profileId = uri.pathSegments.isNotEmpty ? uri.pathSegments.first : null;
+      } else if (uri.pathSegments.isNotEmpty && uri.pathSegments.first == 'profile') {
+        profileId = uri.pathSegments.length > 1 ? uri.pathSegments[1] : null;
       }
       
-      // Custom Scheme: peersunity://register?ref=CODE
-      final refCode = uri.queryParameters['ref'];
+      // Fallback: check query parameters for ?profile=ID or ?id=ID
+      profileId ??= uri.queryParameters['profile'] ?? uri.queryParameters['id'];
+
+      if (profileId != null && profileId.isNotEmpty) {
+        // Sanitize profileId (remove trailing slashes or spaces)
+        profileId = profileId.replaceAll('/', '').trim();
+        _navigateToProfile(profileId);
+        return;
+      }
+
+      // Handle registration: peersunity://register?ref=CODE
+      refCode = uri.queryParameters['ref'] ?? (uri.host == 'register' ? (uri.pathSegments.isNotEmpty ? uri.pathSegments.first : null) : null);
       if (refCode != null && refCode.isNotEmpty) {
         _navigateToRegistration(refCode);
+        return;
       }
     }
-    // Universal Link: https://peersunity.com/register?ref=CODE or https://peersunity.com/?profile=ID
+    // 2. Universal Link: https://peersunity.com/
     else if (uri.host.contains('peersunity.com')) {
+      // Registration: https://peersunity.com/register?ref=CODE
       if (uri.path.contains('register') || uri.queryParameters.containsKey('ref')) {
         final refCode = uri.queryParameters['ref'];
         if (refCode != null && refCode.isNotEmpty) {
           _navigateToRegistration(refCode);
+          return;
         }
-      } else if (uri.path.contains('profile') || uri.queryParameters.containsKey('profile')) {
-        String? profileId = uri.queryParameters['profile'];
+      } 
+      
+      // Profile: https://peersunity.com/profile/ID or https://peersunity.com/?profile=ID
+      if (uri.path.contains('profile') || uri.queryParameters.containsKey('profile') || uri.queryParameters.containsKey('id')) {
+        String? profileId = uri.queryParameters['profile'] ?? uri.queryParameters['id'];
         
         // Fallback to path segment if not in query params
         if (profileId == null || profileId.isEmpty) {
-          profileId = uri.pathSegments.isNotEmpty && uri.pathSegments.length > 1 
-              ? uri.pathSegments[1] 
-              : (uri.pathSegments.isNotEmpty ? uri.pathSegments.first : null);
+          if (uri.pathSegments.length >= 2 && uri.pathSegments[0] == 'profile') {
+            profileId = uri.pathSegments[1];
+          } else if (uri.pathSegments.isNotEmpty) {
+            // Check if first segment is the ID (e.g., peersunity.com/123)
+            // But only if it's not a known route
+            final first = uri.pathSegments.first;
+            if (first != 'profile' && first != 'register') {
+              profileId = first;
+            }
+          }
         }
 
         if (profileId != null && profileId.isNotEmpty) {
+          profileId = profileId.replaceAll('/', '').trim();
           _navigateToProfile(profileId);
+          return;
         }
       }
     }

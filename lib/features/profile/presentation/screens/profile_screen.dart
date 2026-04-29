@@ -26,6 +26,11 @@ import 'package:unity/screen/blocked_users_screen.dart';
 import 'package:unity/utils/dialog_utils.dart';
 import 'package:unity/screen/invoice_list_screen.dart';
 import 'package:iconsax/iconsax.dart';
+import 'dart:ui' as ui;
+import 'dart:io';
+import 'package:flutter/rendering.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:unity/widgets/profile_share_card.dart';
 
 class ProfileScreen extends StatefulWidget {
   final bool isOwnProfile;
@@ -48,6 +53,8 @@ class ProfileScreen extends StatefulWidget {
 class _ProfileScreenState extends State<ProfileScreen>
     with WidgetsBindingObserver {
   static const double _kHorizontalPadding = 20.0;
+  final GlobalKey _shareKey = GlobalKey();
+  bool _isDownloading = false;
 
   @override
   void initState() {
@@ -139,7 +146,21 @@ class _ProfileScreenState extends State<ProfileScreen>
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
+                          ListTile(
+                            leading: Icon(
+                              _isDownloading ? Icons.hourglass_empty : Iconsax.share,
+                              color: AppColor.textPrimary,
+                            ),
+                            title: Text(_isDownloading ? 'Preparing Card...' : 'Share Profile Card'),
+                            onTap: _isDownloading
+                                ? null
+                                : () async {
+                                    Navigator.pop(bottomSheetContext);
+                                    await _downloadProfileImage(profile);
+                                  },
+                          ),
                           if (widget.isOwnProfile) ...[
+
                             ListTile(
                               leading: Icon(Iconsax.receipt_2, color: AppColor.textPrimary),
                               title: const Text('My Invoices'),
@@ -223,7 +244,26 @@ class _ProfileScreenState extends State<ProfileScreen>
           }
 
           if (state is ProfileSuccess) {
-            return _buildProfileContent(state);
+            return Stack(
+              children: [
+                // Hidden share card for image generation
+                Positioned(
+                  left: -9999, // Off-screen
+                  child: RepaintBoundary(
+                    key: _shareKey,
+                    child: ProfileShareCard(profile: state.profile),
+                  ),
+                ),
+                _buildProfileContent(state),
+                if (_isDownloading)
+                  Container(
+                    color: Colors.black.withOpacity(0.3),
+                    child: const Center(
+                      child: CircularProgressIndicator(color: Colors.white),
+                    ),
+                  ),
+              ],
+            );
           }
 
           return const Center(child: Text('Something went wrong'));
@@ -369,6 +409,63 @@ class _ProfileScreenState extends State<ProfileScreen>
       context.read<ProfileBloc>().add(
         const LoadProfileEvent(isOwnProfile: true),
       );
+    }
+  }
+
+  Future<void> _downloadProfileImage(ProfileEntity profile) async {
+    if (_isDownloading) return;
+
+    setState(() {
+      _isDownloading = true;
+    });
+
+    try {
+      // Delay to ensure the off-screen widget is rendered
+      await Future.delayed(const Duration(milliseconds: 600));
+
+      final boundary = _shareKey.currentContext?.findRenderObject()
+          as RenderRepaintBoundary?;
+      
+      if (boundary == null) {
+        throw Exception('Could not find share card boundary');
+      }
+
+      // Convert boundary to image with high pixel ratio for quality
+      final image = await boundary.toImage(pixelRatio: 3.5);
+      final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
+      
+      if (byteData == null) {
+        throw Exception('Could not generate image data');
+      }
+
+      final buffer = byteData.buffer.asUint8List();
+
+      // Get temporary directory
+      final tempDir = await getTemporaryDirectory();
+      final fileName = 'profile_${profile.fullName.replaceAll(' ', '_')}_${DateTime.now().millisecondsSinceEpoch}.png';
+      final file = await File('${tempDir.path}/$fileName').create();
+      
+      // Write bytes to file
+      await file.writeAsBytes(buffer);
+
+      // Share the file
+      await Share.shareXFiles(
+        [XFile(file.path)],
+        text: 'Connect with ${profile.fullName} on Peers Global Unity!',
+      );
+
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Error: ${e.toString()}')),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isDownloading = false;
+        });
+      }
     }
   }
 }

@@ -43,13 +43,10 @@ import 'dart:async';
 import 'package:http/http.dart' as http;
 import 'package:unity/services/api_service.dart';
 import 'package:path_provider/path_provider.dart';
-import 'package:image_picker/image_picker.dart';
 import 'package:unity/screen/chat_list_screen.dart';
 import 'package:unity/services/connection_service.dart';
 import 'package:unity/services/circle_chat_service.dart';
 import 'package:unity/services/circle_service.dart';
-import 'package:unity/services/circle_chat_service.dart';
-import 'package:unity/models/circle_chat_models.dart';
 import 'package:unity/services/access_control_service.dart';
 import 'package:unity/services/p2p_meeting_service.dart';
 import 'package:unity/models/profile_model.dart';
@@ -1895,8 +1892,8 @@ Just explore and see if it resonates.''';
   // Top quick-access menu removed; Circles lives in the Circles tab screen now.
 
   Widget _buildInitialAvatar() {
-    final initial = (_profile?.fullName?.isNotEmpty == true) 
-        ? _profile!.fullName![0].toUpperCase() 
+    final initial = (_profile?.fullName?.isNotEmpty == true)
+        ? _profile!.fullName![0].toUpperCase()
         : '?';
     return Container(
       width: 36,
@@ -1923,7 +1920,7 @@ Just explore and see if it resonates.''';
     final avatar = _profile?.avatar ?? 'assets/peersuser.png';
 
     return Container(
-      margin: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+      margin: const EdgeInsets.fromLTRB(16, 4, 16, 4),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
         color: Colors.white,

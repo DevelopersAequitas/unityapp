@@ -44,8 +44,9 @@ class _QrShareScreenState extends State<QrShareScreen> {
     try {
       // Small delay to ensure rendering is complete
       await Future.delayed(const Duration(milliseconds: 100));
-      
-      final boundary = _qrKey.currentContext?.findRenderObject() as RenderRepaintBoundary?;
+
+      final boundary =
+          _qrKey.currentContext?.findRenderObject() as RenderRepaintBoundary?;
       if (boundary == null) throw Exception('Could not find QR code boundary');
 
       final image = await boundary.toImage(pixelRatio: 3.0);
@@ -58,18 +59,19 @@ class _QrShareScreenState extends State<QrShareScreen> {
       final file = await File('${tempDir.path}/peers_qr_code.png').create();
       await file.writeAsBytes(buffer);
 
-      final shareUrl = 'https://peersunity.com/?profile=${widget.userId}';
+      final shareUrl = 'https://peersunity.com/profile?=${widget.userId}';
       final appUrl = 'peersunity://profile/${widget.userId}';
-      
+
       await Share.shareXFiles(
         [XFile(file.path)],
-        text: 'Connect with me on Peers Global Unity! Scan my QR code or click here: $shareUrl\n\n(Already have the app? Tap: $appUrl)',
+        text:
+            'Connect with me on Peers Global Unity! Scan my QR code or click here: $shareUrl\n\n(Already have the app? Tap: $appUrl)',
       );
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to share QR code: $e')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Failed to share QR code: $e')));
       }
     } finally {
       if (mounted) {
@@ -84,8 +86,6 @@ class _QrShareScreenState extends State<QrShareScreen> {
   void dispose() {
     super.dispose();
   }
-
-
 
   @override
   Widget build(BuildContext context) {
@@ -117,107 +117,129 @@ class _QrShareScreenState extends State<QrShareScreen> {
 
   Widget _buildMyQrCodeTab() {
     final String qrData = 'https://peersunity.com/?profile=${widget.userId}';
-    
+
     return Container(
-      color: AppColor.background,
-      padding: const EdgeInsets.all(24.0),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          RepaintBoundary(
-            key: _qrKey,
-            child: Container(
-              padding: const EdgeInsets.all(24.0),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(24),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.05),
-                    blurRadius: 20,
-                    offset: const Offset(0, 10),
+          color: AppColor.background,
+          padding: const EdgeInsets.all(24.0),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              RepaintBoundary(
+                key: _qrKey,
+                child: Container(
+                  padding: const EdgeInsets.all(24.0),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(24),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.05),
+                        blurRadius: 20,
+                        offset: const Offset(0, 10),
+                      ),
+                    ],
                   ),
-                ],
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (widget.userAvatar != null &&
+                          widget.userAvatar!.startsWith('http'))
+                        CircleAvatar(
+                          radius: 40,
+                          backgroundImage: NetworkImage(widget.userAvatar!),
+                          backgroundColor: Colors.grey[200],
+                        )
+                      else if (widget.userAvatar != null &&
+                          widget.userAvatar!.startsWith('assets/'))
+                        CircleAvatar(
+                          radius: 40,
+                          backgroundImage: AssetImage(widget.userAvatar!),
+                          backgroundColor: Colors.grey[200],
+                        )
+                      else
+                        CircleAvatar(
+                          radius: 40,
+                          backgroundColor: AppColor.buttonbackgroundcolor
+                              .withValues(alpha: 0.1),
+                          child: const Icon(
+                            Icons.person,
+                            size: 40,
+                            color: AppColor.buttonbackgroundcolor,
+                          ),
+                        ),
+                      const SizedBox(height: 16),
+                      Text(
+                        widget.userName,
+                        style: AppTypography.headingMedium.withColor(
+                          AppColor.textHeading,
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        'Scan to connect',
+                        style: AppTypography.body.withColor(
+                          AppColor.textSecondary,
+                        ),
+                      ),
+                      const SizedBox(height: 24),
+                      QrImageView(
+                        data: qrData,
+                        version: QrVersions.auto,
+                        size: 200.0,
+                        backgroundColor: Colors.white,
+                        errorCorrectionLevel: QrErrorCorrectLevel.M,
+                      ),
+                    ],
+                  ),
+                ),
               ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (widget.userAvatar != null && widget.userAvatar!.startsWith('http'))
-                  CircleAvatar(
-                    radius: 40,
-                    backgroundImage: NetworkImage(widget.userAvatar!),
-                    backgroundColor: Colors.grey[200],
-                  )
-                else if (widget.userAvatar != null && widget.userAvatar!.startsWith('assets/'))
-                  CircleAvatar(
-                    radius: 40,
-                    backgroundImage: AssetImage(widget.userAvatar!),
-                    backgroundColor: Colors.grey[200],
-                  )
-                else
-                  CircleAvatar(
-                    radius: 40,
-                    backgroundColor: AppColor.buttonbackgroundcolor.withValues(alpha: 0.1),
-                    child: const Icon(
-                      Icons.person,
-                      size: 40,
-                      color: AppColor.buttonbackgroundcolor,
+              const SizedBox(height: 32),
+              SizedBox(
+                width: double.infinity,
+                height: 52,
+                child: ElevatedButton.icon(
+                  onPressed: _isSharing ? null : _shareQrCode,
+                  icon: _isSharing
+                      ? const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(
+                            color: Colors.white,
+                            strokeWidth: 2,
+                          ),
+                        )
+                      : const Icon(Icons.share, color: Colors.white),
+                  label: Text(
+                    _isSharing ? 'Preparing Share...' : 'Share QR Code',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
                     ),
                   ),
-                const SizedBox(height: 16),
-                Text(
-                  widget.userName,
-                  style: AppTypography.headingMedium.withColor(AppColor.textHeading),
-                  textAlign: TextAlign.center,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColor.buttonbackgroundcolor,
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
                 ),
-                const SizedBox(height: 8),
-                Text(
-                  'Scan to connect',
-                  style: AppTypography.body.withColor(AppColor.textSecondary),
-                ),
-                const SizedBox(height: 24),
-                QrImageView(
-                  data: qrData,
-                  version: QrVersions.auto,
-                  size: 200.0,
-                  backgroundColor: Colors.white,
-                  errorCorrectionLevel: QrErrorCorrectLevel.M,
-                ),
-              ],
-            ),
+              ).animate().fade(delay: 200.ms, duration: 400.ms),
+              const SizedBox(height: 24),
+              Text(
+                'Ask another member to scan this QR code\nto instantly view your profile.',
+                textAlign: TextAlign.center,
+                style: AppTypography.body.withColor(AppColor.textSecondary),
+              ).animate().fade(delay: 300.ms, duration: 500.ms),
+            ],
           ),
-        ),
-          const SizedBox(height: 32),
-          SizedBox(
-            width: double.infinity,
-            height: 52,
-            child: ElevatedButton.icon(
-              onPressed: _isSharing ? null : _shareQrCode,
-              icon: _isSharing 
-                  ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
-                  : const Icon(Icons.share, color: Colors.white),
-              label: Text(
-                _isSharing ? 'Preparing Share...' : 'Share QR Code',
-                style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
-              ),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColor.buttonbackgroundcolor,
-                elevation: 0,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-              ),
-            ),
-          ).animate().fade(delay: 200.ms, duration: 400.ms),
-          const SizedBox(height: 24),
-          Text(
-            'Ask another member to scan this QR code\nto instantly view your profile.',
-            textAlign: TextAlign.center,
-            style: AppTypography.body.withColor(AppColor.textSecondary),
-          ).animate().fade(delay: 300.ms, duration: 500.ms),
-        ],
-      ),
-    ).animate().fade(duration: 400.ms).scale(begin: const Offset(0.9, 0.9), curve: Curves.easeOutBack);
+        )
+        .animate()
+        .fade(duration: 400.ms)
+        .scale(begin: const Offset(0.9, 0.9), curve: Curves.easeOutBack);
   }
-
 }
 
 class _ScannerTabWidget extends StatefulWidget {
@@ -257,17 +279,64 @@ class _ScannerTabWidgetState extends State<_ScannerTabWidget> {
       if (rawValue == null) continue;
 
       String? scannedId;
-      if (rawValue.startsWith('https://peersunity.com/profile/')) {
-        scannedId = rawValue.replaceFirst('https://peersunity.com/profile/', '');
-      } else if (rawValue.startsWith('https://peersunity.com/?profile=')) {
-        scannedId = rawValue.replaceFirst('https://peersunity.com/?profile=', '');
-      } else if (rawValue.startsWith('peersunity://profile/')) {
-        scannedId = rawValue.replaceFirst('peersunity://profile/', '');
-      } else if (rawValue.startsWith('unitypeers_qr_profile:')) {
-        scannedId = rawValue.replaceFirst('unitypeers_qr_profile:', '');
+      final uri = Uri.tryParse(rawValue);
+
+      if (uri != null) {
+        if (uri.scheme == 'peersunity') {
+          if (uri.host == 'profile') {
+            scannedId = uri.pathSegments.isNotEmpty
+                ? uri.pathSegments.first
+                : null;
+          } else if (uri.pathSegments.isNotEmpty &&
+              uri.pathSegments.first == 'profile') {
+            scannedId = uri.pathSegments.length > 1
+                ? uri.pathSegments[1]
+                : null;
+          }
+          scannedId ??=
+              uri.queryParameters['profile'] ?? uri.queryParameters['id'];
+        } else if (uri.host.contains('peersunity.com')) {
+          scannedId =
+              uri.queryParameters['profile'] ?? uri.queryParameters['id'];
+          if (scannedId == null || scannedId.isEmpty) {
+            if (uri.pathSegments.length >= 2 &&
+                uri.pathSegments[0] == 'profile') {
+              scannedId = uri.pathSegments[1];
+            } else if (uri.pathSegments.isNotEmpty &&
+                uri.pathSegments.first != 'profile' &&
+                uri.pathSegments.first != 'register') {
+              scannedId = uri.pathSegments.first;
+            }
+          }
+        }
+      }
+
+      // Legacy/String-based fallback if Uri parsing didn't find anything
+      if (scannedId == null) {
+        if (rawValue.startsWith('https://peersunity.com/profile/')) {
+          scannedId = rawValue.replaceFirst(
+            'https://peersunity.com/profile/',
+            '',
+          );
+        } else if (rawValue.contains('profile=')) {
+          final parts = rawValue.split('profile=');
+          if (parts.length > 1) {
+            scannedId = parts[1].split('&').first;
+          }
+        } else if (rawValue.startsWith('peersunity://profile/')) {
+          scannedId = rawValue.replaceFirst('peersunity://profile/', '');
+        } else if (rawValue.startsWith('unitypeers_qr_profile:')) {
+          scannedId = rawValue.replaceFirst('unitypeers_qr_profile:', '');
+        }
       }
 
       if (scannedId != null && scannedId.isNotEmpty) {
+        // Sanitize
+        scannedId = scannedId.replaceAll('/', '').trim();
+        if (scannedId.contains('?')) {
+          scannedId = scannedId.split('?').first;
+        }
+
         setState(() {
           _isScanning = false;
         });
@@ -297,7 +366,6 @@ class _ScannerTabWidgetState extends State<_ScannerTabWidget> {
     }
   }
 
-
   @override
   Widget build(BuildContext context) {
     if (_permissionDenied) {
@@ -305,7 +373,11 @@ class _ScannerTabWidgetState extends State<_ScannerTabWidget> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(Icons.camera_alt, size: 64, color: AppColor.textSecondary),
+            const Icon(
+              Icons.camera_alt,
+              size: 64,
+              color: AppColor.textSecondary,
+            ),
             const SizedBox(height: 16),
             Text(
               'Camera permission is required\nto scan QR codes.',
@@ -340,11 +412,17 @@ class _ScannerTabWidgetState extends State<_ScannerTabWidget> {
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      const Icon(Icons.error_outline, color: Colors.red, size: 64),
+                      const Icon(
+                        Icons.error_outline,
+                        color: Colors.red,
+                        size: 64,
+                      ),
                       const SizedBox(height: 16),
                       Text(
                         'Scanner Error',
-                        style: AppTypography.headingMedium.withColor(Colors.white),
+                        style: AppTypography.headingMedium.withColor(
+                          Colors.white,
+                        ),
                       ),
                       const SizedBox(height: 8),
                       Text(
@@ -436,18 +514,9 @@ class QrScannerOverlayShape extends ShapeBorder {
     }
 
     return getLeftTopPath(rect)
-      ..lineTo(
-        rect.right,
-        rect.bottom,
-      )
-      ..lineTo(
-        rect.left,
-        rect.bottom,
-      )
-      ..lineTo(
-        rect.left,
-        rect.top,
-      );
+      ..lineTo(rect.right, rect.bottom)
+      ..lineTo(rect.left, rect.bottom)
+      ..lineTo(rect.left, rect.top);
   }
 
   @override
@@ -482,14 +551,8 @@ class QrScannerOverlayShape extends ShapeBorder {
     );
 
     canvas
-      ..saveLayer(
-        rect,
-        backgroundPaint,
-      )
-      ..drawRect(
-        rect,
-        backgroundPaint,
-      )
+      ..saveLayer(rect, backgroundPaint)
+      ..drawRect(rect, backgroundPaint)
       // Draw top right corner
       ..drawRRect(
         RRect.fromLTRBAndCorners(
@@ -535,10 +598,7 @@ class QrScannerOverlayShape extends ShapeBorder {
         borderPaint,
       )
       ..drawRRect(
-        RRect.fromRectAndRadius(
-          cutOutRect,
-          Radius.circular(borderRadius),
-        ),
+        RRect.fromRectAndRadius(cutOutRect, Radius.circular(borderRadius)),
         boxPaint,
       )
       ..restore();

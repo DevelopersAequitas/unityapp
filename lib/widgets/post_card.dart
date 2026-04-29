@@ -91,7 +91,7 @@ class _PostCardState extends State<PostCard> with TickerProviderStateMixin {
     final screenWidth = MediaQuery.of(context).size.width;
 
     return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.only(
@@ -115,7 +115,7 @@ class _PostCardState extends State<PostCard> with TickerProviderStateMixin {
           Padding(
             padding: const EdgeInsets.only(
               left: 16,
-              top: 16,
+              top: 12,
               right: 8,
               bottom: 8,
             ),
@@ -306,15 +306,14 @@ class _PostCardState extends State<PostCard> with TickerProviderStateMixin {
               ],
             ),
           ),
-          const SizedBox(height: 12),
 
-          const SizedBox(height: 8),
+          const SizedBox(height: 4),
 
           // Media content - Padded with rounded corners
           if (widget.post.type == PostType.image &&
               widget.post.imageUrl != null)
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
+              padding: const EdgeInsets.symmetric(horizontal: 8),
               child: ClipRRect(
                 borderRadius: const BorderRadius.only(
                   topRight: Radius.circular(20),
@@ -357,7 +356,7 @@ class _PostCardState extends State<PostCard> with TickerProviderStateMixin {
           else if (widget.post.type == PostType.video &&
               widget.post.videoUrl != null)
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
+              padding: const EdgeInsets.symmetric(horizontal: 8),
               child: ClipRRect(
                 borderRadius: const BorderRadius.only(
                   topRight: Radius.circular(20),
@@ -397,15 +396,15 @@ class _PostCardState extends State<PostCard> with TickerProviderStateMixin {
           else if (widget.post.type == PostType.link &&
               widget.post.linkPreview != null)
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
+              padding: const EdgeInsets.symmetric(horizontal: 8),
               child: _buildLinkPreview(widget.post.linkPreview!),
             ),
 
-          const SizedBox(height: 16),
+          const SizedBox(height: 8),
 
           // Engagement stats & Actions
           Padding(
-            padding: const EdgeInsets.fromLTRB(20, 0, 16, 16),
+            padding: const EdgeInsets.fromLTRB(20, 0, 16, 12),
             child: Row(
               children: [
                 // Likes
