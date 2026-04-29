@@ -1665,7 +1665,6 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
               // On regular screens, keep icon + text in a row
               : Row(
                   mainAxisAlignment: MainAxisAlignment.center,
-                  mainAxisSize: MainAxisSize.min,
                   children: [
                     Container(
                       padding: EdgeInsets.all(scaleFor(6)),
@@ -1680,13 +1679,16 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                       ),
                     ),
                     SizedBox(width: scaleFor(8)),
-                    Text(
-                      label,
-                      style: AppTypography.cardTitle.withColor(
-                        AppColor.buttonbackgroundcolor,
+                    Flexible(
+                      child: Text(
+                        label,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTypography.cardTitle.withColor(
+                          AppColor.buttonbackgroundcolor,
+                        ),
                       ),
                     ),
-                  ],
+                  ],  
                 ),
         ),
       ),

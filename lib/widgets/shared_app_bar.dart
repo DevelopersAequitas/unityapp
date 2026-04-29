@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:iconsax/iconsax.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -92,8 +94,14 @@ class SharedAppBar extends StatelessWidget implements PreferredSizeWidget {
       leading:
           leading ??
           (canShowBack && automaticallyImplyLeading && Navigator.canPop(context)
-              ? IconButton(
-                  icon: Icon(Iconsax.arrow_left, color: contentColor),
+              ? 
+              Platform.isAndroid ? IconButton(
+                  icon: Icon(Icons.arrow_back, color: contentColor),
+                  onPressed: () => Navigator.pop(context),
+                )
+              : 
+              IconButton(
+                  icon: Icon(Icons.arrow_back_ios_new_rounded, color: contentColor),
                   onPressed: () => Navigator.pop(context),
                 )
               : null),

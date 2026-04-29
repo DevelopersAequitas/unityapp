@@ -45,7 +45,7 @@ dependencies:
   iconsax: ^0.0.8
 
   # Firebase
-  firebase_core: ^4.7.0
+  firebase_core: #^4.7.0
   # Push notifications (FCM)
   firebase_messaging: ^16.2.0
 
