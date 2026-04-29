@@ -51,7 +51,7 @@ class AnimatedRankAvatar extends StatelessWidget {
         medalRank.toString().isNotEmpty &&
         RankUtils.getRankAsset(medalRank) != null;
 
-    final badgeSize = size * 0.60;
+    final badgeSize = size * 0.68; // Increased from 0.60 for better visibility
     final avatarRadius = (size / 2) - 2;
     final isDefault = _isDefaultAvatar();
     final initial = (userName != null && userName!.isNotEmpty) 
@@ -96,6 +96,7 @@ class AnimatedRankAvatar extends StatelessWidget {
             ) : null,
           ),
 
+          /*
           // Medal Badge
           if (hasRank && showRank)
             Positioned(
@@ -117,6 +118,7 @@ class AnimatedRankAvatar extends StatelessWidget {
                       )
                       .fadeIn(duration: 300.ms),
             ),
+          */
         ],
       ),
     );

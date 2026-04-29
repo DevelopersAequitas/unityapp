@@ -55,7 +55,7 @@ class CircleMembersAvatarRow extends StatelessWidget {
               crossAxisCount: 5,
               crossAxisSpacing: 12,
               mainAxisSpacing: 20,
-              childAspectRatio: 0.7,
+              childAspectRatio: 0.6, // Further reduced to 0.6 to ensure no overflow on any device scale
             ),
             itemCount: count,
             itemBuilder: (context, index) {

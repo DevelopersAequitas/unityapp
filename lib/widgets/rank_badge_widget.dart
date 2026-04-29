@@ -15,9 +15,12 @@ class RankBadgeWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return const SizedBox.shrink(); // Temporarily hidden for next update
+/*
     if (rank == null || rank.toString().isEmpty) {
       return const SizedBox.shrink();
     }
+*/
 
     final assetPath = RankUtils.getRankAsset(rank);
     final rankName = RankUtils.getRankName(rank) ?? rank.toString();

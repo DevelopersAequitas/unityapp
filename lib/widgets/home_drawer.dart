@@ -6,6 +6,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity/features/meetings/presentation/screens/meeting_schedule_screen.dart';
 import 'package:unity/models/profile_model.dart';
 import 'package:unity/theme/avatar/app_avatar_sizes.dart';
+import 'package:unity/widgets/animated_rank_avatar.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:unity/bloc/coin/coin_bloc.dart';
 import 'package:unity/bloc/coin/coin_event.dart';
@@ -22,8 +23,6 @@ import 'package:unity/screen/blocked_users_screen.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:unity/utils/dialog_utils.dart';
 import 'package:unity/screen/invoice_list_screen.dart';
-import 'package:unity/widgets/rank_badge_widget.dart';
-import 'package:unity/widgets/animated_rank_avatar.dart';
 
 class HomeDrawer extends StatefulWidget {
   const HomeDrawer({super.key});
@@ -52,6 +51,12 @@ class _HomeDrawerState extends State<HomeDrawer> {
     }
     _loadMeetingRequestsCount();
     _startMeetingCountTimer();
+  }
+
+  @override
+  void dispose() {
+    _meetingCountTimer?.cancel();
+    super.dispose();
   }
 
   Future<void> _fetchProfile() async {
@@ -97,9 +102,10 @@ class _HomeDrawerState extends State<HomeDrawer> {
                 : (int.tryParse(data['badges']?.toString() ?? '0') ?? 0),
             designation: data['designation']?.toString(),
             companyName: data['company_name']?.toString(),
-            medalRank: data['medal_rank']?.toString() ?? 
-                       data['rank']?.toString() ?? 
-                       data['medalRank']?.toString(),
+            medalRank:
+                data['medal_rank']?.toString() ??
+                data['rank']?.toString() ??
+                data['medalRank']?.toString(),
             isOwnProfile: true,
           );
           _cachedProfile = _profile;
@@ -108,8 +114,6 @@ class _HomeDrawerState extends State<HomeDrawer> {
       setState(() => _isLoadingProfile = false);
     }
   }
-
-  // Rank lookups are handled globally by RankUtils and RankBadgeWidget.
 
   String _extractProfilePhotoUrl(Map<String, dynamic> profileData) {
     if (profileData['profile_photo'] is Map<String, dynamic>) {
@@ -129,11 +133,56 @@ class _HomeDrawerState extends State<HomeDrawer> {
     return 'assets/peersuser.png';
   }
 
-  @override
-  void dispose() {
-    _meetingCountTimer?.cancel();
-    super.dispose();
-  }
+  // void _showFullScreenImage(BuildContext context, String imageUrl) {
+  //   Navigator.of(context).push(
+  //     MaterialPageRoute(
+  //       builder: (context) => Scaffold(
+  //         backgroundColor: Colors.black,
+  //         appBar: AppBar(
+  //           backgroundColor: Colors.black,
+  //           iconTheme: const IconThemeData(color: Colors.white),
+  //           elevation: 0,
+  //         ),
+  //         body: Center(
+  //           child: InteractiveViewer(
+  //             minScale: 0.5,
+  //             maxScale: 4.0,
+  //             child: Image.network(
+  //               imageUrl,
+  //               fit: BoxFit.contain,
+  //               loadingBuilder: (_, child, prog) => prog == null
+  //                   ? child
+  //                   : const Center(
+  //                       child: CircularProgressIndicator(
+  //                         valueColor: AlwaysStoppedAnimation(Colors.white),
+  //                       ),
+  //                     ),
+  //               errorBuilder: (_, __, ___) => Center(
+  //                 child: Column(
+  //                   mainAxisAlignment: MainAxisAlignment.center,
+  //                   children: [
+  //                     const Icon(
+  //                       Icons.broken_image_rounded,
+  //                       size: 64,
+  //                       color: Colors.white70,
+  //                     ),
+  //                     const SizedBox(height: 16),
+  //                     Text(
+  //                       'Failed',
+  //                       style: AppTypography.bodyLarge.copyWith(
+  //                         color: Colors.white70,
+  //                       ),
+  //                     ),
+  //                   ],
+  //                 ),
+  //               ),
+  //             ),
+  //           ),
+  //         ),
+  //       ),
+  //     ),
+  //   );
+  // }
 
   Future<void> _loadMeetingRequestsCount() async {
     try {
@@ -442,8 +491,11 @@ class _HomeDrawerState extends State<HomeDrawer> {
                                   child: AnimatedRankAvatar(
                                     avatarUrl: _profile!.avatar,
                                     userName: _profile!.fullName,
-                                    medalRank: _profile!.medalRank,
-                                    size: AppAvatarSizes.getDiameter(AppAvatarSizes.large),
+                                    showRank:
+                                        false, // Badge removed as requested
+                                    size: AppAvatarSizes.getDiameter(
+                                      AppAvatarSizes.large,
+                                    ),
                                   ),
                                 ),
                                 const SizedBox(width: 12),
@@ -462,15 +514,15 @@ class _HomeDrawerState extends State<HomeDrawer> {
                                               _profile!.fullName.isNotEmpty
                                                   ? _profile!.fullName
                                                   : 'User',
-                                              style: AppTypography.bodyLarge.copyWith(
-                                                color: Colors.white,
-                                                fontWeight: FontWeight.bold,
-                                              ),
+                                              style: AppTypography.bodyLarge
+                                                  .copyWith(
+                                                    color: Colors.white,
+                                                    fontWeight: FontWeight.bold,
+                                                  ),
                                               maxLines: 1,
                                               overflow: TextOverflow.ellipsis,
                                             ),
                                           ),
-                                          RankBadgeWidget(rank: _profile!.medalRank, size: 24),
                                         ],
                                       ),
                                       const SizedBox(height: 4),
@@ -777,7 +829,10 @@ class _HomeDrawerState extends State<HomeDrawer> {
                     child: InkWell(
                       onTap: () {
                         // Capture root context before popping
-                        final rootContext = Navigator.of(context, rootNavigator: true).context;
+                        final rootContext = Navigator.of(
+                          context,
+                          rootNavigator: true,
+                        ).context;
                         Navigator.pop(context);
                         _cachedProfile = null;
                         DialogUtils.showLogoutDialog(rootContext);

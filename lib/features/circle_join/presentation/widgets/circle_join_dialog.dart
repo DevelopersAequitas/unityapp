@@ -94,8 +94,11 @@ class _CircleJoinDialogState extends State<CircleJoinDialog> {
           actions: [
             Padding(
               padding: const EdgeInsets.only(bottom: 12, right: 8),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.end,
+              child: Wrap(
+                alignment: WrapAlignment.end,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 8,
+                runSpacing: 8,
                 children: [
                   TextButton(
                     onPressed: () => Navigator.of(context).pop(),
@@ -107,7 +110,6 @@ class _CircleJoinDialogState extends State<CircleJoinDialog> {
                       style: AppTypography.buttonOutline.copyWith(color: AppColor.textSecondary),
                     ),
                   ),
-                  const SizedBox(width: 8),
                   ElevatedButton(
                     onPressed: state.isSubmitting || !_canSubmit(state)
                         ? null

@@ -36,9 +36,9 @@ class CircleHeroBackground extends StatelessWidget {
       child: Stack(
         children: [
           Positioned(
-            bottom: 32,
+            top: 70, // Moved to top left to avoid overlap and use available space
             left: padding,
-            right: padding,
+            right: padding + heroLogoSize + 16, // Ensure it doesn't overlap logo horizontally if they meet
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
