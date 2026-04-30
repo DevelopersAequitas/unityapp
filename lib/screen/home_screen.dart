@@ -31,6 +31,7 @@ import 'package:unity/screen/coins_screen.dart';
 import 'package:unity/screen/timeline_feed_screen.dart';
 import 'package:unity/screen/events_list_screen.dart';
 import 'package:unity/screen/event_gallery_screen.dart';
+import 'package:unity/features/leaderboard/presentation/screens/leaderboard_screen.dart';
 import 'package:unity/services/profile_service.dart';
 import 'package:unity/models/circle_model.dart';
 import 'package:unity/screen/circle_group_chat_screen.dart';
@@ -1466,7 +1467,7 @@ Just explore and see if it resonates.''';
                                   Navigator.push(
                                     context,
                                     MaterialPageRoute(
-                                      builder: (context) => const CoinsScreen(),
+                                      builder: (context) => const LeaderboardScreen(),
                                     ),
                                   );
                                 },

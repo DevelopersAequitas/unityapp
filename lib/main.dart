@@ -56,6 +56,10 @@ import 'package:unity/features/profile/domain/usecases/get_referral_code_usecase
 import 'package:unity/features/profile/domain/usecases/generate_referral_code_usecase.dart';
 import 'package:unity/features/profile/domain/usecases/get_cached_profile_usecase.dart';
 import 'package:unity/features/profile/presentation/bloc/profile_bloc.dart';
+import 'package:unity/features/leaderboard/data/datasources/leaderboard_remote_data_source.dart';
+import 'package:unity/features/leaderboard/data/repositories_impl/leaderboard_repository_impl.dart';
+import 'package:unity/features/leaderboard/domain/usecases/get_coin_leaderboard_usecase.dart';
+import 'package:unity/features/leaderboard/presentation/bloc/leaderboard_bloc.dart';
 
 /// Global navigator key so we can show in‑app notification banners and
 /// navigate to screens from anywhere (including FCM listeners).
@@ -198,6 +202,16 @@ class _MyAppState extends State<MyApp> {
                   getReferralCodeUseCase: GetReferralCodeUseCase(repository),
                   generateReferralCodeUseCase: GenerateReferralCodeUseCase(repository),
                   getCachedProfileUseCase: GetCachedProfileUseCase(repository),
+                );
+              },
+            ),
+            BlocProvider<LeaderboardBloc>(
+              create: (context) {
+                final apiService = ApiService();
+                final dataSource = LeaderboardRemoteDataSourceImpl(apiService: apiService);
+                final repository = LeaderboardRepositoryImpl(remoteDataSource: dataSource);
+                return LeaderboardBloc(
+                  getCoinLeaderboardUseCase: GetCoinLeaderboardUseCase(repository: repository),
                 );
               },
             ),

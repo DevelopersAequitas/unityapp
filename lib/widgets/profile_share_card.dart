@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:unity/features/profile/domain/entities/profile_entity.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 
 class ProfileShareCard extends StatelessWidget {
   final ProfileEntity profile;
@@ -215,14 +216,43 @@ class ProfileShareCard extends StatelessWidget {
                 if (profile.socialLinks?.instagram != null) _buildSocialIcon('assets/instagram.png'),
               ],
               const Spacer(),
-              if (profile.experienceYears != null)
-                Text(
-                  '${profile.experienceYears}Y+ Experience',
-                  style: AppTypography.bodySmall.copyWith(
-                    color: Colors.grey,
-                    fontWeight: FontWeight.bold,
+              // QR Code and Experience
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: Colors.grey[100]!),
+                    ),
+                    child: QrImageView(
+                      data: 'https://peersunity.com/profile?=${profile.id}',
+                      version: QrVersions.auto,
+                      size: 80.0,
+                      gapless: false,
+                      eyeStyle: const QrEyeStyle(
+                        eyeShape: QrEyeShape.square,
+                        color: Colors.black,
+                      ),
+                      dataModuleStyle: const QrDataModuleStyle(
+                        dataModuleShape: QrDataModuleShape.square,
+                        color: Colors.black,
+                      ),
+                    ),
                   ),
-                ),
+                  const SizedBox(height: 8),
+                  if (profile.experienceYears != null)
+                    Text(
+                      '${profile.experienceYears}Y+ Experience',
+                      style: AppTypography.bodySmall.copyWith(
+                        color: Colors.grey,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                ],
+              ),
             ],
           ),
 

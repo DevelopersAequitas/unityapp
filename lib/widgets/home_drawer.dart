@@ -23,6 +23,7 @@ import 'package:unity/screen/blocked_users_screen.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:unity/utils/dialog_utils.dart';
 import 'package:unity/screen/invoice_list_screen.dart';
+import 'package:unity/features/leaderboard/presentation/screens/leaderboard_screen.dart';
 
 class HomeDrawer extends StatefulWidget {
   const HomeDrawer({super.key});
@@ -634,6 +635,25 @@ class _HomeDrawerState extends State<HomeDrawer> {
                           showOnlyVideos: true,
                           title: 'Videos',
                         ),
+                      ),
+                    );
+                  },
+                ),
+                const Divider(
+                  height: 1,
+                  thickness: 1,
+                  indent: 16,
+                  endIndent: 16,
+                ),
+                _buildDrawerMenuItem(
+                  icon: Iconsax.ranking,
+                  title: 'Leaderboard',
+                  onTap: () {
+                    Navigator.pop(context);
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => const LeaderboardScreen(),
                       ),
                     );
                   },
