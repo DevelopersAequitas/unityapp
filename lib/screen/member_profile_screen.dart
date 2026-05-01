@@ -5,7 +5,7 @@ import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/services/connection_service.dart';
 import 'package:unity/services/api_service.dart';
 import 'package:unity/models/member_model.dart';
-import 'package:unity/widgets/shared_app_bar.dart';
+import 'package:unity/shared_widgets/shared_app_bar.dart';
 import 'package:unity/widgets/shimmer_widget.dart';
 import 'package:unity/widgets/full_screen_image_viewer.dart';
 import 'package:unity/widgets/expandable_text.dart';

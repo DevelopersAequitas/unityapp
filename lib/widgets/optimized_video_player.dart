@@ -94,90 +94,58 @@ class _OptimizedVideoPlayerState extends State<OptimizedVideoPlayer> {
       _hasError = false;
     });
 
-    if (Platform.isAndroid) {
-      // 🟢 ANDROID: Direct URL playback (Old type)
-      try {
-        print('🤖 OptimizedVideoPlayer: Android Direct Play');
-        final controller = VideoPlayerController.networkUrl(
-          Uri.parse(resolvedUrl),
-        );
+    VideoPlayerController? controller;
 
-        await controller.initialize();
-        await controller.setLooping(widget.loop);
-        await controller.setVolume(_isMuted ? 0 : 1);
+    try {
+      final isNetwork =
+          resolvedUrl.startsWith('http://') ||
+          resolvedUrl.startsWith('https://');
 
-        if (!mounted) {
-          controller.dispose();
+      print(
+        '🌐 OptimizedVideoPlayer: Network=$isNetwork, Platform=${Platform.operatingSystem}',
+      );
+
+      controller = await _createInitializedController(
+        resolvedUrl,
+        isNetwork: isNetwork,
+      );
+
+      await _attachController(controller);
+      print('✅ OptimizedVideoPlayer: READY_TO_PLAY\n');
+    } catch (e, stackTrace) {
+      if (!mounted) return;
+
+      if (_shouldTryLocalFallback(e)) {
+        print('↩️ OptimizedVideoPlayer: attempting iOS local-file fallback');
+
+        try {
+          final localFile = await _downloadVideoToTemporaryFile(resolvedUrl);
+          _fallbackVideoFile = localFile;
+
+          controller?.dispose();
+          controller = await _createInitializedController(
+            localFile.path,
+            isNetwork: false,
+            useLocalFile: true,
+          );
+
+          await _attachController(controller);
+          print('✅ OptimizedVideoPlayer: LOCAL_FILE_FALLBACK_READY\n');
+          return;
+        } catch (fallbackError, fallbackStackTrace) {
+          controller?.dispose();
+          _logVideoLoadFailure(
+            fallbackError,
+            fallbackStackTrace,
+            resolvedUrl,
+            fallbackAttempt: true,
+          );
           return;
         }
-
-        setState(() {
-          _controller = controller;
-          _isInitializing = false;
-        });
-
-        if (widget.autoPlay && _isVisible) {
-          await controller.play();
-        }
-        print('✅ OptimizedVideoPlayer: Android Ready\n');
-      } catch (e, stackTrace) {
-        if (!mounted) return;
-        _logVideoLoadFailure(e, stackTrace, resolvedUrl);
       }
-    } else {
-      // 🍎 IOS / OTHERS: Optimized logic with fallback
-      VideoPlayerController? controller;
-      try {
-        final isNetwork =
-            resolvedUrl.startsWith('http://') ||
-            resolvedUrl.startsWith('https://');
 
-        print(
-          '🌐 OptimizedVideoPlayer: Network=$isNetwork, Platform=${Platform.operatingSystem}',
-        );
-
-        controller = await _createInitializedController(
-          resolvedUrl,
-          isNetwork: isNetwork,
-        );
-
-        await _attachController(controller);
-        print('✅ OptimizedVideoPlayer: READY_TO_PLAY (iOS/Other)\n');
-      } catch (e, stackTrace) {
-        if (!mounted) return;
-
-        if (_shouldTryLocalFallback(e)) {
-          print('↩️ OptimizedVideoPlayer: attempting iOS local-file fallback');
-
-          try {
-            final localFile = await _downloadVideoToTemporaryFile(resolvedUrl);
-            _fallbackVideoFile = localFile;
-
-            controller?.dispose();
-            controller = await _createInitializedController(
-              localFile.path,
-              isNetwork: false,
-              useLocalFile: true,
-            );
-
-            await _attachController(controller);
-            print('✅ OptimizedVideoPlayer: LOCAL_FILE_FALLBACK_READY\n');
-            return;
-          } catch (fallbackError, fallbackStackTrace) {
-            controller?.dispose();
-            _logVideoLoadFailure(
-              fallbackError,
-              fallbackStackTrace,
-              resolvedUrl,
-              fallbackAttempt: true,
-            );
-            return;
-          }
-        }
-
-        controller?.dispose();
-        _logVideoLoadFailure(e, stackTrace, resolvedUrl);
-      }
+      controller?.dispose();
+      _logVideoLoadFailure(e, stackTrace, resolvedUrl);
     }
   }
 
@@ -351,7 +319,11 @@ class _OptimizedVideoPlayerState extends State<OptimizedVideoPlayer> {
       }
     }
 
-    if (mounted) setState(() {});
+    if (mounted) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) setState(() {});
+      });
+    }
   }
 
   Future<void> _toggleMute() async {

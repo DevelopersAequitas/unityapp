@@ -155,35 +155,29 @@ class ProfileModel extends ProfileEntity {
   }
 
   static String _extractProfilePhotoUrl(Map<String, dynamic> profileData) {
+    String? url;
     if (profileData['profile_photo'] is Map<String, dynamic>) {
       final profilePhoto = profileData['profile_photo'] as Map<String, dynamic>;
-      final url = profilePhoto['url']?.toString();
-      if (url != null && url.isNotEmpty && url.startsWith('http')) {
-        return url;
-      }
+      url = profilePhoto['url']?.toString();
     }
-    final url = profileData['profile_photo_url']?.toString() ??
-        profileData['avatar_url']?.toString() ??
-        profileData['avatar']?.toString();
-    if (url != null && url.isNotEmpty && url.startsWith('http')) {
-      return url;
-    }
-    return 'assets/peersuser.png';
+    
+    url ??= profileData['profile_photo_url']?.toString() ??
+          profileData['avatar_url']?.toString() ??
+          profileData['avatar']?.toString();
+
+    return url ?? '';
   }
 
   static String? extractCoverPhotoUrl(Map<String, dynamic> profileData) {
+    String? url;
     if (profileData['cover_photo'] is Map<String, dynamic>) {
       final coverPhoto = profileData['cover_photo'] as Map<String, dynamic>;
-      final url = coverPhoto['url']?.toString();
-      if (url != null && url.isNotEmpty && url.startsWith('http')) {
-        return url;
-      }
+      url = coverPhoto['url']?.toString();
     }
-    final direct = profileData['cover_photo_url']?.toString() ??
-        profileData['cover_url']?.toString();
-    if (direct != null && direct.isNotEmpty && direct.startsWith('http')) {
-      return direct;
-    }
-    return null;
+    
+    url ??= profileData['cover_photo_url']?.toString() ??
+          profileData['cover_url']?.toString();
+
+    return url;
   }
 }

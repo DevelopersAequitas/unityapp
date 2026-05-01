@@ -3,13 +3,14 @@ import 'package:flutter/services.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:unity/screen/main_layout_screen.dart';
+import 'package:unity/services/profile_service.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/theme/avatar/app_avatar_sizes.dart';
 import 'package:unity/widgets/bottom_nav_bar.dart';
-import 'package:unity/widgets/shared_app_bar.dart';
+import 'package:unity/shared_widgets/shared_app_bar.dart';
 import 'package:unity/widgets/shimmer_widget.dart';
-import 'package:unity/screen/home_screen.dart';
+import 'package:unity/features/home/presentation/screens/home_screen.dart';
 import 'package:unity/screen/latest_updates_screen.dart';
 import 'package:unity/screen/create_post_screen.dart';
 import 'package:unity/widgets/activities_bottom_sheet.dart';
@@ -18,7 +19,10 @@ import 'package:unity/widgets/rank_badge_widget.dart';
 import 'package:unity/widgets/animated_rank_avatar.dart';
 import 'package:unity/services/api_service.dart';
 import 'package:unity/services/connection_service.dart';
-import 'package:unity/services/profile_service.dart';
+import 'package:unity/services/settings_preferences_service.dart';
+import 'package:unity/features/home/presentation/bloc/home_bloc.dart';
+import 'package:unity/features/home/presentation/bloc/home_event.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity/models/member_model.dart';
 import 'package:unity/screen/members_list_screen.dart';
 import 'package:unity/screen/member_profile_screen.dart';
@@ -952,9 +956,7 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
       });
 
       // Keep bottom navigation badge synced when requests load
-      final layoutState = context
-          .findAncestorStateOfType<MainLayoutScreenState>();
-      layoutState?.refreshRequestsCount();
+      context.read<HomeBloc>().add(const FetchHomeStats(silent: true));
     } catch (e, stackTrace) {
       print('Error loading connection requests: $e');
       print('Stack trace: $stackTrace');
@@ -2239,11 +2241,9 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
                                   });
 
                                   // Sync bottom badge count
-                                  final layoutState = context
-                                      .findAncestorStateOfType<
-                                        MainLayoutScreenState
-                                      >();
-                                  layoutState?.refreshRequestsCount();
+                                  context.read<HomeBloc>().add(
+                                    const FetchHomeStats(silent: true),
+                                  );
 
                                   // Reload connections
                                   _loadConnections();
@@ -2309,11 +2309,9 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
                               });
 
                               // Sync bottom badge count
-                              final layoutState = context
-                                  .findAncestorStateOfType<
-                                    MainLayoutScreenState
-                                  >();
-                              layoutState?.refreshRequestsCount();
+                              context.read<HomeBloc>().add(
+                                const FetchHomeStats(silent: true),
+                              );
 
                               ScaffoldMessenger.of(context).showSnackBar(
                                 const SnackBar(
@@ -3187,7 +3185,9 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
                         child: AnimatedRankAvatar(
                           avatarUrl: member.profilePhotoUrl ?? defaultUserImage,
                           userName: member.displayName,
-                          size: AppAvatarSizes.getDiameter(AppAvatarSizes.large - 2),
+                          size: AppAvatarSizes.getDiameter(
+                            AppAvatarSizes.large - 2,
+                          ),
                           showRank: false,
                         ),
                       ),

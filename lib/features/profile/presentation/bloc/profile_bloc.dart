@@ -34,6 +34,16 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
     on<LoadProfileEvent>(_onLoadProfile);
     on<RefreshMembershipEvent>(_onRefreshMembership);
     on<LoadReferralEvent>(_onLoadReferral);
+    on<SetDownloadingImageEvent>(_onSetDownloadingImage);
+  }
+
+  void _onSetDownloadingImage(
+    SetDownloadingImageEvent event,
+    Emitter<ProfileState> emit,
+  ) {
+    if (state is ProfileSuccess) {
+      emit((state as ProfileSuccess).copyWith(isDownloadingImage: event.isDownloading));
+    }
   }
 
   Future<void> _onLoadProfile(

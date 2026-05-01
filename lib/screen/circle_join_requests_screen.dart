@@ -14,7 +14,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity/screen/circle_details_screen.dart';
 import 'package:unity/widgets/animated_pay_now_button.dart';
 import 'package:unity/widgets/premium_package_bottom_sheet.dart';
-import 'package:unity/widgets/shared_app_bar.dart';
+import 'package:unity/shared_widgets/shared_app_bar.dart';
 
 class CircleJoinRequestsScreen extends StatefulWidget {
   /// 0 = Activities, 1 = Request Status

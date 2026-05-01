@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/models/profile_model.dart';
-import 'package:unity/widgets/shared_app_bar.dart';
+import 'package:unity/shared_widgets/shared_app_bar.dart';
 
 class BadgesScreen extends StatelessWidget {
   final List<BadgeModel> badges;

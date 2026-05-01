@@ -26,23 +26,63 @@ class NotificationTile extends StatelessWidget {
     }
   }
 
+  IconData _getIcon() {
+    if (item.isMessage) return Icons.chat_bubble_outline_rounded;
+    if (item.isMeetingNotification) return Icons.calendar_today_rounded;
+    final type = item.type.toLowerCase();
+    if (type.contains('connection')) return Icons.person_add_outlined;
+    if (type.contains('circle')) return Icons.group_outlined;
+    if (type.contains('business')) return Icons.business_center_outlined;
+    if (type.contains('referral')) return Icons.card_giftcard_rounded;
+    return Icons.notifications_none_rounded;
+  }
+
+  Color _getIconColor() {
+    if (item.isMessage) return Colors.blue;
+    if (item.isMeetingNotification) return Colors.orange;
+    final type = item.type.toLowerCase();
+    if (type.contains('connection')) return Colors.teal;
+    if (type.contains('circle')) return Colors.purple;
+    return AppColor.primary;
+  }
+
   @override
   Widget build(BuildContext context) {
+    final iconColor = _getIconColor();
+    
     return InkWell(
       onTap: onTap,
       onLongPress: onLongPress,
       borderRadius: BorderRadius.circular(14),
       child: Container(
-        margin: const EdgeInsets.only(bottom: 10),
-        padding: const EdgeInsets.all(14),
+        margin: const EdgeInsets.only(bottom: 8),
+        padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: item.isRead ? Colors.white : iconColor.withOpacity(0.04),
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: AppColor.cardBorder),
+          border: Border.all(
+            color: item.isRead ? AppColor.cardBorder : iconColor.withOpacity(0.1),
+          ),
+          boxShadow: item.isRead ? null : [
+            BoxShadow(
+              color: iconColor.withOpacity(0.05),
+              blurRadius: 10,
+              offset: const Offset(0, 4),
+            ),
+          ],
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: iconColor.withOpacity(0.1),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(_getIcon(), color: iconColor, size: 20),
+            ),
+            const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -53,12 +93,14 @@ class NotificationTile extends StatelessWidget {
                       Expanded(
                         child: Text(
                           item.title,
-                          style: AppTypography.titleSmall.withColor(
-                            AppColor.textHeading,
+                          style: AppTypography.titleSmall.copyWith(
+                            color: AppColor.textHeading,
+                            fontWeight: item.isRead ? FontWeight.w500 : FontWeight.w700,
+                            fontSize: 14,
                           ),
                         ),
                       ),
-                      const SizedBox(width: 10),
+                      const SizedBox(width: 8),
                       Text(
                         _formatDate(item.createdAt),
                         style: AppTypography.captionSmall.withColor(
@@ -66,43 +108,31 @@ class NotificationTile extends StatelessWidget {
                         ),
                         textAlign: TextAlign.right,
                       ),
+                      if (!item.isRead) ...[
+                        const SizedBox(width: 6),
+                        Container(
+                          width: 6,
+                          height: 6,
+                          decoration: BoxDecoration(
+                            color: iconColor,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                      ],
                     ],
                   ),
-                  if (item.body.isNotEmpty) ...[
-                    const SizedBox(height: 6),
-                    Text(
-                      item.body,
-                      style: AppTypography.bodySmall.withColor(
-                        AppColor.textSecondary,
-                      ),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ],
+                  const SizedBox(height: 4),
+                  Text(
+                    item.body,
+                    style: AppTypography.bodySmall.withColor(
+                      AppColor.textSecondary,
+                    ).copyWith(height: 1.3),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ],
               ),
             ),
-            const SizedBox(width: 8),
-            if (item.isMeetingNotification)
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 6,
-                ),
-                decoration: BoxDecoration(
-                  color: AppColor.primary.withOpacity(0.15),
-                  borderRadius: BorderRadius.circular(6),
-                ),
-                child: Text(
-                  'Meeting',
-                  style: AppTypography.bodySmall.copyWith(
-                    color: AppColor.primary,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-            const SizedBox(width: 8),
-            const Icon(Icons.chevron_right_rounded, color: Colors.grey),
           ],
         ),
       ),

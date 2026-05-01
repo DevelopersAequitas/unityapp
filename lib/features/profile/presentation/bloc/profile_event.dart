@@ -34,3 +34,11 @@ class LoadReferralEvent extends ProfileEvent {
 class GenerateReferralCodeEvent extends ProfileEvent {
   const GenerateReferralCodeEvent();
 }
+
+class SetDownloadingImageEvent extends ProfileEvent {
+  final bool isDownloading;
+  const SetDownloadingImageEvent(this.isDownloading);
+
+  @override
+  List<Object?> get props => [isDownloading];
+}

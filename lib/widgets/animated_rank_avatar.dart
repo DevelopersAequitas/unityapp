@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:unity/utils/rank_utils.dart';
+import 'package:unity/utils/media_url_utils.dart';
 import 'package:unity/theme/color/app_color.dart';
 
 /// Instagram-style animated profile avatar.
@@ -26,13 +27,21 @@ class AnimatedRankAvatar extends StatelessWidget {
     this.showRank = true,
   });
 
+  String _getResolvedUrl() {
+    return MediaUrlUtils.resolveMediaUrl(avatarUrl);
+  }
+
   bool _isDefaultAvatar() {
-    final t = avatarUrl.trim();
+    final raw = avatarUrl.trim().toLowerCase();
+    final keywords = ['project', 'design', 'flame', 'nature', 'book', 'default'];
+    if (keywords.contains(raw)) return true;
+
+    final t = _getResolvedUrl();
     return t.isEmpty || t == 'assets/peersuser.png' || (!t.startsWith('http') && !t.startsWith('assets/'));
   }
 
   ImageProvider? _resolveImage() {
-    final t = avatarUrl.trim();
+    final t = _getResolvedUrl();
     if (t.isEmpty || t == 'assets/peersuser.png') return null;
     if (t.startsWith('http')) return NetworkImage(t);
     if (t.startsWith('assets/')) return AssetImage(t);

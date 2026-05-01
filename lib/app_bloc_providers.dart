@@ -54,11 +54,20 @@ import 'package:unity/features/leaderboard/data/repositories_impl/leaderboard_re
 import 'package:unity/features/leaderboard/domain/usecases/get_coin_leaderboard_usecase.dart';
 import 'package:unity/features/leaderboard/presentation/bloc/leaderboard_bloc.dart';
 
+import 'package:unity/features/home/presentation/bloc/home_bloc.dart';
+import 'package:unity/features/home/presentation/bloc/home_event.dart';
+import 'package:unity/features/home/data/repositories_impl/home_repository_impl.dart';
+
 /// All application-level [BlocProvider]s in one place.
 ///
 /// Import this file and pass [appBlocProviders] directly to
 /// [MultiBlocProvider.providers] to keep `main.dart` minimal.
 List<BlocProvider> get appBlocProviders => [
+      BlocProvider<HomeBloc>(
+        create: (context) => HomeBloc(
+          repository: HomeRepositoryImpl(),
+        )..add(const FetchHomeStats()),
+      ),
       BlocProvider<AuthBloc>(
         create: (context) =>
             AuthBloc(storageService: StorageService())
@@ -108,6 +117,8 @@ List<BlocProvider> get appBlocProviders => [
             getNotificationsUseCase: GetNotificationsUseCase(repository),
             markNotificationAsReadUseCase:
                 MarkNotificationAsReadUseCase(repository),
+            markAllNotificationsAsReadUseCase:
+                MarkAllNotificationsAsReadUseCase(repository),
             clearAllNotificationsUseCase:
                 ClearAllNotificationsUseCase(repository),
           );

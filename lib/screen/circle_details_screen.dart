@@ -8,7 +8,7 @@ import 'package:unity/screen/circle_members_screen.dart';
 import 'package:unity/features/profile/presentation/screens/profile_screen.dart';
 import 'package:unity/models/circle_model.dart';
 import 'package:unity/services/circle_service.dart';
-import 'package:unity/widgets/shared_app_bar.dart';
+import 'package:unity/shared_widgets/shared_app_bar.dart';
 import 'package:unity/widgets/animated_rank_avatar.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity/features/circle_join/presentation/bloc/circle_join_bloc.dart';

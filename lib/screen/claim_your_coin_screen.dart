@@ -7,7 +7,7 @@ import 'package:unity/bloc/coin/coin_bloc.dart';
 import 'package:unity/bloc/coin/coin_state.dart';
 import 'package:unity/bloc/coin/coin_event.dart';
 import 'package:intl/intl.dart';
-import 'package:unity/widgets/shared_app_bar.dart';
+import 'package:unity/shared_widgets/shared_app_bar.dart';
 
 enum QuestStatus { notStarted, inProgress, completed }
 

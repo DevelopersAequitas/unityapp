@@ -10,7 +10,7 @@ import 'package:unity/models/circle_model.dart';
 import 'package:unity/services/circle_chat_service.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
-import 'package:unity/widgets/shared_app_bar.dart';
+import 'package:unity/shared_widgets/shared_app_bar.dart';
 import 'package:unity/widgets/circle_chat_widget/circle_chat_inputbar.dart';
 import 'package:unity/screen/image_editor_screen.dart';
 import 'package:unity/widgets/chat_widgets/chat_emoji_picker.dart';
@@ -21,6 +21,7 @@ import 'package:unity/widgets/voice_message_player.dart';
 import 'package:unity/widgets/optimized_video_player.dart';
 import 'package:photo_view/photo_view.dart';
 import 'package:unity/widgets/rank_badge_widget.dart';
+import 'package:unity/shared_widgets/unified_chat_bubble.dart';
 
 class CircleGroupChatScreen extends StatelessWidget {
   final CircleModel circle;
@@ -40,7 +41,7 @@ class CircleGroupChatScreen extends StatelessWidget {
           final selectedCount = state is CircleChatLoaded ? state.selectedMessageIds.length : 0;
 
           return Scaffold(
-            backgroundColor: const Color(0xFFF0F2F5),
+            backgroundColor: AppColor.backgroundDark,
             appBar: SharedAppBar(
               title: isSelectionMode
                   ? Text('$selectedCount selected', style: AppTypography.bodyMedium.semiBold)
@@ -265,8 +266,44 @@ class _MessageBubble extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isMe = message.isMine;
-    return GestureDetector(
+    // Map attachment if exists
+    final List<UnifiedAttachment> unifiedAttachments = [];
+    if (message.attachment != null && message.attachment!.isNotEmpty) {
+      ChatAttachmentType type = ChatAttachmentType.file;
+      final lowerAttr = message.attachment!.toLowerCase();
+      
+      if (message.messageType == 'image' || 
+          ['jpg', 'jpeg', 'png', 'gif', 'webp'].any((e) => lowerAttr.contains('.$e'))) {
+        type = ChatAttachmentType.image;
+      } else if (message.messageType == 'video' || 
+                 ['mp4', 'mov', 'avi', 'webm'].any((e) => lowerAttr.contains('.$e'))) {
+        // Special check for audio hidden as video
+        final isActuallyAudio = lowerAttr.contains('audio') || lowerAttr.contains('voice');
+        type = isActuallyAudio ? ChatAttachmentType.voice : ChatAttachmentType.video;
+      } else if (message.messageType == 'voice' || message.messageType == 'audio' ||
+                 ['m4a', 'mp3', 'wav', 'aac', 'opus'].any((e) => lowerAttr.contains('.$e'))) {
+        type = ChatAttachmentType.voice;
+      }
+
+      unifiedAttachments.add(UnifiedAttachment(
+        url: message.attachment!,
+        name: 'Attachment',
+        type: type,
+      ));
+    }
+
+    return UnifiedChatBubble(
+      id: message.id,
+      content: message.messageText,
+      time: message.formattedTime(),
+      isMine: message.isMine,
+      senderName: message.isMine ? null : message.sender.name,
+      senderAvatar: message.isMine ? null : message.sender.profilePhotoUrl,
+      senderMedal: message.isMine ? null : message.sender.medalRank,
+      isRead: message.readCount > 0,
+      attachments: unifiedAttachments,
+      isSelectionMode: isSelectionMode,
+      isSelected: isSelected,
       onLongPress: () {
         if (!isSelectionMode) {
           context.read<CircleChatBloc>().add(CircleChatSelectionModeToggled(message.id));
@@ -277,195 +314,11 @@ class _MessageBubble extends StatelessWidget {
           context.read<CircleChatBloc>().add(CircleChatMessageSelected(message.id));
         }
       },
-      child: Container(
-        color: isSelected ? AppColor.primary.withOpacity(0.1) : Colors.transparent,
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-        child: Row(
-          children: [
-            if (isSelectionMode)
-              Padding(
-                padding: const EdgeInsets.only(right: 12),
-                child: Icon(
-                  isSelected ? Icons.check_circle : Icons.radio_button_unchecked,
-                  color: isSelected ? AppColor.primary : Colors.grey,
-                  size: 20,
-                ),
-              ),
-            Expanded(
-              child: Align(
-                alignment: isMe ? Alignment.centerRight : Alignment.centerLeft,
-                child: Container(
-                  constraints: BoxConstraints(
-                    maxWidth: MediaQuery.of(context).size.width * 0.7,
-                  ),
-                  decoration: BoxDecoration(
-                    color: isMe ? const Color(0xFFE7FFDB) : Colors.white,
-                    borderRadius: BorderRadius.circular(12),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withOpacity(0.05),
-                        blurRadius: 2,
-                        offset: const Offset(0, 1),
-                      ),
-                    ],
-                  ),
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      if (!isMe)
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 4),
-                          child: Row(
-                            children: [
-                              Flexible(
-                                child: Text(
-                                  message.sender.name,
-                                  style: AppTypography.captionSmall.semiBold.withColor(
-                                    AppColor.primary,
-                                  ),
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                              RankBadgeWidget(rank: message.sender.medalRank, size: 24, padding: 4),
-                            ],
-                          ),
-                        ),
-                      _buildMessageContent(context),
-                      const SizedBox(height: 4),
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            message.formattedTime(),
-                            style: AppTypography.captionSmall
-                                .withColor(AppColor.textSecondary)
-                                .copyWith(fontSize: 10),
-                          ),
-                          if (isMe) ...[
-                            const SizedBox(width: 4),
-                            Icon(
-                              message.readCount > 0 ? Icons.done_all : Icons.done,
-                              size: 14,
-                              color: message.readCount > 0 ? Colors.blue : Colors.grey,
-                            ),
-                          ],
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildMessageContent(BuildContext context) {
-    final attachment = message.attachment?.toLowerCase() ?? '';
-    final isAudio = message.messageType == 'voice' || 
-                    message.messageType == 'audio' || 
-                    message.messageType == 'voice_note' ||
-                    attachment.endsWith('.m4a') ||
-                    attachment.endsWith('.mp3') ||
-                    attachment.endsWith('.wav') ||
-                    attachment.endsWith('.aac') ||
-                    attachment.endsWith('.opus') ||
-                    (attachment.endsWith('.mp4') && (attachment.contains('audio') || attachment.contains('voice')));
-
-    switch (message.messageType) {
-      case 'image':
-      case 'photo':
-        return _buildImageContent(context);
-      case 'video':
-        if (isAudio) return _buildVoiceContent();
-        return _buildVideoContent(context);
-      case 'voice':
-      case 'audio':
-      case 'voice_note':
-        return _buildVoiceContent();
-      default:
-        if (isAudio) return _buildVoiceContent();
-        // If it's unknown but has attachment, it might be an image
-        if (message.attachment != null && message.attachment!.isNotEmpty) {
-          return _buildImageContent(context);
-        }
-        return Text(message.messageText, style: AppTypography.bodyMedium);
-    }
-  }
-
-  Widget _buildImageContent(BuildContext context) {
-    final url = MediaUrlUtils.resolveMediaUrl(message.attachment);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        GestureDetector(
-          onTap: () => _showFullScreenImage(context, url),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(8),
-            child: Image.network(
-              url,
-              fit: BoxFit.cover,
-              errorBuilder: (ctx, _, __) =>
-                  const Icon(Icons.broken_image, size: 50),
-            ),
-          ),
-        ),
-        if (message.messageText.isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.only(top: 4),
-            child: Text(message.messageText, style: AppTypography.bodyMedium),
-          ),
-      ],
-    );
-  }
-
-  Widget _buildVideoContent(BuildContext context) {
-    final url = MediaUrlUtils.resolveMediaUrl(message.attachment);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        GestureDetector(
-          onTap: () => _playVideo(context, url),
-          child: Stack(
-            alignment: Alignment.center,
-            children: [
-              Container(
-                height: 150,
-                width: double.infinity,
-                decoration: BoxDecoration(
-                  color: Colors.black12,
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: const Icon(
-                  Icons.video_library_outlined,
-                  size: 40,
-                  color: Colors.grey,
-                ),
-              ),
-              const CircleAvatar(
-                backgroundColor: Colors.white70,
-                child: Icon(Icons.play_arrow, color: Colors.black87),
-              ),
-            ],
-          ),
-        ),
-        if (message.messageText.isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.only(top: 4),
-            child: Text(message.messageText, style: AppTypography.bodyMedium),
-          ),
-      ],
-    );
-  }
-
-  Widget _buildVoiceContent() {
-    final url = MediaUrlUtils.resolveMediaUrl(message.attachment);
-    return VoiceMessagePlayer(
-      audioUrl: url,
-      duration: "0:00", // We could calculate this from backend if available
+      onSelectionTap: () {
+        context.read<CircleChatBloc>().add(CircleChatMessageSelected(message.id));
+      },
+      onShowFullScreenImage: (url, name) => _showFullScreenImage(context, url),
+      onPlayVideo: (url) => _playVideo(context, url),
     );
   }
 

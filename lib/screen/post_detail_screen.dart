@@ -2,13 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:unity/models/post_model.dart';
 import 'package:unity/services/post_service.dart';
 import 'package:unity/services/api_service.dart';
-import 'package:unity/widgets/post_card.dart';
+import 'package:unity/features/home/presentation/widgets/post_card/post_card.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/theme/avatar/app_avatar_sizes.dart';
 import 'dart:convert';
 
-import 'package:unity/widgets/shared_app_bar.dart';
+import 'package:unity/shared_widgets/shared_app_bar.dart';
 import 'package:unity/services/peer_service.dart';
 import 'package:unity/widgets/animated_rank_avatar.dart';
 
@@ -766,3 +766,4 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
     );
   }
 }
+
