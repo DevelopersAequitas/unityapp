@@ -148,20 +148,23 @@ flutter:
   # "family" key with the font family name, and a "fonts" key with a
   # list giving the asset and other descriptors for the font. For
   # example:
-  # fonts:
-  #   - family: Schyler
-  #     fonts:
-  #       - asset: fonts/Schyler-Regular.ttf
-  #       - asset: fonts/Schyler-Italic.ttf
-  #         style: italic
-  #   - family: Trajan Pro
-  #     fonts:
-  #       - asset: fonts/TrajanPro.ttf
-  #       - asset: fonts/TrajanPro_Bold.ttf
-  #         weight: 700
-  #
-  # For details regarding fonts from package dependencies,
-  # see https://flutter.dev/to/font-from-package
+  fonts:
+    - family: Libre_Franklin
+      fonts:
+        - asset: assets/fonts/Libre_Franklin/static/LibreFranklin-Light.ttf
+          weight: 300
+        - asset: assets/fonts/Libre_Franklin/static/LibreFranklin-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/Libre_Franklin/static/LibreFranklin-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Libre_Franklin/static/LibreFranklin-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/Libre_Franklin/static/LibreFranklin-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/Libre_Franklin/static/LibreFranklin-ExtraBold.ttf
+          weight: 800
+        - asset: assets/fonts/Libre_Franklin/static/LibreFranklin-Black.ttf
+          weight: 900
 
 # Flutter Launcher Icons configuration
 flutter_launcher_icons:

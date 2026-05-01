@@ -7,11 +7,10 @@ import 'package:unity/services/auth_storage.dart';
 import 'package:unity/services/access_control_service.dart';
 import 'package:unity/services/chat_cache_service.dart';
 import 'package:unity/services/chat_service.dart';
+import 'package:unity/services/push_notification_service.dart';
 import 'package:unity/services/version_check_service.dart';
-import 'package:unity/widgets/update_dialogs.dart';
 import 'package:unity/widgets/force_update_screen.dart';
 import 'package:unity/screen/main_layout_screen.dart';
-import 'package:unity/screen/home_screen.dart';
 import 'package:unity/screen/welcomescreen.dart';
 
 /// SplashScreen - Initial screen that checks authentication state
@@ -102,6 +101,9 @@ class _SplashScreenState extends State<SplashScreen> {
         // Preload chats and messages in background while user navigates
         // This ensures instant message loading when they open ChatListScreen
         _preloadChatCache();
+
+        // Initialize FCM: register token & set up notification-tap navigation.
+        PushNotificationService.instance.init();
 
         // Sync AuthBloc so state is consistent across the app
         context.read<AuthBloc>().add(AuthLoggedIn(token));

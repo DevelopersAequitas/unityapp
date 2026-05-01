@@ -685,12 +685,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             ).then((_) => _loadTotalImpactCount(silent: true));
           },
           child: Container(
-            padding: EdgeInsets.only(
-              left: compact ? 8 : 9,
-              right: compact ? 4 : 5,
-              top: compact ? 7 : 8,
-              bottom: compact ? 7 : 8,
-            ),
+            padding: EdgeInsets.all(8),
             decoration: BoxDecoration(
               color: Colors.white.withValues(alpha: 0.75),
               borderRadius: BorderRadius.circular(14),
@@ -1358,18 +1353,14 @@ Just explore and see if it resonates.''';
             preferredSize: const Size.fromHeight(kToolbarHeight + 20),
             child: SafeArea(
               child: Container(
-                margin: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 10,
-                ),
+                margin: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(20),
                   child: AppBar(
-                    primary: false,
+                    backgroundColor: AppColor.background,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(20),
                     ),
-                    // backgroundColor: const Color.fromARGB(255, 251, 251, 251),
                     leading: Builder(
                       builder: (context) => Stack(
                         clipBehavior: Clip.none,
@@ -1467,7 +1458,8 @@ Just explore and see if it resonates.''';
                                   Navigator.push(
                                     context,
                                     MaterialPageRoute(
-                                      builder: (context) => const LeaderboardScreen(),
+                                      builder: (context) =>
+                                          const LeaderboardScreen(),
                                     ),
                                   );
                                 },

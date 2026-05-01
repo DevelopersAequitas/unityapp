@@ -20,7 +20,6 @@ import 'package:unity/screen/post_detail_screen.dart';
 import 'package:unity/screen/qr_share_screen.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:share_plus/share_plus.dart';
-import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/models/profile_model.dart';
 import 'package:unity/screen/blocked_users_screen.dart';
 import 'package:unity/utils/dialog_utils.dart';

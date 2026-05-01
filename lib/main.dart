@@ -5,61 +5,12 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:sizer/sizer.dart';
 import 'package:unity/services/deep_link_service.dart';
 
-import 'package:unity/bloc/auth/auth_bloc.dart';
-import 'package:unity/bloc/auth/auth_event.dart';
-import 'package:unity/bloc/coin/coin_bloc.dart';
-import 'package:unity/bloc/coin/coin_event.dart';
-import 'package:unity/bloc/login/login_bloc.dart';
-import 'package:unity/bloc/post_feed/post_feed_bloc.dart';
-import 'package:unity/bloc/post_feed/post_feed_event.dart';
-import 'package:unity/bloc/register/register_bloc.dart';
 import 'package:unity/firebase_options.dart';
 import 'package:unity/http_overrides_stub.dart'
     if (dart.library.io) 'package:unity/http_overrides_io.dart'
     as http_overrides;
 import 'package:unity/screen/splash_screen.dart';
-import 'package:unity/services/auth_api_service.dart';
-import 'package:unity/services/auth_service.dart';
-import 'package:unity/services/storage_service.dart';
-import 'package:unity/theme/app_theme.dart';
-
-import 'package:unity/bloc/chat_list/chat_list_bloc.dart';
-import 'package:unity/services/chat_cache_service.dart';
-import 'package:unity/services/chat_service.dart';
-import 'package:unity/services/connection_service.dart';
-import 'package:unity/services/api_service.dart';
-
-import 'package:unity/features/requirements/data/datasources/requirement_remote_data_source.dart';
-import 'package:unity/features/requirements/data/repositories_impl/requirement_repository_impl.dart';
-import 'package:unity/features/requirements/domain/usecases/get_incompleted_requirements_usecase.dart';
-import 'package:unity/features/requirements/domain/usecases/complete_requirement_usecase.dart';
-import 'package:unity/features/requirements/domain/usecases/create_requirement_usecase.dart';
-import 'package:unity/features/requirements/domain/usecases/fulfill_requirement_usecase.dart';
-import 'package:unity/features/requirements/domain/usecases/get_my_requirements_usecase.dart';
-import 'package:unity/features/requirements/presentation/bloc/requirement_bloc.dart';
-import 'package:unity/features/notifications/data/datasources/notification_remote_data_source.dart';
-import 'package:unity/features/notifications/data/repositories_impl/notification_repository_impl.dart';
-import 'package:unity/features/notifications/domain/usecases/notification_usecases.dart';
-import 'package:unity/features/notifications/presentation/bloc/notification_bloc.dart';
-import 'package:unity/features/meetings/data/datasources/meeting_remote_data_source.dart';
-import 'package:unity/features/meetings/data/repositories_impl/meeting_repository_impl.dart';
-import 'package:unity/features/meetings/domain/usecases/meeting_usecases.dart';
-import 'package:unity/features/meetings/presentation/bloc/meeting_bloc.dart';
-import 'package:unity/features/profile/data/datasources/profile_remote_datasource.dart';
-import 'package:unity/features/profile/data/repositories_impl/profile_repository_impl.dart';
-import 'package:unity/features/profile/domain/usecases/get_profile_usecase.dart';
-import 'package:unity/features/profile/domain/usecases/get_user_posts_usecase.dart';
-import 'package:unity/features/profile/domain/usecases/get_member_detail_usecase.dart';
-import 'package:unity/features/profile/domain/usecases/refresh_membership_usecase.dart';
-import 'package:unity/features/profile/domain/usecases/get_my_connections_usecase.dart';
-import 'package:unity/features/profile/domain/usecases/get_referral_code_usecase.dart';
-import 'package:unity/features/profile/domain/usecases/generate_referral_code_usecase.dart';
-import 'package:unity/features/profile/domain/usecases/get_cached_profile_usecase.dart';
-import 'package:unity/features/profile/presentation/bloc/profile_bloc.dart';
-import 'package:unity/features/leaderboard/data/datasources/leaderboard_remote_data_source.dart';
-import 'package:unity/features/leaderboard/data/repositories_impl/leaderboard_repository_impl.dart';
-import 'package:unity/features/leaderboard/domain/usecases/get_coin_leaderboard_usecase.dart';
-import 'package:unity/features/leaderboard/presentation/bloc/leaderboard_bloc.dart';
+import 'package:unity/app_bloc_providers.dart';
 
 /// Global navigator key so we can show in‑app notification banners and
 /// navigate to screens from anywhere (including FCM listeners).
@@ -76,150 +27,24 @@ void main() async {
   http_overrides.initHttpOverrides();
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
+  // DeepLinkService is a singleton — initialise once here, before runApp.
+  DeepLinkService.instance.init();
   runApp(const MyApp());
 }
 
-class MyApp extends StatefulWidget {
+class MyApp extends StatelessWidget {
   const MyApp({super.key});
-
-  @override
-  State<MyApp> createState() => _MyAppState();
-}
-
-class _MyAppState extends State<MyApp> {
-  @override
-  void initState() {
-    super.initState();
-    // Initialize Deep Linking
-    DeepLinkService.instance.init();
-  }
-
-  @override
-  void dispose() {
-    DeepLinkService.instance.dispose();
-    super.dispose();
-  }
 
   @override
   Widget build(BuildContext context) {
     return Sizer(
       builder: (context, orientation, deviceType) {
         return MultiBlocProvider(
-          providers: [
-            BlocProvider<AuthBloc>(
-              create: (context) =>
-                  AuthBloc(storageService: StorageService())
-                    ..add(const AuthCheckRequested()),
-            ),
-            BlocProvider<LoginBloc>(
-              create: (context) => LoginBloc(authApiService: AuthApiService()),
-            ),
-            BlocProvider<RegisterBloc>(
-              create: (context) => RegisterBloc(authService: AuthService()),
-            ),
-            BlocProvider<CoinBloc>(
-              create: (context) => CoinBloc()..add(const FetchCoinsEvent()),
-            ),
-            BlocProvider<PostFeedBloc>(
-              create: (context) =>
-                  PostFeedBloc()..add(const FetchPostsEvent(page: 1)),
-            ),
-            BlocProvider<ChatListBloc>(
-              create: (context) => ChatListBloc(
-                chatService: ChatService(),
-                connectionService: ConnectionService(),
-                cacheService: ChatCacheService(),
-              ),
-            ),
-            BlocProvider<RequirementBloc>(
-              create: (context) {
-                final apiService = ApiService();
-                final dataSource = RequirementRemoteDataSourceImpl(apiService);
-                final repository = RequirementRepositoryImpl(dataSource);
-                return RequirementBloc(
-                  getIncompletedRequirementsUseCase:
-                      GetIncompletedRequirementsUseCase(repository),
-                  getMyRequirementsUseCase: GetMyRequirementsUseCase(
-                    repository,
-                  ),
-                  createRequirementUseCase: CreateRequirementUseCase(
-                    repository,
-                  ),
-                  fulfillRequirementUseCase: FulfillRequirementUseCase(
-                    repository,
-                  ),
-                  completeRequirementUseCase: CompleteRequirementUseCase(
-                    repository,
-                  ),
-                );
-              },
-            ),
-            BlocProvider<NotificationBloc>(
-              create: (context) {
-                final apiService = ApiService();
-                final dataSource = NotificationRemoteDataSourceImpl(apiService);
-                final repository = NotificationRepositoryImpl(dataSource);
-                return NotificationBloc(
-                  getNotificationsUseCase: GetNotificationsUseCase(repository),
-                  markNotificationAsReadUseCase: MarkNotificationAsReadUseCase(
-                    repository,
-                  ),
-                  clearAllNotificationsUseCase: ClearAllNotificationsUseCase(
-                    repository,
-                  ),
-                );
-              },
-            ),
-            BlocProvider<MeetingBloc>(
-              create: (context) {
-                final apiService = ApiService();
-                final dataSource = MeetingRemoteDataSourceImpl(apiService);
-                final repository = MeetingRepositoryImpl(dataSource);
-                return MeetingBloc(
-                  getSentMeetingsUseCase: GetSentMeetingsUseCase(repository),
-                  getPendingMeetingsUseCase: GetPendingMeetingsUseCase(
-                    repository,
-                  ),
-                  getMeetingHistoryUseCase: GetMeetingHistoryUseCase(
-                    repository,
-                  ),
-                  acceptMeetingUseCase: AcceptMeetingUseCase(repository),
-                  rejectMeetingUseCase: RejectMeetingUseCase(repository),
-                  createMeetingUseCase: CreateMeetingUseCase(repository),
-                );
-              },
-            ),
-            BlocProvider<ProfileBloc>(
-              create: (context) {
-                final dataSource = ProfileRemoteDataSourceImpl();
-                final repository = ProfileRepositoryImpl(remoteDataSource: dataSource);
-                return ProfileBloc(
-                  getProfileUseCase: GetProfileUseCase(repository),
-                  getUserPostsUseCase: GetUserPostsUseCase(repository),
-                  getMemberDetailUseCase: GetMemberDetailUseCase(repository),
-                  refreshMembershipUseCase: RefreshMembershipUseCase(repository),
-                  getMyConnectionsUseCase: GetMyConnectionsUseCase(repository),
-                  getReferralCodeUseCase: GetReferralCodeUseCase(repository),
-                  generateReferralCodeUseCase: GenerateReferralCodeUseCase(repository),
-                  getCachedProfileUseCase: GetCachedProfileUseCase(repository),
-                );
-              },
-            ),
-            BlocProvider<LeaderboardBloc>(
-              create: (context) {
-                final apiService = ApiService();
-                final dataSource = LeaderboardRemoteDataSourceImpl(apiService: apiService);
-                final repository = LeaderboardRepositoryImpl(remoteDataSource: dataSource);
-                return LeaderboardBloc(
-                  getCoinLeaderboardUseCase: GetCoinLeaderboardUseCase(repository: repository),
-                );
-              },
-            ),
-          ],
+          providers: appBlocProviders,
           child: MaterialApp(
             debugShowCheckedModeBanner: false,
             title: 'Unity App',
-            theme: AppTheme.lightTheme,
+            theme: ThemeData(useMaterial3: true, fontFamily: 'Libre_Franklin'),
             navigatorKey: rootNavigatorKey,
             home: const SplashScreen(),
           ),

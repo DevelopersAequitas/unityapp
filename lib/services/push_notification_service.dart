@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:unity/services/api_service.dart';
 import 'package:unity/services/auth_storage.dart';
+import 'package:unity/services/notification_navigation_service.dart';
 
 /// PushNotificationService
 ///
@@ -186,23 +187,10 @@ class PushNotificationService {
       );
     });
 
-    // (Optional but often useful) – handle when the app was opened from a
-    // terminated or background state via a notification tap. We only log here.
-    final initialMessage = await _messaging.getInitialMessage();
-    if (initialMessage != null) {
-      debugPrint(
-        '[FCM] App opened from terminated by notification: '
-        'id=${initialMessage.messageId}, '
-        'data=${initialMessage.data}',
-      );
-    }
-
-    FirebaseMessaging.onMessageOpenedApp.listen((RemoteMessage message) {
-      debugPrint(
-        '[FCM] Notification opened app from background. '
-        'id=${message.messageId}, data=${message.data}',
-      );
-    });
+    // Handle notification tap navigation (background + terminated states).
+    // This delegates to NotificationNavigationService which uses the global
+    // rootNavigatorKey to push the appropriate screen.
+    NotificationNavigationService.instance.setupInteractiveMessageHandlers();
   }
 }
 
