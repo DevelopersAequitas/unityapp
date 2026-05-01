@@ -9,6 +9,7 @@ import 'package:unity/features/profile/presentation/widgets/profile_stats.dart';
 import 'package:unity/features/profile/presentation/widgets/profile_info_section.dart';
 import 'package:unity/features/profile/presentation/widgets/profile_completion_banner.dart';
 import 'package:unity/features/profile/presentation/widgets/profile_posts_grid.dart';
+import 'package:unity/features/profile/presentation/widgets/profile_extensive_info.dart';
 import 'package:unity/features/profile/presentation/widgets/profile_shimmer.dart';
 import 'package:unity/features/profile/presentation/widgets/profile_referral_section.dart';
 import 'package:unity/features/profile/presentation/widgets/profile_membership_row.dart';
@@ -359,6 +360,11 @@ class _ProfileScreenState extends State<ProfileScreen>
                               scaleFor: _scaleFor,
                             ),
                           ],
+                          SizedBox(height: _scaleFor(24)),
+                          ProfileExtensiveInfo(
+                            profile: profile,
+                            scaleFor: _scaleFor,
+                          ),
                           if (!widget.isOwnProfile) ...[
                             SizedBox(height: _scaleFor(24)),
                             ProfileConnectionButtons(

@@ -35,6 +35,11 @@ class ProfileModel extends ProfileEntity {
     super.medalRank,
     super.referralCode,
     super.joinedCircles,
+    super.awards,
+    super.rewards,
+    super.goals,
+    super.achievements,
+    super.businessKeywords,
   });
 
   factory ProfileModel.fromJson(Map<String, dynamic> json, {bool isOwnProfile = true}) {
@@ -68,25 +73,20 @@ class ProfileModel extends ProfileEntity {
         profileData['experienceDescription']?.toString() ??
         profileData['experience_description']?.toString();
 
-    List<String> skills = const [];
-    final skillsRaw = profileData['skills'];
-    if (skillsRaw is List) {
-      skills = skillsRaw
-          .map((e) => e?.toString().trim())
-          .whereType<String>()
-          .where((s) => s.isNotEmpty)
-          .toList();
+    List<String> _parseList(dynamic raw) {
+      if (raw is List) {
+        return raw.map((e) => e?.toString().trim()).whereType<String>().where((s) => s.isNotEmpty).toList();
+      }
+      return const [];
     }
 
-    List<String> interests = const [];
-    final interestsRaw = profileData['interests'];
-    if (interestsRaw is List) {
-      interests = interestsRaw
-          .map((e) => e?.toString().trim())
-          .whereType<String>()
-          .where((s) => s.isNotEmpty)
-          .toList();
-    }
+    List<String> skills = _parseList(profileData['skills']);
+    List<String> interests = _parseList(profileData['interests']);
+    List<String> awards = _parseList(profileData['awards'] ?? profileData['awards_won']);
+    List<String> rewards = _parseList(profileData['rewards'] ?? profileData['rewards_earned']);
+    List<String> goals = _parseList(profileData['goals'] ?? profileData['my_goals']);
+    List<String> achievements = _parseList(profileData['achievements'] ?? profileData['major_achievements']);
+    List<String> businessKeywords = _parseList(profileData['business_keywords'] ?? profileData['keywords'] ?? profileData['tags']);
 
     String? locationStr = profileData['location']?.toString();
     if (locationStr == null || locationStr.isEmpty) {
@@ -123,7 +123,7 @@ class ProfileModel extends ProfileEntity {
           return CircleJoinEntity(
             id: (circleMap['id'] ?? circleMap['circle_id'] ?? entryMap['id'] ?? '').toString(),
             name: (circleMap['name'] ?? circleMap['title'] ?? circleMap['display_name'] ?? entryMap['circle_name'] ?? 'Joined Circle').toString(),
-            logoUrl: (circleMap['logo_url'] ?? circleMap['image_url'] ?? circleMap['image'] ?? circleMap['icon'] ?? circleMap['profile_photo_url'])?.toString(),
+            logoUrl: (circleMap['logo_url'] ?? circleMap['logo'] ?? circleMap['image_url'] ?? circleMap['image'] ?? circleMap['icon'] ?? circleMap['profile_photo_url'])?.toString(),
             joinedAt: parseApiDateTime(entryMap['joined_at'] ?? entryMap['created_at'] ?? circleMap['joined_at'] ?? circleMap['created_at']) ?? DateTime.now(),
             endsAt: parseApiDateTime(entryMap['ends_at'] ?? entryMap['expires_at'] ?? entryMap['expiry_at'] ?? circleMap['ends_at'] ?? circleMap['expires_at']),
           );
@@ -141,7 +141,7 @@ class ProfileModel extends ProfileEntity {
           CircleJoinEntity(
             id: (forDates['circle_id'] ?? 'primary').toString(),
             name: (forDates['circle_name'] ?? (forDates['circle'] is Map ? forDates['circle']['name'] : null) ?? 'Joined Circle').toString(),
-            logoUrl: (forDates['circle_logo'] ?? forDates['circle_image'] ?? (forDates['circle'] is Map ? forDates['circle']['logo_url'] : null))?.toString(),
+            logoUrl: (forDates['circle_logo'] ?? forDates['logo'] ?? forDates['circle_image'] ?? (forDates['circle'] is Map ? (forDates['circle']['logo_url'] ?? forDates['circle']['logo']) : null))?.toString(),
             joinedAt: joinedAt,
             endsAt: endsAt,
           )
@@ -194,6 +194,11 @@ class ProfileModel extends ProfileEntity {
       referralCode: profileData['referral_code']?.toString() ??
           profileData['referralCode']?.toString(),
       joinedCircles: joinedCircles,
+      awards: awards,
+      rewards: rewards,
+      goals: goals,
+      achievements: achievements,
+      businessKeywords: businessKeywords,
     );
   }
 
