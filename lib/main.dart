@@ -46,6 +46,14 @@ class MyApp extends StatelessWidget {
             title: 'Unity App',
             theme: ThemeData(useMaterial3: true, fontFamily: 'Libre_Franklin'),
             navigatorKey: rootNavigatorKey,
+            builder: (context, child) {
+              return MediaQuery(
+                data: MediaQuery.of(
+                  context,
+                ).copyWith(textScaler: TextScaler.noScaling),
+                child: child!,
+              );
+            },
             home: const SplashScreen(),
           ),
         );

@@ -1,7 +1,6 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
-import 'package:iconsax/iconsax.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
@@ -80,6 +79,8 @@ class SharedAppBar extends StatelessWidget implements PreferredSizeWidget {
     }
 
     return AppBar(
+      scrolledUnderElevation: 0,
+      surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.only(
           bottomLeft: Radius.circular(20),
@@ -94,16 +95,18 @@ class SharedAppBar extends StatelessWidget implements PreferredSizeWidget {
       leading:
           leading ??
           (canShowBack && automaticallyImplyLeading && Navigator.canPop(context)
-              ? 
-              Platform.isAndroid ? IconButton(
-                  icon: Icon(Icons.arrow_back, color: contentColor),
-                  onPressed: () => Navigator.pop(context),
-                )
-              : 
-              IconButton(
-                  icon: Icon(Icons.arrow_back_ios_new_rounded, color: contentColor),
-                  onPressed: () => Navigator.pop(context),
-                )
+              ? Platform.isAndroid
+                    ? IconButton(
+                        icon: Icon(Icons.arrow_back, color: contentColor),
+                        onPressed: () => Navigator.pop(context),
+                      )
+                    : IconButton(
+                        icon: Icon(
+                          Icons.arrow_back_ios_new_rounded,
+                          color: contentColor,
+                        ),
+                        onPressed: () => Navigator.pop(context),
+                      )
               : null),
       title: title ?? (titleText != null ? Text(titleText!) : null),
       actions: finalActions.isNotEmpty ? finalActions : null,

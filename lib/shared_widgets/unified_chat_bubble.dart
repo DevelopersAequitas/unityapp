@@ -1,0 +1,320 @@
+import 'package:flutter/material.dart';
+import 'package:unity/theme/color/app_color.dart';
+import 'package:unity/theme/typography/app_typography.dart';
+import 'package:unity/widgets/rank_badge_widget.dart';
+import 'package:unity/widgets/voice_message_player.dart';
+
+enum ChatAttachmentType { image, video, voice, file }
+
+class UnifiedAttachment {
+  final String url;
+  final String name;
+  final ChatAttachmentType type;
+
+  UnifiedAttachment({
+    required this.url,
+    required this.name,
+    required this.type,
+  });
+}
+
+class UnifiedChatBubble extends StatelessWidget {
+  final String id;
+  final String content;
+  final String time;
+  final bool isMine;
+  final String? senderName;
+  final String? senderAvatar;
+  final String? senderMedal;
+  final bool isRead;
+  final List<UnifiedAttachment> attachments;
+  final bool isSelectionMode;
+  final bool isSelected;
+  final VoidCallback onLongPress;
+  final VoidCallback onTap;
+  final VoidCallback onSelectionTap;
+  final Function(String url, String name)? onShowFullScreenImage;
+  final Function(String url)? onPlayVideo;
+
+  const UnifiedChatBubble({
+    super.key,
+    required this.id,
+    required this.content,
+    required this.time,
+    required this.isMine,
+    this.senderName,
+    this.senderAvatar,
+    this.senderMedal,
+    this.isRead = false,
+    this.attachments = const [],
+    this.isSelectionMode = false,
+    this.isSelected = false,
+    required this.onLongPress,
+    required this.onTap,
+    required this.onSelectionTap,
+    this.onShowFullScreenImage,
+    this.onPlayVideo,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final bool hasAttachments = attachments.isNotEmpty;
+    final bool hasContent = content.trim().isNotEmpty && !content.startsWith('[Sending');
+
+    return GestureDetector(
+      onLongPress: onLongPress,
+      onTap: isSelectionMode ? onSelectionTap : onTap,
+      child: Container(
+        color: isSelected ? AppColor.primary.withOpacity(0.08) : Colors.transparent,
+        padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 12),
+        child: Row(
+          mainAxisAlignment: isMine ? MainAxisAlignment.end : MainAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            // Selection indicator
+            if (isSelectionMode)
+              Padding(
+                padding: const EdgeInsets.only(right: 12, bottom: 8),
+                child: Icon(
+                  isSelected ? Icons.check_circle : Icons.radio_button_unchecked,
+                  color: isSelected ? AppColor.primary : AppColor.textTertiary,
+                  size: 22,
+                ),
+              ),
+
+            // Receiver Avatar (Only for others in group/circle chats)
+            if (!isMine && senderAvatar != null) ...[
+              _buildAvatar(),
+              const SizedBox(width: 8),
+            ],
+
+            Flexible(
+              child: Column(
+                crossAxisAlignment: isMine ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+                children: [
+                  // Sender Name & Rank (Only for others in group/circle chats)
+                  if (!isMine && senderName != null)
+                    Padding(
+                      padding: const EdgeInsets.only(left: 4, bottom: 4),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Flexible(
+                            child: Text(
+                              senderName!,
+                              style: AppTypography.captionSmall.semiBold.withColor(AppColor.primary),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          if (senderMedal != null)
+                            RankBadgeWidget(rank: senderMedal!, size: 20, padding: 4),
+                        ],
+                      ),
+                    ),
+
+                  // Bubble Container
+                  Container(
+                    constraints: BoxConstraints(
+                      maxWidth: MediaQuery.of(context).size.width * 0.78,
+                    ),
+                    decoration: BoxDecoration(
+                      gradient: isMine
+                          ? const LinearGradient(
+                              colors: [AppColor.primary, AppColor.primaryLight],
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                            )
+                          : null,
+                      color: isMine ? null : Colors.white,
+                      borderRadius: BorderRadius.only(
+                        topLeft: const Radius.circular(18),
+                        topRight: const Radius.circular(18),
+                        bottomLeft: Radius.circular(isMine ? 18 : 4),
+                        bottomRight: Radius.circular(isMine ? 4 : 18),
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withOpacity(0.06),
+                          blurRadius: 6,
+                          offset: const Offset(0, 3),
+                        ),
+                      ],
+                    ),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.only(
+                        topLeft: const Radius.circular(18),
+                        topRight: const Radius.circular(18),
+                        bottomLeft: Radius.circular(isMine ? 18 : 4),
+                        bottomRight: Radius.circular(isMine ? 4 : 18),
+                      ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          // Attachments
+                          if (hasAttachments) _buildAttachments(context),
+
+                          // Text Content & Metadata
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.end,
+                              children: [
+                                if (hasContent)
+                                  Text(
+                                    content,
+                                    style: AppTypography.bodyMedium.withColor(
+                                      isMine ? Colors.white : AppColor.textPrimary,
+                                    ),
+                                  ),
+                                const SizedBox(height: 4),
+                                Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Text(
+                                      time,
+                                      style: AppTypography.captionSmall.copyWith(
+                                        fontSize: 10,
+                                        color: isMine ? Colors.white.withOpacity(0.8) : AppColor.textSecondary,
+                                      ),
+                                    ),
+                                    if (isMine) ...[
+                                      const SizedBox(width: 4),
+                                      Icon(
+                                        isRead ? Icons.done_all : Icons.done,
+                                        size: 14,
+                                        color: isRead ? Colors.lightBlueAccent : Colors.white.withOpacity(0.8),
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildAvatar() {
+    return Container(
+      width: 34,
+      height: 34,
+      decoration: BoxDecoration(
+        color: AppColor.backgroundDark,
+        shape: BoxShape.circle,
+        border: Border.all(color: Colors.white, width: 2),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.1),
+            blurRadius: 4,
+            offset: const Offset(0, 2),
+          ),
+        ],
+        image: senderAvatar != null && senderAvatar!.isNotEmpty
+            ? DecorationImage(image: NetworkImage(senderAvatar!), fit: BoxFit.cover)
+            : null,
+      ),
+      child: senderAvatar == null || senderAvatar!.isEmpty
+          ? const Icon(Icons.person, size: 20, color: AppColor.textSecondary)
+          : null,
+    );
+  }
+
+  Widget _buildAttachments(BuildContext context) {
+    if (attachments.length == 1) {
+      return _buildSingleAttachment(context, attachments.first);
+    }
+    return _buildAttachmentsGrid(context);
+  }
+
+  Widget _buildSingleAttachment(BuildContext context, UnifiedAttachment attachment) {
+    switch (attachment.type) {
+      case ChatAttachmentType.image:
+        return GestureDetector(
+          onTap: () => onShowFullScreenImage?.call(attachment.url, attachment.name),
+          child: Image.network(
+            attachment.url,
+            width: double.infinity,
+            height: 200,
+            fit: BoxFit.cover,
+            errorBuilder: (_, __, ___) => _buildErrorPlaceholder(attachment.name),
+          ),
+        );
+      case ChatAttachmentType.video:
+        return GestureDetector(
+          onTap: () => onPlayVideo?.call(attachment.url),
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              Container(
+                height: 180,
+                width: double.infinity,
+                color: Colors.black12,
+                child: const Icon(Icons.video_library_outlined, size: 40, color: Colors.grey),
+              ),
+              const CircleAvatar(
+                backgroundColor: Colors.white70,
+                child: Icon(Icons.play_arrow, color: Colors.black87),
+              ),
+            ],
+          ),
+        );
+      case ChatAttachmentType.voice:
+        return VoiceMessagePlayer(audioUrl: attachment.url, duration: "Voice Note");
+      case ChatAttachmentType.file:
+        return Container(
+          padding: const EdgeInsets.all(12),
+          color: Colors.black.withOpacity(0.05),
+          child: Row(
+            children: [
+              const Icon(Icons.insert_drive_file, color: AppColor.primary),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  attachment.name,
+                  style: AppTypography.bodySmall.semiBold,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ],
+          ),
+        );
+    }
+  }
+
+  Widget _buildAttachmentsGrid(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(4),
+      child: Wrap(
+        spacing: 4,
+        runSpacing: 4,
+        children: attachments.map((attr) {
+          return SizedBox(
+            width: 100,
+            height: 100,
+            child: _buildSingleAttachment(context, attr),
+          );
+        }).toList(),
+      ),
+    );
+  }
+
+  Widget _buildErrorPlaceholder(String name) {
+    return Container(
+      height: 150,
+      width: double.infinity,
+      color: Colors.grey.shade100,
+      child: const Center(child: Icon(Icons.broken_image, color: Colors.grey)),
+    );
+  }
+}

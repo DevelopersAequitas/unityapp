@@ -5,10 +5,11 @@ import 'package:unity/bloc/login/login_event.dart';
 import 'package:unity/bloc/login/login_state.dart';
 import 'package:unity/bloc/auth/auth_bloc.dart';
 import 'package:unity/bloc/auth/auth_event.dart';
+import 'package:unity/screen/main_layout_screen.dart';
 import 'package:unity/services/auth_storage.dart';
 import 'package:unity/screen/welcomescreen.dart';
 import 'package:unity/screen/register_screen.dart';
-import 'package:unity/screen/home_screen.dart';
+import 'package:unity/features/home/presentation/screens/home_screen.dart';
 import 'package:unity/screen/auth_guard.dart';
 import 'package:unity/screen/login_otp_verification_screen.dart';
 import 'package:unity/widgets/custom_textfield.dart';
@@ -16,7 +17,7 @@ import 'package:unity/widgets/custom_button.dart';
 import 'package:unity/constants/app_assets.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
-import 'package:unity/widgets/shared_app_bar.dart';
+import 'package:unity/shared_widgets/shared_app_bar.dart';
 
 /// LoginScreen - User authentication screen with OTP-based login
 ///
@@ -136,7 +137,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
             // Navigate to HomeScreen and remove all previous routes
             Navigator.of(context).pushAndRemoveUntil(
-              MaterialPageRoute(builder: (context) => const HomeScreen()),
+              MaterialPageRoute(builder: (context) => MainLayoutScreen()),
               (Route<dynamic> route) => false,
             );
           } else if (state is LoginFailure) {

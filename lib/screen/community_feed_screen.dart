@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:unity/models/post_model.dart';
 import 'package:unity/theme/typography/app_typography.dart';
-import 'package:unity/screen/home_screen.dart';
+import 'package:unity/features/home/presentation/screens/home_screen.dart';
 import 'package:unity/screen/latest_updates_screen.dart';
 import 'package:unity/screen/my_connections_screen.dart';
 import 'package:unity/theme/color/app_color.dart';
-import 'package:unity/widgets/post_card.dart';
-import 'package:unity/widgets/shared_app_bar.dart';
+import 'package:unity/features/home/presentation/widgets/post_card/post_card.dart';
+import 'package:unity/shared_widgets/shared_app_bar.dart';
 import 'package:unity/widgets/comment_bottom_sheet.dart';
 import 'package:unity/services/post_service.dart';
 import 'package:unity/widgets/activities_bottom_sheet.dart';
@@ -86,39 +86,6 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
     });
   }
 
-  void _onTabTapped(int index) {
-    setState(() {
-      _currentIndex = index;
-    });
-
-    switch (index) {
-      case 0:
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(builder: (context) => const HomeScreen()),
-        );
-        break;
-      case 1:
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(builder: (context) => const MyConnectionsScreen()),
-        );
-        break;
-      case 2:
-        // Open unified activities bottom sheet from center (+) button
-        showActivitiesBottomSheet(context);
-        break;
-      case 3:
-        // Already on feed screen
-        break;
-      case 4:
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(builder: (context) => const LatestUpdatesScreen()),
-        );
-        break;
-    }
-  }
 
   Future<void> _handleLike(PostModel post) async {
     // Optimistically update UI
@@ -675,3 +642,4 @@ class _ReportPostDialogState extends State<ReportPostDialog> {
     );
   }
 }
+

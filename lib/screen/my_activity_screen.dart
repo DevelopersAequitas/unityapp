@@ -20,7 +20,7 @@ import 'package:unity/screen/find_build_collaborations_screen.dart';
 import 'package:unity/screen/register_visitor_form_screen.dart';
 import 'package:unity/screen/claim_your_coin_screen.dart';
 import 'package:unity/widgets/activities_bottom_sheet.dart';
-import 'package:unity/widgets/shared_app_bar.dart';
+import 'package:unity/shared_widgets/shared_app_bar.dart';
 
 class MyActivityScreen extends StatefulWidget {
   const MyActivityScreen({super.key});

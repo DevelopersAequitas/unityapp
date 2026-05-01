@@ -21,6 +21,7 @@ class ProfileSuccess extends ProfileState {
   final bool isLoadingPosts;
   final bool isLoadingConnections;
   final bool isRefreshingMembership;
+  final bool isDownloadingImage;
 
   const ProfileSuccess({
     required this.profile,
@@ -30,6 +31,7 @@ class ProfileSuccess extends ProfileState {
     this.isLoadingPosts = false,
     this.isLoadingConnections = false,
     this.isRefreshingMembership = false,
+    this.isDownloadingImage = false,
   });
 
   ProfileSuccess copyWith({
@@ -40,6 +42,7 @@ class ProfileSuccess extends ProfileState {
     bool? isLoadingPosts,
     bool? isLoadingConnections,
     bool? isRefreshingMembership,
+    bool? isDownloadingImage,
   }) {
     return ProfileSuccess(
       profile: profile ?? this.profile,
@@ -49,6 +52,7 @@ class ProfileSuccess extends ProfileState {
       isLoadingPosts: isLoadingPosts ?? this.isLoadingPosts,
       isLoadingConnections: isLoadingConnections ?? this.isLoadingConnections,
       isRefreshingMembership: isRefreshingMembership ?? this.isRefreshingMembership,
+      isDownloadingImage: isDownloadingImage ?? this.isDownloadingImage,
     );
   }
 
@@ -61,6 +65,7 @@ class ProfileSuccess extends ProfileState {
         isLoadingPosts,
         isLoadingConnections,
         isRefreshingMembership,
+        isDownloadingImage,
       ];
 }
 

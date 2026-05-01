@@ -11,7 +11,7 @@ import 'package:unity/screen/image_editor_screen.dart';
 import 'package:intl/intl.dart';
 import 'package:http/http.dart' as http;
 import 'package:sizer/sizer.dart';
-import 'package:unity/widgets/shared_app_bar.dart';
+import 'package:unity/shared_widgets/shared_app_bar.dart';
 import 'package:iconsax/iconsax.dart';
 
 /// EditProfileScreen - Form to edit user profile

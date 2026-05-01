@@ -1,0 +1,207 @@
+import 'package:flutter/material.dart';
+import 'package:iconsax/iconsax.dart';
+import 'package:unity/models/post_model.dart';
+import 'package:unity/screen/member_profile_screen.dart';
+import 'package:unity/theme/color/app_color.dart';
+import 'package:unity/theme/avatar/app_avatar_sizes.dart';
+import 'package:unity/theme/typography/app_typography.dart';
+import 'package:unity/widgets/animated_rank_avatar.dart';
+
+class PostCardHeader extends StatelessWidget {
+  final PostModel post;
+  final String? currentUserId;
+  final VoidCallback onReport;
+  final VoidCallback onBlock;
+  final VoidCallback? onDelete;
+
+  const PostCardHeader({
+    super.key,
+    required this.post,
+    this.currentUserId,
+    required this.onReport,
+    required this.onBlock,
+    this.onDelete,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(left: 16, top: 12, right: 8, bottom: 4),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _buildAvatar(context),
+          const SizedBox(width: 12),
+          _buildUserInfo(context),
+          _buildMoreOptions(context),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildAvatar(BuildContext context) {
+    return InkWell(
+      onTap: () => _navigateToProfile(context),
+      borderRadius: BorderRadius.circular(AppAvatarSizes.medium),
+      child: AnimatedRankAvatar(
+        avatarUrl: post.userAvatar,
+        userName: post.userName,
+        medalRank: post.medalRank,
+        size: AppAvatarSizes.getDiameter(AppAvatarSizes.medium),
+      ),
+    );
+  }
+
+  Widget _buildUserInfo(BuildContext context) {
+    return Expanded(
+      child: InkWell(
+        onTap: () => _navigateToProfile(context),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              post.userName,
+              style: AppTypography.listTitle.copyWith(
+                fontWeight: FontWeight.w700,
+                color: AppColor.headingtext,
+                fontSize: 15,
+              ),
+              overflow: TextOverflow.ellipsis,
+            ),
+            const SizedBox(height: 2),
+            Text(
+              post.timeAgo,
+              style: AppTypography.caption.copyWith(
+                color: Colors.grey.shade400,
+                fontSize: 11,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildMoreOptions(BuildContext context) {
+    return PopupMenuButton<String>(
+      color: Colors.white,
+      surfaceTintColor: Colors.white,
+      elevation: 6,
+      shadowColor: Colors.black.withOpacity(0.1),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: AppColor.borderLight, width: 1),
+      ),
+      padding: EdgeInsets.zero,
+      icon: const Icon(Iconsax.more, color: Colors.grey),
+      itemBuilder: (context) {
+        final isOwnPost = currentUserId != null && post.userId == currentUserId;
+        final items = <PopupMenuEntry<String>>[];
+
+        if (isOwnPost && onDelete != null) {
+          items.add(
+            const PopupMenuItem(
+              value: 'delete',
+              child: Row(
+                children: [
+                  Icon(Iconsax.trash, color: AppColor.error, size: 20),
+                  SizedBox(width: 12),
+                  Text(
+                    'Delete Post',
+                    style: TextStyle(
+                      color: AppColor.error,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        }
+
+        if (!isOwnPost) {
+          items.add(
+            const PopupMenuItem(
+              value: 'report',
+              child: Row(
+                children: [
+                  Icon(Iconsax.flag, size: 20, color: AppColor.textSecondary),
+                  SizedBox(width: 12),
+                  Text(
+                    'Report Post',
+                    style: TextStyle(
+                      color: AppColor.textPrimary,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+          items.add(const PopupMenuDivider(height: 1));
+          items.add(
+            const PopupMenuItem(
+              value: 'block',
+              child: Row(
+                children: [
+                  Icon(Iconsax.close_circle, size: 20, color: AppColor.error),
+                  SizedBox(width: 12),
+                  Text(
+                    'Block User',
+                    style: TextStyle(
+                      color: AppColor.error,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        }
+        return items;
+      },
+      onSelected: (value) {
+        if (value == 'report') {
+          onReport();
+        } else if (value == 'block') {
+          onBlock();
+        } else if (value == 'delete') {
+          _showDeleteConfirmation(context);
+        }
+      },
+    );
+  }
+
+  void _navigateToProfile(BuildContext context) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => MemberProfileScreen(memberId: post.userId),
+      ),
+    );
+  }
+
+  void _showDeleteConfirmation(BuildContext context) {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Delete Post'),
+        content: const Text('Are you sure you want to delete this post?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () {
+              Navigator.pop(context);
+              onDelete?.call();
+            },
+            style: TextButton.styleFrom(foregroundColor: AppColor.error),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+  }
+}

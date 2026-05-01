@@ -109,6 +109,11 @@ class PostFeedBloc extends Bloc<PostFeedEvent, PostFeedState> {
       } else {
         emit(PostFeedError('Error: ${e.toString()}'));
       }
+    } finally {
+      // Always complete the completer if provided
+      if (!(event.completer?.isCompleted ?? true)) {
+        event.completer?.complete();
+      }
     }
   }
 

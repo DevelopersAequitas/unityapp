@@ -20,6 +20,7 @@ import 'package:unity/widgets/optimized_video_player.dart';
 import 'package:unity/utils/media_url_utils.dart';
 import 'package:photo_view/photo_view.dart';
 import 'package:unity/screen/image_editor_screen.dart';
+import 'package:unity/shared_widgets/unified_chat_bubble.dart';
 
 class CircleLeadershipChatScreen extends StatelessWidget {
   final CircleModel circle;
@@ -44,7 +45,7 @@ class CircleLeadershipChatScreen extends StatelessWidget {
           }
 
           return Scaffold(
-            backgroundColor: const Color(0xFFF8FAFC),
+            backgroundColor: AppColor.backgroundDark,
             appBar: AppBar(
               backgroundColor: Colors.white,
               elevation: 0,
@@ -276,9 +277,42 @@ class _MessageBubble extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bool isMe = message.isMine;
+    // Map attachment if exists
+    final List<UnifiedAttachment> unifiedAttachments = [];
+    if (message.attachment != null && message.attachment!.isNotEmpty) {
+      ChatAttachmentType type = ChatAttachmentType.file;
+      final lowerAttr = message.attachment!.toLowerCase();
+      
+      if (message.messageType == 'image' || 
+          ['jpg', 'jpeg', 'png', 'gif', 'webp'].any((e) => lowerAttr.contains('.$e'))) {
+        type = ChatAttachmentType.image;
+      } else if (message.messageType == 'video' || 
+                 ['mp4', 'mov', 'avi', 'webm'].any((e) => lowerAttr.contains('.$e'))) {
+        type = ChatAttachmentType.video;
+      } else if (message.messageType == 'voice' || message.messageType == 'audio' || message.messageType == 'voice_note' ||
+                 ['m4a', 'mp3', 'wav', 'aac', 'opus'].any((e) => lowerAttr.contains('.$e'))) {
+        type = ChatAttachmentType.voice;
+      }
 
-    return GestureDetector(
+      unifiedAttachments.add(UnifiedAttachment(
+        url: message.attachment!,
+        name: 'Attachment',
+        type: type,
+      ));
+    }
+
+    return UnifiedChatBubble(
+      id: message.id,
+      content: message.messageText,
+      time: message.formattedTime(),
+      isMine: message.isMine,
+      senderName: message.isMine ? null : message.sender.name,
+      senderAvatar: message.isMine ? null : message.sender.profilePhotoUrl,
+      senderMedal: message.isMine ? null : message.sender.medalRank,
+      isRead: message.readCount > 0,
+      attachments: unifiedAttachments,
+      isSelectionMode: isSelectionMode,
+      isSelected: isSelected,
       onLongPress: () {
         context.read<LeadershipChatBloc>().add(LeadershipSelectionModeToggled(message.id));
       },
@@ -287,141 +321,11 @@ class _MessageBubble extends StatelessWidget {
           context.read<LeadershipChatBloc>().add(LeadershipMessageSelected(message.id));
         }
       },
-      child: Container(
-        color: isSelected ? AppColor.primary.withOpacity(0.1) : Colors.transparent,
-        padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 8),
-        child: Row(
-          mainAxisAlignment: isMe ? MainAxisAlignment.end : MainAxisAlignment.start,
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            if (!isMe) ...[
-               _Avatar(url: message.sender.profilePhotoUrl),
-               const SizedBox(width: 8),
-            ],
-            Flexible(
-              child: Column(
-                crossAxisAlignment: isMe ? CrossAxisAlignment.end : CrossAxisAlignment.start,
-                children: [
-                  if (!isMe)
-                    Padding(
-                      padding: const EdgeInsets.only(left: 4, bottom: 2),
-                      child: Text(message.sender.name, style: AppTypography.captionSmall.semiBold.withColor(AppColor.primary)),
-                    ),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                    decoration: BoxDecoration(
-                      color: isMe ? AppColor.primary : Colors.white,
-                      borderRadius: BorderRadius.only(
-                        topLeft: const Radius.circular(16),
-                        topRight: const Radius.circular(16),
-                        bottomLeft: Radius.circular(isMe ? 16 : 4),
-                        bottomRight: Radius.circular(isMe ? 4 : 16),
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withOpacity(0.05),
-                          blurRadius: 5,
-                          offset: const Offset(0, 2),
-                        ),
-                      ],
-                    ),
-                    child: _buildMessageContent(context, isMe),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    message.formattedTime(),
-                    style: AppTypography.captionSmall.withColor(AppColor.textSecondary).copyWith(fontSize: 10),
-                  ),
-                ],
-              ),
-            ),
-            if (isMe) const SizedBox(width: 8),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildMessageContent(BuildContext context, bool isMe) {
-    if (message.messageType == 'image') {
-      return _buildImageContent(context);
-    } else if (message.messageType == 'audio' || message.messageType == 'voice_note') {
-      return _buildVoiceContent();
-    } else if (message.messageType == 'video') {
-      return _buildVideoContent(context);
-    }
-    return Text(
-      message.messageText,
-      style: AppTypography.bodyMedium.withColor(isMe ? Colors.white : AppColor.textPrimary),
-    );
-  }
-
-  Widget _buildImageContent(BuildContext context) {
-    final url = message.attachment ?? '';
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        GestureDetector(
-          onTap: () => _showFullScreenImage(context, url),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(8),
-            child: Image.network(
-              url,
-              height: 200,
-              width: 200,
-              fit: BoxFit.cover,
-              errorBuilder: (context, error, stackTrace) => const Icon(Icons.broken_image, size: 50),
-            ),
-          ),
-        ),
-        if (message.messageText.isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.only(top: 4),
-            child: Text(message.messageText, style: AppTypography.bodyMedium),
-          ),
-      ],
-    );
-  }
-
-  Widget _buildVideoContent(BuildContext context) {
-    final url = message.attachment ?? '';
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        GestureDetector(
-          onTap: () => _playVideo(context, url),
-          child: Stack(
-            alignment: Alignment.center,
-            children: [
-              Container(
-                height: 150,
-                width: 200,
-                decoration: BoxDecoration(
-                  color: Colors.black12,
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: const Icon(Icons.video_library_outlined, size: 40, color: Colors.grey),
-              ),
-              const CircleAvatar(
-                backgroundColor: Colors.white70,
-                child: Icon(Icons.play_arrow, color: Colors.black87),
-              ),
-            ],
-          ),
-        ),
-        if (message.messageText.isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.only(top: 4),
-            child: Text(message.messageText, style: AppTypography.bodyMedium),
-          ),
-      ],
-    );
-  }
-
-  Widget _buildVoiceContent() {
-    return VoiceMessagePlayer(
-      audioUrl: message.attachment ?? '',
-      duration: "0:00",
+      onSelectionTap: () {
+        context.read<LeadershipChatBloc>().add(LeadershipMessageSelected(message.id));
+      },
+      onShowFullScreenImage: (url, name) => _showFullScreenImage(context, url),
+      onPlayVideo: (url) => _playVideo(context, url),
     );
   }
 

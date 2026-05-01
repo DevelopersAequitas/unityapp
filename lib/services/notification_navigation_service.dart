@@ -48,10 +48,19 @@ class NotificationNavigationService {
     });
   }
 
+  /// Public method to handle navigation based on a data map.
+  /// Useful for in-app notification taps.
+  void handleNotificationData(Map<String, dynamic> data) {
+    _processData(data);
+  }
+
   /// Determines the notification type from the FCM data payload and navigates
   /// to the corresponding screen using the global [rootNavigatorKey].
   void _handleMessage(RemoteMessage message) {
-    final data = message.data;
+    _processData(message.data);
+  }
+
+  void _processData(Map<String, dynamic> data) {
     debugPrint('[FCM-Nav] Notification data payload: $data');
 
     final navigator = rootNavigatorKey.currentState;

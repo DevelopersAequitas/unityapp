@@ -16,3 +16,5 @@ class MarkNotificationAsReadEvent extends NotificationEvent {
 }
 
 class ClearAllNotificationsEvent extends NotificationEvent {}
+
+class MarkAllNotificationsAsReadEvent extends NotificationEvent {}

@@ -16,7 +16,7 @@ import 'package:unity/services/voice_recording_service.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/theme/avatar/app_avatar_sizes.dart';
-import 'package:unity/widgets/shared_app_bar.dart';
+import 'package:unity/shared_widgets/shared_app_bar.dart';
 import 'package:unity/widgets/chat_widgets/chat_input_bar.dart';
 import 'package:unity/widgets/chat_widgets/chat_emoji_picker.dart';
 import 'package:unity/widgets/chat_widgets/message_list_view.dart';
@@ -363,7 +363,7 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
             : widget.chat.user1Id;
 
         return Scaffold(
-          backgroundColor: Colors.white,
+          backgroundColor: AppColor.backgroundDark,
           appBar: _buildAppBar(state),
           body: Column(
             children: [

@@ -5,14 +5,14 @@ import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/widgets/bottom_nav_bar.dart';
 import 'package:unity/services/api_service.dart';
 import 'package:unity/services/auth_storage.dart';
-import 'package:unity/screen/home_screen.dart';
+import 'package:unity/features/home/presentation/screens/home_screen.dart';
 import 'package:unity/screen/my_connections_screen.dart';
 import 'package:unity/screen/my_activity_screen.dart';
 import 'package:unity/screen/latest_updates_screen.dart';
 import 'package:unity/features/leadership_form/presentation/screens/leadership_form_history_screen.dart';
 import 'package:unity/widgets/activities_bottom_sheet.dart';
 import 'package:unity/services/leader_form_history_storage.dart';
-import 'package:unity/widgets/shared_app_bar.dart';
+import 'package:unity/shared_widgets/shared_app_bar.dart';
 
 /// Leadership Interest form – clean, card-based layout.
 /// Submits to https://peersunity.com/api/v1/forms/leader-interest
@@ -190,10 +190,8 @@ class _LeadershipInterestFormScreenState
       appBar: SharedAppBar(
         backgroundColor: AppColor.background,
         elevation: 0,
-       
-        title: Text(
-          'Leadership Interest',
-        ),
+
+        title: Text('Leadership Interest'),
         centerTitle: true,
         actions: [
           IconButton(
@@ -467,46 +465,6 @@ class _LeadershipInterestFormScreenState
             ],
           ),
         ),
-      ),
-      bottomNavigationBar: BottomNavBar(
-        currentIndex: 0,
-        onTap: (index) {
-          switch (index) {
-            case 0:
-              Navigator.pushReplacement(
-                context,
-                MaterialPageRoute(builder: (context) => const HomeScreen()),
-              );
-              break;
-            case 1:
-              Navigator.pushReplacement(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => const MyConnectionsScreen(),
-                ),
-              );
-              break;
-            case 2:
-              showActivitiesBottomSheet(context);
-              break;
-            case 3:
-              Navigator.pushReplacement(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => const MyActivityScreen(),
-                ),
-              );
-              break;
-            case 4:
-              Navigator.pushReplacement(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => const LatestUpdatesScreen(),
-                ),
-              );
-              break;
-          }
-        },
       ),
     );
   }
