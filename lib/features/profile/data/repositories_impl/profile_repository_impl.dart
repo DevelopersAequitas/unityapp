@@ -45,6 +45,11 @@ class ProfileRepositoryImpl implements ProfileRepository {
   }
 
   @override
+  Future<List<CircleJoinEntity>> getJoinedCircles() async {
+    return await remoteDataSource.getJoinedCircles();
+  }
+
+  @override
   ProfileEntity? getCachedProfile() {
     return remoteDataSource.getCachedProfile();
   }

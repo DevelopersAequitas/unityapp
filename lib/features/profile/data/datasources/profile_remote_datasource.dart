@@ -4,7 +4,9 @@ import 'package:unity/services/post_service.dart';
 import 'package:unity/services/connection_service.dart';
 import 'package:unity/services/access_control_service.dart';
 import 'package:unity/services/api_service.dart';
+import 'package:unity/services/circle_service.dart';
 import 'package:unity/features/profile/data/models/profile_model.dart';
+import 'package:unity/features/profile/domain/entities/profile_entity.dart';
 import 'package:unity/models/post_model.dart';
 import 'package:unity/models/connection_model.dart';
 
@@ -16,6 +18,7 @@ abstract class ProfileRemoteDataSource {
   Future<void> refreshMembership();
   Future<String?> getReferralCode();
   Future<String?> generateReferralCode();
+  Future<List<CircleJoinEntity>> getJoinedCircles();
   ProfileModel? getCachedProfile();
 }
 
@@ -26,6 +29,23 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
   final PostService _postService = PostService();
   final ConnectionService _connectionService = ConnectionService();
   final ApiService _apiService = ApiService();
+  final CircleService _circleService = CircleService();
+
+  @override
+  Future<List<CircleJoinEntity>> getJoinedCircles() async {
+    try {
+      final circles = await _circleService.fetchMyCircles();
+      return circles.map((c) => CircleJoinEntity(
+        id: c.id,
+        name: c.name,
+        logoUrl: c.icon,
+        joinedAt: c.lastMessageTime ?? DateTime.now(), // Fallback
+        endsAt: null, // CircleModel doesn't have expiry info directly
+      )).toList();
+    } catch (_) {
+      return [];
+    }
+  }
 
   @override
   Future<ProfileModel> getProfile() async {

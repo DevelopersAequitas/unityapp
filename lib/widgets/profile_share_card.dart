@@ -3,22 +3,20 @@ import 'package:unity/features/profile/domain/entities/profile_entity.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:qr_flutter/qr_flutter.dart';
+import 'package:unity/widgets/animated_rank_avatar.dart';
 
 class ProfileShareCard extends StatelessWidget {
   final ProfileEntity profile;
 
-  const ProfileShareCard({
-    super.key,
-    required this.profile,
-  });
+  const ProfileShareCard({super.key, required this.profile});
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: 450,
-      padding: const EdgeInsets.all(32),
+      width: 340,
+      padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
-        color: Colors.white, // Plain white background as requested
+        color: Colors.grey.shade50, // Plain white background as requested, slightly off-white
         borderRadius: BorderRadius.circular(40),
         boxShadow: [
           BoxShadow(
@@ -30,24 +28,27 @@ class ProfileShareCard extends StatelessWidget {
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           // Header Section
           Stack(
             clipBehavior: Clip.none,
+            alignment: Alignment.bottomCenter,
             children: [
               // Cover Photo
-              ClipRRect(
-                borderRadius: BorderRadius.circular(24),
-                child: Container(
-                  height: 160,
-                  width: double.infinity,
+              Container(
+                margin: const EdgeInsets.only(bottom: 38), // Space for half avatar
+                height: 120,
+                width: double.infinity,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(20),
                   color: Colors.grey[200],
-                  child: profile.coverPhotoId != null &&
-                          profile.coverPhotoId!.startsWith('http')
+                ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(20),
+                  child: profile.coverPhotoId != null && profile.coverPhotoId!.startsWith('http')
                       ? Image.network(profile.coverPhotoId!, fit: BoxFit.cover)
-                      : profile.coverPhotoId != null &&
-                              profile.coverPhotoId!.startsWith('assets/')
+                      : profile.coverPhotoId != null && profile.coverPhotoId!.startsWith('assets/')
                           ? Image.asset(profile.coverPhotoId!, fit: BoxFit.cover)
                           : const Center(
                               child: Icon(
@@ -58,207 +59,328 @@ class ProfileShareCard extends StatelessWidget {
                             ),
                 ),
               ),
-              
               // Avatar
               Positioned(
-                bottom: -50,
-                left: 24,
+                bottom: 0,
                 child: Container(
-                  padding: const EdgeInsets.all(5),
+                  padding: const EdgeInsets.all(4),
                   decoration: const BoxDecoration(
                     color: Colors.white,
                     shape: BoxShape.circle,
                   ),
-                  child: CircleAvatar(
-                    radius: 55,
-                    backgroundColor: Colors.grey[200],
-                    backgroundImage: profile.avatar.startsWith('http')
-                        ? NetworkImage(profile.avatar)
-                        : profile.avatar.startsWith('assets/')
-                            ? AssetImage(profile.avatar)
-                            : const AssetImage('assets/peersuser.png')
-                                as ImageProvider,
+                  child: AnimatedRankAvatar(
+                    avatarUrl: profile.avatar,
+                    userName: profile.fullName,
+                    completionPercentage: profile.completionPercentage,
+                    medalRank: profile.medalRank,
+                    size: 76,
                   ),
                 ),
               ),
             ],
           ),
-          
-          const SizedBox(height: 64),
 
-          // Name & City
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            crossAxisAlignment: CrossAxisAlignment.start,
+          const SizedBox(height: 12),
+
+          // Name & Badges
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      profile.fullName,
-                      style: AppTypography.h1.copyWith(
-                        color: Colors.black,
-                        fontWeight: FontWeight.w900,
-                        fontSize: 32,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    if (profile.designation != null || profile.companyName != null)
-                      Text(
-                        _buildDesignationText(),
-                        style: AppTypography.body.copyWith(
-                          color: AppColor.buttonbackgroundcolor,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 18,
-                        ),
-                      ),
-                  ],
+              Text(
+                profile.fullName,
+                style: AppTypography.h1.copyWith(
+                  color: Colors.black,
+                  fontWeight: FontWeight.w800,
+                  fontSize: 18,
                 ),
+                textAlign: TextAlign.center,
               ),
-              // City Name
-              if (profile.location != null)
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                  decoration: BoxDecoration(
-                    color: Colors.grey[50],
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: Colors.grey[200]!),
+              const SizedBox(height: 4),
+              if (profile.designation != null || profile.companyName != null)
+                Text(
+                  _buildDesignationText(),
+                  style: AppTypography.body.copyWith(
+                    color: AppColor.buttonbackgroundcolor,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 13,
                   ),
-                  child: Row(
-                    children: [
-                      const Icon(Icons.location_on, size: 16, color: Colors.grey),
-                      const SizedBox(width: 6),
-                      Text(
-                        profile.location!,
-                        style: AppTypography.caption.copyWith(
-                          color: Colors.black,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ],
-                  ),
+                  textAlign: TextAlign.center,
                 ),
+              if ((profile.about != null && profile.about!.isNotEmpty) || profile.bio.isNotEmpty) ...[
+                const SizedBox(height: 16),
+                Text(
+                  (profile.about?.isNotEmpty == true) ? profile.about! : profile.bio,
+                  style: AppTypography.bodyMedium.copyWith(
+                    color: Colors.black87,
+                    height: 1.4,
+                    fontSize: 12,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+              ],
             ],
           ),
 
-          const SizedBox(height: 24),
+          const SizedBox(height: 16),
 
-          // About Section
+          // Basic Info Section
+          if (_hasBasicInfo()) ...[
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: Colors.grey.shade200),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'BASIC INFO',
+                    style: AppTypography.caption.copyWith(
+                      color: Colors.grey.shade600,
+                      fontWeight: FontWeight.bold,
+                      letterSpacing: 1.2,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  if (profile.location != null && profile.location!.isNotEmpty)
+                    _buildInfoListRow(Icons.location_on, profile.location!),
+                  if (profile.gender != null && profile.gender!.isNotEmpty)
+                    _buildInfoListRow(Icons.person, profile.gender!),
+                  if (profile.dob != null)
+                    _buildInfoListRow(Icons.cake, _formatDate(profile.dob!)),
+                  if (profile.experienceYears != null)
+                    _buildInfoListRow(Icons.work, '${profile.experienceYears}Y+ Exp'),
+                ],
+              ),
+            ),
+            const SizedBox(height: 16),
+          ],
+
+          // Experience Summary
           if (profile.experienceSummary != null && profile.experienceSummary!.isNotEmpty) ...[
-            Text(
-              'ABOUT',
-              style: AppTypography.caption.copyWith(
-                color: Colors.grey,
-                fontWeight: FontWeight.w800,
-                letterSpacing: 1.5,
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: Colors.grey.shade200),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'EXPERIENCE SUMMARY',
+                    style: AppTypography.caption.copyWith(
+                      color: Colors.grey.shade600,
+                      fontWeight: FontWeight.bold,
+                      letterSpacing: 1.2,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    profile.experienceSummary!,
+                    style: AppTypography.bodyMedium.copyWith(
+                      color: Colors.black87,
+                      height: 1.4,
+                      fontSize: 12,
+                    ),
+                  ),
+                ],
               ),
             ),
-            const SizedBox(height: 12),
-            Text(
-              profile.experienceSummary!,
-              style: AppTypography.bodyMedium.copyWith(
-                color: Colors.black87,
-                height: 1.5,
+            const SizedBox(height: 16),
+          ],
+
+          // Circles Joined
+          if (profile.joinedCircles.isNotEmpty) ...[
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: Colors.grey.shade200),
               ),
-              maxLines: 4,
-              overflow: TextOverflow.ellipsis,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'CIRCLES JOINED',
+                    style: AppTypography.caption.copyWith(
+                      color: Colors.grey.shade600,
+                      fontWeight: FontWeight.bold,
+                      letterSpacing: 1.2,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  ...profile.joinedCircles.map((circle) => Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.group_work_outlined, size: 14, color: Color(0xFF0A3D56)),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            circle.name,
+                            style: AppTypography.bodySmall.copyWith(
+                              color: Colors.black87,
+                              fontWeight: FontWeight.w600,
+                              fontSize: 11,
+                            ),
+                          ),
+                        ),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            Text(
+                              'Joined: ${circle.joinedAt.day}/${circle.joinedAt.month}/${circle.joinedAt.year}',
+                              style: AppTypography.caption.copyWith(
+                                color: Colors.grey,
+                                fontSize: 8,
+                              ),
+                            ),
+                            if (circle.endsAt != null)
+                              Text(
+                                'Ends: ${circle.endsAt!.day}/${circle.endsAt!.month}/${circle.endsAt!.year}',
+                                style: AppTypography.caption.copyWith(
+                                  color: Colors.orange.shade700.withOpacity(0.8),
+                                  fontSize: 8,
+                                ),
+                              ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  )),
+                ],
+              ),
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 16),
           ],
 
           // Skills & Interests
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (profile.skills.isNotEmpty)
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      _buildSectionTitle('SKILLS'),
-                      const SizedBox(height: 12),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: profile.skills.take(4).map((s) => _buildChip(s, isPrimary: true)).toList(),
-                      ),
-                    ],
-                  ),
-                ),
-              const SizedBox(width: 24),
-              if (profile.interests.isNotEmpty)
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      _buildSectionTitle('INTERESTS'),
-                      const SizedBox(height: 12),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: profile.interests.take(4).map((i) => _buildChip(i)).toList(),
-                      ),
-                    ],
-                  ),
-                ),
-            ],
-          ),
-
-          const SizedBox(height: 32),
-
-          // Social Icons
-          Row(
-            children: [
-              if (profile.socialLinks != null) ...[
-                if (profile.socialLinks?.linkedin != null) _buildSocialIcon('assets/linkdin.png'),
-                if (profile.socialLinks?.facebook != null) _buildSocialIcon('assets/facebook.png'),
-                if (profile.socialLinks?.instagram != null) _buildSocialIcon('assets/instagram.png'),
-              ],
-              const Spacer(),
-              // QR Code and Experience
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
+          if (profile.skills.isNotEmpty || profile.interests.isNotEmpty) ...[
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: Colors.grey.shade200),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: Colors.grey[100]!),
-                    ),
-                    child: QrImageView(
-                      data: 'https://peersunity.com/profile?=${profile.id}',
-                      version: QrVersions.auto,
-                      size: 80.0,
-                      gapless: false,
-                      eyeStyle: const QrEyeStyle(
-                        eyeShape: QrEyeShape.square,
-                        color: Colors.black,
-                      ),
-                      dataModuleStyle: const QrDataModuleStyle(
-                        dataModuleShape: QrDataModuleShape.square,
-                        color: Colors.black,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  if (profile.experienceYears != null)
+                  if (profile.skills.isNotEmpty) ...[
                     Text(
-                      '${profile.experienceYears}Y+ Experience',
-                      style: AppTypography.bodySmall.copyWith(
-                        color: Colors.grey,
+                      'SKILLS',
+                      style: AppTypography.caption.copyWith(
+                        color: Colors.grey.shade600,
                         fontWeight: FontWeight.bold,
+                        letterSpacing: 1.2,
                       ),
                     ),
+                    const SizedBox(height: 12),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: profile.skills.asMap().entries.map((e) => _buildChip(e.value, e.key)).toList(),
+                    ),
+                    if (profile.interests.isNotEmpty) const SizedBox(height: 20),
+                  ],
+                  if (profile.interests.isNotEmpty) ...[
+                    Text(
+                      'INTERESTS',
+                      style: AppTypography.caption.copyWith(
+                        color: Colors.grey.shade600,
+                        fontWeight: FontWeight.bold,
+                        letterSpacing: 1.2,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: profile.interests.asMap().entries.map((e) => _buildChip(e.value, e.key + 2)).toList(),
+                    ),
+                  ],
                 ],
               ),
-            ],
+            ),
+            const SizedBox(height: 16),
+          ],
+
+          // Connect & QR Code
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: Colors.grey.shade200),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (profile.socialLinks != null || (profile.website != null && profile.website!.isNotEmpty)) ...[
+                        Text(
+                          'CONNECT',
+                          style: AppTypography.caption.copyWith(
+                            color: Colors.grey.shade600,
+                            fontWeight: FontWeight.bold,
+                            letterSpacing: 1.2,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        if (profile.socialLinks?.linkedin != null && profile.socialLinks!.linkedin!.isNotEmpty)
+                          _buildSocialLinkRow('assets/linkdin.png', _formatUrl(profile.socialLinks!.linkedin!)),
+                        if (profile.socialLinks?.facebook != null && profile.socialLinks!.facebook!.isNotEmpty)
+                          _buildSocialLinkRow('assets/facebook.png', _formatUrl(profile.socialLinks!.facebook!)),
+                        if (profile.socialLinks?.instagram != null && profile.socialLinks!.instagram!.isNotEmpty)
+                          _buildSocialLinkRow('assets/instagram.png', _formatUrl(profile.socialLinks!.instagram!)),
+                        if (profile.website != null && profile.website!.isNotEmpty)
+                          _buildSocialLinkRowWebsite(_formatUrl(profile.website!))
+                        else if (profile.socialLinks?.website != null && profile.socialLinks!.website!.isNotEmpty)
+                          _buildSocialLinkRowWebsite(_formatUrl(profile.socialLinks!.website!)),
+                      ],
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 16),
+                // QR Code
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: Colors.grey[100]!),
+                  ),
+                  child: QrImageView(
+                    data: 'https://peersunity.com/?profile=${profile.id}',
+                    version: QrVersions.auto,
+                    size: 60.0,
+                    gapless: false,
+                    errorCorrectionLevel: QrErrorCorrectLevel.M,
+                    eyeStyle: const QrEyeStyle(
+                      eyeShape: QrEyeShape.square,
+                      color: Colors.black,
+                    ),
+                    dataModuleStyle: const QrDataModuleStyle(
+                      dataModuleShape: QrDataModuleShape.square,
+                      color: Colors.black,
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
 
-          const SizedBox(height: 32),
-          const Divider(height: 1),
           const SizedBox(height: 24),
+          const Divider(height: 1),
+          const SizedBox(height: 20),
 
           // Footer
           Row(
@@ -272,19 +394,20 @@ class ProfileShareCard extends StatelessWidget {
                     style: AppTypography.h3.copyWith(
                       color: AppColor.buttonbackgroundcolor,
                       fontWeight: FontWeight.w900,
+                      fontSize: 14,
                     ),
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: 2),
                   Text(
                     'Connect · Collaborate · Empower',
-                    style: AppTypography.caption.copyWith(color: Colors.grey),
+                    style: AppTypography.caption.copyWith(
+                      color: Colors.grey,
+                      fontSize: 9,
+                    ),
                   ),
                 ],
               ),
-              Image.asset(
-                'assets/Peers Global Unity Logo.png',
-                height: 70,
-              ),
+              Image.asset('assets/Peers Global Unity Logo.png', height: 36),
             ],
           ),
         ],
@@ -292,52 +415,133 @@ class ProfileShareCard extends StatelessWidget {
     );
   }
 
-  Widget _buildSectionTitle(String title) {
-    return Text(
-      title,
-      style: AppTypography.caption.copyWith(
-        color: Colors.grey,
-        fontWeight: FontWeight.w800,
-        letterSpacing: 1.2,
+  bool _hasBasicInfo() {
+    return (profile.location?.isNotEmpty ?? false) ||
+           (profile.gender?.isNotEmpty ?? false) ||
+           (profile.dob != null) ||
+           (profile.experienceYears != null);
+  }
+
+  Widget _buildInfoListRow(IconData icon, String text) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Row(
+        children: [
+          Icon(icon, size: 18, color: const Color(0xFF0A3D56)),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              text,
+              style: AppTypography.body.copyWith(
+                color: Colors.black87,
+                fontSize: 13,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
 
-  Widget _buildChip(String text, {bool isPrimary = false}) {
+  static const List<Color> _pastelBgs = [
+    Color(0xFFE8F5E9),
+    Color(0xFFE3F2FD),
+    Color(0xFFF3E5F5),
+    Color(0xFFFFF3E0),
+    Color(0xFFFFEBEE),
+  ];
+
+  static const List<Color> _pastelTexts = [
+    Color(0xFF2E7D32),
+    Color(0xFF1565C0),
+    Color(0xFF6A1B9A),
+    Color(0xFFEF6C00),
+    Color(0xFFC62828),
+  ];
+
+  Widget _buildChip(String text, int index) {
+    final bgColor = _pastelBgs[index % _pastelBgs.length];
+    final textColor = _pastelTexts[index % _pastelTexts.length];
+
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
-        color: isPrimary 
-            ? AppColor.buttonbackgroundcolor.withOpacity(0.05)
-            : Colors.grey[50],
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(
-          color: isPrimary 
-              ? AppColor.buttonbackgroundcolor.withOpacity(0.1)
-              : Colors.grey[200]!,
-        ),
+        color: bgColor,
+        borderRadius: BorderRadius.circular(8),
       ),
       child: Text(
         text,
         style: AppTypography.caption.copyWith(
-          color: isPrimary ? AppColor.buttonbackgroundcolor : Colors.black87,
+          color: textColor,
           fontWeight: FontWeight.bold,
+          fontSize: 11,
         ),
       ),
     );
   }
 
-  Widget _buildSocialIcon(String asset) {
-    return Container(
-      margin: const EdgeInsets.only(right: 12),
-      padding: const EdgeInsets.all(8),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        shape: BoxShape.circle,
-        border: Border.all(color: Colors.grey[200]!),
+  String _formatUrl(String url) {
+    String formatted = url
+        .replaceAll('https://', '')
+        .replaceAll('http://', '')
+        .replaceAll('www.', '');
+    if (formatted.endsWith('/')) {
+      formatted = formatted.substring(0, formatted.length - 1);
+    }
+    return formatted;
+  }
+
+  Widget _buildSocialLinkRow(String asset, String text) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Image.asset(asset, width: 14, height: 14),
+          const SizedBox(width: 8),
+          Flexible(
+            child: Text(
+              text,
+              style: AppTypography.caption.copyWith(
+                color: Colors.blueGrey[700],
+                fontSize: 11,
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+        ],
       ),
-      child: Image.asset(asset, width: 20, height: 20),
     );
+  }
+
+  Widget _buildSocialLinkRowWebsite(String text) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.language, size: 14, color: Colors.blueGrey),
+          const SizedBox(width: 8),
+          Flexible(
+            child: Text(
+              text,
+              style: AppTypography.caption.copyWith(
+                color: Colors.blueGrey[700],
+                fontSize: 11,
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  String _formatDate(DateTime date) {
+    return '${date.day}/${date.month}/${date.year}';
   }
 
   String _buildDesignationText() {
