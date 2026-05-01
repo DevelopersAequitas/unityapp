@@ -10,5 +10,6 @@ abstract class ProfileRepository {
   Future<void> refreshMembership();
   Future<String?> getReferralCode();
   Future<String?> generateReferralCode();
+  Future<List<CircleJoinEntity>> getJoinedCircles();
   ProfileEntity? getCachedProfile();
 }

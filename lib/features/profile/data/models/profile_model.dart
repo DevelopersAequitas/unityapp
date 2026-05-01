@@ -34,6 +34,7 @@ class ProfileModel extends ProfileEntity {
     super.membershipEndsAt,
     super.medalRank,
     super.referralCode,
+    super.joinedCircles,
   });
 
   factory ProfileModel.fromJson(Map<String, dynamic> json, {bool isOwnProfile = true}) {
@@ -87,6 +88,67 @@ class ProfileModel extends ProfileEntity {
           .toList();
     }
 
+    String? locationStr = profileData['location']?.toString();
+    if (locationStr == null || locationStr.isEmpty) {
+      final cityData = profileData['city'];
+      if (cityData is Map) {
+        locationStr = cityData['name']?.toString();
+      } else if (cityData != null) {
+        locationStr = cityData.toString();
+      } else {
+        locationStr = profileData['city_id']?.toString();
+      }
+    }
+
+    ProfileSocialLinks? socialLinks;
+    if (profileData['social_links'] is Map) {
+      final linksMap = profileData['social_links'] as Map;
+      socialLinks = ProfileSocialLinks(
+        linkedin: linksMap['linkedin']?.toString(),
+        facebook: linksMap['facebook']?.toString(),
+        instagram: linksMap['instagram']?.toString(),
+        website: linksMap['website']?.toString(),
+      );
+    }
+
+    List<CircleJoinEntity> joinedCircles = const [];
+    final circlesRaw = forDates['joined_circles'] ?? forDates['circles'];
+    if (circlesRaw is List) {
+      joinedCircles = circlesRaw.map((e) {
+        if (e is Map) {
+          final circle = e['circle'] ?? e;
+          final circleMap = circle is Map ? circle as Map<String, dynamic> : <String, dynamic>{};
+          final entryMap = e as Map<String, dynamic>;
+          
+          return CircleJoinEntity(
+            id: (circleMap['id'] ?? circleMap['circle_id'] ?? entryMap['id'] ?? '').toString(),
+            name: (circleMap['name'] ?? circleMap['title'] ?? circleMap['display_name'] ?? entryMap['circle_name'] ?? 'Joined Circle').toString(),
+            logoUrl: (circleMap['logo_url'] ?? circleMap['image_url'] ?? circleMap['image'] ?? circleMap['icon'] ?? circleMap['profile_photo_url'])?.toString(),
+            joinedAt: parseApiDateTime(entryMap['joined_at'] ?? entryMap['created_at'] ?? circleMap['joined_at'] ?? circleMap['created_at']) ?? DateTime.now(),
+            endsAt: parseApiDateTime(entryMap['ends_at'] ?? entryMap['expires_at'] ?? entryMap['expiry_at'] ?? circleMap['ends_at'] ?? circleMap['expires_at']),
+          );
+        }
+        return null;
+      }).whereType<CircleJoinEntity>().toList();
+    }
+
+    // Fallback for single circle participation dates
+    if (joinedCircles.isEmpty) {
+      final joinedAt = parseApiDateTime(forDates['circle_joined_at'] ?? forDates['circle_start_at']);
+      final endsAt = parseApiDateTime(forDates['circle_expires_at'] ?? forDates['circle_end_at']);
+      if (joinedAt != null) {
+        joinedCircles = [
+          CircleJoinEntity(
+            id: (forDates['circle_id'] ?? 'primary').toString(),
+            name: (forDates['circle_name'] ?? (forDates['circle'] is Map ? forDates['circle']['name'] : null) ?? 'Joined Circle').toString(),
+            logoUrl: (forDates['circle_logo'] ?? forDates['circle_image'] ?? (forDates['circle'] is Map ? forDates['circle']['logo_url'] : null))?.toString(),
+            joinedAt: joinedAt,
+            endsAt: endsAt,
+          )
+        ];
+      }
+    }
+
     return ProfileModel(
       id: profileData['id']?.toString() ?? '1',
       fullName: profileData['display_name']?.toString() ??
@@ -94,7 +156,7 @@ class ProfileModel extends ProfileEntity {
       username: profileData['username']?.toString() ?? '@user',
       bio: bio,
       avatar: _extractProfilePhotoUrl(profileData),
-      location: profileData['location']?.toString(),
+      location: locationStr,
       website: profileData['website']?.toString(),
       posts: profileData['posts'] is int
           ? profileData['posts']
@@ -117,6 +179,7 @@ class ProfileModel extends ProfileEntity {
       experienceSummary: experienceSummary,
       skills: skills,
       interests: interests,
+      socialLinks: socialLinks,
       membershipStatus: profileData['membership_status']?.toString(),
       membershipStartsAt: profileData['membership_starts_at'] != null
           ? DateTime.tryParse(profileData['membership_starts_at'].toString())
@@ -130,6 +193,7 @@ class ProfileModel extends ProfileEntity {
       coverPhotoId: extractCoverPhotoUrl(profileData),
       referralCode: profileData['referral_code']?.toString() ??
           profileData['referralCode']?.toString(),
+      joinedCircles: joinedCircles,
     );
   }
 

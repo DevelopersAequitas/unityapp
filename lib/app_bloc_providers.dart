@@ -47,6 +47,7 @@ import 'package:unity/features/profile/domain/usecases/get_my_connections_usecas
 import 'package:unity/features/profile/domain/usecases/get_referral_code_usecase.dart';
 import 'package:unity/features/profile/domain/usecases/generate_referral_code_usecase.dart';
 import 'package:unity/features/profile/domain/usecases/get_cached_profile_usecase.dart';
+import 'package:unity/features/profile/domain/usecases/get_joined_circles_usecase.dart';
 import 'package:unity/features/profile/presentation/bloc/profile_bloc.dart';
 
 import 'package:unity/features/leaderboard/data/datasources/leaderboard_remote_data_source.dart';
@@ -142,6 +143,7 @@ List<BlocProvider> get appBlocProviders => [
             generateReferralCodeUseCase:
                 GenerateReferralCodeUseCase(repository),
             getCachedProfileUseCase: GetCachedProfileUseCase(repository),
+            getJoinedCirclesUseCase: GetJoinedCirclesUseCase(repository: repository),
           );
         },
       ),

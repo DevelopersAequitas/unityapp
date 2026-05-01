@@ -23,11 +23,21 @@ DateTime? parseApiDateTime(dynamic value) {
     return null;
   }
   if (value is int) {
-    if (value > 1000000000000) {
-      return DateTime.fromMillisecondsSinceEpoch(value, isUtc: true);
+    DateTime? result;
+    if (value > 1000000000000000) {
+      // Microseconds
+      result = DateTime.fromMicrosecondsSinceEpoch(value, isUtc: true);
+    } else if (value > 100000000000) {
+      // Milliseconds
+      result = DateTime.fromMillisecondsSinceEpoch(value, isUtc: true);
+    } else if (value > 100000000) {
+      // Seconds
+      result = DateTime.fromMillisecondsSinceEpoch(value * 1000, isUtc: true);
     }
-    if (value > 100000000000) {
-      return DateTime.fromMillisecondsSinceEpoch(value * 1000, isUtc: true);
+    
+    if (result != null) {
+      if (result.year < 1970 || result.year > 2100) return null;
+      return result;
     }
     return null;
   }
@@ -37,10 +47,18 @@ DateTime? parseApiDateTime(dynamic value) {
   final s = value.toString().trim();
   if (s.isEmpty) return null;
   var parsed = DateTime.tryParse(s);
-  if (parsed != null) return parsed;
+  if (parsed != null) {
+    // Strict Year Guard: reject years that are clearly non-dates in this context
+    if (parsed.year < 1970 || parsed.year > 2100) return null;
+    return parsed;
+  }
+  
   if (RegExp(r'^\d{4}-\d{2}-\d{2} \d').hasMatch(s)) {
     parsed = DateTime.tryParse(s.replaceFirst(' ', 'T'));
-    if (parsed != null) return parsed;
+    if (parsed != null) {
+      if (parsed.year < 1970 || parsed.year > 2100) return null;
+      return parsed;
+    }
   }
   return null;
 }
@@ -50,6 +68,10 @@ String _normKey(String key) =>
 
 bool _isStartMembershipKey(String key) {
   final n = _normKey(key);
+  // Exclude common non-date keys that might contain 'start' or 'membership'
+  if (n.contains('id') || n.contains('token') || n.contains('price') || n.contains('amount')) {
+    return false;
+  }
   return (n.contains('membership') &&
           (n.contains('start') || n.endsWith('from') || n == 'from')) ||
       n == 'membershipstartsat' ||
@@ -62,8 +84,12 @@ bool _isStartMembershipKey(String key) {
 
 bool _isEndMembershipKey(String key) {
   final n = _normKey(key);
+  // Exclude common non-date keys that might contain 'end' or 'membership'
+  if (n.contains('id') || n.contains('token') || n.contains('price') || n.contains('amount')) {
+    return false;
+  }
   return (n.contains('membership') &&
-          (n.contains('end') || n.endsWith('to') || n == 'to')) ||
+          (n.contains('end') || n.contains('expiry') || n.endsWith('to') || n == 'to')) ||
       n == 'membershipexpiry' ||
       n == 'membershipexpirydt' ||
       n == 'membershipexpirydate' ||

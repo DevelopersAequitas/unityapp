@@ -33,6 +33,7 @@ class ProfileEntity {
   final DateTime? membershipEndsAt;
   final String? medalRank;
   final String? referralCode;
+  final List<CircleJoinEntity> joinedCircles;
 
   ProfileEntity({
     required this.id,
@@ -66,6 +67,7 @@ class ProfileEntity {
     this.membershipEndsAt,
     this.medalRank,
     this.referralCode,
+    this.joinedCircles = const [],
   });
 
   bool get isComplete {
@@ -134,6 +136,7 @@ class ProfileEntity {
     DateTime? membershipEndsAt,
     String? medalRank,
     String? referralCode,
+    List<CircleJoinEntity>? joinedCircles,
   }) {
     return ProfileEntity(
       id: id ?? this.id,
@@ -167,8 +170,25 @@ class ProfileEntity {
       membershipEndsAt: membershipEndsAt ?? this.membershipEndsAt,
       medalRank: medalRank ?? this.medalRank,
       referralCode: referralCode ?? this.referralCode,
+      joinedCircles: joinedCircles ?? this.joinedCircles,
     );
   }
+}
+
+class CircleJoinEntity {
+  final String id;
+  final String name;
+  final String? logoUrl;
+  final DateTime joinedAt;
+  final DateTime? endsAt;
+
+  CircleJoinEntity({
+    required this.id,
+    required this.name,
+    this.logoUrl,
+    required this.joinedAt,
+    this.endsAt,
+  });
 }
 
 class ProfileSocialLinks {

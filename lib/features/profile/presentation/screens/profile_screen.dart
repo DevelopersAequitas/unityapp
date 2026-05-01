@@ -13,6 +13,7 @@ import 'package:unity/features/profile/presentation/widgets/profile_shimmer.dart
 import 'package:unity/features/profile/presentation/widgets/profile_referral_section.dart';
 import 'package:unity/features/profile/presentation/widgets/profile_membership_row.dart';
 import 'package:unity/features/profile/presentation/widgets/profile_connection_buttons.dart';
+import 'package:unity/features/profile/presentation/widgets/profile_circles_section.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/widgets/shared_app_bar.dart';
 import 'package:unity/features/profile/presentation/screens/edit_profile_screen.dart';
@@ -27,9 +28,15 @@ import 'package:unity/screen/invoice_list_screen.dart';
 import 'package:iconsax/iconsax.dart';
 import 'dart:ui' as ui;
 import 'dart:io';
+import 'dart:typed_data';
 import 'package:flutter/rendering.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:share_plus/share_plus.dart';
+import 'package:pdf/pdf.dart';
+import 'package:pdf/widgets.dart' as pw;
 import 'package:unity/widgets/profile_share_card.dart';
+import 'package:gal/gal.dart';
+import 'package:file_saver/file_saver.dart';
 
 class ProfileScreen extends StatefulWidget {
   final bool isOwnProfile;
@@ -153,9 +160,9 @@ class _ProfileScreenState extends State<ProfileScreen>
                             title: Text(_isDownloading ? 'Preparing Card...' : 'Share Profile Card'),
                             onTap: _isDownloading
                                 ? null
-                                : () async {
+                                : () {
                                     Navigator.pop(bottomSheetContext);
-                                    await _downloadProfileImage(profile);
+                                    _showShareCardDialog(profile);
                                   },
                           ),
                           if (widget.isOwnProfile) ...[
@@ -250,7 +257,10 @@ class _ProfileScreenState extends State<ProfileScreen>
                   left: -9999, // Off-screen
                   child: RepaintBoundary(
                     key: _shareKey,
-                    child: ProfileShareCard(profile: state.profile),
+                    child: Padding(
+                      padding: const EdgeInsets.all(40.0), // Prevent shadow cutoff
+                      child: ProfileShareCard(profile: state.profile),
+                    ),
                   ),
                 ),
                 _buildProfileContent(state),
@@ -342,6 +352,13 @@ class _ProfileScreenState extends State<ProfileScreen>
                             profile: profile,
                             scaleFor: _scaleFor,
                           ),
+                          if (profile.joinedCircles.isNotEmpty) ...[
+                            SizedBox(height: _scaleFor(24)),
+                            ProfileCirclesSection(
+                              circles: profile.joinedCircles,
+                              scaleFor: _scaleFor,
+                            ),
+                          ],
                           if (!widget.isOwnProfile) ...[
                             SizedBox(height: _scaleFor(24)),
                             ProfileConnectionButtons(
@@ -386,6 +403,62 @@ class _ProfileScreenState extends State<ProfileScreen>
     );
   }
 
+  void _showShareCardDialog(ProfileEntity profile) {
+    showDialog(
+      context: context,
+      builder: (context) {
+        return Dialog(
+          backgroundColor: Colors.transparent,
+          insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Flexible(
+                child: SingleChildScrollView(
+                  child: ProfileShareCard(profile: profile),
+                ),
+              ),
+              const SizedBox(height: 16),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                children: [
+                  ElevatedButton.icon(
+                    onPressed: () {
+                      Navigator.pop(context);
+                      _saveProfilePdfToDevice(profile);
+                    },
+                    icon: const Icon(Iconsax.document_download, size: 20),
+                    label: const Text('Save PDF'),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.white,
+                      foregroundColor: AppColor.buttonbackgroundcolor,
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    ),
+                  ),
+                  ElevatedButton.icon(
+                    onPressed: () {
+                      Navigator.pop(context);
+                      _shareProfilePdf(profile);
+                    },
+                    icon: const Icon(Iconsax.share, size: 20),
+                    label: const Text('Share'),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColor.buttonbackgroundcolor,
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
   void _onEditProfile(ProfileEntity profile) async {
     final result = await Navigator.push(
       context,
@@ -411,7 +484,48 @@ class _ProfileScreenState extends State<ProfileScreen>
     }
   }
 
-  Future<void> _downloadProfileImage(ProfileEntity profile) async {
+  Future<Uint8List> _generatePdfBytes() async {
+    // Delay to ensure the off-screen widget is rendered
+    await Future.delayed(const Duration(milliseconds: 600));
+
+    final boundary = _shareKey.currentContext?.findRenderObject() as RenderRepaintBoundary?;
+    if (boundary == null) {
+      throw Exception('Could not find share card boundary');
+    }
+
+    // Convert boundary to image with high pixel ratio for quality
+    final image = await boundary.toImage(pixelRatio: 3.5);
+    final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
+    if (byteData == null) {
+      throw Exception('Could not generate image data');
+    }
+
+    final buffer = byteData.buffer.asUint8List();
+
+    // Create a PDF document and add the image to it
+    final pdf = pw.Document();
+    final pdfImage = pw.MemoryImage(buffer);
+
+    // Make the PDF page exactly the size of the high-res image
+    final imageWidth = image.width.toDouble();
+    final imageHeight = image.height.toDouble();
+
+    pdf.addPage(
+      pw.Page(
+        pageFormat: PdfPageFormat(imageWidth, imageHeight),
+        margin: pw.EdgeInsets.zero,
+        build: (pw.Context context) {
+          return pw.Center(
+            child: pw.Image(pdfImage, fit: pw.BoxFit.contain),
+          );
+        },
+      ),
+    );
+
+    return await pdf.save();
+  }
+
+  Future<void> _saveProfilePdfToDevice(ProfileEntity profile) async {
     if (_isDownloading) return;
 
     setState(() {
@@ -419,33 +533,60 @@ class _ProfileScreenState extends State<ProfileScreen>
     });
 
     try {
-      // Delay to ensure the off-screen widget is rendered
-      await Future.delayed(const Duration(milliseconds: 600));
+      final pdfBytes = await _generatePdfBytes();
 
-      final boundary = _shareKey.currentContext?.findRenderObject()
-          as RenderRepaintBoundary?;
+      final fileName = 'profile_${profile.fullName.replaceAll(' ', '_')}_${DateTime.now().millisecondsSinceEpoch}';
       
-      if (boundary == null) {
-        throw Exception('Could not find share card boundary');
+      // Use file_saver to correctly interact with MediaStore/Downloads on Android 10+
+      // saveAs() opens the system file picker so the user can save exactly where they want (e.g. Downloads)
+      await FileSaver.instance.saveAs(
+        name: fileName,
+        bytes: pdfBytes,
+        fileExtension: 'pdf',
+        mimeType: MimeType.pdf,
+      );
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('PDF downloaded successfully!'),
+            duration: Duration(seconds: 4),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
       }
-
-      // Convert boundary to image with high pixel ratio for quality
-      final image = await boundary.toImage(pixelRatio: 3.5);
-      final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
-      
-      if (byteData == null) {
-        throw Exception('Could not generate image data');
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Error saving PDF: ${e.toString()}')),
+        );
       }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isDownloading = false;
+        });
+      }
+    }
+  }
 
-      final buffer = byteData.buffer.asUint8List();
+  Future<void> _shareProfilePdf(ProfileEntity profile) async {
+    if (_isDownloading) return;
 
-      // Get temporary directory
+    setState(() {
+      _isDownloading = true;
+    });
+
+    try {
+      final pdfBytes = await _generatePdfBytes();
+
+      // Get temporary directory for sharing
       final tempDir = await getTemporaryDirectory();
-      final fileName = 'profile_${profile.fullName.replaceAll(' ', '_')}_${DateTime.now().millisecondsSinceEpoch}.png';
+      final fileName = 'profile_${profile.fullName.replaceAll(' ', '_')}_${DateTime.now().millisecondsSinceEpoch}.pdf';
       final file = await File('${tempDir.path}/$fileName').create();
       
       // Write bytes to file
-      await file.writeAsBytes(buffer);
+      await file.writeAsBytes(pdfBytes);
 
       // Share the file
       await Share.shareXFiles(
