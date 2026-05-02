@@ -53,11 +53,20 @@ import 'package:unity/features/profile/presentation/bloc/profile_bloc.dart';
 import 'package:unity/features/leaderboard/data/datasources/leaderboard_remote_data_source.dart';
 import 'package:unity/features/leaderboard/data/repositories_impl/leaderboard_repository_impl.dart';
 import 'package:unity/features/leaderboard/domain/usecases/get_coin_leaderboard_usecase.dart';
+import 'package:unity/features/leaderboard/domain/usecases/get_coin_history_usecase.dart';
 import 'package:unity/features/leaderboard/presentation/bloc/leaderboard_bloc.dart';
+import 'package:unity/features/leaderboard/presentation/bloc/coin_history_bloc.dart';
 
 import 'package:unity/features/home/presentation/bloc/home_bloc.dart';
 import 'package:unity/features/home/presentation/bloc/home_event.dart';
 import 'package:unity/features/home/data/repositories_impl/home_repository_impl.dart';
+
+import 'package:unity/features/impact/data/datasources/impact_remote_data_source.dart';
+import 'package:unity/features/impact/data/repositories/impact_repository_impl.dart';
+import 'package:unity/features/impact/domain/usecases/get_impact_leaderboard_usecase.dart';
+import 'package:unity/features/impact/domain/usecases/get_impact_history_usecase.dart';
+import 'package:unity/features/impact/presentation/bloc/impact_leaderboard_bloc.dart';
+import 'package:unity/features/impact/presentation/bloc/impact_history_bloc.dart';
 
 /// All application-level [BlocProvider]s in one place.
 ///
@@ -171,6 +180,42 @@ List<BlocProvider> get appBlocProviders => [
             getCoinLeaderboardUseCase: GetCoinLeaderboardUseCase(
               repository: repository,
             ),
+          );
+        },
+      ),
+      BlocProvider<CoinHistoryBloc>(
+        create: (context) {
+          final apiService = ApiService();
+          final dataSource = LeaderboardRemoteDataSourceImpl(
+            apiService: apiService,
+          );
+          final repository = LeaderboardRepositoryImpl(
+            remoteDataSource: dataSource,
+          );
+          return CoinHistoryBloc(
+            getCoinHistoryUseCase: GetCoinHistoryUseCase(
+              repository: repository,
+            ),
+          );
+        },
+      ),
+      BlocProvider<ImpactLeaderboardBloc>(
+        create: (context) {
+          final apiService = ApiService();
+          final dataSource = ImpactRemoteDataSourceImpl(apiService);
+          final repository = ImpactRepositoryImpl(dataSource);
+          return ImpactLeaderboardBloc(
+            getImpactLeaderboardUseCase: GetImpactLeaderboardUseCase(repository),
+          );
+        },
+      ),
+      BlocProvider<ImpactHistoryBloc>(
+        create: (context) {
+          final apiService = ApiService();
+          final dataSource = ImpactRemoteDataSourceImpl(apiService);
+          final repository = ImpactRepositoryImpl(dataSource);
+          return ImpactHistoryBloc(
+            getImpactHistoryUseCase: GetImpactHistoryUseCase(repository),
           );
         },
       ),

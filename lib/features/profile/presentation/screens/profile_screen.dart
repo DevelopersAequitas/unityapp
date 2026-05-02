@@ -27,6 +27,7 @@ import 'package:unity/screen/blocked_users_screen.dart';
 import 'package:unity/utils/dialog_utils.dart';
 import 'package:unity/screen/invoice_list_screen.dart';
 import 'package:iconsax/iconsax.dart';
+import 'package:unity/features/welcome_creative/presentation/screens/welcome_creative_template_screen.dart';
 import 'dart:ui' as ui;
 import 'dart:io';
 import 'dart:typed_data';
@@ -34,7 +35,7 @@ import 'package:flutter/rendering.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
-import 'package:unity/widgets/profile_share_card.dart'; 
+import 'package:unity/widgets/profile_share_card.dart';
 import 'package:file_saver/file_saver.dart';
 
 class ProfileScreen extends StatefulWidget {
@@ -184,6 +185,31 @@ class _ProfileScreenState extends State<ProfileScreen>
                             },
                           ),
                           ListTile(
+                            leading: Icon(
+                              Iconsax.magic_star,
+                              color: const Color(0xFF6C63FF),
+                            ),
+                            title: const Text('Welcome Creative'),
+                            onTap: () {
+                              Navigator.pop(bottomSheetContext);
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) =>
+                                      WelcomeCreativeTemplateScreen(
+                                        memberName: profile.fullName,
+                                        designation: profile.designation,
+                                        companyName: profile.companyName,
+                                        avatarUrl: profile.avatar,
+                                        membershipTier: _mapMembershipTier(
+                                          profile.membershipStatus,
+                                        ),
+                                      ),
+                                ),
+                              );
+                            },
+                          ),
+                          ListTile(
                             leading: const Icon(
                               Iconsax.logout,
                               color: Colors.redAccent,
@@ -210,8 +236,9 @@ class _ProfileScreenState extends State<ProfileScreen>
       body: BlocConsumer<ProfileBloc, ProfileState>(
         listener: (context, state) {
           if (state is ProfileError) {
-            ScaffoldMessenger.of(context)
-                .showSnackBar(SnackBar(content: Text(state.message)));
+            ScaffoldMessenger.of(
+              context,
+            ).showSnackBar(SnackBar(content: Text(state.message)));
           }
         },
         builder: (context, state) {
@@ -228,7 +255,9 @@ class _ProfileScreenState extends State<ProfileScreen>
                   child: RepaintBoundary(
                     key: _shareKey,
                     child: Padding(
-                      padding: const EdgeInsets.all(40.0), // Prevent shadow cutoff
+                      padding: const EdgeInsets.all(
+                        40.0,
+                      ), // Prevent shadow cutoff
                       child: ProfileShareCard(profile: state.profile),
                     ),
                   ),
@@ -257,22 +286,22 @@ class _ProfileScreenState extends State<ProfileScreen>
     return RefreshIndicator(
       onRefresh: () async {
         context.read<ProfileBloc>().add(
-              const LoadProfileEvent(isOwnProfile: true),
-            );
+          const LoadProfileEvent(isOwnProfile: true),
+        );
       },
       child: SingleChildScrollView(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             ProfileHeader(
-              coverUrl: profile.coverPhotoId,
-              avatarUrl: profile.avatar,
-              fullName: profile.fullName,
-              completionPercentage: profile.completionPercentage,
-              medalRank: profile.medalRank,
-              horizontalPadding: _kHorizontalPadding,
-              scaleFor: _scaleFor,
-            )
+                  coverUrl: profile.coverPhotoId,
+                  avatarUrl: profile.avatar,
+                  fullName: profile.fullName,
+                  completionPercentage: profile.completionPercentage,
+                  medalRank: profile.medalRank,
+                  horizontalPadding: _kHorizontalPadding,
+                  scaleFor: _scaleFor,
+                )
                 .animate()
                 .fade(duration: 500.ms)
                 .slideY(begin: 0.2, end: 0, duration: 500.ms),
@@ -310,7 +339,8 @@ class _ProfileScreenState extends State<ProfileScreen>
                           if (widget.isOwnProfile) ...[
                             SizedBox(height: _scaleFor(24)),
                             ProfileReferralSection(
-                              referralCode: state.referralCode ?? profile.referralCode,
+                              referralCode:
+                                  state.referralCode ?? profile.referralCode,
                               scaleFor: _scaleFor,
                             ),
                           ],
@@ -381,7 +411,10 @@ class _ProfileScreenState extends State<ProfileScreen>
       builder: (context) {
         return Dialog(
           backgroundColor: Colors.transparent,
-          insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+          insetPadding: const EdgeInsets.symmetric(
+            horizontal: 16,
+            vertical: 24,
+          ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -404,8 +437,13 @@ class _ProfileScreenState extends State<ProfileScreen>
                     style: ElevatedButton.styleFrom(
                       backgroundColor: Colors.white,
                       foregroundColor: AppColor.buttonbackgroundcolor,
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 12,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
                     ),
                   ),
                   ElevatedButton.icon(
@@ -418,8 +456,13 @@ class _ProfileScreenState extends State<ProfileScreen>
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppColor.buttonbackgroundcolor,
                       foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 12,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
                     ),
                   ),
                 ],
@@ -451,8 +494,8 @@ class _ProfileScreenState extends State<ProfileScreen>
     );
     if (result == true) {
       context.read<ProfileBloc>().add(
-            const LoadProfileEvent(isOwnProfile: true),
-          );
+        const LoadProfileEvent(isOwnProfile: true),
+      );
     }
   }
 
@@ -460,7 +503,8 @@ class _ProfileScreenState extends State<ProfileScreen>
     // Delay to ensure the off-screen widget is rendered
     await Future.delayed(const Duration(milliseconds: 600));
 
-    final boundary = _shareKey.currentContext?.findRenderObject() as RenderRepaintBoundary?;
+    final boundary =
+        _shareKey.currentContext?.findRenderObject() as RenderRepaintBoundary?;
     if (boundary == null) {
       throw Exception('Could not find share card boundary');
     }
@@ -487,9 +531,7 @@ class _ProfileScreenState extends State<ProfileScreen>
         pageFormat: PdfPageFormat(imageWidth, imageHeight),
         margin: pw.EdgeInsets.zero,
         build: (pw.Context context) {
-          return pw.Center(
-            child: pw.Image(pdfImage, fit: pw.BoxFit.contain),
-          );
+          return pw.Center(child: pw.Image(pdfImage, fit: pw.BoxFit.contain));
         },
       ),
     );
@@ -507,8 +549,9 @@ class _ProfileScreenState extends State<ProfileScreen>
     try {
       final pdfBytes = await _generatePdfBytes();
 
-      final fileName = 'profile_${profile.fullName.replaceAll(' ', '_')}_${DateTime.now().millisecondsSinceEpoch}';
-      
+      final fileName =
+          'profile_${profile.fullName.replaceAll(' ', '_')}_${DateTime.now().millisecondsSinceEpoch}';
+
       // Use file_saver to correctly interact with MediaStore/Downloads on Android 10+
       // saveAs() opens the system file picker so the user can save exactly where they want (e.g. Downloads)
       await FileSaver.instance.saveAs(
@@ -554,23 +597,22 @@ class _ProfileScreenState extends State<ProfileScreen>
 
       // Get temporary directory for sharing
       final tempDir = await getTemporaryDirectory();
-      final fileName = 'profile_${profile.fullName.replaceAll(' ', '_')}_${DateTime.now().millisecondsSinceEpoch}.pdf';
+      final fileName =
+          'profile_${profile.fullName.replaceAll(' ', '_')}_${DateTime.now().millisecondsSinceEpoch}.pdf';
       final file = await File('${tempDir.path}/$fileName').create();
-      
+
       // Write bytes to file
       await file.writeAsBytes(pdfBytes);
 
       // Share the file
-      await Share.shareXFiles(
-        [XFile(file.path)],
-        text: 'Connect with ${profile.fullName} on Peers Global Unity!',
-      );
-
+      await Share.shareXFiles([
+        XFile(file.path),
+      ], text: 'Connect with ${profile.fullName} on Peers Global Unity!');
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error: ${e.toString()}')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Error: ${e.toString()}')));
       }
     } finally {
       if (mounted) {
@@ -578,6 +620,21 @@ class _ProfileScreenState extends State<ProfileScreen>
           _isDownloading = false;
         });
       }
+    }
+  }
+
+  /// Maps API `membership_status` to a user-friendly tier label.
+  String _mapMembershipTier(String? status) {
+    if (status == null) return 'Unity Peer';
+    switch (status.toLowerCase()) {
+      case 'chartered_peer':
+      case 'chartered':
+        return 'Chartered Peer';
+      case 'free_peer':
+      case 'member':
+      case 'unity_peer':
+      default:
+        return 'Unity Peer';
     }
   }
 }

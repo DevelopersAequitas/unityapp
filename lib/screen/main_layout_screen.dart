@@ -7,6 +7,7 @@ import 'package:unity/features/home/presentation/bloc/home_bloc.dart';
 import 'package:unity/features/home/presentation/bloc/home_state.dart';
 import 'package:unity/bloc/post_feed/post_feed_bloc.dart';
 import 'package:unity/bloc/post_feed/post_feed_event.dart';
+import 'package:unity/features/profile/presentation/bloc/profile_event.dart';
 import 'package:unity/screen/my_connections_screen.dart';
 import 'package:unity/screen/feed_screen.dart';
 import 'package:unity/screen/latest_updates_screen.dart';
@@ -16,9 +17,19 @@ import 'package:unity/widgets/home_drawer.dart';
 import 'package:unity/shared_widgets/app_snackbar.dart';
 
 import 'package:unity/services/event_bus_service.dart';
-import 'package:unity/services/notification_navigation_service.dart';
-import 'package:unity/shared_widgets/app_top_notification.dart';
 import 'dart:async';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:unity/features/profile/presentation/bloc/profile_bloc.dart';
+import 'package:unity/features/profile/presentation/bloc/profile_state.dart';
+import 'package:unity/features/welcome_creative/presentation/widgets/welcome_creative_dialog.dart';
+
+/// Set to `true` to show the welcome creative dialog on every app
+/// restart (debug/testing only). Set to `false` for production.
+const bool _kDebugShowWelcomeCreative = true;
+
+/// Set to `true` to force the 'Charter Investor' theme/tier for testing
+/// the welcome creative visuals.
+const bool _kDebugForceCharteredTier = true;
 
 class MainLayoutScreen extends StatefulWidget {
   final int initialIndex;
@@ -35,6 +46,7 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
   int? _connectionsTabIndex;
   bool? _connectionsShowOnly;
   StreamSubscription<AppEvent>? _eventSubscription;
+  bool _hasShownWelcomeDialog = false;
 
   List<Widget> get _screens => [
     HomeScreen(isNestedTab: true),
@@ -53,7 +65,7 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
     super.initState();
     _currentIndex = widget.initialIndex;
     WidgetsBinding.instance.addObserver(this);
-    
+
     // Start real-time updates for counts
     context.read<HomeBloc>().add(const StartAutoRefresh());
 
@@ -61,6 +73,115 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
     _eventSubscription = EventBusService.instance.eventStream.listen((event) {
       // Logic for future events can go here
     });
+
+    // Debug: show welcome creative dialog with real profile data
+    _showWelcomeDialogWhenProfileReady();
+
+    // Explicitly trigger profile load to ensure we get the membership status immediately
+    context.read<ProfileBloc>().add(const LoadProfileEvent(isOwnProfile: true));
+  }
+
+  /// Waits for [ProfileBloc] to emit [ProfileSuccess], then shows the
+  /// welcome creative dialog with the real user's data.
+  void _showWelcomeDialogWhenProfileReady() {
+    // Listen for profile loaded state
+    final bloc = context.read<ProfileBloc>();
+    final currentState = bloc.state;
+
+    // If profile is already loaded, show immediately
+    if (currentState is ProfileSuccess && !_hasShownWelcomeDialog) {
+      _hasShownWelcomeDialog = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _showWelcomeDialogFromProfile(currentState.profile);
+      });
+      return;
+    }
+
+    // Otherwise listen for the first ProfileSuccess emission
+    late StreamSubscription<ProfileState> sub;
+    sub = bloc.stream.listen((state) {
+      if (state is ProfileSuccess && !_hasShownWelcomeDialog && mounted) {
+        _hasShownWelcomeDialog = true;
+        _showWelcomeDialogFromProfile(state.profile);
+        sub.cancel();
+      }
+    });
+  }
+
+  void _showWelcomeDialogFromProfile(
+    dynamic profile, // ProfileEntity
+  ) async {
+    final status = profile.membershipStatus;
+
+    // 1. Filter: Don't show anything for free or trial users
+    if (status == null ||
+        status.toLowerCase().contains('free') ||
+        status.toLowerCase().contains('trial')) {
+      return;
+    }
+
+    final tier = _mapMembershipTier(status);
+    final name = profile.fullName ?? '';
+    final designation = profile.designation ?? '';
+    final company = profile.companyName ?? '';
+    final avatar = profile.avatar;
+
+    // 2. Persistance: Check if we've already shown the creative for this specific status
+    final prefs = await SharedPreferences.getInstance();
+    final storageKey =
+        'welcome_creative_shown_${status.toLowerCase().replaceAll(' ', '_')}';
+    final hasBeenShown = prefs.getBool(storageKey) ?? false;
+
+    // 3. Logic: Show if it's the first time OR if the debug flag is enabled
+    if (!hasBeenShown || _kDebugShowWelcomeCreative) {
+      // Mark as shown immediately (or after delay, but best to mark now to avoid race)
+      if (!hasBeenShown && !_kDebugShowWelcomeCreative) {
+        await prefs.setBool(storageKey, true);
+      }
+
+      // Wait for 3 seconds after profile/home is ready
+      await Future.delayed(const Duration(seconds: 3));
+
+      if (!mounted) return;
+
+      WelcomeCreativeDialog.show(
+        context,
+        memberName: name,
+        membershipTier: tier,
+        designation: designation,
+        companyName: company,
+        avatarUrl: avatar,
+      );
+    }
+  }
+
+  /// Maps API `membership_status` to a user-friendly tier label.
+  String _mapMembershipTier(String? status) {
+    // Debug Override: Force Chartered visuals for testing
+    if (_kDebugForceCharteredTier) return 'Charter Investor';
+
+    if (status == null) return 'Unity Peer';
+
+    final lowerStatus = status.toLowerCase().trim();
+
+    // Specific API tags requested
+    if (lowerStatus == 'only unity peer') return 'Only Unity Peer';
+    if (lowerStatus == 'charter investor') return 'Charter Investor';
+
+    // Backups / Mapping
+    switch (lowerStatus) {
+      case 'chartered_peer':
+      case 'chartered':
+        return 'Chartered Peer';
+      case 'unity_peer':
+        return 'Unity Peer';
+      case 'free_peer':
+      case 'free_trial_peer':
+        return 'Free Peer';
+      default:
+        // Fallback: return the status text as is if not caught by free check
+        return status;
+    }
   }
 
   @override
@@ -78,7 +199,8 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
       context.read<HomeBloc>().add(const StartAutoRefresh());
       context.read<PostFeedBloc>().add(const RefreshPostsEvent());
       context.read<HomeBloc>().add(const FetchHomeStats(silent: true));
-    } else if (state == AppLifecycleState.paused || state == AppLifecycleState.inactive) {
+    } else if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.inactive) {
       // Stop updates when app is in background to save battery/data
       context.read<HomeBloc>().add(const StopAutoRefresh());
     }
@@ -104,8 +226,9 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
     setState(() {
       _currentIndex = index;
       if (connectionsTab != null) _connectionsTabIndex = connectionsTab;
-      if (connectionsShowOnly != null)
+      if (connectionsShowOnly != null) {
         _connectionsShowOnly = connectionsShowOnly;
+      }
     });
   }
 
@@ -125,10 +248,7 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
         now.difference(_lastBackPressTime!) > const Duration(seconds: 2)) {
       _lastBackPressTime = now;
       if (mounted) {
-        AppSnackBar.show(
-          context,
-          message: 'Press Back Again To Exit',
-        );
+        AppSnackBar.show(context, message: 'Press Back Again To Exit');
       }
       return false;
     }

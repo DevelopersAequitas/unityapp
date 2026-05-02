@@ -19,11 +19,8 @@ import 'package:unity/screen/event_gallery_screen.dart';
 import 'package:unity/screen/timeline_feed_screen.dart';
 import 'package:unity/screen/settings_screen.dart';
 import 'package:unity/screen/ask_form_screen.dart';
-import 'package:unity/screen/blocked_users_screen.dart';
 import 'package:share_plus/share_plus.dart';
-import 'package:unity/utils/dialog_utils.dart';
-import 'package:unity/screen/invoice_list_screen.dart';
-import 'package:unity/features/leaderboard/presentation/screens/leaderboard_screen.dart';
+import 'package:unity/utils/dialog_utils.dart'; 
 
 class HomeDrawer extends StatefulWidget {
   const HomeDrawer({super.key});
@@ -647,7 +644,7 @@ class _HomeDrawerState extends State<HomeDrawer> {
                 ),
 
                 _buildDrawerMenuItem(
-                  icon: Iconsax.star1,
+                  icon: Iconsax.star,
                   title: 'Rate App',
                   onTap: () {
                     Navigator.pop(context);

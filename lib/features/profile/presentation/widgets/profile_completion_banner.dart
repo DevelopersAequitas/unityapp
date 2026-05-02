@@ -20,7 +20,7 @@ class ProfileCompletionBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     final int pct = completionPercentage.clamp(0, 100);
     final radius = scaleFor(12);
-    
+
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
@@ -33,7 +33,10 @@ class ProfileCompletionBanner extends StatelessWidget {
             spreadRadius: 2,
           ),
         ],
-        border: Border.all(color: AppColor.primary.withOpacity(0.1), width: 1.5),
+        border: Border.all(
+          color: AppColor.primary.withOpacity(0.1),
+          width: 1.5,
+        ),
       ),
       child: Padding(
         padding: EdgeInsets.symmetric(
@@ -44,7 +47,12 @@ class ProfileCompletionBanner extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             Container(
-              padding: EdgeInsets.all(scaleFor(8)),
+              padding: EdgeInsets.only(
+                left: 12,
+                right: 10,
+                bottom: 10,
+                top: 10,
+              ),
               decoration: BoxDecoration(
                 color: AppColor.primary.withOpacity(0.1),
                 shape: BoxShape.circle,

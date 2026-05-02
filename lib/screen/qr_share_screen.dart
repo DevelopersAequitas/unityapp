@@ -31,9 +31,16 @@ class QrShareScreen extends StatefulWidget {
   State<QrShareScreen> createState() => _QrShareScreenState();
 }
 
-class _QrShareScreenState extends State<QrShareScreen> {
+class _QrShareScreenState extends State<QrShareScreen> with SingleTickerProviderStateMixin {
   final GlobalKey _qrKey = GlobalKey();
   bool _isSharing = false;
+  late TabController _tabController;
+
+  @override
+  void initState() {
+    super.initState();
+    _tabController = TabController(length: 2, vsync: this);
+  }
 
   Future<void> _shareQrCode() async {
     if (_isSharing) return;
@@ -84,33 +91,33 @@ class _QrShareScreenState extends State<QrShareScreen> {
 
   @override
   void dispose() {
+    _tabController.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    return DefaultTabController(
-      length: 2,
-      child: Scaffold(
-        appBar: SharedAppBar(
-          titleText: 'QR Profile',
-          canShowBack: true,
-          bottom: const TabBar(
-            labelColor: AppColor.buttonbackgroundcolor,
-            unselectedLabelColor: AppColor.textSecondary,
-            indicatorColor: AppColor.buttonbackgroundcolor,
-            tabs: [
-              Tab(text: 'My QR Code', icon: Icon(Icons.qr_code)),
-              Tab(text: 'Scan QR', icon: Icon(Icons.qr_code_scanner)),
-            ],
-          ),
-        ),
-        body: TabBarView(
-          children: [
-            _buildMyQrCodeTab(),
-            _ScannerTabWidget(userId: widget.userId),
+    return Scaffold(
+      appBar: SharedAppBar(
+        titleText: 'QR Profile',
+        canShowBack: true,
+        bottom: TabBar(
+          controller: _tabController,
+          labelColor: AppColor.buttonbackgroundcolor,
+          unselectedLabelColor: AppColor.textSecondary,
+          indicatorColor: AppColor.buttonbackgroundcolor,
+          tabs: const [
+            Tab(text: 'My QR Code', icon: Icon(Icons.qr_code)),
+            Tab(text: 'Scan QR', icon: Icon(Icons.qr_code_scanner)),
           ],
         ),
+      ),
+      body: TabBarView(
+        controller: _tabController,
+        children: [
+          _buildMyQrCodeTab(),
+          _ScannerTabWidget(userId: widget.userId),
+        ],
       ),
     );
   }
@@ -119,7 +126,7 @@ class _QrShareScreenState extends State<QrShareScreen> {
     final String qrData = 'https://peersunity.com/?profile=${widget.userId}';
 
     return Container(
-          color: AppColor.background,
+          color: AppColor.primary.withValues(alpha: 0.2),
           padding: const EdgeInsets.all(24.0),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -127,7 +134,12 @@ class _QrShareScreenState extends State<QrShareScreen> {
               RepaintBoundary(
                 key: _qrKey,
                 child: Container(
-                  padding: const EdgeInsets.all(24.0),
+                  padding: const EdgeInsets.only(
+                    left: 60,
+                    right: 60,
+                    top: 40,
+                    bottom: 40,
+                  ),
                   decoration: BoxDecoration(
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(24),
@@ -186,7 +198,7 @@ class _QrShareScreenState extends State<QrShareScreen> {
                       QrImageView(
                         data: qrData,
                         version: QrVersions.auto,
-                        size: 200.0,
+                        size: 180.0,
                         backgroundColor: Colors.white,
                         errorCorrectionLevel: QrErrorCorrectLevel.M,
                       ),
@@ -254,11 +266,18 @@ class _ScannerTabWidgetState extends State<_ScannerTabWidget> {
   bool _isScanning = true;
   bool _hasPermission = false;
   bool _permissionDenied = false;
+  final MobileScannerController _controller = MobileScannerController();
 
   @override
   void initState() {
     super.initState();
     _checkPermission();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
   }
 
   Future<void> _checkPermission() async {
@@ -369,30 +388,33 @@ class _ScannerTabWidgetState extends State<_ScannerTabWidget> {
   @override
   Widget build(BuildContext context) {
     if (_permissionDenied) {
-      return Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const Icon(
-              Icons.camera_alt,
-              size: 64,
-              color: AppColor.textSecondary,
-            ),
-            const SizedBox(height: 16),
-            Text(
-              'Camera permission is required\nto scan QR codes.',
-              textAlign: TextAlign.center,
-              style: AppTypography.body.withColor(AppColor.textSecondary),
-            ),
-            const SizedBox(height: 24),
-            ElevatedButton(
-              onPressed: () => openAppSettings(),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColor.buttonbackgroundcolor,
+      return Container(
+        color: AppColor.primary.withValues(alpha: 0.2),
+        child: Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Icon(
+                Icons.camera_alt,
+                size: 64,
+                color: AppColor.textSecondary,
               ),
-              child: const Text('Open Settings'),
-            ),
-          ],
+              const SizedBox(height: 16),
+              Text(
+                'Camera permission is required\nto scan QR codes.',
+                textAlign: TextAlign.center,
+                style: AppTypography.body.withColor(AppColor.textSecondary),
+              ),
+              const SizedBox(height: 24),
+              ElevatedButton(
+                onPressed: () => openAppSettings(),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColor.buttonbackgroundcolor,
+                ),
+                child: const Text('Open Settings'),
+              ),
+            ],
+          ),
         ),
       );
     }
@@ -405,6 +427,7 @@ class _ScannerTabWidgetState extends State<_ScannerTabWidget> {
       children: [
         Positioned.fill(
           child: MobileScanner(
+            controller: _controller,
             errorBuilder: (context, error) {
               return Center(
                 child: Padding(

@@ -6,7 +6,7 @@ import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/features/home/presentation/bloc/home_bloc.dart';
 import 'package:unity/features/home/presentation/bloc/home_state.dart';
 import 'package:unity/features/home/presentation/bloc/home_event.dart';
-import 'package:unity/screen/life_impact_history_screen.dart';
+import 'package:unity/features/impact/presentation/screens/impact_leaderboard_screen.dart';
 
 class HomeAppBarImpactAction extends StatelessWidget {
   final HomeState state;
@@ -29,7 +29,7 @@ class HomeAppBarImpactAction extends StatelessWidget {
             Navigator.push(
               context,
               MaterialPageRoute(
-                builder: (context) => const LifeImpactHistoryScreen(),
+                builder: (context) => const ImpactLeaderboardScreen(),
               ),
             ).then((_) => context.read<HomeBloc>().add(const FetchHomeStats(silent: true)));
           },
