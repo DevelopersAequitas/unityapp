@@ -12,15 +12,13 @@ import 'package:unity/services/circle_chat_cache_service.dart';
 import 'package:unity/services/voice_recording_service.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
-import 'package:unity/widgets/shimmer_widget.dart';
-import 'package:unity/widgets/circle_chat_widget/circle_chat_inputbar.dart';
+import 'package:unity/widgets/chat_widgets/chat_input_bar.dart';
 import 'package:unity/widgets/chat_widgets/chat_emoji_picker.dart';
-import 'package:unity/widgets/voice_message_player.dart';
 import 'package:unity/widgets/optimized_video_player.dart';
-import 'package:unity/utils/media_url_utils.dart';
 import 'package:photo_view/photo_view.dart';
 import 'package:unity/screen/image_editor_screen.dart';
 import 'package:unity/shared_widgets/unified_chat_bubble.dart';
+import 'package:unity/shared_widgets/shared_app_bar.dart';
 
 class CircleLeadershipChatScreen extends StatelessWidget {
   final CircleModel circle;
@@ -45,24 +43,24 @@ class CircleLeadershipChatScreen extends StatelessWidget {
           }
 
           return Scaffold(
-            backgroundColor: AppColor.backgroundDark,
-            appBar: AppBar(
+            backgroundColor: Colors.white,
+            appBar: SharedAppBar(
               backgroundColor: Colors.white,
-              elevation: 0,
-              leading: IconButton(
-                icon: const Icon(Icons.arrow_back_ios_new_rounded, color: AppColor.textPrimary, size: 20),
-                onPressed: () {
-                  if (isSelectionMode) {
-                    context.read<LeadershipChatBloc>().add(const LeadershipSelectionModeToggled());
-                  } else {
-                    Navigator.pop(context);
-                  }
-                },
-              ),
-              titleSpacing: 0,
-              title: isSelectionMode 
-                ? Text('$selectedCount selected', style: AppTypography.bodyLarge.semiBold)
-                : _AppBarTitle(circle: circle),
+              iconColor: AppColor.textPrimary,
+              canShowBack: true,
+              leading: isSelectionMode
+                  ? IconButton(
+                      icon: const Icon(Icons.close, color: AppColor.textPrimary),
+                      onPressed: () =>
+                          context.read<LeadershipChatBloc>().add(const LeadershipSelectionModeToggled()),
+                    )
+                  : null,
+              title: isSelectionMode
+                  ? Text(
+                      '$selectedCount selected',
+                      style: AppTypography.bodyLarge.semiBold.withColor(AppColor.textPrimary),
+                    )
+                  : _AppBarTitle(circle: circle),
               actions: [
                 if (isSelectionMode)
                   IconButton(
@@ -288,8 +286,10 @@ class _MessageBubble extends StatelessWidget {
         type = ChatAttachmentType.image;
       } else if (message.messageType == 'video' || 
                  ['mp4', 'mov', 'avi', 'webm'].any((e) => lowerAttr.contains('.$e'))) {
-        type = ChatAttachmentType.video;
-      } else if (message.messageType == 'voice' || message.messageType == 'audio' || message.messageType == 'voice_note' ||
+        // Special check for audio hidden as video
+        final isActuallyAudio = lowerAttr.contains('audio') || lowerAttr.contains('voice');
+        type = isActuallyAudio ? ChatAttachmentType.voice : ChatAttachmentType.video;
+      } else if (message.messageType == 'voice' || message.messageType == 'audio' ||
                  ['m4a', 'mp3', 'wav', 'aac', 'opus'].any((e) => lowerAttr.contains('.$e'))) {
         type = ChatAttachmentType.voice;
       }
@@ -314,7 +314,9 @@ class _MessageBubble extends StatelessWidget {
       isSelectionMode: isSelectionMode,
       isSelected: isSelected,
       onLongPress: () {
-        context.read<LeadershipChatBloc>().add(LeadershipSelectionModeToggled(message.id));
+        if (!isSelectionMode) {
+          context.read<LeadershipChatBloc>().add(LeadershipSelectionModeToggled(message.id));
+        }
       },
       onTap: () {
         if (isSelectionMode) {
@@ -514,12 +516,15 @@ class _LeadershipChatInputState extends State<_LeadershipChatInput> {
         return Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            CircleChatInputBar(
+            ChatInputBar(
               messageController: _controller,
               focusNode: _focusNode,
               selectedFiles: state.selectedFiles,
               isRecordingVoice: state.isRecordingVoice,
               isEmojiPickerVisible: _isEmojiPickerVisible,
+              isBlockedByMe: false,
+              hasBlockedMe: false,
+              onUnblock: () {},
               onToggleEmoji: () {
                 setState(() {
                   _isEmojiPickerVisible = !_isEmojiPickerVisible;
@@ -568,25 +573,6 @@ class _LeadershipChatInputState extends State<_LeadershipChatInput> {
   }
 }
 
-class _Avatar extends StatelessWidget {
-  final String? url;
-  const _Avatar({this.url});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 28,
-      height: 28,
-      decoration: BoxDecoration(
-        color: Colors.grey[200],
-        shape: BoxShape.circle,
-        image: url != null ? DecorationImage(image: NetworkImage(url!), fit: BoxFit.cover) : null,
-      ),
-      child: url == null ? const Icon(Icons.person, size: 16, color: Colors.grey) : null,
-    );
-  }
-}
-
 class _ReadUserInfo extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
@@ -601,16 +587,5 @@ class _ReadUserInfo extends StatelessWidget {
         ),
       ),
     );
-  }
-}
-
-IconData _getIcon(String iconName) {
-  switch (iconName.toLowerCase()) {
-    case 'design': return Icons.palette_rounded;
-    case 'flame': return Icons.local_fire_department_rounded;
-    case 'nature': return Icons.terrain_rounded;
-    case 'project': return Icons.rocket_launch_rounded;
-    case 'book': return Icons.menu_book_rounded;
-    default: return Icons.groups_rounded;
   }
 }

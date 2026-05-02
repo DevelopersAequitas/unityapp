@@ -248,8 +248,12 @@ class ChatListBloc extends Bloc<ChatListEvent, ChatListState> {
         }
       }
 
-      // Ensure otherUser info is populated for new chats
-      if (chat.otherUser == null) {
+      // Ensure otherUser info is populated (or completed) from the selected user.
+      final missingOtherUser = chat.otherUser == null;
+      final missingName = (chat.otherUser?.displayName.trim().isEmpty ?? true);
+      final missingPhoto = (chat.otherUser?.profilePhotoUrl?.trim().isEmpty ?? true);
+
+      if (missingOtherUser || missingName || missingPhoto) {
         chat = Chat(
           id: chat.id,
           user1Id: chat.user1Id,
@@ -260,9 +264,13 @@ class ChatListBloc extends Bloc<ChatListEvent, ChatListState> {
           lastMessage: chat.lastMessage,
           unreadCount: chat.unreadCount,
           otherUser: ChatUser(
-            id: event.user.id,
-            displayName: event.user.displayName,
-            profilePhotoUrl: event.user.profilePhotoUrl,
+            id: chat.otherUser?.id ?? event.user.id,
+            displayName: missingName
+                ? event.user.displayName
+                : chat.otherUser!.displayName,
+            profilePhotoUrl: missingPhoto
+                ? event.user.profilePhotoUrl
+                : chat.otherUser!.profilePhotoUrl,
           ),
         );
       }

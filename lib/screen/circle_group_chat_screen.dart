@@ -11,16 +11,13 @@ import 'package:unity/services/circle_chat_service.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/shared_widgets/shared_app_bar.dart';
-import 'package:unity/widgets/circle_chat_widget/circle_chat_inputbar.dart';
+import 'package:unity/widgets/chat_widgets/chat_input_bar.dart';
 import 'package:unity/screen/image_editor_screen.dart';
 import 'package:unity/widgets/chat_widgets/chat_emoji_picker.dart';
 import 'package:unity/services/voice_recording_service.dart';
 import 'package:unity/services/circle_chat_cache_service.dart';
-import 'package:unity/utils/media_url_utils.dart';
-import 'package:unity/widgets/voice_message_player.dart';
 import 'package:unity/widgets/optimized_video_player.dart';
 import 'package:photo_view/photo_view.dart';
-import 'package:unity/widgets/rank_badge_widget.dart';
 import 'package:unity/shared_widgets/unified_chat_bubble.dart';
 
 class CircleGroupChatScreen extends StatelessWidget {
@@ -41,10 +38,15 @@ class CircleGroupChatScreen extends StatelessWidget {
           final selectedCount = state is CircleChatLoaded ? state.selectedMessageIds.length : 0;
 
           return Scaffold(
-            backgroundColor: AppColor.backgroundDark,
+            backgroundColor: Colors.white,
             appBar: SharedAppBar(
+              backgroundColor: Colors.white,
+              iconColor: AppColor.textPrimary,
               title: isSelectionMode
-                  ? Text('$selectedCount selected', style: AppTypography.bodyMedium.semiBold)
+                  ? Text(
+                      '$selectedCount selected',
+                      style: AppTypography.bodyMedium.semiBold.withColor(AppColor.textPrimary),
+                    )
                   : _AppBarTitle(circle: circle),
               canShowBack: true,
               leading: isSelectionMode
@@ -58,7 +60,7 @@ class CircleGroupChatScreen extends StatelessWidget {
                       IconButton(
                         icon: const Icon(Icons.delete_outline),
                         onPressed: selectedCount > 0
-                            ? () => _showDeleteOptions(context, state as CircleChatLoaded)
+                            ? () => _showDeleteOptions(context, state)
                             : null,
                       ),
                     ]
@@ -486,39 +488,6 @@ class _CircleChatInputState extends State<_CircleChatInput> {
     );
   }
 
-  void _showLinkInputDialog() {
-    final linkController = TextEditingController();
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Share Link'),
-        content: TextField(
-          controller: linkController,
-          decoration: const InputDecoration(hintText: 'https://example.com'),
-          autofocus: true,
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () {
-              final link = linkController.text.trim();
-              if (link.isNotEmpty) {
-                context.read<CircleChatBloc>().add(
-                  SendCircleMessageEvent(circleId: widget.circleId, text: link),
-                );
-              }
-              Navigator.pop(ctx);
-            },
-            child: const Text('Share'),
-          ),
-        ],
-      ),
-    );
-  }
-
   Widget _buildOption(
     IconData icon,
     String label,
@@ -549,12 +518,15 @@ class _CircleChatInputState extends State<_CircleChatInput> {
         return Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            CircleChatInputBar(
+            ChatInputBar(
               messageController: _controller,
               focusNode: _focusNode,
               selectedFiles: state.selectedFiles,
               isRecordingVoice: state.isRecordingVoice,
               isEmojiPickerVisible: _isEmojiPickerVisible,
+              isBlockedByMe: false,
+              hasBlockedMe: false,
+              onUnblock: () {},
               onToggleEmoji: () {
                 setState(() {
                   _isEmojiPickerVisible = !_isEmojiPickerVisible;
