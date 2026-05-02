@@ -5,10 +5,7 @@ import 'circle_info_section.dart';
 class CircleAboutSection extends StatelessWidget {
   final CircleDetailsEntity circle;
 
-  const CircleAboutSection({
-    super.key,
-    required this.circle,
-  });
+  const CircleAboutSection({super.key, required this.circle});
 
   @override
   Widget build(BuildContext context) {
@@ -37,10 +34,11 @@ class CircleAboutSection extends StatelessWidget {
           value: circle.launchDate.isNotEmpty ? circle.launchDate : 'N/A',
         ),
         CircleDetailInfoRow(label: 'Location', value: circle.cityState),
-        CircleDetailInfoRow(
-          label: 'Category',
-          value: circle.categories.map((c) => c.name).join(', '),
-        ),
+        if (circle.categories.isNotEmpty)
+          CircleDetailInfoRow(
+            label: 'Category',
+            value: circle.categories.map((c) => c.name).join(', '),
+          ),
       ],
     );
   }

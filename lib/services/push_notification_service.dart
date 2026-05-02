@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:convert';
 
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
@@ -7,6 +8,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:unity/services/api_service.dart';
 import 'package:unity/services/auth_storage.dart';
 import 'package:unity/services/notification_navigation_service.dart';
+import 'package:unity/services/event_bus_service.dart';
+import 'package:unity/core/constants/api_endpoints.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
 /// PushNotificationService
 ///
@@ -31,6 +35,8 @@ class PushNotificationService {
   final  FirebaseMessaging _messaging = FirebaseMessaging.instance;
   final ApiService _apiService = ApiService();
   final AuthStorage _authStorage = AuthStorage();
+  final FlutterLocalNotificationsPlugin _localNotificationsPlugin =
+      FlutterLocalNotificationsPlugin();
 
   /// Returns a stable device identifier for this app install (stored in SharedPreferences).
   Future<String> _getOrCreateDeviceId() async {
@@ -57,7 +63,7 @@ class PushNotificationService {
       final deviceId = await _getOrCreateDeviceId();
       final platform = _getPlatform();
       final response = await _apiService.post(
-        '/push-tokens',
+        ApiEndpoints.pushTokens,
         body: {
           'token': fcmToken,
           'platform': platform,
@@ -149,6 +155,44 @@ class PushNotificationService {
       '[FCM] Notification permission status: ${settings.authorizationStatus}',
     );
 
+    // 1.2. Initialize Local Notifications (for foreground alerts)
+    const AndroidInitializationSettings initializationSettingsAndroid =
+        AndroidInitializationSettings('@mipmap/ic_launcher');
+    
+    const DarwinInitializationSettings initializationSettingsIOS =
+        DarwinInitializationSettings(
+      requestAlertPermission: false,
+      requestBadgePermission: false,
+      requestSoundPermission: false,
+    );
+
+    const InitializationSettings initializationSettings = InitializationSettings(
+      android: initializationSettingsAndroid,
+      iOS: initializationSettingsIOS,
+    );
+
+    await _localNotificationsPlugin.initialize(
+      settings: initializationSettings,
+      onDidReceiveNotificationResponse: (NotificationResponse response) {
+        if (response.payload != null) {
+          // Handle tap on local notification
+          try {
+            final data = jsonDecode(response.payload!) as Map<String, dynamic>;
+            NotificationNavigationService.instance.handleNotificationData(data);
+          } catch (e) {
+            debugPrint('[FCM-Local] Error parsing notification payload: $e');
+          }
+        }
+      },
+    );
+
+    // 1.3. Set foreground presentation options (primarily for iOS)
+    await _messaging.setForegroundNotificationPresentationOptions(
+      alert: true,
+      badge: true,
+      sound: true,
+    );
+
     // 1.5. On iOS, ensure APNS token is available before getting FCM token.
     await _ensureAPNSTokenAvailable();
 
@@ -178,13 +222,51 @@ class PushNotificationService {
     // and show a local notification here. For now, we only log the payload.
     FirebaseMessaging.onMessage.listen((RemoteMessage message) {
       final notification = message.notification;
-      final title = notification?.title;
-      final body = notification?.body;
+      final title = notification?.title ?? message.data['title']?.toString();
+      final body = notification?.body ?? message.data['body']?.toString();
 
       debugPrint(
         '[FCM] Foreground message received. '
         'title="$title", body="$body", data=${message.data}',
       );
+
+      // Show Real System Notification (Local)
+      if (title != null && body != null) {
+        
+        const AndroidNotificationDetails androidDetails =
+            AndroidNotificationDetails(
+          'high_importance_channel',
+          'High Importance Notifications',
+          channelDescription: 'Used for foreground notifications',
+          importance: Importance.max,
+          priority: Priority.high,
+          showWhen: true,
+        );
+
+        const NotificationDetails platformDetails =
+            NotificationDetails(android: androidDetails, iOS: DarwinNotificationDetails());
+
+        _localNotificationsPlugin.show(
+          id: message.hashCode,
+          title: title,
+          body: body,
+          notificationDetails: platformDetails,
+          payload: jsonEncode(message.data),
+        );
+      }
+
+      // Emit event for real-time count updates
+      final type = (message.data['type'] ?? '').toString().toLowerCase();
+      
+      if (type.contains('chat') || type.contains('message')) {
+        EventBusService.instance.emit(AppEvent(AppEventType.newChat));
+      } else if (type.contains('meeting') || type.contains('p2p')) {
+        EventBusService.instance.emit(AppEvent(AppEventType.newMeetingRequest));
+      } else if (type.contains('connection')) {
+        EventBusService.instance.emit(AppEvent(AppEventType.newConnectionRequest));
+      } else {
+        EventBusService.instance.emit(AppEvent(AppEventType.newNotification));
+      }
     });
 
     // Handle notification tap navigation (background + terminated states).

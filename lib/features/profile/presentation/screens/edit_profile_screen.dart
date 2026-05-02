@@ -4,7 +4,6 @@ import 'package:image_picker/image_picker.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/widgets/custom_textfield.dart';
-import 'package:unity/widgets/custom_button.dart';
 import 'package:unity/services/profile_service.dart';
 import 'package:unity/services/auth_storage.dart';
 import 'package:unity/models/profile_model.dart';
@@ -12,7 +11,7 @@ import 'package:unity/screen/image_editor_screen.dart';
 import 'package:intl/intl.dart';
 import 'package:http/http.dart' as http;
 import 'package:sizer/sizer.dart';
-import 'package:unity/widgets/shared_app_bar.dart';
+import 'package:unity/shared_widgets/shared_app_bar.dart';
 import 'package:iconsax/iconsax.dart';
 
 /// EditProfileScreen - Form to edit user profile
@@ -1803,6 +1802,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   ),
                 ],
               ),
+              SizedBox(height: 2.h),
               _buildSocialLinkField(
                 controller: _linkedinController,
                 label: 'LinkedIn (Optional)',

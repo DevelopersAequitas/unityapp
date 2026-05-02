@@ -1,0 +1,250 @@
+import 'dart:io';
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:http/http.dart' as http;
+import 'package:path_provider/path_provider.dart';
+import 'package:share_plus/share_plus.dart';
+
+import 'package:unity/bloc/post_feed/post_feed_bloc.dart';
+import 'package:unity/bloc/post_feed/post_feed_event.dart';
+import 'package:unity/bloc/coin/coin_bloc.dart';
+import 'package:unity/bloc/coin/coin_state.dart';
+
+import 'package:unity/features/home/presentation/bloc/home_bloc.dart';
+import 'package:unity/features/home/presentation/bloc/home_state.dart';
+import 'package:unity/features/home/presentation/widgets/home_app_bar.dart';
+import 'package:unity/features/home/presentation/widgets/home_feed.dart';
+
+import 'package:unity/models/post_model.dart';
+import 'package:unity/theme/color/app_color.dart';
+import 'package:unity/widgets/coin_notification_dialog.dart';
+import 'package:unity/widgets/comment_bottom_sheet.dart';
+import 'package:unity/shared_widgets/app_snackbar.dart';
+import 'package:unity/screen/report_post_dialog_home.dart';
+import 'package:unity/bloc/my_circles/my_circles_bloc.dart';
+import 'package:unity/bloc/my_circles/my_circles_event.dart';
+import 'package:unity/services/circle_service.dart';
+import 'package:unity/services/circle_chat_service.dart';
+import 'package:unity/services/circle_chat_cache_service.dart';
+import 'package:unity/services/api_service.dart';
+
+class HomeScreen extends StatelessWidget {
+  final bool isNestedTab;
+  final GlobalKey<HomeFeedState> _feedKey = GlobalKey<HomeFeedState>();
+  final ApiService _apiService = ApiService();
+
+  HomeScreen({super.key, this.isNestedTab = false});
+
+  void _handleLike(BuildContext context, PostModel post) {
+    context.read<PostFeedBloc>().add(
+      ToggleLikeEvent(postId: post.id, isLiked: post.isLiked),
+    );
+  }
+
+  Future<void> _handleComment(BuildContext context, PostModel post) async {
+    final updatedPost = await showModalBottomSheet<PostModel>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (context) => CommentBottomSheet(post: post),
+    );
+
+    if (updatedPost != null && updatedPost.comments != post.comments) {
+      context.read<PostFeedBloc>().add(const RefreshPostsEvent());
+    }
+  }
+
+  Future<void> _handleShare(BuildContext context, PostModel post) async {
+    try {
+      final mediaQuery = MediaQuery.of(context);
+      final size = mediaQuery.size;
+      final sharePositionOrigin = Rect.fromCenter(
+        center: Offset(size.width / 2, size.height / 2),
+        width: 100,
+        height: 100,
+      );
+
+      final buffer = StringBuffer();
+      if (post.content.isNotEmpty) {
+        buffer.writeln(post.content);
+        buffer.writeln();
+      }
+
+      if (post.linkPreview != null && post.linkPreview!.url.isNotEmpty) {
+        buffer.writeln(post.linkPreview!.url);
+      }
+
+      final shareText = buffer.toString().trim().isNotEmpty
+          ? buffer.toString().trim()
+          : 'Check out this post from ${post.userName}';
+
+      // Handle media sharing (Image or Video)
+      String? mediaUrl = post.type == PostType.video
+          ? post.videoUrl
+          : post.imageUrl;
+
+      if (mediaUrl != null &&
+          mediaUrl.isNotEmpty &&
+          mediaUrl.startsWith('http')) {
+        try {
+          final response = await http.get(Uri.parse(mediaUrl));
+          if (response.statusCode == 200) {
+            final bytes = response.bodyBytes;
+            final tempDir = await getTemporaryDirectory();
+
+            // Use appropriate extension based on media type
+            final extension = post.type == PostType.video ? 'mp4' : 'jpg';
+            final file = File(
+              '${tempDir.path}/share_media_${DateTime.now().millisecondsSinceEpoch}.$extension',
+            );
+            await file.writeAsBytes(bytes);
+
+            // Using Share class from share_plus package
+            await Share.shareXFiles(
+              [XFile(file.path)],
+              text: shareText,
+              subject: 'Post from ${post.userName}',
+              sharePositionOrigin: sharePositionOrigin,
+            );
+
+            // Cleanup after a delay
+            Future.delayed(const Duration(seconds: 10), () {
+              try {
+                if (file.existsSync()) file.deleteSync();
+              } catch (_) {}
+            });
+            return;
+          }
+        } catch (e) {
+          debugPrint('Error downloading media for share: $e');
+          // Fallback to text sharing if download fails
+        }
+      }
+
+      await Share.share(
+        shareText,
+        subject: 'Post from ${post.userName}',
+        sharePositionOrigin: sharePositionOrigin,
+      );
+    } catch (e) {
+      if (context.mounted) {
+        AppSnackBar.showError(context, 'Error sharing post: $e');
+      }
+    }
+  }
+
+  void _handleReport(BuildContext context, PostModel post) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (context) {
+        return ReportPostDialogHomeScreen(post: post, apiService: _apiService);
+      },
+    );
+  }
+
+  Future<void> _handleBlock(BuildContext context, PostModel post) async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Block User'),
+        content: Text(
+          'Are you sure you want to block ${post.userName}? All their posts will be removed from your feed.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            style: TextButton.styleFrom(foregroundColor: AppColor.error),
+            child: const Text('Block'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirm == true && context.mounted) {
+      context.read<PostFeedBloc>().add(BlockUserEvent(userId: post.userId));
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('User blocked successfully')),
+      );
+    }
+  }
+
+  // void _onTabTapped(BuildContext context, int index) {
+  //   if (index == 2) {
+  //     showActivitiesBottomSheet(context);
+  //     return;
+  //   }
+
+  //   if (index == 0) {
+  //     _feedKey.currentState?.scrollToTop();
+  //   } else {
+  //     if (!isNestedTab) {
+  //       Navigator.pushAndRemoveUntil(
+  //         context,
+  //         MaterialPageRoute(
+  //           builder: (context) => MainLayoutScreen(initialIndex: index),
+  //         ),
+  //         (route) => false,
+  //       );
+  //     } else {
+  //       final mainLayoutState = context.findAncestorStateOfType<MainLayoutScreenState>();
+  //       mainLayoutState?.changeTab(index);
+  //     }
+  //   }
+  // }
+
+  @override
+  Widget build(BuildContext context) {
+    return MultiBlocProvider(
+      providers: [
+        BlocProvider(
+          create: (context) => MyCirclesBloc(
+            circleService: CircleService(),
+            chatService: CircleChatService(),
+            cacheService: CircleChatCacheService(),
+          )..add(FetchMyCirclesEvent()),
+        ),
+      ],
+      child: BlocListener<CoinBloc, CoinState>(
+        listener: (context, state) {
+          if (state is CoinLoaded && state.hasIncreased) {
+            showDialog(
+              context: context,
+              barrierDismissible: false,
+              builder: (context) => CoinNotificationDialog(
+                coinsEarned: state.increaseAmount ?? 0,
+              ),
+            );
+          }
+        },
+        child: BlocBuilder<HomeBloc, HomeState>(
+          builder: (context, homeState) {
+            return Scaffold(
+              backgroundColor: AppColor.background,
+              appBar: const HomeAppBar(),
+              body: HomeFeed(
+                key: _feedKey,
+                profile: homeState.profile,
+                onLike: (post) => _handleLike(context, post),
+                onComment: (post) => _handleComment(context, post),
+                onShare: (post) => _handleShare(context, post),
+                onReport: (post) => _handleReport(context, post),
+                onBlock: (post) => _handleBlock(context, post),
+                onDelete: (post) {
+                  context.read<PostFeedBloc>().add(
+                    DeletePostEvent(postId: post.id),
+                  );
+                },
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+}

@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
+import 'package:unity/core/constants/api_endpoints.dart';
 import 'package:unity/services/auth_storage.dart';
 
 /// ApiService - Centralized API service with automatic token injection
@@ -15,7 +16,7 @@ import 'package:unity/services/auth_storage.dart';
 /// 4. On 401 Unauthorized, token should be cleared and user redirected to login
 class ApiService {
   // Base URL for the API
-  static const String baseUrl = 'https://peersunity.com/api/v1';
+  static const String baseUrl = ApiEndpoints.baseUrl;
   
   final AuthStorage _authStorage = AuthStorage();
 

@@ -4,7 +4,7 @@ import 'package:unity/services/event_gallery_service.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/widgets/bottom_nav_bar.dart';
-import 'package:unity/widgets/shared_app_bar.dart';
+import 'package:unity/shared_widgets/shared_app_bar.dart';
 
 class EventGalleryScreen extends StatefulWidget {
   const EventGalleryScreen({super.key});

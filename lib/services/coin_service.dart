@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:unity/core/constants/api_endpoints.dart';
 import 'package:unity/services/api_service.dart';
 
 /// CoinService - Service for fetching coins from API
@@ -51,7 +52,7 @@ class CoinService {
   Future<Map<String, dynamic>> fetchCoinHistory() async {
     try {
       final response = await _apiService.get(
-        '/coins/history',
+        ApiEndpoints.coinHistory,
         requiresAuth: true,
       );
 

@@ -1,22 +1,16 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
-import 'package:unity/theme/avatar/app_avatar_sizes.dart';
-import 'package:unity/widgets/bottom_nav_bar.dart';
-import 'package:unity/widgets/shared_app_bar.dart';
+import 'package:unity/theme/avatar/app_avatar_sizes.dart'; 
+import 'package:unity/shared_widgets/shared_app_bar.dart';
 import 'package:unity/widgets/shimmer_widget.dart';
 import 'package:unity/models/p2p_meeting_model.dart';
 import 'package:unity/services/api_service.dart';
 import 'package:unity/services/auth_storage.dart';
-import 'package:unity/screen/peer_meeting_form_screen.dart';
-import 'package:unity/screen/my_activity_screen.dart';
-import 'package:unity/screen/home_screen.dart';
-import 'package:unity/screen/my_connections_screen.dart';
-import 'package:unity/screen/latest_updates_screen.dart';
-import 'dart:convert';
-import 'package:unity/widgets/activities_bottom_sheet.dart';
-import 'package:unity/services/access_control_service.dart';
-import 'package:unity/widgets/shared_app_bar.dart';
+import 'package:unity/screen/peer_meeting_form_screen.dart'; 
+import 'package:unity/services/access_control_service.dart'; 
 
 class P2PMeetingsScreen extends StatefulWidget {
   const P2PMeetingsScreen({super.key});
@@ -300,8 +294,8 @@ class _P2PMeetingsScreenState extends State<P2PMeetingsScreen>
       // Use peer_name that we passed when logging the meeting
       // or fall back to other_user_name from the API
       String displayName =
-          item['peer_name']?.toString()?.trim() ??
-          item['other_user_name']?.toString()?.trim() ??
+          item['peer_name']?.toString().trim() ??
+          item['other_user_name']?.toString().trim() ??
           'Unknown';
 
       // Get peer user ID
@@ -438,43 +432,6 @@ class _P2PMeetingsScreenState extends State<P2PMeetingsScreen>
           meeting.meetingPlace.toLowerCase().contains(query) ||
           meeting.remarks.toLowerCase().contains(query);
     }).toList();
-  }
-
-  void _onTabTapped(int index) {
-    setState(() {
-      _currentIndex = index;
-    });
-
-    switch (index) {
-      case 0:
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(builder: (context) => const HomeScreen()),
-        );
-        break;
-      case 1:
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(builder: (context) => const MyConnectionsScreen()),
-        );
-        break;
-      case 2:
-        // Open unified activities bottom sheet from center (+) button
-        showActivitiesBottomSheet(context);
-        break;
-      case 3:
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(builder: (context) => const MyActivityScreen()),
-        );
-        break;
-      case 4:
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(builder: (context) => const LatestUpdatesScreen()),
-        );
-        break;
-    }
   }
 
   @override

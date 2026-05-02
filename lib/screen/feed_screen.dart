@@ -3,13 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:unity/screen/main_layout_screen.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
-import 'package:unity/widgets/bottom_nav_bar.dart';
-import 'package:unity/widgets/shared_app_bar.dart';
+import 'package:unity/shared_widgets/shared_app_bar.dart';
 import 'package:unity/widgets/shimmer_widget.dart';
-import 'package:unity/screen/home_screen.dart';
-import 'package:unity/screen/latest_updates_screen.dart';
-import 'package:unity/screen/my_connections_screen.dart';
-import 'package:unity/screen/circle_details_screen.dart';
 import 'package:unity/features/circle_details/presentation/screens/circle_details_screen.dart'
     as migrated;
 import 'package:unity/features/circle_details/presentation/bloc/circle_details_bloc.dart';
@@ -57,6 +52,11 @@ class _FeedScreenState extends State<FeedScreen>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _tabController = TabController(length: 2, vsync: this);
+    _tabController.addListener(() {
+      if (_tabController.indexIsChanging) {
+        setState(() {});
+      }
+    });
     _refreshAll();
     _startAutoRefresh();
   }
@@ -350,6 +350,7 @@ class _FeedScreenState extends State<FeedScreen>
                 ),
                 child: TabBar(
                   controller: _tabController,
+                  indicatorSize: TabBarIndicatorSize.tab,
                   dividerColor: Colors.transparent,
                   indicator: BoxDecoration(
                     color: AppColor.primary,
@@ -357,11 +358,43 @@ class _FeedScreenState extends State<FeedScreen>
                   ),
                   labelColor: Colors.white,
                   unselectedLabelColor: AppColor.textSecondary,
-                  labelStyle: AppTypography.label.bold,
-                  unselectedLabelStyle: AppTypography.label.medium,
-                  tabs: const [
-                    Tab(text: 'Circles'),
-                    Tab(text: 'Requests'),
+                  labelStyle: AppTypography.label.bold.copyWith(fontSize: scaleFor(14)),
+                  unselectedLabelStyle: AppTypography.label.medium.copyWith(fontSize: scaleFor(14)),
+                  tabs: [
+                    const Tab(text: 'Circles'),
+                    Tab(
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          const Text('Requests'),
+                          if (_requests.isNotEmpty) ...[
+                            const SizedBox(width: 8),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: _tabController.index == 1
+                                    ? Colors.white.withOpacity(0.2)
+                                    : AppColor.primary.withOpacity(0.1),
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: Text(
+                                _requests.length.toString(),
+                                style: TextStyle(
+                                  color: _tabController.index == 1
+                                      ? Colors.white
+                                      : AppColor.primary,
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
                   ],
                 ),
               ),

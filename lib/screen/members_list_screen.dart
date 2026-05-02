@@ -9,7 +9,7 @@ import 'package:unity/features/profile/presentation/screens/profile_screen.dart'
 import 'package:unity/services/peer_service.dart';
 import 'package:unity/widgets/animated_rank_avatar.dart';
 import 'package:unity/widgets/shimmer_widget.dart';
-import 'package:unity/widgets/shared_app_bar.dart';
+import 'package:unity/shared_widgets/shared_app_bar.dart';
 
 class MembersListScreen extends StatefulWidget {
   const MembersListScreen({super.key});

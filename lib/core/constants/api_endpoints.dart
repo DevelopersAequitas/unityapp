@@ -1,0 +1,43 @@
+class ApiEndpoints {
+  ApiEndpoints._();
+
+  static const String baseUrl = 'https://peersunity.com/api/v1';
+
+  // Auth
+  static const String login = '/login';
+  static const String register = '/register';
+  static const String logout = '/logout';
+  static const String profile = '/profile';
+  static const String pushTokens = '/push-tokens';
+
+  // Notifications
+  static const String notifications = '/notifications';
+  static String markNotificationRead(String id) => '/notifications/$id/read';
+  static const String clearNotifications = '/notifications/clear';
+
+  // Connections
+  static const String connections = '/connections';
+  static const String connectionRequests = '/connection-requests';
+
+  // Meetings
+  static const String meetings = '/meetings';
+  static const String pendingMeetingsCount = '/meetings/pending-count';
+
+  // Chats
+  static const String chats = '/chats';
+  static String chatMessages(String chatId) => '/chats/$chatId/messages';
+  static String markChatRead(String chatId) => '/chats/$chatId/read';
+
+  // Circles
+  static const String circles = '/circles';
+  static const String myCircles = '/circles/my';
+
+  // Impact
+  static const String impactHistory = '/life-impact/history';
+  static const String myImpacts = '/life-impact/my';
+
+  // Leaderboard
+  static const String coinLeaderboard = '/leaderboards/coins';
+  static const String coinHistory = '/coins/history';
+  static const String impactLeaderboard = '/leaderboards/impacts';
+}

@@ -27,3 +27,12 @@ class ClearAllNotificationsUseCase {
     return repository.clearAll();
   }
 }
+
+class MarkAllNotificationsAsReadUseCase {
+  final NotificationRepository repository;
+  MarkAllNotificationsAsReadUseCase(this.repository);
+
+  Future<void> execute() {
+    return repository.markAllAsRead();
+  }
+}

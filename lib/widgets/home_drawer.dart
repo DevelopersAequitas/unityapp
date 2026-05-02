@@ -19,11 +19,8 @@ import 'package:unity/screen/event_gallery_screen.dart';
 import 'package:unity/screen/timeline_feed_screen.dart';
 import 'package:unity/screen/settings_screen.dart';
 import 'package:unity/screen/ask_form_screen.dart';
-import 'package:unity/screen/blocked_users_screen.dart';
 import 'package:share_plus/share_plus.dart';
-import 'package:unity/utils/dialog_utils.dart';
-import 'package:unity/screen/invoice_list_screen.dart';
-import 'package:unity/features/leaderboard/presentation/screens/leaderboard_screen.dart';
+import 'package:unity/utils/dialog_utils.dart'; 
 
 class HomeDrawer extends StatefulWidget {
   const HomeDrawer({super.key});
@@ -444,6 +441,7 @@ class _HomeDrawerState extends State<HomeDrawer> {
     final drawerWidth = screenWidth > 350 ? 240.0 : screenWidth * 0.65;
 
     return Drawer(
+      backgroundColor: AppColor.background,
       width: drawerWidth,
       child: Column(
         children: [
@@ -584,7 +582,7 @@ class _HomeDrawerState extends State<HomeDrawer> {
                           ],
                         ),
                 ),
-                const Divider(height: 1, thickness: 1),
+                // const Divider(height: 0.5, thickness: 0.5),
                 _buildDrawerMenuItem(
                   icon: Iconsax.document_text,
                   title: 'Circulars',
@@ -598,12 +596,7 @@ class _HomeDrawerState extends State<HomeDrawer> {
                     );
                   },
                 ),
-                const Divider(
-                  height: 1,
-                  thickness: 1,
-                  indent: 16,
-                  endIndent: 16,
-                ),
+
                 _buildDrawerMenuItem(
                   icon: Iconsax.gallery,
                   title: 'Gallery',
@@ -617,12 +610,7 @@ class _HomeDrawerState extends State<HomeDrawer> {
                     );
                   },
                 ),
-                const Divider(
-                  height: 1,
-                  thickness: 1,
-                  indent: 16,
-                  endIndent: 16,
-                ),
+
                 _buildDrawerMenuItem(
                   icon: Iconsax.play_circle,
                   title: 'Videos',
@@ -639,31 +627,7 @@ class _HomeDrawerState extends State<HomeDrawer> {
                     );
                   },
                 ),
-                const Divider(
-                  height: 1,
-                  thickness: 1,
-                  indent: 16,
-                  endIndent: 16,
-                ),
-                _buildDrawerMenuItem(
-                  icon: Iconsax.ranking,
-                  title: 'Leaderboard',
-                  onTap: () {
-                    Navigator.pop(context);
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => const LeaderboardScreen(),
-                      ),
-                    );
-                  },
-                ),
-                const Divider(
-                  height: 1,
-                  thickness: 1,
-                  indent: 16,
-                  endIndent: 16,
-                ),
+
                 _buildDrawerMenuItem(
                   icon: Iconsax.calendar_1,
                   title: 'Meeting Schedule',
@@ -678,45 +642,16 @@ class _HomeDrawerState extends State<HomeDrawer> {
                     );
                   },
                 ),
-                const Divider(
-                  height: 1,
-                  thickness: 1,
-                  indent: 16,
-                  endIndent: 16,
-                ),
+
                 _buildDrawerMenuItem(
-                  icon: Iconsax.receipt_2,
-                  title: 'Invoices',
-                  onTap: () {
-                    Navigator.pop(context);
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => const InvoiceListScreen(),
-                      ),
-                    );
-                  },
-                ),
-                const Divider(
-                  height: 1,
-                  thickness: 1,
-                  indent: 16,
-                  endIndent: 16,
-                ),
-                _buildDrawerMenuItem(
-                  icon: Iconsax.star1,
+                  icon: Iconsax.star,
                   title: 'Rate App',
                   onTap: () {
                     Navigator.pop(context);
                     _rateApp();
                   },
                 ),
-                const Divider(
-                  height: 1,
-                  thickness: 1,
-                  indent: 16,
-                  endIndent: 16,
-                ),
+
                 _buildDrawerMenuItem(
                   icon: Iconsax.share,
                   title: 'Share App',
@@ -725,12 +660,7 @@ class _HomeDrawerState extends State<HomeDrawer> {
                     _shareApp();
                   },
                 ),
-                const Divider(
-                  height: 1,
-                  thickness: 1,
-                  indent: 16,
-                  endIndent: 16,
-                ),
+
                 _buildDrawerMenuItem(
                   icon: Iconsax.setting_2,
                   title: 'Settings',
@@ -744,12 +674,7 @@ class _HomeDrawerState extends State<HomeDrawer> {
                     );
                   },
                 ),
-                const Divider(
-                  height: 1,
-                  thickness: 1,
-                  indent: 16,
-                  endIndent: 16,
-                ),
+
                 _buildDrawerMenuItem(
                   icon: Iconsax.message_question,
                   title: 'Submit Feedback',
@@ -771,137 +696,29 @@ class _HomeDrawerState extends State<HomeDrawer> {
                     });
                   },
                 ),
-                const Divider(height: 1, thickness: 1),
-                Container(
-                  margin: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 2,
-                  ),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Material(
-                    color: Colors.transparent,
-                    child: InkWell(
-                      onTap: () {
-                        Navigator.pop(context);
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) => const BlockedUsersScreen(),
-                          ),
-                        );
-                      },
-                      borderRadius: BorderRadius.circular(12),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 10,
-                        ),
-                        child: Row(
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.all(6),
-                              decoration: BoxDecoration(
-                                color: AppColor.headingtext.withValues(
-                                  alpha: 0.1,
-                                ),
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                              child: Icon(
-                                Iconsax.close_circle,
-                                color: AppColor.headingtext,
-                                size: isSmallScreen ? 16 : 20,
-                              ),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Text(
-                                'Blocked Users',
-                                style: AppTypography.bodyMedium.copyWith(
-                                  color: AppColor.headingtext,
-                                  fontWeight: FontWeight.w600,
-                                  letterSpacing: 0.2,
-                                ),
-                              ),
-                            ),
-                            Icon(
-                              Iconsax.arrow_right_3,
-                              color: Colors.grey.shade400,
-                              size: 20,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
+
+                _buildDrawerMenuItem(
+                  icon: Iconsax.logout,
+                  title: 'Logout',
+                  onTap: () {
+                    {
+                      // Capture root context before popping
+                      final rootContext = Navigator.of(
+                        context,
+                        rootNavigator: true,
+                      ).context;
+                      Navigator.pop(context);
+                      _cachedProfile = null;
+                      DialogUtils.showLogoutDialog(rootContext);
+                    }
+                  },
                 ),
-                Container(
-                  margin: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Material(
-                    color: Colors.transparent,
-                    child: InkWell(
-                      onTap: () {
-                        // Capture root context before popping
-                        final rootContext = Navigator.of(
-                          context,
-                          rootNavigator: true,
-                        ).context;
-                        Navigator.pop(context);
-                        _cachedProfile = null;
-                        DialogUtils.showLogoutDialog(rootContext);
-                      },
-                      borderRadius: BorderRadius.circular(12),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 10,
-                        ),
-                        child: Row(
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.all(6),
-                              decoration: BoxDecoration(
-                                color: AppColor.headingtext.withValues(
-                                  alpha: 0.1,
-                                ),
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                              child: Icon(
-                                Iconsax.logout,
-                                color: AppColor.headingtext,
-                                size: isSmallScreen ? 16 : 20,
-                              ),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Text(
-                                'Logout',
-                                style: AppTypography.bodyMedium.copyWith(
-                                  color: AppColor.headingtext,
-                                  fontWeight: FontWeight.w600,
-                                  letterSpacing: 0.2,
-                                ),
-                              ),
-                            ),
-                            Icon(
-                              Iconsax.arrow_right_3,
-                              color: Colors.grey.shade400,
-                              size: 20,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
+                const Divider(
+                  height: 1,
+                  thickness: 0.5,
+                  indent: 16,
+                  endIndent: 16,
                 ),
-                const Divider(height: 1, thickness: 1),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 32, 16, 12),
                   child: Center(

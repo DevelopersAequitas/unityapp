@@ -59,6 +59,7 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
   }
 
   @override
+  
   ProfileModel? getCachedProfile() => _cachedProfile;
 
   @override
@@ -71,9 +72,17 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
       bio: detail.bio ?? '',
       avatar: detail.profilePhotoUrl ?? 'assets/peersuser.png',
       posts: 0,
-      connections: 0,
-      badges: 0,
+      connections: detail.connectionsCount,
+      badges: detail.connectionsCount, // Using connection count as a proxy if badges count not available separately
       isOwnProfile: false,
+      socialLinks: detail.socialLinks != null
+          ? ProfileSocialLinks(
+              facebook: detail.socialLinks!.facebook,
+              instagram: detail.socialLinks!.instagram,
+              linkedin: detail.socialLinks!.linkedin,
+              website: detail.socialLinks!.website,
+            )
+          : null,
       membershipStatus: detail.membershipStatus,
       membershipStartsAt: detail.membershipStartsAt ?? detail.circleJoinedAt,
       membershipEndsAt: detail.membershipEndsAt ?? detail.circleExpiresAt,
@@ -81,6 +90,16 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
       companyName: detail.companyName,
       designation: detail.designation,
       location: detail.city?.name,
+      awards: detail.awards,
+      rewards: detail.rewards,
+      goals: detail.goals,
+      achievements: detail.achievements,
+      businessKeywords: detail.businessKeywords,
+      skills: detail.skills,
+      interests: detail.interests,
+      joinedCircles: detail.joinedCircles,
+      experienceYears: detail.experienceYears,
+      experienceSummary: detail.experienceSummary,
     );
   }
 

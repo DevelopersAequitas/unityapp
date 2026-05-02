@@ -3,7 +3,7 @@ import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/widgets/animated_rank_avatar.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/screen/member_profile_screen.dart';
-import 'package:unity/widgets/shared_app_bar.dart';
+import 'package:unity/shared_widgets/shared_app_bar.dart';
 import '../../domain/entities/circle_details_entity.dart';
 
 class CircleMembersScreen extends StatefulWidget {

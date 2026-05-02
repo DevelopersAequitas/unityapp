@@ -7,7 +7,7 @@ import 'package:unity/models/invoice.dart';
 import 'package:unity/screen/invoice_detail_screen.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
-import 'package:unity/widgets/shared_app_bar.dart';
+import 'package:unity/shared_widgets/shared_app_bar.dart';
 import 'package:unity/services/invoice_service.dart';
 import 'package:intl/intl.dart';
 import 'package:unity/widgets/shimmer_widget.dart';

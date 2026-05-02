@@ -7,6 +7,7 @@ import 'package:unity/services/chat_service.dart';
 import 'package:unity/services/peer_service.dart';
 import 'package:unity/services/realtime_service.dart';
 import 'package:unity/services/voice_recording_service.dart';
+import 'package:unity/services/event_bus_service.dart';
 import 'package:unity/bloc/chat/bloc/chat_event.dart';
 import 'package:unity/bloc/chat/bloc/chat_state.dart';
 
@@ -102,6 +103,7 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
 
 
       await _chatService.markChatRead(chat.id);
+      EventBusService.instance.emit(AppEvent(AppEventType.refreshAll));
       
       // Fetch block status
       _fetchBlockStatus();
@@ -130,6 +132,10 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
         unreadFromOtherCount: metadata.count,
         firstUnreadMessageId: metadata.firstId,
       ));
+
+      if (metadata.count == 0) {
+        EventBusService.instance.emit(AppEvent(AppEventType.refreshAll));
+      }
     } catch (_) {}
   }
 

@@ -69,10 +69,12 @@ class ProfileCirclesSection extends StatelessWidget {
                   : null,
             ),
             child: !_isValidLogoUrl(circle.logoUrl)
-                ? Icon(
-                    _getIconData(circle.logoUrl),
-                    color: AppColor.primary,
-                    size: scaleFor(20),
+                ? Padding(
+                    padding: EdgeInsets.all(scaleFor(6)),
+                    child: Image.asset(
+                      'assets/circlelogo.png',
+                      fit: BoxFit.contain,
+                    ),
                   )
                 : null,
           ),

@@ -16,7 +16,7 @@ import 'package:unity/services/voice_recording_service.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/theme/avatar/app_avatar_sizes.dart';
-import 'package:unity/widgets/shared_app_bar.dart';
+import 'package:unity/shared_widgets/shared_app_bar.dart';
 import 'package:unity/widgets/chat_widgets/chat_input_bar.dart';
 import 'package:unity/widgets/chat_widgets/chat_emoji_picker.dart';
 import 'package:unity/widgets/chat_widgets/message_list_view.dart';
@@ -271,25 +271,46 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
     );
   }
 
-  PreferredSizeWidget _buildAppBar(ChatState state) {
+  String _resolveOtherAvatarUrl(ChatState state, String currentUserId) {
+    final fromChat = widget.chat.otherUser?.profilePhotoUrl;
+    if (fromChat != null && fromChat.trim().isNotEmpty) {
+      return fromChat;
+    }
+
+    for (final msg in state.messages) {
+      final sender = msg.sender;
+      if (sender == null) continue;
+      if (sender.id == currentUserId) continue;
+      final url = sender.profilePhotoUrl;
+      if (url != null && url.trim().isNotEmpty) {
+        return url;
+      }
+    }
+
+    return '';
+  }
+
+  PreferredSizeWidget _buildAppBar(ChatState state, String currentUserId) {
     if (state.isSelectionMode) {
       return SharedAppBar(
-        backgroundColor: AppColor.primary,
+                backgroundColor: Colors.black,
+        iconColor: AppColor.textPrimary,
         elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.close, color: Colors.white),
-          onPressed: () =>
-              context.read<ChatBloc>().add(const SelectionModeToggled()),
-        ),
+        canShowBack: true,
+        // leading: IconButton(
+        //   icon: const Icon(Icons.close, color: AppColor.textPrimary),
+        //   onPressed: () =>
+        //       context.read<ChatBloc>().add(const SelectionModeToggled()),
+        // ),
         title: Text(
           state.selectedMessageIds.length == 1
               ? '1 selected'
               : '${state.selectedMessageIds.length} selected',
-          style: AppTypography.title.withColor(Colors.white),
+          style: AppTypography.title.withColor(AppColor.textPrimary),
         ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.delete_outlined, color: Colors.white),
+            icon: const Icon(Icons.delete_outlined, color: AppColor.textPrimary),
             onPressed: state.selectedMessageIds.isEmpty
                 ? null
                 : () {
@@ -306,16 +327,14 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
     final other = widget.chat.otherUser;
     final title = other?.displayName ?? 'Chat';
 
+    final avatarUrl = _resolveOtherAvatarUrl(state, currentUserId);
+
     return SharedAppBar(
-      backgroundColor: AppColor.primary,
-      leading: IconButton(
-        onPressed: () => Navigator.pop(context),
-        icon: const Icon(Icons.arrow_back, color: Colors.white),
-      ),
+      
       title: Row(
         children: [
           AnimatedRankAvatar(
-            avatarUrl: other?.profilePhotoUrl ?? '',
+            avatarUrl: avatarUrl,
             userName: title,
             size: AppAvatarSizes.getDiameter(AppAvatarSizes.medium),
           ),
@@ -327,14 +346,14 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
               children: [
                 Text(
                   title,
-                  style: AppTypography.appBarTitle.withColor(Colors.white),
+                  style: AppTypography.appBarTitle.withColor(AppColor.textPrimary),
                   overflow: TextOverflow.ellipsis,
                 ),
-                Text(
-                  state.otherIsTyping ? 'Typing...' : 'Online',
-                  style: AppTypography.captionSmall.withColor(Colors.white70),
-                  overflow: TextOverflow.ellipsis,
-                ),
+                // Text(
+                //   state.otherIsTyping ? 'Typing...' : 'Online',
+                //   style: AppTypography.captionSmall.withColor(AppColor.textSecondary),
+                //   overflow: TextOverflow.ellipsis,
+                // ),
               ],
             ),
           ),
@@ -364,7 +383,7 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
 
         return Scaffold(
           backgroundColor: Colors.white,
-          appBar: _buildAppBar(state),
+          appBar: _buildAppBar(state, currentUserId),
           body: Column(
             children: [
               Expanded(

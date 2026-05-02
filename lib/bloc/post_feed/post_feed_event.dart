@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:equatable/equatable.dart';
 
 /// PostFeedEvent - Events for PostFeedBloc
@@ -20,7 +21,12 @@ class FetchPostsEvent extends PostFeedEvent {
 
 /// RefreshPostsEvent - Event to refresh posts (pull to refresh)
 class RefreshPostsEvent extends PostFeedEvent {
-  const RefreshPostsEvent();
+  final Completer<void>? completer;
+
+  const RefreshPostsEvent({this.completer});
+
+  @override
+  List<Object?> get props => [completer];
 }
 
 /// LoadMorePostsEvent - Event to load more posts (pagination)
