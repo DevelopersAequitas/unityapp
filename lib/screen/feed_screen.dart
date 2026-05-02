@@ -57,6 +57,11 @@ class _FeedScreenState extends State<FeedScreen>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _tabController = TabController(length: 2, vsync: this);
+    _tabController.addListener(() {
+      if (_tabController.indexIsChanging) {
+        setState(() {});
+      }
+    });
     _refreshAll();
     _startAutoRefresh();
   }
@@ -350,6 +355,7 @@ class _FeedScreenState extends State<FeedScreen>
                 ),
                 child: TabBar(
                   controller: _tabController,
+                  indicatorSize: TabBarIndicatorSize.tab,
                   dividerColor: Colors.transparent,
                   indicator: BoxDecoration(
                     color: AppColor.primary,
@@ -357,11 +363,43 @@ class _FeedScreenState extends State<FeedScreen>
                   ),
                   labelColor: Colors.white,
                   unselectedLabelColor: AppColor.textSecondary,
-                  labelStyle: AppTypography.label.bold,
-                  unselectedLabelStyle: AppTypography.label.medium,
-                  tabs: const [
-                    Tab(text: 'Circles'),
-                    Tab(text: 'Requests'),
+                  labelStyle: AppTypography.label.bold.copyWith(fontSize: scaleFor(14)),
+                  unselectedLabelStyle: AppTypography.label.medium.copyWith(fontSize: scaleFor(14)),
+                  tabs: [
+                    const Tab(text: 'Circles'),
+                    Tab(
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          const Text('Requests'),
+                          if (_requests.isNotEmpty) ...[
+                            const SizedBox(width: 8),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: _tabController.index == 1
+                                    ? Colors.white.withOpacity(0.2)
+                                    : AppColor.primary.withOpacity(0.1),
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: Text(
+                                _requests.length.toString(),
+                                style: TextStyle(
+                                  color: _tabController.index == 1
+                                      ? Colors.white
+                                      : AppColor.primary,
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
                   ],
                 ),
               ),
