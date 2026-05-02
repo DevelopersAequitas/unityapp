@@ -50,18 +50,19 @@ android {
         val keyPassword = keystoreProperties.getProperty("keyPassword")
         val storeFile = keystoreProperties.getProperty("storeFile")
         val storePassword = keystoreProperties.getProperty("storePassword")
+        val ksFile = storeFile?.takeIf { it.isNotBlank() }?.let { file(it) }
         val hasValidKeystore = keystorePropertiesFile.exists() &&
-            keyAlias != null && keyAlias.isNotEmpty() &&
-            keyPassword != null && keyPassword.isNotEmpty() &&
-            storeFile != null && storeFile.isNotEmpty() &&
-            storePassword != null && storePassword.isNotEmpty()
+            keyAlias != null && keyAlias.isNotBlank() &&
+            keyPassword != null && keyPassword.isNotBlank() &&
+            storeFile != null && storeFile.isNotBlank() &&
+            storePassword != null && storePassword.isNotBlank() &&
+            ksFile != null && ksFile.exists()
 
         // println("DEBUG: keyAlias: $keyAlias")
         // println("DEBUG: storeFile: $storeFile")
         // println("DEBUG: hasValidKeystore: $hasValidKeystore")
 
         if (hasValidKeystore) {
-            val ksFile = file(storeFile!!)
             // println("DEBUG: Keystore file exists at destination: ${ksFile.exists()} (${ksFile.absolutePath})")
             
             create("release") {
