@@ -17,6 +17,7 @@ import 'package:unity/features/circle_join/presentation/bloc/circle_join_bloc.da
 import 'package:unity/features/circle_join/presentation/widgets/circle_join_dialog.dart';
 import 'package:unity/features/circle_join/data/repositories_impl/circle_join_repository_impl.dart';
 import 'package:unity/services/api_service.dart';
+import 'package:unity/services/profile_service.dart';
 import 'package:unity/services/connection_service.dart';
 
 /// 8dp-based spacing system (Material 3).
@@ -88,10 +89,12 @@ class _CircleDetailsScreenState extends State<CircleDetailsScreen>
   late AnimationController _checkController;
   late CircleModel _circle;
   final CircleService _circleService = CircleService();
+  final ProfileService _profileService = ProfileService();
   final ConnectionService _connectionService = ConnectionService();
   final TextEditingController _joinReasonController = TextEditingController();
   bool _isLoading = true;
   bool _isMembersLoading = true;
+  String? _userCity;
   _JoinButtonState _joinState = _JoinButtonState.join;
   Timer? _refreshTimer;
 
@@ -120,8 +123,32 @@ class _CircleDetailsScreenState extends State<CircleDetailsScreen>
     if (isJoinedEffective) _checkController.forward();
     _loadCircleData();
     _loadCircleMembers();
+    _loadUserCity();
     _checkExistingJoinRequest();
     _startAutoRefresh();
+  }
+
+  Future<void> _loadUserCity() async {
+    try {
+      final res = await _profileService.getProfile();
+      if (res['success'] == true && res['data'] != null) {
+        if (mounted) {
+          setState(() {
+            final cityData = res['data']['city'];
+            String fullCity = '';
+            if (cityData is Map) {
+              fullCity = cityData['name']?.toString() ?? '';
+            } else {
+              fullCity = cityData?.toString() ?? '';
+            }
+            // Only keep the first part before any comma (e.g., "Ahmedabad, Gujarat" -> "Ahmedabad")
+            _userCity = fullCity.split(',').first.trim();
+          });
+        }
+      }
+    } catch (e) {
+      debugPrint('Error loading profile city: $e');
+    }
   }
 
   void _startAutoRefresh() {
@@ -189,6 +216,7 @@ class _CircleDetailsScreenState extends State<CircleDetailsScreen>
       }
     } finally {
       if (mounted && !silent) setState(() => _isLoading = false);
+      _loadCircleMembers();
     }
   }
 
@@ -398,7 +426,13 @@ class _CircleDetailsScreenState extends State<CircleDetailsScreen>
                   spacing: _spacing(1),
                   runSpacing: _spacing(1),
                   children: [
-                    _buildPill(layout, Icons.location_on_rounded, 'Global'),
+                    _buildPill(
+                      layout,
+                      Icons.location_on_rounded,
+                      _circle.cityName.isNotEmpty
+                          ? '${_circle.cityName} Circle'
+                          : 'Global',
+                    ),
                     _buildPill(layout, Icons.lock_rounded, 'Private'),
                   ],
                 ),

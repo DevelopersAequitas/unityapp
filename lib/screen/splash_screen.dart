@@ -54,12 +54,15 @@ class _SplashScreenState extends State<SplashScreen> {
       PushNotificationService.instance.init();
 
       final token = await _authStorage.getToken();
-      final hasValidToken = token != null && token.isNotEmpty && token.trim().isNotEmpty;
+      final hasValidToken =
+          token != null && token.isNotEmpty && token.trim().isNotEmpty;
 
       // 2.5 seconds total for a snappy but smooth feel
       final elapsed = DateTime.now().difference(startTime);
       if (elapsed.inMilliseconds < 2500) {
-        await Future.delayed(Duration(milliseconds: 2500 - elapsed.inMilliseconds));
+        await Future.delayed(
+          Duration(milliseconds: 2500 - elapsed.inMilliseconds),
+        );
       }
 
       if (!mounted) return;
@@ -68,10 +71,12 @@ class _SplashScreenState extends State<SplashScreen> {
         context.read<AuthBloc>().add(AuthLoggedIn(token));
         Navigator.of(context).pushAndRemoveUntil(
           PageRouteBuilder(
-            pageBuilder: (context, animation, secondaryAnimation) => const MainLayoutScreen(),
-            transitionsBuilder: (context, animation, secondaryAnimation, child) {
-              return FadeTransition(opacity: animation, child: child);
-            },
+            pageBuilder: (context, animation, secondaryAnimation) =>
+                const MainLayoutScreen(),
+            transitionsBuilder:
+                (context, animation, secondaryAnimation, child) {
+                  return FadeTransition(opacity: animation, child: child);
+                },
             transitionDuration: const Duration(milliseconds: 800),
           ),
           (Route<dynamic> route) => false,
@@ -79,10 +84,12 @@ class _SplashScreenState extends State<SplashScreen> {
       } else {
         Navigator.of(context).pushAndRemoveUntil(
           PageRouteBuilder(
-            pageBuilder: (context, animation, secondaryAnimation) => const WelcomeScreen(),
-            transitionsBuilder: (context, animation, secondaryAnimation, child) {
-              return FadeTransition(opacity: animation, child: child);
-            },
+            pageBuilder: (context, animation, secondaryAnimation) =>
+                const WelcomeScreen(),
+            transitionsBuilder:
+                (context, animation, secondaryAnimation, child) {
+                  return FadeTransition(opacity: animation, child: child);
+                },
             transitionDuration: const Duration(milliseconds: 800),
           ),
           (Route<dynamic> route) => false,
@@ -151,39 +158,53 @@ class _SplashScreenState extends State<SplashScreen> {
           children: [
             // Layered Entrance: Zoom-in + Fade + Subtle Slide
             Hero(
-              tag: 'app_logo',
-              child: Image.asset(
-                AppAssets.peersGlobalLogo,
-                width: 55.w,
-                fit: BoxFit.contain,
-              ),
-            )
-            .animate()
-            .fade(duration: 800.ms, curve: Curves.easeOut)
-            .scale(
-              begin: const Offset(0.6, 0.6),
-              end: const Offset(1.0, 1.0),
-              duration: 1200.ms,
-              curve: Curves.easeOutBack, // Very subtle professional bounce
-            )
-            .slideY(begin: 0.2, end: 0, duration: 1000.ms, curve: Curves.easeOut)
-            .shimmer(delay: 1500.ms, duration: 1000.ms, color: Colors.blue.withOpacity(0.05)),
-            
+                  tag: 'app_logo',
+                  child: Image.asset(
+                    AppAssets.peersGlobalLogo,
+                    width: 55.w,
+                    fit: BoxFit.contain,
+                  ),
+                )
+                .animate()
+                .fade(duration: 800.ms, curve: Curves.easeOut)
+                .scale(
+                  begin: const Offset(0.6, 0.6),
+                  end: const Offset(1.0, 1.0),
+                  duration: 1200.ms,
+                  curve: Curves.easeOutBack, // Very subtle professional bounce
+                )
+                .slideY(
+                  begin: 0.2,
+                  end: 0,
+                  duration: 1000.ms,
+                  curve: Curves.easeOut,
+                )
+                .shimmer(
+                  delay: 1500.ms,
+                  duration: 1000.ms,
+                  color: Colors.blue.withOpacity(0.05),
+                ),
+
             const SizedBox(height: 28),
-            
+
             // "Floating" Reveal for Slogan
             Text(
-              "Connecting Peers Worldwide",
-              style: TextStyle(
-                fontSize: 13.sp,
-                fontWeight: FontWeight.w400,
-                color: Colors.grey.shade500,
-                letterSpacing: 1.2,
-              ),
-            )
-            .animate()
-            .fade(delay: 800.ms, duration: 800.ms)
-            .slideY(begin: 0.5, end: 0, duration: 800.ms, curve: Curves.easeOut),
+                  "",
+                  style: TextStyle(
+                    fontSize: 13.sp,
+                    fontWeight: FontWeight.w400,
+                    color: Colors.grey.shade500,
+                    letterSpacing: 1.2,
+                  ),
+                )
+                .animate()
+                .fade(delay: 800.ms, duration: 800.ms)
+                .slideY(
+                  begin: 0.5,
+                  end: 0,
+                  duration: 800.ms,
+                  curve: Curves.easeOut,
+                ),
           ],
         ),
       ),

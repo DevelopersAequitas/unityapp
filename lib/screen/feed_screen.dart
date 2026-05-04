@@ -99,11 +99,14 @@ class _FeedScreenState extends State<FeedScreen>
         if (mounted) {
           setState(() {
             final cityData = res['data']['city'];
+            String fullCity = '';
             if (cityData is Map) {
-              _userCity = cityData['name']?.toString();
+              fullCity = cityData['name']?.toString() ?? '';
             } else {
-              _userCity = cityData?.toString();
+              fullCity = cityData?.toString() ?? '';
             }
+            // Only keep the first part before any comma (e.g., "Ahmedabad, Gujarat" -> "Ahmedabad")
+            _userCity = fullCity.split(',').first.trim();
           });
         }
       }
