@@ -382,7 +382,7 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
             : widget.chat.user1Id;
 
         return Scaffold(
-          backgroundColor: Colors.white,
+          backgroundColor: AppColor.chatBackground,
           appBar: _buildAppBar(state, currentUserId),
           body: Column(
             children: [

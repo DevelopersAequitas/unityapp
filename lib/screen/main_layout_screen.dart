@@ -22,14 +22,16 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:unity/features/profile/presentation/bloc/profile_bloc.dart';
 import 'package:unity/features/profile/presentation/bloc/profile_state.dart';
 import 'package:unity/features/welcome_creative/presentation/widgets/welcome_creative_dialog.dart';
+import 'package:unity/features/home/presentation/widgets/expandable_post_fab.dart';
+import 'package:unity/screen/create_post_screen.dart';
 
 /// Set to `true` to show the welcome creative dialog on every app
 /// restart (debug/testing only). Set to `false` for production.
-const bool _kDebugShowWelcomeCreative = true;
+const bool _kDebugShowWelcomeCreative = false;
 
 /// Set to `true` to force the 'Charter Investor' theme/tier for testing
 /// the welcome creative visuals.
-const bool _kDebugForceCharteredTier = true;
+const bool _kDebugForceCharteredTier = false;
 
 class MainLayoutScreen extends StatefulWidget {
   final int initialIndex;
@@ -272,6 +274,23 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
             key: _scaffoldKey,
             extendBody: true,
             drawer: const HomeDrawer(),
+            floatingActionButton: _currentIndex == 0
+                ? ExpandablePostFAB(
+                    onTap: () async {
+                      final result = await Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => const CreatePostScreen(),
+                        ),
+                      );
+                      if (result == true && mounted) {
+                        context.read<PostFeedBloc>().add(
+                          const RefreshPostsEvent(),
+                        );
+                      }
+                    },
+                  )
+                : null,
             body: IndexedStack(
               index: _currentIndex == 2 ? 0 : _currentIndex,
               children: _screens,

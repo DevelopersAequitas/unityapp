@@ -11,6 +11,7 @@ import 'package:unity/widgets/shimmer_widget.dart';
 import 'package:unity/models/post_model.dart';
 import 'package:unity/models/profile_model.dart';
 import 'home_whats_on_your_mind_card.dart';
+import 'home_stats_cards.dart';
 import 'package:unity/screen/create_post_screen.dart';
 import 'package:unity/shared_widgets/app_snackbar.dart';
 
@@ -22,6 +23,8 @@ class HomeFeed extends StatefulWidget {
   final Function(PostModel) onReport;
   final Function(PostModel) onBlock;
   final Function(PostModel) onDelete;
+  final int? livesImpacted;
+  final int? coins;
 
   const HomeFeed({
     super.key,
@@ -32,6 +35,8 @@ class HomeFeed extends StatefulWidget {
     required this.onReport,
     required this.onBlock,
     required this.onDelete,
+    this.livesImpacted = 0,
+    this.coins = 0,
   });
 
   @override
@@ -124,17 +129,9 @@ class HomeFeedState extends State<HomeFeed> {
               itemCount: state.posts.length + 1 + (state.isLoadingMore ? 1 : 0),
               itemBuilder: (context, index) {
                 if (index == 0) {
-                  return HomeWhatsOnYourMindCard(
-                    avatarUrl: widget.profile?.avatar ?? '',
-                    fullName: widget.profile?.fullName,
-                    onTap: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => const CreatePostScreen(),
-                        ),
-                      );
-                    },
+                  return HomeStatsCards(
+                    livesImpacted: widget.livesImpacted ?? 0,
+                    coins: widget.coins ?? 0,
                   );
                 }
 
@@ -142,7 +139,7 @@ class HomeFeedState extends State<HomeFeed> {
                 final int lastIndex =
                     state.posts.length + (hasLoadingMore ? 1 : 0);
 
-                if (hasLoadingMore && index == lastIndex) {
+                if (hasLoadingMore && index == lastIndex + 1) {
                   return const Padding(
                     padding: EdgeInsets.all(12.0),
                     child: Center(child: CircularProgressIndicator()),
@@ -216,8 +213,8 @@ class HomeFeedState extends State<HomeFeed> {
     return ListView(
       padding: const EdgeInsets.only(bottom: 80),
       children: [
-        _buildTopAvatarsShimmer(),
-        const SizedBox(height: 24),
+        // _buildTopAvatarsShimmer(),
+        // const SizedBox(height: 24),
         _buildContentBlockShimmer(),
         const SizedBox(height: 24),
         _buildContentBlockShimmer(),

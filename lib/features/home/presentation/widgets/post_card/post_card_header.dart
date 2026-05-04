@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:iconsax/iconsax.dart';
+import 'package:intl/intl.dart';
 import 'package:unity/models/post_model.dart';
 import 'package:unity/screen/member_profile_screen.dart';
 import 'package:unity/theme/color/app_color.dart';
@@ -26,7 +27,7 @@ class PostCardHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(left: 16, top: 12, right: 8, bottom: 4),
+      padding: const EdgeInsets.only(left: 8, top: 8, right: 0, bottom: 0),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -70,9 +71,9 @@ class PostCardHeader extends StatelessWidget {
             ),
             const SizedBox(height: 2),
             Text(
-              post.timeAgo,
+              DateFormat('dd MMM yyyy').format(post.timestamp),
               style: AppTypography.caption.copyWith(
-                color: Colors.grey.shade400,
+                color: Colors.grey.shade500,
                 fontSize: 11,
               ),
             ),

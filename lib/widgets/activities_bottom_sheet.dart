@@ -116,7 +116,7 @@ Future<void> showActivitiesBottomSheet(BuildContext context) async {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
-                        'Activities',
+                        'Collabration Activities',
                         style: AppTypography.title.bold.withColor(
                           AppColor.textHeading,
                         ),

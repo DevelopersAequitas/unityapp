@@ -43,7 +43,7 @@ class CircleLeadershipChatScreen extends StatelessWidget {
           }
 
           return Scaffold(
-            backgroundColor: Colors.white,
+            backgroundColor: AppColor.chatBackground,
             appBar: SharedAppBar(
               backgroundColor: Colors.white,
               iconColor: AppColor.textPrimary,
@@ -313,6 +313,7 @@ class _MessageBubble extends StatelessWidget {
       attachments: unifiedAttachments,
       isSelectionMode: isSelectionMode,
       isSelected: isSelected,
+      isLeadership: true,
       onLongPress: () {
         if (!isSelectionMode) {
           context.read<LeadershipChatBloc>().add(LeadershipSelectionModeToggled(message.id));

@@ -28,15 +28,30 @@ class LeadershipMessageBubble extends StatelessWidget {
       final lowerAttr = message.attachment!.toLowerCase();
 
       if (message.messageType == 'image' ||
-          ['jpg', 'jpeg', 'png', 'gif', 'webp'].any((e) => lowerAttr.contains('.$e'))) {
+          [
+            'jpg',
+            'jpeg',
+            'png',
+            'gif',
+            'webp',
+          ].any((e) => lowerAttr.contains('.$e'))) {
         type = ChatAttachmentType.image;
       } else if (message.messageType == 'video' ||
           ['mp4', 'mov', 'avi', 'webm'].any((e) => lowerAttr.contains('.$e'))) {
-        final isActuallyAudio = lowerAttr.contains('audio') || lowerAttr.contains('voice');
-        type = isActuallyAudio ? ChatAttachmentType.voice : ChatAttachmentType.video;
+        final isActuallyAudio =
+            lowerAttr.contains('audio') || lowerAttr.contains('voice');
+        type = isActuallyAudio
+            ? ChatAttachmentType.voice
+            : ChatAttachmentType.video;
       } else if (message.messageType == 'voice' ||
           message.messageType == 'audio' ||
-          ['m4a', 'mp3', 'wav', 'aac', 'opus'].any((e) => lowerAttr.contains('.$e'))) {
+          [
+            'm4a',
+            'mp3',
+            'wav',
+            'aac',
+            'opus',
+          ].any((e) => lowerAttr.contains('.$e'))) {
         type = ChatAttachmentType.voice;
       }
 
@@ -58,7 +73,9 @@ class LeadershipMessageBubble extends StatelessWidget {
       senderAvatar: message.isMine ? null : message.senderProfilePhoto,
       attachments: unifiedAttachments,
       isSelectionMode: isSelectionMode,
+
       isSelected: isSelected,
+      // isLeadership: true,
       onLongPress: () {
         if (!isSelectionMode) {
           context.read<LeadershipChatBloc>().add(

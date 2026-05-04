@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:unity/features/home/presentation/bloc/home_bloc.dart';
+import 'package:unity/features/home/presentation/bloc/home_state.dart';
+import 'package:unity/features/menu/presentation/screens/menu_screen.dart';
 import 'package:unity/features/profile/presentation/bloc/profile_bloc.dart';
 import 'package:unity/features/profile/presentation/bloc/profile_event.dart';
 import 'package:unity/features/profile/presentation/bloc/profile_state.dart';
 import 'package:unity/features/profile/domain/entities/profile_entity.dart';
 import 'package:unity/features/profile/presentation/widgets/profile_header.dart';
-import 'package:unity/features/profile/presentation/widgets/profile_stats.dart';
-import 'package:unity/features/profile/presentation/widgets/profile_info_section.dart';
 import 'package:unity/features/profile/presentation/widgets/profile_completion_banner.dart';
 import 'package:unity/features/profile/presentation/widgets/profile_posts_grid.dart';
 import 'package:unity/features/profile/presentation/widgets/profile_extensive_info.dart';
@@ -19,15 +20,10 @@ import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/shared_widgets/shared_app_bar.dart';
 import 'package:unity/features/profile/presentation/screens/edit_profile_screen.dart';
 import 'package:unity/screen/post_detail_screen.dart';
-import 'package:unity/screen/qr_share_screen.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:unity/models/profile_model.dart';
-import 'package:unity/screen/blocked_users_screen.dart';
-import 'package:unity/utils/dialog_utils.dart';
-import 'package:unity/screen/invoice_list_screen.dart';
 import 'package:iconsax/iconsax.dart';
-import 'package:unity/features/welcome_creative/presentation/screens/welcome_creative_template_screen.dart';
 import 'dart:ui' as ui;
 import 'dart:io';
 import 'dart:typed_data';
@@ -36,6 +32,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:unity/widgets/profile_share_card.dart';
+import 'package:unity/widgets/profile_modern_share_card.dart';
 import 'package:file_saver/file_saver.dart';
 
 class ProfileScreen extends StatefulWidget {
@@ -61,6 +58,7 @@ class _ProfileScreenState extends State<ProfileScreen>
   static const double _kHorizontalPadding = 20.0;
   final GlobalKey _shareKey = GlobalKey();
 
+  int _selectedTemplateIndex = 0; // 0: Professional, 1: Modern
   bool _isDownloading = false;
 
   double _scaleFor(double val) {
@@ -82,155 +80,56 @@ class _ProfileScreenState extends State<ProfileScreen>
       backgroundColor: AppColor.background,
       appBar: SharedAppBar(
         titleText: 'Profile',
-        canShowBack: true,
         actions: [
-          IconButton(
-            icon: Icon(Iconsax.scan_barcode, color: AppColor.textPrimary),
-            onPressed: () {
-              if (context.read<ProfileBloc>().state is! ProfileSuccess) return;
-              final profile =
-                  (context.read<ProfileBloc>().state as ProfileSuccess).profile;
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => QrShareScreen(
-                    userId: profile.id,
-                    userName: profile.fullName,
-                    userAvatar: profile.avatar,
-                  ),
-                ),
-              );
-            },
-          ),
-          IconButton(
-            icon: Icon(Iconsax.edit, color: AppColor.textPrimary),
-            onPressed: () {
-              final state = context.read<ProfileBloc>().state;
-              if (state is ProfileSuccess) {
-                _onEditProfile(state.profile);
-              }
-            },
-          ),
-          IconButton(
-            icon: Icon(Iconsax.more, color: AppColor.textPrimary),
-            onPressed: () {
-              if (context.read<ProfileBloc>().state is! ProfileSuccess) return;
-              final state = context.read<ProfileBloc>().state as ProfileSuccess;
-              final profile = state.profile;
-
-              showModalBottomSheet(
-                context: context,
-                backgroundColor: Colors.white,
-                shape: const RoundedRectangleBorder(
-                  borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-                ),
-                builder: (bottomSheetContext) {
-                  return SafeArea(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 16),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          ListTile(
-                            leading: Icon(
-                              state.isDownloadingImage
-                                  ? Icons.hourglass_empty
-                                  : Iconsax.share,
-                              color: AppColor.textPrimary,
-                            ),
-                            title: Text(
-                              state.isDownloadingImage
-                                  ? 'Preparing Card...'
-                                  : 'Share Profile Card',
-                            ),
-                            onTap: state.isDownloadingImage
-                                ? null
-                                : () {
-                                    Navigator.pop(bottomSheetContext);
-                                    _showShareCardDialog(profile);
-                                  },
-                          ),
-                          ListTile(
-                            leading: Icon(
-                              Iconsax.receipt_2,
-                              color: AppColor.textPrimary,
-                            ),
-                            title: const Text('My Invoices'),
-                            onTap: () {
-                              Navigator.pop(bottomSheetContext);
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (context) =>
-                                      const InvoiceListScreen(),
-                                ),
-                              );
-                            },
-                          ),
-                          ListTile(
-                            leading: Icon(
-                              Iconsax.close_circle,
-                              color: AppColor.textPrimary,
-                            ),
-                            title: const Text('Blocked Users'),
-                            onTap: () {
-                              Navigator.pop(bottomSheetContext);
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (context) =>
-                                      const BlockedUsersScreen(),
-                                ),
-                              );
-                            },
-                          ),
-                          ListTile(
-                            leading: Icon(
-                              Iconsax.magic_star,
-                              color: const Color(0xFF6C63FF),
-                            ),
-                            title: const Text('Welcome Creative'),
-                            onTap: () {
-                              Navigator.pop(bottomSheetContext);
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (context) =>
-                                      WelcomeCreativeTemplateScreen(
-                                        memberName: profile.fullName,
-                                        designation: profile.designation,
-                                        companyName: profile.companyName,
-                                        avatarUrl: profile.avatar,
-                                        membershipTier: _mapMembershipTier(
-                                          profile.membershipStatus,
-                                        ),
-                                      ),
-                                ),
-                              );
-                            },
-                          ),
-                          ListTile(
-                            leading: const Icon(
-                              Iconsax.logout,
-                              color: Colors.redAccent,
-                            ),
-                            title: const Text(
-                              'Logout',
-                              style: TextStyle(color: Colors.redAccent),
-                            ),
-                            onTap: () {
-                              Navigator.pop(bottomSheetContext);
-                              DialogUtils.showLogoutDialog(context);
-                            },
-                          ),
-                        ],
+          if (widget.isOwnProfile)
+            BlocBuilder<HomeBloc, HomeState>(
+              builder: (context, homeState) {
+                final count = homeState.meetingRequestsCount;
+                return Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    IconButton(
+                      icon: const Icon(
+                        Iconsax.menu_1,
+                        color: AppColor.textPrimary,
+                        size: 24,
+                      ),
+                      onPressed: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => const MenuScreen(),
+                        ),
                       ),
                     ),
-                  );
-                },
-              );
-            },
-          ),
+                    if (count > 0)
+                      Positioned(
+                        right: 8,
+                        top: 8,
+                        child: Container(
+                          padding: const EdgeInsets.all(4),
+                          decoration: const BoxDecoration(
+                            color: Colors.red,
+                            shape: BoxShape.circle,
+                          ),
+                          constraints: const BoxConstraints(
+                            minWidth: 16,
+                            minHeight: 16,
+                          ),
+                          child: Text(
+                            count > 9 ? '9+' : count.toString(),
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 10,
+                              fontWeight: FontWeight.bold,
+                            ),
+                            textAlign: TextAlign.center,
+                          ),
+                        ),
+                      ),
+                  ],
+                );
+              },
+            ),
         ],
       ),
       body: BlocConsumer<ProfileBloc, ProfileState>(
@@ -258,7 +157,15 @@ class _ProfileScreenState extends State<ProfileScreen>
                       padding: const EdgeInsets.all(
                         40.0,
                       ), // Prevent shadow cutoff
-                      child: ProfileShareCard(profile: state.profile),
+                      child: _selectedTemplateIndex == 0
+                          ? ProfileShareCard(
+                              profile: state.profile,
+                              connectionsOverride: state.totalConnections,
+                            )
+                          : ProfileModernShareCard(
+                              profile: state.profile,
+                              connectionsOverride: state.totalConnections,
+                            ),
                     ),
                   ),
                 ),
@@ -297,10 +204,21 @@ class _ProfileScreenState extends State<ProfileScreen>
                   coverUrl: profile.coverPhotoId,
                   avatarUrl: profile.avatar,
                   fullName: profile.fullName,
+                  designation: profile.designation,
+                  companyName: profile.companyName,
                   completionPercentage: profile.completionPercentage,
                   medalRank: profile.medalRank,
+                  posts: profile.posts,
+                  connections: state.totalConnections,
+                  badges: profile.badges,
+                  location: profile.location,
                   horizontalPadding: _kHorizontalPadding,
                   scaleFor: _scaleFor,
+                  isLoadingConnections: state.isLoadingConnections,
+                  isOwnProfile: widget.isOwnProfile,
+                  onEditProfile: () => _onEditProfile(profile),
+                  onShareProfile: () =>
+                      _showShareCardDialog(profile, state.totalConnections),
                 )
                 .animate()
                 .fade(duration: 500.ms)
@@ -313,22 +231,14 @@ class _ProfileScreenState extends State<ProfileScreen>
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children:
                     [
-                          SizedBox(height: _scaleFor(16)),
-                          ProfileInfoSection(
-                            profile: profile,
-                            scaleFor: _scaleFor,
-                          ),
-                          SizedBox(height: _scaleFor(24)),
-                          ProfileStats(
-                            posts: profile.posts,
-                            connections: state.totalConnections,
-                            badges: profile.badges,
-                            scaleFor: _scaleFor,
-                            isLoadingConnections: state.isLoadingConnections,
-                          ),
+                          // ProfileInfoSection(
+                          //   profile: profile,
+                          //   scaleFor: _scaleFor,
+                          // ),
+                          // SizedBox(height: _scaleFor(16)),
                           if (widget.isOwnProfile &&
                               profile.completionPercentage < 100) ...[
-                            SizedBox(height: _scaleFor(24)),
+                            SizedBox(height: _scaleFor(16)),
                             ProfileCompletionBanner(
                               completionPercentage:
                                   profile.completionPercentage,
@@ -337,38 +247,38 @@ class _ProfileScreenState extends State<ProfileScreen>
                             ),
                           ],
                           if (widget.isOwnProfile) ...[
-                            SizedBox(height: _scaleFor(24)),
+                            SizedBox(height: _scaleFor(16)),
                             ProfileReferralSection(
                               referralCode:
                                   state.referralCode ?? profile.referralCode,
                               scaleFor: _scaleFor,
                             ),
                           ],
-                          SizedBox(height: _scaleFor(24)),
+                          SizedBox(height: _scaleFor(16)),
                           ProfileMembershipRow(
                             profile: profile,
                             scaleFor: _scaleFor,
                           ),
                           if (profile.joinedCircles.isNotEmpty) ...[
-                            SizedBox(height: _scaleFor(24)),
+                            SizedBox(height: _scaleFor(16)),
                             ProfileCirclesSection(
                               circles: profile.joinedCircles,
                               scaleFor: _scaleFor,
                             ),
                           ],
-                          SizedBox(height: _scaleFor(24)),
+                          SizedBox(height: _scaleFor(16)),
                           ProfileExtensiveInfo(
                             profile: profile,
                             scaleFor: _scaleFor,
                           ),
                           if (!widget.isOwnProfile) ...[
-                            SizedBox(height: _scaleFor(24)),
+                            SizedBox(height: _scaleFor(16)),
                             ProfileConnectionButtons(
                               profile: profile,
                               scaleFor: _scaleFor,
                             ),
                           ],
-                          SizedBox(height: _scaleFor(32)),
+                          SizedBox(height: _scaleFor(24)),
                           Text(
                             'Posts',
                             style: TextStyle(
@@ -405,72 +315,149 @@ class _ProfileScreenState extends State<ProfileScreen>
     );
   }
 
-  void _showShareCardDialog(ProfileEntity profile) {
+  void _showShareCardDialog(ProfileEntity profile, int totalConnections) {
     showDialog(
       context: context,
-      builder: (context) {
-        return Dialog(
-          backgroundColor: Colors.transparent,
-          insetPadding: const EdgeInsets.symmetric(
-            horizontal: 16,
-            vertical: 24,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Flexible(
-                child: SingleChildScrollView(
-                  child: ProfileShareCard(profile: profile),
-                ),
+      builder: (dialogContext) {
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            return Dialog(
+              backgroundColor: Colors.transparent,
+              insetPadding: const EdgeInsets.symmetric(
+                horizontal: 16,
+                vertical: 24,
               ),
-              const SizedBox(height: 16),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  ElevatedButton.icon(
-                    onPressed: () {
-                      Navigator.pop(context);
-                      _saveProfilePdfToDevice(profile);
-                    },
-                    icon: const Icon(Iconsax.document_download, size: 20),
-                    label: const Text('Save PDF'),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.white,
-                      foregroundColor: AppColor.buttonbackgroundcolor,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 12,
-                      ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
+                  // Template Selector
+                  Container(
+                    margin: const EdgeInsets.only(bottom: 16),
+                    padding: const EdgeInsets.all(4),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.1),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        _buildTemplateTab(
+                          label: 'Professional',
+                          isSelected: _selectedTemplateIndex == 0,
+                          onTap: () {
+                            setState(() => _selectedTemplateIndex = 0);
+                            setDialogState(() {});
+                          },
+                        ),
+                        _buildTemplateTab(
+                          label: 'Modern',
+                          isSelected: _selectedTemplateIndex == 1,
+                          onTap: () {
+                            setState(() => _selectedTemplateIndex = 1);
+                            setDialogState(() {});
+                          },
+                        ),
+                      ],
                     ),
                   ),
-                  ElevatedButton.icon(
-                    onPressed: () {
-                      Navigator.pop(context);
-                      _shareProfilePdf(profile);
-                    },
-                    icon: const Icon(Iconsax.share, size: 20),
-                    label: const Text('Share'),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColor.buttonbackgroundcolor,
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 12,
-                      ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
+
+                  Flexible(
+                    child: SingleChildScrollView(
+                      child: _selectedTemplateIndex == 0
+                          ? ProfileShareCard(
+                              profile: profile,
+                              connectionsOverride: totalConnections,
+                            )
+                          : ProfileModernShareCard(
+                              profile: profile,
+                              connectionsOverride: totalConnections,
+                            ),
                     ),
+                  ),
+                  const SizedBox(height: 16),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                    children: [
+                      ElevatedButton.icon(
+                        onPressed: () {
+                          Navigator.pop(context);
+                          _saveProfilePdfToDevice(profile);
+                        },
+                        icon: const Icon(Iconsax.document_download, size: 20),
+                        label: const Text('Save PDF'),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.white,
+                          foregroundColor: AppColor.buttonbackgroundcolor,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 12,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                      ),
+                      ElevatedButton.icon(
+                        onPressed: () {
+                          Navigator.pop(context);
+                          _shareProfilePdf(profile);
+                        },
+                        icon: const Icon(Iconsax.share, size: 20),
+                        label: const Text('Share'),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColor.buttonbackgroundcolor,
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 12,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
-            ],
-          ),
+            );
+          },
         );
       },
+    );
+  }
+
+  Widget _buildTemplateTab({
+    required String label,
+    required bool isSelected,
+    required VoidCallback onTap,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        decoration: BoxDecoration(
+          color: isSelected ? Colors.white : Colors.transparent,
+          borderRadius: BorderRadius.circular(8),
+          boxShadow: isSelected
+              ? [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.1),
+                    blurRadius: 4,
+                    offset: const Offset(0, 2),
+                  ),
+                ]
+              : null,
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            color: isSelected ? AppColor.buttonbackgroundcolor : Colors.white70,
+            fontWeight: FontWeight.bold,
+            fontSize: 12,
+          ),
+        ),
+      ),
     );
   }
 
@@ -485,9 +472,32 @@ class _ProfileScreenState extends State<ProfileScreen>
             username: profile.username,
             bio: profile.bio,
             avatar: profile.avatar,
+            location: profile.location,
             posts: profile.posts,
             connections: profile.connections,
             badges: profile.badges,
+            firstName: profile.firstName,
+            lastName: profile.lastName,
+            companyName: profile.companyName,
+            designation: profile.designation,
+            about: profile.about,
+            gender: profile.gender,
+            dob: profile.dob,
+            experienceYears: profile.experienceYears,
+            experienceSummary: profile.experienceSummary,
+            cityId: profile.cityId,
+            skills: profile.skills,
+            interests: profile.interests,
+            socialLinks: profile.socialLinks != null
+                ? SocialLinks(
+                    linkedin: profile.socialLinks!.linkedin,
+                    facebook: profile.socialLinks!.facebook,
+                    instagram: profile.socialLinks!.instagram,
+                    website: profile.socialLinks!.website,
+                  )
+                : null,
+            profilePhotoId: profile.profilePhotoId,
+            coverPhotoId: profile.coverPhotoId,
           ),
         ),
       ),
@@ -621,37 +631,5 @@ class _ProfileScreenState extends State<ProfileScreen>
         });
       }
     }
-  }
-
-  /// Maps API `membership_status` to a user-friendly tier label.
-  String _mapMembershipTier(String? status) {
-    if (status == null) return 'Unity Peer';
-    switch (status.toLowerCase()) {
-      case 'chartered_peer':
-      case 'chartered':
-        return 'Chartered Peer';
-      case 'free_peer':
-      case 'member':
-      case 'unity_peer':
-      default:
-        return 'Unity Peer';
-    }
-  }
-}
-
-class _ReadUserInfo extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      color: Colors.grey[100],
-      child: const SafeArea(
-        child: Text(
-          'You can only read messages in this group.',
-          textAlign: TextAlign.center,
-          style: TextStyle(color: AppColor.textSecondary, fontSize: 12),
-        ),
-      ),
-    );
   }
 }

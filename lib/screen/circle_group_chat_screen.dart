@@ -38,7 +38,7 @@ class CircleGroupChatScreen extends StatelessWidget {
           final selectedCount = state is CircleChatLoaded ? state.selectedMessageIds.length : 0;
 
           return Scaffold(
-            backgroundColor: Colors.white,
+            backgroundColor: AppColor.chatBackground,
             appBar: SharedAppBar(
               backgroundColor: Colors.white,
               iconColor: AppColor.textPrimary,

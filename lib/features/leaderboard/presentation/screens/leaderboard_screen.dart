@@ -85,7 +85,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
                 slivers: [
                   // Sticky Collapsing Header
                   SliverAppBar(
-                    expandedHeight: 380,
+                    expandedHeight: 400, // Increased to fit the title and podium
                     pinned: true,
                     backgroundColor: const Color(0xFF0047AB),
                     elevation: 8,
@@ -191,12 +191,24 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
                             ),
                           ),
                           child: Padding(
-                            padding: const EdgeInsets.only(top: 80, bottom: 20),
-                            child:
+                            padding: const EdgeInsets.only(top: 90, bottom: 10),
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                const Text(
+                                  'TOP COMMUNITY BUILDERS',
+                                  style: TextStyle(
+                                    color: Colors.white70,
+                                    fontWeight: FontWeight.w900,
+                                    fontSize: 12,
+                                    letterSpacing: 4,
+                                  ),
+                                ),
+                                const SizedBox(height: 16),
                                 TopThreePodium(
-                                      topThree: topThree,
-                                      currentUserId: _currentUserId,
-                                    )
+                                  topThree: topThree,
+                                  currentUserId: _currentUserId,
+                                )
                                     .animate()
                                     .fadeIn(duration: 800.ms)
                                     .scale(
@@ -209,6 +221,8 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
                                       end: 0,
                                       duration: 800.ms,
                                     ),
+                              ],
+                            ),
                           ),
                         ),
                       ),

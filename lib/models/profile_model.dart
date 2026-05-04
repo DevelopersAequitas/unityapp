@@ -39,6 +39,9 @@ class UserProfile {
   /// From API `medal_rank`.
   final String? medalRank;
 
+  /// From API `referral_code`.
+  final String? referralCode;
+
   UserProfile({
     required this.id,
     required this.fullName,
@@ -70,6 +73,7 @@ class UserProfile {
     this.membershipStartsAt,
     this.membershipEndsAt,
     this.medalRank,
+    this.referralCode,
   });
 
   // Check if profile is complete
@@ -139,6 +143,7 @@ class UserProfile {
     DateTime? membershipStartsAt,
     DateTime? membershipEndsAt,
     String? medalRank,
+    String? referralCode,
   }) {
     return UserProfile(
       id: id ?? this.id,
@@ -171,6 +176,7 @@ class UserProfile {
       membershipStartsAt: membershipStartsAt ?? this.membershipStartsAt,
       membershipEndsAt: membershipEndsAt ?? this.membershipEndsAt,
       medalRank: medalRank ?? this.medalRank,
+      referralCode: referralCode ?? this.referralCode,
     );
   }
 }

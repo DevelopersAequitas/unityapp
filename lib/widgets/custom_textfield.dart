@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 
 /// CustomTextField - Reusable text input widget
-/// 
+///
 /// This widget provides a consistent text field design across the app
 /// with support for validation, labels, hints, and password visibility.
 class CustomTextField extends StatefulWidget {
@@ -17,6 +17,7 @@ class CustomTextField extends StatefulWidget {
   final int? maxLines;
   final bool enabled;
   final TextCapitalization textCapitalization;
+  final Widget? prefixIcon;
 
   const CustomTextField({
     super.key,
@@ -31,6 +32,7 @@ class CustomTextField extends StatefulWidget {
     this.maxLines = 1,
     this.enabled = true,
     this.textCapitalization = TextCapitalization.none,
+    this.prefixIcon,
   });
 
   @override
@@ -59,7 +61,7 @@ class _CustomTextFieldState extends State<CustomTextField> {
           ),
           const SizedBox(height: 8),
         ],
-        
+
         // Text Field
         TextFormField(
           controller: widget.controller,
@@ -73,6 +75,7 @@ class _CustomTextFieldState extends State<CustomTextField> {
           enabled: widget.enabled,
           decoration: InputDecoration(
             hintText: widget.hint,
+            prefixIcon: widget.prefixIcon,
             hintStyle: AppTypography.inputHint.withColor(Colors.grey.shade400),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(10),
@@ -125,4 +128,3 @@ class _CustomTextFieldState extends State<CustomTextField> {
     );
   }
 }
-

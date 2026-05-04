@@ -110,7 +110,7 @@ class ProfileReferralSection extends StatelessWidget {
               _buildIconButton(Icons.share_outlined, () {
                 if (referralCode != null) {
                   Share.share(
-                    'Join me on Peers Unity using my referral link: https://peersunity.com/register?ref=$referralCode',
+                    "Just joined Peers Global - A powerful community where entrepreneurs grow together through collaboration.\n\nIt's World's first AI-powered Community of Collaboration.\nJoin me inside. Use my personal invite link:\nhttps://peersunity.com/register?ref=$referralCode\nSee you there",
                   );
                 }
               }),

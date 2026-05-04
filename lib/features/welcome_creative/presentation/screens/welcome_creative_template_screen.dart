@@ -357,14 +357,12 @@ class _WelcomeCreativeTemplateScreenState
 
       if (!mounted) return;
 
-      final storeLink = Platform.isAndroid
-          ? 'https://play.google.com/store/apps/details?id=com.peers.peersunity&hl=en_IN'
-          : 'https://apps.apple.com/us/app/peers-global-unity/id6739198477';
+      const String websiteLink = 'https://peersunity.com';
 
       await Share.shareXFiles(
         [XFile(imagePath)],
         text:
-            'Excited to join the Global Peers community! 🚀\n\nDownload the app here: $storeLink\n\n#PeersGlobal #UnityPeer #Networking',
+            'Excited to join the Global Peers community! 🚀\n\nConnect with us: $websiteLink\n\n#PeersGlobal #UnityPeer #Networking',
       );
     } catch (e) {
       debugPrint('Error sharing creative card: $e');

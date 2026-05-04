@@ -13,6 +13,8 @@ import 'home_app_bar/home_app_bar_coins_action.dart';
 import 'home_app_bar/home_app_bar_notification_action.dart';
 import 'home_app_bar/home_app_bar_messages_action.dart';
 import 'home_app_bar/home_app_bar_profile_action.dart';
+import 'package:iconsax/iconsax.dart';
+import 'package:unity/features/qr/presentation/screens/qr_profile_screen.dart';
 
 class HomeAppBar extends StatelessWidget implements PreferredSizeWidget {
   final UserProfile? profile;
@@ -21,32 +23,54 @@ class HomeAppBar extends StatelessWidget implements PreferredSizeWidget {
   const HomeAppBar({super.key, this.profile, this.onOpenDrawer});
 
   @override
-  Size get preferredSize => const Size.fromHeight(kToolbarHeight + 20);
+  Size get preferredSize => const Size.fromHeight(kToolbarHeight);
 
   @override
   Widget build(BuildContext context) {
-    return SafeArea(
-      child: BlocBuilder<HomeBloc, HomeState>(
-        builder: (context, homeState) {
-          return Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            child: SharedAppBar( 
-              backgroundColor: AppColor.background,
-              leading: HomeAppBarLeading(
-                state: homeState,
-                onOpenDrawer: onOpenDrawer,
+    return BlocBuilder<HomeBloc, HomeState>(
+      builder: (context, homeState) {
+        return SharedAppBar(
+          leadingWidth: 80,
+          leading: Row(
+            children: [
+              const SizedBox(width: 8),
+              HomeAppBarProfileAction(profile: homeState.profile),
+            ],
+          ),
+          actions: [
+            Padding(
+              padding: const EdgeInsets.only(right: 12.0),
+              child: Row(
+                children: [
+                  IconButton(
+                    icon: const Icon(
+                      Iconsax.scan_barcode,
+                      color: AppColor.headingtext,
+                    ),
+                    onPressed: () {
+                      if (homeState.profile == null) return;
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => QrProfileScreen(
+                            userId: homeState.profile!.id,
+                            userName: homeState.profile!.fullName,
+                            userAvatar: homeState.profile!.avatar,
+                            referralCode: homeState.profile!.referralCode,
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+
+                  HomeAppBarNotificationAction(state: homeState),
+                  HomeAppBarMessagesAction(state: homeState),
+                ],
               ),
-              actions: [
-                HomeAppBarImpactAction(state: homeState),
-                const HomeAppBarCoinsAction(),
-                HomeAppBarNotificationAction(state: homeState),
-                HomeAppBarMessagesAction(state: homeState),
-                HomeAppBarProfileAction(profile: homeState.profile),
-              ],
             ),
-          );
-        },
-      ),
+          ],
+        );
+      },
     );
   }
 }

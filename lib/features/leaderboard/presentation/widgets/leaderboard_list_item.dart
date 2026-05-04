@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:unity/features/leaderboard/domain/entities/leaderboard_member.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
+import 'package:intl/intl.dart';
 
 class LeaderboardListItem extends StatelessWidget {
   final LeaderboardMember member;
@@ -126,7 +127,9 @@ class LeaderboardListItem extends StatelessWidget {
                 Image.asset('assets/coin.png', width: 30, height: 30),
                 // const SizedBox(width: 6),
                 Text(
-                  '${member.coinsBalance}',
+                  NumberFormat.decimalPattern(
+                    'en_us',
+                  ).format(member.coinsBalance),
                   style: const TextStyle(
                     color: AppColor.textPrimary,
                     fontWeight: FontWeight.w800,

@@ -9,6 +9,7 @@ import 'package:unity/features/impact/presentation/widgets/impact_leaderboard_li
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/features/impact/presentation/screens/impact_history_screen.dart';
+import 'package:intl/intl.dart';
 
 class ImpactLeaderboardScreen extends StatefulWidget {
   const ImpactLeaderboardScreen({super.key});
@@ -325,7 +326,7 @@ class _TopLeaderCard extends StatelessWidget {
             ),
           ),
           Text(
-            '${member.lifeImpactedCount} IMPACT',
+            '${NumberFormat.decimalPattern('en_us').format(member.lifeImpactedCount)} IMPACT',
             style: TextStyle(
               color: isMajor ? const Color(0xFFFFD700) : Colors.white70,
               fontWeight: FontWeight.w900,

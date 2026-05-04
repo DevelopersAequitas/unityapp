@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:convert';
 import 'package:unity/services/profile_service.dart';
 import 'package:unity/services/post_service.dart';
@@ -19,6 +20,28 @@ abstract class ProfileRemoteDataSource {
   Future<String?> getReferralCode();
   Future<String?> generateReferralCode();
   Future<List<CircleJoinEntity>> getJoinedCircles();
+  Future<void> updateProfile({
+    required String firstName,
+    required String lastName,
+    required String companyName,
+    required String designation,
+    required String about,
+    required String gender,
+    required DateTime dob,
+    required int experienceYears,
+    required String experienceSummary,
+    String? city,
+    required List<String> skills,
+    required List<String> interests,
+    String? linkedin,
+    String? facebook,
+    String? instagram,
+    String? website,
+    String? profilePhotoId,
+    String? coverPhotoId,
+  });
+  Future<String> uploadFile(File file);
+  Future<File?> downloadImageFromUrl(String url);
   ProfileModel? getCachedProfile();
 }
 
@@ -180,5 +203,66 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
       }
     }
     return null;
+  }
+
+  @override
+  Future<void> updateProfile({
+    required String firstName,
+    required String lastName,
+    required String companyName,
+    required String designation,
+    required String about,
+    required String gender,
+    required DateTime dob,
+    required int experienceYears,
+    required String experienceSummary,
+    String? city,
+    required List<String> skills,
+    required List<String> interests,
+    String? linkedin,
+    String? facebook,
+    String? instagram,
+    String? website,
+    String? profilePhotoId,
+    String? coverPhotoId,
+  }) async {
+    final result = await _profileService.updateProfile(
+      firstName: firstName,
+      lastName: lastName,
+      companyName: companyName,
+      designation: designation,
+      about: about,
+      gender: gender,
+      dob: dob,
+      experienceYears: experienceYears,
+      experienceSummary: experienceSummary,
+      city: city,
+      skills: skills,
+      interests: interests,
+      linkedin: linkedin,
+      facebook: facebook,
+      instagram: instagram,
+      website: website,
+      profilePhotoId: profilePhotoId,
+      coverPhotoId: coverPhotoId,
+    );
+
+    if (result['success'] != true) {
+      throw Exception(result['message'] ?? 'Failed to update profile');
+    }
+  }
+
+  @override
+  Future<String> uploadFile(File file) async {
+    final result = await _profileService.uploadFile(file);
+    if (result['success'] == true) {
+      return result['file_id'] as String;
+    }
+    throw Exception(result['message'] ?? 'Failed to upload file');
+  }
+
+  @override
+  Future<File?> downloadImageFromUrl(String url) async {
+    return await _profileService.downloadImageFromUrl(url);
   }
 }

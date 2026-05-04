@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:unity/services/api_service.dart';
+import 'package:unity/core/constants/api_endpoints.dart';
 import 'package:unity/services/auth_storage.dart';
 import 'package:intl/intl.dart';
 
@@ -16,6 +17,25 @@ class ProfileService {
   final ApiService _apiService = ApiService();
   final AuthStorage _authStorage = AuthStorage();
   static const String baseUrl = 'https://peersunity.com/api/v1';
+
+  /// Downloads an image from a URL and saves it to a temporary file
+  Future<File?> downloadImageFromUrl(String url) async {
+    try {
+      final response = await http.get(Uri.parse(url));
+      if (response.statusCode == 200) {
+        final bytes = response.bodyBytes;
+        final tempDir = Directory.systemTemp;
+        final fileName = url.split('/').last;
+        final file = File('${tempDir.path}/cover_$fileName');
+        await file.writeAsBytes(bytes);
+        return file;
+      }
+      return null;
+    } catch (e) {
+      print('Error downloading image: $e');
+      return null;
+    }
+  }
 
   /// Fetches user profile data
   /// 

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:unity/features/impact/domain/entities/impact_member.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
+import 'package:intl/intl.dart';
 
 class ImpactLeaderboardListItem extends StatelessWidget {
   final ImpactMember member;
@@ -109,7 +110,7 @@ class ImpactLeaderboardListItem extends StatelessWidget {
             child: Column(
               children: [
                 Text(
-                  '${member.lifeImpactedCount}',
+                  NumberFormat.decimalPattern('en_us').format(member.lifeImpactedCount),
                   style: const TextStyle(
                     color: AppColor.primary,
                     fontWeight: FontWeight.w900,

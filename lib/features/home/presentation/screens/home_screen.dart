@@ -16,6 +16,8 @@ import 'package:unity/features/home/presentation/widgets/home_app_bar.dart';
 import 'package:unity/features/home/presentation/widgets/home_feed.dart';
 
 import 'package:unity/models/post_model.dart';
+import 'package:unity/features/home/presentation/widgets/expandable_post_fab.dart';
+import 'package:unity/screen/create_post_screen.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/widgets/coin_notification_dialog.dart';
 import 'package:unity/widgets/comment_bottom_sheet.dart';
@@ -224,23 +226,35 @@ class HomeScreen extends StatelessWidget {
         },
         child: BlocBuilder<HomeBloc, HomeState>(
           builder: (context, homeState) {
-            return Scaffold(
-              backgroundColor: AppColor.background,
-              appBar: const HomeAppBar(),
-              body: HomeFeed(
-                key: _feedKey,
-                profile: homeState.profile,
-                onLike: (post) => _handleLike(context, post),
-                onComment: (post) => _handleComment(context, post),
-                onShare: (post) => _handleShare(context, post),
-                onReport: (post) => _handleReport(context, post),
-                onBlock: (post) => _handleBlock(context, post),
-                onDelete: (post) {
-                  context.read<PostFeedBloc>().add(
-                    DeletePostEvent(postId: post.id),
-                  );
-                },
-              ),
+            return BlocBuilder<CoinBloc, CoinState>(
+              builder: (context, coinState) {
+                int coins = 0;
+                if (coinState is CoinLoaded) {
+                  coins = coinState.coinsBalance;
+                }
+
+                return Scaffold(
+                  backgroundColor: Color(0xFFF8F9FA),
+                  // backgroundColor: AppColor.background,
+                  appBar: const HomeAppBar(),
+                  body: HomeFeed(
+                    key: _feedKey,
+                    profile: homeState.profile,
+                    livesImpacted: homeState.totalImpactCount,
+                    coins: coins,
+                    onLike: (post) => _handleLike(context, post),
+                    onComment: (post) => _handleComment(context, post),
+                    onShare: (post) => _handleShare(context, post),
+                    onReport: (post) => _handleReport(context, post),
+                    onBlock: (post) => _handleBlock(context, post),
+                    onDelete: (post) {
+                      context.read<PostFeedBloc>().add(
+                        DeletePostEvent(postId: post.id),
+                      );
+                    },
+                  ),
+                );
+              },
             );
           },
         ),

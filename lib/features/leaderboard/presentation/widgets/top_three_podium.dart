@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:unity/features/leaderboard/domain/entities/leaderboard_member.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
+import 'package:intl/intl.dart';
 
 class TopThreePodium extends StatelessWidget {
   final List<LeaderboardMember> topThree;
@@ -205,7 +206,9 @@ class _PodiumItem extends StatelessWidget {
                     Image.asset('assets/coin.png', width: 20, height: 20),
                     const SizedBox(width: 0),
                     Text(
-                      '${member?.coinsBalance ?? 0}',
+                      NumberFormat.decimalPattern(
+                        'en_us',
+                      ).format(member?.coinsBalance ?? 0),
                       style: const TextStyle(
                         color: Colors.white,
                         fontWeight: FontWeight.w700,
