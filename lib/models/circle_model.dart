@@ -18,6 +18,7 @@ class CircleModel {
   final String meetingDate;
   final String meetingRepeat;
   final String cityState;
+  final String cityName;
   final String founderName;
   final String founderCity;
   final String founderCompany;
@@ -54,6 +55,7 @@ class CircleModel {
     this.meetingDate = '',
     this.meetingRepeat = '',
     this.cityState = '',
+    this.cityName = '',
     this.founderName = '',
     this.founderCity = '',
     this.founderCompany = '',
@@ -91,6 +93,7 @@ class CircleModel {
     String? meetingDate,
     String? meetingRepeat,
     String? cityState,
+    String? cityName,
     String? founderName,
     String? founderCity,
     String? founderCompany,
@@ -127,6 +130,7 @@ class CircleModel {
       meetingDate: meetingDate ?? this.meetingDate,
       meetingRepeat: meetingRepeat ?? this.meetingRepeat,
       cityState: cityState ?? this.cityState,
+      cityName: cityName ?? this.cityName,
       founderName: founderName ?? this.founderName,
       founderCity: founderCity ?? this.founderCity,
       founderCompany: founderCompany ?? this.founderCompany,
@@ -166,6 +170,7 @@ class CircleMember {
   final String name;
   final String username;
   final String avatar;
+  final String? companyName;
   final String? role;
   final String? bio;
   final String? medalRank;
@@ -175,6 +180,7 @@ class CircleMember {
     required this.name,
     required this.username,
     required this.avatar,
+    this.companyName,
     this.role,
     this.bio,
     this.medalRank,

@@ -1212,8 +1212,8 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
                   ],
 
                   // Membership Details Section
-                  if (member.membershipStartsAt != null ||
-                      member.membershipEndsAt != null) ...[
+                  if (member.membershipStatus != 'free_peer' && (member.membershipStartsAt != null ||
+                      member.membershipEndsAt != null)) ...[
                     _buildSectionHeader('Membership Details', scaleFor),
                     if (member.membershipStartsAt != null)
                       _buildInfoRow(

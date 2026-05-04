@@ -9,6 +9,7 @@ import 'package:unity/services/api_service.dart';
 import 'package:unity/features/circle_join/presentation/bloc/circle_join_bloc.dart';
 import 'package:unity/features/circle_join/presentation/widgets/circle_join_dialog.dart';
 import 'package:unity/features/circle_join/data/repositories_impl/circle_join_repository_impl.dart';
+import 'package:unity/shared_widgets/marquee_text.dart';
 
 import '../bloc/circle_details_bloc.dart';
 import '../widgets/circle_hero_background.dart';
@@ -55,8 +56,8 @@ class CircleDetailsScreen extends StatelessWidget {
               backgroundColor: AppColor.buttonbackgroundcolor,
               elevation: 0,
               leading: const BackButton(color: Colors.white),
-              title: Text(
-                initialName ?? 'Circle Details',
+              title: MarqueeText(
+                text: initialName ?? 'Circle Details',
                 style: AppTypography.title.copyWith(color: Colors.white),
               ),
             ),
@@ -106,8 +107,8 @@ class CircleDetailsScreen extends StatelessWidget {
                       backgroundColor: primary,
                       elevation: 0,
                       leading: const BackButton(color: Colors.white),
-                      title: Text(
-                        circle.name,
+                      title: MarqueeText(
+                        text: circle.name,
                         style: AppTypography.title.copyWith(
                           color: Colors.white,
                         ),

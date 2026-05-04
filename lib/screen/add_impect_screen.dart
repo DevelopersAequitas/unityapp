@@ -131,10 +131,15 @@ class _AddImpectScreenState extends State<AddImpectScreen>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed && mounted) {
-      if (_tabController.index == 1) {
-        _loadMyImpacts();
+    if (state == AppLifecycleState.resumed) {
+      if (mounted) {
+        _loadMyImpacts(silent: true);
       }
+    } else if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.hidden ||
+        state == AppLifecycleState.detached) {
+      _impactsRefreshTimer?.cancel();
     }
   }
 

@@ -17,7 +17,7 @@ class CustomTextField extends StatefulWidget {
   final int? maxLines;
   final bool enabled;
   final TextCapitalization textCapitalization;
-  final Widget? prefixIcon;
+  final Widget? suffixIcon;
 
   const CustomTextField({
     super.key,
@@ -32,7 +32,7 @@ class CustomTextField extends StatefulWidget {
     this.maxLines = 1,
     this.enabled = true,
     this.textCapitalization = TextCapitalization.none,
-    this.prefixIcon,
+    this.suffixIcon,
   });
 
   @override
@@ -107,7 +107,7 @@ class _CustomTextFieldState extends State<CustomTextField> {
               vertical: 16,
             ),
             // Show password visibility toggle for password fields
-            suffixIcon: widget.obscureText
+            suffixIcon: widget.suffixIcon ?? (widget.obscureText
                 ? IconButton(
                     icon: Icon(
                       _obscureText
@@ -121,7 +121,7 @@ class _CustomTextFieldState extends State<CustomTextField> {
                       });
                     },
                   )
-                : null,
+                : null),
           ),
         ),
       ],

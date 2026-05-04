@@ -21,7 +21,7 @@ class CircleStickyCTA extends StatelessWidget {
     final bool isJoined = circle.isJoined;
     final String label = isJoined
         ? 'Joined'
-        : (hasPendingRequest ? 'Request Sent' : 'Join Circle');
+        : (hasPendingRequest ? 'Request Sent' : 'Request to Join');
 
     return Container(
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
@@ -34,7 +34,7 @@ class CircleStickyCTA extends StatelessWidget {
         style: ElevatedButton.styleFrom(
           backgroundColor: AppColor.primary,
           disabledBackgroundColor: hasPendingRequest
-              ? Colors.white
+              ? Colors.white.withOpacity(0.9)
               : (isJoined
                     ? AppColor.borderDark.withValues(alpha: 0.4)
                     : AppColor.textDisabled),
