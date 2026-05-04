@@ -12,8 +12,8 @@ import 'package:unity/services/auth_storage.dart';
 import 'package:unity/services/api_service.dart';
 import 'package:unity/bloc/post_feed/post_feed_bloc.dart';
 import 'package:unity/bloc/post_feed/post_feed_event.dart';
-import 'package:unity/widgets/shared_app_bar.dart';
-import 'package:unity/widgets/shared_app_bar.dart';
+import 'package:unity/shared_widgets/shared_app_bar.dart';
+import 'package:unity/shared_widgets/shared_app_bar.dart';
 
 class CreatePostScreen extends StatefulWidget {
   const CreatePostScreen({super.key});
@@ -141,6 +141,30 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
 
     // Default fallback
     return 'assets/peersuser.png';
+  }
+
+  Widget _buildInitialAvatar(double radius) {
+    final initial = (_userName != null && _userName!.isNotEmpty) 
+        ? _userName![0].toUpperCase() 
+        : '?';
+    return Container(
+      width: radius * 2,
+      height: radius * 2,
+      decoration: const BoxDecoration(
+        color: AppColor.buttonbackgroundcolor,
+        shape: BoxShape.circle,
+      ),
+      child: Center(
+        child: Text(
+          initial,
+          style: TextStyle(
+            color: Colors.white,
+            fontSize: radius * 0.9,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+      ),
+    );
   }
 
   Future<void> _showImageSourceDialog() async {
@@ -922,30 +946,21 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                                         ),
                                       ),
                                     )
-                                  : CircleAvatar(
-                                      radius: scaleFor(28),
-                                      backgroundColor: Colors.transparent,
-                                      backgroundImage:
-                                          _profileImageUrl != null &&
-                                              _profileImageUrl!.startsWith(
-                                                'http',
-                                              )
-                                          ? NetworkImage(_profileImageUrl!)
-                                          : (_profileImageUrl != null
-                                                ? AssetImage(_profileImageUrl!)
-                                                      as ImageProvider
-                                                : const AssetImage(
-                                                    'assets/peersuser.png',
-                                                  )),
-                                      onBackgroundImageError:
-                                          (exception, stackTrace) {
-                                            // Handle error by using default image
+                                  : ((_profileImageUrl != null &&
+                                          _profileImageUrl!.startsWith('http') &&
+                                          _profileImageUrl != 'assets/peersuser.png' &&
+                                          _profileImageUrl != 'assets/images/peersuser.png')
+                                      ? CircleAvatar(
+                                          radius: scaleFor(28),
+                                          backgroundColor: Colors.transparent,
+                                          backgroundImage: NetworkImage(_profileImageUrl!),
+                                          onBackgroundImageError: (exception, stackTrace) {
                                             setState(() {
-                                              _profileImageUrl =
-                                                  'assets/peersuser.png';
+                                              _profileImageUrl = 'assets/peersuser.png';
                                             });
                                           },
-                                    ),
+                                        )
+                                      : _buildInitialAvatar(scaleFor(28))),
                             ),
                             SizedBox(width: scaleFor(16)),
                             Expanded(
@@ -1650,7 +1665,6 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
               // On regular screens, keep icon + text in a row
               : Row(
                   mainAxisAlignment: MainAxisAlignment.center,
-                  mainAxisSize: MainAxisSize.min,
                   children: [
                     Container(
                       padding: EdgeInsets.all(scaleFor(6)),
@@ -1665,13 +1679,16 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                       ),
                     ),
                     SizedBox(width: scaleFor(8)),
-                    Text(
-                      label,
-                      style: AppTypography.cardTitle.withColor(
-                        AppColor.buttonbackgroundcolor,
+                    Flexible(
+                      child: Text(
+                        label,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTypography.cardTitle.withColor(
+                          AppColor.buttonbackgroundcolor,
+                        ),
                       ),
                     ),
-                  ],
+                  ],  
                 ),
         ),
       ),

@@ -17,6 +17,11 @@ class NotificationRepositoryImpl implements NotificationRepository {
   }
 
   @override
+  Future<void> markAllAsRead() {
+    return remoteDataSource.markAllAsRead();
+  }
+
+  @override
   Future<void> clearAll() {
     return remoteDataSource.clearAll();
   }

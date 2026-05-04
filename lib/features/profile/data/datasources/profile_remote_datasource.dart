@@ -1,10 +1,13 @@
+import 'dart:io';
 import 'dart:convert';
 import 'package:unity/services/profile_service.dart';
 import 'package:unity/services/post_service.dart';
 import 'package:unity/services/connection_service.dart';
 import 'package:unity/services/access_control_service.dart';
 import 'package:unity/services/api_service.dart';
+import 'package:unity/services/circle_service.dart';
 import 'package:unity/features/profile/data/models/profile_model.dart';
+import 'package:unity/features/profile/domain/entities/profile_entity.dart';
 import 'package:unity/models/post_model.dart';
 import 'package:unity/models/connection_model.dart';
 
@@ -16,6 +19,29 @@ abstract class ProfileRemoteDataSource {
   Future<void> refreshMembership();
   Future<String?> getReferralCode();
   Future<String?> generateReferralCode();
+  Future<List<CircleJoinEntity>> getJoinedCircles();
+  Future<void> updateProfile({
+    required String firstName,
+    required String lastName,
+    required String companyName,
+    required String designation,
+    required String about,
+    required String gender,
+    required DateTime dob,
+    required int experienceYears,
+    required String experienceSummary,
+    String? city,
+    required List<String> skills,
+    required List<String> interests,
+    String? linkedin,
+    String? facebook,
+    String? instagram,
+    String? website,
+    String? profilePhotoId,
+    String? coverPhotoId,
+  });
+  Future<String> uploadFile(File file);
+  Future<File?> downloadImageFromUrl(String url);
   ProfileModel? getCachedProfile();
 }
 
@@ -26,6 +52,23 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
   final PostService _postService = PostService();
   final ConnectionService _connectionService = ConnectionService();
   final ApiService _apiService = ApiService();
+  final CircleService _circleService = CircleService();
+
+  @override
+  Future<List<CircleJoinEntity>> getJoinedCircles() async {
+    try {
+      final circles = await _circleService.fetchMyCircles();
+      return circles.map((c) => CircleJoinEntity(
+        id: c.id,
+        name: c.name,
+        logoUrl: c.icon,
+        joinedAt: c.lastMessageTime ?? DateTime.now(), // Fallback
+        endsAt: null, // CircleModel doesn't have expiry info directly
+      )).toList();
+    } catch (_) {
+      return [];
+    }
+  }
 
   @override
   Future<ProfileModel> getProfile() async {
@@ -39,6 +82,7 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
   }
 
   @override
+  
   ProfileModel? getCachedProfile() => _cachedProfile;
 
   @override
@@ -51,9 +95,17 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
       bio: detail.bio ?? '',
       avatar: detail.profilePhotoUrl ?? 'assets/peersuser.png',
       posts: 0,
-      connections: 0,
-      badges: 0,
+      connections: detail.connectionsCount,
+      badges: detail.connectionsCount, // Using connection count as a proxy if badges count not available separately
       isOwnProfile: false,
+      socialLinks: detail.socialLinks != null
+          ? ProfileSocialLinks(
+              facebook: detail.socialLinks!.facebook,
+              instagram: detail.socialLinks!.instagram,
+              linkedin: detail.socialLinks!.linkedin,
+              website: detail.socialLinks!.website,
+            )
+          : null,
       membershipStatus: detail.membershipStatus,
       membershipStartsAt: detail.membershipStartsAt ?? detail.circleJoinedAt,
       membershipEndsAt: detail.membershipEndsAt ?? detail.circleExpiresAt,
@@ -61,6 +113,16 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
       companyName: detail.companyName,
       designation: detail.designation,
       location: detail.city?.name,
+      awards: detail.awards,
+      rewards: detail.rewards,
+      goals: detail.goals,
+      achievements: detail.achievements,
+      businessKeywords: detail.businessKeywords,
+      skills: detail.skills,
+      interests: detail.interests,
+      joinedCircles: detail.joinedCircles,
+      experienceYears: detail.experienceYears,
+      experienceSummary: detail.experienceSummary,
     );
   }
 
@@ -141,5 +203,66 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
       }
     }
     return null;
+  }
+
+  @override
+  Future<void> updateProfile({
+    required String firstName,
+    required String lastName,
+    required String companyName,
+    required String designation,
+    required String about,
+    required String gender,
+    required DateTime dob,
+    required int experienceYears,
+    required String experienceSummary,
+    String? city,
+    required List<String> skills,
+    required List<String> interests,
+    String? linkedin,
+    String? facebook,
+    String? instagram,
+    String? website,
+    String? profilePhotoId,
+    String? coverPhotoId,
+  }) async {
+    final result = await _profileService.updateProfile(
+      firstName: firstName,
+      lastName: lastName,
+      companyName: companyName,
+      designation: designation,
+      about: about,
+      gender: gender,
+      dob: dob,
+      experienceYears: experienceYears,
+      experienceSummary: experienceSummary,
+      city: city,
+      skills: skills,
+      interests: interests,
+      linkedin: linkedin,
+      facebook: facebook,
+      instagram: instagram,
+      website: website,
+      profilePhotoId: profilePhotoId,
+      coverPhotoId: coverPhotoId,
+    );
+
+    if (result['success'] != true) {
+      throw Exception(result['message'] ?? 'Failed to update profile');
+    }
+  }
+
+  @override
+  Future<String> uploadFile(File file) async {
+    final result = await _profileService.uploadFile(file);
+    if (result['success'] == true) {
+      return result['file_id'] as String;
+    }
+    throw Exception(result['message'] ?? 'Failed to upload file');
+  }
+
+  @override
+  Future<File?> downloadImageFromUrl(String url) async {
+    return await _profileService.downloadImageFromUrl(url);
   }
 }

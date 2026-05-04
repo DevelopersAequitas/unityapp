@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:unity/features/profile/domain/entities/profile_entity.dart';
 import 'package:unity/features/profile/domain/repositories/profile_repository.dart';
 import 'package:unity/features/profile/data/datasources/profile_remote_datasource.dart';
@@ -42,6 +43,64 @@ class ProfileRepositoryImpl implements ProfileRepository {
   @override
   Future<String?> generateReferralCode() async {
     return await remoteDataSource.generateReferralCode();
+  }
+
+  @override
+  Future<List<CircleJoinEntity>> getJoinedCircles() async {
+    return await remoteDataSource.getJoinedCircles();
+  }
+
+  @override
+  Future<void> updateProfile({
+    required String firstName,
+    required String lastName,
+    required String companyName,
+    required String designation,
+    required String about,
+    required String gender,
+    required DateTime dob,
+    required int experienceYears,
+    required String experienceSummary,
+    String? city,
+    required List<String> skills,
+    required List<String> interests,
+    String? linkedin,
+    String? facebook,
+    String? instagram,
+    String? website,
+    String? profilePhotoId,
+    String? coverPhotoId,
+  }) async {
+    await remoteDataSource.updateProfile(
+      firstName: firstName,
+      lastName: lastName,
+      companyName: companyName,
+      designation: designation,
+      about: about,
+      gender: gender,
+      dob: dob,
+      experienceYears: experienceYears,
+      experienceSummary: experienceSummary,
+      city: city,
+      skills: skills,
+      interests: interests,
+      linkedin: linkedin,
+      facebook: facebook,
+      instagram: instagram,
+      website: website,
+      profilePhotoId: profilePhotoId,
+      coverPhotoId: coverPhotoId,
+    );
+  }
+
+  @override
+  Future<String> uploadFile(File file) async {
+    return await remoteDataSource.uploadFile(file);
+  }
+
+  @override
+  Future<File?> downloadImageFromUrl(String url) async {
+    return await remoteDataSource.downloadImageFromUrl(url);
   }
 
   @override

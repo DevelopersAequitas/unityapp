@@ -1,19 +1,24 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:unity/features/circle_details/presentation/screens/circle_members_screen.dart';
+import 'package:unity/features/circle_details/presentation/widgets/circle_info_section.dart';
+import 'package:unity/features/circle_details/presentation/widgets/circle_member_row.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
-import 'circle_members_screen.dart';
-import 'package:unity/models/circle_model.dart';
 import 'package:unity/services/api_service.dart';
 import 'package:unity/features/circle_join/presentation/bloc/circle_join_bloc.dart';
 import 'package:unity/features/circle_join/presentation/widgets/circle_join_dialog.dart';
 import 'package:unity/features/circle_join/data/repositories_impl/circle_join_repository_impl.dart';
+import 'package:unity/shared_widgets/marquee_text.dart';
 
 import '../bloc/circle_details_bloc.dart';
 import '../widgets/circle_hero_background.dart';
-import '../widgets/circle_info_section.dart';
-import '../widgets/circle_member_row.dart';
 import '../widgets/circle_sticky_cta.dart';
+import '../widgets/circle_about_section.dart';
+import '../widgets/circle_description_section.dart';
+import '../widgets/circle_logistics_section.dart';
+import '../widgets/circle_leadership_section.dart';
+import '../widgets/circle_peers_section.dart';
 import '../../domain/entities/circle_details_entity.dart';
 
 class CircleDetailsScreen extends StatelessWidget {
@@ -51,8 +56,8 @@ class CircleDetailsScreen extends StatelessWidget {
               backgroundColor: AppColor.buttonbackgroundcolor,
               elevation: 0,
               leading: const BackButton(color: Colors.white),
-              title: Text(
-                initialName ?? 'Circle Details',
+              title: MarqueeText(
+                text: initialName ?? 'Circle Details',
                 style: AppTypography.title.copyWith(color: Colors.white),
               ),
             ),
@@ -102,8 +107,8 @@ class CircleDetailsScreen extends StatelessWidget {
                       backgroundColor: primary,
                       elevation: 0,
                       leading: const BackButton(color: Colors.white),
-                      title: Text(
-                        circle.name,
+                      title: MarqueeText(
+                        text: circle.name,
                         style: AppTypography.title.copyWith(
                           color: Colors.white,
                         ),
@@ -126,19 +131,18 @@ class CircleDetailsScreen extends StatelessWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            _buildAboutSection(circle),
+                            CircleAboutSection(circle: circle),
                             const SizedBox(height: 24),
-                            _buildDescriptionSection(circle),
+                            CircleDescriptionSection(circle: circle),
                             const SizedBox(height: 24),
-                            _buildLogisticsSection(circle),
+                            CircleLogisticsSection(circle: circle),
                             const SizedBox(height: 24),
-                            _buildLeadershipSection(circle),
+                            CircleLeadershipSection(circle: circle),
                             const SizedBox(height: 24),
-                            _buildPeersSection(
-                              context,
-                              circle,
-                              state.members,
-                              avatarSize,
+                            CirclePeersSection(
+                              circle: circle,
+                              members: state.members,
+                              avatarSize: avatarSize,
                             ),
                             const SizedBox(height: 100),
                           ],
@@ -193,10 +197,11 @@ class CircleDetailsScreen extends StatelessWidget {
           value: circle.launchDate.isNotEmpty ? circle.launchDate : 'N/A',
         ),
         CircleDetailInfoRow(label: 'Location', value: circle.cityState),
-        CircleDetailInfoRow(
-          label: 'Category',
-          value: circle.categories.map((c) => c.name).join(', '),
-        ),
+        if (circle.categories.isNotEmpty)
+          CircleDetailInfoRow(
+            label: 'Category',
+            value: circle.categories.map((c) => c.name).join(', '),
+          ),
       ],
     );
   }

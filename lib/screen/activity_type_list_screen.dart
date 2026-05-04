@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:unity/widgets/shared_app_bar.dart';
+import 'package:unity/shared_widgets/shared_app_bar.dart';
+import 'package:unity/screen/main_layout_screen.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/widgets/bottom_nav_bar.dart';
@@ -32,7 +33,7 @@ class ActivityTypeListScreen extends StatelessWidget {
             onPressed: () {},
             child: Text(
               'Create Post',
-              style: AppTypography.buttonOutline.withColor(
+              style: AppTypography.button.withColor(
                 AppColor.buttonbackgroundcolor,
               ),
             ),
@@ -130,7 +131,19 @@ class ActivityTypeListScreen extends StatelessWidget {
           ),
         ],
       ),
-      bottomNavigationBar: BottomNavBar(currentIndex: 2, onTap: (index) {}),
+      bottomNavigationBar: BottomNavBar(
+        currentIndex: 2,
+        onTap: (index) {
+          if (index == 2) return;
+          Navigator.pushAndRemoveUntil(
+            context,
+            MaterialPageRoute(
+              builder: (context) => MainLayoutScreen(initialIndex: index),
+            ),
+            (route) => false,
+          );
+        },
+      ),
     );
   }
 

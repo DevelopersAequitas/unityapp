@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_animate/flutter_animate.dart';
 import 'package:unity/utils/rank_utils.dart';
+import 'package:unity/utils/media_url_utils.dart';
+import 'package:unity/theme/color/app_color.dart';
 
 /// Instagram-style animated profile avatar.
 ///
@@ -26,13 +27,21 @@ class AnimatedRankAvatar extends StatelessWidget {
     this.showRank = true,
   });
 
+  String _getResolvedUrl() {
+    return MediaUrlUtils.resolveMediaUrl(avatarUrl);
+  }
+
   bool _isDefaultAvatar() {
-    final t = avatarUrl.trim();
+    final raw = avatarUrl.trim().toLowerCase();
+    final keywords = ['project', 'design', 'flame', 'nature', 'book', 'default'];
+    if (keywords.contains(raw)) return true;
+
+    final t = _getResolvedUrl();
     return t.isEmpty || t == 'assets/peersuser.png' || (!t.startsWith('http') && !t.startsWith('assets/'));
   }
 
   ImageProvider? _resolveImage() {
-    final t = avatarUrl.trim();
+    final t = _getResolvedUrl();
     if (t.isEmpty || t == 'assets/peersuser.png') return null;
     if (t.startsWith('http')) return NetworkImage(t);
     if (t.startsWith('assets/')) return AssetImage(t);
@@ -40,15 +49,7 @@ class AnimatedRankAvatar extends StatelessWidget {
   }
 
   Color _getBackgroundColor(String name) {
-    final colors = [
-      Color(0xFF1ABC9C), Color(0xFF2ECC71), Color(0xFF3498DB),
-      Color(0xFF9B59B6), Color(0xFF34495E), Color(0xFF16A085),
-      Color(0xFF27AE60), Color(0xFF2980B9), Color(0xFF8E44AD),
-      Color(0xFF2C3E50), Color(0xFFF1C40F), Color(0xFFE67E22),
-      Color(0xFFE74C3C), Color(0xFF95A5A6), Color(0xFFD35400),
-      Color(0xFFC0392B), Color(0xFFBDC3C7), Color(0xFF7F8C8D),
-    ];
-    return colors[name.hashCode % colors.length];
+    return AppColor.buttonbackgroundcolor;
   }
 
   @override
@@ -58,7 +59,7 @@ class AnimatedRankAvatar extends StatelessWidget {
         medalRank.toString().isNotEmpty &&
         RankUtils.getRankAsset(medalRank) != null;
 
-    final badgeSize = size * 0.60;
+    final badgeSize = size * 0.68; // Increased from 0.60 for better visibility
     final avatarRadius = (size / 2) - 2;
     final isDefault = _isDefaultAvatar();
     final initial = (userName != null && userName!.isNotEmpty) 
@@ -103,6 +104,7 @@ class AnimatedRankAvatar extends StatelessWidget {
             ) : null,
           ),
 
+          /*
           // Medal Badge
           if (hasRank && showRank)
             Positioned(
@@ -124,6 +126,7 @@ class AnimatedRankAvatar extends StatelessWidget {
                       )
                       .fadeIn(duration: 300.ms),
             ),
+          */
         ],
       ),
     );

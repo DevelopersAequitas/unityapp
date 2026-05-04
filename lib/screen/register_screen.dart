@@ -6,7 +6,7 @@ import 'package:unity/bloc/auth/auth_event.dart';
 import 'package:unity/bloc/register/register_bloc.dart';
 import 'package:unity/bloc/register/register_event.dart';
 import 'package:unity/bloc/register/register_state.dart';
-import 'package:unity/screen/home_screen.dart';
+import 'package:unity/features/home/presentation/screens/home_screen.dart';
 import 'package:unity/screen/main_layout_screen.dart';
 import 'package:unity/screen/welcomescreen.dart';
 import 'package:unity/screen/auth_guard.dart';
@@ -14,7 +14,7 @@ import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/services/auth_storage.dart';
 import 'package:unity/utils/token_helper.dart';
-import 'package:unity/widgets/shared_app_bar.dart';
+import 'package:unity/shared_widgets/shared_app_bar.dart';
 
 /// RegisterScreen - User registration screen
 ///
@@ -877,14 +877,16 @@ class _RegisterScreenState extends State<RegisterScreen> {
             }
           }
         } else if (state is RegisterFailure) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(state.message),
-              backgroundColor: Colors.red,
-              behavior: SnackBarBehavior.floating,
-              duration: const Duration(seconds: 3),
-            ),
-          );
+          if (context.mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(state.message),
+                backgroundColor: Colors.red,
+                behavior: SnackBarBehavior.floating,
+                duration: const Duration(seconds: 3),
+              ),
+            );
+          }
         }
       },
       builder: (context, state) {

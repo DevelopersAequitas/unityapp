@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:unity/widgets/shared_app_bar.dart';
+import 'package:unity/shared_widgets/shared_app_bar.dart';
 import 'package:unity/theme/color/app_color.dart';
 import '../widgets/latest_requirements_widget.dart';
 

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:unity/widgets/animated_rank_avatar.dart';
 
 /// Standardized Avatar Sizes for the Unity App
 /// 
@@ -79,19 +80,15 @@ class AppAvatarSizes {
     double? size,
     Widget? child,
     Color? backgroundColor,
+    String? userName,
   }) {
     final radius = size ?? medium;
-    final isNetworkImage = imageUrl != null && 
-                          imageUrl.isNotEmpty && 
-                          (imageUrl.startsWith('http://') || imageUrl.startsWith('https://'));
     
-    return CircleAvatar(
-      radius: radius,
-      backgroundColor: backgroundColor ?? Colors.grey.shade200,
-      backgroundImage: isNetworkImage
-          ? NetworkImage(imageUrl) as ImageProvider
-          : AssetImage(defaultAsset),
-      child: child,
+    return AnimatedRankAvatar(
+      avatarUrl: imageUrl ?? defaultAsset,
+      userName: userName,
+      size: radius * 2,
+      showRank: false,
     );
   }
 }

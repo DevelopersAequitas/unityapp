@@ -11,14 +11,14 @@ import 'package:unity/services/contacts_service.dart';
 import 'package:unity/bloc/coin/coin_bloc.dart';
 import 'package:unity/bloc/coin/coin_event.dart';
 import 'package:unity/bloc/coin/coin_state.dart';
-import 'package:unity/screen/home_screen.dart';
+import 'package:unity/features/home/presentation/screens/home_screen.dart';
 import 'package:unity/screen/my_connections_screen.dart';
 import 'package:unity/screen/create_post_screen.dart';
 import 'package:unity/screen/my_activity_screen.dart';
 import 'package:unity/screen/latest_updates_screen.dart';
 import 'dart:convert';
 import 'package:intl/intl.dart';
-import 'package:unity/widgets/shared_app_bar.dart';
+import 'package:unity/shared_widgets/shared_app_bar.dart';
 
 class ReferralPassedFormScreen extends StatefulWidget {
   const ReferralPassedFormScreen({super.key});

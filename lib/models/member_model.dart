@@ -1,5 +1,6 @@
 import 'package:unity/utils/membership_api_dates.dart';
 import 'package:unity/utils/string_utils.dart';
+import 'package:unity/features/profile/domain/entities/profile_entity.dart';
 
 class CityModel {
   final String? id;
@@ -117,6 +118,17 @@ class MemberDetail {
   final DateTime createdAt;
   final DateTime updatedAt;
   final String? medalRank;
+  final List<String> awards;
+  final List<String> rewards;
+  final List<String> goals;
+  final List<String> achievements;
+  final List<String> businessKeywords;
+  final List<String> skills;
+  final List<String> interests;
+  final List<CircleJoinEntity> joinedCircles;
+  final int connectionsCount;
+  final int? experienceYears;
+  final String? experienceSummary;
 
   MemberDetail({
     required this.id,
@@ -144,9 +156,31 @@ class MemberDetail {
     required this.createdAt,
     required this.updatedAt,
     this.medalRank,
+    this.awards = const [],
+    this.rewards = const [],
+    this.goals = const [],
+    this.achievements = const [],
+    this.businessKeywords = const [],
+    this.skills = const [],
+    this.interests = const [],
+    this.joinedCircles = const [],
+    this.connectionsCount = 0,
+    this.experienceYears,
+    this.experienceSummary,
   });
 
   factory MemberDetail.fromJson(Map<String, dynamic> json) {
+    List<String> _parseList(dynamic raw) {
+      if (raw == null) return const [];
+      if (raw is List) {
+        return raw.map((e) => e?.toString().trim()).whereType<String>().where((s) => s.isNotEmpty).toList();
+      }
+      if (raw is String && raw.isNotEmpty) {
+        return raw.split(',').map((e) => e.trim()).where((s) => s.isNotEmpty).toList();
+      }
+      return const [];
+    }
+
     return MemberDetail(
       id: json['id']?.toString() ?? '',
       publicProfileSlug: json['public_profile_slug']?.toString() ?? '',
@@ -164,8 +198,12 @@ class MemberDetail {
           : null,
       bio: json['bio']?.toString(),
       membershipStatus: json['membership_status']?.toString() ?? 'visitor',
-      membershipStartsAt: membershipDateFromProfileMap(json, isEnd: false),
-      membershipEndsAt: membershipDateFromProfileMap(json, isEnd: true),
+      membershipStartsAt: membershipDateFromProfileMap(json, isEnd: false) ?? 
+                          parseApiDateTime(json['circle_joined_at']) ??
+                          parseApiDateTime(json['joined_at']),
+      membershipEndsAt: membershipDateFromProfileMap(json, isEnd: true) ?? 
+                        parseApiDateTime(json['circle_expires_at']) ??
+                        parseApiDateTime(json['expires_at']),
       circleJoinedAt: parseApiDateTime(json['circle_joined_at']),
       circleExpiresAt: parseApiDateTime(json['circle_expires_at']),
       coinsBalance: json['coins_balance'] as int? ?? 0,
@@ -185,6 +223,29 @@ class MemberDetail {
       medalRank: json['medal_rank']?.toString() ?? 
                  json['rank']?.toString() ?? 
                  json['medalRank']?.toString(),
+      awards: _parseList(json['awards'] ?? json['awards_won']),
+      rewards: _parseList(json['rewards'] ?? json['rewards_earned']),
+      goals: _parseList(json['goals'] ?? json['my_goals']),
+      achievements: _parseList(json['achievements'] ?? json['major_achievements']),
+      businessKeywords: _parseList(json['business_keywords'] ?? json['keywords'] ?? json['tags']),
+      skills: _parseList(json['skills']),
+      interests: _parseList(json['interests']),
+      connectionsCount: json['connections_count'] as int? ?? json['connections'] as int? ?? 0,
+      joinedCircles: (json['joined_circles'] is List)
+          ? (json['joined_circles'] as List).map((c) {
+              final cMap = c as Map<String, dynamic>;
+              final inner = (cMap['circle'] is Map) ? cMap['circle'] as Map<String, dynamic> : cMap;
+              return CircleJoinEntity(
+                id: inner['id']?.toString() ?? '',
+                name: inner['name']?.toString() ?? 'Circle',
+                logoUrl: (inner['logo_url'] ?? inner['logo'] ?? inner['image_url'] ?? inner['image'] ?? inner['icon'])?.toString(),
+                joinedAt: parseApiDateTime(cMap['joined_at'] ?? cMap['created_at']) ?? DateTime.now(),
+                endsAt: parseApiDateTime(cMap['expires_at'] ?? cMap['ends_at']),
+              );
+            }).toList()
+          : const [],
+      experienceYears: json['experience_years'] as int? ?? json['years_of_experience'] as int?,
+      experienceSummary: json['experience_summary']?.toString() ?? json['professional_summary']?.toString(),
     );
   }
 }

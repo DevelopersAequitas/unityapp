@@ -2,19 +2,23 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../domain/usecases/notification_usecases.dart';
 import 'notification_event.dart';
 import 'notification_state.dart';
+import 'package:unity/services/event_bus_service.dart';
 
 class NotificationBloc extends Bloc<NotificationEvent, NotificationState> {
   final GetNotificationsUseCase getNotificationsUseCase;
   final MarkNotificationAsReadUseCase markNotificationAsReadUseCase;
+  final MarkAllNotificationsAsReadUseCase markAllNotificationsAsReadUseCase;
   final ClearAllNotificationsUseCase clearAllNotificationsUseCase;
 
   NotificationBloc({
     required this.getNotificationsUseCase,
     required this.markNotificationAsReadUseCase,
+    required this.markAllNotificationsAsReadUseCase,
     required this.clearAllNotificationsUseCase,
   }) : super(NotificationInitial()) {
     on<FetchNotificationsEvent>(_onFetchNotifications);
     on<MarkNotificationAsReadEvent>(_onMarkAsRead);
+    on<MarkAllNotificationsAsReadEvent>(_onMarkAllAsRead);
     on<ClearAllNotificationsEvent>(_onClearAll);
   }
 
@@ -26,17 +30,27 @@ class NotificationBloc extends Bloc<NotificationEvent, NotificationState> {
     try {
       final notifications = await getNotificationsUseCase.execute();
       
-      // Mark all unread notifications as read in the background
-      for (final n in notifications) {
-        if (!n.isRead) {
-          // Fire and forget
-          markNotificationAsReadUseCase.execute(n.id).catchError((_) {});
-        }
-      }
-      
       emit(NotificationsLoaded(notifications));
     } catch (e) {
       emit(NotificationError(e.toString()));
+    }
+  }
+
+  Future<void> _onMarkAllAsRead(
+    MarkAllNotificationsAsReadEvent event,
+    Emitter<NotificationState> emit,
+  ) async {
+    try {
+      await markAllNotificationsAsReadUseCase.execute();
+      // Re-fetch to update UI
+      final notifications = await getNotificationsUseCase.execute();
+      
+      // Signal HomeBloc to refresh counts
+      EventBusService.instance.emit(AppEvent(AppEventType.refreshAll));
+      
+      emit(NotificationsLoaded(notifications));
+    } catch (e) {
+      // Silently handle error
     }
   }
 
@@ -48,6 +62,10 @@ class NotificationBloc extends Bloc<NotificationEvent, NotificationState> {
       await markNotificationAsReadUseCase.execute(event.id);
       // Re-fetch to update UI
       final notifications = await getNotificationsUseCase.execute();
+      
+      // Signal HomeBloc to refresh counts
+      EventBusService.instance.emit(AppEvent(AppEventType.refreshAll));
+      
       emit(NotificationsLoaded(notifications));
     } catch (e) {
       // Silently handle error or emit error
@@ -61,6 +79,10 @@ class NotificationBloc extends Bloc<NotificationEvent, NotificationState> {
     emit(NotificationLoading());
     try {
       await clearAllNotificationsUseCase.execute();
+      
+      // Signal HomeBloc to refresh counts
+      EventBusService.instance.emit(AppEvent(AppEventType.refreshAll));
+      
       emit(const NotificationsLoaded([]));
       emit(const NotificationActionSuccess('Notifications cleared'));
     } catch (e) {

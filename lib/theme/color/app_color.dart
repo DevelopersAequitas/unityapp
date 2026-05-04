@@ -5,14 +5,18 @@ class AppColor {
   // PRIMARY BRAND COLORS
   // ============================================
   static const primary = Color(0xFF0047AB); // Primary brand blue
-  static const primaryDark = Color(0xFF003380); // Darker shade for hover/pressed states
+  static const primaryDark = Color(
+    0xFF003380,
+  ); // Darker shade for hover/pressed states
   static const primaryLight = Color(0xFF1E6BC7); // Lighter shade for highlights
-  static const primaryUltraLight = Color(0xFFE6F0FA); // Very light for backgrounds
-  
+  static const primaryUltraLight = Color(
+    0xFFE6F0FA,
+  ); // Very light for backgrounds
+
   // Legacy support (keeping for backward compatibility)
   static const buttonbackgroundcolor = primary;
   static const primaryColor = primary;
-  
+
   // ============================================
   // SECONDARY COLORS
   // ============================================
@@ -21,7 +25,7 @@ class AppColor {
 
   static const secondaryColor = secondary;
   static const headingtext = secondary;
-  
+
   // ============================================
   // BACKGROUND COLORS
   // ============================================
@@ -29,7 +33,7 @@ class AppColor {
   static const backgroundLight = Color(0xFFF8F9FA); // Light gray background
   static const backgroundSecondary = Color(0xFFF5F7FA); // Secondary background
   static const backgroundDark = Color(0xFFF0F2F5); // Slightly darker background
-  
+
   // ============================================
   // CARD COLORS
   // ============================================
@@ -37,18 +41,20 @@ class AppColor {
   static const cardBackgroundElevated = Color(0xFFFFFFFF); // Elevated cards
   static const cardBorder = Color(0xFFE5E7EB); // Light border for cards
   static const cardShadow = Color(0x1A000000); // Subtle shadow
-  
+
   // ============================================
   // TEXT COLORS
   // ============================================
   static const textPrimary = Color(0xFF1F2937); // Main text - dark gray
-  static const textSecondary = Color(0xFF6B7280); // Secondary text - medium gray
+  static const textSecondary = Color(
+    0xFF6B7280,
+  ); // Secondary text - medium gray
   static const textTertiary = Color(0xFF9CA3AF); // Tertiary text - light gray
   static const textDisabled = Color(0xFFD1D5DB); // Disabled text
   static const textOnPrimary = Color(0xFFFFFFFF); // White text on primary color
   static const textHeading = Color(0xFF111827); // Headings - very dark
   static const textBody = Color(0xFF374151); // Body text - dark gray
-  
+
   // ============================================
   // BORDER COLORS
   // ============================================
@@ -56,7 +62,7 @@ class AppColor {
   static const borderMedium = Color(0xFFD1D5DB); // Medium borders
   static const borderDark = Color(0xFF9CA3AF); // Dark borders
   static const borderFocus = primary; // Focus border (primary color)
-  
+
   // ============================================
   // INPUT FIELD COLORS
   // ============================================
@@ -65,7 +71,7 @@ class AppColor {
   static const inputBorderFocused = primary; // Focused input border
   static const inputPlaceholder = textTertiary; // Placeholder text
   static const inputText = textPrimary; // Input text color
-  
+
   // ============================================
   // STATUS COLORS
   // ============================================
@@ -77,30 +83,32 @@ class AppColor {
   static const warningLight = Color(0xFFFEF3C7); // Light orange background
   static const info = Color(0xFF3B82F6); // Blue for info
   static const infoLight = Color(0xFFDBEAFE); // Light blue background
-  
+
   // ============================================
   // BUTTON COLORS
   // ============================================
   static const buttonPrimary = primary; // Primary button
   static const buttonPrimaryHover = primaryDark; // Primary button hover
-  static const buttonSecondary = Color(0xFFF3F4F6); // Secondary button background
+  static const buttonSecondary = Color(
+    0xFFF3F4F6,
+  ); // Secondary button background
   static const buttonSecondaryText = textPrimary; // Secondary button text
   static const buttonDisabled = Color(0xFFE5E7EB); // Disabled button
   static const buttonDisabledText = textDisabled; // Disabled button text
-  
+
   // ============================================
   // DIVIDER & SEPARATOR COLORS
   // ============================================
   static const divider = Color(0xFFE5E7EB); // Dividers
   static const dividerLight = Color(0xFFF3F4F6); // Light dividers
-  
+
   // ============================================
   // SHADOW COLORS
   // ============================================
   static const shadowLight = Color(0x0A000000); // Light shadow (10% opacity)
   static const shadowMedium = Color(0x14000000); // Medium shadow (20% opacity)
   static const shadowDark = Color(0x1F000000); // Dark shadow (31% opacity)
-  
+
   // ============================================
   // ICON COLORS
   // ============================================
@@ -108,16 +116,26 @@ class AppColor {
   static const iconSecondary = textSecondary; // Secondary icon color
   static const iconTertiary = textTertiary; // Tertiary icon color
   static const iconOnPrimary = textOnPrimary; // Icon on primary background
-  
+
   // ============================================
   // OVERLAY COLORS
   // ============================================
   static const overlay = Color(0x80000000); // Dark overlay (50% opacity)
   static const overlayLight = Color(0x40000000); // Light overlay (25% opacity)
-  
+
   // ============================================
   // LEGACY SUPPORT
   // ============================================
   static const white = Colors.white;
   static const black = Colors.black;
+
+  // ============================================
+  // CHAT SPECIFIC COLORS (WhatsApp Style)
+  // ============================================
+  static const chatSentBubble = Color(0xFFE7FFDB); // WhatsApp light green
+  static const chatReceivedBubble = Color(0xFFFFFFFF); // White for received
+  static const chatBackground = Color(0xFFF2F2F2); // Dim white background
+  static const chatLeadersSentBubble = Color(
+    0xFFE7FFDB,
+  ); // Light blue for leaders
 }

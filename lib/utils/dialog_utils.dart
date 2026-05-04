@@ -4,14 +4,21 @@ import 'package:unity/bloc/auth/auth_bloc.dart';
 import 'package:unity/bloc/auth/auth_event.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
-import 'package:unity/screen/login_screen.dart';
+import 'package:unity/screen/welcomescreen.dart';
+import 'package:unity/main.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 
 class DialogUtils {
   /// Shows a centralized logout confirmation dialog
   static void showLogoutDialog(BuildContext context) {
+    // If the passed context is already deactivated (e.g. from a popped drawer),
+    // use the root navigator's context as it's guaranteed to be active.
+    final effectiveContext = (context.mounted)
+        ? context
+        : (rootNavigatorKey.currentContext ?? context);
+
     showGeneralDialog(
-      context: context,
+      context: effectiveContext,
       barrierDismissible: true,
       barrierLabel: 'Logout',
       barrierColor: Colors.black.withOpacity(0.6),
@@ -106,12 +113,30 @@ class DialogUtils {
                     Expanded(
                       child: ElevatedButton(
                         onPressed: () {
-                          Navigator.pop(dialogContext);
-                          context.read<AuthBloc>().add(const AuthLoggedOut());
-                          Navigator.of(context).pushAndRemoveUntil(
-                            materialPageRoute(const LoginScreen()),
-                            (route) => false,
+                          // 1. Capture Bloc reference while dialogContext is still active
+                          // Use BlocProvider.of to be explicit
+                          final authBloc = BlocProvider.of<AuthBloc>(
+                            dialogContext,
                           );
+
+                          // 2. Capture root navigator state
+                          final navigator = rootNavigatorKey.currentState;
+
+                          // 3. Close the logout dialog
+                          Navigator.pop(dialogContext);
+
+                          // 4. Dispatch logout event
+                          authBloc.add(const AuthLoggedOut());
+
+                          // 5. Navigate to Welcome Screen and clear stack
+                          if (navigator != null) {
+                            navigator.pushAndRemoveUntil(
+                              MaterialPageRoute(
+                                builder: (context) => const WelcomeScreen(),
+                              ),
+                              (route) => false,
+                            );
+                          }
                         },
                         style: ElevatedButton.styleFrom(
                           backgroundColor: AppColor.error,
@@ -123,7 +148,7 @@ class DialogUtils {
                           ),
                         ),
                         child: Text(
-                          'Sign Out',
+                          'Logout',
                           style: AppTypography.button.copyWith(
                             color: Colors.white,
                             fontWeight: FontWeight.w700,

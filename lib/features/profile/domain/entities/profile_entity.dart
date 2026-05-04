@@ -33,6 +33,12 @@ class ProfileEntity {
   final DateTime? membershipEndsAt;
   final String? medalRank;
   final String? referralCode;
+  final List<CircleJoinEntity> joinedCircles;
+  final List<String> awards;
+  final List<String> rewards;
+  final List<String> goals;
+  final List<String> achievements;
+  final List<String> businessKeywords;
 
   ProfileEntity({
     required this.id,
@@ -66,6 +72,12 @@ class ProfileEntity {
     this.membershipEndsAt,
     this.medalRank,
     this.referralCode,
+    this.joinedCircles = const [],
+    this.awards = const [],
+    this.rewards = const [],
+    this.goals = const [],
+    this.achievements = const [],
+    this.businessKeywords = const [],
   });
 
   bool get isComplete {
@@ -134,6 +146,12 @@ class ProfileEntity {
     DateTime? membershipEndsAt,
     String? medalRank,
     String? referralCode,
+    List<CircleJoinEntity>? joinedCircles,
+    List<String>? awards,
+    List<String>? rewards,
+    List<String>? goals,
+    List<String>? achievements,
+    List<String>? businessKeywords,
   }) {
     return ProfileEntity(
       id: id ?? this.id,
@@ -167,8 +185,30 @@ class ProfileEntity {
       membershipEndsAt: membershipEndsAt ?? this.membershipEndsAt,
       medalRank: medalRank ?? this.medalRank,
       referralCode: referralCode ?? this.referralCode,
+      joinedCircles: joinedCircles ?? this.joinedCircles,
+      awards: awards ?? this.awards,
+      rewards: rewards ?? this.rewards,
+      goals: goals ?? this.goals,
+      achievements: achievements ?? this.achievements,
+      businessKeywords: businessKeywords ?? this.businessKeywords,
     );
   }
+}
+
+class CircleJoinEntity {
+  final String id;
+  final String name;
+  final String? logoUrl;
+  final DateTime joinedAt;
+  final DateTime? endsAt;
+
+  CircleJoinEntity({
+    required this.id,
+    required this.name,
+    this.logoUrl,
+    required this.joinedAt,
+    this.endsAt,
+  });
 }
 
 class ProfileSocialLinks {

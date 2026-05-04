@@ -1,0 +1,199 @@
+import 'package:flutter/material.dart';
+import 'package:cached_network_image/cached_network_image.dart';
+import 'package:iconsax/iconsax.dart';
+import 'package:url_launcher/url_launcher.dart';
+import 'package:unity/models/post_model.dart';
+import 'package:unity/widgets/optimized_video_player.dart';
+import 'package:unity/theme/typography/app_typography.dart';
+import 'heart_animation.dart';
+
+class PostCardMedia extends StatefulWidget {
+  final PostModel post;
+  final VoidCallback onDoubleTap;
+
+  const PostCardMedia({
+    super.key,
+    required this.post,
+    required this.onDoubleTap,
+  });
+
+  @override
+  State<PostCardMedia> createState() => _PostCardMediaState();
+}
+
+class _PostCardMediaState extends State<PostCardMedia> {
+  bool _showHeart = false;
+
+  void _handleDoubleTap() {
+    widget.onDoubleTap();
+    setState(() => _showHeart = true);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final screenWidth = MediaQuery.of(context).size.width;
+
+    Widget mediaWidget;
+    if (widget.post.type == PostType.image && widget.post.imageUrl != null) {
+      mediaWidget = _buildImageMedia(widget.post.imageUrl!, screenWidth);
+    } else if (widget.post.type == PostType.video && widget.post.videoUrl != null) {
+      mediaWidget = _buildVideoMedia();
+    } else if (widget.post.type == PostType.link && widget.post.linkPreview != null) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8),
+        child: _buildLinkPreview(widget.post.linkPreview!),
+      );
+    } else {
+      return const SizedBox.shrink();
+    }
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      child: ClipRRect(
+        borderRadius: const BorderRadius.only(
+          topRight: Radius.circular(20),
+          bottomLeft: Radius.circular(20),
+        ),
+        child: GestureDetector(
+          onDoubleTap: _handleDoubleTap,
+          child: Stack(
+            children: [
+              mediaWidget,
+              if (_showHeart)
+                HeartAnimation(
+                  onAnimationComplete: () {
+                    if (mounted) setState(() => _showHeart = false);
+                  },
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildImageMedia(String imageUrl, double screenWidth) {
+    final isNetworkImage = imageUrl.startsWith('http://') || imageUrl.startsWith('https://');
+    return SizedBox(
+      width: double.infinity,
+      child: isNetworkImage
+          ? CachedNetworkImage(
+              imageUrl: imageUrl,
+              fit: BoxFit.cover,
+              width: double.infinity,
+              errorWidget: (context, url, error) => _buildErrorPlaceholder(screenWidth),
+              placeholder: (context, url) => _buildLoadingPlaceholder(screenWidth),
+            )
+          : Image.asset(
+              imageUrl,
+              fit: BoxFit.cover,
+              width: double.infinity,
+              errorBuilder: (context, error, stackTrace) => _buildErrorPlaceholder(screenWidth),
+            ),
+    );
+  }
+
+  Widget _buildVideoMedia() {
+    return SizedBox(
+      width: double.infinity,
+      child: OptimizedVideoPlayer(
+        videoUrl: widget.post.videoUrl!,
+        autoPlay: true,
+        loop: true,
+        startMuted: false,
+      ),
+    );
+  }
+
+  Widget _buildLinkPreview(LinkPreview linkPreview) {
+    return InkWell(
+      onTap: () => _openLink(linkPreview.url),
+      borderRadius: BorderRadius.circular(8),
+      child: Container(
+        decoration: BoxDecoration(
+          border: Border.all(color: Colors.grey.shade300),
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Row(
+          children: [
+            if (linkPreview.imageUrl != null)
+              ClipRRect(
+                borderRadius: const BorderRadius.only(
+                  topLeft: Radius.circular(8),
+                  bottomLeft: Radius.circular(8),
+                ),
+                child: CachedNetworkImage(
+                  imageUrl: linkPreview.imageUrl!,
+                  width: 100,
+                  height: 100,
+                  fit: BoxFit.cover,
+                  errorWidget: (context, url, error) => Container(
+                    width: 100,
+                    height: 100,
+                    color: Colors.grey.shade200,
+                    child: const Icon(Iconsax.image, color: Colors.grey),
+                  ),
+                ),
+              ),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (linkPreview.siteName != null)
+                      Text(
+                        linkPreview.siteName!.toUpperCase(),
+                        style: AppTypography.captionSmall.copyWith(
+                          color: Colors.grey.shade600,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    const SizedBox(height: 4),
+                    Text(
+                      linkPreview.title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.bodySmall.copyWith(fontWeight: FontWeight.w600),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildErrorPlaceholder(double screenWidth) {
+    return Container(
+      width: double.infinity,
+      color: Colors.grey.shade200,
+      height: screenWidth * 0.75,
+      child: const Center(child: Icon(Iconsax.image, color: Colors.grey)),
+    );
+  }
+
+  Widget _buildLoadingPlaceholder(double screenWidth) {
+    return Container(
+      width: double.infinity,
+      color: Colors.grey.shade200,
+      height: screenWidth * 0.75,
+      child: const Center(child: CircularProgressIndicator()),
+    );
+  }
+
+  Future<void> _openLink(String url) async {
+    try {
+      String urlString = url.trim();
+      if (!urlString.startsWith('http://') && !urlString.startsWith('https://')) {
+        urlString = 'https://$urlString';
+      }
+      final uri = Uri.parse(urlString);
+      if (await canLaunchUrl(uri)) {
+        await launchUrl(uri, mode: LaunchMode.externalApplication);
+      }
+    } catch (_) {}
+  }
+}

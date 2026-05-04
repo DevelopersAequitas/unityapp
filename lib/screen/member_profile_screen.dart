@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:unity/widgets/animated_rank_avatar.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/services/connection_service.dart';
 import 'package:unity/services/api_service.dart';
 import 'package:unity/models/member_model.dart';
-import 'package:unity/widgets/shared_app_bar.dart';
+import 'package:unity/shared_widgets/shared_app_bar.dart';
 import 'package:unity/widgets/shimmer_widget.dart';
 import 'package:unity/widgets/full_screen_image_viewer.dart';
 import 'package:unity/widgets/expandable_text.dart';
@@ -17,6 +18,7 @@ import 'package:unity/services/access_control_service.dart';
 import 'package:unity/widgets/subscription_bottom_sheet.dart';
 import 'package:unity/widgets/schedule_meeting_dialog.dart';
 import 'package:unity/services/peer_service.dart';
+import 'package:unity/features/profile/domain/entities/profile_entity.dart';
 
 class MemberProfileScreen extends StatefulWidget {
   final String memberId;
@@ -1138,6 +1140,203 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
                     ),
                   ],
 
+                  // Professional Experience Section
+                  if (member.experienceYears != null ||
+                      (member.experienceSummary != null &&
+                          member.experienceSummary!.isNotEmpty)) ...[
+                    _buildSectionHeader('Professional Experience', scaleFor),
+                    if (member.experienceYears != null)
+                      _buildInfoRow(
+                        icon: Icons.history_outlined,
+                        label: '',
+                        value: '${member.experienceYears} Years of Experience',
+                        scaleFor: scaleFor,
+                      ),
+                    if (member.experienceSummary != null &&
+                        member.experienceSummary!.isNotEmpty)
+                      _buildBulletRow(
+                        member.experienceSummary!,
+                        Icons.info_outline,
+                        scaleFor,
+                      ),
+                    const SizedBox(height: 16),
+                    Divider(
+                      height: 1,
+                      thickness: 1,
+                      color: Colors.grey.shade300,
+                    ),
+                    const SizedBox(height: 16),
+                  ],
+
+                  // Circles Section
+                  if (member.joinedCircles.isNotEmpty) ...[
+                    _buildSectionHeader('Joined Circles', scaleFor),
+                    ...member.joinedCircles.map(
+                      (circle) => _buildCircleRow(circle, scaleFor),
+                    ),
+                    const SizedBox(height: 16),
+                    Divider(
+                      height: 1,
+                      thickness: 1,
+                      color: Colors.grey.shade300,
+                    ),
+                    const SizedBox(height: 16),
+                  ],
+
+                  // Network & Badges Section
+                  if (member.connectionsCount > 0 ||
+                      member.medalRank != null) ...[
+                    _buildSectionHeader('Network & Badges', scaleFor),
+                    if (member.connectionsCount > 0)
+                      _buildInfoRow(
+                        icon: Icons.people_outline,
+                        label: '',
+                        value: '${member.connectionsCount} Connections',
+                        scaleFor: scaleFor,
+                      ),
+                    if (member.medalRank != null &&
+                        member.medalRank!.isNotEmpty)
+                      _buildInfoRow(
+                        icon: Icons.workspace_premium_outlined,
+                        label: '',
+                        value: '${member.medalRank} Rank',
+                        scaleFor: scaleFor,
+                      ),
+                    const SizedBox(height: 16),
+                    Divider(
+                      height: 1,
+                      thickness: 1,
+                      color: Colors.grey.shade300,
+                    ),
+                    const SizedBox(height: 16),
+                  ],
+
+                  // Membership Details Section
+                  if (member.membershipStatus != 'free_peer' && (member.membershipStartsAt != null ||
+                      member.membershipEndsAt != null)) ...[
+                    _buildSectionHeader('Membership Details', scaleFor),
+                    if (member.membershipStartsAt != null)
+                      _buildInfoRow(
+                        icon: Icons.calendar_today_outlined,
+                        label: '',
+                        value:
+                            'Joined: ${_formatDate(member.membershipStartsAt!)}',
+                        scaleFor: scaleFor,
+                      ),
+                    if (member.membershipEndsAt != null)
+                      _buildInfoRow(
+                        icon: Icons.event_busy_outlined,
+                        label: '',
+                        value:
+                            'Expires: ${_formatDate(member.membershipEndsAt!)}',
+                        scaleFor: scaleFor,
+                      ),
+                    const SizedBox(height: 16),
+                    Divider(
+                      height: 1,
+                      thickness: 1,
+                      color: Colors.grey.shade300,
+                    ),
+                    const SizedBox(height: 16),
+                  ],
+
+                  // Skills & Keywords Section
+                  if (member.skills.isNotEmpty ||
+                      member.businessKeywords.isNotEmpty) ...[
+                    _buildSectionHeader('Skills & Keywords', scaleFor),
+                    _buildChipList(
+                      [...member.skills, ...member.businessKeywords],
+                      AppColor.primary,
+                      scaleFor,
+                    ),
+                    const SizedBox(height: 16),
+                    Divider(
+                      height: 1,
+                      thickness: 1,
+                      color: Colors.grey.shade300,
+                    ),
+                    const SizedBox(height: 16),
+                  ],
+
+                  // Goals & Achievements Section
+                  if (member.goals.isNotEmpty) ...[
+                    _buildSectionHeader('Future Goals', scaleFor),
+                    ...member.goals.map(
+                      (goal) => _buildBulletRow(
+                        goal,
+                        Icons.auto_awesome_outlined,
+                        scaleFor,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                  ],
+                  if (member.achievements.isNotEmpty) ...[
+                    _buildSectionHeader('Achievements', scaleFor),
+                    ...member.achievements.map(
+                      (ach) => _buildBulletRow(
+                        ach,
+                        Icons.emoji_events_outlined,
+                        scaleFor,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                  ],
+                  if (member.goals.isNotEmpty ||
+                      member.achievements.isNotEmpty) ...[
+                    Divider(
+                      height: 1,
+                      thickness: 1,
+                      color: Colors.grey.shade300,
+                    ),
+                    const SizedBox(height: 16),
+                  ],
+
+                  // Awards & Rewards Section
+                  if (member.awards.isNotEmpty) ...[
+                    _buildSectionHeader('Awards Won', scaleFor),
+                    ...member.awards.map(
+                      (award) => _buildBulletRow(
+                        award,
+                        Icons.military_tech_outlined,
+                        scaleFor,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                  ],
+                  if (member.rewards.isNotEmpty) ...[
+                    _buildSectionHeader('Rewards Earned', scaleFor),
+                    ...member.rewards.map(
+                      (reward) => _buildBulletRow(
+                        reward,
+                        Icons.redeem_outlined,
+                        scaleFor,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                  ],
+                  if (member.awards.isNotEmpty ||
+                      member.rewards.isNotEmpty) ...[
+                    Divider(
+                      height: 1,
+                      thickness: 1,
+                      color: Colors.grey.shade300,
+                    ),
+                    const SizedBox(height: 16),
+                  ],
+
+                  // Interests Section
+                  if (member.interests.isNotEmpty) ...[
+                    _buildSectionHeader('Interests', scaleFor),
+                    _buildChipList(member.interests, Colors.blue, scaleFor),
+                    const SizedBox(height: 16),
+                    Divider(
+                      height: 1,
+                      thickness: 1,
+                      color: Colors.grey.shade300,
+                    ),
+                    const SizedBox(height: 16),
+                  ],
+
                   // Social Media Links Section
                   if (member.socialLinks != null &&
                       _hasAnySocialLink(member.socialLinks)) ...[
@@ -1416,15 +1615,11 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
               ),
             ],
           ),
-          child: CircleAvatar(
-            radius: scaleFor(45), // Slightly smaller to reduce space
-            backgroundColor: Colors.white,
-            backgroundImage: isNetworkImage
-                ? NetworkImage(member.profilePhotoUrl!)
-                : AssetImage(defaultUserImage) as ImageProvider,
-            onBackgroundImageError: (exception, stackTrace) {
-              // Handle error
-            },
+          child: AnimatedRankAvatar(
+            avatarUrl: member.profilePhotoUrl ?? defaultUserImage,
+            userName: member.displayName,
+            size: scaleFor(45) * 2, // Equivalent to radius 45 * 2
+            showRank: false,
           ),
         ),
       ),
@@ -1452,15 +1647,11 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
               ),
             ],
           ),
-          child: CircleAvatar(
-            radius: scaleFor(40),
-            backgroundColor: Colors.white,
-            backgroundImage: isNetworkImage
-                ? NetworkImage(member.profilePhotoUrl!)
-                : AssetImage(defaultUserImage) as ImageProvider,
-            onBackgroundImageError: (exception, stackTrace) {
-              // Handle error
-            },
+          child: AnimatedRankAvatar(
+            avatarUrl: member.profilePhotoUrl ?? defaultUserImage,
+            userName: member.displayName,
+            size: scaleFor(40) * 2, // Equivalent to radius 40 * 2
+            showRank: false,
           ),
         ),
         SizedBox(height: scaleFor(12)),
@@ -1548,14 +1739,22 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
 
   String _formatDate(DateTime date) {
     final now = DateTime.now();
-    final difference = now.difference(date);
+    final difference = date.difference(
+      now,
+    ); // Reversed to handle future dates naturally
 
-    if (difference.inDays == 0) {
+    if (date.year <= 1970) return 'N/A';
+
+    if (difference.inDays.abs() == 0) {
       return 'Today';
     } else if (difference.inDays == 1) {
+      return 'Tomorrow';
+    } else if (difference.inDays == -1) {
       return 'Yesterday';
-    } else if (difference.inDays < 7) {
-      return '${difference.inDays} days ago';
+    } else if (difference.inDays > 0 && difference.inDays < 30) {
+      return 'In ${difference.inDays} days';
+    } else if (difference.inDays < 0 && difference.inDays > -7) {
+      return '${difference.inDays.abs()} days ago';
     } else {
       return '${date.day}/${date.month}/${date.year}';
     }
@@ -1784,5 +1983,143 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
         );
       }).toList(),
     );
+  }
+
+  Widget _buildSectionHeader(String title, double Function(double) scaleFor) {
+    return Padding(
+      padding: EdgeInsets.only(bottom: scaleFor(12)),
+      child: Text(
+        title.toUpperCase(),
+        style: AppTypography.caption.semiBold.copyWith(
+          color: AppColor.textTertiary,
+          letterSpacing: 1.1,
+          fontSize: scaleFor(11),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildBulletRow(
+    String text,
+    IconData icon,
+    double Function(double) scaleFor,
+  ) {
+    return Padding(
+      padding: EdgeInsets.only(bottom: scaleFor(8)),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(
+            icon,
+            size: scaleFor(16),
+            color: AppColor.primary.withOpacity(0.7),
+          ),
+          SizedBox(width: scaleFor(12)),
+          Expanded(
+            child: Text(
+              text,
+              style: AppTypography.body.withColor(Colors.black87),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildChipList(
+    List<String> items,
+    Color color,
+    double Function(double) scaleFor,
+  ) {
+    return Wrap(
+      spacing: scaleFor(8),
+      runSpacing: scaleFor(8),
+      children: items
+          .map(
+            (item) => Container(
+              padding: EdgeInsets.symmetric(
+                horizontal: scaleFor(12),
+                vertical: scaleFor(6),
+              ),
+              decoration: BoxDecoration(
+                color: color.withOpacity(0.08),
+                borderRadius: BorderRadius.circular(scaleFor(20)),
+                border: Border.all(color: color.withOpacity(0.2)),
+              ),
+              child: Text(
+                item,
+                style: AppTypography.caption.semiBold.copyWith(
+                  color: color.withOpacity(0.8),
+                  fontSize: scaleFor(12),
+                ),
+              ),
+            ),
+          )
+          .toList(),
+    );
+  }
+
+  Widget _buildCircleRow(dynamic circle, double Function(double) scaleFor) {
+    return Padding(
+      padding: EdgeInsets.only(bottom: scaleFor(12)),
+      child: Row(
+        children: [
+          Container(
+            width: scaleFor(40),
+            height: scaleFor(40),
+            decoration: BoxDecoration(
+              color: AppColor.primaryUltraLight,
+              shape: BoxShape.circle,
+              image: _isValidLogoUrl(circle.logoUrl)
+                  ? DecorationImage(
+                      image: NetworkImage(_formatLogoUrl(circle.logoUrl!)),
+                      fit: BoxFit.cover,
+                    )
+                  : null,
+            ),
+            child: !_isValidLogoUrl(circle.logoUrl)
+                ? Padding(
+                    padding: EdgeInsets.all(scaleFor(6)),
+                    child: Image.asset(
+                      'assets/circlelogo.png',
+                      fit: BoxFit.contain,
+                    ),
+                  )
+                : null,
+          ),
+          SizedBox(width: scaleFor(16)),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  circle.name,
+                  style: AppTypography.body.semiBold.withColor(Colors.black87),
+                ),
+                Text(
+                  'Joined: ${_formatDate(circle.joinedAt)}',
+                  style: AppTypography.caption.withColor(Colors.grey),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  bool _isValidLogoUrl(String? url) {
+    if (url == null || url.isEmpty) return false;
+    if (url.startsWith('http')) return true;
+    if (url.contains('.') && (url.contains('/') || url.contains('\\')))
+      return true;
+    return false;
+  }
+
+  String _formatLogoUrl(String url) {
+    if (url.startsWith('http')) return url;
+    final baseUrl = 'https://peersunity.com';
+    if (url.startsWith('/')) return '$baseUrl$url';
+    return '$baseUrl/$url';
   }
 }

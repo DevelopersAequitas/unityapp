@@ -1,5 +1,6 @@
-import 'package:flutter_contacts/flutter_contacts.dart';
-import 'package:permission_handler/permission_handler.dart';
+import 'package:flutter_contacts/flutter_contacts.dart' as fc;
+import 'package:permission_handler/permission_handler.dart'
+    hide PermissionStatus;
 
 /// Result of a contact suitable for referral/forms: display name and primary phone.
 class ContactPickResult {
@@ -30,24 +31,24 @@ class ContactsService {
   /// Uses flutter_contacts to request access (its own prompt on iOS/Android).
   /// Call this before getContacts() if you want the plugin's native prompt.
   static Future<bool> requestPermissionFlutterContacts() async {
-    return FlutterContacts.requestPermission();
+    final status = await fc.FlutterContacts.permissions.request(fc.PermissionType.read);
+    return status == fc.PermissionStatus.granted;
   }
 
   /// Fetches all contacts that have at least one phone number.
   /// Returns list of [ContactPickResult] with display name and first phone (normalized digits).
   static Future<List<ContactPickResult>> getContactsWithPhone() async {
-    final hasAccess = await FlutterContacts.requestPermission();
-    if (!hasAccess) return [];
+    final status = await fc.FlutterContacts.permissions.request(fc.PermissionType.read);
+    if (status != fc.PermissionStatus.granted) return [];
 
-    final contacts = await FlutterContacts.getContacts(
-      withProperties: true,
-      withPhoto: false,
+    final contacts = await fc.FlutterContacts.getAll(
+      properties: {fc.ContactProperty.phone},
     );
 
     final List<ContactPickResult> results = [];
     for (final c in contacts) {
       if (c.phones.isEmpty) continue;
-      final name = c.displayName.trim();
+      final name = c.displayName!.trim();
       if (name.isEmpty) continue;
       final phone = _normalizePhone(c.phones.first.number);
       if (phone.isEmpty) continue;

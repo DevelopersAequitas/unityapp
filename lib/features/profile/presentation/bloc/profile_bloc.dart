@@ -8,6 +8,7 @@ import 'package:unity/features/profile/domain/usecases/get_my_connections_usecas
 import 'package:unity/features/profile/domain/usecases/get_referral_code_usecase.dart';
 import 'package:unity/features/profile/domain/usecases/generate_referral_code_usecase.dart';
 import 'package:unity/features/profile/domain/usecases/get_cached_profile_usecase.dart';
+import 'package:unity/features/profile/domain/usecases/get_joined_circles_usecase.dart';
 import 'package:unity/features/profile/presentation/bloc/profile_event.dart';
 import 'package:unity/features/profile/presentation/bloc/profile_state.dart';
 
@@ -20,6 +21,7 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
   final GetReferralCodeUseCase getReferralCodeUseCase;
   final GenerateReferralCodeUseCase generateReferralCodeUseCase;
   final GetCachedProfileUseCase getCachedProfileUseCase;
+  final GetJoinedCirclesUseCase getJoinedCirclesUseCase;
 
   ProfileBloc({
     required this.getProfileUseCase,
@@ -30,10 +32,21 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
     required this.getReferralCodeUseCase,
     required this.generateReferralCodeUseCase,
     required this.getCachedProfileUseCase,
+    required this.getJoinedCirclesUseCase,
   }) : super(ProfileInitial()) {
     on<LoadProfileEvent>(_onLoadProfile);
     on<RefreshMembershipEvent>(_onRefreshMembership);
     on<LoadReferralEvent>(_onLoadReferral);
+    on<SetDownloadingImageEvent>(_onSetDownloadingImage);
+  }
+
+  void _onSetDownloadingImage(
+    SetDownloadingImageEvent event,
+    Emitter<ProfileState> emit,
+  ) {
+    if (state is ProfileSuccess) {
+      emit((state as ProfileSuccess).copyWith(isDownloadingImage: event.isDownloading));
+    }
   }
 
   Future<void> _onLoadProfile(
@@ -95,6 +108,15 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
           emit(currentState.copyWith(
             totalConnections: connections.length,
             isLoadingConnections: false,
+          ));
+        }
+
+        // Fetch joined circles for own profile to ensure "all circles" are shown
+        final circles = await getJoinedCirclesUseCase();
+        if (state is ProfileSuccess) {
+          final currentState = state as ProfileSuccess;
+          emit(currentState.copyWith(
+            profile: currentState.profile.copyWith(joinedCircles: circles),
           ));
         }
         
