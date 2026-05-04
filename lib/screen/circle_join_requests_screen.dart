@@ -63,10 +63,14 @@ class _CircleJoinRequestsScreenState extends State<CircleJoinRequestsScreen>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
-      if (mounted) {
-        _loadCircles(silent: true);
-        _loadRequests(silent: true);
-      }
+      _loadRequests(silent: true);
+      _loadCircles(silent: true);
+      _startAutoRefresh();
+    } else if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.hidden ||
+        state == AppLifecycleState.detached) {
+      _refreshTimer?.cancel();
     }
   }
 

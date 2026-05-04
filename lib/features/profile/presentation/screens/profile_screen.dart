@@ -71,6 +71,30 @@ class _ProfileScreenState extends State<ProfileScreen>
   }
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      // Refresh profile data when app returns to foreground
+      if (mounted) {
+        context.read<ProfileBloc>().add(
+              LoadProfileEvent(isOwnProfile: widget.userId == null),
+            );
+      }
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     // Trigger initial load if needed
     final bloc = context.read<ProfileBloc>();

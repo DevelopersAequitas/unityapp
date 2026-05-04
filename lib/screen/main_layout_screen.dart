@@ -200,7 +200,9 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
       context.read<PostFeedBloc>().add(const RefreshPostsEvent());
       context.read<HomeBloc>().add(const FetchHomeStats(silent: true));
     } else if (state == AppLifecycleState.paused ||
-        state == AppLifecycleState.inactive) {
+        state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.hidden ||
+        state == AppLifecycleState.detached) {
       // Stop updates when app is in background to save battery/data
       context.read<HomeBloc>().add(const StopAutoRefresh());
     }

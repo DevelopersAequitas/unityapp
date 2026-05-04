@@ -9,12 +9,15 @@ import 'package:unity/features/profile/presentation/screens/profile_screen.dart'
 import 'package:unity/models/circle_model.dart';
 import 'package:unity/services/circle_service.dart';
 import 'package:unity/shared_widgets/shared_app_bar.dart';
+import 'package:unity/shared_widgets/marquee_text.dart';
+import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/widgets/animated_rank_avatar.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity/features/circle_join/presentation/bloc/circle_join_bloc.dart';
 import 'package:unity/features/circle_join/presentation/widgets/circle_join_dialog.dart';
 import 'package:unity/features/circle_join/data/repositories_impl/circle_join_repository_impl.dart';
 import 'package:unity/services/api_service.dart';
+import 'package:unity/services/connection_service.dart';
 
 /// 8dp-based spacing system (Material 3).
 const double _spacingUnit = 8.0;
@@ -85,6 +88,7 @@ class _CircleDetailsScreenState extends State<CircleDetailsScreen>
   late AnimationController _checkController;
   late CircleModel _circle;
   final CircleService _circleService = CircleService();
+  final ConnectionService _connectionService = ConnectionService();
   final TextEditingController _joinReasonController = TextEditingController();
   bool _isLoading = true;
   bool _isMembersLoading = true;
@@ -137,6 +141,11 @@ class _CircleDetailsScreenState extends State<CircleDetailsScreen>
         _loadCircleData(silent: true);
         _checkExistingJoinRequest();
       }
+    } else if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.hidden ||
+        state == AppLifecycleState.detached) {
+      _refreshTimer?.cancel();
     }
   }
 
@@ -281,7 +290,8 @@ class _CircleDetailsScreenState extends State<CircleDetailsScreen>
         ),
       );
 
-      if (result == true && mounted) {
+      if (result == true) {
+        if (!mounted) return;
         setState(() => _joinState = _JoinButtonState.requestSent);
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
@@ -317,8 +327,8 @@ class _CircleDetailsScreenState extends State<CircleDetailsScreen>
                   backgroundColor: primary,
                   elevation: 0,
                   leading: const BackButton(color: Colors.white),
-                  title: Text(
-                    _circle.name,
+                  title: MarqueeText(
+                    text: _circle.name,
                     style: AppTypography.title.copyWith(color: Colors.white),
                   ),
                   flexibleSpace: FlexibleSpaceBar(
@@ -637,186 +647,211 @@ class _CircleDetailsScreenState extends State<CircleDetailsScreen>
             ],
           ),
           SizedBox(height: _spacing(2)),
-          if (_circle.members.isNotEmpty) _buildMembersAvatarRow(layout),
+          if (_circle.members.isNotEmpty) _buildMembersCardList(layout),
           SizedBox(height: layout.safeBottom + _spacing(10)),
         ],
       ),
     );
   }
 
-  Widget _buildMembersAvatarRow(_Layout layout) {
-    const maxVisible = 10;
+  Widget _buildMembersCardList(_Layout layout) {
     final members = _circle.members;
-    final hasMore = _circle.memberCount > maxVisible;
-    final count = (hasMore ? maxVisible + 1 : members.length).clamp(
-      0,
-      members.length + 1,
-    );
-    final size = layout.avatarSize;
+    final displayCount = members.length > 5 ? 5 : members.length;
 
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(_spacing(2.5)),
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
-        child: Container(
-          padding: EdgeInsets.symmetric(
-            horizontal: _spacing(2),
-            vertical: _spacing(2),
+    return Column(
+      children: [
+        ListView.separated(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          padding: EdgeInsets.zero,
+          itemCount: displayCount,
+          separatorBuilder: (context, index) => Divider(
+            height: 1,
+            color: Colors.grey.shade200,
+            indent: 70, // Align with the start of the text
           ),
-          decoration: BoxDecoration(
-            color: Colors.white.withOpacity(0.85),
-            borderRadius: BorderRadius.circular(_spacing(2.5)),
-            border: Border.all(color: AppColor.cardBorder, width: 1),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withOpacity(0.06),
-                blurRadius: 12,
-                offset: const Offset(0, 4),
-              ),
-            ],
-          ),
-          child: SizedBox(
-            height: size + _spacing(6),
-            child: ListView.builder(
-              scrollDirection: Axis.horizontal,
-              itemCount: count,
-              itemBuilder: (context, index) {
-                if (hasMore && index == maxVisible) {
-                  final remaining = _circle.memberCount - maxVisible;
-                  return Padding(
-                    padding: EdgeInsets.only(left: _spacing(1)),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Container(
-                          width: size,
-                          height: size,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            gradient: LinearGradient(
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
-                              colors: [
-                                AppColor.primary.withOpacity(0.2),
-                                AppColor.primaryLight.withOpacity(0.2),
-                              ],
-                            ),
-                            border: Border.all(color: Colors.white, width: 2),
-                          ),
-                          child: Center(
-                            child: Text(
-                              '+$remaining',
-                              style: AppTypography.label.copyWith(
-                                fontWeight: FontWeight.w700,
-                                color: AppColor.primary,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
+          itemBuilder: (context, index) {
+            final member = members[index];
+            return InkWell(
+              onTap: () {
+                if (!_circle.isJoined) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: const Text(
+                        'You are not a member of this circle. Join the circle to view member profiles.',
+                      ),
+                      backgroundColor: AppColor.buttonbackgroundcolor,
                     ),
                   );
+                  return;
                 }
-                final member = members[index];
-                final showOnline = index < 3;
-                return Padding(
-                  padding: EdgeInsets.only(right: _spacing(1)),
-                  child: GestureDetector(
-                    onTap: () {
-                      if (!_circle.isJoined) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: const Text(
-                              'You are not a member of this circle. Join the circle to view member profiles.',
-                            ),
-                            backgroundColor: AppColor.buttonbackgroundcolor,
-                          ),
-                        );
-                        return;
-                      }
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) =>
-                              MemberProfileScreen(memberId: member.id),
-                        ),
-                      );
-                    },
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Stack(
-                          clipBehavior: Clip.none,
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.all(2),
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                gradient: LinearGradient(
-                                  begin: Alignment.topLeft,
-                                  end: Alignment.bottomRight,
-                                  colors: [
-                                    AppColor.primary,
-                                    AppColor.primaryLight,
-                                  ],
-                                ),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: AppColor.primary.withOpacity(0.25),
-                                    blurRadius: 6,
-                                    offset: const Offset(0, 2),
-                                  ),
-                                ],
-                              ),
-                              child: AnimatedRankAvatar(
-                                avatarUrl: member.avatar,
-                                userName: member.name,
-                                medalRank: member.medalRank,
-                                size: size - 4,
-                                showRank: false,
-                              ),
-                            ),
-                            if (showOnline)
-                              Positioned(
-                                right: 0,
-                                bottom: 0,
-                                child: Container(
-                                  width: size * 0.22,
-                                  height: size * 0.22,
-                                  decoration: BoxDecoration(
-                                    color: AppColor.success,
-                                    shape: BoxShape.circle,
-                                    border: Border.all(
-                                      color: Colors.white,
-                                      width: 1.5,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                          ],
-                        ),
-                        SizedBox(height: _spacing(1)),
-                        SizedBox(
-                          width: size * 1.4,
-                          child: Text(
-                            member.name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            textAlign: TextAlign.center,
-                            style: AppTypography.captionSmall.copyWith(
-                              color: AppColor.textHeading,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => MemberProfileScreen(memberId: member.id),
                   ),
                 );
               },
-            ),
-          ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 16),
+                child: Row(
+                  children: [
+                    // Custom Avatar with Blue Ring and Shadow
+                    Container(
+                      width: 56,
+                      height: 56,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: const Color(0xFF1E60BF).withOpacity(0.3),
+                          width: 1.5,
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.blue.withOpacity(0.08),
+                            blurRadius: 10,
+                            spreadRadius: 2,
+                          ),
+                        ],
+                      ),
+                      padding: const EdgeInsets.all(2.5),
+                      child: Container(
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: (member.avatar.isNotEmpty && member.avatar != 'null')
+                              ? Colors.grey.shade100
+                              : const Color(0xFF1E60BF),
+                        ),
+                        child: ClipOval(
+                          child: (member.avatar.isNotEmpty && member.avatar != 'null')
+                              ? Image.network(
+                                  member.avatar,
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (context, error, stackTrace) => Center(
+                                    child: Text(
+                                      member.name.isNotEmpty ? member.name[0].toUpperCase() : '?',
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 20,
+                                      ),
+                                    ),
+                                  ),
+                                )
+                              : Center(
+                                  child: Text(
+                                    member.name.isNotEmpty ? member.name[0].toUpperCase() : '?',
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 20,
+                                    ),
+                                  ),
+                                ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 16),
+                    // Name and Business
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            member.name.toUpperCase(),
+                            style: AppTypography.titleSmall.bold.copyWith(
+                              color: const Color(0xFF0D1B2A), // Dark Navy/Black
+                              letterSpacing: 0.5,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          const SizedBox(height: 6),
+                          Row(
+                            children: [
+                              Icon(
+                                Icons.business_center_outlined,
+                                size: 16,
+                                color: Colors.grey.shade500,
+                              ),
+                              const SizedBox(width: 6),
+                              Expanded(
+                                child: Text(
+                                  member.companyName ?? 'Independent Professional',
+                                  style: AppTypography.bodySmall.copyWith(
+                                    color: Colors.grey.shade600,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    // Connect Button
+                    Material(
+                      color: const Color(0xFF1E60BF), // Vibrant Blue from image
+                      borderRadius: BorderRadius.circular(10),
+                      child: InkWell(
+                        onTap: () async {
+                          try {
+                            await _connectionService.sendConnectionRequest(member.id);
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text('Request sent to ${member.name}'),
+                                  backgroundColor: AppColor.success,
+                                ),
+                              );
+                            }
+                          } catch (e) {
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text('Failed to send request: $e'),
+                                  backgroundColor: AppColor.error,
+                                ),
+                              );
+                            }
+                          }
+                        },
+                        borderRadius: BorderRadius.circular(10),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 10,
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                Icons.person_add_alt_1_rounded,
+                                size: 18,
+                                color: Colors.white,
+                              ),
+                              const SizedBox(width: 8),
+                              Text(
+                                'Connect',
+                                style: AppTypography.label.bold.copyWith(
+                                  color: Colors.white,
+                                  fontSize: 14,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
         ),
-      ),
+      ],
     );
   }
 
