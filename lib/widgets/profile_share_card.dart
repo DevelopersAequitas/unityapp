@@ -4,6 +4,7 @@ import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:unity/widgets/animated_rank_avatar.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class ProfileShareCard extends StatelessWidget {
   final ProfileEntity profile;
@@ -35,29 +36,38 @@ class ProfileShareCard extends StatelessWidget {
             clipBehavior: Clip.none,
             alignment: Alignment.bottomCenter,
             children: [
-              // Cover Photo
+              // Cover photo (no filled backing box — blends with card when letterboxed)
               Container(
                 margin: const EdgeInsets.only(bottom: 38), // Space for half avatar
-                height: 120,
+                height: 140,
                 width: double.infinity,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(20),
-                  color: Colors.grey[200],
-                ),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(20),
-                  child: profile.coverPhotoId != null && profile.coverPhotoId!.startsWith('http')
-                      ? Image.network(profile.coverPhotoId!, fit: BoxFit.cover)
-                      : profile.coverPhotoId != null && profile.coverPhotoId!.startsWith('assets/')
-                          ? Image.asset(profile.coverPhotoId!, fit: BoxFit.cover)
-                          : const Center(
-                              child: Icon(
-                                Icons.image_outlined,
-                                color: Colors.grey,
-                                size: 48,
-                              ),
+                child: profile.coverPhotoId != null && profile.coverPhotoId!.startsWith('http')
+                    ? Align(
+                        alignment: Alignment.topCenter,
+                        child: Image.network(
+                          profile.coverPhotoId!,
+                          width: double.infinity,
+                          fit: BoxFit.contain,
+                          filterQuality: FilterQuality.high,
+                        ),
+                      )
+                    : profile.coverPhotoId != null && profile.coverPhotoId!.startsWith('assets/')
+                        ? Align(
+                            alignment: Alignment.topCenter,
+                            child: Image.asset(
+                              profile.coverPhotoId!,
+                              width: double.infinity,
+                              fit: BoxFit.contain,
+                              filterQuality: FilterQuality.high,
                             ),
-                ),
+                          )
+                        : const Center(
+                            child: Icon(
+                              Icons.image_outlined,
+                              color: Colors.grey,
+                              size: 48,
+                            ),
+                          ),
               ),
               // Avatar
               Positioned(
@@ -336,15 +346,38 @@ class ProfileShareCard extends StatelessWidget {
                         ),
                         const SizedBox(height: 12),
                         if (profile.socialLinks?.linkedin != null && profile.socialLinks!.linkedin!.isNotEmpty)
-                          _buildSocialLinkRow('assets/linkdin.png', _formatUrl(profile.socialLinks!.linkedin!)),
+                          _buildSocialLinkRow(
+                            context,
+                            asset: 'assets/linkdin.png',
+                            displayText: _formatUrl(profile.socialLinks!.linkedin!),
+                            url: profile.socialLinks!.linkedin!,
+                          ),
                         if (profile.socialLinks?.facebook != null && profile.socialLinks!.facebook!.isNotEmpty)
-                          _buildSocialLinkRow('assets/facebook.png', _formatUrl(profile.socialLinks!.facebook!)),
+                          _buildSocialLinkRow(
+                            context,
+                            asset: 'assets/facebook.png',
+                            displayText: _formatUrl(profile.socialLinks!.facebook!),
+                            url: profile.socialLinks!.facebook!,
+                          ),
                         if (profile.socialLinks?.instagram != null && profile.socialLinks!.instagram!.isNotEmpty)
-                          _buildSocialLinkRow('assets/instagram.png', _formatUrl(profile.socialLinks!.instagram!)),
+                          _buildSocialLinkRow(
+                            context,
+                            asset: 'assets/instagram.png',
+                            displayText: _formatUrl(profile.socialLinks!.instagram!),
+                            url: profile.socialLinks!.instagram!,
+                          ),
                         if (profile.website != null && profile.website!.isNotEmpty)
-                          _buildSocialLinkRowWebsite(_formatUrl(profile.website!))
+                          _buildSocialLinkRowWebsite(
+                            context,
+                            displayText: _formatUrl(profile.website!),
+                            url: profile.website!,
+                          )
                         else if (profile.socialLinks?.website != null && profile.socialLinks!.website!.isNotEmpty)
-                          _buildSocialLinkRowWebsite(_formatUrl(profile.socialLinks!.website!)),
+                          _buildSocialLinkRowWebsite(
+                            context,
+                            displayText: _formatUrl(profile.socialLinks!.website!),
+                            url: profile.socialLinks!.website!,
+                          ),
                       ],
                     ],
                   ),
@@ -492,52 +525,113 @@ class ProfileShareCard extends StatelessWidget {
     return formatted;
   }
 
-  Widget _buildSocialLinkRow(String asset, String text) {
+  Widget _buildSocialLinkRow(
+    BuildContext context, {
+    required String asset,
+    required String displayText,
+    required String url,
+  }) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 6),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Image.asset(asset, width: 14, height: 14),
-          const SizedBox(width: 8),
-          Flexible(
-            child: Text(
-              text,
-              style: AppTypography.caption.copyWith(
-                color: Colors.blueGrey[700],
-                fontSize: 11,
-              ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(10),
+          onTap: () => _openUrl(context, url),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Image.asset(asset, width: 14, height: 14),
+                const SizedBox(width: 8),
+                Flexible(
+                  child: Text(
+                    displayText,
+                    style: AppTypography.caption.copyWith(
+                      color: Colors.blueGrey[700],
+                      fontSize: 11,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ],
             ),
           ),
-        ],
+        ),
       ),
     );
   }
 
-  Widget _buildSocialLinkRowWebsite(String text) {
+  Widget _buildSocialLinkRowWebsite(
+    BuildContext context, {
+    required String displayText,
+    required String url,
+  }) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 6),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(Icons.language, size: 14, color: Colors.blueGrey),
-          const SizedBox(width: 8),
-          Flexible(
-            child: Text(
-              text,
-              style: AppTypography.caption.copyWith(
-                color: Colors.blueGrey[700],
-                fontSize: 11,
-              ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(10),
+          onTap: () => _openUrl(context, url),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.language, size: 14, color: Colors.blueGrey),
+                const SizedBox(width: 8),
+                Flexible(
+                  child: Text(
+                    displayText,
+                    style: AppTypography.caption.copyWith(
+                      color: Colors.blueGrey[700],
+                      fontSize: 11,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ],
             ),
           ),
-        ],
+        ),
       ),
     );
+  }
+
+  Future<void> _openUrl(BuildContext context, String rawUrl) async {
+    final uri = _normalizeUrl(rawUrl);
+    if (uri == null) return;
+
+    try {
+      final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
+      if (!ok && context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not open link.')),
+        );
+      }
+    } catch (_) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not open link.')),
+        );
+      }
+    }
+  }
+
+  Uri? _normalizeUrl(String rawUrl) {
+    final trimmed = rawUrl.trim();
+    if (trimmed.isEmpty) return null;
+    if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
+      return Uri.tryParse(trimmed);
+    }
+    if (trimmed.startsWith('www.')) {
+      return Uri.tryParse('https://$trimmed');
+    }
+    return Uri.tryParse('https://$trimmed');
   }
 
   String _formatDate(DateTime date) {
