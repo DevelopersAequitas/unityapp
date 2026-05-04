@@ -6,7 +6,7 @@ import 'package:unity/theme/typography/app_typography.dart';
 /// This widget provides a consistent text field design across the app
 /// with support for validation, labels, hints, and password visibility.
 class CustomTextField extends StatefulWidget {
-  final TextEditingController controller;
+  final TextEditingController? controller;
   final String label;
   final String hint;
   final bool obscureText;
@@ -17,13 +17,14 @@ class CustomTextField extends StatefulWidget {
   final int? maxLines;
   final bool enabled;
   final TextCapitalization textCapitalization;
+  final Widget? prefixIcon;
   final Widget? suffixIcon;
 
   const CustomTextField({
     super.key,
-    required this.controller,
-    required this.label,
     required this.hint,
+    this.label = '',
+    this.controller,
     this.obscureText = false,
     this.keyboardType = TextInputType.text,
     this.validator,
@@ -32,6 +33,7 @@ class CustomTextField extends StatefulWidget {
     this.maxLines = 1,
     this.enabled = true,
     this.textCapitalization = TextCapitalization.none,
+    this.prefixIcon,
     this.suffixIcon,
   });
 
