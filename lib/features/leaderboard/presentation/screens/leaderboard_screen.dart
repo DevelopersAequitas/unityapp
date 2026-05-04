@@ -105,7 +105,9 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
                         onPressed: () {
                           Navigator.push(
                             context,
-                            MaterialPageRoute(builder: (context) => const CoinsScreen()),
+                            MaterialPageRoute(
+                              builder: (context) => const CoinsScreen(),
+                            ),
                           );
                         },
                       ),
@@ -115,45 +117,61 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
                       centerTitle: true,
                       title: LayoutBuilder(
                         builder: (context, constraints) {
-                          final double percentage = (constraints.maxHeight - kToolbarHeight) / (380 - kToolbarHeight);
+                          final double percentage =
+                              (constraints.maxHeight - kToolbarHeight) /
+                              (380 - kToolbarHeight);
                           final bool isCollapsed = percentage < 0.2;
-                          
-                          return isCollapsed 
-                            ? Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  const Text(
-                                    'TOP 3',
-                                    style: TextStyle(
-                                      color: Colors.white,
-                                      fontWeight: FontWeight.w900,
-                                      fontSize: 12,
-                                      letterSpacing: 1,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 12),
-                                  // Mini avatars for top 3
-                                  Row(
-                                    children: topThree.map((m) => Padding(
-                                      padding: const EdgeInsets.symmetric(horizontal: 2),
-                                      child: Container(
-                                        decoration: BoxDecoration(
-                                          shape: BoxShape.circle,
-                                          border: Border.all(color: Colors.white, width: 1),
-                                        ),
-                                        child: CircleAvatar(
-                                          radius: 12,
-                                          backgroundImage: m.profilePhotoUrl != null 
-                                            ? NetworkImage(m.profilePhotoUrl!) 
-                                            : null,
-                                          backgroundColor: Colors.white24,
-                                        ),
+
+                          return isCollapsed
+                              ? Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const Text(
+                                      'TOP 3',
+                                      style: TextStyle(
+                                        color: Colors.white,
+                                        fontWeight: FontWeight.w900,
+                                        fontSize: 12,
+                                        letterSpacing: 1,
                                       ),
-                                    )).toList(),
-                                  ),
-                                ],
-                              ).animate().fadeIn(duration: 300.ms)
-                            : const SizedBox.shrink();
+                                    ),
+                                    const SizedBox(width: 12),
+                                    // Mini avatars for top 3
+                                    Row(
+                                      children: topThree
+                                          .map(
+                                            (m) => Padding(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 2,
+                                                  ),
+                                              child: Container(
+                                                decoration: BoxDecoration(
+                                                  shape: BoxShape.circle,
+                                                  border: Border.all(
+                                                    color: Colors.white,
+                                                    width: 1,
+                                                  ),
+                                                ),
+                                                child: CircleAvatar(
+                                                  radius: 12,
+                                                  backgroundImage:
+                                                      m.profilePhotoUrl != null
+                                                      ? NetworkImage(
+                                                          m.profilePhotoUrl!,
+                                                        )
+                                                      : null,
+                                                  backgroundColor:
+                                                      Colors.white24,
+                                                ),
+                                              ),
+                                            ),
+                                          )
+                                          .toList(),
+                                    ),
+                                  ],
+                                ).animate().fadeIn(duration: 300.ms)
+                              : const SizedBox.shrink();
                         },
                       ),
                       background: ClipRRect(
@@ -174,13 +192,23 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
                           ),
                           child: Padding(
                             padding: const EdgeInsets.only(top: 80, bottom: 20),
-                            child: TopThreePodium(
-                              topThree: topThree,
-                              currentUserId: _currentUserId,
-                            ).animate()
-                              .fadeIn(duration: 800.ms)
-                              .scale(begin: const Offset(0.8, 0.8), duration: 800.ms, curve: Curves.easeOutBack)
-                              .slideY(begin: 0.2, end: 0, duration: 800.ms),
+                            child:
+                                TopThreePodium(
+                                      topThree: topThree,
+                                      currentUserId: _currentUserId,
+                                    )
+                                    .animate()
+                                    .fadeIn(duration: 800.ms)
+                                    .scale(
+                                      begin: const Offset(0.8, 0.8),
+                                      duration: 800.ms,
+                                      curve: Curves.easeOutBack,
+                                    )
+                                    .slideY(
+                                      begin: 0.2,
+                                      end: 0,
+                                      duration: 800.ms,
+                                    ),
                           ),
                         ),
                       ),
@@ -207,7 +235,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'RANKING',
+                                'COMMUNITY BUILDERS',
                                 style: TextStyle(
                                   fontWeight: FontWeight.w900,
                                   color: AppColor.textHeading,
@@ -255,7 +283,10 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
                           .animate(delay: (index * 80).ms)
                           .fadeIn(duration: 500.ms)
                           .slideY(begin: 0.1, end: 0, curve: Curves.easeOutQuad)
-                          .scale(begin: const Offset(0.95, 0.95), end: const Offset(1, 1));
+                          .scale(
+                            begin: const Offset(0.95, 0.95),
+                            end: const Offset(1, 1),
+                          );
                     }, childCount: others.length),
                   ),
                   const SliverToBoxAdapter(child: SizedBox(height: 40)),

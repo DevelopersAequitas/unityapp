@@ -116,45 +116,51 @@ class _ImpactLeaderboardScreenState extends State<ImpactLeaderboardScreen> {
                               ],
                             ),
                           ),
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              const SizedBox(height: 40),
-                              const Text(
-                                'IMPACT LEADERS',
-                                style: TextStyle(
-                                  color: Colors.white70,
-                                  fontWeight: FontWeight.w900,
-                                  fontSize: 12,
-                                  letterSpacing: 4,
-                                ),
-                              ),
-                              const SizedBox(height: 24),
-                              // Professional Top 3 Display
-                              Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                crossAxisAlignment: CrossAxisAlignment.end,
-                                children: [
-                                  if (topThree.length > 1)
-                                    _TopLeaderCard(
-                                      member: topThree[1],
-                                      rank: 2,
-                                    ),
-                                  if (topThree.isNotEmpty)
-                                    _TopLeaderCard(
-                                      member: topThree[0],
-                                      rank: 1,
-                                      isMajor: true,
-                                    ),
-                                  if (topThree.length > 2)
-                                    _TopLeaderCard(
-                                      member: topThree[2],
-                                      rank: 3,
-                                    ),
-                                ],
-                              ),
-                            ],
-                          ).animate().fadeIn(duration: 600.ms).slideY(begin: 0.1, end: 0),
+                          child:
+                              Column(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      const SizedBox(height: 40),
+                                      const Text(
+                                        'TOP IMPACT LEADERS',
+                                        style: TextStyle(
+                                          color: Colors.white70,
+                                          fontWeight: FontWeight.w900,
+                                          fontSize: 12,
+                                          letterSpacing: 4,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 24),
+                                      // Professional Top 3 Display
+                                      Row(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.center,
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.end,
+                                        children: [
+                                          if (topThree.length > 1)
+                                            _TopLeaderCard(
+                                              member: topThree[1],
+                                              rank: 2,
+                                            ),
+                                          if (topThree.isNotEmpty)
+                                            _TopLeaderCard(
+                                              member: topThree[0],
+                                              rank: 1,
+                                              isMajor: true,
+                                            ),
+                                          if (topThree.length > 2)
+                                            _TopLeaderCard(
+                                              member: topThree[2],
+                                              rank: 3,
+                                            ),
+                                        ],
+                                      ),
+                                    ],
+                                  )
+                                  .animate()
+                                  .fadeIn(duration: 600.ms)
+                                  .slideY(begin: 0.1, end: 0),
                         ),
                       ),
                     ),
@@ -177,7 +183,7 @@ class _ImpactLeaderboardScreenState extends State<ImpactLeaderboardScreen> {
                           Row(
                             children: [
                               Text(
-                                'NETWORK RANKINGS',
+                                ' IMPACT CREATORS',
                                 style: TextStyle(
                                   fontWeight: FontWeight.w900,
                                   color: AppColor.textHeading,
