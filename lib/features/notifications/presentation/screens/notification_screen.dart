@@ -4,7 +4,7 @@ import 'package:unity/features/meetings/presentation/screens/meeting_schedule_sc
 import 'package:unity/features/notifications/domain/entities/notification_item.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
-import 'package:unity/widgets/shared_app_bar.dart';
+import 'package:unity/shared_widgets/shared_app_bar.dart';
 import 'package:unity/screen/chat_screen.dart';
 import 'package:unity/models/chat_models.dart';
 import 'package:unity/screen/business_deals_screen.dart';
@@ -189,14 +189,38 @@ class _NotificationScreenState extends State<NotificationScreen> {
       appBar: SharedAppBar(
         title: Text(
           'Notifications',
-          style: AppTypography.title.withColor(AppColor.textHeading),
+          style: AppTypography.appBarTitle.withColor(AppColor.textHeading),
         ),
+        actions: [
+          BlocBuilder<NotificationBloc, NotificationState>(
+            builder: (context, state) {
+              if (state is NotificationsLoaded && state.notifications.any((n) => !n.isRead)) {
+                return TextButton.icon(
+                  onPressed: () {
+                    context.read<NotificationBloc>().add(MarkAllNotificationsAsReadEvent());
+                  },
+                  icon: const Icon(Icons.done_all, size: 18, color: AppColor.primary),
+                  label: Text(
+                    'Mark all',
+                    style: AppTypography.bodySmall.semiBold.withColor(AppColor.primary),
+                  ),
+                );
+              }
+              return const SizedBox.shrink();
+            },
+          ),
+          const SizedBox(width: 8),
+        ],
       ),
       body: BlocConsumer<NotificationBloc, NotificationState>(
         listener: (context, state) {
           if (state is NotificationActionSuccess) {
             ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text(state.message)),
+              SnackBar(
+                content: Text(state.message),
+                behavior: SnackBarBehavior.floating,
+                backgroundColor: AppColor.primary,
+              ),
             );
           }
         },
@@ -207,15 +231,33 @@ class _NotificationScreenState extends State<NotificationScreen> {
 
           if (state is NotificationError && state is! NotificationsLoaded) {
             return Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text('Could not load notifications', style: AppTypography.titleSmall),
-                  const SizedBox(height: 8),
-                  Text(state.message, style: AppTypography.bodySmall, textAlign: TextAlign.center),
-                  const SizedBox(height: 16),
-                  ElevatedButton(onPressed: _fetch, child: const Text('Retry')),
-                ],
+              child: Padding(
+                padding: const EdgeInsets.all(24.0),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const Icon(Icons.error_outline, size: 48, color: Colors.redAccent),
+                    const SizedBox(height: 16),
+                    Text('Could not load notifications', style: AppTypography.titleSmall),
+                    const SizedBox(height: 8),
+                    Text(
+                      state.message,
+                      style: AppTypography.bodySmall,
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 24),
+                    ElevatedButton(
+                      onPressed: _fetch,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColor.primary,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 12),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      ),
+                      child: const Text('Retry'),
+                    ),
+                  ],
+                ),
               ),
             );
           }
@@ -227,9 +269,22 @@ class _NotificationScreenState extends State<NotificationScreen> {
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(Icons.inbox_outlined, size: 64, color: Colors.grey.shade400),
-                    const SizedBox(height: 16),
-                    Text('No notifications yet', style: AppTypography.titleSmall),
+                    Container(
+                      padding: const EdgeInsets.all(24),
+                      decoration: BoxDecoration(
+                        color: Colors.grey.withOpacity(0.1),
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(Icons.notifications_none_rounded, size: 64, color: Colors.grey.shade400),
+                    ),
+                    const SizedBox(height: 20),
+                    Text('No notifications yet', style: AppTypography.titleSmall.withColor(Colors.grey.shade600)),
+                    const SizedBox(height: 8),
+                    Text(
+                      'We\'ll notify you when something important happens.',
+                      style: AppTypography.bodySmall.withColor(Colors.grey.shade500),
+                      textAlign: TextAlign.center,
+                    ),
                   ],
                 ),
               );
@@ -237,9 +292,11 @@ class _NotificationScreenState extends State<NotificationScreen> {
 
             return RefreshIndicator(
               onRefresh: () async => _fetch(),
-              child: ListView.builder(
+              color: AppColor.primary,
+              child: ListView.separated(
                 padding: const EdgeInsets.all(16),
                 itemCount: items.length,
+                separatorBuilder: (context, index) => const SizedBox(height: 4),
                 itemBuilder: (context, index) {
                   final item = items[index];
                   return NotificationTile(

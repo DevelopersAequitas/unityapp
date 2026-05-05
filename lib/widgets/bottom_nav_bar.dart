@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:iconsax/iconsax.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:sizer/sizer.dart';
@@ -63,12 +64,17 @@ class _BottomNavBarState extends State<BottomNavBar>
       child: Container(
         decoration: BoxDecoration(
           color: Colors.white,
+          border: Border(
+            top: BorderSide(
+              color: Colors.black.withOpacity(0.05),
+              width: 1,
+            ),
+          ),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.06),
-              blurRadius: 20,
-              offset: const Offset(0, -4),
-              spreadRadius: 0,
+              color: Colors.black.withOpacity(0.03),
+              blurRadius: 10,
+              offset: const Offset(0, -5),
             ),
           ],
         ),
@@ -83,7 +89,8 @@ class _BottomNavBarState extends State<BottomNavBar>
               children: [
                 Expanded(
                   child: _buildNavItem(
-                    icon: Icons.home,
+                    activeIcon: Iconsax.home_25,
+                    inactiveIcon: Iconsax.home_2,
                     label: 'Home',
                     index: 0,
                     iconSize: iconSize,
@@ -92,7 +99,8 @@ class _BottomNavBarState extends State<BottomNavBar>
                 SizedBox(width: 1.w),
                 Expanded(
                   child: _buildNavItem(
-                    icon: Icons.people,
+                    activeIcon: Iconsax.people5,
+                    inactiveIcon: Iconsax.people,
                     label: 'My Peers',
                     index: 1,
                     iconSize: iconSize,
@@ -123,7 +131,8 @@ class _BottomNavBarState extends State<BottomNavBar>
                 SizedBox(width: 1.w),
                 Expanded(
                   child: _buildNavItem(
-                    icon: Icons.auto_awesome_outlined,
+                    activeIcon: Iconsax.magic_star5,
+                    inactiveIcon: Iconsax.magic_star,
                     label: 'Highlight',
                     index: 4,
                     iconSize: iconSize,
@@ -138,7 +147,8 @@ class _BottomNavBarState extends State<BottomNavBar>
   }
 
   Widget _buildNavItem({
-    IconData? icon,
+    IconData? activeIcon,
+    IconData? inactiveIcon,
     Widget? iconWidget,
     required String label,
     required int index,
@@ -147,14 +157,14 @@ class _BottomNavBarState extends State<BottomNavBar>
   }) {
     final isActive = widget.currentIndex == index;
     assert(
-      (icon == null) != (iconWidget == null),
-      'Provide either icon or iconWidget',
+      (activeIcon == null && inactiveIcon == null) != (iconWidget == null),
+      'Provide either activeIcon/inactiveIcon or iconWidget',
     );
 
     Widget iconElement =
         iconWidget ??
         Icon(
-          icon,
+          isActive ? activeIcon : inactiveIcon,
           color: isActive
               ? AppColor.buttonbackgroundcolor
               : Colors.grey.shade600,

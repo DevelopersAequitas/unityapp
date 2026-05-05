@@ -1,4 +1,5 @@
 class RankUtils {
+/*
   static const Map<String, String> _rankToAsset = {
     'bronze': 'assets/ranks/1.png',
     'silver': 'assets/ranks/2.png',
@@ -29,28 +30,11 @@ class RankUtils {
     11: 'assets/ranks/11.png',
     12: 'assets/ranks/12.png',
   };
+*/
 
   /// Get the rank asset path.
   static String? getRankAsset(dynamic rank) {
-    if (rank == null) return null;
-
-    if (rank is int) {
-      return _rankIdToAsset[rank];
-    }
-
-    if (rank is String) {
-      // Try parsing as int first
-      final intValue = int.tryParse(rank);
-      if (intValue != null) {
-        return _rankIdToAsset[intValue];
-      }
-
-      // Try matching string
-      final normalized = rank.toLowerCase().trim();
-      return _rankToAsset[normalized];
-    }
-
-    return null;
+    return null; // Assets deleted - returning null for now
   }
 
   /// Get the human-readable rank name.

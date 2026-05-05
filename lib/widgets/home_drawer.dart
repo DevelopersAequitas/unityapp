@@ -1,10 +1,16 @@
 import 'dart:async';
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:iconsax/iconsax.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity/features/meetings/presentation/screens/meeting_schedule_screen.dart';
+import 'package:unity/features/welcome_creative/presentation/screens/welcome_creative_template_screen.dart';
+import 'package:unity/features/welcome_creative/presentation/widgets/welcome_creative_card.dart';
 import 'package:unity/models/profile_model.dart';
+import 'package:unity/screen/blocked_users_screen.dart';
+import 'package:unity/screen/invoice_list_screen.dart';
 import 'package:unity/theme/avatar/app_avatar_sizes.dart';
+import 'package:unity/widgets/animated_rank_avatar.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:unity/bloc/coin/coin_bloc.dart';
 import 'package:unity/bloc/coin/coin_event.dart';
@@ -17,12 +23,8 @@ import 'package:unity/screen/event_gallery_screen.dart';
 import 'package:unity/screen/timeline_feed_screen.dart';
 import 'package:unity/screen/settings_screen.dart';
 import 'package:unity/screen/ask_form_screen.dart';
-import 'package:unity/screen/blocked_users_screen.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:unity/utils/dialog_utils.dart';
-import 'package:unity/screen/invoice_list_screen.dart';
-import 'package:unity/widgets/rank_badge_widget.dart';
-import 'package:unity/widgets/animated_rank_avatar.dart';
 
 class HomeDrawer extends StatefulWidget {
   const HomeDrawer({super.key});
@@ -51,6 +53,12 @@ class _HomeDrawerState extends State<HomeDrawer> {
     }
     _loadMeetingRequestsCount();
     _startMeetingCountTimer();
+  }
+
+  @override
+  void dispose() {
+    _meetingCountTimer?.cancel();
+    super.dispose();
   }
 
   Future<void> _fetchProfile() async {
@@ -96,9 +104,11 @@ class _HomeDrawerState extends State<HomeDrawer> {
                 : (int.tryParse(data['badges']?.toString() ?? '0') ?? 0),
             designation: data['designation']?.toString(),
             companyName: data['company_name']?.toString(),
-            medalRank: data['medal_rank']?.toString() ?? 
-                       data['rank']?.toString() ?? 
-                       data['medalRank']?.toString(),
+            medalRank:
+                data['medal_rank']?.toString() ??
+                data['rank']?.toString() ??
+                data['medalRank']?.toString(),
+            referralCode: data['referral_code']?.toString(),
             isOwnProfile: true,
           );
           _cachedProfile = _profile;
@@ -107,8 +117,6 @@ class _HomeDrawerState extends State<HomeDrawer> {
       setState(() => _isLoadingProfile = false);
     }
   }
-
-  // Rank lookups are handled globally by RankUtils and RankBadgeWidget.
 
   String _extractProfilePhotoUrl(Map<String, dynamic> profileData) {
     if (profileData['profile_photo'] is Map<String, dynamic>) {
@@ -126,12 +134,6 @@ class _HomeDrawerState extends State<HomeDrawer> {
       return url;
     }
     return 'assets/peersuser.png';
-  }
-
-  @override
-  void dispose() {
-    _meetingCountTimer?.cancel();
-    super.dispose();
   }
 
   Future<void> _loadMeetingRequestsCount() async {
@@ -275,7 +277,7 @@ class _HomeDrawerState extends State<HomeDrawer> {
                   ),
                 ),
                 Icon(
-                  Icons.chevron_right,
+                  Iconsax.arrow_right_3,
                   color: Colors.grey.shade400,
                   size: 20,
                 ),
@@ -324,7 +326,7 @@ class _HomeDrawerState extends State<HomeDrawer> {
             height: isSmallScreen ? 28 : 36,
             fit: BoxFit.contain,
             errorBuilder: (_, __, ___) => Icon(
-              Icons.link,
+              Iconsax.link,
               size: isSmallScreen ? 24 : 32,
               color: Colors.grey.shade600,
             ),
@@ -363,7 +365,7 @@ class _HomeDrawerState extends State<HomeDrawer> {
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       const Icon(
-                        Icons.broken_image_rounded,
+                        Iconsax.image,
                         size: 64,
                         color: Colors.white70,
                       ),
@@ -393,6 +395,7 @@ class _HomeDrawerState extends State<HomeDrawer> {
     final drawerWidth = screenWidth > 350 ? 240.0 : screenWidth * 0.65;
 
     return Drawer(
+      backgroundColor: AppColor.background,
       width: drawerWidth,
       child: Column(
         children: [
@@ -441,8 +444,11 @@ class _HomeDrawerState extends State<HomeDrawer> {
                                   child: AnimatedRankAvatar(
                                     avatarUrl: _profile!.avatar,
                                     userName: _profile!.fullName,
-                                    medalRank: _profile!.medalRank,
-                                    size: AppAvatarSizes.getDiameter(AppAvatarSizes.large),
+                                    showRank:
+                                        false, // Badge removed as requested
+                                    size: AppAvatarSizes.getDiameter(
+                                      AppAvatarSizes.large,
+                                    ),
                                   ),
                                 ),
                                 const SizedBox(width: 12),
@@ -461,15 +467,15 @@ class _HomeDrawerState extends State<HomeDrawer> {
                                               _profile!.fullName.isNotEmpty
                                                   ? _profile!.fullName
                                                   : 'User',
-                                              style: AppTypography.bodyLarge.copyWith(
-                                                color: Colors.white,
-                                                fontWeight: FontWeight.bold,
-                                              ),
+                                              style: AppTypography.bodyLarge
+                                                  .copyWith(
+                                                    color: Colors.white,
+                                                    fontWeight: FontWeight.bold,
+                                                  ),
                                               maxLines: 1,
                                               overflow: TextOverflow.ellipsis,
                                             ),
                                           ),
-                                          RankBadgeWidget(rank: _profile!.medalRank, size: 24),
                                         ],
                                       ),
                                       const SizedBox(height: 4),
@@ -530,9 +536,9 @@ class _HomeDrawerState extends State<HomeDrawer> {
                           ],
                         ),
                 ),
-                const Divider(height: 1, thickness: 1),
+                // const Divider(height: 0.5, thickness: 0.5),
                 _buildDrawerMenuItem(
-                  icon: Icons.description_outlined,
+                  icon: Iconsax.document_text,
                   title: 'Circulars',
                   onTap: () {
                     Navigator.pop(context);
@@ -544,14 +550,9 @@ class _HomeDrawerState extends State<HomeDrawer> {
                     );
                   },
                 ),
-                const Divider(
-                  height: 1,
-                  thickness: 1,
-                  indent: 16,
-                  endIndent: 16,
-                ),
+
                 _buildDrawerMenuItem(
-                  icon: Icons.photo_library_outlined,
+                  icon: Iconsax.gallery,
                   title: 'Gallery',
                   onTap: () {
                     Navigator.pop(context);
@@ -563,14 +564,9 @@ class _HomeDrawerState extends State<HomeDrawer> {
                     );
                   },
                 ),
-                const Divider(
-                  height: 1,
-                  thickness: 1,
-                  indent: 16,
-                  endIndent: 16,
-                ),
+
                 _buildDrawerMenuItem(
-                  icon: Icons.play_circle_outline,
+                  icon: Iconsax.play_circle,
                   title: 'Videos',
                   onTap: () {
                     Navigator.pop(context);
@@ -585,14 +581,9 @@ class _HomeDrawerState extends State<HomeDrawer> {
                     );
                   },
                 ),
-                const Divider(
-                  height: 1,
-                  thickness: 1,
-                  indent: 16,
-                  endIndent: 16,
-                ),
+
                 _buildDrawerMenuItem(
-                  icon: Icons.calendar_month_outlined,
+                  icon: Iconsax.calendar_1,
                   title: 'Meeting Schedule',
                   badgeCount: _meetingRequestsCount,
                   onTap: () {
@@ -605,14 +596,9 @@ class _HomeDrawerState extends State<HomeDrawer> {
                     );
                   },
                 ),
-                const Divider(
-                  height: 1,
-                  thickness: 1,
-                  indent: 16,
-                  endIndent: 16,
-                ),
+
                 _buildDrawerMenuItem(
-                  icon: Icons.receipt_long_outlined,
+                  icon: Iconsax.receipt_2,
                   title: 'Invoices',
                   onTap: () {
                     Navigator.pop(context);
@@ -624,42 +610,61 @@ class _HomeDrawerState extends State<HomeDrawer> {
                     );
                   },
                 ),
-                const Divider(
-                  height: 1,
-                  thickness: 1,
-                  indent: 16,
-                  endIndent: 16,
+
+                _buildDrawerMenuItem(
+                  icon: Iconsax.user_minus,
+                  title: 'Blocked Users',
+                  onTap: () {
+                    Navigator.pop(context);
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => const BlockedUsersView(),
+                      ),
+                    );
+                  },
                 ),
                 _buildDrawerMenuItem(
-                  icon: Icons.star_outline,
+                  icon: Iconsax.magicpen,
+                  title: 'Welcome Creative',
+                  onTap: () {
+                    Navigator.pop(context);
+                    if (_profile == null) return;
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => WelcomeCreativeTemplateScreen(
+                          membershipTier: _profile!.medalRank ?? 'Unity Peer',
+                          memberName: _profile!.fullName,
+                          avatarUrl: _profile!.avatar,
+                          designation: _profile!.designation,
+                          companyName: _profile!.companyName,
+                        ),
+                      ),
+                    );
+                  },
+                ),
+
+                _buildDrawerMenuItem(
+                  icon: Iconsax.star,
                   title: 'Rate App',
                   onTap: () {
                     Navigator.pop(context);
                     _rateApp();
                   },
                 ),
-                const Divider(
-                  height: 1,
-                  thickness: 1,
-                  indent: 16,
-                  endIndent: 16,
-                ),
+
                 _buildDrawerMenuItem(
-                  icon: Icons.share_outlined,
+                  icon: Iconsax.share,
                   title: 'Share App',
                   onTap: () {
                     Navigator.pop(context);
                     _shareApp();
                   },
                 ),
-                const Divider(
-                  height: 1,
-                  thickness: 1,
-                  indent: 16,
-                  endIndent: 16,
-                ),
+
                 _buildDrawerMenuItem(
-                  icon: Icons.settings_outlined,
+                  icon: Iconsax.setting_2,
                   title: 'Settings',
                   onTap: () {
                     Navigator.pop(context);
@@ -671,14 +676,9 @@ class _HomeDrawerState extends State<HomeDrawer> {
                     );
                   },
                 ),
-                const Divider(
-                  height: 1,
-                  thickness: 1,
-                  indent: 16,
-                  endIndent: 16,
-                ),
+
                 _buildDrawerMenuItem(
-                  icon: Icons.feedback_outlined,
+                  icon: Iconsax.message_question,
                   title: 'Submit Feedback',
                   onTap: () {
                     Navigator.pop(context);
@@ -698,132 +698,29 @@ class _HomeDrawerState extends State<HomeDrawer> {
                     });
                   },
                 ),
-                const Divider(height: 1, thickness: 1),
-                Container(
-                  margin: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 2,
-                  ),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Material(
-                    color: Colors.transparent,
-                    child: InkWell(
-                      onTap: () {
-                        Navigator.pop(context);
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) => const BlockedUsersScreen(),
-                          ),
-                        );
-                      },
-                      borderRadius: BorderRadius.circular(12),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 10,
-                        ),
-                        child: Row(
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.all(6),
-                              decoration: BoxDecoration(
-                                color: AppColor.headingtext.withValues(
-                                  alpha: 0.1,
-                                ),
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                              child: Icon(
-                                Icons.block_outlined,
-                                color: AppColor.headingtext,
-                                size: isSmallScreen ? 16 : 20,
-                              ),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Text(
-                                'Blocked Users',
-                                style: AppTypography.bodyMedium.copyWith(
-                                  color: AppColor.headingtext,
-                                  fontWeight: FontWeight.w600,
-                                  letterSpacing: 0.2,
-                                ),
-                              ),
-                            ),
-                            Icon(
-                              Icons.chevron_right,
-                              color: Colors.grey.shade400,
-                              size: 20,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
+
+                _buildDrawerMenuItem(
+                  icon: Iconsax.logout,
+                  title: 'Logout',
+                  onTap: () {
+                    {
+                      // Capture root context before popping
+                      final rootContext = Navigator.of(
+                        context,
+                        rootNavigator: true,
+                      ).context;
+                      Navigator.pop(context);
+                      _cachedProfile = null;
+                      DialogUtils.showLogoutDialog(rootContext);
+                    }
+                  },
                 ),
-                Container(
-                  margin: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Material(
-                    color: Colors.transparent,
-                    child: InkWell(
-                      onTap: () {
-                        Navigator.pop(context);
-                        _cachedProfile = null;
-                        DialogUtils.showLogoutDialog(context);
-                      },
-                      borderRadius: BorderRadius.circular(12),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 10,
-                        ),
-                        child: Row(
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.all(6),
-                              decoration: BoxDecoration(
-                                color: AppColor.headingtext.withValues(
-                                  alpha: 0.1,
-                                ),
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                              child: Icon(
-                                Icons.logout,
-                                color: AppColor.headingtext,
-                                size: isSmallScreen ? 16 : 20,
-                              ),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Text(
-                                'Logout',
-                                style: AppTypography.bodyMedium.copyWith(
-                                  color: AppColor.headingtext,
-                                  fontWeight: FontWeight.w600,
-                                  letterSpacing: 0.2,
-                                ),
-                              ),
-                            ),
-                            Icon(
-                              Icons.chevron_right,
-                              color: Colors.grey.shade400,
-                              size: 20,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
+                const Divider(
+                  height: 1,
+                  thickness: 0.5,
+                  indent: 16,
+                  endIndent: 16,
                 ),
-                const Divider(height: 1, thickness: 1),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 32, 16, 12),
                   child: Center(

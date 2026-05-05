@@ -6,7 +6,7 @@ import 'package:unity/services/api_service.dart';
 import 'package:unity/services/impact_service.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
-import 'package:unity/widgets/shared_app_bar.dart';
+import 'package:unity/shared_widgets/shared_app_bar.dart';
 
 /// Fallback: if the analyzer is seeing an older `ImpactService` without
 /// `fetchMyImpacts`, this extension provides it.
@@ -131,10 +131,15 @@ class _AddImpectScreenState extends State<AddImpectScreen>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed && mounted) {
-      if (_tabController.index == 1) {
-        _loadMyImpacts();
+    if (state == AppLifecycleState.resumed) {
+      if (mounted) {
+        _loadMyImpacts(silent: true);
       }
+    } else if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.hidden ||
+        state == AppLifecycleState.detached) {
+      _impactsRefreshTimer?.cancel();
     }
   }
 

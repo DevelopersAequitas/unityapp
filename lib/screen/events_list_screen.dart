@@ -5,7 +5,7 @@ import 'package:unity/widgets/bottom_nav_bar.dart';
 import 'package:unity/models/event_model.dart';
 import 'package:unity/screen/event_details_screen.dart';
 
-import 'package:unity/widgets/shared_app_bar.dart';
+import 'package:unity/shared_widgets/shared_app_bar.dart';
 
 class EventsListScreen extends StatefulWidget {
   const EventsListScreen({super.key});

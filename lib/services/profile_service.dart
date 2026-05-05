@@ -1,7 +1,9 @@
 import 'dart:convert';
 import 'dart:io';
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:unity/services/api_service.dart';
+import 'package:unity/core/constants/api_endpoints.dart';
 import 'package:unity/services/auth_storage.dart';
 import 'package:intl/intl.dart';
 
@@ -15,6 +17,25 @@ class ProfileService {
   final ApiService _apiService = ApiService();
   final AuthStorage _authStorage = AuthStorage();
   static const String baseUrl = 'https://peersunity.com/api/v1';
+
+  /// Downloads an image from a URL and saves it to a temporary file
+  Future<File?> downloadImageFromUrl(String url) async {
+    try {
+      final response = await http.get(Uri.parse(url));
+      if (response.statusCode == 200) {
+        final bytes = response.bodyBytes;
+        final tempDir = Directory.systemTemp;
+        final fileName = url.split('/').last;
+        final file = File('${tempDir.path}/cover_$fileName');
+        await file.writeAsBytes(bytes);
+        return file;
+      }
+      return null;
+    } catch (e) {
+      print('Error downloading image: $e');
+      return null;
+    }
+  }
 
   /// Fetches user profile data
   /// 
@@ -215,15 +236,20 @@ class ProfileService {
   /// 
   /// Returns: Map with 'success' boolean, 'message' string, and 'file_id' if successful
   Future<Map<String, dynamic>> uploadFile(File file) async {
+    final uploadId = DateTime.now().millisecondsSinceEpoch;
+    _debugUploadPrint(uploadId, '📤 UPLOAD_START');
+    
     try {
       // Get token to verify user is authenticated
       final token = await _authStorage.getToken();
       if (token == null || token.isEmpty) {
+        _debugUploadPrint(uploadId, '❌ NO_AUTH_TOKEN');
         return {
           'success': false,
           'message': 'User not authenticated. Please login again.',
         };
       }
+      _debugUploadPrint(uploadId, '🔐 AUTH_TOKEN_ACQUIRED');
 
       // Create multipart request to /files/upload
       final uri = Uri.parse('$baseUrl/files/upload');
@@ -232,15 +258,18 @@ class ProfileService {
       // Add authorization header
       request.headers['Authorization'] = 'Bearer $token';
       request.headers['Accept'] = 'application/json';
-      // Don't set Content-Type for multipart - it will be set automatically with boundary
 
+      _debugUploadPrint(uploadId, '📝 READING_FILE_BYTES');
       // Read file bytes
       final fileBytes = await file.readAsBytes();
       final fileName = file.path.split('/').last;
+      _debugUploadPrint(uploadId, '✅ FILE_BYTES_READ: ${fileBytes.length} bytes');
       
       // Determine field name and content type based on file type
       final fileExtension = fileName.split('.').last.toLowerCase();
       final isVideo = ['mp4', 'mov', 'avi', 'mkv', 'webm'].contains(fileExtension);
+      
+      _debugUploadPrint(uploadId, '🎯 FILE_TYPE: extension=$fileExtension, isVideo=$isVideo, platform=${Platform.operatingSystem}');
       
       // API expects 'file' as the field name
       final fieldName = 'file';
@@ -248,7 +277,14 @@ class ProfileService {
       // Determine content type
       String? contentType;
       if (isVideo) {
-        contentType = 'video/$fileExtension';
+        // iOS requires special handling for MOV files
+        if (Platform.isIOS && fileExtension == 'mov') {
+          contentType = 'video/quicktime';
+          _debugUploadPrint(uploadId, '📹 iOS_MOV_DETECTED: using video/quicktime');
+        } else {
+          contentType = 'video/$fileExtension';
+          _debugUploadPrint(uploadId, '📹 VIDEO_CONTENT_TYPE: video/$fileExtension');
+        }
       } else {
         switch (fileExtension) {
           case 'jpg':
@@ -267,6 +303,7 @@ class ProfileService {
           default:
             contentType = 'image/jpeg';
         }
+        _debugUploadPrint(uploadId, '🖼️ IMAGE_CONTENT_TYPE: $contentType');
       }
 
       // Create multipart file
@@ -279,22 +316,18 @@ class ProfileService {
       
       request.files.add(multipartFile);
 
-      // Debug: Print request details
-      print('Uploading file to: $uri');
-      print('Field name: $fieldName');
-      print('File name: $fileName');
-      print('File size: ${fileBytes.length} bytes');
-      print('Content-Type: $contentType');
+      _debugUploadPrint(uploadId, '📦 MULTIPART_FILE_CREATED: $fileName ($contentType)');
+      _debugUploadPrint(uploadId, '🌐 SENDING_REQUEST_TO: $uri');
 
       // Send request
+      _debugUploadPrint(uploadId, '⏱️ REQUEST_SEND_START');
       final streamedResponse = await request.send();
       final response = await http.Response.fromStream(streamedResponse);
 
-      // Debug: Print response
-      print('Response status: ${response.statusCode}');
-      print('Response body: ${response.body}');
+      _debugUploadPrint(uploadId, '📨 RESPONSE_RECEIVED: statusCode=${response.statusCode}');
 
       if (response.statusCode == 200 || response.statusCode == 201) {
+        _debugUploadPrint(uploadId, '✅ RESPONSE_SUCCESS: statusCode=${response.statusCode}');
         final responseBody = response.body;
         final data = jsonDecode(responseBody);
         
@@ -318,18 +351,19 @@ class ProfileService {
             }
           }
         } catch (e) {
-          print('Error extracting file ID: $e');
+          _debugUploadPrint(uploadId, '❌ ERROR_EXTRACTING_FILE_ID: $e');
         }
 
         if (fileId == null) {
+          _debugUploadPrint(uploadId, '❌ FILE_ID_EXTRACTION_FAILED: response=$data');
           return {
             'success': false,
             'message': 'Upload successful but could not extract file ID from response',
           };
         }
 
-        // Debug: Print extracted ID
-        print('Extracted file ID: $fileId');
+        _debugUploadPrint(uploadId, '🎁 FILE_ID_EXTRACTED: $fileId');
+        _debugUploadPrint(uploadId, '✅ UPLOAD_COMPLETE_SUCCESS');
 
         return {
           'success': true,
@@ -339,6 +373,8 @@ class ProfileService {
         };
       } else {
         // Log error response for debugging
+        _debugUploadPrint(uploadId, '❌ UPLOAD_FAILED: statusCode=${response.statusCode}');
+        
         final errorBody = response.body;
         String errorMessage = 'Failed to upload file';
         try {
@@ -351,16 +387,25 @@ class ProfileService {
           errorMessage = 'Server error: ${response.statusCode}';
         }
         
+        _debugUploadPrint(uploadId, '📛 ERROR_MESSAGE: $errorMessage');
+        
         return {
           'success': false,
           'message': errorMessage,
         };
       }
     } catch (e) {
+      _debugUploadPrint(uploadId, '💥 EXCEPTION_CAUGHT: $e');
       return {
         'success': false,
         'message': 'Error uploading file: ${e.toString()}',
       };
+    }
+  }
+
+  void _debugUploadPrint(int uploadId, String message) {
+    if (kDebugMode) {
+      print('📤 FILE_UPLOAD[$uploadId]: $message');
     }
   }
 

@@ -14,7 +14,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity/screen/circle_details_screen.dart';
 import 'package:unity/widgets/animated_pay_now_button.dart';
 import 'package:unity/widgets/premium_package_bottom_sheet.dart';
-import 'package:unity/widgets/shared_app_bar.dart';
+import 'package:unity/shared_widgets/shared_app_bar.dart';
 
 class CircleJoinRequestsScreen extends StatefulWidget {
   /// 0 = Activities, 1 = Request Status
@@ -63,10 +63,14 @@ class _CircleJoinRequestsScreenState extends State<CircleJoinRequestsScreen>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
-      if (mounted) {
-        _loadCircles(silent: true);
-        _loadRequests(silent: true);
-      }
+      _loadRequests(silent: true);
+      _loadCircles(silent: true);
+      _startAutoRefresh();
+    } else if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.hidden ||
+        state == AppLifecycleState.detached) {
+      _refreshTimer?.cancel();
     }
   }
 

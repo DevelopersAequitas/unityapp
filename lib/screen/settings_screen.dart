@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:unity/services/settings_preferences_service.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
-import 'package:unity/widgets/shared_app_bar.dart';
+import 'package:unity/shared_widgets/shared_app_bar.dart';
 
 /// Settings screen:
 /// - General Settings (notification sound, alerts)

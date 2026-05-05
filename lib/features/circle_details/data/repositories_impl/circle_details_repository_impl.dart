@@ -1,7 +1,6 @@
 import '../../domain/entities/circle_details_entity.dart';
 import '../../domain/repositories/circle_details_repository.dart';
 import '../datasources/circle_details_remote_data_source.dart';
-import '../models/circle_details_model.dart';
 
 class CircleDetailsRepositoryImpl implements CircleDetailsRepository {
   final CircleDetailsRemoteDataSource remoteDataSource;
@@ -9,14 +8,12 @@ class CircleDetailsRepositoryImpl implements CircleDetailsRepository {
 
   @override
   Future<CircleDetailsEntity> getCircleDetails(String circleId) async {
-    final json = await remoteDataSource.fetchCircleDetails(circleId);
-    return CircleDetailsModel.fromJson(json);
+    return await remoteDataSource.fetchCircleDetails(circleId);
   }
 
   @override
   Future<List<CircleMemberEntity>> getCircleMembers(String circleId) async {
-    final list = await remoteDataSource.fetchCircleMembers(circleId);
-    return list.map((json) => CircleMemberModel.fromJson(json)).toList();
+    return await remoteDataSource.fetchCircleMembers(circleId);
   }
 
   @override
@@ -34,3 +31,4 @@ class CircleDetailsRepositoryImpl implements CircleDetailsRepository {
     return false;
   }
 }
+

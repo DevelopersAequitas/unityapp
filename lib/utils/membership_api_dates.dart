@@ -3,45 +3,54 @@
 
 DateTime? parseApiDateTime(dynamic value) {
   if (value == null) return null;
-  if (value is Map) {
-    final map = value.cast<dynamic, dynamic>();
-    // Common wrapped date shapes from APIs.
-    final wrappedCandidates = <dynamic>[
-      map['date'],
-      map['value'],
-      map['datetime'],
-      map['at'],
-      map['start'],
-      map['end'],
-      map['from'],
-      map['to'],
-    ];
-    for (final candidate in wrappedCandidates) {
-      final parsed = parseApiDateTime(candidate);
-      if (parsed != null) return parsed;
-    }
-    return null;
-  }
+  
   if (value is int) {
-    if (value > 1000000000000) {
-      return DateTime.fromMillisecondsSinceEpoch(value, isUtc: true);
+    DateTime? result;
+    if (value > 1000000000000000) {
+      // Microseconds
+      result = DateTime.fromMicrosecondsSinceEpoch(value, isUtc: true);
+    } else if (value > 100000000000) {
+      // Milliseconds
+      result = DateTime.fromMillisecondsSinceEpoch(value, isUtc: true);
+    } else if (value > 100000000) {
+      // Seconds
+      result = DateTime.fromMillisecondsSinceEpoch(value * 1000, isUtc: true);
     }
-    if (value > 100000000000) {
-      return DateTime.fromMillisecondsSinceEpoch(value * 1000, isUtc: true);
+    
+    if (result != null) {
+      if (result.year < 1970 || result.year > 2100) return null;
+      return result;
     }
     return null;
   }
+  
   if (value is double) {
     return parseApiDateTime(value.round());
   }
+  
+  if (value is Map) {
+    // If it's a map, it must contain a 'date' or 'value' key that we can parse as a string or int
+    final map = value.cast<dynamic, dynamic>();
+    return parseApiDateTime(map['date'] ?? map['value'] ?? map['datetime'] ?? map['at']);
+  }
+
   final s = value.toString().trim();
   if (s.isEmpty) return null;
-  var parsed = DateTime.tryParse(s);
-  if (parsed != null) return parsed;
+  
+  // Handle yyyy-MM-dd HH:mm:ss
   if (RegExp(r'^\d{4}-\d{2}-\d{2} \d').hasMatch(s)) {
-    parsed = DateTime.tryParse(s.replaceFirst(' ', 'T'));
-    if (parsed != null) return parsed;
+    final tS = s.replaceFirst(' ', 'T');
+    final parsed = DateTime.tryParse(tS);
+    if (parsed != null && parsed.year >= 1970 && parsed.year <= 2100) {
+      return parsed;
+    }
   }
+
+  var parsed = DateTime.tryParse(s);
+  if (parsed != null) {
+    if (parsed.year >= 1970 && parsed.year <= 2100) return parsed;
+  }
+  
   return null;
 }
 
@@ -50,6 +59,10 @@ String _normKey(String key) =>
 
 bool _isStartMembershipKey(String key) {
   final n = _normKey(key);
+  // Exclude common non-date keys that might contain 'start' or 'membership'
+  if (n.contains('id') || n.contains('token') || n.contains('price') || n.contains('amount')) {
+    return false;
+  }
   return (n.contains('membership') &&
           (n.contains('start') || n.endsWith('from') || n == 'from')) ||
       n == 'membershipstartsat' ||
@@ -62,8 +75,12 @@ bool _isStartMembershipKey(String key) {
 
 bool _isEndMembershipKey(String key) {
   final n = _normKey(key);
+  // Exclude common non-date keys that might contain 'end' or 'membership'
+  if (n.contains('id') || n.contains('token') || n.contains('price') || n.contains('amount')) {
+    return false;
+  }
   return (n.contains('membership') &&
-          (n.contains('end') || n.endsWith('to') || n == 'to')) ||
+          (n.contains('end') || n.contains('expiry') || n.endsWith('to') || n == 'to')) ||
       n == 'membershipexpiry' ||
       n == 'membershipexpirydt' ||
       n == 'membershipexpirydate' ||
@@ -107,6 +124,9 @@ DateTime? _searchMembershipDateDeep(
             'membershipExpiry',
             'membership_expiry_date',
             'membership_end',
+            'expires_at',
+            'expiry_date',
+            'valid_till',
             'end_date',
             'ends_at',
             'end_at',
@@ -119,6 +139,9 @@ DateTime? _searchMembershipDateDeep(
             'membershipStartAt',
             'MembershipStartDate',
             'membership_start',
+            'joined_at',
+            'joining_date',
+            'join_date',
             'start_date',
             'starts_at',
             'start_at',

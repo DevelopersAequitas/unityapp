@@ -1,13 +1,37 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:unity/screen/home_screen.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:unity/features/home/presentation/bloc/home_event.dart';
+import 'package:unity/features/home/presentation/screens/home_screen.dart';
+import 'package:unity/features/home/presentation/bloc/home_bloc.dart';
+import 'package:unity/features/home/presentation/bloc/home_state.dart';
+import 'package:unity/bloc/post_feed/post_feed_bloc.dart';
+import 'package:unity/bloc/post_feed/post_feed_event.dart';
+import 'package:unity/features/profile/presentation/bloc/profile_event.dart';
 import 'package:unity/screen/my_connections_screen.dart';
 import 'package:unity/screen/feed_screen.dart';
 import 'package:unity/screen/latest_updates_screen.dart';
 import 'package:unity/widgets/bottom_nav_bar.dart';
 import 'package:unity/widgets/activities_bottom_sheet.dart';
-import 'package:unity/services/connection_service.dart';
 import 'package:unity/widgets/home_drawer.dart';
+import 'package:unity/shared_widgets/app_snackbar.dart';
+
+import 'package:unity/services/event_bus_service.dart';
+import 'dart:async';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:unity/features/profile/presentation/bloc/profile_bloc.dart';
+import 'package:unity/features/profile/presentation/bloc/profile_state.dart';
+import 'package:unity/features/welcome_creative/presentation/widgets/welcome_creative_dialog.dart';
+import 'package:unity/features/home/presentation/widgets/expandable_post_fab.dart';
+import 'package:unity/screen/create_post_screen.dart';
+
+/// Set to `true` to show the welcome creative dialog on every app
+/// restart (debug/testing only). Set to `false` for production.
+const bool _kDebugShowWelcomeCreative = false;
+
+/// Set to `true` to force the 'Charter Investor' theme/tier for testing
+/// the welcome creative visuals.
+const bool _kDebugForceCharteredTier = false;
 
 class MainLayoutScreen extends StatefulWidget {
   final int initialIndex;
@@ -18,16 +42,16 @@ class MainLayoutScreen extends StatefulWidget {
   State<MainLayoutScreen> createState() => MainLayoutScreenState();
 }
 
-class MainLayoutScreenState extends State<MainLayoutScreen> {
+class MainLayoutScreenState extends State<MainLayoutScreen>
+    with WidgetsBindingObserver {
   late int _currentIndex;
   int? _connectionsTabIndex;
   bool? _connectionsShowOnly;
-
-  int _connectionRequestsCount = 0;
-  final ConnectionService _connectionService = ConnectionService();
+  StreamSubscription<AppEvent>? _eventSubscription;
+  bool _hasShownWelcomeDialog = false;
 
   List<Widget> get _screens => [
-    const HomeScreen(isNestedTab: true),
+    HomeScreen(isNestedTab: true),
     MyConnectionsScreen(
       showOnlyConnections: _connectionsShowOnly ?? true,
       isNestedTab: true,
@@ -42,30 +66,154 @@ class MainLayoutScreenState extends State<MainLayoutScreen> {
   void initState() {
     super.initState();
     _currentIndex = widget.initialIndex;
-    _loadConnectionRequestsCount();
+    WidgetsBinding.instance.addObserver(this);
+
+    // Start real-time updates for counts
+    context.read<HomeBloc>().add(const StartAutoRefresh());
+
+    // Listen for global events (like foreground notifications)
+    _eventSubscription = EventBusService.instance.eventStream.listen((event) {
+      // Logic for future events can go here
+    });
+
+    // Debug: show welcome creative dialog with real profile data
+    _showWelcomeDialogWhenProfileReady();
+
+    // Explicitly trigger profile load to ensure we get the membership status immediately
+    context.read<ProfileBloc>().add(const LoadProfileEvent(isOwnProfile: true));
+  }
+
+  /// Waits for [ProfileBloc] to emit [ProfileSuccess], then shows the
+  /// welcome creative dialog with the real user's data.
+  void _showWelcomeDialogWhenProfileReady() {
+    // Listen for profile loaded state
+    final bloc = context.read<ProfileBloc>();
+    final currentState = bloc.state;
+
+    // If profile is already loaded, show immediately
+    if (currentState is ProfileSuccess && !_hasShownWelcomeDialog) {
+      _hasShownWelcomeDialog = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _showWelcomeDialogFromProfile(currentState.profile);
+      });
+      return;
+    }
+
+    // Otherwise listen for the first ProfileSuccess emission
+    late StreamSubscription<ProfileState> sub;
+    sub = bloc.stream.listen((state) {
+      if (state is ProfileSuccess && !_hasShownWelcomeDialog && mounted) {
+        _hasShownWelcomeDialog = true;
+        _showWelcomeDialogFromProfile(state.profile);
+        sub.cancel();
+      }
+    });
+  }
+
+  void _showWelcomeDialogFromProfile(
+    dynamic profile, // ProfileEntity
+  ) async {
+    final status = profile.membershipStatus;
+
+    // 1. Filter: Don't show anything for free or trial users
+    if (status == null ||
+        status.toLowerCase().contains('free') ||
+        status.toLowerCase().contains('trial')) {
+      return;
+    }
+
+    final tier = _mapMembershipTier(status);
+    final name = profile.fullName ?? '';
+    final designation = profile.designation ?? '';
+    final company = profile.companyName ?? '';
+    final avatar = profile.avatar;
+
+    // 2. Persistance: Check if we've already shown the creative for this specific status
+    final prefs = await SharedPreferences.getInstance();
+    final storageKey =
+        'welcome_creative_shown_${status.toLowerCase().replaceAll(' ', '_')}';
+    final hasBeenShown = prefs.getBool(storageKey) ?? false;
+
+    // 3. Logic: Show if it's the first time OR if the debug flag is enabled
+    if (!hasBeenShown || _kDebugShowWelcomeCreative) {
+      // Mark as shown immediately (or after delay, but best to mark now to avoid race)
+      if (!hasBeenShown && !_kDebugShowWelcomeCreative) {
+        await prefs.setBool(storageKey, true);
+      }
+
+      // Wait for 3 seconds after profile/home is ready
+      await Future.delayed(const Duration(seconds: 3));
+
+      if (!mounted) return;
+
+      WelcomeCreativeDialog.show(
+        context,
+        memberName: name,
+        membershipTier: tier,
+        designation: designation,
+        companyName: company,
+        avatarUrl: avatar,
+      );
+    }
+  }
+
+  /// Maps API `membership_status` to a user-friendly tier label.
+  String _mapMembershipTier(String? status) {
+    // Debug Override: Force Chartered visuals for testing
+    if (_kDebugForceCharteredTier) return 'Charter Investor';
+
+    if (status == null) return 'Unity Peer';
+
+    final lowerStatus = status.toLowerCase().trim();
+
+    // Specific API tags requested
+    if (lowerStatus == 'only unity peer') return 'Only Unity Peer';
+    if (lowerStatus == 'charter investor') return 'Charter Investor';
+
+    // Backups / Mapping
+    switch (lowerStatus) {
+      case 'chartered_peer':
+      case 'chartered':
+        return 'Chartered Peer';
+      case 'unity_peer':
+        return 'Unity Peer';
+      case 'free_peer':
+      case 'free_trial_peer':
+        return 'Free Peer';
+      default:
+        // Fallback: return the status text as is if not caught by free check
+        return status;
+    }
+  }
+
+  @override
+  void dispose() {
+    _eventSubscription?.cancel();
+    context.read<HomeBloc>().add(const StopAutoRefresh());
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      // Resume real-time updates and trigger immediate refresh
+      context.read<HomeBloc>().add(const StartAutoRefresh());
+      context.read<PostFeedBloc>().add(const RefreshPostsEvent());
+      context.read<HomeBloc>().add(const FetchHomeStats(silent: true));
+    } else if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.hidden ||
+        state == AppLifecycleState.detached) {
+      // Stop updates when app is in background to save battery/data
+      context.read<HomeBloc>().add(const StopAutoRefresh());
+    }
   }
 
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
 
   void openDrawer() {
     _scaffoldKey.currentState?.openDrawer();
-  }
-
-  Future<void> _loadConnectionRequestsCount() async {
-    try {
-      final requests = await _connectionService.getConnectionRequests();
-      if (mounted) {
-        setState(() {
-          _connectionRequestsCount = requests.length;
-        });
-      }
-    } catch (e) {
-      debugPrint('Error loading connection requests count in main layout: \$e');
-    }
-  }
-
-  void refreshRequestsCount() {
-    _loadConnectionRequestsCount();
   }
 
   void _onTabTapped(int index) {
@@ -82,41 +230,81 @@ class MainLayoutScreenState extends State<MainLayoutScreen> {
     setState(() {
       _currentIndex = index;
       if (connectionsTab != null) _connectionsTabIndex = connectionsTab;
-      if (connectionsShowOnly != null)
+      if (connectionsShowOnly != null) {
         _connectionsShowOnly = connectionsShowOnly;
+      }
     });
   }
 
+  DateTime? _lastBackPressTime;
+
   Future<bool> _onWillPop() async {
+    final now = DateTime.now();
+
     if (_currentIndex != 0) {
       setState(() {
         _currentIndex = 0;
       });
-      return false; // Prevent popping, we just switched to tab 0
+      return false;
     }
-    return true; // Allow quitting the app
+
+    if (_lastBackPressTime == null ||
+        now.difference(_lastBackPressTime!) > const Duration(seconds: 2)) {
+      _lastBackPressTime = now;
+      if (mounted) {
+        AppSnackBar.show(context, message: 'Press Back Again To Exit');
+      }
+      return false;
+    }
+    return true;
   }
 
   @override
   Widget build(BuildContext context) {
     return PopScope(
-      canPop: _currentIndex == 0,
-      onPopInvokedWithResult: (didPop, result) {
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) async {
         if (didPop) return;
-        _onWillPop();
+        final shouldPop = await _onWillPop();
+        if (shouldPop && mounted) {
+          SystemNavigator.pop();
+        }
       },
-      child: Scaffold(
-        key: _scaffoldKey,
-        drawer: const HomeDrawer(),
-        body: IndexedStack(
-          index: _currentIndex == 2 ? 0 : _currentIndex,
-          children: _screens,
-        ),
-        bottomNavigationBar: BottomNavBar(
-          currentIndex: _currentIndex,
-          onTap: _onTabTapped,
-          requestsCount: _connectionRequestsCount,
-        ),
+      child: BlocBuilder<HomeBloc, HomeState>(
+        builder: (context, homeState) {
+          return Scaffold(
+            key: _scaffoldKey,
+            extendBody: true,
+            drawer: const HomeDrawer(),
+            floatingActionButton: _currentIndex == 0
+                ? ExpandablePostFAB(
+                    onTap: () async {
+                      final result = await Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => const CreatePostScreen(),
+                        ),
+                      );
+                      if (result == true && mounted) {
+                        context.read<PostFeedBloc>().add(
+                          const RefreshPostsEvent(),
+                        );
+                      }
+                    },
+                  )
+                : null,
+            body: IndexedStack(
+              index: _currentIndex == 2 ? 0 : _currentIndex,
+              children: _screens,
+            ),
+            bottomNavigationBar: BottomNavBar(
+              currentIndex: _currentIndex,
+              onTap: _onTabTapped,
+              requestsCount: homeState.connectionRequestsCount,
+              meetingRequestsCount: homeState.meetingRequestsCount,
+            ),
+          );
+        },
       ),
     );
   }

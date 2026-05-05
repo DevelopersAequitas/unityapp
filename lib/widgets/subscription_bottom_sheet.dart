@@ -170,6 +170,7 @@ class _SubscriptionSheetState extends State<_SubscriptionSheet> {
   }
 
   Future<void> _startCheckout(_SubscriptionPlan plan) async {
+    if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
@@ -201,6 +202,7 @@ class _SubscriptionSheetState extends State<_SubscriptionSheet> {
         final checkoutUrl = checkoutUrlRaw?.trim();
 
         if (checkoutUrl == null || checkoutUrl.isEmpty) {
+          if (!mounted) return;
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(
@@ -217,6 +219,7 @@ class _SubscriptionSheetState extends State<_SubscriptionSheet> {
         try {
           uri = Uri.parse(checkoutUrl);
         } catch (_) {
+          if (!mounted) return;
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(
@@ -233,6 +236,7 @@ class _SubscriptionSheetState extends State<_SubscriptionSheet> {
         print('Opening checkout URL: $checkoutUrl');
 
         final canOpen = await canLaunchUrl(uri);
+        if (!mounted) return;
         if (!canOpen) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
@@ -250,6 +254,7 @@ class _SubscriptionSheetState extends State<_SubscriptionSheet> {
           uri,
           mode: LaunchMode.externalApplication,
         );
+        if (!mounted) return;
         if (!launched) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
@@ -264,6 +269,7 @@ class _SubscriptionSheetState extends State<_SubscriptionSheet> {
           widget.onPurchased?.call(plan.code);
         }
       } else {
+        if (!mounted) return;
         final errorMessage = _apiService.extractErrorMessage(response);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(

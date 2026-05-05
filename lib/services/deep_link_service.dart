@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:unity/main.dart';
 import 'package:unity/screen/register_screen.dart';
 import 'package:unity/services/auth_storage.dart';
+import 'package:unity/screen/member_profile_screen.dart';
 
 class DeepLinkService {
   DeepLinkService._();
@@ -30,19 +31,71 @@ class DeepLinkService {
 
   void _handleUri(Uri uri) {
     debugPrint('[DeepLink] Handling URI: $uri');
+    debugPrint('[DeepLink] Scheme: ${uri.scheme}, Host: ${uri.host}, Path: ${uri.path}, Query: ${uri.queryParameters}');
     
-    // Custom Scheme: peersunity://register?ref=CODE
+    // 1. Custom Scheme: peersunity://
     if (uri.scheme == 'peersunity') {
-      final refCode = uri.queryParameters['ref'];
+      String? profileId;
+      String? refCode;
+
+      // Handle profile: peersunity://profile/USER_ID or peersunity:///profile/USER_ID
+      if (uri.host == 'profile') {
+        profileId = uri.pathSegments.isNotEmpty ? uri.pathSegments.first : null;
+      } else if (uri.pathSegments.isNotEmpty && uri.pathSegments.first == 'profile') {
+        profileId = uri.pathSegments.length > 1 ? uri.pathSegments[1] : null;
+      }
+      
+      // Fallback: check query parameters for ?profile=ID or ?id=ID
+      profileId ??= uri.queryParameters['profile'] ?? uri.queryParameters['id'];
+
+      if (profileId != null && profileId.isNotEmpty) {
+        // Sanitize profileId (remove trailing slashes or spaces)
+        profileId = profileId.replaceAll('/', '').trim();
+        _navigateToProfile(profileId);
+        return;
+      }
+
+      // Handle registration: peersunity://register?ref=CODE
+      refCode = uri.queryParameters['ref'] ?? (uri.host == 'register' ? (uri.pathSegments.isNotEmpty ? uri.pathSegments.first : null) : null);
       if (refCode != null && refCode.isNotEmpty) {
         _navigateToRegistration(refCode);
+        return;
       }
     }
-    // Universal Link: https://peersunity.com/register?ref=CODE
-    else if (uri.host == 'peersunity.com' && uri.path.contains('register')) {
-      final refCode = uri.queryParameters['ref'];
-      if (refCode != null && refCode.isNotEmpty) {
-        _navigateToRegistration(refCode);
+    // 2. Universal Link: https://peersunity.com/
+    else if (uri.host.contains('peersunity.com')) {
+      // Registration: https://peersunity.com/register?ref=CODE
+      if (uri.path.contains('register') || uri.queryParameters.containsKey('ref')) {
+        final refCode = uri.queryParameters['ref'];
+        if (refCode != null && refCode.isNotEmpty) {
+          _navigateToRegistration(refCode);
+          return;
+        }
+      } 
+      
+      // Profile: https://peersunity.com/profile/ID or https://peersunity.com/?profile=ID
+      if (uri.path.contains('profile') || uri.queryParameters.containsKey('profile') || uri.queryParameters.containsKey('id')) {
+        String? profileId = uri.queryParameters['profile'] ?? uri.queryParameters['id'];
+        
+        // Fallback to path segment if not in query params
+        if (profileId == null || profileId.isEmpty) {
+          if (uri.pathSegments.length >= 2 && uri.pathSegments[0] == 'profile') {
+            profileId = uri.pathSegments[1];
+          } else if (uri.pathSegments.isNotEmpty) {
+            // Check if first segment is the ID (e.g., peersunity.com/123)
+            // But only if it's not a known route
+            final first = uri.pathSegments.first;
+            if (first != 'profile' && first != 'register') {
+              profileId = first;
+            }
+          }
+        }
+
+        if (profileId != null && profileId.isNotEmpty) {
+          profileId = profileId.replaceAll('/', '').trim();
+          _navigateToProfile(profileId);
+          return;
+        }
       }
     }
   }
@@ -50,12 +103,7 @@ class DeepLinkService {
   void _navigateToRegistration(String refCode) {
     debugPrint('[DeepLink] Navigating to registration with code: $refCode');
     
-    final navigator = rootNavigatorKey.currentState;
-    if (navigator == null) return;
-
-    // Use a small delay to ensure the navigator is ready
-    Future.microtask(() async {
-      // If user is already logged in, don't show registration
+    _waitForNavigatorAndNavigate((navigator) async {
       final authStorage = AuthStorage();
       final token = await authStorage.getToken();
       
@@ -69,6 +117,41 @@ class DeepLinkService {
           builder: (context) => RegisterScreen(referralCode: refCode),
         ),
       );
+    });
+  }
+
+  void _navigateToProfile(String profileId) {
+    debugPrint('[DeepLink] Navigating to profile: $profileId');
+    
+    _waitForNavigatorAndNavigate((navigator) async {
+      final authStorage = AuthStorage();
+      final token = await authStorage.getToken();
+      
+      if (token == null || token.isEmpty) {
+        debugPrint('[DeepLink] User is not logged in, cannot view profile');
+        return;
+      }
+
+      navigator.push(
+        MaterialPageRoute(
+          builder: (context) => MemberProfileScreen(memberId: profileId),
+        ),
+      );
+    });
+  }
+
+  void _waitForNavigatorAndNavigate(Function(NavigatorState) onNavigate) {
+    if (rootNavigatorKey.currentState != null) {
+      onNavigate(rootNavigatorKey.currentState!);
+      return;
+    }
+
+    // If navigator is not ready (e.g. app launched from terminated state), wait for it
+    Timer.periodic(const Duration(milliseconds: 100), (timer) {
+      if (rootNavigatorKey.currentState != null) {
+        timer.cancel();
+        onNavigate(rootNavigatorKey.currentState!);
+      }
     });
   }
 

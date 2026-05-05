@@ -5,7 +5,7 @@ import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/widgets/bottom_nav_bar.dart';
 import 'package:unity/services/api_service.dart';
 import 'package:unity/services/auth_storage.dart';
-import 'package:unity/screen/home_screen.dart';
+import 'package:unity/features/home/presentation/screens/home_screen.dart';
 import 'package:unity/screen/my_connections_screen.dart';
 import 'package:unity/screen/my_activity_screen.dart';
 import 'package:unity/screen/latest_updates_screen.dart';
@@ -13,7 +13,7 @@ import 'package:unity/screen/register_visitor_history_screen.dart';
 import 'package:unity/widgets/activities_bottom_sheet.dart';
 import 'package:unity/services/register_visitor_history_storage.dart';
 import 'package:intl/intl.dart';
-import 'package:unity/widgets/shared_app_bar.dart';
+import 'package:unity/shared_widgets/shared_app_bar.dart';
 
 /// Register A Visitor form – same design as Recommend A Peer (no numbers in titles).
 /// Submits to https://peersunity.com/api/v1/forms/register-visitor

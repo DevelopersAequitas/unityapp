@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:unity/screen/main_layout_screen.dart';
-import 'package:unity/widgets/shared_app_bar.dart';
+import 'package:unity/shared_widgets/shared_app_bar.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
@@ -12,6 +12,7 @@ import 'package:unity/screen/my_network_screen.dart';
 import 'package:unity/widgets/activities_bottom_sheet.dart';
 import 'package:unity/screen/chat_list_screen.dart';
 import 'package:unity/features/requirements/presentation/screens/incompleted_requirements_screen.dart';
+import 'package:unity/screen/tutorials_screen.dart';
 
 /// Highlight hub (formerly Latest): leadership, recommend peer, visitors, etc.
 /// Kept separate from the timeline feed, similar
@@ -592,13 +593,26 @@ class _LatestUpdatesScreenState extends State<LatestUpdatesScreen> {
         ),
       ),
       _HighlightDefinition(
-        icon: Icons.emoji_events_rounded, 
+        icon: Icons.emoji_events_rounded,
         title: 'Entrepreneur certificate',
         gradientColors: const [Color(0xFFCA8A04), Color(0xFFEAB308)],
         onTap: () => _launchExternalUrl(
           'https://peersglobal.com/entrepreneur-certification/',
         ),
       ),
+      // _HighlightDefinition(
+      //   icon: Icons.video_library_rounded,
+      //   title: 'Tutorials',
+      //   gradientColors: const [Color(0xFFEF4444), Color(0xFFDC2626)],
+      //   onTap: () {
+      //     Navigator.push(
+      //       context,
+      //       MaterialPageRoute(
+      //         builder: (context) => const TutorialsScreen(),
+      //       ),
+      //     );
+      //   },
+      // ),
     ];
 
     final circleComingSoonItems = <_HighlightDefinition>[

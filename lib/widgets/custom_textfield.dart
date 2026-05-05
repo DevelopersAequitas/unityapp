@@ -2,11 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 
 /// CustomTextField - Reusable text input widget
-/// 
+///
 /// This widget provides a consistent text field design across the app
 /// with support for validation, labels, hints, and password visibility.
 class CustomTextField extends StatefulWidget {
-  final TextEditingController controller;
+  final TextEditingController? controller;
   final String label;
   final String hint;
   final bool obscureText;
@@ -17,12 +17,14 @@ class CustomTextField extends StatefulWidget {
   final int? maxLines;
   final bool enabled;
   final TextCapitalization textCapitalization;
+  final Widget? prefixIcon;
+  final Widget? suffixIcon;
 
   const CustomTextField({
     super.key,
-    required this.controller,
-    required this.label,
     required this.hint,
+    this.label = '',
+    this.controller,
     this.obscureText = false,
     this.keyboardType = TextInputType.text,
     this.validator,
@@ -31,6 +33,8 @@ class CustomTextField extends StatefulWidget {
     this.maxLines = 1,
     this.enabled = true,
     this.textCapitalization = TextCapitalization.none,
+    this.prefixIcon,
+    this.suffixIcon,
   });
 
   @override
@@ -52,12 +56,14 @@ class _CustomTextFieldState extends State<CustomTextField> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         // Label
-        Text(
-          widget.label,
-          style: AppTypography.inputLabel.withColor(Colors.grey.shade700),
-        ),
-        const SizedBox(height: 8),
-        
+        if (widget.label.isNotEmpty) ...[
+          Text(
+            widget.label,
+            style: AppTypography.inputLabel.withColor(Colors.grey.shade700),
+          ),
+          const SizedBox(height: 8),
+        ],
+
         // Text Field
         TextFormField(
           controller: widget.controller,
@@ -71,6 +77,7 @@ class _CustomTextFieldState extends State<CustomTextField> {
           enabled: widget.enabled,
           decoration: InputDecoration(
             hintText: widget.hint,
+            prefixIcon: widget.prefixIcon,
             hintStyle: AppTypography.inputHint.withColor(Colors.grey.shade400),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(10),
@@ -102,7 +109,7 @@ class _CustomTextFieldState extends State<CustomTextField> {
               vertical: 16,
             ),
             // Show password visibility toggle for password fields
-            suffixIcon: widget.obscureText
+            suffixIcon: widget.suffixIcon ?? (widget.obscureText
                 ? IconButton(
                     icon: Icon(
                       _obscureText
@@ -116,11 +123,10 @@ class _CustomTextFieldState extends State<CustomTextField> {
                       });
                     },
                   )
-                : null,
+                : null),
           ),
         ),
       ],
     );
   }
 }
-

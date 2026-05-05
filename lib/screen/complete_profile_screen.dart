@@ -8,7 +8,7 @@ import 'package:unity/widgets/custom_button.dart';
 import 'package:unity/services/profile_service.dart';
 import 'package:unity/services/auth_storage.dart';
 import 'package:intl/intl.dart';
-import 'package:unity/widgets/shared_app_bar.dart';
+import 'package:unity/shared_widgets/shared_app_bar.dart';
 
 /// CompleteProfileScreen - Form to complete user profile
 ///

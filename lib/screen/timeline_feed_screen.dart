@@ -5,13 +5,13 @@ import 'package:unity/bloc/post_feed/post_feed_event.dart';
 import 'package:unity/bloc/post_feed/post_feed_state.dart';
 import 'package:unity/models/post_model.dart';
 import 'package:unity/theme/typography/app_typography.dart';
-import 'package:unity/widgets/post_card.dart';
-import 'package:unity/widgets/shared_app_bar.dart';
+import 'package:unity/features/home/presentation/widgets/post_card/post_card.dart';
+import 'package:unity/shared_widgets/shared_app_bar.dart';
 import 'package:unity/widgets/comment_bottom_sheet.dart';
 import 'package:unity/widgets/shimmer_widget.dart';
 import 'package:unity/widgets/bottom_nav_bar.dart';
 import 'package:unity/theme/color/app_color.dart';
-import 'package:unity/screen/home_screen.dart';
+import 'package:unity/features/home/presentation/screens/home_screen.dart';
 import 'package:unity/screen/my_connections_screen.dart';
 import 'package:unity/screen/my_activity_screen.dart';
 import 'package:unity/screen/latest_updates_screen.dart';
@@ -259,7 +259,9 @@ class _TimelineFeedScreenState extends State<TimelineFeedScreen> {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Block User'),
-        content: Text('Are you sure you want to block ${post.userName}? All their posts will be removed from your feed.'),
+        content: Text(
+          'Are you sure you want to block ${post.userName}? All their posts will be removed from your feed.',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
@@ -281,48 +283,6 @@ class _TimelineFeedScreenState extends State<TimelineFeedScreen> {
           const SnackBar(content: Text('User blocked successfully')),
         );
       }
-    }
-  }
-
-  void _onTabTapped(int index) {
-    setState(() {
-      _currentIndex = index;
-    });
-
-    switch (index) {
-      case 0:
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(builder: (context) => const HomeScreen()),
-        );
-        break;
-      case 1:
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(
-            builder: (context) => const MyConnectionsScreen(
-              showOnlyConnections: true,
-              bottomNavIndex: 1, // Highlight My Peers tab
-            ),
-          ),
-        );
-        break;
-      case 2:
-        // Open unified activities bottom sheet from center (+) button
-        showActivitiesBottomSheet(context);
-        break;
-      case 3:
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(builder: (context) => const MyActivityScreen()),
-        );
-        break;
-      case 4:
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(builder: (context) => const LatestUpdatesScreen()),
-        );
-        break;
     }
   }
 

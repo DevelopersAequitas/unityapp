@@ -6,7 +6,7 @@ import 'package:unity/features/leadership_chat/presentation/bloc/leadership_chat
 import 'package:unity/models/circle_model.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
-import 'package:unity/widgets/shared_app_bar.dart';
+import 'package:unity/shared_widgets/shared_app_bar.dart';
 // removed SharedAppBar import
 
 class LeadershipAppBar extends StatelessWidget implements PreferredSizeWidget {

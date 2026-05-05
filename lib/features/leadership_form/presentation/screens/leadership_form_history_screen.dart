@@ -7,7 +7,7 @@ import 'package:unity/features/leadership_form/presentation/bloc/leadership_form
 import 'package:unity/features/leadership_form/presentation/bloc/leadership_form_state_event.dart';
 import 'package:unity/features/leadership_form/presentation/widgets/submission_list.dart';
 import 'package:unity/services/api_service.dart';
-import 'package:unity/widgets/shared_app_bar.dart';
+import 'package:unity/shared_widgets/shared_app_bar.dart';
 import 'package:unity/widgets/bottom_nav_bar.dart';
 
 class LeadershipFormHistoryScreen extends StatelessWidget {

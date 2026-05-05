@@ -38,11 +38,13 @@ lib/features/<feature_name>/
 - Write business logic inside the UI.
 - Call APIs or services directly from widgets.
 - Write massive screens (> 300 lines).
+- **Use `.withOpacity()` for color transparency (deprecated).**
 
 ### ✅ MUST
 - Use `StatelessWidget` combined with **BLoC** for state management.
 - Split UI into small, reusable components.
 - Follow the rule: **One Screen = Multiple Widget Files**.
+- **Use `.withValues(alpha: ...)` for color transparency.**
 
 ---
 
@@ -179,6 +181,35 @@ Always use feature-based clear naming:
 
 ---
 
+## 🏗️ 12. Shared Widgets & Common Utilities
+
+To maintain design consistency and reduce duplication, always use shared components for cross-feature UI patterns.
+
+- **MUST**: Place all globally used widgets in `lib/shared_widgets/`.
+- **MUST**: Use **AppSnackBar** for all user notifications (Success, Error, Info, Warning). Never use `ScaffoldMessenger.of(context).showSnackBar()` directly with ad-hoc styling.
+- **MUST**: Use **PrimaryPillButton** or equivalent shared buttons instead of creating local custom buttons.
+
+> **"If a UI element is used in more than one feature, it belongs in lib/shared_widgets/."**
+
+---
+
+## 🌐 13. API Standards (Centralized Endpoints)
+
+To ensure consistency and ease of maintenance, all API-related strings must be centralized.
+
+- **MUST**: Manage all API base URLs and paths in `lib/core/constants/api_endpoints.dart`.
+- **MUST**: Use the `ApiEndpoints` class for all network requests.
+- **❌ DO NOT**: Hardcode API endpoint strings inside DataSources or Repositories.
+- **❌ DO NOT**: Hardcode the Base URL anywhere except in the `ApiEndpoints` class.
+
+### Example Usage:
+```dart
+// data/datasources/remote_data_source.dart
+final response = await apiService.get(ApiEndpoints.notifications);
+```
+
+---
+
 ## 🔥 Final Golden Rules
 
 *   **UI** = The "Dumb" Body.
@@ -186,6 +217,7 @@ Always use feature-based clear naming:
 *   **UseCase** = The "Specific" Action.
 *   **Repository** = The "Connected" Bridge.
 *   **DataSource** = The "Raw" Source.
+*   **ApiEndpoints** = The "Central" Map.
 
 ### 🧠 One-line Mindset
-> **"The UI should never know where the data comes from or how it is processed."**
+> **"The UI should never know where the data comes from, and the Data Layer should never hardcode where it's going."**

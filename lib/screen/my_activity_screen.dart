@@ -1,21 +1,26 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:unity/bloc/coin/coin_event.dart';
 import 'package:unity/features/requirements/presentation/screens/my_requirements_screen.dart';
 import 'package:unity/screen/main_layout_screen.dart';
 import 'package:unity/theme/color/app_color.dart';
-import 'package:unity/theme/typography/app_typography.dart'; 
+import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/bloc/coin/coin_bloc.dart';
 import 'package:unity/bloc/coin/coin_state.dart';
 import 'package:unity/widgets/coin_notification_dialog.dart';
 import 'package:unity/services/coin_service.dart';
 import 'package:unity/services/settings_preferences_service.dart';
 import 'package:unity/screen/business_deals_screen.dart';
-import 'package:unity/screen/p2p_meetings_screen.dart'; 
+import 'package:unity/screen/p2p_meetings_screen.dart';
 import 'package:unity/screen/referrals_screen.dart';
 import 'package:unity/screen/testimonials_screen.dart';
-import 'package:unity/screen/ask_form_screen.dart'; 
+import 'package:unity/screen/ask_form_screen.dart';
+import 'package:unity/screen/add_impect_screen.dart';
+import 'package:unity/screen/find_build_collaborations_screen.dart';
+import 'package:unity/screen/register_visitor_form_screen.dart';
+import 'package:unity/screen/claim_your_coin_screen.dart';
 import 'package:unity/widgets/activities_bottom_sheet.dart';
-import 'package:unity/widgets/shared_app_bar.dart';
+import 'package:unity/shared_widgets/shared_app_bar.dart';
 
 class MyActivityScreen extends StatefulWidget {
   const MyActivityScreen({super.key});
@@ -193,7 +198,7 @@ class _MyActivityScreenState extends State<MyActivityScreen> {
             backgroundColor: Colors.white,
             elevation: 0,
 
-            title: Text('Circles', style: AppTypography.headingLarge),
+            title: Text('My Activities', style: AppTypography.headingLarge),
             centerTitle: false,
             bottom: PreferredSize(
               preferredSize: const Size.fromHeight(1),
@@ -203,36 +208,46 @@ class _MyActivityScreenState extends State<MyActivityScreen> {
               ),
             ),
           ),
-          body: Center(
-            child: Padding(
-              padding: EdgeInsets.symmetric(horizontal: scale(24)),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Container(
-                    padding: EdgeInsets.all(scale(18)),
-                    decoration: BoxDecoration(
-                      color: AppColor.primaryUltraLight,
-                      shape: BoxShape.circle,
-                    ),
-                    child: Icon(
-                      Icons.groups_2_outlined,
-                      color: AppColor.buttonbackgroundcolor,
-                      size: scale(32),
-                    ),
+          body: Column(
+            children: [
+              Expanded(
+                child: GridView.builder(
+                  padding: EdgeInsets.all(scale(16)),
+                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: _getCrossAxisCount(context),
+                    crossAxisSpacing: scale(16),
+                    mainAxisSpacing: scale(16),
+                    childAspectRatio: _getCardAspectRatio(context),
                   ),
-                  SizedBox(height: scale(16)),
-                  Text(
-                    'Explore and join circle that matches your interests.',
-                    textAlign: TextAlign.center,
-                    style: AppTypography.body.medium.withColor(
-                      AppColor.textSecondary,
-                    ),
-                  ),
-                ],
+                  itemCount: _activities.length,
+                  itemBuilder: (context, index) {
+                    final activity = _activities[index];
+                    return _buildEnhancedActivityCard(
+                      context,
+                      icon: activity['icon'],
+                      title: activity['title'],
+                      gradientColors: activity['gradientColors'],
+                      onTap: () async {
+                        final result = await Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => activity['screen'],
+                          ),
+                        );
+
+                        if (activity['refreshCoins'] == true &&
+                            mounted &&
+                            result == true) {
+                          context.read<CoinBloc>().add(
+                            const RefreshCoinsEvent(),
+                          );
+                        }
+                      },
+                    );
+                  },
+                ),
               ),
-            ),
+            ],
           ),
           // bottomNavigationBar: BottomNavBar(
           //   currentIndex: _currentIndex,
@@ -245,45 +260,73 @@ class _MyActivityScreenState extends State<MyActivityScreen> {
 
   final List<Map<String, dynamic>> _activities = [
     {
+      'icon': Icons.add_task_rounded,
+      'title': 'Add Impact',
+      'gradientColors': [Color(0xFF0EA5E9), Color(0xFF22C55E)],
+      'screen': const AddImpectScreen(),
+      'refreshCoins': true,
+    },
+    {
+      'icon': Icons.add_circle_outline,
+      'title': 'Collaborations',
+      'gradientColors': [Color(0xFF2563EB), Color(0xFF7C3AED)],
+      'screen': const FindBuildCollaborationsScreen(),
+      'refreshCoins': false,
+    },
+    {
       'icon': Icons.business_center_rounded,
       'title': 'Business Deal',
       'gradientColors': [Color(0xFF6366F1), Color(0xFF8B5CF6)],
-      'screen': BusinessDealsScreen(),
+      'screen': const BusinessDealsScreen(),
       'refreshCoins': true,
     },
     {
       'icon': Icons.people_alt_rounded,
       'title': 'P2P Meeting',
       'gradientColors': [Color(0xFF06B6D4), Color(0xFF3B82F6)],
-      'screen': P2PMeetingsScreen(),
+      'screen': const P2PMeetingsScreen(),
       'refreshCoins': false,
     },
     {
       'icon': Icons.description_rounded,
       'title': 'Requirement',
       'gradientColors': [Color(0xFF10B981), Color(0xFF059669)],
-      'screen': MyRequirementsScreen(),
+      'screen': const MyRequirementsScreen(),
       'refreshCoins': true,
     },
     {
       'icon': Icons.swap_horiz_rounded,
       'title': 'Referral',
       'gradientColors': [Color(0xFFF59E0B), Color(0xFFEF4444)],
-      'screen': ReferralsScreen(),
+      'screen': const ReferralsScreen(),
       'refreshCoins': true,
     },
     {
       'icon': Icons.rate_review_rounded,
       'title': 'Testimonial',
       'gradientColors': [Color(0xFFEC4899), Color(0xFFBE185D)],
-      'screen': TestimonialsScreen(),
+      'screen': const TestimonialsScreen(),
       'refreshCoins': true,
     },
     {
       'icon': Icons.feedback_rounded,
       'title': 'Submit Feedback',
       'gradientColors': [Color(0xFF6366F1), Color(0xFF4F46E5)],
-      'screen': AskFormScreen(),
+      'screen': const AskFormScreen(),
+      'refreshCoins': true,
+    },
+    {
+      'icon': Icons.person_pin_circle_rounded,
+      'title': 'Register Visitor',
+      'gradientColors': [Color(0xFF10B981), Color(0xFF059669)],
+      'screen': const RegisterVisitorFormScreen(),
+      'refreshCoins': true,
+    },
+    {
+      'icon': Icons.circle,
+      'title': 'Claim Your Coin',
+      'gradientColors': [Color(0xFF10B981), Color(0xFF22C55E)],
+      'screen': const ClaimYourCoinScreen(),
       'refreshCoins': true,
     },
   ];

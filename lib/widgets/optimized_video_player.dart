@@ -1,6 +1,11 @@
 import 'dart:async';
+import 'dart:io';
+import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
+import 'package:path_provider/path_provider.dart';
 import 'package:video_player/video_player.dart';
 import 'package:unity/utils/media_url_utils.dart';
 import 'package:visibility_detector/visibility_detector.dart';
@@ -31,12 +36,19 @@ class _OptimizedVideoPlayerState extends State<OptimizedVideoPlayer> {
   static const double _playVisibilityThreshold = 0.6;
 
   VideoPlayerController? _controller;
+  File? _fallbackVideoFile;
   bool _isInitializing = false;
+  bool _isDownloadingFallback = false;
   bool _hasError = false;
   String _errorMessage = '';
   int _retryCount = 0;
   bool _isVisible = false;
   bool _isMuted = false;
+
+  // DEBUG: Store detailed error information
+  Object? _lastException;
+  String _lastExceptionType = '';
+  String? _lastErrorUrl;
 
   @override
   void initState() {
@@ -67,12 +79,15 @@ class _OptimizedVideoPlayerState extends State<OptimizedVideoPlayer> {
     final resolvedUrl = MediaUrlUtils.resolveMediaUrl(widget.videoUrl);
 
     if (resolvedUrl.isEmpty) {
+      print('❌ OptimizedVideoPlayer: Invalid video URL');
       setState(() {
         _hasError = true;
         _errorMessage = 'Invalid video URL';
       });
       return;
     }
+
+    print('\n🎬 OptimizedVideoPlayer: INIT_START - URL: $resolvedUrl');
 
     setState(() {
       _isInitializing = true;
@@ -86,49 +101,192 @@ class _OptimizedVideoPlayerState extends State<OptimizedVideoPlayer> {
           resolvedUrl.startsWith('http://') ||
           resolvedUrl.startsWith('https://');
 
-      controller = isNetwork
-          ? VideoPlayerController.networkUrl(
-              Uri.parse(resolvedUrl),
-              httpHeaders: const {'Accept': '*/*'},
-            )
-          : VideoPlayerController.asset(resolvedUrl);
+      print(
+        '🌐 OptimizedVideoPlayer: Network=$isNetwork, Platform=${Platform.operatingSystem}',
+      );
 
-      await controller.initialize().timeout(_initializeTimeout);
+      controller = await _createInitializedController(
+        resolvedUrl,
+        isNetwork: isNetwork,
+      );
 
-      if (!mounted) {
-        controller.dispose();
-        return;
-      }
-
-      await controller.setLooping(widget.loop);
-      await controller.setVolume(_isMuted ? 0 : 1);
-
-      setState(() {
-        _controller = controller;
-        _isInitializing = false;
-      });
-
-      if (widget.autoPlay && _isVisible) {
-        await controller.play();
-      }
-    } catch (e) {
-      controller?.dispose();
-
+      await _attachController(controller);
+      print('✅ OptimizedVideoPlayer: READY_TO_PLAY\n');
+    } catch (e, stackTrace) {
       if (!mounted) return;
 
-      setState(() {
-        _hasError = true;
-        _isInitializing = false;
-        _errorMessage = e is TimeoutException
-            ? 'Video load timed out'
-            : 'Failed to load video';
-      });
+      if (_shouldTryLocalFallback(e)) {
+        print('↩️ OptimizedVideoPlayer: attempting iOS local-file fallback');
+
+        try {
+          final localFile = await _downloadVideoToTemporaryFile(resolvedUrl);
+          _fallbackVideoFile = localFile;
+
+          controller?.dispose();
+          controller = await _createInitializedController(
+            localFile.path,
+            isNetwork: false,
+            useLocalFile: true,
+          );
+
+          await _attachController(controller);
+          print('✅ OptimizedVideoPlayer: LOCAL_FILE_FALLBACK_READY\n');
+          return;
+        } catch (fallbackError, fallbackStackTrace) {
+          controller?.dispose();
+          _logVideoLoadFailure(
+            fallbackError,
+            fallbackStackTrace,
+            resolvedUrl,
+            fallbackAttempt: true,
+          );
+          return;
+        }
+      }
+
+      controller?.dispose();
+      _logVideoLoadFailure(e, stackTrace, resolvedUrl);
     }
   }
 
+  Future<VideoPlayerController> _createInitializedController(
+    String source, {
+    required bool isNetwork,
+    bool useLocalFile = false,
+  }) async {
+    final controller = useLocalFile
+        ? VideoPlayerController.file(File(source))
+        : isNetwork
+        ? VideoPlayerController.networkUrl(
+            Uri.parse(source),
+            httpHeaders: const {'Accept': '*/*'},
+          )
+        : VideoPlayerController.asset(source);
+
+    print('⏳ OptimizedVideoPlayer: INITIALIZE_START');
+    await controller.initialize().timeout(_initializeTimeout);
+    print('✅ OptimizedVideoPlayer: INITIALIZE_SUCCESS');
+
+    await controller.setLooping(widget.loop);
+    await controller.setVolume(_isMuted ? 0 : 1);
+
+    return controller;
+  }
+
+  Future<void> _attachController(VideoPlayerController controller) async {
+    if (!mounted) {
+      controller.dispose();
+      return;
+    }
+
+    setState(() {
+      _controller = controller;
+      _isInitializing = false;
+    });
+
+    if (widget.autoPlay && _isVisible) {
+      await controller.play();
+    }
+  }
+
+  bool _shouldTryLocalFallback(Object error) {
+    if (!Platform.isIOS) return false;
+
+    final message = error.toString().toLowerCase();
+    return message.contains('byterange length mismatch') ||
+        message.contains('coremediaerrordomain error -12939') ||
+        message.contains('operation stopped');
+  }
+
+  Future<File> _downloadVideoToTemporaryFile(String url) async {
+    if (_isDownloadingFallback) {
+      throw StateError('Video fallback download already in progress');
+    }
+
+    _isDownloadingFallback = true;
+    try {
+      final response = await http.get(
+        Uri.parse(url),
+        headers: const {'Accept': '*/*'},
+      );
+
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        throw HttpException(
+          'Unexpected HTTP ${response.statusCode} while downloading video',
+        );
+      }
+
+      final tempDir = await getTemporaryDirectory();
+      final file = File(
+        '${tempDir.path}/optimized_video_${DateTime.now().microsecondsSinceEpoch}.mp4',
+      );
+      await file.writeAsBytes(response.bodyBytes, flush: true);
+      return file;
+    } finally {
+      _isDownloadingFallback = false;
+    }
+  }
+
+  void _logVideoLoadFailure(
+    Object error,
+    StackTrace stackTrace,
+    String resolvedUrl, {
+    bool fallbackAttempt = false,
+  }) {
+    // AGGRESSIVE DEBUG PRINTING
+    print('\n');
+    print('╔════════════════════════════════════════════════════════════════');
+    print('║ 🎬 VIDEO_PLAYER CATCH BLOCK');
+    print('╠════════════════════════════════════════════════════════════════');
+    print('║ ❌ EXCEPTION TYPE: ${error.runtimeType}');
+    print('║ 📝 EXCEPTION MESSAGE: ${error.toString()}');
+    print('║ 🔄 RETRY ATTEMPT: ${_retryCount + 1}/$_maxRetries');
+    print('║ 🌐 PLATFORM: ${Platform.operatingSystem}');
+    print('║ 🎯 VIDEO URL: $resolvedUrl');
+    if (fallbackAttempt) {
+      print('║ ↩️ FALLBACK: local file download');
+    }
+    print('╠════════════════════════════════════════════════════════════════');
+    print('║ 📍 STACK TRACE:');
+    print(stackTrace.toString());
+    print(
+      '╚════════════════════════════════════════════════════════════════\n',
+    );
+
+    _lastException = error;
+    _lastExceptionType = error.runtimeType.toString();
+    _lastErrorUrl = resolvedUrl;
+
+    setState(() {
+      _hasError = true;
+      _isInitializing = false;
+      _errorMessage = error is TimeoutException
+          ? 'Video load timed out'
+          : 'Failed to load video';
+    });
+  }
+
   Future<void> _retry() async {
-    if (_retryCount >= _maxRetries) return;
+    if (_retryCount >= _maxRetries) {
+      print(
+        '\n❌ RETRY FAILED: Max retries exceeded ($_retryCount >= $_maxRetries)\n',
+      );
+      return;
+    }
     _retryCount++;
+
+    // AGGRESSIVE DEBUG PRINTING - ALWAYS SHOW WHEN RETRY BUTTON CLICKED
+    print('\n');
+    print('╔════════════════════════════════════════════════════════════════');
+    print('║ 🎬 VIDEO_PLAYER MANUAL RETRY INITIATED');
+    print('╠════════════════════════════════════════════════════════════════');
+    print('║ 🔄 ATTEMPT: $_retryCount/$_maxRetries');
+    print('║ 🌐 PLATFORM: ${Platform.operatingSystem}');
+    print('║ 🎯 VIDEO URL: $_lastErrorUrl');
+    print('║ 📝 LAST_ERROR: $_lastException');
+    print(
+      '╚════════════════════════════════════════════════════════════════\n',
+    );
 
     _disposeController();
     await _initAndMaybePlay();
@@ -161,7 +319,11 @@ class _OptimizedVideoPlayerState extends State<OptimizedVideoPlayer> {
       }
     }
 
-    if (mounted) setState(() {});
+    if (mounted) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) setState(() {});
+      });
+    }
   }
 
   Future<void> _toggleMute() async {
@@ -176,6 +338,12 @@ class _OptimizedVideoPlayerState extends State<OptimizedVideoPlayer> {
     final c = _controller;
     _controller = null;
     c?.dispose();
+
+    final localFile = _fallbackVideoFile;
+    _fallbackVideoFile = null;
+    if (localFile != null) {
+      unawaited(localFile.delete());
+    }
   }
 
   @override
@@ -202,15 +370,89 @@ class _OptimizedVideoPlayerState extends State<OptimizedVideoPlayer> {
   Widget _buildErrorOverlay() {
     return Positioned.fill(
       child: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Icons.error, color: Colors.white),
-            const SizedBox(height: 8),
-            Text(_errorMessage, style: const TextStyle(color: Colors.white)),
-            const SizedBox(height: 10),
-            ElevatedButton(onPressed: _retry, child: const Text("Retry")),
-          ],
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.error, color: Colors.white, size: 32),
+              const SizedBox(height: 12),
+              Text(
+                _errorMessage,
+                style: const TextStyle(color: Colors.white, fontSize: 14),
+                textAlign: TextAlign.center,
+              ),
+              // DEBUG: Show exception details
+              if (_lastExceptionType.isNotEmpty)
+                Column(
+                  children: [
+                    const SizedBox(height: 12),
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      margin: const EdgeInsets.symmetric(horizontal: 16),
+                      decoration: BoxDecoration(
+                        border: Border.all(
+                          color: Colors.red.shade700,
+                          width: 1,
+                        ),
+                        borderRadius: BorderRadius.circular(8),
+                        color: Colors.red.withOpacity(0.1),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '🔴 DEBUG INFO:',
+                            style: TextStyle(
+                              color: Colors.red.shade300,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 11,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            'Exception: $_lastExceptionType',
+                            style: const TextStyle(
+                              color: Colors.white60,
+                              fontSize: 9,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            'Error: ${_lastException.toString().substring(0, math.min(60, _lastException.toString().length))}...',
+                            style: const TextStyle(
+                              color: Colors.white60,
+                              fontSize: 9,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            'Platform: ${Platform.operatingSystem}',
+                            style: const TextStyle(
+                              color: Colors.white60,
+                              fontSize: 9,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            'Retry: $_retryCount/$_maxRetries',
+                            style: const TextStyle(
+                              color: Colors.white60,
+                              fontSize: 9,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              const SizedBox(height: 16),
+              ElevatedButton(
+                onPressed: _retry,
+                style: ElevatedButton.styleFrom(backgroundColor: Colors.blue),
+                child: const Text("Retry"),
+              ),
+            ],
+          ),
         ),
       ),
     );

@@ -83,7 +83,9 @@ class CircleDetailInfoRow extends StatelessWidget {
             width: 100,
             child: Text(
               label,
-              style: AppTypography.labelSmall.copyWith(color: AppColor.textSecondary),
+              style: AppTypography.labelSmall.copyWith(
+                color: AppColor.textSecondary,
+              ),
             ),
           ),
           const SizedBox(width: 8),
@@ -141,7 +143,9 @@ class CircleLeadershipDetail extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             '${company.isNotEmpty ? company : ''}${company.isNotEmpty && city.isNotEmpty ? ' • ' : ''}${city.isNotEmpty ? city : ''}',
-            style: AppTypography.bodySmall.copyWith(color: AppColor.textSecondary),
+            style: AppTypography.bodySmall.copyWith(
+              color: AppColor.textSecondary,
+            ),
           ),
         ],
       ],
