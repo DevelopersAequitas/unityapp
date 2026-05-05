@@ -22,7 +22,7 @@ import 'package:unity/widgets/chat_widgets/chat_emoji_picker.dart';
 import 'package:unity/widgets/chat_widgets/message_list_view.dart';
 import 'package:unity/widgets/optimized_video_player.dart';
 import 'package:photo_view/photo_view.dart';
-import 'package:unity/widgets/animated_rank_avatar.dart';
+import 'package:unity/widgets/user_status_avatar.dart';
 
 class ChatScreen extends StatelessWidget {
   final Chat chat;
@@ -218,7 +218,7 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
       child: Column(
         children: [
           CircleAvatar(
-            backgroundColor: color.withOpacity(0.1),
+            backgroundColor: color.withValues(alpha: 0.1),
             child: Icon(icon, color: color),
           ),
           const SizedBox(height: 8),
@@ -293,7 +293,7 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
   PreferredSizeWidget _buildAppBar(ChatState state, String currentUserId) {
     if (state.isSelectionMode) {
       return SharedAppBar(
-                backgroundColor: Colors.black,
+        backgroundColor: Colors.black,
         iconColor: AppColor.textPrimary,
         elevation: 0,
         canShowBack: true,
@@ -310,7 +310,10 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
         ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.delete_outlined, color: AppColor.textPrimary),
+            icon: const Icon(
+              Icons.delete_outlined,
+              color: AppColor.textPrimary,
+            ),
             onPressed: state.selectedMessageIds.isEmpty
                 ? null
                 : () {
@@ -330,10 +333,10 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
     final avatarUrl = _resolveOtherAvatarUrl(state, currentUserId);
 
     return SharedAppBar(
-      
       title: Row(
         children: [
-          AnimatedRankAvatar(
+          UserStatusAvatar(
+            userId: other?.id ?? '',
             avatarUrl: avatarUrl,
             userName: title,
             size: AppAvatarSizes.getDiameter(AppAvatarSizes.medium),
@@ -346,7 +349,9 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
               children: [
                 Text(
                   title,
-                  style: AppTypography.appBarTitle.withColor(AppColor.textPrimary),
+                  style: AppTypography.appBarTitle.withColor(
+                    AppColor.textPrimary,
+                  ),
                   overflow: TextOverflow.ellipsis,
                 ),
                 // Text(
@@ -435,6 +440,13 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
                   hasBlockedMe: state.hasBlockedMe,
                   onUnblock: () {
                     context.read<ChatBloc>().add(const PeerUnblocked());
+                  },
+                  onTextChanged: (val) {
+                    if (val.isNotEmpty) {
+                      context.read<ChatBloc>().add(
+                        const TypingStatusChanged(true),
+                      );
+                    }
                   },
                   onToggleEmoji: () {
                     context.read<ChatBloc>().add(const EmojiPickerToggled());

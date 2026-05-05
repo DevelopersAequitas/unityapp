@@ -26,9 +26,9 @@ class CircleHeroBackground extends StatelessWidget {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            primary.withOpacity(0.95),
+            primary.withValues(alpha: 0.95),
             primary,
-            secondary.withOpacity(0.95),
+            secondary.withValues(alpha: 0.95),
           ],
           stops: const [0.0, 0.45, 1.0],
         ),
@@ -55,7 +55,7 @@ class CircleHeroBackground extends StatelessWidget {
                       255,
                       255,
                       255,
-                    ).withOpacity(0.9),
+                    ).withValues(alpha: 0.9),
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -105,9 +105,9 @@ class CircleHeroBackground extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.18),
+        color: Colors.white.withValues(alpha: 0.18),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.white.withOpacity(0.3)),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.3)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -118,7 +118,7 @@ class CircleHeroBackground extends StatelessWidget {
             child: Text(
               label,
               style: AppTypography.labelSmall.copyWith(
-                color: Colors.white.withOpacity(0.95),
+                color: Colors.white.withValues(alpha: 0.95),
               ),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,

@@ -232,7 +232,7 @@ class _LoginScreenState extends State<LoginScreen> {
                               CustomTextField(
                                 controller: _emailController,
                                 label: "Email Address",
-                                hint: "you@example.com",
+                                hint: "Enter your email",
                                 keyboardType: TextInputType.emailAddress,
                                 validator: _validateEmail,
                                 focusNode: _emailFocus,

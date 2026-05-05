@@ -222,7 +222,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           Switch(
             value: value,
             onChanged: onChanged,
-            activeTrackColor: AppColor.primary.withOpacity(0.5),
+            activeTrackColor: AppColor.primary.withValues(alpha: 0.5),
             activeThumbColor: AppColor.primary,
             materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
           ),

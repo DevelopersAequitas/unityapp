@@ -532,12 +532,7 @@ class _ReferralPassedFormScreenState extends State<ReferralPassedFormScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.grey.shade100,
-      appBar: SharedAppBar(
-       
-        title: Text(
-          'Submit a Referral',
-           ),
-      ),
+      appBar: SharedAppBar(title: Text('Submit a Referral')),
       body: Form(
         key: _formKey,
         child: SingleChildScrollView(
@@ -983,7 +978,7 @@ class _ReferralPassedFormScreenState extends State<ReferralPassedFormScreen> {
               border: Border.all(color: Colors.grey.shade300),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withOpacity(0.1),
+                  color: Colors.black.withValues(alpha: 0.1),
                   blurRadius: 8,
                   offset: const Offset(0, 4),
                 ),

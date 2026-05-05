@@ -310,7 +310,7 @@ class _TimelineFeedScreenState extends State<TimelineFeedScreen> {
             width: 56,
             height: 56,
             borderRadius: 28,
-            color: AppColor.buttonbackgroundcolor.withOpacity(0.3),
+            color: AppColor.buttonbackgroundcolor.withValues(alpha: 0.3),
           ),
         ),
       ],

@@ -37,7 +37,7 @@ class ProfileCirclesSection extends StatelessWidget {
 
   Widget _buildCircleItem(CircleJoinEntity circle) {
     final dateFormat = DateFormat('MMM dd, yyyy');
-    
+
     return Container(
       margin: EdgeInsets.only(bottom: scaleFor(12)),
       padding: EdgeInsets.all(scaleFor(16)),
@@ -47,7 +47,7 @@ class ProfileCirclesSection extends StatelessWidget {
         border: Border.all(color: AppColor.borderLight),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.03),
+            color: Colors.black.withValues(alpha: 0.03),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),
@@ -59,7 +59,7 @@ class ProfileCirclesSection extends StatelessWidget {
             width: scaleFor(40),
             height: scaleFor(40),
             decoration: BoxDecoration(
-              color: AppColor.primary.withOpacity(0.1),
+              color: AppColor.primary.withValues(alpha: 0.1),
               shape: BoxShape.circle,
               image: _isValidLogoUrl(circle.logoUrl)
                   ? DecorationImage(
@@ -95,9 +95,15 @@ class ProfileCirclesSection extends StatelessWidget {
                   spacing: scaleFor(8),
                   runSpacing: scaleFor(4),
                   children: [
-                    _buildDateChip('Joined: ${dateFormat.format(circle.joinedAt)}', Colors.green),
+                    _buildDateChip(
+                      'Joined: ${dateFormat.format(circle.joinedAt)}',
+                      Colors.green,
+                    ),
                     if (circle.endsAt != null)
-                      _buildDateChip('Ends: ${dateFormat.format(circle.endsAt!)}', Colors.orange),
+                      _buildDateChip(
+                        'Ends: ${dateFormat.format(circle.endsAt!)}',
+                        Colors.orange,
+                      ),
                   ],
                 ),
               ],
@@ -110,15 +116,18 @@ class ProfileCirclesSection extends StatelessWidget {
 
   Widget _buildDateChip(String text, Color color) {
     return Container(
-      padding: EdgeInsets.symmetric(horizontal: scaleFor(8), vertical: scaleFor(2)),
+      padding: EdgeInsets.symmetric(
+        horizontal: scaleFor(8),
+        vertical: scaleFor(2),
+      ),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.1),
+        color: color.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(scaleFor(4)),
       ),
       child: Text(
         text,
         style: TextStyle(
-          color: color.withOpacity(0.8),
+          color: color.withValues(alpha: 0.8),
           fontSize: scaleFor(10),
           fontWeight: FontWeight.w700,
         ),
@@ -126,26 +135,14 @@ class ProfileCirclesSection extends StatelessWidget {
     );
   }
 
-  IconData _getIconData(String? iconName) {
-    if (iconName == null) return Icons.group_work_outlined;
-    
-    switch (iconName.toLowerCase()) {
-      case 'flame': return Icons.local_fire_department_outlined;
-      case 'nature': return Icons.nature_people_outlined;
-      case 'book': return Icons.menu_book_outlined;
-      case 'project': return Icons.assignment_outlined;
-      case 'business': return Icons.business_center_outlined;
-      case 'tech': return Icons.computer_outlined;
-      default: return Icons.group_work_outlined;
-    }
-  }
-
   bool _isValidLogoUrl(String? url) {
     if (url == null || url.isEmpty) return false;
     // If it starts with http, it's definitely a URL
     if (url.startsWith('http')) return true;
     // If it has a file extension and slashes, it's likely a relative URL path
-    if (url.contains('.') && (url.contains('/') || url.contains('\\'))) return true;
+    if (url.contains('.') && (url.contains('/') || url.contains('\\'))) {
+      return true;
+    }
     return false;
   }
 

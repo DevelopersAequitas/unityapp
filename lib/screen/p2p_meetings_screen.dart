@@ -3,14 +3,14 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
-import 'package:unity/theme/avatar/app_avatar_sizes.dart'; 
+import 'package:unity/theme/avatar/app_avatar_sizes.dart';
 import 'package:unity/shared_widgets/shared_app_bar.dart';
 import 'package:unity/widgets/shimmer_widget.dart';
 import 'package:unity/models/p2p_meeting_model.dart';
 import 'package:unity/services/api_service.dart';
 import 'package:unity/services/auth_storage.dart';
-import 'package:unity/screen/peer_meeting_form_screen.dart'; 
-import 'package:unity/services/access_control_service.dart'; 
+import 'package:unity/screen/peer_meeting_form_screen.dart';
+import 'package:unity/services/access_control_service.dart';
 
 class P2PMeetingsScreen extends StatefulWidget {
   const P2PMeetingsScreen({super.key});
@@ -114,7 +114,10 @@ class _P2PMeetingsScreenState extends State<P2PMeetingsScreen>
         _initiatedMeetings.clear();
         for (var item in items) {
           if (item is Map<String, dynamic>) {
-            final meeting = _mapToInitiatedMeetingModel(item, _currentUserId ?? '');
+            final meeting = _mapToInitiatedMeetingModel(
+              item,
+              _currentUserId ?? '',
+            );
             if (meeting != null) {
               _initiatedMeetings.add(meeting);
             }
@@ -184,7 +187,10 @@ class _P2PMeetingsScreenState extends State<P2PMeetingsScreen>
         for (var item in items) {
           if (item is Map<String, dynamic>) {
             // For received meetings, the "other user" is the person who invited me
-            final meeting = _mapToInitiatedMeetingModel(item, _currentUserId ?? '');
+            final meeting = _mapToInitiatedMeetingModel(
+              item,
+              _currentUserId ?? '',
+            );
             if (meeting != null) {
               // Mark these as not initiated by me for clarity
               _peerInitiatedMeetings.add(
@@ -535,7 +541,7 @@ class _P2PMeetingsScreenState extends State<P2PMeetingsScreen>
             borderRadius: BorderRadius.circular(16),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withOpacity(0.04),
+                color: Colors.black.withValues(alpha: 0.04),
                 blurRadius: 10,
                 offset: const Offset(0, 2),
               ),
@@ -671,7 +677,7 @@ class _P2PMeetingsScreenState extends State<P2PMeetingsScreen>
             border: Border.all(color: AppColor.borderLight, width: 1.5),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withOpacity(0.05),
+                color: Colors.black.withValues(alpha: 0.05),
                 blurRadius: 15,
                 offset: const Offset(0, 4),
               ),
@@ -820,7 +826,7 @@ class _P2PMeetingsScreenState extends State<P2PMeetingsScreen>
           borderRadius: BorderRadius.circular(20),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.06),
+              color: Colors.black.withValues(alpha: 0.06),
               blurRadius: 15,
               offset: const Offset(0, 4),
             ),
@@ -1012,7 +1018,7 @@ class _P2PMeetingsScreenState extends State<P2PMeetingsScreen>
             child: Icon(
               icon,
               size: 64,
-              color: AppColor.buttonbackgroundcolor.withOpacity(0.6),
+              color: AppColor.buttonbackgroundcolor.withValues(alpha: 0.6),
             ),
           ),
           const SizedBox(height: 24),

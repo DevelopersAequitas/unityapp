@@ -35,4 +35,6 @@ abstract class ProfileRepository {
   Future<String> uploadFile(File file);
   Future<File?> downloadImageFromUrl(String url);
   ProfileEntity? getCachedProfile();
+  Future<void> updateOnlineStatus(bool isOnline);
+  Future<List<Map<String, dynamic>>> getConnectionsOnlineStatus();
 }

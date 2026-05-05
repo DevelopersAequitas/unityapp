@@ -151,7 +151,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
         appBar: SharedAppBar(
           backgroundColor: AppColor.white,
           elevation: 0,
-        leading: IconButton(
+          leading: IconButton(
             icon: Icon(
               Icons.arrow_back_ios_new,
               size: isTablet || isDesktop ? 22 : 20,
@@ -392,7 +392,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
           focusNode: _emailFocus,
           nextFocus: _phoneFocus,
           icon: Icons.email_outlined,
-          hint: "you@example.com",
+          hint: "Enter your email",
           keyboardType: TextInputType.emailAddress,
           w: w,
           isTablet: isTablet,
@@ -899,7 +899,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColor.buttonbackgroundcolor,
               elevation: 2,
-              shadowColor: AppColor.buttonbackgroundcolor.withOpacity(0.3),
+              shadowColor: AppColor.buttonbackgroundcolor.withValues(
+                alpha: 0.3,
+              ),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(getBorderRadius()),
               ),

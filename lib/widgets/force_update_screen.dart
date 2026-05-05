@@ -55,7 +55,7 @@ class _ForceUpdateScreenState extends State<ForceUpdateScreen> {
                 height: 300,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: AppColor.primary.withOpacity(0.1),
+                  color: AppColor.primary.withValues(alpha: 0.1),
                 ),
               ),
             ),
@@ -69,7 +69,7 @@ class _ForceUpdateScreenState extends State<ForceUpdateScreen> {
                 height: 250,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: AppColor.primaryDark.withOpacity(0.2),
+                  color: AppColor.primaryDark.withValues(alpha: 0.2),
                 ),
               ),
             ),
@@ -89,9 +89,9 @@ class _ForceUpdateScreenState extends State<ForceUpdateScreen> {
                           height: size.width * 0.4,
                           decoration: BoxDecoration(
                             borderRadius: BorderRadius.circular(28),
-                            color: AppColor.primary.withOpacity(0.15),
+                            color: AppColor.primary.withValues(alpha: 0.15),
                             border: Border.all(
-                              color: AppColor.background.withOpacity(0.3),
+                              color: AppColor.background.withValues(alpha: 0.3),
                               width: 2,
                             ),
                           ),
@@ -154,7 +154,7 @@ class _ForceUpdateScreenState extends State<ForceUpdateScreen> {
                             borderRadius: BorderRadius.circular(16),
                             boxShadow: [
                               BoxShadow(
-                                color: AppColor.primary.withOpacity(0.3),
+                                color: AppColor.primary.withValues(alpha: 0.3),
                                 blurRadius: 20,
                                 offset: const Offset(0, 8),
                               ),

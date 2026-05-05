@@ -27,15 +27,18 @@ class RequirementDetailScreen extends StatelessWidget {
     return BlocListener<RequirementBloc, RequirementState>(
       listener: (context, state) {
         if (state is RequirementSuccess) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(state.message)),
-          );
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text(state.message)));
           if (state.message.contains('completed')) {
             Navigator.pop(context);
           }
         } else if (state is RequirementError) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(state.message), backgroundColor: AppColor.error),
+            SnackBar(
+              content: Text(state.message),
+              backgroundColor: AppColor.error,
+            ),
           );
         }
       },
@@ -69,17 +72,22 @@ class RequirementDetailScreen extends StatelessWidget {
                     ),
                   ),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 6,
+                    ),
                     decoration: BoxDecoration(
                       color: requirement.isOpen
                           ? AppColor.successLight
-                          : AppColor.textTertiary.withOpacity(0.2),
+                          : AppColor.textTertiary.withValues(alpha: 0.2),
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Text(
                       requirement.status.toUpperCase(),
                       style: AppTypography.labelSmall.semiBold.withColor(
-                        requirement.isOpen ? AppColor.success : AppColor.textSecondary,
+                        requirement.isOpen
+                            ? AppColor.success
+                            : AppColor.textSecondary,
                       ),
                     ),
                   ),
@@ -91,7 +99,7 @@ class RequirementDetailScreen extends StatelessWidget {
                 style: AppTypography.caption,
               ),
               const SizedBox(height: 24),
-              
+
               // Chips for Category and Location
               Wrap(
                 spacing: 8,
@@ -106,19 +114,20 @@ class RequirementDetailScreen extends StatelessWidget {
                   if (requirement.cityName != null)
                     RequirementInfoChip(
                       icon: Icons.location_on,
-                      label: '${requirement.cityName}${requirement.regionLabel != null ? ', ${requirement.regionLabel}' : ''}',
+                      label:
+                          '${requirement.cityName}${requirement.regionLabel != null ? ', ${requirement.regionLabel}' : ''}',
                       color: AppColor.info,
                     ),
                 ],
               ),
-              
+
               const SizedBox(height: 24),
               Text('Description', style: AppTypography.titleSmall.bold),
               const SizedBox(height: 8),
               Text(requirement.description, style: AppTypography.body),
-              
+
               RequirementAttachments(media: requirement.media),
-              
+
               const SizedBox(height: 48),
 
               // Owner Action Button: Mark as Completed
@@ -128,15 +137,20 @@ class RequirementDetailScreen extends StatelessWidget {
                   child: ElevatedButton(
                     onPressed: () {
                       context.read<RequirementBloc>().add(
-                            CompleteRequirementEvent(requirement.id),
-                          );
+                        CompleteRequirementEvent(requirement.id),
+                      );
                     },
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppColor.success,
                       padding: const EdgeInsets.symmetric(vertical: 16),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
                     ),
-                    child: Text('Mark as Completed', style: AppTypography.button),
+                    child: Text(
+                      'Mark as Completed',
+                      style: AppTypography.button,
+                    ),
                   ),
                 ),
             ],
@@ -146,4 +160,3 @@ class RequirementDetailScreen extends StatelessWidget {
     );
   }
 }
-

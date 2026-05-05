@@ -79,10 +79,10 @@ class _LatestRequirementsWidgetState extends State<LatestRequirementsWidget> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColor.divider.withOpacity(0.3)),
+        border: Border.all(color: AppColor.divider.withValues(alpha: 0.3)),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.03),
+            color: Colors.black.withValues(alpha: 0.03),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),

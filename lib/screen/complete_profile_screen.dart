@@ -437,7 +437,9 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
                   padding: const EdgeInsets.all(16),
                   margin: const EdgeInsets.only(bottom: 24),
                   decoration: BoxDecoration(
-                    color: AppColor.buttonbackgroundcolor.withOpacity(0.1),
+                    color: AppColor.buttonbackgroundcolor.withValues(
+                      alpha: 0.1,
+                    ),
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Row(
@@ -756,7 +758,7 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
                       onDeleted: () => _removeSkill(entry.key),
                       deleteIcon: const Icon(Icons.close, size: 18),
                       backgroundColor: AppColor.buttonbackgroundcolor
-                          .withOpacity(0.1),
+                          .withValues(alpha: 0.1),
                     );
                   }).toList(),
                 ),
@@ -809,7 +811,7 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
                       onDeleted: () => _removeInterest(entry.key),
                       deleteIcon: const Icon(Icons.close, size: 18),
                       backgroundColor: AppColor.buttonbackgroundcolor
-                          .withOpacity(0.1),
+                          .withValues(alpha: 0.1),
                     );
                   }).toList(),
                 ),

@@ -20,10 +20,10 @@ class InvoiceHeaderCard extends StatelessWidget {
         border: Border.all(color: AppColor.cardBorder),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.03),
+            color: Colors.black.withValues(alpha: 0.03),
             blurRadius: 10,
             offset: const Offset(0, 4),
-          )
+          ),
         ],
       ),
       child: Column(
@@ -34,9 +34,19 @@ class InvoiceHeaderCard extends StatelessWidget {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(invoice.invoiceNumber, style: AppTypography.title.copyWith(fontWeight: FontWeight.bold)),
+                  Text(
+                    invoice.invoiceNumber,
+                    style: AppTypography.title.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
                   const SizedBox(height: 4),
-                  Text('Date: ${invoice.date ?? "N/A"}', style: AppTypography.bodySmall.copyWith(color: AppColor.textSecondary)),
+                  Text(
+                    'Date: ${invoice.date ?? "N/A"}',
+                    style: AppTypography.bodySmall.copyWith(
+                      color: AppColor.textSecondary,
+                    ),
+                  ),
                 ],
               ),
               StatusBadge(isPaid: isPaid, status: invoice.status),
@@ -48,12 +58,14 @@ class InvoiceHeaderCard extends StatelessWidget {
             children: [
               InvoiceInfoColumn(
                 label: 'TOTAL AMOUNT',
-                value: '${invoice.currencyCode} ${invoice.total.toStringAsFixed(2)}',
+                value:
+                    '${invoice.currencyCode} ${invoice.total.toStringAsFixed(2)}',
                 valueColor: AppColor.primary,
               ),
               InvoiceInfoColumn(
                 label: 'BALANCE',
-                value: '${invoice.currencyCode} ${invoice.balance.toStringAsFixed(2)}',
+                value:
+                    '${invoice.currencyCode} ${invoice.balance.toStringAsFixed(2)}',
                 valueColor: Colors.red,
               ),
             ],

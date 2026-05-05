@@ -19,21 +19,35 @@ class ProfileExtensiveInfo extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (profile.goals.isNotEmpty)
-          _buildListSection('Future Goals', profile.goals, Icons.auto_awesome_outlined),
+          _buildListSection(
+            'Future Goals',
+            profile.goals,
+            Icons.auto_awesome_outlined,
+          ),
 
         if (profile.achievements.isNotEmpty)
-          _buildListSection('Achievements', profile.achievements, Icons.emoji_events_outlined),
+          _buildListSection(
+            'Achievements',
+            profile.achievements,
+            Icons.emoji_events_outlined,
+          ),
 
         if (profile.awards.isNotEmpty)
-          _buildListSection('Awards Won', profile.awards, Icons.military_tech_outlined),
+          _buildListSection(
+            'Awards Won',
+            profile.awards,
+            Icons.military_tech_outlined,
+          ),
 
         if (profile.rewards.isNotEmpty)
-          _buildListSection('Rewards Earned', profile.rewards, Icons.redeem_outlined),
+          _buildListSection(
+            'Rewards Earned',
+            profile.rewards,
+            Icons.redeem_outlined,
+          ),
       ],
     );
   }
-
-
 
   Widget _buildListSection(String title, List<String> items, IconData icon) {
     if (items.isEmpty) return const SizedBox.shrink();
@@ -45,24 +59,30 @@ class ProfileExtensiveInfo extends StatelessWidget {
         children: [
           _buildSectionHeader(title),
           SizedBox(height: scaleFor(12)),
-          ...items.map((item) => Padding(
-            padding: EdgeInsets.only(bottom: scaleFor(8)),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Icon(icon, size: scaleFor(18), color: AppColor.primary.withOpacity(0.7)),
-                SizedBox(width: scaleFor(12)),
-                Expanded(
-                  child: Text(
-                    item,
-                    style: AppTypography.bodyMedium.copyWith(
-                      color: AppColor.textPrimary,
+          ...items.map(
+            (item) => Padding(
+              padding: EdgeInsets.only(bottom: scaleFor(8)),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(
+                    icon,
+                    size: scaleFor(18),
+                    color: AppColor.primary.withValues(alpha: 0.7),
+                  ),
+                  SizedBox(width: scaleFor(12)),
+                  Expanded(
+                    child: Text(
+                      item,
+                      style: AppTypography.bodyMedium.copyWith(
+                        color: AppColor.textPrimary,
+                      ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          )),
+          ),
         ],
       ),
     );

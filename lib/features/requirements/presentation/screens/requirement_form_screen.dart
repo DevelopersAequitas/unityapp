@@ -28,7 +28,6 @@ class _RequirementFormScreenState extends State<RequirementFormScreen> {
   final ProfileService _profileService = ProfileService();
 
   String? _selectedRegion;
-  String? _selectedCity;
   String? _selectedCategory;
   File? _selectedImage;
   String? _uploadedMediaId;
@@ -51,8 +50,7 @@ class _RequirementFormScreenState extends State<RequirementFormScreen> {
     'Central India',
     'Northeast India',
   ];
-
-  final List<String> _cities = []; // No longer used, using csc package
+  
   final TextEditingController _cityController = TextEditingController();
 
   @override

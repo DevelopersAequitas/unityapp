@@ -4,14 +4,14 @@ import 'package:unity/models/circle_model.dart';
 import 'package:unity/services/circle_service.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
-import 'package:unity/features/circle_details/presentation/screens/circle_details_screen.dart' as migrated;
+import 'package:unity/features/circle_details/presentation/screens/circle_details_screen.dart'
+    as migrated;
 import 'package:unity/features/circle_details/presentation/bloc/circle_details_bloc.dart';
 import 'package:unity/features/circle_details/domain/usecases/circle_details_usecases.dart';
 import 'package:unity/features/circle_details/data/repositories_impl/circle_details_repository_impl.dart';
 import 'package:unity/features/circle_details/data/datasources/circle_details_remote_data_source.dart';
 import 'package:unity/services/api_service.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:unity/screen/circle_details_screen.dart';
 import 'package:unity/widgets/animated_pay_now_button.dart';
 import 'package:unity/widgets/premium_package_bottom_sheet.dart';
 import 'package:unity/shared_widgets/shared_app_bar.dart';
@@ -44,7 +44,11 @@ class _CircleJoinRequestsScreenState extends State<CircleJoinRequestsScreen>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     final initialIndex = widget.initialTab.clamp(0, 1);
-    _tabController = TabController(length: 2, vsync: this, initialIndex: initialIndex);
+    _tabController = TabController(
+      length: 2,
+      vsync: this,
+      initialIndex: initialIndex,
+    );
     _loadCircles();
     _loadRequests();
     _startAutoRefresh();
@@ -150,15 +154,15 @@ class _CircleJoinRequestsScreenState extends State<CircleJoinRequestsScreen>
 
   List<CircleJoinRequest> get _pendingRequests {
     return _requests
-        // Only show requests that are still pending AND not fully paid.
-        .where((r) {
-          final status = r.status.toLowerCase();
-          final payment = r.paymentStatus.toLowerCase();
-          final isPending = status.startsWith('pending');
-          final isPaid = payment == 'paid' || payment == 'success' || payment == 'completed';
-          return isPending && !isPaid;
-        })
-        .toList();
+    // Only show requests that are still pending AND not fully paid.
+    .where((r) {
+      final status = r.status.toLowerCase();
+      final payment = r.paymentStatus.toLowerCase();
+      final isPending = status.startsWith('pending');
+      final isPaid =
+          payment == 'paid' || payment == 'success' || payment == 'completed';
+      return isPending && !isPaid;
+    }).toList();
   }
 
   void _showPackageDetails(BuildContext context, String circleId) async {
@@ -167,7 +171,9 @@ class _CircleJoinRequestsScreenState extends State<CircleJoinRequestsScreen>
       barrierDismissible: false,
       builder: (_) => const Center(
         child: CircularProgressIndicator(
-          valueColor: AlwaysStoppedAnimation<Color>(AppColor.buttonbackgroundcolor),
+          valueColor: AlwaysStoppedAnimation<Color>(
+            AppColor.buttonbackgroundcolor,
+          ),
         ),
       ),
     );
@@ -180,10 +186,8 @@ class _CircleJoinRequestsScreenState extends State<CircleJoinRequestsScreen>
         context: context,
         isScrollControlled: true,
         backgroundColor: Colors.transparent,
-        builder: (context) => PremiumPackageBottomSheet(
-          package: package,
-          enableCheckout: false,
-        ),
+        builder: (context) =>
+            PremiumPackageBottomSheet(package: package, enableCheckout: false),
       );
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -196,12 +200,7 @@ class _CircleJoinRequestsScreenState extends State<CircleJoinRequestsScreen>
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColor.backgroundLight,
-      appBar: SharedAppBar(
-       
-        title: Text(
-          'Circle Join Requests',
-          ),
-      ),
+      appBar: SharedAppBar(title: Text('Circle Join Requests')),
       body: Column(
         children: [
           Padding(
@@ -222,8 +221,9 @@ class _CircleJoinRequestsScreenState extends State<CircleJoinRequestsScreen>
                 labelColor: Colors.white,
                 unselectedLabelColor: AppColor.textSecondary,
                 labelStyle: AppTypography.label,
-                unselectedLabelStyle:
-                    AppTypography.label.withColor(AppColor.textSecondary),
+                unselectedLabelStyle: AppTypography.label.withColor(
+                  AppColor.textSecondary,
+                ),
                 tabs: const [
                   Tab(text: 'Activities'),
                   Tab(text: 'Request Status'),
@@ -238,10 +238,7 @@ class _CircleJoinRequestsScreenState extends State<CircleJoinRequestsScreen>
               },
               child: TabBarView(
                 controller: _tabController,
-                children: [
-                  _buildCirclesTab(),
-                  _buildStatusTab(),
-                ],
+                children: [_buildCirclesTab(), _buildStatusTab()],
               ),
             ),
           ),
@@ -254,7 +251,9 @@ class _CircleJoinRequestsScreenState extends State<CircleJoinRequestsScreen>
     if (_isCirclesLoading) {
       return const Center(
         child: CircularProgressIndicator(
-          valueColor: AlwaysStoppedAnimation<Color>(AppColor.buttonbackgroundcolor),
+          valueColor: AlwaysStoppedAnimation<Color>(
+            AppColor.buttonbackgroundcolor,
+          ),
         ),
       );
     }
@@ -292,10 +291,7 @@ class _CircleJoinRequestsScreenState extends State<CircleJoinRequestsScreen>
                   color: AppColor.iconSecondary,
                 ),
                 const SizedBox(height: 12),
-                Text(
-                  'No circles found',
-                  style: AppTypography.title,
-                ),
+                Text('No circles found', style: AppTypography.title),
                 const SizedBox(height: 4),
                 Text(
                   'Circles available for you will appear here.',
@@ -321,17 +317,14 @@ class _CircleJoinRequestsScreenState extends State<CircleJoinRequestsScreen>
             borderRadius: BorderRadius.circular(16),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withOpacity(0.04),
+                color: Colors.black.withValues(alpha: 0.04),
                 blurRadius: 10,
                 offset: const Offset(0, 3),
               ),
             ],
           ),
           child: ListTile(
-            title: Text(
-              circle.name,
-              style: AppTypography.cardTitle,
-            ),
+            title: Text(circle.name, style: AppTypography.cardTitle),
             subtitle: Text(
               circle.tagline,
               style: AppTypography.caption.withColor(AppColor.textSecondary),
@@ -342,12 +335,20 @@ class _CircleJoinRequestsScreenState extends State<CircleJoinRequestsScreen>
                 context,
                 MaterialPageRoute(
                   builder: (context) {
-                    final repository = CircleDetailsRepositoryImpl(CircleDetailsRemoteDataSourceImpl(ApiService()));
+                    final repository = CircleDetailsRepositoryImpl(
+                      CircleDetailsRemoteDataSourceImpl(ApiService()),
+                    );
                     return BlocProvider(
                       create: (context) => CircleDetailsBloc(
-                        getCircleDetailsUseCase: GetCircleDetailsUseCase(repository),
-                        getCircleMembersUseCase: GetCircleMembersUseCase(repository),
-                        checkJoinRequestUseCase: CheckJoinRequestUseCase(repository),
+                        getCircleDetailsUseCase: GetCircleDetailsUseCase(
+                          repository,
+                        ),
+                        getCircleMembersUseCase: GetCircleMembersUseCase(
+                          repository,
+                        ),
+                        checkJoinRequestUseCase: CheckJoinRequestUseCase(
+                          repository,
+                        ),
                       ),
                       child: migrated.CircleDetailsScreen(
                         circleId: circle.id,
@@ -368,7 +369,9 @@ class _CircleJoinRequestsScreenState extends State<CircleJoinRequestsScreen>
     if (_isRequestsLoading) {
       return const Center(
         child: CircularProgressIndicator(
-          valueColor: AlwaysStoppedAnimation<Color>(AppColor.buttonbackgroundcolor),
+          valueColor: AlwaysStoppedAnimation<Color>(
+            AppColor.buttonbackgroundcolor,
+          ),
         ),
       );
     }
@@ -407,10 +410,7 @@ class _CircleJoinRequestsScreenState extends State<CircleJoinRequestsScreen>
                   color: AppColor.iconSecondary,
                 ),
                 const SizedBox(height: 12),
-                Text(
-                  'No requests here yet',
-                  style: AppTypography.title,
-                ),
+                Text('No requests here yet', style: AppTypography.title),
                 const SizedBox(height: 4),
                 Text(
                   'Your circle join requests will appear in this list.',
@@ -430,7 +430,8 @@ class _CircleJoinRequestsScreenState extends State<CircleJoinRequestsScreen>
       itemBuilder: (context, i) {
         final r = visible[i];
         final statusColor = _statusColor(r.status);
-        final isPaid = r.paymentStatus.toLowerCase() == 'paid' ||
+        final isPaid =
+            r.paymentStatus.toLowerCase() == 'paid' ||
             r.paymentStatus.toLowerCase() == 'success' ||
             r.paymentStatus.toLowerCase() == 'completed';
         final needsFee =
@@ -444,7 +445,7 @@ class _CircleJoinRequestsScreenState extends State<CircleJoinRequestsScreen>
             borderRadius: BorderRadius.circular(16),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withOpacity(0.04),
+                color: Colors.black.withValues(alpha: 0.04),
                 blurRadius: 10,
                 offset: const Offset(0, 3),
               ),
@@ -463,16 +464,15 @@ class _CircleJoinRequestsScreenState extends State<CircleJoinRequestsScreen>
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            r.circleName.isNotEmpty
-                                ? r.circleName
-                                : 'Circle',
+                            r.circleName.isNotEmpty ? r.circleName : 'Circle',
                             style: AppTypography.cardTitle,
                           ),
                           const SizedBox(height: 4),
                           Text(
                             'Requested on ${_formatDate(r.requestedAt)}',
-                            style: AppTypography.caption
-                                .withColor(AppColor.textSecondary),
+                            style: AppTypography.caption.withColor(
+                              AppColor.textSecondary,
+                            ),
                           ),
                         ],
                       ),
@@ -483,14 +483,16 @@ class _CircleJoinRequestsScreenState extends State<CircleJoinRequestsScreen>
                         vertical: 4,
                       ),
                       decoration: BoxDecoration(
-                        color: statusColor.withOpacity(0.1),
+                        color: statusColor.withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(999),
                       ),
                       child: Text(
                         r.displayStatus.isNotEmpty
                             ? r.displayStatus
                             : r.statusLabel,
-                        style: AppTypography.captionSmall.withColor(statusColor),
+                        style: AppTypography.captionSmall.withColor(
+                          statusColor,
+                        ),
                       ),
                     ),
                   ],
@@ -499,14 +501,12 @@ class _CircleJoinRequestsScreenState extends State<CircleJoinRequestsScreen>
                   const SizedBox(height: 12),
                   Text(
                     'Reason for joining',
-                    style: AppTypography.labelSmall
-                        .withColor(AppColor.textSecondary),
+                    style: AppTypography.labelSmall.withColor(
+                      AppColor.textSecondary,
+                    ),
                   ),
                   const SizedBox(height: 4),
-                  Text(
-                    r.reasonForJoining,
-                    style: AppTypography.body,
-                  ),
+                  Text(r.reasonForJoining, style: AppTypography.body),
                 ],
                 const SizedBox(height: 8),
                 Row(
@@ -514,12 +514,14 @@ class _CircleJoinRequestsScreenState extends State<CircleJoinRequestsScreen>
                   children: [
                     Text(
                       'Payment: ${r.paymentStatus.isEmpty ? 'N/A' : r.paymentStatus}',
-                      style: AppTypography.caption
-                          .withColor(AppColor.textTertiary),
+                      style: AppTypography.caption.withColor(
+                        AppColor.textTertiary,
+                      ),
                     ),
                     if (needsFee && !isPaid)
                       AnimatedPayNowButton(
-                        onPressed: () => _showPackageDetails(context, r.circleId),
+                        onPressed: () =>
+                            _showPackageDetails(context, r.circleId),
                       )
                     else
                       const SizedBox(),
@@ -533,4 +535,3 @@ class _CircleJoinRequestsScreenState extends State<CircleJoinRequestsScreen>
     );
   }
 }
-

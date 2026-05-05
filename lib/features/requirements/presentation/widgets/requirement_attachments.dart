@@ -6,10 +6,7 @@ import '../../domain/entities/requirement.dart';
 class RequirementAttachments extends StatelessWidget {
   final List<RequirementMedia> media;
 
-  const RequirementAttachments({
-    super.key,
-    required this.media,
-  });
+  const RequirementAttachments({super.key, required this.media});
 
   @override
   Widget build(BuildContext context) {
@@ -28,14 +25,17 @@ class RequirementAttachments extends StatelessWidget {
             itemCount: media.length,
             itemBuilder: (context, index) {
               final item = media[index];
-              final imageUrl = item.url ?? 'https://peersunity.com/api/v1/files/${item.id}';
+              final imageUrl =
+                  item.url ?? 'https://peersunity.com/api/v1/files/${item.id}';
               return Container(
                 margin: const EdgeInsets.only(right: 12),
                 width: 150,
                 decoration: BoxDecoration(
                   color: AppColor.backgroundLight,
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: AppColor.divider.withOpacity(0.3)),
+                  border: Border.all(
+                    color: AppColor.divider.withValues(alpha: 0.3),
+                  ),
                 ),
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(11),
@@ -43,7 +43,10 @@ class RequirementAttachments extends StatelessWidget {
                     imageUrl,
                     fit: BoxFit.cover,
                     errorBuilder: (context, error, stackTrace) => const Center(
-                      child: Icon(Icons.broken_image, color: AppColor.textTertiary),
+                      child: Icon(
+                        Icons.broken_image,
+                        color: AppColor.textTertiary,
+                      ),
                     ),
                   ),
                 ),

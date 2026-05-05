@@ -1,11 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:unity/theme/color/app_color.dart';
-import 'package:unity/theme/typography/app_typography.dart';
-import 'package:unity/widgets/bottom_nav_bar.dart';
-import 'package:unity/features/home/presentation/screens/home_screen.dart';
-import 'package:unity/screen/my_connections_screen.dart';
-import 'package:unity/screen/latest_updates_screen.dart';
-import 'package:unity/widgets/activities_bottom_sheet.dart';
+import 'package:unity/theme/typography/app_typography.dart'; 
 import 'package:unity/services/api_service.dart';
 import 'dart:convert';
 import 'package:unity/screen/circular_detail_screen.dart';
@@ -19,7 +14,6 @@ class CircularsScreen extends StatefulWidget {
 }
 
 class _CircularsScreenState extends State<CircularsScreen> {
-  int _currentIndex = 3;
   final List<Map<String, dynamic>> _circulars = [];
   bool _isLoading = false;
   String? _error;
@@ -73,7 +67,7 @@ class _CircularsScreenState extends State<CircularsScreen> {
             Container(
               padding: EdgeInsets.all(scaleFor(20)),
               decoration: BoxDecoration(
-                color: AppColor.error.withOpacity(0.1),
+                color: AppColor.error.withValues(alpha: 0.1),
                 shape: BoxShape.circle,
               ),
               child: Icon(
@@ -327,7 +321,7 @@ class _CircularsScreenState extends State<CircularsScreen> {
         borderRadius: BorderRadius.circular(18),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.03),
+            color: Colors.black.withValues(alpha: 0.03),
             blurRadius: 12,
             offset: const Offset(0, 4),
           ),
@@ -360,12 +354,12 @@ class _CircularsScreenState extends State<CircularsScreen> {
                       end: Alignment.bottomRight,
                       colors: isUrgent
                           ? [
-                              AppColor.error.withOpacity(0.12),
-                              AppColor.error.withOpacity(0.04),
+                              AppColor.error.withValues(alpha: 0.12),
+                              AppColor.error.withValues(alpha: 0.04),
                             ]
                           : [
-                              AppColor.primary.withOpacity(0.12),
-                              AppColor.primary.withOpacity(0.04),
+                              AppColor.primary.withValues(alpha: 0.12),
+                              AppColor.primary.withValues(alpha: 0.04),
                             ],
                     ),
                     borderRadius: BorderRadius.circular(12),
@@ -451,7 +445,7 @@ class _CircularsScreenState extends State<CircularsScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.1),
+        color: color.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(4),
       ),
       child: Text(

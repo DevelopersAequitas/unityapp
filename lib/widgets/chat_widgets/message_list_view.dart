@@ -9,7 +9,6 @@ import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/widgets/chat_widgets/message_bubble.dart';
 
-
 class MessageListView extends StatefulWidget {
   final List<ChatMessage> messages;
   final bool isLoading;
@@ -116,7 +115,8 @@ class _MessageListViewState extends State<MessageListView> {
         final isMine = msg.senderId == widget.currentUserId;
         final isSelected = widget.selectedMessageIds.contains(msg.id);
         final isFirstUnread =
-            widget.firstUnreadMessageId != null && msg.id == widget.firstUnreadMessageId;
+            widget.firstUnreadMessageId != null &&
+            msg.id == widget.firstUnreadMessageId;
 
         final key = widget.messageKeys[msg.id] ??= GlobalKey();
 
@@ -172,7 +172,7 @@ class _MessageListViewState extends State<MessageListView> {
           Icon(
             Icons.error_outline_rounded,
             size: 44,
-            color: AppColor.error.withOpacity(0.7),
+            color: AppColor.error.withValues(alpha: 0.7),
           ),
           const SizedBox(height: 16),
           Text(
@@ -190,16 +190,13 @@ class _MessageListViewState extends State<MessageListView> {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          const Icon(
-            Icons.forum_outlined,
-            size: 56,
-            color: Color(0xFF94A3B8),
-          ),
+          const Icon(Icons.forum_outlined, size: 56, color: Color(0xFF94A3B8)),
           const SizedBox(height: 20),
           Text(
             'Say hi and start the conversation',
-            style: AppTypography.titleSmall.medium
-                .withColor(const Color(0xFF64748B)),
+            style: AppTypography.titleSmall.medium.withColor(
+              const Color(0xFF64748B),
+            ),
             textAlign: TextAlign.center,
           ),
         ],
@@ -207,4 +204,3 @@ class _MessageListViewState extends State<MessageListView> {
     );
   }
 }
-

@@ -135,7 +135,7 @@ class _LeadershipCircleItem extends StatelessWidget {
         width: 56,
         height: 56,
         decoration: BoxDecoration(
-          color: AppColor.primary.withOpacity(0.1),
+          color: AppColor.primary.withValues(alpha: 0.1),
           shape: BoxShape.circle,
         ),
         child: ClipOval(
@@ -246,7 +246,7 @@ Widget _buildEmptyState(BuildContext context) {
         Icon(
           Icons.lock_person_rounded,
           size: 64,
-          color: AppColor.primary.withOpacity(0.2),
+          color: AppColor.primary.withValues(alpha: 0.2),
         ),
         const SizedBox(height: 16),
         Text('No Leadership Access', style: AppTypography.bodyLarge.semiBold),

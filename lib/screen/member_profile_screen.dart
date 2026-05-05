@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:unity/widgets/animated_rank_avatar.dart';
+import 'package:unity/widgets/user_status_avatar.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/services/connection_service.dart';
@@ -468,7 +469,7 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
     // Show confirmation dialog
     final confirm = await showDialog<bool>(
       context: context,
-      barrierColor: Colors.black.withOpacity(0.5),
+      barrierColor: Colors.black.withValues(alpha: 0.5),
       builder: (context) => Dialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         child: Container(
@@ -569,7 +570,7 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
     showDialog(
       context: context,
       barrierDismissible: false,
-      barrierColor: Colors.black.withOpacity(0.3),
+      barrierColor: Colors.black.withValues(alpha: 0.3),
       builder: (context) => Dialog(
         backgroundColor: Colors.transparent,
         elevation: 0,
@@ -894,8 +895,10 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
                               end: Alignment.bottomRight,
                               colors: [
                                 AppColor.primaryUltraLight,
-                                AppColor.primaryUltraLight.withOpacity(0.8),
-                                Colors.white.withOpacity(0.5),
+                                AppColor.primaryUltraLight.withValues(
+                                  alpha: 0.8,
+                                ),
+                                Colors.white.withValues(alpha: 0.5),
                               ],
                             ),
                           ),
@@ -928,8 +931,8 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
                           end: Alignment.bottomRight,
                           colors: [
                             AppColor.primaryUltraLight,
-                            AppColor.primaryUltraLight.withOpacity(0.8),
-                            Colors.white.withOpacity(0.5),
+                            AppColor.primaryUltraLight.withValues(alpha: 0.8),
+                            Colors.white.withValues(alpha: 0.5),
                           ],
                         ),
                       ),
@@ -944,7 +947,7 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
                     end: Alignment.bottomCenter,
                     colors: [
                       Colors.transparent,
-                      Colors.black.withOpacity(0.15),
+                      Colors.black.withValues(alpha: 0.15),
                     ],
                   ),
                 ),
@@ -978,7 +981,7 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
               ),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withOpacity(0.05),
+                  color: Colors.black.withValues(alpha: 0.05),
                   blurRadius: 10,
                   offset: const Offset(0, -2),
                 ),
@@ -1212,8 +1215,9 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
                   ],
 
                   // Membership Details Section
-                  if (member.membershipStatus != 'free_peer' && (member.membershipStartsAt != null ||
-                      member.membershipEndsAt != null)) ...[
+                  if (member.membershipStatus != 'free_peer' &&
+                      (member.membershipStartsAt != null ||
+                          member.membershipEndsAt != null)) ...[
                     _buildSectionHeader('Membership Details', scaleFor),
                     if (member.membershipStartsAt != null)
                       _buildInfoRow(
@@ -1366,7 +1370,7 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
                             boxShadow: [
                               BoxShadow(
                                 color: AppColor.buttonbackgroundcolor
-                                    .withOpacity(0.3),
+                                    .withValues(alpha: 0.3),
                                 blurRadius: 10,
                                 offset: const Offset(0, 3),
                               ),
@@ -1423,7 +1427,7 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
                                 (_connectionStatus == 'pending'
                                         ? Colors.grey.shade400
                                         : AppColor.buttonbackgroundcolor)
-                                    .withOpacity(0.3),
+                                    .withValues(alpha: 0.3),
                             blurRadius: 10,
                             offset: const Offset(0, 3),
                           ),
@@ -1473,7 +1477,7 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
                       borderRadius: BorderRadius.circular(scaleFor(12)),
                       boxShadow: [
                         BoxShadow(
-                          color: AppColor.primary.withOpacity(0.3),
+                          color: AppColor.primary.withValues(alpha: 0.3),
                           blurRadius: 10,
                           offset: const Offset(0, 3),
                         ),
@@ -1516,7 +1520,7 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
                         borderRadius: BorderRadius.circular(scaleFor(12)),
                         // boxShadow: [
                         //   BoxShadow(
-                        //     color: AppColor.error.withOpacity(0.2),
+                        //     color: AppColor.error.withValues(alpha: 0.2),
                         //     blurRadius: 10,
                         //     offset: const Offset(0, 3),
                         //   ),
@@ -1609,13 +1613,14 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
             ),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withOpacity(0.15),
+                color: Colors.black.withValues(alpha: 0.15),
                 blurRadius: 10, // Reduced shadow
                 offset: const Offset(0, 3), // Reduced offset
               ),
             ],
           ),
-          child: AnimatedRankAvatar(
+          child: UserStatusAvatar(
+            userId: widget.memberId,
             avatarUrl: member.profilePhotoUrl ?? defaultUserImage,
             userName: member.displayName,
             size: scaleFor(45) * 2, // Equivalent to radius 45 * 2
@@ -1641,7 +1646,7 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
             border: Border.all(color: Colors.white, width: 3),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withOpacity(0.1),
+                color: Colors.black.withValues(alpha: 0.1),
                 blurRadius: 15,
                 offset: const Offset(0, 3),
               ),
@@ -1673,8 +1678,8 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
             ),
             decoration: BoxDecoration(
               color: hasCoverImage
-                  ? Colors.white.withOpacity(0.2)
-                  : AppColor.primary.withOpacity(0.1),
+                  ? Colors.white.withValues(alpha: 0.2)
+                  : AppColor.primary.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(scaleFor(16)),
             ),
             child: Text(
@@ -1940,18 +1945,18 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
             decoration: BoxDecoration(
               color: isConnected
                   ? AppColor.primaryUltraLight
-                  : AppColor.primaryUltraLight.withOpacity(0.5),
+                  : AppColor.primaryUltraLight.withValues(alpha: 0.5),
               borderRadius: BorderRadius.circular(scaleFor(10)),
               border: Border.all(
                 color: isConnected
-                    ? AppColor.primary.withOpacity(0.3)
-                    : AppColor.primary.withOpacity(0.1),
+                    ? AppColor.primary.withValues(alpha: 0.3)
+                    : AppColor.primary.withValues(alpha: 0.1),
                 width: isConnected ? 1.5 : 1,
               ),
               boxShadow: isConnected
                   ? [
                       BoxShadow(
-                        color: AppColor.primary.withOpacity(0.1),
+                        color: AppColor.primary.withValues(alpha: 0.1),
                         blurRadius: 4,
                         offset: const Offset(0, 2),
                       ),
@@ -1966,7 +1971,7 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
                   size: scaleFor(16),
                   color: isConnected
                       ? AppColor.primary
-                      : AppColor.primary.withOpacity(0.5),
+                      : AppColor.primary.withValues(alpha: 0.5),
                 ),
                 SizedBox(width: scaleFor(6)),
                 Text(
@@ -1974,7 +1979,7 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
                   style: AppTypography.caption.semiBold.withColor(
                     isConnected
                         ? AppColor.primary
-                        : AppColor.primary.withOpacity(0.5),
+                        : AppColor.primary.withValues(alpha: 0.5),
                   ),
                 ),
               ],
@@ -2012,7 +2017,7 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
           Icon(
             icon,
             size: scaleFor(16),
-            color: AppColor.primary.withOpacity(0.7),
+            color: AppColor.primary.withValues(alpha: 0.7),
           ),
           SizedBox(width: scaleFor(12)),
           Expanded(
@@ -2042,14 +2047,14 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
                 vertical: scaleFor(6),
               ),
               decoration: BoxDecoration(
-                color: color.withOpacity(0.08),
+                color: color.withValues(alpha: 0.08),
                 borderRadius: BorderRadius.circular(scaleFor(20)),
-                border: Border.all(color: color.withOpacity(0.2)),
+                border: Border.all(color: color.withValues(alpha: 0.2)),
               ),
               child: Text(
                 item,
                 style: AppTypography.caption.semiBold.copyWith(
-                  color: color.withOpacity(0.8),
+                  color: color.withValues(alpha: 0.8),
                   fontSize: scaleFor(12),
                 ),
               ),

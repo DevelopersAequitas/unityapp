@@ -500,5 +500,66 @@ class ProfileService {
       };
     }
   }
+  /// Updates user's online status
+  /// 
+  /// API Endpoint: POST http://peersunity.com/api/v1/members/update-online-status
+  /// body: { "is_online": true/false }
+  Future<Map<String, dynamic>> updateOnlineStatus(bool isOnline) async {
+    try {
+      final response = await _apiService.post(
+        ApiEndpoints.updateOnlineStatus,
+        body: {'is_online': isOnline},
+        requiresAuth: true,
+      );
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        return {
+          'success': true,
+          'data': jsonDecode(response.body)['data'],
+          'message': 'Online status updated successfully',
+        };
+      } else {
+        return {
+          'success': false,
+          'message': _apiService.extractErrorMessage(response),
+        };
+      }
+    } catch (e) {
+      return {
+        'success': false,
+        'message': 'Network error. Please check your connection.',
+      };
+    }
+  }
+
+  /// Fetches online status for current user's connections
+  /// 
+  /// API Endpoint: GET http://peersunity.com/api/v1/members/my-connections-online-status
+  Future<Map<String, dynamic>> getConnectionsOnlineStatus() async {
+    try {
+      final response = await _apiService.get(
+        ApiEndpoints.connectionsOnlineStatus,
+        requiresAuth: true,
+      );
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        return {
+          'success': true,
+          'data': jsonDecode(response.body)['data'],
+          'message': 'Connections status fetched successfully',
+        };
+      } else {
+        return {
+          'success': false,
+          'message': _apiService.extractErrorMessage(response),
+        };
+      }
+    } catch (e) {
+      return {
+        'success': false,
+        'message': 'Network error. Please check your connection.',
+      };
+    }
+  }
 }
 

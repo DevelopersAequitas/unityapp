@@ -1,5 +1,4 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:equatable/equatable.dart';
 import 'package:unity/features/circle_join/domain/entities/circle_category.dart';
 import 'package:unity/features/circle_join/domain/repositories/circle_join_repository.dart';
 

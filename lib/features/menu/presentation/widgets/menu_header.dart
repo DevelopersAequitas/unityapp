@@ -21,12 +21,7 @@ class MenuHeader extends StatelessWidget {
           bottomRight: Radius.circular(24),
         ),
       ),
-      padding: const EdgeInsets.only(
-        top: 16,
-        left: 20,
-        right: 20,
-        bottom: 24,
-      ),
+      padding: const EdgeInsets.only(top: 16, left: 20, right: 20, bottom: 24),
       child: Row(
         children: [
           AnimatedRankAvatar(
@@ -53,7 +48,7 @@ class MenuHeader extends StatelessWidget {
                 Text(
                   _buildDesignationText(),
                   style: AppTypography.bodySmall.copyWith(
-                    color: Colors.white.withOpacity(0.8),
+                    color: Colors.white.withValues(alpha: 0.8),
                     fontWeight: FontWeight.w500,
                   ),
                   maxLines: 2,

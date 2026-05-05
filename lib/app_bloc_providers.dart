@@ -48,7 +48,11 @@ import 'package:unity/features/profile/domain/usecases/get_referral_code_usecase
 import 'package:unity/features/profile/domain/usecases/generate_referral_code_usecase.dart';
 import 'package:unity/features/profile/domain/usecases/get_cached_profile_usecase.dart';
 import 'package:unity/features/profile/domain/usecases/get_joined_circles_usecase.dart';
+import 'package:unity/features/profile/domain/usecases/update_online_status_usecase.dart';
+import 'package:unity/features/profile/domain/usecases/get_connections_online_status_usecase.dart';
 import 'package:unity/features/profile/presentation/bloc/profile_bloc.dart';
+import 'package:unity/features/profile/presentation/bloc/user_status/user_status_bloc.dart';
+import 'package:unity/features/profile/presentation/bloc/user_status/user_status_event.dart';
 
 import 'package:unity/features/leaderboard/data/datasources/leaderboard_remote_data_source.dart';
 import 'package:unity/features/leaderboard/data/repositories_impl/leaderboard_repository_impl.dart';
@@ -165,6 +169,16 @@ List<BlocProvider> get appBlocProviders => [
             getCachedProfileUseCase: GetCachedProfileUseCase(repository),
             getJoinedCirclesUseCase: GetJoinedCirclesUseCase(repository: repository),
           );
+        },
+      ),
+      BlocProvider<UserStatusBloc>(
+        create: (context) {
+          final dataSource = ProfileRemoteDataSourceImpl();
+          final repository = ProfileRepositoryImpl(remoteDataSource: dataSource);
+          return UserStatusBloc(
+            updateOnlineStatusUseCase: UpdateOnlineStatusUseCase(repository),
+            getConnectionsOnlineStatusUseCase: GetConnectionsOnlineStatusUseCase(repository),
+          )..add(const FetchConnectionsStatus());
         },
       ),
       BlocProvider<LeaderboardBloc>(

@@ -184,7 +184,7 @@ class _TutorialsScreenState extends State<TutorialsScreen> {
         border: Border.all(color: AppColor.borderLight),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.04),
+            color: Colors.black.withValues(alpha: 0.04),
             blurRadius: scaleFor(12),
             offset: Offset(0, scaleFor(4)),
           ),
@@ -222,7 +222,7 @@ class _TutorialsScreenState extends State<TutorialsScreen> {
                     width: scaleFor(56),
                     height: scaleFor(56),
                     decoration: BoxDecoration(
-                      color: Colors.black.withOpacity(0.6),
+                      color: Colors.black.withValues(alpha: 0.6),
                       shape: BoxShape.circle,
                     ),
                     child: Icon(
@@ -241,7 +241,7 @@ class _TutorialsScreenState extends State<TutorialsScreen> {
                         vertical: scaleFor(4),
                       ),
                       decoration: BoxDecoration(
-                        color: Colors.black.withOpacity(0.8),
+                        color: Colors.black.withValues(alpha: 0.8),
                         borderRadius: BorderRadius.circular(scaleFor(6)),
                       ),
                       child: Text(

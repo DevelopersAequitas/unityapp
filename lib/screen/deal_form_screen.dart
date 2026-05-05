@@ -3,19 +3,10 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/theme/avatar/app_avatar_sizes.dart';
-import 'package:unity/widgets/bottom_nav_bar.dart';
-import 'package:unity/widgets/coin_notification_dialog.dart';
 import 'package:unity/services/api_service.dart';
 import 'package:unity/services/auth_storage.dart';
 import 'package:unity/bloc/coin/coin_bloc.dart';
 import 'package:unity/bloc/coin/coin_event.dart';
-import 'package:unity/bloc/coin/coin_state.dart';
-import 'package:unity/screen/business_deals_screen.dart';
-import 'package:unity/features/home/presentation/screens/home_screen.dart';
-import 'package:unity/screen/my_connections_screen.dart';
-import 'package:unity/screen/create_post_screen.dart';
-import 'package:unity/screen/my_activity_screen.dart';
-import 'package:unity/screen/latest_updates_screen.dart';
 import 'package:unity/services/access_control_service.dart';
 import 'dart:convert';
 import 'package:intl/intl.dart';
@@ -756,7 +747,9 @@ class _DealFormScreenState extends State<DealFormScreen> {
                 decoration: BoxDecoration(
                   color: AppColor.primaryUltraLight,
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: AppColor.primary.withOpacity(0.3)),
+                  border: Border.all(
+                    color: AppColor.primary.withValues(alpha: 0.3),
+                  ),
                 ),
                 child: Row(
                   children: [
@@ -813,7 +806,7 @@ class _DealFormScreenState extends State<DealFormScreen> {
               border: Border.all(color: Colors.grey.shade300),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withOpacity(0.1),
+                  color: Colors.black.withValues(alpha: 0.1),
                   blurRadius: 10,
                   offset: const Offset(0, 4),
                 ),

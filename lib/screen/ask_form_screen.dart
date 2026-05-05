@@ -3,14 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
-import 'package:unity/widgets/bottom_nav_bar.dart';
 import 'package:unity/services/profile_service.dart';
-import 'package:unity/features/home/presentation/screens/home_screen.dart';
-import 'package:unity/screen/my_connections_screen.dart';
-import 'package:unity/screen/create_post_screen.dart';
-import 'package:unity/screen/my_activity_screen.dart';
-import 'package:unity/screen/latest_updates_screen.dart';
-import 'package:unity/widgets/activities_bottom_sheet.dart';
 import 'package:unity/shared_widgets/shared_app_bar.dart';
 
 class AskFormScreen extends StatefulWidget {
@@ -572,7 +565,7 @@ class _AskFormScreenState extends State<AskFormScreen> {
               width: 40,
               height: 40,
               decoration: BoxDecoration(
-                color: AppColor.buttonbackgroundcolor.withOpacity(0.1),
+                color: AppColor.buttonbackgroundcolor.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Icon(

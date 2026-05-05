@@ -18,6 +18,7 @@ import 'package:unity/widgets/activities_bottom_sheet.dart';
 import 'package:unity/models/connection_model.dart';
 import 'package:unity/widgets/rank_badge_widget.dart';
 import 'package:unity/widgets/animated_rank_avatar.dart';
+import 'package:unity/widgets/user_status_avatar.dart';
 import 'package:unity/services/api_service.dart';
 import 'package:unity/services/connection_service.dart';
 import 'package:unity/services/settings_preferences_service.dart';
@@ -920,7 +921,9 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
       _cacheRequests(connectionRequests);
 
       // Keep bottom navigation badge synced when requests load
-      context.read<HomeBloc>().add(const FetchHomeStats(silent: true));
+      if (mounted) {
+        context.read<HomeBloc>().add(const FetchHomeStats(silent: true));
+      }
     } catch (e, stackTrace) {
       print('Error loading connection requests: $e');
       print('Stack trace: $stackTrace');
@@ -1061,92 +1064,6 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
     }
   }
 
-  List<dynamic> _extractItems(dynamic data) {
-    if (data is Map<String, dynamic>) {
-      if (data.containsKey('data') && data['data'] is Map) {
-        final dataMap = data['data'] as Map<String, dynamic>;
-        if (dataMap.containsKey('items') && dataMap['items'] is List) {
-          return dataMap['items'] as List<dynamic>;
-        }
-      } else if (data.containsKey('items') && data['items'] is List) {
-        return data['items'] as List<dynamic>;
-      }
-    }
-    return [];
-  }
-
-  ConnectionModel? _mapToConnectionModel(Map<String, dynamic> item) {
-    try {
-      final id = item['id']?.toString() ?? '';
-      String displayName =
-          item['display_name']?.toString() ??
-          '${item['first_name'] ?? ''} ${item['last_name'] ?? ''}'.trim();
-      if (displayName.isEmpty) {
-        displayName = 'Unknown User';
-      }
-      final profilePhotoUrl = item['profile_photo_url']?.toString();
-      final avatar =
-          (profilePhotoUrl != null &&
-              profilePhotoUrl.isNotEmpty &&
-              profilePhotoUrl.startsWith('http'))
-          ? profilePhotoUrl
-          : defaultUserImage;
-
-      return ConnectionModel(
-        id: id,
-        name: displayName,
-        avatar: avatar,
-        description: item['city']?.toString(),
-      );
-    } catch (e) {
-      return null;
-    }
-  }
-
-  ConnectionRequestModel? _mapToConnectionRequestModel(
-    Map<String, dynamic> item,
-  ) {
-    try {
-      final id = item['id']?.toString() ?? '';
-      final user = item['user'] ?? item['from_user'] ?? item;
-      String displayName =
-          user['display_name']?.toString() ??
-          '${user['first_name'] ?? ''} ${user['last_name'] ?? ''}'.trim();
-      if (displayName.isEmpty) {
-        displayName = 'Unknown User';
-      }
-      final profilePhotoUrl = user['profile_photo_url']?.toString();
-      final avatar =
-          (profilePhotoUrl != null &&
-              profilePhotoUrl.isNotEmpty &&
-              profilePhotoUrl.startsWith('http'))
-          ? profilePhotoUrl
-          : defaultUserImage;
-      final message =
-          item['message']?.toString() ?? 'Would like to connect with you!';
-      final timestamp = item['created_at'] != null
-          ? DateTime.tryParse(item['created_at'].toString()) ?? DateTime.now()
-          : DateTime.now();
-
-      return ConnectionRequestModel(
-        id: id,
-        name: displayName,
-        avatar: avatar,
-        message: message,
-        timestamp: timestamp,
-        medalRank: item['requester'] != null
-            ? (item['requester']['medal_rank']?.toString() ??
-                  item['requester']['rank']?.toString() ??
-                  item['requester']['medalRank']?.toString())
-            : (item['medal_rank']?.toString() ??
-                  item['rank']?.toString() ??
-                  item['medalRank']?.toString()),
-      );
-    } catch (e) {
-      return null;
-    }
-  }
-
   SentRequestModel? _mapToSentRequestModel(Map<String, dynamic> item) {
     try {
       final id = item['id']?.toString() ?? '';
@@ -1261,25 +1178,6 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
     } catch (e) {
       return null;
     }
-  }
-
-  void _onTabTapped(int index) {
-    if (index == 2) {
-      showActivitiesBottomSheet(context);
-      return;
-    }
-
-    setState(() {
-      _currentIndex = index;
-    });
-
-    Navigator.pushAndRemoveUntil(
-      context,
-      MaterialPageRoute(
-        builder: (context) => MainLayoutScreen(initialIndex: index),
-      ),
-      (route) => false,
-    );
   }
 
   Future<bool> _onWillPop() async {
@@ -1443,7 +1341,7 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
             boxShadow: isSelected
                 ? [
                     BoxShadow(
-                      color: AppColor.primary.withOpacity(0.25),
+                      color: AppColor.primary.withValues(alpha: 0.25),
                       blurRadius: 10,
                       offset: const Offset(0, 4),
                     ),
@@ -1470,7 +1368,7 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
                   ),
                   decoration: BoxDecoration(
                     color: isSelected
-                        ? Colors.white.withOpacity(0.2)
+                        ? Colors.white.withValues(alpha: 0.2)
                         : const Color(0xFFE2E8F0),
                     borderRadius: BorderRadius.circular(12),
                   ),
@@ -1654,7 +1552,7 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
             color: Colors.white,
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withOpacity(0.04),
+                color: Colors.black.withValues(alpha: 0.04),
                 blurRadius: 8,
                 offset: const Offset(0, 2),
                 spreadRadius: 0,
@@ -1707,22 +1605,23 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
                             shape: BoxShape.circle,
                             gradient: LinearGradient(
                               colors: [
-                                AppColor.primary.withOpacity(0.3),
-                                AppColor.primaryLight.withOpacity(0.2),
+                                AppColor.primary.withValues(alpha: 0.3),
+                                AppColor.primaryLight.withValues(alpha: 0.2),
                               ],
                               begin: Alignment.topLeft,
                               end: Alignment.bottomRight,
                             ),
                             boxShadow: [
                               BoxShadow(
-                                color: AppColor.primary.withOpacity(0.15),
+                                color: AppColor.primary.withValues(alpha: 0.15),
                                 blurRadius: 8,
                                 spreadRadius: 0,
                               ),
                             ],
                           ),
                           padding: const EdgeInsets.all(2),
-                          child: AnimatedRankAvatar(
+                          child: UserStatusAvatar(
+                            userId: connection.id,
                             avatarUrl: connection.avatar,
                             userName: connection.name,
                             medalRank: connection.medalRank,
@@ -1772,8 +1671,8 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
                                 Icon(
                                   Icons.business_center_outlined,
                                   size: 13,
-                                  color: AppColor.textSecondary.withOpacity(
-                                    0.6,
+                                  color: AppColor.textSecondary.withValues(
+                                    alpha: 0.6,
                                   ),
                                 ),
                                 const SizedBox(width: 6),
@@ -1797,8 +1696,8 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
                                 Icon(
                                   Icons.category_outlined,
                                   size: 13,
-                                  color: AppColor.textSecondary.withOpacity(
-                                    0.6,
+                                  color: AppColor.textSecondary.withValues(
+                                    alpha: 0.6,
                                   ),
                                 ),
                                 const SizedBox(width: 6),
@@ -1869,7 +1768,7 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
                         borderRadius: BorderRadius.circular(8),
                         boxShadow: [
                           BoxShadow(
-                            color: AppColor.primary.withOpacity(0.2),
+                            color: AppColor.primary.withValues(alpha: 0.2),
                             blurRadius: 4,
                             offset: const Offset(0, 2),
                             spreadRadius: 0,
@@ -1951,185 +1850,6 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
           Divider(height: 1, thickness: 1, color: AppColor.borderLight),
       ],
     );
-  }
-
-  Future<void> _handleRemoveConnection(ConnectionModel connection) async {
-    // Show confirmation dialog
-    final confirm = await showDialog<bool>(
-      context: context,
-      barrierColor: Colors.black.withOpacity(0.5),
-      builder: (context) => Dialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        child: Container(
-          padding: const EdgeInsets.all(24),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(20),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              // Icon
-              Container(
-                width: 64,
-                height: 64,
-                decoration: BoxDecoration(
-                  color: AppColor.errorLight,
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(
-                  Icons.person_remove_outlined,
-                  color: AppColor.error,
-                  size: 32,
-                ),
-              ),
-              const SizedBox(height: 20),
-              // Title
-              Text(
-                'Remove Connection',
-                style: AppTypography.h3.copyWith(color: AppColor.textHeading),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 12),
-              // Content
-              Text(
-                'Are you sure you want to remove ${connection.name} from your connections?',
-                style: AppTypography.body.withColor(AppColor.textSecondary),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 24),
-              // Buttons
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: () => Navigator.of(context).pop(false),
-                      style: OutlinedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                        side: BorderSide(
-                          color: AppColor.borderMedium,
-                          width: 1.5,
-                        ),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
-                      child: Text(
-                        'Cancel',
-                        style: AppTypography.bodyMedium.copyWith(
-                          fontWeight: FontWeight.w600,
-                          color: AppColor.textSecondary,
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: ElevatedButton(
-                      onPressed: () => Navigator.of(context).pop(true),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColor.error,
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                        elevation: 0,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
-                      child: Text(
-                        'Remove',
-                        style: AppTypography.bodyMedium.copyWith(
-                          fontWeight: FontWeight.w600,
-                          color: Colors.white,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-
-    if (confirm != true) return;
-
-    // Show loading indicator
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      barrierColor: Colors.black.withOpacity(0.3),
-      builder: (context) => Dialog(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        child: Container(
-          padding: const EdgeInsets.all(24),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(20),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              CircularProgressIndicator(
-                valueColor: AlwaysStoppedAnimation<Color>(
-                  AppColor.buttonbackgroundcolor,
-                ),
-                strokeWidth: 3,
-              ),
-              const SizedBox(height: 16),
-              Text(
-                'Processing...',
-                style: AppTypography.bodyMedium.copyWith(
-                  color: AppColor.textSecondary,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-
-    try {
-      // Delete the connection
-      await _connectionService.deleteConnection(connection.id);
-
-      if (!mounted) return;
-
-      // Remove from connections list
-      setState(() {
-        _connections.removeWhere((c) => c.id == connection.id);
-      });
-
-      // Close loading dialog
-      Navigator.of(context).pop();
-
-      // Show success message
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Connection with ${connection.name} has been removed'),
-          backgroundColor: AppColor.success,
-          duration: const Duration(seconds: 2),
-        ),
-      );
-    } catch (e) {
-      if (!mounted) return;
-
-      // Close loading dialog
-      Navigator.of(context).pop();
-
-      // Show error message
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Failed to remove connection: ${e.toString().replaceAll('Exception: ', '')}',
-          ),
-          backgroundColor: AppColor.error,
-          duration: const Duration(seconds: 3),
-        ),
-      );
-    }
   }
 
   Widget _buildRequestsTab() {
@@ -2264,18 +1984,19 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       border: Border.all(
-                        color: AppColor.primary.withOpacity(0.15),
+                        color: AppColor.primary.withValues(alpha: 0.15),
                         width: 2.5,
                       ),
                       boxShadow: [
                         BoxShadow(
-                          color: AppColor.primary.withOpacity(0.1),
+                          color: AppColor.primary.withValues(alpha: 0.1),
                           blurRadius: 8,
                           spreadRadius: 0,
                         ),
                       ],
                     ),
-                    child: AnimatedRankAvatar(
+                    child: UserStatusAvatar(
+                      userId: _requestRequesterIds[request.id] ?? '',
                       avatarUrl: request.avatar,
                       userName: request.name,
                       size: 55,
@@ -2375,7 +2096,7 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
                         icon: Container(
                           padding: const EdgeInsets.all(8),
                           decoration: BoxDecoration(
-                            // color: AppColor.error.withOpacity(0.1),
+                            // color: AppColor.error.withValues(alpha: 0.1),
                             shape: BoxShape.circle,
                           ),
                           child: const Icon(
@@ -2433,7 +2154,7 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
                         icon: Container(
                           padding: const EdgeInsets.all(8),
                           decoration: BoxDecoration(
-                            // color: AppColor.success.withOpacity(0.1),
+                            // color: AppColor.success.withValues(alpha: 0.1),
                             shape: BoxShape.circle,
                           ),
                           child: const Icon(
@@ -2467,7 +2188,7 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
     // Show confirmation dialog
     final confirm = await showDialog<bool>(
       context: context,
-      barrierColor: Colors.black.withOpacity(0.5),
+      barrierColor: Colors.black.withValues(alpha: 0.5),
       builder: (context) => Dialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         child: Container(
@@ -2568,7 +2289,7 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
     showDialog(
       context: context,
       barrierDismissible: false,
-      barrierColor: Colors.black.withOpacity(0.3),
+      barrierColor: Colors.black.withValues(alpha: 0.3),
       builder: (context) => Dialog(
         backgroundColor: Colors.transparent,
         elevation: 0,
@@ -2786,12 +2507,12 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       border: Border.all(
-                        color: statusColor.withOpacity(0.2),
+                        color: statusColor.withValues(alpha: 0.2),
                         width: 2.5,
                       ),
                       boxShadow: [
                         BoxShadow(
-                          color: statusColor.withOpacity(0.1),
+                          color: statusColor.withValues(alpha: 0.1),
                           blurRadius: 8,
                           spreadRadius: 0,
                         ),
@@ -2857,10 +2578,10 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
                             vertical: 6,
                           ),
                           decoration: BoxDecoration(
-                            color: statusColor.withOpacity(0.1),
+                            color: statusColor.withValues(alpha: 0.1),
                             borderRadius: BorderRadius.circular(8),
                             border: Border.all(
-                              color: statusColor.withOpacity(0.2),
+                              color: statusColor.withValues(alpha: 0.2),
                               width: 1,
                             ),
                           ),
@@ -2894,10 +2615,10 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
                   if (request.status == 'Pending')
                     Container(
                       decoration: BoxDecoration(
-                        color: AppColor.error.withOpacity(0.1),
+                        color: AppColor.error.withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(
-                          color: AppColor.error.withOpacity(0.3),
+                          color: AppColor.error.withValues(alpha: 0.3),
                           width: 1,
                         ),
                       ),
@@ -2925,10 +2646,10 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
                   if (request.status != 'Pending')
                     Container(
                       decoration: BoxDecoration(
-                        color: AppColor.primary.withOpacity(0.1),
+                        color: AppColor.primary.withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(
-                          color: AppColor.primary.withOpacity(0.2),
+                          color: AppColor.primary.withValues(alpha: 0.2),
                           width: 1,
                         ),
                       ),
@@ -2990,7 +2711,7 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
               color: Colors.white,
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withOpacity(0.05),
+                  color: Colors.black.withValues(alpha: 0.05),
                   blurRadius: 4,
                   offset: const Offset(0, 2),
                 ),
@@ -3020,7 +2741,7 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
                       vertical: 4,
                     ),
                     decoration: BoxDecoration(
-                      // color: AppColor.error.withOpacity(0.1),
+                      // color: AppColor.error.withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Text(
@@ -3086,10 +2807,10 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
                   vertical: 12,
                 ),
                 decoration: BoxDecoration(
-                  color: AppColor.primary.withOpacity(0.05),
+                  color: AppColor.primary.withValues(alpha: 0.05),
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(
-                    color: AppColor.primary.withOpacity(0.1),
+                    color: AppColor.primary.withValues(alpha: 0.1),
                     width: 1,
                   ),
                 ),
@@ -3098,7 +2819,7 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
                     Container(
                       padding: const EdgeInsets.all(8),
                       decoration: BoxDecoration(
-                        color: AppColor.primary.withOpacity(0.1),
+                        color: AppColor.primary.withValues(alpha: 0.1),
                         shape: BoxShape.circle,
                       ),
                       child: Icon(
@@ -3279,7 +3000,7 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
             borderRadius: BorderRadius.circular(scaleFor(20)),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withOpacity(0.06),
+                color: Colors.black.withValues(alpha: 0.06),
                 blurRadius: 15,
                 offset: const Offset(0, 4),
               ),
@@ -3343,7 +3064,7 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
             color: Colors.white,
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withOpacity(0.04),
+                color: Colors.black.withValues(alpha: 0.04),
                 blurRadius: 8,
                 offset: const Offset(0, 2),
                 spreadRadius: 0,
@@ -3379,15 +3100,15 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
                         shape: BoxShape.circle,
                         gradient: LinearGradient(
                           colors: [
-                            AppColor.primary.withOpacity(0.3),
-                            AppColor.primaryLight.withOpacity(0.2),
+                            AppColor.primary.withValues(alpha: 0.3),
+                            AppColor.primaryLight.withValues(alpha: 0.2),
                           ],
                           begin: Alignment.topLeft,
                           end: Alignment.bottomRight,
                         ),
                         boxShadow: [
                           BoxShadow(
-                            color: AppColor.primary.withOpacity(0.15),
+                            color: AppColor.primary.withValues(alpha: 0.15),
                             blurRadius: 8,
                             spreadRadius: 0,
                           ),
@@ -3441,8 +3162,8 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
                                 Icon(
                                   Icons.business_center_outlined,
                                   size: 13,
-                                  color: AppColor.textSecondary.withOpacity(
-                                    0.6,
+                                  color: AppColor.textSecondary.withValues(
+                                    alpha: 0.6,
                                   ),
                                 ),
                                 const SizedBox(width: 6),
@@ -3466,8 +3187,8 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
                                 Icon(
                                   Icons.location_on_outlined,
                                   size: 13,
-                                  color: AppColor.textSecondary.withOpacity(
-                                    0.6,
+                                  color: AppColor.textSecondary.withValues(
+                                    alpha: 0.6,
                                   ),
                                 ),
                                 const SizedBox(width: 6),
@@ -3500,7 +3221,7 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
                           borderRadius: BorderRadius.circular(8),
                           boxShadow: [
                             BoxShadow(
-                              color: AppColor.primary.withOpacity(0.2),
+                              color: AppColor.primary.withValues(alpha: 0.2),
                               blurRadius: 4,
                               offset: const Offset(0, 2),
                               spreadRadius: 0,
@@ -3556,7 +3277,7 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
                           color: AppColor.primaryUltraLight,
                           borderRadius: BorderRadius.circular(8),
                           border: Border.all(
-                            color: AppColor.primary.withOpacity(0.25),
+                            color: AppColor.primary.withValues(alpha: 0.25),
                             width: 1,
                           ),
                         ),
@@ -3606,7 +3327,7 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
         borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.06),
+            color: Colors.black.withValues(alpha: 0.06),
             blurRadius: 15,
             offset: const Offset(0, 4),
           ),
@@ -3640,7 +3361,9 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     border: Border.all(
-                      color: AppColor.buttonbackgroundcolor.withOpacity(0.3),
+                      color: AppColor.buttonbackgroundcolor.withValues(
+                        alpha: 0.3,
+                      ),
                       width: 2,
                     ),
                   ),
@@ -3674,7 +3397,9 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
                             Icon(
                               Icons.business_center_outlined,
                               size: 12,
-                              color: AppColor.textSecondary.withOpacity(0.6),
+                              color: AppColor.textSecondary.withValues(
+                                alpha: 0.6,
+                              ),
                             ),
                             const SizedBox(width: 6),
                             Expanded(
@@ -3698,7 +3423,9 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
                             Icon(
                               Icons.people_outline_rounded,
                               size: 12,
-                              color: AppColor.textSecondary.withOpacity(0.6),
+                              color: AppColor.textSecondary.withValues(
+                                alpha: 0.6,
+                              ),
                             ),
                             const SizedBox(width: 6),
                             Expanded(
@@ -3834,7 +3561,7 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
           scale: 0.5 + (value * 0.5),
           child: Opacity(
             opacity: value,
-            child: Icon(icon, size: 120, color: color.withOpacity(0.3)),
+            child: Icon(icon, size: 120, color: color.withValues(alpha: 0.3)),
           ),
         );
       },
@@ -3876,7 +3603,7 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
         borderRadius: BorderRadius.circular(scaleFor(20)),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.06),
+            color: Colors.black.withValues(alpha: 0.06),
             blurRadius: 15,
             offset: const Offset(0, 4),
           ),
@@ -3943,7 +3670,7 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
         borderRadius: BorderRadius.circular(scaleFor(24)),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.08),
+            color: Colors.black.withValues(alpha: 0.08),
             blurRadius: 20,
             offset: const Offset(0, 8),
           ),
@@ -4034,7 +3761,7 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
         borderRadius: BorderRadius.circular(scaleFor(20)),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.06),
+            color: Colors.black.withValues(alpha: 0.06),
             blurRadius: 15,
             offset: const Offset(0, 4),
           ),
@@ -4137,7 +3864,7 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
         borderRadius: BorderRadius.circular(scaleFor(24)),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.08),
+            color: Colors.black.withValues(alpha: 0.08),
             blurRadius: 20,
             offset: const Offset(0, 8),
           ),

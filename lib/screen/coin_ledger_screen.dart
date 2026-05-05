@@ -93,7 +93,7 @@ class _CoinLedgerScreenState extends State<CoinLedgerScreen> {
       'Sep',
       'Oct',
       'Nov',
-      'Dec'
+      'Dec',
     ];
     return months[month - 1];
   }
@@ -137,10 +137,7 @@ class _CoinLedgerScreenState extends State<CoinLedgerScreen> {
     return Scaffold(
       backgroundColor: Colors.white,
       appBar: SharedAppBar(
-       
-        title: Text(
-          'Coin Ledger',
-        ),
+        title: Text('Coin Ledger'),
         actions: [
           IconButton(
             icon: const Icon(Icons.filter_list, color: Colors.black),
@@ -169,7 +166,9 @@ class _CoinLedgerScreenState extends State<CoinLedgerScreen> {
                   children: [
                     Text(
                       'Total Balance',
-                      style: AppTypography.caption.withColor(Colors.white.withOpacity(0.9)),
+                      style: AppTypography.caption.withColor(
+                        Colors.white.withValues(alpha: 0.9),
+                      ),
                     ),
                     SizedBox(height: scaleFor(8)),
                     Row(
@@ -185,7 +184,9 @@ class _CoinLedgerScreenState extends State<CoinLedgerScreen> {
                         SizedBox(width: scaleFor(8)),
                         Text(
                           '$_totalBalance',
-                          style: AppTypography.headingLarge.withColor(Colors.white),
+                          style: AppTypography.headingLarge.withColor(
+                            Colors.white,
+                          ),
                         ),
                       ],
                     ),
@@ -232,7 +233,7 @@ class _CoinLedgerScreenState extends State<CoinLedgerScreen> {
                           width: scaleFor(40),
                           height: scaleFor(40),
                           decoration: BoxDecoration(
-                            color: iconColor.withOpacity(0.1),
+                            color: iconColor.withValues(alpha: 0.1),
                             shape: BoxShape.circle,
                           ),
                           child: Icon(
@@ -248,19 +249,25 @@ class _CoinLedgerScreenState extends State<CoinLedgerScreen> {
                             children: [
                               Text(
                                 transaction.title,
-                                style: AppTypography.body.semiBold.withColor(Colors.black87),
+                                style: AppTypography.body.semiBold.withColor(
+                                  Colors.black87,
+                                ),
                               ),
                               SizedBox(height: scaleFor(4)),
                               Text(
                                 _formatDate(transaction.date),
-                                style: AppTypography.caption.withColor(Colors.grey.shade600),
+                                style: AppTypography.caption.withColor(
+                                  Colors.grey.shade600,
+                                ),
                               ),
                             ],
                           ),
                         ),
                         Text(
                           '${isPositive ? '+' : ''}${transaction.amount}',
-                          style: AppTypography.body.bold.withColor(isPositive ? Colors.green : Colors.red),
+                          style: AppTypography.body.bold.withColor(
+                            isPositive ? Colors.green : Colors.red,
+                          ),
                         ),
                       ],
                     ),
@@ -286,9 +293,7 @@ class _CoinLedgerScreenState extends State<CoinLedgerScreen> {
         child: Container(
           padding: EdgeInsets.symmetric(vertical: scaleFor(10)),
           decoration: BoxDecoration(
-            color: isSelected
-                ? AppColor.buttonbackgroundcolor
-                : Colors.white,
+            color: isSelected ? AppColor.buttonbackgroundcolor : Colors.white,
             borderRadius: BorderRadius.circular(8),
             border: Border.all(
               color: isSelected
@@ -299,11 +304,12 @@ class _CoinLedgerScreenState extends State<CoinLedgerScreen> {
           child: Text(
             label,
             textAlign: TextAlign.center,
-            style: AppTypography.labelMedium.semiBold.withColor(isSelected ? Colors.white : Colors.grey.shade600),
+            style: AppTypography.labelMedium.semiBold.withColor(
+              isSelected ? Colors.white : Colors.grey.shade600,
+            ),
           ),
         ),
       ),
     );
   }
 }
-

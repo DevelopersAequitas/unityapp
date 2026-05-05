@@ -199,14 +199,16 @@ class _LoginOtpVerificationScreenState
             color: isFocused
                 ? AppColor.buttonbackgroundcolor
                 : hasValue
-                ? AppColor.buttonbackgroundcolor.withOpacity(0.4)
+                ? AppColor.buttonbackgroundcolor.withValues(alpha: 0.4)
                 : Colors.grey.shade300,
             width: isFocused ? 2.5 : 1.5,
           ),
           boxShadow: isFocused
               ? [
                   BoxShadow(
-                    color: AppColor.buttonbackgroundcolor.withOpacity(0.25),
+                    color: AppColor.buttonbackgroundcolor.withValues(
+                      alpha: 0.25,
+                    ),
                     blurRadius: 12,
                     spreadRadius: 0,
                     offset: const Offset(0, 4),
@@ -215,7 +217,7 @@ class _LoginOtpVerificationScreenState
               : hasValue
               ? [
                   BoxShadow(
-                    color: Colors.black.withOpacity(0.04),
+                    color: Colors.black.withValues(alpha: 0.04),
                     blurRadius: 6,
                     spreadRadius: 0,
                     offset: const Offset(0, 2),
@@ -223,7 +225,7 @@ class _LoginOtpVerificationScreenState
                 ]
               : [
                   BoxShadow(
-                    color: Colors.black.withOpacity(0.02),
+                    color: Colors.black.withValues(alpha: 0.02),
                     blurRadius: 4,
                     spreadRadius: 0,
                     offset: const Offset(0, 1),
@@ -388,11 +390,7 @@ class _LoginOtpVerificationScreenState
         return Scaffold(
           backgroundColor: Colors.white,
           extendBodyBehindAppBar: false,
-          appBar: SharedAppBar(
-            backgroundColor: Colors.white,
-            elevation: 0,
-            
-          ),
+          appBar: SharedAppBar(backgroundColor: Colors.white, elevation: 0),
           body: SafeArea(
             top: true,
             bottom: true,
@@ -532,7 +530,7 @@ class _LoginOtpVerificationScreenState
                                     foregroundColor: Colors.white,
                                     elevation: isLoading ? 0 : 2,
                                     shadowColor: AppColor.buttonbackgroundcolor
-                                        .withOpacity(0.3),
+                                        .withValues(alpha: 0.3),
                                     shape: RoundedRectangleBorder(
                                       borderRadius: BorderRadius.circular(14),
                                     ),
