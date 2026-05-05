@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:unity/features/leaderboard/domain/entities/leaderboard_member.dart';
 import 'package:unity/theme/color/app_color.dart';
-import 'package:unity/theme/typography/app_typography.dart';
 import 'package:intl/intl.dart';
 
 class TopThreePodium extends StatelessWidget {
@@ -13,7 +12,7 @@ class TopThreePodium extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // Ensure we have 3 members, fill with dummy if needed for layout
-    final first = topThree.length > 0 ? topThree[0] : null;
+    final first = topThree.isNotEmpty ? topThree[0] : null;
     final second = topThree.length > 1 ? topThree[1] : null;
     final third = topThree.length > 2 ? topThree[2] : null;
 
@@ -99,7 +98,7 @@ class _PodiumItem extends StatelessWidget {
                 shape: BoxShape.circle,
                 boxShadow: [
                   BoxShadow(
-                    color: color.withOpacity(0.4),
+                    color: color.withValues(alpha: 0.4),
                     blurRadius: 25,
                     spreadRadius: 2,
                   ),
@@ -111,7 +110,7 @@ class _PodiumItem extends StatelessWidget {
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 gradient: LinearGradient(
-                  colors: [color, color.withOpacity(0.4)],
+                  colors: [color, color.withValues(alpha: 0.4)],
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                 ),
@@ -151,7 +150,7 @@ class _PodiumItem extends StatelessWidget {
                   border: Border.all(color: Colors.white, width: 2),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withOpacity(0.2),
+                      color: Colors.black.withValues(alpha: 0.2),
                       blurRadius: 4,
                       offset: const Offset(0, 2),
                     ),
@@ -197,7 +196,7 @@ class _PodiumItem extends StatelessWidget {
                   top: 2,
                 ),
                 decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.15),
+                  color: Colors.white.withValues(alpha: 0.15),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Row(

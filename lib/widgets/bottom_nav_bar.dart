@@ -66,13 +66,13 @@ class _BottomNavBarState extends State<BottomNavBar>
           color: Colors.white,
           border: Border(
             top: BorderSide(
-              color: Colors.black.withOpacity(0.05),
+              color: Colors.black.withValues(alpha: 0.05),
               width: 1,
             ),
           ),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.03),
+              color: Colors.black.withValues(alpha: 0.03),
               blurRadius: 10,
               offset: const Offset(0, -5),
             ),
@@ -254,8 +254,12 @@ class _BottomNavBarState extends State<BottomNavBar>
             child: InkWell(
               onTap: () => widget.onTap(2),
               borderRadius: BorderRadius.circular(centerButtonSize / 2),
-              splashColor: AppColor.buttonbackgroundcolor.withOpacity(0.2),
-              highlightColor: AppColor.buttonbackgroundcolor.withOpacity(0.1),
+              splashColor: AppColor.buttonbackgroundcolor.withValues(
+                alpha: 0.2,
+              ),
+              highlightColor: AppColor.buttonbackgroundcolor.withValues(
+                alpha: 0.1,
+              ),
               child: ScaleTransition(
                 scale: _centerScale,
                 child: RotationTransition(
@@ -268,13 +272,13 @@ class _BottomNavBarState extends State<BottomNavBar>
                       shape: BoxShape.circle,
                       boxShadow: [
                         BoxShadow(
-                          color: Colors.black.withOpacity(0.1),
+                          color: Colors.black.withValues(alpha: 0.1),
                           blurRadius: 1.5.h,
                           offset: Offset(0, 0.5.h),
                           spreadRadius: 0,
                         ),
                         BoxShadow(
-                          color: Colors.black.withOpacity(0.05),
+                          color: Colors.black.withValues(alpha: 0.05),
                           blurRadius: 0.8.h,
                           offset: Offset(0, 0.25.h),
                           spreadRadius: 0,

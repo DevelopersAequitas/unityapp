@@ -46,7 +46,9 @@ class _LeadershipChatInputState extends State<LeadershipChatInput> {
     if (selection.start >= 0) {
       final newText = text.replaceRange(selection.start, selection.end, emoji);
       _controller.text = newText;
-      _controller.selection = TextSelection.collapsed(offset: selection.start + emoji.length);
+      _controller.selection = TextSelection.collapsed(
+        offset: selection.start + emoji.length,
+      );
     } else {
       _controller.text = text + emoji;
     }
@@ -67,7 +69,9 @@ class _LeadershipChatInputState extends State<LeadershipChatInput> {
           ),
         );
         if (result != null && result['success'] == true) {
-          context.read<LeadershipChatBloc>().add(LeadershipFilesPickedEvent([result['file'] as File]));
+          context.read<LeadershipChatBloc>().add(
+            LeadershipFilesPickedEvent([result['file'] as File]),
+          );
         }
       }
     }
@@ -87,7 +91,9 @@ class _LeadershipChatInputState extends State<LeadershipChatInput> {
         ),
       );
       if (result != null && result['success'] == true) {
-        context.read<LeadershipChatBloc>().add(LeadershipFilesPickedEvent([result['file'] as File]));
+        context.read<LeadershipChatBloc>().add(
+          LeadershipFilesPickedEvent([result['file'] as File]),
+        );
       }
     }
   }
@@ -95,7 +101,9 @@ class _LeadershipChatInputState extends State<LeadershipChatInput> {
   Future<void> _pickVideoFromGallery() async {
     final video = await _imagePicker.pickVideo(source: ImageSource.gallery);
     if (video != null) {
-      context.read<LeadershipChatBloc>().add(LeadershipFilesPickedEvent([File(video.path)]));
+      context.read<LeadershipChatBloc>().add(
+        LeadershipFilesPickedEvent([File(video.path)]),
+      );
     }
   }
 
@@ -113,15 +121,23 @@ class _LeadershipChatInputState extends State<LeadershipChatInput> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text('Share Content (Leaders)', style: AppTypography.title.semiBold),
+              Text(
+                'Share Content (Leaders)',
+                style: AppTypography.title.semiBold,
+              ),
               const SizedBox(height: 20),
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                 children: [
-                  _buildOption(Icons.photo_library, 'Gallery', Colors.purple, () {
-                    Navigator.pop(bCtx);
-                    _pickImageFromGallery();
-                  }),
+                  _buildOption(
+                    Icons.photo_library,
+                    'Gallery',
+                    Colors.purple,
+                    () {
+                      Navigator.pop(bCtx);
+                      _pickImageFromGallery();
+                    },
+                  ),
                   _buildOption(Icons.videocam, 'Video', Colors.orange, () {
                     Navigator.pop(bCtx);
                     _pickVideoFromGallery();
@@ -139,12 +155,20 @@ class _LeadershipChatInputState extends State<LeadershipChatInput> {
     );
   }
 
-  Widget _buildOption(IconData icon, String label, Color color, VoidCallback onTap) {
+  Widget _buildOption(
+    IconData icon,
+    String label,
+    Color color,
+    VoidCallback onTap,
+  ) {
     return GestureDetector(
       onTap: onTap,
       child: Column(
         children: [
-          CircleAvatar(backgroundColor: color.withOpacity(0.1), child: Icon(icon, color: color)),
+          CircleAvatar(
+            backgroundColor: color.withValues(alpha: 0.1),
+            child: Icon(icon, color: color),
+          ),
           const SizedBox(height: 8),
           Text(label, style: AppTypography.captionSmall),
         ],
@@ -169,32 +193,60 @@ class _LeadershipChatInputState extends State<LeadershipChatInput> {
               onToggleEmoji: () {
                 setState(() {
                   _isEmojiPickerVisible = !_isEmojiPickerVisible;
-                  if (_isEmojiPickerVisible) _focusNode.unfocus();
-                  else _focusNode.requestFocus();
+                  if (_isEmojiPickerVisible)
+                    _focusNode.unfocus();
+                  else
+                    _focusNode.requestFocus();
                 });
               },
               onShowAttachments: _showAttachmentOptions,
               onTakePhoto: _takePhoto,
               onSend: () {
                 final text = _controller.text.trim();
-                context.read<LeadershipChatBloc>().add(SendLeadershipMessageEvent(circleId: widget.circleId, text: text, files: state.selectedFiles));
+                context.read<LeadershipChatBloc>().add(
+                  SendLeadershipMessageEvent(
+                    circleId: widget.circleId,
+                    text: text,
+                    files: state.selectedFiles,
+                  ),
+                );
                 _controller.clear();
                 setState(() => _isEmojiPickerVisible = false);
               },
               onToggleVoice: () {
-                if (state.isRecordingVoice) context.read<LeadershipChatBloc>().add(const LeadershipVoiceRecordingStoppedEvent());
-                else context.read<LeadershipChatBloc>().add(const LeadershipVoiceRecordingStartedEvent());
+                if (state.isRecordingVoice)
+                  context.read<LeadershipChatBloc>().add(
+                    const LeadershipVoiceRecordingStoppedEvent(),
+                  );
+                else
+                  context.read<LeadershipChatBloc>().add(
+                    const LeadershipVoiceRecordingStartedEvent(),
+                  );
               },
-              onRemoveFile: (index) => context.read<LeadershipChatBloc>().add(LeadershipFileRemovedEvent(index)),
+              onRemoveFile: (index) => context.read<LeadershipChatBloc>().add(
+                LeadershipFileRemovedEvent(index),
+              ),
               recordingDuration: state.recordingDurationSeconds,
               recordingSwipeOffset: _recordingSwipeOffset,
-              onRecordingDragUpdate: (details) => setState(() => _recordingSwipeOffset = Offset((_recordingSwipeOffset.dx + details.delta.dx).clamp(0.0, 200.0), 0)),
+              onRecordingDragUpdate: (details) => setState(
+                () => _recordingSwipeOffset = Offset(
+                  (_recordingSwipeOffset.dx + details.delta.dx).clamp(
+                    0.0,
+                    200.0,
+                  ),
+                  0,
+                ),
+              ),
               onRecordingDragEnd: (details) {
-                if (_recordingSwipeOffset.dx > 80) context.read<LeadershipChatBloc>().add(const LeadershipVoiceRecordingCancelledEvent());
+                if (_recordingSwipeOffset.dx > 80)
+                  context.read<LeadershipChatBloc>().add(
+                    const LeadershipVoiceRecordingCancelledEvent(),
+                  );
                 setState(() => _recordingSwipeOffset = Offset.zero);
               },
             ),
-            if (_isEmojiPickerVisible) ChatEmojiPicker(onEmojiSelected: _onEmojiSelected),
+            if (_isEmojiPickerVisible)
+              ChatEmojiPicker(onEmojiSelected: _onEmojiSelected),
           ],
         );
       },

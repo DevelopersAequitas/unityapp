@@ -4,7 +4,6 @@ import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/services/coin_service.dart';
 import 'package:unity/bloc/coin/coin_bloc.dart';
-import 'package:unity/bloc/coin/coin_state.dart';
 import 'package:unity/bloc/coin/coin_event.dart';
 import 'package:intl/intl.dart';
 import 'package:unity/shared_widgets/shared_app_bar.dart';
@@ -1988,9 +1987,11 @@ class _ClaimYourCoinScreenState extends State<ClaimYourCoinScreen>
                             borderRadius: BorderRadius.circular(scale(18)),
                             child: InkWell(
                               borderRadius: BorderRadius.circular(scale(18)),
-                              splashColor: AppColor.primary.withOpacity(0.06),
-                              highlightColor: AppColor.primary.withOpacity(
-                                0.03,
+                              splashColor: AppColor.primary.withValues(
+                                alpha: 0.06,
+                              ),
+                              highlightColor: AppColor.primary.withValues(
+                                alpha: 0.03,
                               ),
                               onTapDown: (_) {
                                 setState(() {
@@ -2404,7 +2405,7 @@ class _ClaimYourCoinScreenState extends State<ClaimYourCoinScreen>
                                         vertical: 2,
                                       ),
                                       decoration: BoxDecoration(
-                                        color: pillBg.withOpacity(0.9),
+                                        color: pillBg.withValues(alpha: 0.9),
                                         borderRadius: BorderRadius.circular(
                                           999,
                                         ),

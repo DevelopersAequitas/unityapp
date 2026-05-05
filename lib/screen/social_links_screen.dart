@@ -49,12 +49,7 @@ class _SocialLinksScreenState extends State<SocialLinksScreen> {
 
     return Scaffold(
       backgroundColor: Colors.white,
-      appBar: SharedAppBar(
-       
-        title: Text(
-          'Social Links',
-          ),
-      ),
+      appBar: SharedAppBar(title: Text('Social Links')),
       body: SingleChildScrollView(
         padding: EdgeInsets.all(padding),
         child: Column(
@@ -81,7 +76,9 @@ class _SocialLinksScreenState extends State<SocialLinksScreen> {
                     width: scaleFor(48),
                     height: scaleFor(48),
                     decoration: BoxDecoration(
-                      color: AppColor.buttonbackgroundcolor.withOpacity(0.1),
+                      color: AppColor.buttonbackgroundcolor.withValues(
+                        alpha: 0.1,
+                      ),
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Icon(

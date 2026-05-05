@@ -20,14 +20,14 @@ class ProfileReferralSection extends StatelessWidget {
       padding: EdgeInsets.all(scaleFor(16)),
       decoration: BoxDecoration(
         gradient: LinearGradient(
-          colors: [AppColor.primary, AppColor.primary.withOpacity(0.8)],
+          colors: [AppColor.primary, AppColor.primary.withValues(alpha: 0.8)],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
         borderRadius: BorderRadius.circular(scaleFor(16)),
         boxShadow: [
           BoxShadow(
-            color: AppColor.primary.withOpacity(0.3),
+            color: AppColor.primary.withValues(alpha: 0.3),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),
@@ -41,13 +41,13 @@ class ProfileReferralSection extends StatelessWidget {
               Icon(
                 Icons.share_outlined,
                 size: scaleFor(20),
-                color: Colors.white.withOpacity(0.9),
+                color: Colors.white.withValues(alpha: 0.9),
               ),
               SizedBox(width: scaleFor(8)),
               Text(
                 'Referral Code',
                 style: AppTypography.bodySmall.copyWith(
-                  color: Colors.white.withOpacity(0.9),
+                  color: Colors.white.withValues(alpha: 0.9),
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -63,9 +63,11 @@ class ProfileReferralSection extends StatelessWidget {
                     vertical: scaleFor(12),
                   ),
                   decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.2),
+                    color: Colors.white.withValues(alpha: 0.2),
                     borderRadius: BorderRadius.circular(scaleFor(12)),
-                    border: Border.all(color: Colors.white.withOpacity(0.3)),
+                    border: Border.all(
+                      color: Colors.white.withValues(alpha: 0.3),
+                    ),
                   ),
                   child: referralCode == null
                       ? Row(
@@ -124,9 +126,9 @@ class ProfileReferralSection extends StatelessWidget {
   Widget _buildIconButton(IconData icon, VoidCallback onTap) {
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.2),
+        color: Colors.white.withValues(alpha: 0.2),
         shape: BoxShape.circle,
-        border: Border.all(color: Colors.white.withOpacity(0.3)),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.3)),
       ),
       child: IconButton(
         icon: Icon(icon, size: scaleFor(20), color: Colors.white),

@@ -40,10 +40,7 @@ class _ReferralsScreenState extends State<ReferralsScreen>
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(
-      length: 2,
-      vsync: this,
-    );
+    _tabController = TabController(length: 2, vsync: this);
     _tabController.addListener(() {
       if (!_tabController.indexIsChanging) {
         _loadTabData(_tabController.index);
@@ -75,7 +72,6 @@ class _ReferralsScreenState extends State<ReferralsScreen>
         break;
     }
   }
-
 
   Future<void> _loadGivenReferrals() async {
     setState(() {
@@ -353,7 +349,7 @@ class _ReferralsScreenState extends State<ReferralsScreen>
         color: Colors.white,
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.1),
+            color: Colors.black.withValues(alpha: 0.1),
             blurRadius: 0.5.h,
             offset: Offset(0, 0.25.h),
           ),
@@ -665,7 +661,7 @@ class _ReferralsScreenState extends State<ReferralsScreen>
             color: AppColor.buttonbackgroundcolor,
             boxShadow: [
               BoxShadow(
-                color: AppColor.buttonbackgroundcolor.withOpacity(0.3),
+                color: AppColor.buttonbackgroundcolor.withValues(alpha: 0.3),
                 blurRadius: 1.h,
                 offset: Offset(0, 0.5.h),
               ),
@@ -742,8 +738,6 @@ class _ReferralsScreenState extends State<ReferralsScreen>
       // ),
     );
   }
-
-
 
   Widget _buildGivenTab(double horizontalPadding) {
     if (_isLoadingGiven) {
@@ -829,7 +823,7 @@ class _ReferralsScreenState extends State<ReferralsScreen>
         borderRadius: BorderRadius.circular(2.h),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.08),
+            color: Colors.black.withValues(alpha: 0.08),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -1170,5 +1164,4 @@ class _ReferralsScreenState extends State<ReferralsScreen>
       ),
     );
   }
-
 }

@@ -16,8 +16,6 @@ import 'package:unity/features/home/presentation/widgets/home_app_bar.dart';
 import 'package:unity/features/home/presentation/widgets/home_feed.dart';
 
 import 'package:unity/models/post_model.dart';
-import 'package:unity/features/home/presentation/widgets/expandable_post_fab.dart';
-import 'package:unity/screen/create_post_screen.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/widgets/coin_notification_dialog.dart';
 import 'package:unity/widgets/comment_bottom_sheet.dart';

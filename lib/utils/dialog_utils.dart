@@ -21,7 +21,7 @@ class DialogUtils {
       context: effectiveContext,
       barrierDismissible: true,
       barrierLabel: 'Logout',
-      barrierColor: Colors.black.withOpacity(0.6),
+      barrierColor: Colors.black.withValues(alpha: 0.6),
       transitionDuration: const Duration(milliseconds: 400),
       pageBuilder: (dialogContext, anim1, anim2) {
         return Dialog(
@@ -42,7 +42,7 @@ class DialogUtils {
                       width: 72,
                       height: 72,
                       decoration: BoxDecoration(
-                        color: AppColor.error.withOpacity(0.1),
+                        color: AppColor.error.withValues(alpha: 0.1),
                         shape: BoxShape.circle,
                       ),
                       child: Icon(

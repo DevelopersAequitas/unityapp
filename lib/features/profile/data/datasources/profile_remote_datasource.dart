@@ -43,6 +43,8 @@ abstract class ProfileRemoteDataSource {
   Future<String> uploadFile(File file);
   Future<File?> downloadImageFromUrl(String url);
   ProfileModel? getCachedProfile();
+  Future<void> updateOnlineStatus(bool isOnline);
+  Future<List<Map<String, dynamic>>> getConnectionsOnlineStatus();
 }
 
 class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
@@ -264,5 +266,25 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
   @override
   Future<File?> downloadImageFromUrl(String url) async {
     return await _profileService.downloadImageFromUrl(url);
+  }
+
+  @override
+  Future<void> updateOnlineStatus(bool isOnline) async {
+    final result = await _profileService.updateOnlineStatus(isOnline);
+    if (result['success'] != true) {
+      throw Exception(result['message'] ?? 'Failed to update online status');
+    }
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> getConnectionsOnlineStatus() async {
+    final result = await _profileService.getConnectionsOnlineStatus();
+    if (result['success'] == true) {
+      final data = result['data'];
+      if (data is List) {
+        return data.cast<Map<String, dynamic>>();
+      }
+    }
+    return [];
   }
 }

@@ -58,7 +58,7 @@ class _ImpactLeaderboardScreenState extends State<ImpactLeaderboardScreen> {
                     pinned: true,
                     backgroundColor: const Color(0xFF0047AB), // Primary Blue
                     elevation: 8,
-                    shadowColor: Colors.black.withOpacity(0.2),
+                    shadowColor: Colors.black.withValues(alpha: 0.2),
                     shape: const RoundedRectangleBorder(
                       borderRadius: BorderRadius.vertical(
                         bottom: Radius.circular(32),

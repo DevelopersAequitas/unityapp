@@ -34,7 +34,9 @@ class _ImpactHistoryScreenState extends State<ImpactHistoryScreen> {
       body: BlocBuilder<ImpactHistoryBloc, ImpactHistoryState>(
         builder: (context, state) {
           if (state is ImpactHistoryLoading) {
-            return const Center(child: CircularProgressIndicator(color: AppColor.primary));
+            return const Center(
+              child: CircularProgressIndicator(color: AppColor.primary),
+            );
           } else if (state is ImpactHistoryError) {
             return Center(child: Text('Error: ${state.message}'));
           } else if (state is ImpactHistoryLoaded) {
@@ -43,11 +45,17 @@ class _ImpactHistoryScreenState extends State<ImpactHistoryScreen> {
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(Icons.history_rounded, size: 64, color: AppColor.textTertiary.withOpacity(0.2)),
+                    Icon(
+                      Icons.history_rounded,
+                      size: 64,
+                      color: AppColor.textTertiary.withValues(alpha: 0.2),
+                    ),
                     const SizedBox(height: 16),
                     Text(
                       'No impact history found',
-                      style: AppTypography.bodyMedium.copyWith(color: AppColor.textSecondary),
+                      style: AppTypography.bodyMedium.copyWith(
+                        color: AppColor.textSecondary,
+                      ),
                     ),
                   ],
                 ),

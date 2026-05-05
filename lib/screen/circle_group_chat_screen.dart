@@ -34,8 +34,11 @@ class CircleGroupChatScreen extends StatelessWidget {
       )..add(LoadCircleMessagesEvent(circleId: circle.id)),
       child: BlocBuilder<CircleChatBloc, CircleChatState>(
         builder: (context, state) {
-          final isSelectionMode = state is CircleChatLoaded && state.isSelectionMode;
-          final selectedCount = state is CircleChatLoaded ? state.selectedMessageIds.length : 0;
+          final isSelectionMode =
+              state is CircleChatLoaded && state.isSelectionMode;
+          final selectedCount = state is CircleChatLoaded
+              ? state.selectedMessageIds.length
+              : 0;
 
           return Scaffold(
             backgroundColor: AppColor.chatBackground,
@@ -45,14 +48,18 @@ class CircleGroupChatScreen extends StatelessWidget {
               title: isSelectionMode
                   ? Text(
                       '$selectedCount selected',
-                      style: AppTypography.bodyMedium.semiBold.withColor(AppColor.textPrimary),
+                      style: AppTypography.bodyMedium.semiBold.withColor(
+                        AppColor.textPrimary,
+                      ),
                     )
                   : _AppBarTitle(circle: circle),
               canShowBack: true,
               leading: isSelectionMode
                   ? IconButton(
                       icon: const Icon(Icons.close),
-                      onPressed: () => context.read<CircleChatBloc>().add(const CircleChatSelectionModeToggled()),
+                      onPressed: () => context.read<CircleChatBloc>().add(
+                        const CircleChatSelectionModeToggled(),
+                      ),
                     )
                   : null,
               actions: isSelectionMode
@@ -93,15 +100,17 @@ class CircleGroupChatScreen extends StatelessWidget {
             children: [
               ListTile(
                 leading: const Icon(Icons.delete_outline),
-                title: Text('Delete for me (${state.selectedMessageIds.length})'),
+                title: Text(
+                  'Delete for me (${state.selectedMessageIds.length})',
+                ),
                 onTap: () {
                   Navigator.pop(bCtx);
                   context.read<CircleChatBloc>().add(
-                        DeleteCircleMessagesEvent(
-                          state.selectedMessageIds.toList(),
-                          forEveryone: false,
-                        ),
-                      );
+                    DeleteCircleMessagesEvent(
+                      state.selectedMessageIds.toList(),
+                      forEveryone: false,
+                    ),
+                  );
                 },
               ),
               // Only allow delete for everyone if all selected messages are mine
@@ -110,15 +119,18 @@ class CircleGroupChatScreen extends StatelessWidget {
                   .every((m) => m.isMine))
                 ListTile(
                   leading: const Icon(Icons.delete_forever, color: Colors.red),
-                  title: const Text('Delete for everyone', style: TextStyle(color: Colors.red)),
+                  title: const Text(
+                    'Delete for everyone',
+                    style: TextStyle(color: Colors.red),
+                  ),
                   onTap: () {
                     Navigator.pop(bCtx);
                     context.read<CircleChatBloc>().add(
-                          DeleteCircleMessagesEvent(
-                            state.selectedMessageIds.toList(),
-                            forEveryone: true,
-                          ),
-                        );
+                      DeleteCircleMessagesEvent(
+                        state.selectedMessageIds.toList(),
+                        forEveryone: true,
+                      ),
+                    );
                   },
                 ),
             ],
@@ -141,16 +153,13 @@ class _AppBarTitle extends StatelessWidget {
           width: 40,
           height: 40,
           decoration: BoxDecoration(
-            color: AppColor.primary.withOpacity(0.1),
+            color: AppColor.primary.withValues(alpha: 0.1),
             shape: BoxShape.circle,
           ),
           child: ClipOval(
             child: Padding(
               padding: const EdgeInsets.all(8.0),
-              child: Image.asset(
-                'assets/circlelogo.png',
-                fit: BoxFit.contain,
-              ),
+              child: Image.asset('assets/circlelogo.png', fit: BoxFit.contain),
             ),
           ),
         ),
@@ -163,7 +172,9 @@ class _AppBarTitle extends StatelessWidget {
               Text(circle.name, style: AppTypography.bodyMedium.semiBold),
               Text(
                 circle.tagline,
-                style: AppTypography.captionSmall.withColor(AppColor.textSecondary),
+                style: AppTypography.captionSmall.withColor(
+                  AppColor.textSecondary,
+                ),
               ),
             ],
           ),
@@ -185,7 +196,8 @@ class _MessageListState extends State<_MessageList> {
   final ScrollController _scrollController = ScrollController();
 
   void _onScroll() {
-    if (_scrollController.position.pixels >= _scrollController.position.maxScrollExtent * 0.8) {
+    if (_scrollController.position.pixels >=
+        _scrollController.position.maxScrollExtent * 0.8) {
       final state = context.read<CircleChatBloc>().state;
       if (state is CircleChatLoaded) {
         context.read<CircleChatBloc>().add(
@@ -228,7 +240,9 @@ class _MessageListState extends State<_MessageList> {
             controller: _scrollController,
             reverse: true, // Newest messages at the bottom
             padding: const EdgeInsets.all(16),
-            itemCount: state.hasReachedMax ? state.messages.length : state.messages.length + 1,
+            itemCount: state.hasReachedMax
+                ? state.messages.length
+                : state.messages.length + 1,
             itemBuilder: (ctx, i) {
               if (i >= state.messages.length) {
                 return const Center(
@@ -252,7 +266,6 @@ class _MessageListState extends State<_MessageList> {
       },
     );
   }
-
 }
 
 class _MessageBubble extends StatelessWidget {
@@ -273,25 +286,43 @@ class _MessageBubble extends StatelessWidget {
     if (message.attachment != null && message.attachment!.isNotEmpty) {
       ChatAttachmentType type = ChatAttachmentType.file;
       final lowerAttr = message.attachment!.toLowerCase();
-      
-      if (message.messageType == 'image' || 
-          ['jpg', 'jpeg', 'png', 'gif', 'webp'].any((e) => lowerAttr.contains('.$e'))) {
+
+      if (message.messageType == 'image' ||
+          [
+            'jpg',
+            'jpeg',
+            'png',
+            'gif',
+            'webp',
+          ].any((e) => lowerAttr.contains('.$e'))) {
         type = ChatAttachmentType.image;
-      } else if (message.messageType == 'video' || 
-                 ['mp4', 'mov', 'avi', 'webm'].any((e) => lowerAttr.contains('.$e'))) {
+      } else if (message.messageType == 'video' ||
+          ['mp4', 'mov', 'avi', 'webm'].any((e) => lowerAttr.contains('.$e'))) {
         // Special check for audio hidden as video
-        final isActuallyAudio = lowerAttr.contains('audio') || lowerAttr.contains('voice');
-        type = isActuallyAudio ? ChatAttachmentType.voice : ChatAttachmentType.video;
-      } else if (message.messageType == 'voice' || message.messageType == 'audio' ||
-                 ['m4a', 'mp3', 'wav', 'aac', 'opus'].any((e) => lowerAttr.contains('.$e'))) {
+        final isActuallyAudio =
+            lowerAttr.contains('audio') || lowerAttr.contains('voice');
+        type = isActuallyAudio
+            ? ChatAttachmentType.voice
+            : ChatAttachmentType.video;
+      } else if (message.messageType == 'voice' ||
+          message.messageType == 'audio' ||
+          [
+            'm4a',
+            'mp3',
+            'wav',
+            'aac',
+            'opus',
+          ].any((e) => lowerAttr.contains('.$e'))) {
         type = ChatAttachmentType.voice;
       }
 
-      unifiedAttachments.add(UnifiedAttachment(
-        url: message.attachment!,
-        name: 'Attachment',
-        type: type,
-      ));
+      unifiedAttachments.add(
+        UnifiedAttachment(
+          url: message.attachment!,
+          name: 'Attachment',
+          type: type,
+        ),
+      );
     }
 
     return UnifiedChatBubble(
@@ -308,16 +339,22 @@ class _MessageBubble extends StatelessWidget {
       isSelected: isSelected,
       onLongPress: () {
         if (!isSelectionMode) {
-          context.read<CircleChatBloc>().add(CircleChatSelectionModeToggled(message.id));
+          context.read<CircleChatBloc>().add(
+            CircleChatSelectionModeToggled(message.id),
+          );
         }
       },
       onTap: () {
         if (isSelectionMode) {
-          context.read<CircleChatBloc>().add(CircleChatMessageSelected(message.id));
+          context.read<CircleChatBloc>().add(
+            CircleChatMessageSelected(message.id),
+          );
         }
       },
       onSelectionTap: () {
-        context.read<CircleChatBloc>().add(CircleChatMessageSelected(message.id));
+        context.read<CircleChatBloc>().add(
+          CircleChatMessageSelected(message.id),
+        );
       },
       onShowFullScreenImage: (url, name) => _showFullScreenImage(context, url),
       onPlayVideo: (url) => _playVideo(context, url),
@@ -411,7 +448,9 @@ class _CircleChatInputState extends State<_CircleChatInput> {
           ),
         );
         if (result != null && result['success'] == true) {
-          context.read<CircleChatBloc>().add(FilesPickedEvent([result['file'] as File]));
+          context.read<CircleChatBloc>().add(
+            FilesPickedEvent([result['file'] as File]),
+          );
         }
       }
     }
@@ -431,7 +470,9 @@ class _CircleChatInputState extends State<_CircleChatInput> {
         ),
       );
       if (result != null && result['success'] == true) {
-        context.read<CircleChatBloc>().add(FilesPickedEvent([result['file'] as File]));
+        context.read<CircleChatBloc>().add(
+          FilesPickedEvent([result['file'] as File]),
+        );
       }
     }
   }
@@ -499,7 +540,7 @@ class _CircleChatInputState extends State<_CircleChatInput> {
       child: Column(
         children: [
           CircleAvatar(
-            backgroundColor: color.withOpacity(0.1),
+            backgroundColor: color.withValues(alpha: 0.1),
             child: Icon(icon, color: color),
           ),
           const SizedBox(height: 8),

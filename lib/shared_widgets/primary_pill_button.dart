@@ -57,8 +57,8 @@ class PrimaryPillButton extends StatelessWidget {
           boxShadow: hasElevation
               ? [
                   BoxShadow(
-                    color: (backgroundColor ?? AppColor.primary).withOpacity(
-                      0.3,
+                    color: (backgroundColor ?? AppColor.primary).withValues(
+                      alpha: 0.3,
                     ),
                     blurRadius: elevation ?? 8,
                     offset: Offset(0, (elevation ?? 8) / 2),
@@ -84,7 +84,10 @@ class PrimaryPillButton extends StatelessWidget {
     if (isAnimated) {
       button = button
           .animate(onPlay: (controller) => controller.repeat(reverse: true))
-          .shimmer(duration: 1500.ms, color: Colors.white.withOpacity(0.4))
+          .shimmer(
+            duration: 1500.ms,
+            color: Colors.white.withValues(alpha: 0.4),
+          )
           .scale(
             begin: const Offset(1.0, 1.0),
             end: const Offset(1.05, 1.05),

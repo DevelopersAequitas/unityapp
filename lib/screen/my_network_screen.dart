@@ -155,7 +155,7 @@ class _MyNetworkScreenState extends State<MyNetworkScreen> {
         gradient: LinearGradient(
           colors: [
             AppColor.buttonbackgroundcolor,
-            AppColor.buttonbackgroundcolor.withOpacity(0.8),
+            AppColor.buttonbackgroundcolor.withValues(alpha: 0.8),
           ],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
@@ -163,7 +163,7 @@ class _MyNetworkScreenState extends State<MyNetworkScreen> {
         borderRadius: BorderRadius.circular(2.h),
         boxShadow: [
           BoxShadow(
-            color: AppColor.buttonbackgroundcolor.withOpacity(0.3),
+            color: AppColor.buttonbackgroundcolor.withValues(alpha: 0.3),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),
@@ -174,7 +174,7 @@ class _MyNetworkScreenState extends State<MyNetworkScreen> {
           Text(
             'Your Referral Code',
             style: AppTypography.labelSmall.withColor(
-              Colors.white.withOpacity(0.9),
+              Colors.white.withValues(alpha: 0.9),
             ),
           ),
           SizedBox(height: 1.h),

@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:unity/screen/main_layout_screen.dart';
 import 'package:unity/services/auth_storage.dart';
 import 'package:unity/screen/login_screen.dart';
-import 'package:unity/features/home/presentation/screens/home_screen.dart';
 
 /// HomeScreenGuard - Wrapper widget that checks authentication before showing HomeScreen
 /// 

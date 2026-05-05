@@ -19,7 +19,7 @@ import 'package:unity/features/profile/presentation/widgets/profile_circles_sect
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/shared_widgets/shared_app_bar.dart';
 import 'package:unity/features/profile/presentation/screens/edit_profile_screen.dart';
-import 'package:unity/screen/post_detail_screen.dart';
+import 'package:unity/features/post_detail/presentation/screens/post_detail_screen.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:unity/models/profile_model.dart';
@@ -86,8 +86,8 @@ class _ProfileScreenState extends State<ProfileScreen>
       // Refresh profile data when app returns to foreground
       if (mounted) {
         context.read<ProfileBloc>().add(
-              LoadProfileEvent(isOwnProfile: widget.userId == null),
-            );
+          LoadProfileEvent(isOwnProfile: widget.userId == null),
+        );
       }
     }
   }
@@ -196,7 +196,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                 _buildProfileContent(context, state),
                 if (state.isDownloadingImage || _isDownloading)
                   Container(
-                    color: Colors.black.withOpacity(0.3),
+                    color: Colors.black.withValues(alpha: 0.3),
                     child: const Center(
                       child: CircularProgressIndicator(color: Colors.white),
                     ),
@@ -320,8 +320,12 @@ class _ProfileScreenState extends State<ProfileScreen>
                               Navigator.push(
                                 context,
                                 MaterialPageRoute(
-                                  builder: (context) =>
-                                      PostDetailScreen(post: post),
+                                  builder: (context) => PostDetailScreen(
+                                    post: post,
+                                    currentUserId: state.profile.id,
+                                    currentUserDisplayName:
+                                        state.profile.fullName,
+                                  ),
                                 ),
                               );
                             },

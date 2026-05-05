@@ -107,4 +107,14 @@ class ProfileRepositoryImpl implements ProfileRepository {
   ProfileEntity? getCachedProfile() {
     return remoteDataSource.getCachedProfile();
   }
+
+  @override
+  Future<void> updateOnlineStatus(bool isOnline) async {
+    await remoteDataSource.updateOnlineStatus(isOnline);
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> getConnectionsOnlineStatus() async {
+    return await remoteDataSource.getConnectionsOnlineStatus();
+  }
 }

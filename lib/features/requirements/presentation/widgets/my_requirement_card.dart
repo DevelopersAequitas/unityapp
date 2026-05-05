@@ -48,7 +48,7 @@ class MyRequirementCard extends StatelessWidget {
           borderRadius: BorderRadius.circular(16),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.05),
+              color: Colors.black.withValues(alpha: 0.05),
               blurRadius: 8,
               offset: const Offset(0, 2),
             ),
@@ -99,15 +99,13 @@ class MyRequirementCard extends StatelessWidget {
                     decoration: BoxDecoration(
                       color: isOpen
                           ? AppColor.successLight
-                          : AppColor.textTertiary.withOpacity(0.2),
+                          : AppColor.textTertiary.withValues(alpha: 0.2),
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Text(
                       status.toUpperCase(),
                       style: AppTypography.labelSmall.semiBold.withColor(
-                        isOpen
-                            ? AppColor.success
-                            : AppColor.textSecondary,
+                        isOpen ? AppColor.success : AppColor.textSecondary,
                       ),
                     ),
                   ),
@@ -122,7 +120,8 @@ class MyRequirementCard extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                 ),
               ],
-              if (requirement.category != null || requirement.cityName != null) ...[
+              if (requirement.category != null ||
+                  requirement.cityName != null) ...[
                 const SizedBox(height: 10),
                 Wrap(
                   spacing: 8,
@@ -157,7 +156,9 @@ class MyRequirementCard extends StatelessWidget {
                     errorBuilder: (context, error, stackTrace) => Container(
                       height: 120,
                       color: AppColor.backgroundLight,
-                      child: const Center(child: Icon(Icons.broken_image_rounded)),
+                      child: const Center(
+                        child: Icon(Icons.broken_image_rounded),
+                      ),
                     ),
                   ),
                 ),
@@ -201,10 +202,7 @@ class MyRequirementCard extends StatelessWidget {
         children: [
           Icon(icon, size: 12, color: color),
           const SizedBox(width: 4),
-          Text(
-            label,
-            style: AppTypography.labelSmall.medium.withColor(color),
-          ),
+          Text(label, style: AppTypography.labelSmall.medium.withColor(color)),
         ],
       ),
     );

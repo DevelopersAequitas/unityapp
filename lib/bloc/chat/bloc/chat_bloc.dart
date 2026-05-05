@@ -21,6 +21,7 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
   
   Timer? _pollTimer;
   Timer? _recordingTimer;
+  Timer? _typingTimer;
 
   ChatBloc({
     required ChatService chatService,
@@ -227,12 +228,26 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
   }
 
   void _onTypingStatusChanged(TypingStatusChanged event, Emitter<ChatState> emit) {
-    if (event.isTyping && !state.isTyping) {
-      _chatService.startTyping(chat.id);
-    } else if (!event.isTyping && state.isTyping) {
-      _chatService.stopTyping(chat.id);
+    if (event.isTyping) {
+      if (!state.isTyping) {
+        _chatService.startTyping(chat.id);
+        emit(state.copyWith(isTyping: true));
+      }
+      
+      _typingTimer?.cancel();
+      _typingTimer = Timer(const Duration(seconds: 4), () {
+        if (!isClosed) {
+          add(const TypingStatusChanged(false));
+        }
+      });
+    } else {
+      if (state.isTyping) {
+        _chatService.stopTyping(chat.id);
+        emit(state.copyWith(isTyping: false));
+      }
+      _typingTimer?.cancel();
+      _typingTimer = null;
     }
-    emit(state.copyWith(isTyping: event.isTyping));
   }
 
   void _onOtherTypingStatusChanged(OtherTypingStatusChanged event, Emitter<ChatState> emit) {
@@ -391,6 +406,7 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
   Future<void> close() {
     _pollTimer?.cancel();
     _recordingTimer?.cancel();
+    _typingTimer?.cancel();
     _realtimeService.unsubscribeFromChat(chat.id);
     return super.close();
   }

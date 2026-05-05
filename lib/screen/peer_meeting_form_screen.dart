@@ -667,7 +667,9 @@ class _PeerMeetingFormScreenState extends State<PeerMeetingFormScreen> {
                   color: AppColor.primaryUltraLight,
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(
-                    color: AppColor.buttonbackgroundcolor.withOpacity(0.3),
+                    color: AppColor.buttonbackgroundcolor.withValues(
+                      alpha: 0.3,
+                    ),
                   ),
                 ),
                 child: Row(
@@ -726,7 +728,7 @@ class _PeerMeetingFormScreenState extends State<PeerMeetingFormScreen> {
               border: Border.all(color: AppColor.borderLight),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withOpacity(0.1),
+                  color: Colors.black.withValues(alpha: 0.1),
                   blurRadius: 10,
                   offset: const Offset(0, 4),
                 ),

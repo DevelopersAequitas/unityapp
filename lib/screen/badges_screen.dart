@@ -13,7 +13,6 @@ class BadgesScreen extends StatelessWidget {
     final mediaQuery = MediaQuery.of(context);
     final size = mediaQuery.size;
     final width = size.width;
-    final height = size.height;
     final isTablet = width >= 600;
     final isLargeTablet = width >= 900;
     final isSmallPhone = width < 360;
@@ -32,7 +31,6 @@ class BadgesScreen extends StatelessWidget {
     }
 
     final double padding = scaleFor(16);
-    final double titleFontSize = scaleFor(18);
     final double iconSize = scaleFor(60);
     final double iconInnerSize = scaleFor(32);
 
@@ -72,9 +70,7 @@ class BadgesScreen extends StatelessWidget {
     return Scaffold(
       backgroundColor: Colors.white,
       appBar: SharedAppBar(
-        title: Text(
-          'My Achievements',
-         ),
+        title: Text('My Achievements'),
         actions: [
           IconButton(
             icon: const Icon(Icons.more_vert, color: Colors.black),
@@ -117,8 +113,6 @@ class BadgesScreen extends StatelessWidget {
     double maxWidth,
   ) {
     final double cardPadding = scaleFor(12);
-    final double titleFontSize = scaleFor(14);
-    final double descriptionFontSize = scaleFor(12);
     final double spacing = scaleFor(8);
 
     return Card(
@@ -147,7 +141,7 @@ class BadgesScreen extends StatelessWidget {
                   maxHeight: maxWidth * 0.3,
                 ),
                 decoration: BoxDecoration(
-                  color: badge.color.withOpacity(0.1),
+                  color: badge.color.withValues(alpha: 0.1),
                   shape: BoxShape.circle,
                 ),
                 child: Icon(
@@ -179,7 +173,9 @@ class BadgesScreen extends StatelessWidget {
             Flexible(
               child: Text(
                 badge.title,
-                style: AppTypography.body.semiBold.withColor(badge.isUnlocked ? Colors.black : Colors.grey.shade600),
+                style: AppTypography.body.semiBold.withColor(
+                  badge.isUnlocked ? Colors.black : Colors.grey.shade600,
+                ),
                 textAlign: TextAlign.center,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
@@ -190,7 +186,11 @@ class BadgesScreen extends StatelessWidget {
             Flexible(
               child: Text(
                 badge.description,
-                style: AppTypography.caption.withColor(badge.isUnlocked ? Colors.grey.shade600 : Colors.grey.shade400),
+                style: AppTypography.caption.withColor(
+                  badge.isUnlocked
+                      ? Colors.grey.shade600
+                      : Colors.grey.shade400,
+                ),
                 textAlign: TextAlign.center,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,

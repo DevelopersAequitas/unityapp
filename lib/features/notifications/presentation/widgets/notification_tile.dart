@@ -49,7 +49,7 @@ class NotificationTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final iconColor = _getIconColor();
-    
+
     return InkWell(
       onTap: onTap,
       onLongPress: onLongPress,
@@ -58,18 +58,22 @@ class NotificationTile extends StatelessWidget {
         margin: const EdgeInsets.only(bottom: 8),
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: item.isRead ? Colors.white : iconColor.withOpacity(0.04),
+          color: item.isRead ? Colors.white : iconColor.withValues(alpha: 0.04),
           borderRadius: BorderRadius.circular(14),
           border: Border.all(
-            color: item.isRead ? AppColor.cardBorder : iconColor.withOpacity(0.1),
+            color: item.isRead
+                ? AppColor.cardBorder
+                : iconColor.withValues(alpha: 0.1),
           ),
-          boxShadow: item.isRead ? null : [
-            BoxShadow(
-              color: iconColor.withOpacity(0.05),
-              blurRadius: 10,
-              offset: const Offset(0, 4),
-            ),
-          ],
+          boxShadow: item.isRead
+              ? null
+              : [
+                  BoxShadow(
+                    color: iconColor.withValues(alpha: 0.05),
+                    blurRadius: 10,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -77,7 +81,7 @@ class NotificationTile extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
-                color: iconColor.withOpacity(0.1),
+                color: iconColor.withValues(alpha: 0.1),
                 shape: BoxShape.circle,
               ),
               child: Icon(_getIcon(), color: iconColor, size: 20),
@@ -95,7 +99,9 @@ class NotificationTile extends StatelessWidget {
                           item.title,
                           style: AppTypography.titleSmall.copyWith(
                             color: AppColor.textHeading,
-                            fontWeight: item.isRead ? FontWeight.w500 : FontWeight.w700,
+                            fontWeight: item.isRead
+                                ? FontWeight.w500
+                                : FontWeight.w700,
                             fontSize: 14,
                           ),
                         ),
@@ -124,9 +130,9 @@ class NotificationTile extends StatelessWidget {
                   const SizedBox(height: 4),
                   Text(
                     item.body,
-                    style: AppTypography.bodySmall.withColor(
-                      AppColor.textSecondary,
-                    ).copyWith(height: 1.3),
+                    style: AppTypography.bodySmall
+                        .withColor(AppColor.textSecondary)
+                        .copyWith(height: 1.3),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                   ),

@@ -20,10 +20,7 @@ import 'package:unity/services/circle_service.dart';
 import 'package:unity/services/access_control_service.dart';
 import 'package:unity/screen/leadership_interest_form_screen.dart';
 import 'package:unity/screen/complete_profile_screen.dart';
-import 'package:unity/widgets/activities_bottom_sheet.dart';
 import 'package:unity/widgets/subscription_bottom_sheet.dart';
-import 'package:unity/widgets/animated_pay_now_button.dart';
-import 'package:unity/widgets/premium_package_bottom_sheet.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:iconsax/iconsax.dart';
 
@@ -38,8 +35,6 @@ class FeedScreen extends StatefulWidget {
 class _FeedScreenState extends State<FeedScreen>
     with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   // Bottom-nav item index 3 is "My Circle" and maps to this screen.
-  int _currentIndex = 3;
-  DateTime? _lastBackPressTime;
   final TextEditingController _searchController = TextEditingController();
   bool _isSearching = false;
   final List<CircleModel> _circles = [];
@@ -52,8 +47,6 @@ class _FeedScreenState extends State<FeedScreen>
 
   late TabController _tabController;
   List<CircleJoinRequest> _requests = const [];
-  bool _isRequestsLoading = false;
-  String? _requestsError;
   Timer? _refreshTimer;
 
   @override
@@ -203,8 +196,6 @@ class _FeedScreenState extends State<FeedScreen>
   Future<void> _loadRequests({bool silent = false}) async {
     if (!silent) {
       setState(() {
-        _isRequestsLoading = true;
-        _requestsError = null;
       });
     }
 
@@ -213,116 +204,12 @@ class _FeedScreenState extends State<FeedScreen>
       if (!mounted) return;
       setState(() {
         _requests = items;
-        _isRequestsLoading = false;
       });
     } catch (_) {
       if (!mounted) return;
       setState(() {
         _requests = const [];
-        _isRequestsLoading = false;
-        _requestsError = 'Failed to load join requests';
       });
-    }
-  }
-
-  String _formatDate(DateTime date) {
-    return '${date.day.toString().padLeft(2, '0')}/'
-        '${date.month.toString().padLeft(2, '0')}/'
-        '${date.year}';
-  }
-
-  Color _statusColor(String status) {
-    final lower = status.toLowerCase();
-    if (lower.startsWith('pending')) {
-      return AppColor.warning;
-    }
-    if (lower.startsWith('approved')) {
-      return AppColor.success;
-    }
-    if (lower.startsWith('rejected') || lower.contains('reject')) {
-      return AppColor.error;
-    }
-    return AppColor.textSecondary;
-  }
-
-  void _showPackageDetails(BuildContext context, String circleId) async {
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (_) => const Center(
-        child: CircularProgressIndicator(
-          valueColor: AlwaysStoppedAnimation<Color>(
-            AppColor.buttonbackgroundcolor,
-          ),
-        ),
-      ),
-    );
-    final package = await _circleService.fetchCirclePackage(circleId);
-    if (!mounted) return;
-    Navigator.pop(context); // close loader
-
-    if (package != null) {
-      showModalBottomSheet(
-        context: context,
-        isScrollControlled: true,
-        backgroundColor: Colors.transparent,
-        builder: (context) => PremiumPackageBottomSheet(package: package),
-      );
-    } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Failed to load package details.')),
-      );
-    }
-  }
-
-  void _onTabTapped(int index) {
-    if (index == 2) {
-      showActivitiesBottomSheet(context);
-      return;
-    }
-
-    setState(() {
-      _currentIndex = index;
-    });
-
-    Navigator.pushAndRemoveUntil(
-      context,
-      MaterialPageRoute(
-        builder: (context) => MainLayoutScreen(initialIndex: index),
-      ),
-      (route) => false,
-    );
-  }
-
-  Color _getBannerColor(String color) {
-    switch (color) {
-      case 'purple':
-        return AppColor.buttonbackgroundcolor;
-      case 'orange':
-        return Colors.orange;
-      case 'green':
-        return Colors.green;
-      case 'dark':
-        return Colors.grey.shade800;
-      default:
-        return AppColor.buttonbackgroundcolor;
-    }
-  }
-
-  IconData _getIcon(String icon) {
-    switch (icon) {
-      case 'design':
-        return Icons.palette;
-      case 'flame':
-        return Icons.local_fire_department;
-      case 'nature':
-        return Icons.eco;
-      case 'project':
-        return Icons.work;
-      case 'book':
-        return Icons.book;
-      default:
-        return Icons.circle;
     }
   }
 
@@ -349,7 +236,6 @@ class _FeedScreenState extends State<FeedScreen>
     double scaleFor(double base) => base * (width / 375).clamp(0.85, 1.3);
     final double horizontalPadding = scaleFor(16);
     final double verticalPadding = scaleFor(16);
-    final double titleFontSize = scaleFor(20);
 
     // Filter circles based on search query
     final query = _searchController.text.trim().toLowerCase();
@@ -368,8 +254,6 @@ class _FeedScreenState extends State<FeedScreen>
       canPop: false,
       onPopInvoked: (didPop) async {
         if (!didPop) {
-          // Delegate back-button handling to _onWillPop,
-          // which will take the user to the Home screen.
           await _onWillPop();
         }
       },
@@ -525,7 +409,7 @@ class _FeedScreenState extends State<FeedScreen>
             boxShadow: isSelected
                 ? [
                     BoxShadow(
-                      color: AppColor.primary.withOpacity(0.25),
+                      color: AppColor.primary.withValues(alpha: 0.25),
                       blurRadius: 10,
                       offset: const Offset(0, 4),
                     ),
@@ -552,7 +436,7 @@ class _FeedScreenState extends State<FeedScreen>
                   ),
                   decoration: BoxDecoration(
                     color: isSelected
-                        ? Colors.white.withOpacity(0.2)
+                        ? Colors.white.withValues(alpha: 0.2)
                         : const Color(0xFFE2E8F0),
                     borderRadius: BorderRadius.circular(12),
                   ),
@@ -817,10 +701,10 @@ class _FeedScreenState extends State<FeedScreen>
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColor.primary.withOpacity(0.1)),
+        border: Border.all(color: AppColor.primary.withValues(alpha: 0.1)),
         boxShadow: [
           BoxShadow(
-            color: AppColor.primary.withOpacity(0.05),
+            color: AppColor.primary.withValues(alpha: 0.05),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),
@@ -873,7 +757,6 @@ class _FeedScreenState extends State<FeedScreen>
     double Function(double) scaleFor,
     int index,
   ) {
-    final icon = _getIcon(circle.icon);
 
     // Business rule:
     // - Look at `/circle-join-requests/my` response for this circle.
@@ -904,10 +787,10 @@ class _FeedScreenState extends State<FeedScreen>
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColor.divider.withOpacity(0.5)),
+        border: Border.all(color: AppColor.divider.withValues(alpha: 0.5)),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.02),
+            color: Colors.black.withValues(alpha: 0.02),
             blurRadius: 8,
             offset: const Offset(0, 4),
           ),
@@ -1040,7 +923,7 @@ class _FeedScreenState extends State<FeedScreen>
                         circle.type.isNotEmpty
                             ? _capitalize(circle.type)
                             : 'Active',
-                        AppColor.primary.withOpacity(0.1),
+                        AppColor.primary.withValues(alpha: 0.1),
                         AppColor.primary,
                         scaleFor,
                       ),
@@ -1220,7 +1103,7 @@ class _FeedScreenState extends State<FeedScreen>
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.1),
+        color: color.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(8),
       ),
       child: Text(
@@ -1258,27 +1141,6 @@ class _FeedScreenState extends State<FeedScreen>
           fontSize: scaleFor(10),
         ),
       ),
-    );
-  }
-
-  Widget _buildCircleStat(
-    IconData icon,
-    String label,
-    double Function(double) scaleFor,
-  ) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, size: scaleFor(14), color: AppColor.textTertiary),
-        SizedBox(width: scaleFor(4)),
-        Text(
-          label,
-          style: AppTypography.captionSmall.copyWith(
-            color: AppColor.textTertiary,
-            fontWeight: FontWeight.w500,
-          ),
-        ),
-      ],
     );
   }
 
@@ -1328,7 +1190,7 @@ class _FeedScreenState extends State<FeedScreen>
         borderRadius: BorderRadius.circular(18),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.04),
+            color: Colors.black.withValues(alpha: 0.04),
             blurRadius: 12,
             offset: const Offset(0, 4),
           ),
@@ -1393,32 +1255,3 @@ class _FeedScreenState extends State<FeedScreen>
   }
 }
 
-class _JoinNowBadge extends StatelessWidget {
-  const _JoinNowBadge();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(
-        color: AppColor.primaryUltraLight,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: AppColor.primary.withOpacity(0.2)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Icon(Icons.star_rounded, color: AppColor.primary, size: 14),
-          const SizedBox(width: 4),
-          Text(
-            'Recommended',
-            style: AppTypography.labelSmall.copyWith(
-              color: AppColor.primary,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}

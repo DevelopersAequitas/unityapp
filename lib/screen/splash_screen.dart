@@ -182,7 +182,7 @@ class _SplashScreenState extends State<SplashScreen> {
                 .shimmer(
                   delay: 1500.ms,
                   duration: 1000.ms,
-                  color: Colors.blue.withOpacity(0.05),
+                  color: Colors.blue.withValues(alpha: 0.05),
                 ),
 
             const SizedBox(height: 28),

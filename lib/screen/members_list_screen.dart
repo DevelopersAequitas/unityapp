@@ -32,7 +32,6 @@ class _MembersListScreenState extends State<MembersListScreen> {
   int _currentPage = 1;
   bool _hasMoreMembers = true;
 
-
   @override
   void initState() {
     super.initState();
@@ -53,7 +52,7 @@ class _MembersListScreenState extends State<MembersListScreen> {
             }
           }
         });
-        
+
         // Filter current list if already loaded
         if (_members.isNotEmpty) {
           setState(() {
@@ -85,8 +84,10 @@ class _MembersListScreenState extends State<MembersListScreen> {
       );
       if (mounted) {
         // Filter blocked users
-        final filtered = members.where((m) => !_blockedUserIds.contains(m.id)).toList();
-        
+        final filtered = members
+            .where((m) => !_blockedUserIds.contains(m.id))
+            .toList();
+
         setState(() {
           _members = filtered;
           _filteredMembers = filtered;
@@ -119,8 +120,10 @@ class _MembersListScreenState extends State<MembersListScreen> {
       );
       if (mounted) {
         // Filter blocked users
-        final filtered = members.where((m) => !_blockedUserIds.contains(m.id)).toList();
-        
+        final filtered = members
+            .where((m) => !_blockedUserIds.contains(m.id))
+            .toList();
+
         setState(() {
           _members.addAll(filtered);
           _hasMoreMembers = members.length == 20;
@@ -194,7 +197,7 @@ class _MembersListScreenState extends State<MembersListScreen> {
               border: Border.all(color: Colors.grey.shade200, width: 1),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withOpacity(0.03),
+                  color: Colors.black.withValues(alpha: 0.03),
                   blurRadius: 10,
                   offset: const Offset(0, 2),
                 ),
@@ -250,7 +253,7 @@ class _MembersListScreenState extends State<MembersListScreen> {
             borderRadius: BorderRadius.circular(20),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withOpacity(0.06),
+                color: Colors.black.withValues(alpha: 0.06),
                 blurRadius: 15,
                 offset: const Offset(0, 4),
               ),
@@ -413,7 +416,7 @@ class _MembersListScreenState extends State<MembersListScreen> {
         borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.06),
+            color: Colors.black.withValues(alpha: 0.06),
             blurRadius: 15,
             offset: const Offset(0, 4),
           ),
@@ -440,7 +443,9 @@ class _MembersListScreenState extends State<MembersListScreen> {
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     border: Border.all(
-                      color: AppColor.buttonbackgroundcolor.withOpacity(0.3),
+                      color: AppColor.buttonbackgroundcolor.withValues(
+                        alpha: 0.3,
+                      ),
                       width: 2,
                     ),
                   ),

@@ -440,7 +440,7 @@ extension TextStyleExtension on TextStyle {
 
   /// Apply custom opacity to the color
   TextStyle withOpacity(double opacity) =>
-      copyWith(color: color?.withOpacity(opacity));
+      copyWith(color: color?.withValues(alpha: opacity));
 
   /// Apply custom font size (use sparingly, prefer predefined styles)
   TextStyle withSize(double size) => copyWith(fontSize: size);

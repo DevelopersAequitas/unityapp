@@ -31,7 +31,8 @@ class _LeadershipMessageListState extends State<LeadershipMessageList> {
   }
 
   void _onScroll() {
-    if (_scrollController.position.pixels >= _scrollController.position.maxScrollExtent * 0.8) {
+    if (_scrollController.position.pixels >=
+        _scrollController.position.maxScrollExtent * 0.8) {
       final state = context.read<LeadershipChatBloc>().state;
       if (state is LeadershipChatLoaded) {
         context.read<LeadershipChatBloc>().add(
@@ -46,7 +47,9 @@ class _LeadershipMessageListState extends State<LeadershipMessageList> {
     return BlocBuilder<LeadershipChatBloc, LeadershipChatState>(
       builder: (context, state) {
         if (state is LeadershipChatLoading) {
-          return const Center(child: CircularProgressIndicator(color: AppColor.primary));
+          return const Center(
+            child: CircularProgressIndicator(color: AppColor.primary),
+          );
         } else if (state is LeadershipChatError) {
           return Center(child: Text(state.message));
         } else if (state is LeadershipChatNotAuthorized) {
@@ -58,7 +61,9 @@ class _LeadershipMessageListState extends State<LeadershipMessageList> {
             controller: _scrollController,
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
             reverse: true,
-            itemCount: state.hasReachedMax ? state.messages.length : state.messages.length + 1,
+            itemCount: state.hasReachedMax
+                ? state.messages.length
+                : state.messages.length + 1,
             itemBuilder: (context, index) {
               if (index >= state.messages.length) {
                 return const Center(
@@ -70,7 +75,7 @@ class _LeadershipMessageListState extends State<LeadershipMessageList> {
               }
               final message = state.messages[index];
               return LeadershipMessageBubble(
-                message: message, 
+                message: message,
                 isSelectionMode: state.isSelectionMode,
                 isSelected: state.selectedMessageIds.contains(message.id),
               );
@@ -82,7 +87,6 @@ class _LeadershipMessageListState extends State<LeadershipMessageList> {
     );
   }
 
-
   Widget _buildNotAuthorized() {
     return Center(
       child: Padding(
@@ -91,14 +95,30 @@ class _LeadershipMessageListState extends State<LeadershipMessageList> {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Container(
-              width: 80, height: 80,
-              decoration: BoxDecoration(color: AppColor.primary.withOpacity(0.1), shape: BoxShape.circle),
-              child: ClipOval(child: Padding(padding: const EdgeInsets.all(16.0), child: Image.asset('assets/circlelogo.png', fit: BoxFit.contain))),
+              width: 80,
+              height: 80,
+              decoration: BoxDecoration(
+                color: AppColor.primary.withValues(alpha: 0.1),
+                shape: BoxShape.circle,
+              ),
+              child: ClipOval(
+                child: Padding(
+                  padding: const EdgeInsets.all(16.0),
+                  child: Image.asset(
+                    'assets/circlelogo.png',
+                    fit: BoxFit.contain,
+                  ),
+                ),
+              ),
             ),
             const SizedBox(height: 16),
             Text('Not Authorized', style: AppTypography.bodyLarge.semiBold),
             const SizedBox(height: 8),
-            const Text('Only leadership members of this circle can view and participate in this chat.', textAlign: TextAlign.center, style: TextStyle(color: AppColor.textSecondary)),
+            const Text(
+              'Only leadership members of this circle can view and participate in this chat.',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: AppColor.textSecondary),
+            ),
           ],
         ),
       ),
@@ -110,9 +130,16 @@ class _LeadershipMessageListState extends State<LeadershipMessageList> {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(Icons.chat_bubble_outline_rounded, size: 48, color: AppColor.primary.withOpacity(0.2)),
+          Icon(
+            Icons.chat_bubble_outline_rounded,
+            size: 48,
+            color: AppColor.primary.withValues(alpha: 0.2),
+          ),
           const SizedBox(height: 16),
-          Text('No messages yet', style: AppTypography.bodyMedium.withColor(AppColor.textSecondary)),
+          Text(
+            'No messages yet',
+            style: AppTypography.bodyMedium.withColor(AppColor.textSecondary),
+          ),
         ],
       ),
     );

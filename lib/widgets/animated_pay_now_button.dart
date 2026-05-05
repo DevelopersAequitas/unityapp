@@ -23,10 +23,11 @@ class _AnimatedPayNowButtonState extends State<AnimatedPayNowButton>
       vsync: this,
       duration: const Duration(milliseconds: 1200),
     )..repeat(reverse: true);
-    
-    _scaleAnimation = Tween<double>(begin: 1.0, end: 1.05).animate(
-      CurvedAnimation(parent: _controller, curve: Curves.easeInOut),
-    );
+
+    _scaleAnimation = Tween<double>(
+      begin: 1.0,
+      end: 1.05,
+    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeInOut));
   }
 
   @override
@@ -46,11 +47,13 @@ class _AnimatedPayNowButtonState extends State<AnimatedPayNowButton>
             decoration: BoxDecoration(
               boxShadow: [
                 BoxShadow(
-                  color: AppColor.primary.withOpacity(0.3 * _scaleAnimation.value),
+                  color: AppColor.primary.withValues(
+                    alpha: 0.3 * _scaleAnimation.value,
+                  ),
                   blurRadius: 8 * _scaleAnimation.value,
                   spreadRadius: 1 * _scaleAnimation.value,
                   offset: const Offset(0, 2),
-                )
+                ),
               ],
               borderRadius: BorderRadius.circular(8),
             ),
@@ -63,7 +66,10 @@ class _AnimatedPayNowButtonState extends State<AnimatedPayNowButton>
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(8),
                 ),
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 8,
+                ),
                 minimumSize: Size.zero,
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
               ),

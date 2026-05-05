@@ -80,7 +80,7 @@ class UnifiedChatBubble extends StatelessWidget {
       onTap: isSelectionMode ? onSelectionTap : onTap,
       child: Container(
         color: isSelected
-            ? AppColor.primary.withOpacity(0.08)
+            ? AppColor.primary.withValues(alpha: 0.08)
             : Colors.transparent,
         padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 12),
         child: Row(
@@ -154,7 +154,7 @@ class UnifiedChatBubble extends StatelessWidget {
                       ),
                       boxShadow: [
                         BoxShadow(
-                          color: Colors.black.withOpacity(0.04),
+                          color: Colors.black.withValues(alpha: 0.04),
                           blurRadius: 4,
                           offset: const Offset(0, 2),
                         ),
@@ -240,7 +240,7 @@ class UnifiedChatBubble extends StatelessWidget {
         border: Border.all(color: Colors.white, width: 2),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.1),
+            color: Colors.black.withValues(alpha: 0.1),
             blurRadius: 4,
             offset: const Offset(0, 2),
           ),
@@ -314,7 +314,7 @@ class UnifiedChatBubble extends StatelessWidget {
       case ChatAttachmentType.file:
         return Container(
           padding: const EdgeInsets.all(12),
-          color: Colors.black.withOpacity(0.05),
+          color: Colors.black.withValues(alpha: 0.05),
           child: Row(
             children: [
               const Icon(Icons.insert_drive_file, color: AppColor.primary),

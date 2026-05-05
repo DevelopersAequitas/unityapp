@@ -150,11 +150,14 @@ class _CircleMembersScreenState extends State<CircleMembersScreen> {
               gradient: LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
-                colors: [AppColor.primary, AppColor.primary.withOpacity(0.6)],
+                colors: [
+                  AppColor.primary,
+                  AppColor.primary.withValues(alpha: 0.6),
+                ],
               ),
               boxShadow: [
                 BoxShadow(
-                  color: AppColor.primary.withOpacity(0.2),
+                  color: AppColor.primary.withValues(alpha: 0.2),
                   blurRadius: 10,
                   offset: const Offset(0, 4),
                 ),

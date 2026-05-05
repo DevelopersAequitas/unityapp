@@ -7,11 +7,9 @@ import 'package:unity/features/leaderboard/presentation/bloc/leaderboard_state.d
 import 'package:unity/features/leaderboard/presentation/widgets/leaderboard_list_item.dart';
 import 'package:unity/features/leaderboard/presentation/widgets/top_three_podium.dart';
 import 'package:unity/screen/coins_screen.dart';
-import 'package:unity/shared_widgets/shared_app_bar.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:iconsax/iconsax.dart';
-import 'package:unity/features/leaderboard/presentation/screens/coin_history_screen.dart';
 import 'package:unity/services/auth_storage.dart';
 import 'package:unity/features/leaderboard/presentation/screens/how_to_earn_coins_screen.dart';
 
@@ -86,11 +84,12 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
                 slivers: [
                   // Sticky Collapsing Header
                   SliverAppBar(
-                    expandedHeight: 400, // Increased to fit the title and podium
+                    expandedHeight:
+                        400, // Increased to fit the title and podium
                     pinned: true,
                     backgroundColor: const Color(0xFF0047AB),
                     elevation: 8,
-                    shadowColor: Colors.black.withOpacity(0.2),
+                    shadowColor: Colors.black.withValues(alpha: 0.2),
                     shape: const RoundedRectangleBorder(
                       borderRadius: BorderRadius.vertical(
                         bottom: Radius.circular(32),
@@ -221,9 +220,9 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
                                 ),
                                 const SizedBox(height: 16),
                                 TopThreePodium(
-                                  topThree: topThree,
-                                  currentUserId: _currentUserId,
-                                )
+                                      topThree: topThree,
+                                      currentUserId: _currentUserId,
+                                    )
                                     .animate()
                                     .fadeIn(duration: 800.ms)
                                     .scale(
@@ -289,7 +288,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
                               vertical: 6,
                             ),
                             decoration: BoxDecoration(
-                              color: AppColor.primary.withOpacity(0.05),
+                              color: AppColor.primary.withValues(alpha: 0.05),
                               borderRadius: BorderRadius.circular(20),
                             ),
                             child: Text(

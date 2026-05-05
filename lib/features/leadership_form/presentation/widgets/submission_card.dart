@@ -21,14 +21,22 @@ class SubmissionCard extends StatelessWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(_formatDate(submission.submittedAt), style: AppTypography.captionSmall.withColor(AppColor.textSecondary)),
+                Text(
+                  _formatDate(submission.submittedAt),
+                  style: AppTypography.captionSmall.withColor(
+                    AppColor.textSecondary,
+                  ),
+                ),
                 _StatusBadge(status: submission.status),
               ],
             ),
             const SizedBox(height: 12),
             Text(_getSummary(), style: AppTypography.bodyMedium.semiBold),
             const SizedBox(height: 4),
-            Text('Roles: ${submission.leadershipRoles.join(", ")}', style: AppTypography.captionSmall),
+            Text(
+              'Roles: ${submission.leadershipRoles.join(", ")}',
+              style: AppTypography.captionSmall,
+            ),
           ],
         ),
       ),
@@ -38,7 +46,8 @@ class SubmissionCard extends StatelessWidget {
   String _formatDate(DateTime dt) => DateFormat('MMM d, y • h:mm a').format(dt);
 
   String _getSummary() {
-    if (submission.applyingFor == 'referring_friend') return 'Referring: ${submission.referredName ?? "—"}';
+    if (submission.applyingFor == 'referring_friend')
+      return 'Referring: ${submission.referredName ?? "—"}';
     return 'Leadership Interest';
   }
 }
@@ -51,8 +60,14 @@ class _StatusBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      decoration: BoxDecoration(color: AppColor.primary.withOpacity(0.1), borderRadius: BorderRadius.circular(4)),
-      child: Text(status.toUpperCase(), style: AppTypography.captionSmall.semiBold.withColor(AppColor.primary)),
+      decoration: BoxDecoration(
+        color: AppColor.primary.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(4),
+      ),
+      child: Text(
+        status.toUpperCase(),
+        style: AppTypography.captionSmall.semiBold.withColor(AppColor.primary),
+      ),
     );
   }
 }
