@@ -13,6 +13,7 @@ import 'package:unity/theme/typography/app_typography.dart';
 import 'package:iconsax/iconsax.dart';
 import 'package:unity/features/leaderboard/presentation/screens/coin_history_screen.dart';
 import 'package:unity/services/auth_storage.dart';
+import 'package:unity/features/leaderboard/presentation/screens/how_to_earn_coins_screen.dart';
 
 class LeaderboardScreen extends StatefulWidget {
   const LeaderboardScreen({super.key});
@@ -107,6 +108,20 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
                             context,
                             MaterialPageRoute(
                               builder: (context) => const CoinsScreen(),
+                            ),
+                          );
+                        },
+                      ),
+                      IconButton(
+                        icon: const Icon(
+                          Iconsax.message_question,
+                          color: Colors.white,
+                        ),
+                        onPressed: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => const HowToEarnCoinsScreen(),
                             ),
                           );
                         },

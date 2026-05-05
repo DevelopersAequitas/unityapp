@@ -10,6 +10,7 @@ import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/features/impact/presentation/screens/impact_history_screen.dart';
 import 'package:intl/intl.dart';
+import 'package:unity/features/impact/presentation/screens/how_to_earn_impact_screen.dart';
 
 class ImpactLeaderboardScreen extends StatefulWidget {
   const ImpactLeaderboardScreen({super.key});
@@ -75,6 +76,20 @@ class _ImpactLeaderboardScreenState extends State<ImpactLeaderboardScreen> {
                             context,
                             MaterialPageRoute(
                               builder: (context) => const ImpactHistoryScreen(),
+                            ),
+                          );
+                        },
+                      ),
+                      IconButton(
+                        icon: const Icon(
+                          Iconsax.message_question,
+                          color: Colors.white,
+                        ),
+                        onPressed: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => const HowToEarnImpactScreen(),
                             ),
                           );
                         },

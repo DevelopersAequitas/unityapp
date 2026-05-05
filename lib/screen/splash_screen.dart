@@ -187,7 +187,7 @@ class _SplashScreenState extends State<SplashScreen> {
 
             const SizedBox(height: 28),
 
-            // "Floating" Reveal for Slogan
+            // "Floating" Reveal for Slogan 
             Text(
                   "",
                   style: TextStyle(
