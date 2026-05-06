@@ -4,6 +4,7 @@ import '../../domain/usecases/get_my_requirements_usecase.dart';
 import '../../domain/usecases/complete_requirement_usecase.dart';
 import '../../domain/usecases/fulfill_requirement_usecase.dart';
 import '../../domain/usecases/create_requirement_usecase.dart';
+import '../../domain/usecases/get_requirement_by_id_usecase.dart';
 import 'requirement_event.dart';
 import 'requirement_state.dart';
 
@@ -13,6 +14,7 @@ class RequirementBloc extends Bloc<RequirementEvent, RequirementState> {
   final CompleteRequirementUseCase completeRequirementUseCase;
   final FulfillRequirementUseCase fulfillRequirementUseCase;
   final CreateRequirementUseCase createRequirementUseCase;
+  final GetRequirementByIdUseCase getRequirementByIdUseCase;
 
   RequirementBloc({
     required this.getIncompletedRequirementsUseCase,
@@ -20,12 +22,14 @@ class RequirementBloc extends Bloc<RequirementEvent, RequirementState> {
     required this.completeRequirementUseCase,
     required this.fulfillRequirementUseCase,
     required this.createRequirementUseCase,
+    required this.getRequirementByIdUseCase,
   }) : super(RequirementInitial()) {
     on<FetchIncompletedRequirementsEvent>(_onFetchIncompletedRequirements);
     on<FetchMyRequirementsEvent>(_onFetchMyRequirements);
     on<CompleteRequirementEvent>(_onCompleteRequirement);
     on<FulfillRequirementEvent>(_onFulfillRequirement);
     on<CreateRequirementEvent>(_onCreateRequirement);
+    on<FetchRequirementByIdEvent>(_onFetchRequirementById);
   }
 
   Future<void> _onFetchIncompletedRequirements(
@@ -97,6 +101,19 @@ class RequirementBloc extends Bloc<RequirementEvent, RequirementState> {
         mediaId: event.mediaId,
       );
       emit(const RequirementSuccess('Requirement created successfully'));
+    } catch (e) {
+      emit(RequirementError(e.toString()));
+    }
+  }
+
+  Future<void> _onFetchRequirementById(
+    FetchRequirementByIdEvent event,
+    Emitter<RequirementState> emit,
+  ) async {
+    emit(RequirementLoading());
+    try {
+      final requirement = await getRequirementByIdUseCase.execute(event.id);
+      emit(RequirementDetailLoaded(requirement));
     } catch (e) {
       emit(RequirementError(e.toString()));
     }

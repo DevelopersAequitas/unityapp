@@ -203,7 +203,12 @@ class _MyNetworkScreenState extends State<MyNetworkScreen> {
             TextButton.icon(
               onPressed: () {
                 Share.share(
-                  'Join me on Peers Unity using my referral link: $_cachedLink',
+                  '''Just joined Peers Global - A powerful community where entrepreneurs grow together through collaboration.
+
+It's World's first AI-powered Community of Collaboration.
+Join me inside. Use my personal invite link:
+👉 $_cachedLink
+See you there''',
                 );
               },
               icon: const Icon(Icons.share, color: Colors.white, size: 18),

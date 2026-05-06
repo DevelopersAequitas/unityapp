@@ -20,11 +20,12 @@ import 'package:unity/bloc/chat_list/chat_list_bloc.dart';
 
 import 'package:unity/features/requirements/data/datasources/requirement_remote_data_source.dart';
 import 'package:unity/features/requirements/data/repositories_impl/requirement_repository_impl.dart';
-import 'package:unity/features/requirements/domain/usecases/get_incompleted_requirements_usecase.dart';
 import 'package:unity/features/requirements/domain/usecases/complete_requirement_usecase.dart';
 import 'package:unity/features/requirements/domain/usecases/create_requirement_usecase.dart';
 import 'package:unity/features/requirements/domain/usecases/fulfill_requirement_usecase.dart';
+import 'package:unity/features/requirements/domain/usecases/get_incompleted_requirements_usecase.dart';
 import 'package:unity/features/requirements/domain/usecases/get_my_requirements_usecase.dart';
+import 'package:unity/features/requirements/domain/usecases/get_requirement_by_id_usecase.dart';
 import 'package:unity/features/requirements/presentation/bloc/requirement_bloc.dart';
 
 import 'package:unity/features/notifications/data/datasources/notification_remote_data_source.dart';
@@ -119,6 +120,7 @@ List<BlocProvider> get appBlocProviders => [
             createRequirementUseCase: CreateRequirementUseCase(repository),
             fulfillRequirementUseCase: FulfillRequirementUseCase(repository),
             completeRequirementUseCase: CompleteRequirementUseCase(repository),
+            getRequirementByIdUseCase: GetRequirementByIdUseCase(repository),
           );
         },
       ),

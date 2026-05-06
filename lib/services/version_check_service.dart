@@ -66,13 +66,25 @@ class VersionCheckService {
             final data = jsonResponse['data'] as Map<String, dynamic>;
             final updateModel = VersionUpdateModel.fromJson(data);
 
+            // Inject current version so the model can compare directly
+            final modelWithVersion = VersionUpdateModel(
+              minVersion: updateModel.minVersion,
+              latestVersion: updateModel.latestVersion,
+              updateType: updateModel.updateType,
+              appStoreUrl: updateModel.appStoreUrl,
+              playStoreUrl: updateModel.playStoreUrl,
+              currentVersion: currentVersion,
+            );
+
             // Log version comparison for debugging
             print('Backend Version Info:');
-            print('  Latest: ${updateModel.latestVersion}');
-            print('  Minimum Required: ${updateModel.minVersion}');
-            print('  Update Type: ${updateModel.updateType}');
+            print('  Latest: ${modelWithVersion.latestVersion}');
+            print('  Minimum Required: ${modelWithVersion.minVersion}');
+            print('  Update Type: ${modelWithVersion.updateType}');
+            print('  Current Installed: $currentVersion');
+            print('  Force Update Required: ${modelWithVersion.isForceUpdateRequired}');
 
-            return updateModel;
+            return modelWithVersion;
           }
         } catch (e) {
           print('Error parsing version check response: $e');

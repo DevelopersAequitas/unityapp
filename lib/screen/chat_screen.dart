@@ -23,6 +23,8 @@ import 'package:unity/widgets/chat_widgets/message_list_view.dart';
 import 'package:unity/widgets/optimized_video_player.dart';
 import 'package:photo_view/photo_view.dart';
 import 'package:unity/widgets/user_status_avatar.dart';
+import 'package:unity/features/notifications/presentation/bloc/notification_bloc.dart';
+import 'package:unity/features/notifications/presentation/bloc/notification_event.dart';
 
 class ChatScreen extends StatelessWidget {
   final Chat chat;
@@ -60,6 +62,7 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
   final ImagePicker _imagePicker = ImagePicker();
   final Map<String, GlobalKey> _messageKeys = {};
   Offset _recordingSwipeOffset = Offset.zero;
+  int _prevUnreadCount = -1;
 
   @override
   void initState() {
@@ -379,6 +382,14 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
               Scrollable.ensureVisible(key!.currentContext!, alignment: 0.1);
             }
           });
+        }
+        if (state.status == ChatStatus.loaded && state.unreadFromOtherCount != _prevUnreadCount) {
+          _prevUnreadCount = state.unreadFromOtherCount;
+          if (state.unreadFromOtherCount >= 0) { // Even if 0, we might want to clear existing ones if it just changed
+             context.read<NotificationBloc>().add(
+              MarkNotificationsByChatIdEvent(widget.chat.id),
+            );
+          }
         }
       },
       builder: (context, state) {

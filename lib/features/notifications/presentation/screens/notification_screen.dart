@@ -45,7 +45,22 @@ class _NotificationScreenState extends State<NotificationScreen> {
         : <String, dynamic>{};
 
     // Mark as read immediately when opened
-    context.read<NotificationBloc>().add(MarkNotificationAsReadEvent(item.id));
+    if (item.isMessage) {
+      final chatId = payload['chat_id']?.toString();
+      if (chatId != null) {
+        context.read<NotificationBloc>().add(
+          MarkNotificationsByChatIdEvent(chatId),
+        );
+      } else {
+        context.read<NotificationBloc>().add(
+          MarkNotificationAsReadEvent(item.id),
+        );
+      }
+    } else {
+      context.read<NotificationBloc>().add(
+        MarkNotificationAsReadEvent(item.id),
+      );
+    }
 
     if (item.isMessage) {
       final sender = payload['sender'];

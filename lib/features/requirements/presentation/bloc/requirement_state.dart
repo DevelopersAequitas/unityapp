@@ -43,3 +43,11 @@ class RequirementSuccess extends RequirementState {
   @override
   List<Object?> get props => [message];
 }
+
+class RequirementDetailLoaded extends RequirementState {
+  final Requirement requirement;
+  const RequirementDetailLoaded(this.requirement);
+
+  @override
+  List<Object?> get props => [requirement];
+}
