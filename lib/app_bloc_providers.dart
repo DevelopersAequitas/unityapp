@@ -120,6 +120,7 @@ List<BlocProvider> get appBlocProviders => [
         createRequirementUseCase: CreateRequirementUseCase(repository),
         fulfillRequirementUseCase: FulfillRequirementUseCase(repository),
         completeRequirementUseCase: CompleteRequirementUseCase(repository),
+        getRequirementByIdUseCase: GetRequirementByIdUseCase(repository),
       );
     },
   ),
