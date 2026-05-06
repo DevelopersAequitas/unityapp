@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:iconsax/iconsax.dart';
 import 'package:unity/widgets/animated_rank_avatar.dart';
+import 'package:unity/widgets/user_status_avatar.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:intl/intl.dart';
 
 class ProfileHeader extends StatelessWidget {
   final String? coverUrl;
+  final String userId;
   final String avatarUrl;
   final String fullName;
   final String? designation;
@@ -15,6 +17,7 @@ class ProfileHeader extends StatelessWidget {
   final String? medalRank;
   final int posts;
   final int connections;
+  final int followers;
   final int badges;
   final double horizontalPadding;
   final double Function(double) scaleFor;
@@ -27,6 +30,7 @@ class ProfileHeader extends StatelessWidget {
   const ProfileHeader({
     super.key,
     this.coverUrl,
+    required this.userId,
     required this.avatarUrl,
     required this.fullName,
     this.designation,
@@ -36,6 +40,7 @@ class ProfileHeader extends StatelessWidget {
     this.medalRank,
     required this.posts,
     required this.connections,
+    required this.followers,
     required this.badges,
     required this.horizontalPadding,
     required this.scaleFor,
@@ -79,7 +84,8 @@ class ProfileHeader extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
                       // Avatar
-                      AnimatedRankAvatar(
+                      UserStatusAvatar(
+                        userId: userId,
                         avatarUrl: avatarUrl,
                         userName: fullName,
                         completionPercentage: completionPercentage,
@@ -109,6 +115,13 @@ class ProfileHeader extends StatelessWidget {
                                     : NumberFormat.decimalPattern(
                                         'en_us',
                                       ).format(connections),
+                              ),
+                              _buildDivider(),
+                              _buildStatItem(
+                                'Followers',
+                                NumberFormat.decimalPattern(
+                                  'en_us',
+                                ).format(followers),
                               ),
                               _buildDivider(),
                               _buildStatItem(

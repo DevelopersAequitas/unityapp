@@ -21,7 +21,10 @@ class ProfileRepositoryImpl implements ProfileRepository {
   }
 
   @override
-  Future<List<PostModel>> getUserPosts(String id, {bool isOwnProfile = false}) async {
+  Future<List<PostModel>> getUserPosts(
+    String id, {
+    bool isOwnProfile = false,
+  }) async {
     return await remoteDataSource.getUserPosts(id, isOwnProfile: isOwnProfile);
   }
 
@@ -48,6 +51,11 @@ class ProfileRepositoryImpl implements ProfileRepository {
   @override
   Future<List<CircleJoinEntity>> getJoinedCircles() async {
     return await remoteDataSource.getJoinedCircles();
+  }
+
+  @override
+  Future<int> getMyFollowersCount() async {
+    return await remoteDataSource.getMyFollowersCount();
   }
 
   @override
@@ -116,5 +124,10 @@ class ProfileRepositoryImpl implements ProfileRepository {
   @override
   Future<List<Map<String, dynamic>>> getConnectionsOnlineStatus() async {
     return await remoteDataSource.getConnectionsOnlineStatus();
+  }
+
+  @override
+  Future<void> followUser(String userId) async {
+    await remoteDataSource.followUser(userId);
   }
 }

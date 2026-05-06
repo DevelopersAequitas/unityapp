@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/widgets/animated_rank_avatar.dart';
+import 'package:unity/widgets/user_status_avatar.dart';
 
 class ProfileCompletionAvatar extends StatelessWidget {
+  final String userId;
   final String avatarUrl;
   final String userName;
   final int completionPercentage;
@@ -11,6 +13,7 @@ class ProfileCompletionAvatar extends StatelessWidget {
 
   const ProfileCompletionAvatar({
     super.key,
+    required this.userId,
     required this.avatarUrl,
     required this.userName,
     required this.completionPercentage,
@@ -36,7 +39,8 @@ class ProfileCompletionAvatar extends StatelessWidget {
             valueColor: const AlwaysStoppedAnimation<Color>(AppColor.primary),
             strokeCap: StrokeCap.round,
           ),
-          AnimatedRankAvatar(
+          UserStatusAvatar(
+            userId: userId,
             avatarUrl: avatarUrl,
             userName: userName,
             size: avatarRadius * 2,

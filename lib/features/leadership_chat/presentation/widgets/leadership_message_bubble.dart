@@ -69,6 +69,7 @@ class LeadershipMessageBubble extends StatelessWidget {
       content: message.messageText,
       time: DateFormat('h:mm a').format(message.createdAt.toLocal()),
       isMine: message.isMine,
+      senderId: message.senderId,
       senderName: message.isMine ? null : message.senderName,
       senderAvatar: message.isMine ? null : message.senderProfilePhoto,
       attachments: unifiedAttachments,

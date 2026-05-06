@@ -101,7 +101,7 @@ class CircleService {
   /// Returns the list of circles from `items[].circle`.
   Future<List<CircleModel>> fetchMyCircles() async {
     try {
-      final response = await _apiService.get('/my-circles', requiresAuth: true);
+      final response = await _apiService.get('/circles/my', requiresAuth: true);
 
       if (response.statusCode == 200 || response.statusCode == 201) {
         final dynamic decoded = jsonDecode(response.body);

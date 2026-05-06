@@ -84,19 +84,30 @@ class LeadershipCirclesBloc extends Bloc<LeadershipCirclesEvent, LeadershipCircl
     } else {
       emit(LeadershipCirclesLoading());
     }
+    
     try {
-      // Again, fetchMyCircles returns all joined circles.
+      // Use the standard myCircles endpoint which is /circles/my
       final allJoinedCircles = await _circleService.fetchMyCircles();
+      
       final results = await Future.wait(allJoinedCircles.map((circle) async {
         try {
           final data = await _repository.getLeadershipMembers(circle.id);
-          final currentUser = data['current_user'] ?? data;
           
-          final bool isLeadershipMember = (currentUser is Map) && 
-              (currentUser['is_leadership_member'] == true || 
-               currentUser['is_leadership_member']?.toString() == '1' ||
-               data['is_leadership_member'] == true ||
-               data['is_leadership_member']?.toString() == '1');
+          // The API might return { "current_user": { ... } } or just the user object
+          // or it might be wrapped in { "data": { ... } }
+          final currentUser = data['current_user'] ?? data['user'] ?? data['member'] ?? data;
+          
+          if (currentUser is! Map) return null;
+
+          final bool isLeadershipMember = 
+              currentUser['is_leadership_member'] == true || 
+              currentUser['is_leadership_member']?.toString() == '1' ||
+              currentUser['is_director'] == true ||
+              currentUser['is_director']?.toString() == '1' ||
+              currentUser['is_founder'] == true ||
+              currentUser['is_founder']?.toString() == '1' ||
+              data['is_leadership_member'] == true ||
+              data['is_leadership_member']?.toString() == '1';
           
           if (isLeadershipMember) {
             try {
@@ -109,15 +120,27 @@ class LeadershipCirclesBloc extends Bloc<LeadershipCirclesEvent, LeadershipCircl
                 );
               }
             } catch (e) {
+              // If messages fail to load, still show the circle as a leadership circle
               return circle;
             }
             return circle;
           }
-        } catch (e) {}
+        } catch (e) {
+          // 403 Forbidden is expected for circles where user isn't a leader
+          // Any other error should be logged but not crash the whole list
+        }
         return null;
       }));
 
       final List<CircleModel> leadershipCircles = results.whereType<CircleModel>().toList();
+      
+      // Sort by last message time if available
+      leadershipCircles.sort((a, b) {
+        if (a.lastMessageTime == null) return 1;
+        if (b.lastMessageTime == null) return -1;
+        return b.lastMessageTime!.compareTo(a.lastMessageTime!);
+      });
+
       _cacheService.setCachedCircles(leadershipCircles);
       emit(LeadershipCirclesLoaded(
         circles: leadershipCircles,

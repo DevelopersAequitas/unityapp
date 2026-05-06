@@ -8,7 +8,7 @@ import 'package:unity/services/auth_storage.dart';
 import 'package:intl/intl.dart';
 
 /// ProfileService - Handles profile-related API calls
-/// 
+///
 /// This service provides methods for:
 /// - Completing/updating user profile
 /// - Uploading profile picture
@@ -38,13 +38,13 @@ class ProfileService {
   }
 
   /// Fetches user profile data
-  /// 
+  ///
   /// API Endpoint: GET http://peersunity.com/api/v1/profile
-  /// 
+  ///
   /// Makes a GET request to /profile endpoint to retrieve current user's profile.
   /// Uses the current user's token automatically (via ApiService).
   /// Token is retrieved from AuthStorage and included in Authorization header.
-  /// 
+  ///
   /// Returns: Map with 'success' boolean, 'data' containing profile info, and 'message' string
   /// Expected data fields: display_name, designation, company_name, short_bio
   Future<Map<String, dynamic>> getProfile() async {
@@ -64,15 +64,16 @@ class ProfileService {
         requiresAuth: true,
       );
 
-      if (profileResponse.statusCode == 200 || profileResponse.statusCode == 201) {
+      if (profileResponse.statusCode == 200 ||
+          profileResponse.statusCode == 201) {
         final profilePayload = jsonDecode(profileResponse.body);
-        
+
         // Extract user ID from profile payload
         // The API structure varies, but ID is usually under 'data' or root
         Map<String, dynamic> profileData = {};
         if (profilePayload is Map<String, dynamic>) {
           if (profilePayload.containsKey('data')) {
-            profileData = profilePayload['data'] is Map<String, dynamic> 
+            profileData = profilePayload['data'] is Map<String, dynamic>
                 ? profilePayload['data'] as Map<String, dynamic>
                 : profilePayload;
           } else {
@@ -90,11 +91,14 @@ class ProfileService {
               requiresAuth: true,
             );
 
-            if (memberResponse.statusCode == 200 || memberResponse.statusCode == 201) {
+            if (memberResponse.statusCode == 200 ||
+                memberResponse.statusCode == 201) {
               final memberPayload = jsonDecode(memberResponse.body);
-              if (memberPayload is Map<String, dynamic> && memberPayload.containsKey('data')) {
-                final memberData = memberPayload['data'] as Map<String, dynamic>;
-                
+              if (memberPayload is Map<String, dynamic> &&
+                  memberPayload.containsKey('data')) {
+                final memberData =
+                    memberPayload['data'] as Map<String, dynamic>;
+
                 // Merge member data into profile data, prioritizing member data for rank
                 // but keeping profile data for fields like bio if missing in memberData
                 memberData.forEach((key, value) {
@@ -130,17 +134,17 @@ class ProfileService {
   }
 
   /// Updates/Completes user profile
-  /// 
+  ///
   /// API Endpoint: PUT http://peersunity.com/api/v1/profile
-  /// 
+  ///
   /// Makes a PUT request to /profile endpoint with all profile data.
   /// Uses the current user's token automatically (via ApiService).
   /// Token is retrieved from AuthStorage and included in Authorization header.
-  /// 
+  ///
   /// [profilePhotoId] - ID of the profile photo (from /files/upload)
   /// [coverPhotoId] - ID of the cover photo (from /files/upload)
   /// [city] - City name as string (optional)
-  /// 
+  ///
   /// Returns: Map with 'success' boolean and 'message' string
   Future<Map<String, dynamic>> updateProfile({
     required String firstName,
@@ -193,10 +197,10 @@ class ProfileService {
           if (website != null && website.isNotEmpty) 'website': website,
         },
         // Add profile photo ID if provided
-        if (profilePhotoId != null && profilePhotoId.isNotEmpty) 
+        if (profilePhotoId != null && profilePhotoId.isNotEmpty)
           'profile_photo_id': profilePhotoId,
         // Add cover photo ID if provided
-        if (coverPhotoId != null && coverPhotoId.isNotEmpty) 
+        if (coverPhotoId != null && coverPhotoId.isNotEmpty)
           'cover_photo_id': coverPhotoId,
       };
 
@@ -230,15 +234,15 @@ class ProfileService {
   }
 
   /// Uploads file (image or video) to the files/upload endpoint
-  /// 
+  ///
   /// Makes a multipart/form-data request to upload file.
   /// Token is automatically included.
-  /// 
+  ///
   /// Returns: Map with 'success' boolean, 'message' string, and 'file_id' if successful
   Future<Map<String, dynamic>> uploadFile(File file) async {
     final uploadId = DateTime.now().millisecondsSinceEpoch;
     _debugUploadPrint(uploadId, '📤 UPLOAD_START');
-    
+
     try {
       // Get token to verify user is authenticated
       final token = await _authStorage.getToken();
@@ -263,27 +267,45 @@ class ProfileService {
       // Read file bytes
       final fileBytes = await file.readAsBytes();
       final fileName = file.path.split('/').last;
-      _debugUploadPrint(uploadId, '✅ FILE_BYTES_READ: ${fileBytes.length} bytes');
-      
+      _debugUploadPrint(
+        uploadId,
+        '✅ FILE_BYTES_READ: ${fileBytes.length} bytes',
+      );
+
       // Determine field name and content type based on file type
       final fileExtension = fileName.split('.').last.toLowerCase();
-      final isVideo = ['mp4', 'mov', 'avi', 'mkv', 'webm'].contains(fileExtension);
-      
-      _debugUploadPrint(uploadId, '🎯 FILE_TYPE: extension=$fileExtension, isVideo=$isVideo, platform=${Platform.operatingSystem}');
-      
+      final isVideo = [
+        'mp4',
+        'mov',
+        'avi',
+        'mkv',
+        'webm',
+      ].contains(fileExtension);
+
+      _debugUploadPrint(
+        uploadId,
+        '🎯 FILE_TYPE: extension=$fileExtension, isVideo=$isVideo, platform=${Platform.operatingSystem}',
+      );
+
       // API expects 'file' as the field name
       final fieldName = 'file';
-      
+
       // Determine content type
       String? contentType;
       if (isVideo) {
         // iOS requires special handling for MOV files
         if (Platform.isIOS && fileExtension == 'mov') {
           contentType = 'video/quicktime';
-          _debugUploadPrint(uploadId, '📹 iOS_MOV_DETECTED: using video/quicktime');
+          _debugUploadPrint(
+            uploadId,
+            '📹 iOS_MOV_DETECTED: using video/quicktime',
+          );
         } else {
           contentType = 'video/$fileExtension';
-          _debugUploadPrint(uploadId, '📹 VIDEO_CONTENT_TYPE: video/$fileExtension');
+          _debugUploadPrint(
+            uploadId,
+            '📹 VIDEO_CONTENT_TYPE: video/$fileExtension',
+          );
         }
       } else {
         switch (fileExtension) {
@@ -313,10 +335,13 @@ class ProfileService {
         filename: fileName,
         contentType: http.MediaType.parse(contentType),
       );
-      
+
       request.files.add(multipartFile);
 
-      _debugUploadPrint(uploadId, '📦 MULTIPART_FILE_CREATED: $fileName ($contentType)');
+      _debugUploadPrint(
+        uploadId,
+        '📦 MULTIPART_FILE_CREATED: $fileName ($contentType)',
+      );
       _debugUploadPrint(uploadId, '🌐 SENDING_REQUEST_TO: $uri');
 
       // Send request
@@ -324,20 +349,26 @@ class ProfileService {
       final streamedResponse = await request.send();
       final response = await http.Response.fromStream(streamedResponse);
 
-      _debugUploadPrint(uploadId, '📨 RESPONSE_RECEIVED: statusCode=${response.statusCode}');
+      _debugUploadPrint(
+        uploadId,
+        '📨 RESPONSE_RECEIVED: statusCode=${response.statusCode}',
+      );
 
       if (response.statusCode == 200 || response.statusCode == 201) {
-        _debugUploadPrint(uploadId, '✅ RESPONSE_SUCCESS: statusCode=${response.statusCode}');
+        _debugUploadPrint(
+          uploadId,
+          '✅ RESPONSE_SUCCESS: statusCode=${response.statusCode}',
+        );
         final responseBody = response.body;
         final data = jsonDecode(responseBody);
-        
+
         // Extract file ID from response - API returns 'id' directly in the response
         String? fileId;
         try {
           if (data is Map<String, dynamic>) {
             // The API returns 'id' directly at the root level
             fileId = data['id']?.toString();
-            
+
             // Fallback to other possible structures if needed
             fileId ??= data['file_id']?.toString();
             if (fileId == null) {
@@ -355,10 +386,14 @@ class ProfileService {
         }
 
         if (fileId == null) {
-          _debugUploadPrint(uploadId, '❌ FILE_ID_EXTRACTION_FAILED: response=$data');
+          _debugUploadPrint(
+            uploadId,
+            '❌ FILE_ID_EXTRACTION_FAILED: response=$data',
+          );
           return {
             'success': false,
-            'message': 'Upload successful but could not extract file ID from response',
+            'message':
+                'Upload successful but could not extract file ID from response',
           };
         }
 
@@ -373,26 +408,27 @@ class ProfileService {
         };
       } else {
         // Log error response for debugging
-        _debugUploadPrint(uploadId, '❌ UPLOAD_FAILED: statusCode=${response.statusCode}');
-        
+        _debugUploadPrint(
+          uploadId,
+          '❌ UPLOAD_FAILED: statusCode=${response.statusCode}',
+        );
+
         final errorBody = response.body;
         String errorMessage = 'Failed to upload file';
         try {
           final errorData = jsonDecode(errorBody);
-          errorMessage = errorData['message'] ?? 
-                        errorData['error'] ?? 
-                        errorData['errors']?.toString() ?? 
-                        'Failed to upload file';
+          errorMessage =
+              errorData['message'] ??
+              errorData['error'] ??
+              errorData['errors']?.toString() ??
+              'Failed to upload file';
         } catch (e) {
           errorMessage = 'Server error: ${response.statusCode}';
         }
-        
+
         _debugUploadPrint(uploadId, '📛 ERROR_MESSAGE: $errorMessage');
-        
-        return {
-          'success': false,
-          'message': errorMessage,
-        };
+
+        return {'success': false, 'message': errorMessage};
       }
     } catch (e) {
       _debugUploadPrint(uploadId, '💥 EXCEPTION_CAUGHT: $e');
@@ -410,10 +446,10 @@ class ProfileService {
   }
 
   /// Uploads profile picture
-  /// 
+  ///
   /// First uploads to /files/upload, then returns the file URL.
   /// This URL should be used in the profile update request.
-  /// 
+  ///
   /// Returns: Map with 'success' boolean, 'message' string, and 'file_url' if successful
   Future<Map<String, dynamic>> uploadProfilePicture(File imageFile) async {
     // Upload file to /files/upload endpoint
@@ -421,10 +457,10 @@ class ProfileService {
   }
 
   /// Uploads cover photo
-  /// 
+  ///
   /// Makes a multipart/form-data request to upload cover photo.
   /// Token is automatically included.
-  /// 
+  ///
   /// Returns: Map with 'success' boolean, 'message' string, and 'file_id' if successful
   Future<Map<String, dynamic>> uploadCoverPhoto(File imageFile) async {
     try {
@@ -462,7 +498,7 @@ class ProfileService {
 
       if (response.statusCode == 200 || response.statusCode == 201) {
         final data = jsonDecode(response.body);
-        
+
         // Extract file_id from response
         String? fileId;
         try {
@@ -500,8 +536,9 @@ class ProfileService {
       };
     }
   }
+
   /// Updates user's online status
-  /// 
+  ///
   /// API Endpoint: POST http://peersunity.com/api/v1/members/update-online-status
   /// body: { "is_online": true/false }
   Future<Map<String, dynamic>> updateOnlineStatus(bool isOnline) async {
@@ -533,7 +570,7 @@ class ProfileService {
   }
 
   /// Fetches online status for current user's connections
-  /// 
+  ///
   /// API Endpoint: GET http://peersunity.com/api/v1/members/my-connections-online-status
   Future<Map<String, dynamic>> getConnectionsOnlineStatus() async {
     try {
@@ -561,5 +598,124 @@ class ProfileService {
       };
     }
   }
-}
 
+  /// Fetches the current user's followers count.
+  ///
+  /// API Endpoint: GET http://peersunity.com/api/v1/me/followers
+  Future<Map<String, dynamic>> getMyFollowersCount() async {
+    try {
+      final response = await _apiService.get(
+        ApiEndpoints.myFollowers,
+        requiresAuth: true,
+      );
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        final decoded = jsonDecode(response.body);
+        final data = decoded is Map<String, dynamic> ? decoded['data'] : null;
+
+        int followersCount = 0;
+        if (data is List) {
+          followersCount = data.length;
+        } else if (data is Map<String, dynamic>) {
+          final total = data['total'];
+          final items = data['items'];
+          final nestedData = data['data'];
+
+          if (total is int) {
+            followersCount = total;
+          } else if (total != null) {
+            followersCount = int.tryParse(total.toString()) ?? 0;
+          } else if (items is List) {
+            followersCount = items.length;
+          } else if (nestedData is List) {
+            followersCount = nestedData.length;
+          }
+        }
+
+        return {
+          'success': true,
+          'followers_count': followersCount,
+          'data': data,
+          'message': 'Followers count fetched successfully',
+        };
+      }
+
+      return {
+        'success': false,
+        'message': _apiService.extractErrorMessage(response),
+      };
+    } catch (e) {
+      return {
+        'success': false,
+        'message': 'Network error. Please check your connection.',
+      };
+    }
+  }
+
+  /// Sends a follow request for another user.
+  Future<Map<String, dynamic>> followUser(String userId) async {
+    try {
+      final response = await _apiService.post(
+        ApiEndpoints.followUser(userId),
+        requiresAuth: true,
+      );
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        final data = jsonDecode(response.body);
+        return {
+          'success': true,
+          'status': true,
+          'data': data['data'],
+          'message': data['message'] ?? 'Follow request sent successfully',
+        };
+      }
+
+      return {
+        'success': false,
+        'status': false,
+        'message': _apiService.extractErrorMessage(response),
+      };
+    } catch (e) {
+      return {
+        'success': false,
+        'status': false,
+        'message': 'Network error. Please check your connection.',
+      };
+    }
+  }
+
+  // /// Follows or unfollows a user depending on the API's behavior
+  // ///
+  // /// API Endpoint: POST /api/v1/users/{userId}/follow
+  // Future<Map<String, dynamic>> followUser(String userId) async {
+  //   try {
+  //     final response = await _apiService.post(
+  //       ApiEndpoints.followUser(userId),
+  //       requiresAuth: true,
+  //     );
+
+  //     if (response.statusCode == 200 || response.statusCode == 201) {
+  //       final decoded = jsonDecode(response.body);
+  //       return {
+  //         'success': true,
+  //         'status': true,
+  //         'data': decoded['data'],
+  //         'message':
+  //             decoded['message'] ?? 'Follow request processed successfully',
+  //       };
+  //     } else {
+  //       return {
+  //         'success': false,
+  //         'status': false,
+  //         'message': _apiService.extractErrorMessage(response),
+  //       };
+  //     }
+  //   } catch (e) {
+  //     return {
+  //       'success': false,
+  //       'status': false,
+  //       'message': 'Network error. Please check your connection.',
+  //     };
+  //   }
+  // }
+}

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:unity/screen/chat_list_screen.dart';
 import 'package:unity/screen/main_layout_screen.dart';
 import 'package:unity/shared_widgets/shared_app_bar.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -10,9 +11,7 @@ import 'package:unity/screen/recommend_peer_form_screen.dart';
 import 'package:unity/screen/recommend_peer_history_screen.dart';
 import 'package:unity/screen/my_network_screen.dart';
 import 'package:unity/widgets/activities_bottom_sheet.dart';
-import 'package:unity/screen/chat_list_screen.dart';
 import 'package:unity/features/requirements/presentation/screens/incompleted_requirements_screen.dart';
-
 
 /// Highlight hub (formerly Latest): leadership, recommend peer, visitors, etc.
 /// Kept separate from the timeline feed, similar
@@ -41,25 +40,6 @@ class _LatestUpdatesScreenState extends State<LatestUpdatesScreen> {
       );
     }
     return false;
-  }
-
-  void _onTabTapped(int index) {
-    if (index == 2) {
-      showActivitiesBottomSheet(context);
-      return;
-    }
-
-    setState(() {
-      _currentIndex = index;
-    });
-
-    Navigator.pushAndRemoveUntil(
-      context,
-      MaterialPageRoute(
-        builder: (context) => MainLayoutScreen(initialIndex: index),
-      ),
-      (route) => false,
-    );
   }
 
   @override

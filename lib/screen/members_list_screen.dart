@@ -8,6 +8,7 @@ import 'package:unity/models/member_model.dart';
 import 'package:unity/features/profile/presentation/screens/profile_screen.dart';
 import 'package:unity/services/peer_service.dart';
 import 'package:unity/widgets/animated_rank_avatar.dart';
+import 'package:unity/widgets/user_status_avatar.dart';
 import 'package:unity/widgets/shimmer_widget.dart';
 import 'package:unity/shared_widgets/shared_app_bar.dart';
 
@@ -449,7 +450,8 @@ class _MembersListScreenState extends State<MembersListScreen> {
                       width: 2,
                     ),
                   ),
-                  child: AnimatedRankAvatar(
+                  child: UserStatusAvatar(
+                    userId: member.id,
                     avatarUrl: member.profilePhotoUrl ?? '',
                     userName: member.displayName,
                     medalRank: member.medalRank,

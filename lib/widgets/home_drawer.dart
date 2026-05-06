@@ -11,6 +11,7 @@ import 'package:unity/screen/blocked_users_screen.dart';
 import 'package:unity/screen/invoice_list_screen.dart';
 import 'package:unity/theme/avatar/app_avatar_sizes.dart';
 import 'package:unity/widgets/animated_rank_avatar.dart';
+import 'package:unity/widgets/user_status_avatar.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:unity/bloc/coin/coin_bloc.dart';
 import 'package:unity/bloc/coin/coin_event.dart';
@@ -441,7 +442,8 @@ class _HomeDrawerState extends State<HomeDrawer> {
                                       );
                                     }
                                   },
-                                  child: AnimatedRankAvatar(
+                                  child: UserStatusAvatar(
+                                    userId: _profile!.id,
                                     avatarUrl: _profile!.avatar,
                                     userName: _profile!.fullName,
                                     showRank:

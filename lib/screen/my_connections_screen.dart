@@ -2518,7 +2518,8 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
                         ),
                       ],
                     ),
-                    child: AnimatedRankAvatar(
+                    child: UserStatusAvatar(
+                      userId: request.memberId,
                       avatarUrl: request.avatar,
                       userName: request.name,
                       size: AppAvatarSizes.getDiameter(AppAvatarSizes.large),
@@ -3118,7 +3119,8 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
                       child: CircleAvatar(
                         radius: AppAvatarSizes.large,
                         backgroundColor: Colors.white,
-                        child: AnimatedRankAvatar(
+                        child: UserStatusAvatar(
+                          userId: member.id,
                           avatarUrl: member.profilePhotoUrl ?? defaultUserImage,
                           userName: member.displayName,
                           size: AppAvatarSizes.getDiameter(
@@ -3367,7 +3369,8 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
                       width: 2,
                     ),
                   ),
-                  child: AnimatedRankAvatar(
+                  child: UserStatusAvatar(
+                    userId: recommendation.id,
                     avatarUrl: recommendation.avatar,
                     userName: recommendation.name,
                     size: AppAvatarSizes.getDiameter(AppAvatarSizes.large),

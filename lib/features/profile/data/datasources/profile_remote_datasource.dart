@@ -20,6 +20,7 @@ abstract class ProfileRemoteDataSource {
   Future<String?> getReferralCode();
   Future<String?> generateReferralCode();
   Future<List<CircleJoinEntity>> getJoinedCircles();
+  Future<int> getMyFollowersCount();
   Future<void> updateProfile({
     required String firstName,
     required String lastName,
@@ -45,6 +46,7 @@ abstract class ProfileRemoteDataSource {
   ProfileModel? getCachedProfile();
   Future<void> updateOnlineStatus(bool isOnline);
   Future<List<Map<String, dynamic>>> getConnectionsOnlineStatus();
+  Future<void> followUser(String userId);
 }
 
 class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
@@ -60,13 +62,17 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
   Future<List<CircleJoinEntity>> getJoinedCircles() async {
     try {
       final circles = await _circleService.fetchMyCircles();
-      return circles.map((c) => CircleJoinEntity(
-        id: c.id,
-        name: c.name,
-        logoUrl: c.icon,
-        joinedAt: c.lastMessageTime ?? DateTime.now(), // Fallback
-        endsAt: null, // CircleModel doesn't have expiry info directly
-      )).toList();
+      return circles
+          .map(
+            (c) => CircleJoinEntity(
+              id: c.id,
+              name: c.name,
+              logoUrl: c.icon,
+              joinedAt: c.lastMessageTime ?? DateTime.now(), // Fallback
+              endsAt: null, // CircleModel doesn't have expiry info directly
+            ),
+          )
+          .toList();
     } catch (_) {
       return [];
     }
@@ -84,7 +90,6 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
   }
 
   @override
-  
   ProfileModel? getCachedProfile() => _cachedProfile;
 
   @override
@@ -98,7 +103,8 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
       avatar: detail.profilePhotoUrl ?? 'assets/peersuser.png',
       posts: 0,
       connections: detail.connectionsCount,
-      badges: detail.connectionsCount, // Using connection count as a proxy if badges count not available separately
+      badges: detail
+          .connectionsCount, // Using connection count as a proxy if badges count not available separately
       isOwnProfile: false,
       socialLinks: detail.socialLinks != null
           ? ProfileSocialLinks(
@@ -208,6 +214,21 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
   }
 
   @override
+  Future<int> getMyFollowersCount() async {
+    final result = await _profileService.getMyFollowersCount();
+    if (result['success'] == true) {
+      final followersCount = result['followers_count'];
+      if (followersCount is int) {
+        return followersCount;
+      }
+      if (followersCount != null) {
+        return int.tryParse(followersCount.toString()) ?? 0;
+      }
+    }
+    return 0;
+  }
+
+  @override
   Future<void> updateProfile({
     required String firstName,
     required String lastName,
@@ -286,5 +307,13 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
       }
     }
     return [];
+  }
+
+  @override
+  Future<void> followUser(String userId) async {
+    final result = await _profileService.followUser(userId);
+    if (result['status'] != true && result['success'] != true) {
+      throw Exception(result['message'] ?? 'Failed to follow user');
+    }
   }
 }

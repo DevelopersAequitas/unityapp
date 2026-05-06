@@ -9,7 +9,7 @@ abstract class UserStatusEvent extends Equatable {
 
 class UpdateMyStatus extends UserStatusEvent {
   final bool isOnline;
-  const UpdateMyStatus(this.isOnline);
+  const UpdateMyStatus({required this.isOnline});
 
   @override
   List<Object?> get props => [isOnline];

@@ -7,6 +7,7 @@ import 'package:unity/services/post_service.dart';
 import 'package:unity/bloc/post_feed/post_feed_bloc.dart';
 import 'package:unity/bloc/post_feed/post_feed_event.dart';
 import 'package:unity/widgets/animated_rank_avatar.dart';
+import 'package:unity/widgets/user_status_avatar.dart';
 
 class CommentBottomSheet extends StatefulWidget {
   final PostModel post;
@@ -199,7 +200,8 @@ class _CommentBottomSheetState extends State<CommentBottomSheet> {
             onTap: () {
               // TODO: Navigate to user profile
             },
-            child: AnimatedRankAvatar(
+            child: UserStatusAvatar(
+              userId: comment.userId,
               avatarUrl: comment.userAvatar,
               userName: comment.userName,
               size: 40,

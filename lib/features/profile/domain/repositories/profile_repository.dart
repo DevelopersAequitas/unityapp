@@ -12,6 +12,7 @@ abstract class ProfileRepository {
   Future<String?> getReferralCode();
   Future<String?> generateReferralCode();
   Future<List<CircleJoinEntity>> getJoinedCircles();
+  Future<int> getMyFollowersCount();
   Future<void> updateProfile({
     required String firstName,
     required String lastName,
@@ -37,4 +38,5 @@ abstract class ProfileRepository {
   ProfileEntity? getCachedProfile();
   Future<void> updateOnlineStatus(bool isOnline);
   Future<List<Map<String, dynamic>>> getConnectionsOnlineStatus();
+  Future<void> followUser(String userId);
 }

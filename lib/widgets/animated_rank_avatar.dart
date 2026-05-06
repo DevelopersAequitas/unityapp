@@ -118,18 +118,25 @@ class AnimatedRankAvatar extends StatelessWidget {
                 : null,
           ),
 
-          // Online Status Indicator
+          // Online Status Indicator (Larger & More Prominent)
           if (isOnline)
             Positioned(
-              bottom: 2,
-              right: 2,
+              bottom: size * 0.02,
+              right: size * 0.02,
               child: Container(
-                width: size * 0.2,
-                height: size * 0.2,
+                width: size * 0.32,
+                height: size * 0.32,
                 decoration: BoxDecoration(
-                  color: Colors.green,
+                  color: const Color(0xFF22C55E), // Vibrant green
                   shape: BoxShape.circle,
-                  border: Border.all(color: Colors.white, width: 2),
+                  border: Border.all(color: Colors.white, width: 3),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.2),
+                      blurRadius: 5,
+                      offset: const Offset(0, 2),
+                    ),
+                  ],
                 ),
               ),
             ),

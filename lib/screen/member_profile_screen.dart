@@ -13,6 +13,7 @@ import 'package:unity/widgets/expandable_text.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'dart:convert';
 import 'package:unity/services/chat_service.dart';
+import 'package:unity/services/profile_service.dart';
 import 'package:unity/screen/chat_screen.dart';
 import 'package:unity/models/chat_models.dart';
 import 'package:unity/services/access_control_service.dart';
@@ -36,10 +37,13 @@ class MemberProfileScreen extends StatefulWidget {
 }
 
 class _MemberProfileScreenState extends State<MemberProfileScreen> {
+  static final Set<String> _followedMemberIds = <String>{};
+
   final ConnectionService _connectionService = ConnectionService();
   final ApiService _apiService = ApiService();
   final ChatService _chatService = ChatService();
   final PeerService _peerService = PeerService();
+  final ProfileService _profileService = ProfileService();
 
   MemberDetail? _member;
   bool _isLoading = true;
@@ -48,6 +52,7 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
   String? _connectionStatus; // 'connected', 'pending', 'none'
   bool _isBlockedByMe = false;
   bool _isBlocking = false;
+  bool _isFollowing = false;
 
   static const String defaultUserImage = 'assets/peersuser.png';
 
@@ -195,6 +200,9 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
         setState(() {
           _member = member;
           _isBlockedByMe = blockStatus?['is_blocked_by_me'] ?? false;
+          _isFollowing =
+              member.isFollowing ||
+              _followedMemberIds.contains(widget.memberId);
           _isLoading = false;
         });
         // Check connection status after loading member
@@ -345,6 +353,39 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
         });
         // Error handled silently - no message shown
       }
+    }
+  }
+
+  Future<void> _handleFollow() async {
+    if (_member == null || _isFollowing) return;
+
+    setState(() {
+      _isFollowing = true;
+    });
+
+    try {
+      final result = await _profileService.followUser(widget.memberId);
+      if (result['success'] != true) {
+        throw Exception(result['message'] ?? 'Failed to follow user');
+      }
+
+      _followedMemberIds.add(widget.memberId);
+      if (mounted) {
+        setState(() {
+          _isFollowing = true;
+        });
+      }
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _isFollowing = false;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(e.toString().replaceAll('Exception: ', '')),
+          backgroundColor: AppColor.error,
+        ),
+      );
     }
   }
 
@@ -1295,6 +1336,30 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
                     const SizedBox(height: 16),
                   ],
 
+                  // Stats Section
+                  _buildSectionHeader('Stats', scaleFor),
+                  _buildInfoRow(
+                    icon: Icons.people_outline,
+                    label: '',
+                    value: '${member.connectionsCount} Connections',
+                    scaleFor: scaleFor,
+                  ),
+                  _buildInfoRow(
+                    icon: Icons.person_add_outlined,
+                    label: '',
+                    value: '${member.followersCount} Followers',
+                    scaleFor: scaleFor,
+                  ),
+                  _buildInfoRow(
+                    icon: Icons.event_available_outlined,
+                    label: '',
+                    value: '${member.meetingsDoneCount} Meetings Done',
+                    scaleFor: scaleFor,
+                  ),
+                  const SizedBox(height: 16),
+                  Divider(height: 1, thickness: 1, color: Colors.grey.shade300),
+                  const SizedBox(height: 16),
+
                   // Awards & Rewards Section
                   if (member.awards.isNotEmpty) ...[
                     _buildSectionHeader('Awards Won', scaleFor),
@@ -1358,118 +1423,179 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
 
                   SizedBox(height: scaleFor(20)),
 
-                  // Connect/Message/Schedule Meeting Button with Enhanced Styling
-                  if (_connectionStatus == 'connected')
-                    Column(
-                      children: [
-                        // First row: Message button
-                        Container(
-                          width: double.infinity,
+                  // Connect / Message + Follow row, then meeting button below
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _connectionStatus == 'connected'
+                            ? Container(
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(
+                                    scaleFor(12),
+                                  ),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: AppColor.buttonbackgroundcolor
+                                          .withValues(alpha: 0.3),
+                                      blurRadius: 10,
+                                      offset: const Offset(0, 3),
+                                    ),
+                                  ],
+                                ),
+                                child: ElevatedButton(
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor:
+                                        AppColor.buttonbackgroundcolor,
+                                    padding: EdgeInsets.symmetric(
+                                      vertical: scaleFor(14),
+                                    ),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(
+                                        scaleFor(12),
+                                      ),
+                                    ),
+                                    elevation: 0,
+                                  ),
+                                  onPressed: _handleMessage,
+                                  child: Row(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(
+                                        Icons.chat_bubble_outline,
+                                        size: scaleFor(18),
+                                        color: Colors.white,
+                                      ),
+                                      SizedBox(width: scaleFor(8)),
+                                      Text(
+                                        'Message',
+                                        style: AppTypography.button.withColor(
+                                          Colors.white,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              )
+                            : Container(
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(
+                                    scaleFor(12),
+                                  ),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color:
+                                          (_connectionStatus == 'pending'
+                                                  ? Colors.grey.shade400
+                                                  : AppColor
+                                                        .buttonbackgroundcolor)
+                                              .withValues(alpha: 0.3),
+                                      blurRadius: 10,
+                                      offset: const Offset(0, 3),
+                                    ),
+                                  ],
+                                ),
+                                child: ElevatedButton(
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor:
+                                        _connectionStatus == 'pending'
+                                        ? Colors.grey.shade400
+                                        : AppColor.buttonbackgroundcolor,
+                                    padding: EdgeInsets.symmetric(
+                                      vertical: scaleFor(14),
+                                    ),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(
+                                        scaleFor(12),
+                                      ),
+                                    ),
+                                    elevation: 0,
+                                  ),
+                                  onPressed: _isConnecting
+                                      ? null
+                                      : _connectionStatus == 'pending'
+                                      ? _handleCancelRequest
+                                      : _handleConnect,
+                                  child: _isConnecting
+                                      ? SizedBox(
+                                          height: scaleFor(18),
+                                          width: scaleFor(18),
+                                          child: CircularProgressIndicator(
+                                            strokeWidth: 2.5,
+                                            valueColor:
+                                                AlwaysStoppedAnimation<Color>(
+                                                  Colors.white,
+                                                ),
+                                          ),
+                                        )
+                                      : Text(
+                                          _connectionStatus == 'pending'
+                                              ? 'Cancel Request'
+                                              : 'Connect',
+                                          style: AppTypography.button.withColor(
+                                            Colors.white,
+                                          ),
+                                        ),
+                                ),
+                              ),
+                      ),
+                      SizedBox(width: scaleFor(12)),
+                      Expanded(
+                        child: Container(
                           decoration: BoxDecoration(
                             borderRadius: BorderRadius.circular(scaleFor(12)),
                             boxShadow: [
                               BoxShadow(
-                                color: AppColor.buttonbackgroundcolor
-                                    .withValues(alpha: 0.3),
+                                color: AppColor.primary.withValues(alpha: 0.12),
                                 blurRadius: 10,
                                 offset: const Offset(0, 3),
                               ),
                             ],
                           ),
-                          child: ElevatedButton(
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: AppColor.buttonbackgroundcolor,
+                          child: OutlinedButton(
+                            style: OutlinedButton.styleFrom(
                               padding: EdgeInsets.symmetric(
                                 vertical: scaleFor(14),
+                              ),
+                              side: BorderSide(
+                                color: _isFollowing
+                                    ? AppColor.primary.withValues(alpha: 0.35)
+                                    : AppColor.primary,
+                                width: 1.5,
                               ),
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(
                                   scaleFor(12),
                                 ),
                               ),
-                              elevation: 0,
+                              foregroundColor: AppColor.primary,
                             ),
-                            onPressed: _handleMessage,
+                            onPressed: _isFollowing ? null : _handleFollow,
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.center,
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 Icon(
-                                  Icons.chat_bubble_outline,
+                                  _isFollowing
+                                      ? Icons.done_all
+                                      : Icons.person_add_alt_1,
                                   size: scaleFor(18),
-                                  color: Colors.white,
+                                  color: AppColor.primary,
                                 ),
                                 SizedBox(width: scaleFor(8)),
                                 Text(
-                                  'Message',
+                                  _isFollowing ? 'Following' : 'Follow',
                                   style: AppTypography.button.withColor(
-                                    Colors.white,
+                                    AppColor.primary,
                                   ),
                                 ),
                               ],
                             ),
                           ),
                         ),
-                        SizedBox(height: scaleFor(10)),
-
-                        // Second row: Schedule Meeting button
-                      ],
-                    )
-                  else
-                    // Original button for non-connected status
-                    Container(
-                      width: double.infinity,
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(scaleFor(12)),
-                        boxShadow: [
-                          BoxShadow(
-                            color:
-                                (_connectionStatus == 'pending'
-                                        ? Colors.grey.shade400
-                                        : AppColor.buttonbackgroundcolor)
-                                    .withValues(alpha: 0.3),
-                            blurRadius: 10,
-                            offset: const Offset(0, 3),
-                          ),
-                        ],
                       ),
-                      child: ElevatedButton(
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: _connectionStatus == 'pending'
-                              ? Colors.grey.shade400
-                              : AppColor.buttonbackgroundcolor,
-                          padding: EdgeInsets.symmetric(vertical: scaleFor(14)),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(scaleFor(12)),
-                          ),
-                          elevation: 0,
-                        ),
-                        onPressed: _isConnecting
-                            ? null
-                            : _connectionStatus == 'pending'
-                            ? _handleCancelRequest
-                            : _handleConnect,
-                        child: _isConnecting
-                            ? SizedBox(
-                                height: scaleFor(18),
-                                width: scaleFor(18),
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2.5,
-                                  valueColor: AlwaysStoppedAnimation<Color>(
-                                    Colors.white,
-                                  ),
-                                ),
-                              )
-                            : Text(
-                                _connectionStatus == 'pending'
-                                    ? 'Cancel Request'
-                                    : 'Connect',
-                                style: AppTypography.button.withColor(
-                                  Colors.white,
-                                ),
-                              ),
-                      ),
-                    ),
+                    ],
+                  ),
                   SizedBox(height: scaleFor(12)),
                   Container(
                     width: double.infinity,
@@ -1652,7 +1778,8 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
               ),
             ],
           ),
-          child: AnimatedRankAvatar(
+          child: UserStatusAvatar(
+            userId: widget.memberId,
             avatarUrl: member.profilePhotoUrl ?? defaultUserImage,
             userName: member.displayName,
             size: scaleFor(40) * 2, // Equivalent to radius 40 * 2
