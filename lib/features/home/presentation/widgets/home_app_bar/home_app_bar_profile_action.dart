@@ -29,6 +29,7 @@ class HomeAppBarProfileAction extends StatelessWidget {
         },
         borderRadius: BorderRadius.circular(999),
         child: ProfileCompletionAvatar(
+          userId: profile?.id ?? '',
           avatarUrl: (profile?.avatar ?? ''),
           userName: profile?.fullName ?? 'User',
           completionPercentage: profile?.completionPercentage ?? 0,

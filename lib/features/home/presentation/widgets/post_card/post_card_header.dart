@@ -7,6 +7,7 @@ import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/avatar/app_avatar_sizes.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/widgets/animated_rank_avatar.dart';
+import 'package:unity/widgets/user_status_avatar.dart';
 
 class PostCardHeader extends StatelessWidget {
   final PostModel post;
@@ -53,7 +54,8 @@ class PostCardHeader extends StatelessWidget {
     return InkWell(
       onTap: () => _navigateToProfile(context),
       borderRadius: BorderRadius.circular(AppAvatarSizes.medium),
-      child: AnimatedRankAvatar(
+      child: UserStatusAvatar(
+        userId: post.userId,
         avatarUrl: post.userAvatar,
         userName: resolvedName,
         medalRank: post.medalRank,

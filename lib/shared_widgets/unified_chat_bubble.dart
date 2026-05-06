@@ -3,6 +3,7 @@ import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/widgets/rank_badge_widget.dart';
 import 'package:unity/widgets/voice_message_player.dart';
+import 'package:unity/widgets/user_status_avatar.dart';
 
 enum ChatAttachmentType { image, video, voice, file }
 
@@ -23,6 +24,7 @@ class UnifiedChatBubble extends StatelessWidget {
   final String content;
   final String time;
   final bool isMine;
+  final String? senderId;
   final String? senderName;
   final String? senderAvatar;
   final String? senderMedal;
@@ -44,6 +46,7 @@ class UnifiedChatBubble extends StatelessWidget {
     required this.content,
     required this.time,
     required this.isMine,
+    this.senderId,
     this.senderName,
     this.senderAvatar,
     this.senderMedal,
@@ -231,6 +234,16 @@ class UnifiedChatBubble extends StatelessWidget {
   }
 
   Widget _buildAvatar() {
+    if (senderId != null && senderAvatar != null) {
+      return UserStatusAvatar(
+        userId: senderId!,
+        avatarUrl: senderAvatar!,
+        userName: senderName,
+        size: 34,
+        showRank: false,
+      );
+    }
+
     return Container(
       width: 34,
       height: 34,

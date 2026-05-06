@@ -356,6 +356,7 @@ class _MessageBubble extends StatelessWidget {
       content: message.messageText,
       time: message.formattedTime(),
       isMine: message.isMine,
+      senderId: message.sender.id,
       senderName: message.isMine ? null : message.sender.name,
       senderAvatar: message.isMine ? null : message.sender.profilePhotoUrl,
       senderMedal: message.isMine ? null : message.sender.medalRank,

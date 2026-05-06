@@ -1,6 +1,7 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:unity/widgets/animated_rank_avatar.dart';
+import 'package:unity/widgets/user_status_avatar.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/screen/member_profile_screen.dart';
@@ -168,7 +169,8 @@ class CircleMembersAvatarRow extends StatelessWidget {
                           ),
                         ],
                       ),
-                      child: AnimatedRankAvatar(
+                      child: UserStatusAvatar(
+                        userId: member.id,
                         avatarUrl: member.avatar,
                         userName: member.name,
                         size: avatarSize - 4,

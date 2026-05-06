@@ -15,6 +15,11 @@ class ApiEndpoints {
   static String markNotificationRead(String id) => '/notifications/$id/read';
   static const String clearNotifications = '/notifications/clear';
 
+  // Follow
+  static String followUser(String userId) => '/users/$userId/follow';
+  static const String myFollowing = '/me/following';
+  static const String myFollowers = '/me/followers';
+
   // Connections
   static const String connections = '/connections';
   static const String connectionRequests = '/connection-requests';
@@ -32,7 +37,8 @@ class ApiEndpoints {
 
   // Members / Online Status
   static const String updateOnlineStatus = '/members/update-online-status';
-  static const String connectionsOnlineStatus = '/members/my-connections-online-status';
+  static const String connectionsOnlineStatus =
+      '/members/my-connections-online-status';
 
   // Circles
   static const String circles = '/circles';

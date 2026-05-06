@@ -77,16 +77,26 @@ class LeadershipChatBloc extends Bloc<LeadershipChatEvent, LeadershipChatState> 
 
     try {
       final membersData = await _getMembership(event.circleId);
-      final currentUser = membersData['current_user'] ?? membersData;
-      final bool isLeadershipMember = currentUser['is_leadership_member'] == true || 
-                                       currentUser['is_leadership_member']?.toString() == '1' ||
-                                       membersData['is_leadership_member'] == true ||
-                                       membersData['is_leadership_member']?.toString() == '1';
+      final currentUser = membersData['current_user'] ?? membersData['user'] ?? membersData['member'] ?? membersData;
+      
+      final bool isLeadershipMember = 
+          currentUser['is_leadership_member'] == true || 
+          currentUser['is_leadership_member']?.toString() == '1' ||
+          currentUser['is_director'] == true ||
+          currentUser['is_director']?.toString() == '1' ||
+          currentUser['is_founder'] == true ||
+          currentUser['is_founder']?.toString() == '1' ||
+          membersData['is_leadership_member'] == true ||
+          membersData['is_leadership_member']?.toString() == '1';
                                        
-      final bool canSendMessage = currentUser['can_send_message'] == true || 
-                                  currentUser['can_send_message']?.toString() == '1' ||
-                                  membersData['can_send_message'] == true ||
-                                  membersData['can_send_message']?.toString() == '1';
+      final bool canSendMessage = 
+          currentUser['can_send_message'] == true || 
+          currentUser['can_send_message']?.toString() == '1' ||
+          currentUser['is_leadership_member'] == true ||
+          currentUser['is_director'] == true ||
+          currentUser['is_founder'] == true ||
+          membersData['can_send_message'] == true ||
+          membersData['can_send_message']?.toString() == '1';
 
       _currentUserId ??= (currentUser['id'] ?? membersData['id'] ?? membersData['user_id'] ?? await _authStorage.getUserId())?.toString();
 

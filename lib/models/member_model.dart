@@ -6,10 +6,7 @@ class CityModel {
   final String? id;
   final String name;
 
-  CityModel({
-    this.id,
-    required this.name,
-  });
+  CityModel({this.id, required this.name});
 
   factory CityModel.fromJson(Map<String, dynamic> json) {
     return CityModel(
@@ -19,10 +16,7 @@ class CityModel {
   }
 
   Map<String, dynamic> toJson() {
-    return {
-      'id': id,
-      'name': name,
-    };
+    return {'id': id, 'name': name};
   }
 }
 
@@ -60,7 +54,7 @@ class MemberListItem {
       final lastName = json['last_name']?.toString() ?? '';
       displayName = '$firstName $lastName'.trim();
     }
-    
+
     // If still empty, use a default
     if (displayName.isEmpty) {
       displayName = 'Unknown User';
@@ -74,10 +68,11 @@ class MemberListItem {
     final formattedCityName = StringUtils.capitalizeEachWord(cityName);
 
     // Handle profile photo URL - check multiple possible field names
-    String? profilePhotoUrl = json['profile_photo_url']?.toString() ?? 
-                             json['profile_photo']?.toString() ??
-                             json['avatar']?.toString() ??
-                             json['photo_url']?.toString();
+    String? profilePhotoUrl =
+        json['profile_photo_url']?.toString() ??
+        json['profile_photo']?.toString() ??
+        json['avatar']?.toString() ??
+        json['photo_url']?.toString();
 
     return MemberListItem(
       id: json['id']?.toString() ?? '',
@@ -85,9 +80,10 @@ class MemberListItem {
       companyName: companyName,
       city: formattedCityName,
       profilePhotoUrl: profilePhotoUrl,
-      medalRank: json['medal_rank']?.toString() ?? 
-                 json['rank']?.toString() ?? 
-                 json['medalRank']?.toString(),
+      medalRank:
+          json['medal_rank']?.toString() ??
+          json['rank']?.toString() ??
+          json['medalRank']?.toString(),
     );
   }
 }
@@ -127,8 +123,11 @@ class MemberDetail {
   final List<String> interests;
   final List<CircleJoinEntity> joinedCircles;
   final int connectionsCount;
+  final int followersCount;
+  final int meetingsDoneCount;
   final int? experienceYears;
   final String? experienceSummary;
+  final bool isFollowing;
 
   MemberDetail({
     required this.id,
@@ -165,18 +164,29 @@ class MemberDetail {
     this.interests = const [],
     this.joinedCircles = const [],
     this.connectionsCount = 0,
+    this.followersCount = 0,
+    this.meetingsDoneCount = 0,
     this.experienceYears,
     this.experienceSummary,
+    this.isFollowing = false,
   });
 
   factory MemberDetail.fromJson(Map<String, dynamic> json) {
     List<String> _parseList(dynamic raw) {
       if (raw == null) return const [];
       if (raw is List) {
-        return raw.map((e) => e?.toString().trim()).whereType<String>().where((s) => s.isNotEmpty).toList();
+        return raw
+            .map((e) => e?.toString().trim())
+            .whereType<String>()
+            .where((s) => s.isNotEmpty)
+            .toList();
       }
       if (raw is String && raw.isNotEmpty) {
-        return raw.split(',').map((e) => e.trim()).where((s) => s.isNotEmpty).toList();
+        return raw
+            .split(',')
+            .map((e) => e.trim())
+            .where((s) => s.isNotEmpty)
+            .toList();
       }
       return const [];
     }
@@ -193,17 +203,19 @@ class MemberDetail {
       phone: json['phone']?.toString(),
       city: json['city'] != null
           ? (json['city'] is Map
-              ? CityModel.fromJson(json['city'] as Map<String, dynamic>)
-              : null)
+                ? CityModel.fromJson(json['city'] as Map<String, dynamic>)
+                : null)
           : null,
       bio: json['bio']?.toString(),
       membershipStatus: json['membership_status']?.toString() ?? 'visitor',
-      membershipStartsAt: membershipDateFromProfileMap(json, isEnd: false) ?? 
-                          parseApiDateTime(json['circle_joined_at']) ??
-                          parseApiDateTime(json['joined_at']),
-      membershipEndsAt: membershipDateFromProfileMap(json, isEnd: true) ?? 
-                        parseApiDateTime(json['circle_expires_at']) ??
-                        parseApiDateTime(json['expires_at']),
+      membershipStartsAt:
+          membershipDateFromProfileMap(json, isEnd: false) ??
+          parseApiDateTime(json['circle_joined_at']) ??
+          parseApiDateTime(json['joined_at']),
+      membershipEndsAt:
+          membershipDateFromProfileMap(json, isEnd: true) ??
+          parseApiDateTime(json['circle_expires_at']) ??
+          parseApiDateTime(json['expires_at']),
       circleJoinedAt: parseApiDateTime(json['circle_joined_at']),
       circleExpiresAt: parseApiDateTime(json['circle_expires_at']),
       coinsBalance: json['coins_balance'] as int? ?? 0,
@@ -220,32 +232,64 @@ class MemberDetail {
       updatedAt: json['updated_at'] != null
           ? DateTime.parse(json['updated_at'].toString())
           : DateTime.now(),
-      medalRank: json['medal_rank']?.toString() ?? 
-                 json['rank']?.toString() ?? 
-                 json['medalRank']?.toString(),
+      medalRank:
+          json['medal_rank']?.toString() ??
+          json['rank']?.toString() ??
+          json['medalRank']?.toString(),
       awards: _parseList(json['awards'] ?? json['awards_won']),
       rewards: _parseList(json['rewards'] ?? json['rewards_earned']),
       goals: _parseList(json['goals'] ?? json['my_goals']),
-      achievements: _parseList(json['achievements'] ?? json['major_achievements']),
-      businessKeywords: _parseList(json['business_keywords'] ?? json['keywords'] ?? json['tags']),
+      achievements: _parseList(
+        json['achievements'] ?? json['major_achievements'],
+      ),
+      businessKeywords: _parseList(
+        json['business_keywords'] ?? json['keywords'] ?? json['tags'],
+      ),
       skills: _parseList(json['skills']),
       interests: _parseList(json['interests']),
-      connectionsCount: json['connections_count'] as int? ?? json['connections'] as int? ?? 0,
+      connectionsCount:
+          json['connections_count'] as int? ?? json['connections'] as int? ?? 0,
+      followersCount:
+          json['followers_count'] as int? ??
+          json['followers'] as int? ??
+          json['follower_count'] as int? ??
+          0,
+      meetingsDoneCount:
+          json['meetings_done_count'] as int? ??
+          json['meeting_count'] as int? ??
+          json['meetings_count'] as int? ??
+          json['meetings_done'] as int? ??
+          0,
+      isFollowing: json['is_following'] as bool? ?? false,
       joinedCircles: (json['joined_circles'] is List)
           ? (json['joined_circles'] as List).map((c) {
               final cMap = c as Map<String, dynamic>;
-              final inner = (cMap['circle'] is Map) ? cMap['circle'] as Map<String, dynamic> : cMap;
+              final inner = (cMap['circle'] is Map)
+                  ? cMap['circle'] as Map<String, dynamic>
+                  : cMap;
               return CircleJoinEntity(
                 id: inner['id']?.toString() ?? '',
                 name: inner['name']?.toString() ?? 'Circle',
-                logoUrl: (inner['logo_url'] ?? inner['logo'] ?? inner['image_url'] ?? inner['image'] ?? inner['icon'])?.toString(),
-                joinedAt: parseApiDateTime(cMap['joined_at'] ?? cMap['created_at']) ?? DateTime.now(),
+                logoUrl:
+                    (inner['logo_url'] ??
+                            inner['logo'] ??
+                            inner['image_url'] ??
+                            inner['image'] ??
+                            inner['icon'])
+                        ?.toString(),
+                joinedAt:
+                    parseApiDateTime(cMap['joined_at'] ?? cMap['created_at']) ??
+                    DateTime.now(),
                 endsAt: parseApiDateTime(cMap['expires_at'] ?? cMap['ends_at']),
               );
             }).toList()
           : const [],
-      experienceYears: json['experience_years'] as int? ?? json['years_of_experience'] as int?,
-      experienceSummary: json['experience_summary']?.toString() ?? json['professional_summary']?.toString(),
+      experienceYears:
+          json['experience_years'] as int? ??
+          json['years_of_experience'] as int?,
+      experienceSummary:
+          json['experience_summary']?.toString() ??
+          json['professional_summary']?.toString(),
     );
   }
 }
@@ -278,4 +322,3 @@ class SocialLinks {
     );
   }
 }
-

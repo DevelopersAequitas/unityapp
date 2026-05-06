@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:lottie/lottie.dart';
+import 'package:unity/features/profile/presentation/bloc/user_status/user_status_bloc.dart';
+import 'package:unity/features/profile/presentation/bloc/user_status/user_status_state.dart';
 import 'package:unity/models/chat_models.dart';
 import 'package:unity/bloc/chat/bloc/chat_bloc.dart';
 import 'package:unity/bloc/chat/bloc/chat_event.dart';
@@ -354,11 +356,27 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
                   ),
                   overflow: TextOverflow.ellipsis,
                 ),
-                // Text(
-                //   state.otherIsTyping ? 'Typing...' : 'Online',
-                //   style: AppTypography.captionSmall.withColor(AppColor.textSecondary),
-                //   overflow: TextOverflow.ellipsis,
-                // ),
+                BlocBuilder<UserStatusBloc, UserStatusState>(
+                  builder: (context, statusState) {
+                    final isOnline =
+                        statusState.onlineUsers[other?.id] ?? false;
+
+                    return Text(
+                      state.otherIsTyping
+                          ? 'Typing...'
+                          : (isOnline ? 'Online' : 'Offline'),
+                      style: AppTypography.captionSmall.copyWith(
+                        color: state.otherIsTyping
+                            ? AppColor.primary
+                            : AppColor.textSecondary,
+                        fontWeight: state.otherIsTyping
+                            ? FontWeight.bold
+                            : FontWeight.normal,
+                      ),
+                      overflow: TextOverflow.ellipsis,
+                    );
+                  },
+                ),
               ],
             ),
           ),
@@ -442,11 +460,9 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
                     context.read<ChatBloc>().add(const PeerUnblocked());
                   },
                   onTextChanged: (val) {
-                    if (val.isNotEmpty) {
-                      context.read<ChatBloc>().add(
-                        const TypingStatusChanged(true),
-                      );
-                    }
+                    context.read<ChatBloc>().add(
+                      TypingStatusChanged(val.trim().isNotEmpty),
+                    );
                   },
                   onToggleEmoji: () {
                     context.read<ChatBloc>().add(const EmojiPickerToggled());

@@ -226,6 +226,7 @@ class _ProfileScreenState extends State<ProfileScreen>
           children: [
             ProfileHeader(
                   coverUrl: profile.coverPhotoId,
+                  userId: profile.id,
                   avatarUrl: profile.avatar,
                   fullName: profile.fullName,
                   designation: profile.designation,
@@ -234,6 +235,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                   medalRank: profile.medalRank,
                   posts: profile.posts,
                   connections: state.totalConnections,
+                  followers: state.totalFollowers,
                   badges: profile.badges,
                   location: profile.location,
                   horizontalPadding: _kHorizontalPadding,

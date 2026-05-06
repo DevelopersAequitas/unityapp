@@ -9,7 +9,6 @@ import 'package:unity/bloc/auth/auth_event.dart';
 import 'package:unity/screen/main_layout_screen.dart';
 import 'package:unity/services/auth_storage.dart';
 import 'package:unity/services/push_notification_service.dart';
-import 'package:unity/features/home/presentation/screens/home_screen.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'dart:io';
@@ -295,10 +294,7 @@ class _LoginOtpVerificationScreenState
 
   @override
   Widget build(BuildContext context) {
-    final double screenHeight = MediaQuery.of(context).size.height;
     final double screenWidth = MediaQuery.of(context).size.width;
-    final MediaQueryData mediaQuery = MediaQuery.of(context);
-    final double textScaleFactor = mediaQuery.textScaleFactor.clamp(0.8, 1.2);
 
     return BlocConsumer<LoginBloc, LoginState>(
       listener: (context, state) {

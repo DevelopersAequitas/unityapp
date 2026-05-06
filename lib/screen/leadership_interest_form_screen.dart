@@ -2,15 +2,9 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
-import 'package:unity/widgets/bottom_nav_bar.dart';
 import 'package:unity/services/api_service.dart';
 import 'package:unity/services/auth_storage.dart';
-import 'package:unity/features/home/presentation/screens/home_screen.dart';
-import 'package:unity/screen/my_connections_screen.dart';
-import 'package:unity/screen/my_activity_screen.dart';
-import 'package:unity/screen/latest_updates_screen.dart';
 import 'package:unity/features/leadership_form/presentation/screens/leadership_form_history_screen.dart';
-import 'package:unity/widgets/activities_bottom_sheet.dart';
 import 'package:unity/services/leader_form_history_storage.dart';
 import 'package:unity/shared_widgets/shared_app_bar.dart';
 
@@ -263,10 +257,12 @@ class _LeadershipInterestFormScreenState
                         hint: '10-digit number',
                         keyboardType: TextInputType.phone,
                         validator: (v) {
-                          if (v == null || v.trim().isEmpty)
-                            return 'Enter mobile';
-                          if (v.trim().length < 10)
-                            return 'Valid 10-digit number';
+                          if (v == null || v.trim().isEmpty) {
+                            return 'Enter mobile number';
+                          }
+                          if (v.trim().length < 10) {
+                            return 'Enter valid 10-digit number';
+                          }
                           return null;
                         },
                       ),

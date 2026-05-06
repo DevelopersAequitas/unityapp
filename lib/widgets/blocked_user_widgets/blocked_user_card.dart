@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/widgets/animated_rank_avatar.dart';
+import 'package:unity/widgets/user_status_avatar.dart';
 
 class BlockedUserCard extends StatelessWidget {
   final dynamic peer;
@@ -20,7 +21,8 @@ class BlockedUserCard extends StatelessWidget {
 
     return ListTile(
       contentPadding: const EdgeInsets.symmetric(vertical: 8),
-      leading: AnimatedRankAvatar(
+      leading: UserStatusAvatar(
+        userId: peer['id']?.toString() ?? '',
         avatarUrl: avatar,
         userName: name,
         size: 48,

@@ -86,7 +86,7 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
     context.read<PostFeedBloc>().add(const RefreshPostsEvent());
 
     // Update online status
-    context.read<UserStatusBloc>().add(const UpdateMyStatus(true));
+    context.read<UserStatusBloc>().add(const UpdateMyStatus(isOnline: true));
 
     // Listen for global events (like foreground notifications)
     _eventSubscription = EventBusService.instance.eventStream.listen((event) {
@@ -207,7 +207,7 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
     _eventSubscription?.cancel();
     _homeBloc.add(const StopAutoRefresh());
     // Set offline status on dispose (best effort)
-    context.read<UserStatusBloc>().add(const UpdateMyStatus(false));
+    context.read<UserStatusBloc>().add(const UpdateMyStatus(isOnline: false));
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -219,17 +219,16 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
       _homeBloc.add(const StartAutoRefresh());
       if (mounted) {
         context.read<PostFeedBloc>().add(const RefreshPostsEvent());
-        context.read<UserStatusBloc>().add(const UpdateMyStatus(true));
+        context.read<UserStatusBloc>().add(const UpdateMyStatus(isOnline: true));
         context.read<UserStatusBloc>().add(const FetchConnectionsStatus());
       }
       _homeBloc.add(const FetchHomeStats(silent: true));
     } else if (state == AppLifecycleState.paused ||
-        state == AppLifecycleState.inactive ||
         state == AppLifecycleState.hidden ||
         state == AppLifecycleState.detached) {
       // Stop updates when app is in background to save battery/data
       _homeBloc.add(const StopAutoRefresh());
-      context.read<UserStatusBloc>().add(const UpdateMyStatus(false));
+      context.read<UserStatusBloc>().add(const UpdateMyStatus(isOnline: false));
     }
   }
 

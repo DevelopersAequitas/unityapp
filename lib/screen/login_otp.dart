@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:unity/constants/app_assets.dart';
-import 'package:unity/screen/welcomescreen.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/shared_widgets/shared_app_bar.dart';
@@ -38,7 +36,6 @@ class _LoginOtpScreenState extends State<LoginOtpScreen> {
 
   // Adaptive breakpoints
   bool _isSmallPhone(double width) => width < 360;
-  bool _isPhone(double width) => width >= 360 && width < 600;
   bool _isTablet(double width) => width >= 600 && width < 900;
   bool _isDesktop(double width) => width >= 900;
   bool _isLandscape(double width, double height) => width > height;
@@ -79,7 +76,6 @@ class _LoginOtpScreenState extends State<LoginOtpScreen> {
     final double textScaleFactor = mediaQuery.textScaleFactor.clamp(0.8, 1.2);
     final bool isLandscape = _isLandscape(w, h);
     final bool isSmallPhone = _isSmallPhone(w);
-    final bool isPhone = _isPhone(w);
     final bool isTablet = _isTablet(w);
     final bool isDesktop = _isDesktop(w);
     final double viewInsets = mediaQuery.viewInsets.bottom;
@@ -262,19 +258,6 @@ class _LoginOtpScreenState extends State<LoginOtpScreen> {
     bool isSmallPhone,
     double textScaleFactor,
   ) {
-    double getTitleFontSize() {
-      if (isDesktop) return isLandscape ? 38 : 40;
-      if (isTablet) return isLandscape ? 32 : 36;
-      if (isSmallPhone) return w * 0.062;
-      return w * 0.07;
-    }
-
-    double getSubtitleFontSize() {
-      if (isDesktop) return 17;
-      if (isTablet) return isLandscape ? 15 : 16;
-      if (isSmallPhone) return w * 0.034;
-      return w * 0.038;
-    }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.center,
@@ -382,12 +365,6 @@ class _LoginOtpScreenState extends State<LoginOtpScreen> {
     bool isSmallPhone,
     double textScaleFactor,
   ) {
-    double getLabelFontSize() {
-      if (isDesktop) return 16;
-      if (isTablet) return 15;
-      if (isSmallPhone) return w * 0.035;
-      return w * 0.038;
-    }
 
     return Text(
       text,
@@ -402,12 +379,6 @@ class _LoginOtpScreenState extends State<LoginOtpScreen> {
     bool isSmallPhone,
     double textScaleFactor,
   ) {
-    double getFieldFontSize() {
-      if (isDesktop) return 17;
-      if (isTablet) return 16;
-      if (isSmallPhone) return w * 0.038;
-      return w * 0.042;
-    }
 
     double getIconSize() {
       if (isDesktop) return 24;
@@ -497,13 +468,7 @@ class _LoginOtpScreenState extends State<LoginOtpScreen> {
     bool isSmallPhone,
     double textScaleFactor,
   ) {
-    double getFieldFontSize() {
-      if (isDesktop) return 17;
-      if (isTablet) return 16;
-      if (isSmallPhone) return w * 0.038;
-      return w * 0.042;
-    }
-
+   
     double getIconSize() {
       if (isDesktop) return 24;
       if (isTablet) return 22;
@@ -585,12 +550,7 @@ class _LoginOtpScreenState extends State<LoginOtpScreen> {
     bool isSmallPhone,
     double textScaleFactor,
   ) {
-    double getDividerFontSize() {
-      if (isDesktop) return 14;
-      if (isTablet) return 13;
-      if (isSmallPhone) return w * 0.03;
-      return w * 0.032;
-    }
+   
 
     return Row(
       children: [
@@ -623,12 +583,7 @@ class _LoginOtpScreenState extends State<LoginOtpScreen> {
       return h * 0.065;
     }
 
-    double getButtonFontSize() {
-      if (isDesktop) return 19;
-      if (isTablet) return 18;
-      if (isSmallPhone) return w * 0.044;
-      return w * 0.048;
-    }
+  
 
     double getBorderRadius() {
       if (isDesktop || isTablet) return 14;
@@ -725,13 +680,7 @@ class _LoginOtpScreenState extends State<LoginOtpScreen> {
     bool isSmallPhone,
     double textScaleFactor,
   ) {
-    double getTermsFontSize() {
-      if (isDesktop) return 13;
-      if (isTablet) return 12;
-      if (isSmallPhone) return w * 0.028;
-      return w * 0.03;
-    }
-
+   
     return Text(
       "By continuing, you agree to our Terms of Service.",
       textAlign: TextAlign.center,
