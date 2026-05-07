@@ -1,19 +1,22 @@
-import 'package:flutter/material.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart'
+    show kIsWeb, defaultTargetPlatform, TargetPlatform;
 import 'package:flutter/services.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity/bloc/auth/auth_bloc.dart';
 import 'package:unity/bloc/auth/auth_event.dart';
 import 'package:unity/bloc/register/register_bloc.dart';
 import 'package:unity/bloc/register/register_event.dart';
 import 'package:unity/bloc/register/register_state.dart';
-import 'package:unity/features/home/presentation/screens/home_screen.dart';
 import 'package:unity/screen/main_layout_screen.dart';
 import 'package:unity/screen/welcomescreen.dart';
 import 'package:unity/screen/auth_guard.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
+import 'package:unity/services/auth_api_service.dart';
 import 'package:unity/services/auth_storage.dart';
-import 'package:unity/utils/token_helper.dart';
+import 'package:unity/services/firebase_phone_auth_service.dart';
 import 'package:unity/shared_widgets/shared_app_bar.dart';
 
 /// RegisterScreen - User registration screen
@@ -69,6 +72,42 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _referralController = TextEditingController();
   final _referralFocus = FocusNode();
 
+  final _otpController = TextEditingController();
+  final _otpFocus = FocusNode();
+
+  /// Must match [LoginOtpScreen] — Firebase SMS is 6 digits.
+  static const int _otpLength = 6;
+
+  bool _otpSent = false;
+  bool _isSendingOtp = false;
+  bool _isVerifyingOtp = false;
+
+  /// E.164 number for the active Firebase verification session.
+  String? _phoneE164;
+
+  /// Latest verification id from [codeSent] / [codeAutoRetrievalTimeout].
+  String? _verificationId;
+
+  int? _resendToken;
+
+  /// True after Android instant verification (no manual code needed).
+  bool _firebaseAutoVerified = false;
+
+  /// Guards Firebase callbacks so a stale [codeAutoRetrievalTimeout] cannot
+  /// pair a new SMS code with an old verification id after Resend.
+  int _phoneVerifyGeneration = 0;
+
+  final AuthApiService _authApiService = AuthApiService();
+
+  bool get _nativePhoneSupported {
+    if (kIsWeb) return false;
+    return defaultTargetPlatform == TargetPlatform.android ||
+        defaultTargetPlatform == TargetPlatform.iOS;
+  }
+
+  bool get _hasActiveVerification =>
+      _verificationId != null && _verificationId!.trim().isNotEmpty;
+
   @override
   void initState() {
     super.initState();
@@ -85,13 +124,300 @@ class _RegisterScreenState extends State<RegisterScreen> {
     _phoneController.dispose();
     _businessController.dispose();
     _referralController.dispose();
+    _otpController.dispose();
     _firstNameFocus.dispose();
     _lastNameFocus.dispose();
     _emailFocus.dispose();
     _phoneFocus.dispose();
     _businessFocus.dispose();
     _referralFocus.dispose();
+    _otpFocus.dispose();
     super.dispose();
+  }
+
+  Future<void> _onFirebaseRegistrationAutoVerified(
+    PhoneAuthCredential credential,
+    int generation,
+  ) async {
+    if (!mounted || generation != _phoneVerifyGeneration) return;
+    setState(() {
+      _isSendingOtp = false;
+      _otpSent = true;
+      _firebaseAutoVerified = true;
+      // Phone was verified without manual code — clear any typed digits so we
+      // never skip Firebase sign-in while stale/wrong OTP text remains in UI.
+      _otpController.clear();
+    });
+    try {
+      await FirebaseAuth.instance.signInWithCredential(credential);
+      await FirebaseAuth.instance.signOut();
+      if (!mounted || generation != _phoneVerifyGeneration) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Phone verified automatically. You can continue with Register.',
+          ),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    } on FirebaseAuthException catch (e) {
+      if (!mounted || generation != _phoneVerifyGeneration) return;
+      setState(() {
+        _firebaseAutoVerified = false;
+        _otpSent = false;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(FirebasePhoneAuthService.messageForException(e)),
+          backgroundColor: Colors.red,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    } catch (e) {
+      if (!mounted || generation != _phoneVerifyGeneration) return;
+      setState(() {
+        _firebaseAutoVerified = false;
+        _otpSent = false;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Phone verification failed: $e'),
+          backgroundColor: Colors.red,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
+  }
+
+  /// [isResend]: reuse [_phoneE164] and [_resendToken]; otherwise validate form and start fresh.
+  Future<void> _startRegistrationPhoneVerification({
+    required bool isResend,
+  }) async {
+    if (!_nativePhoneSupported) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Phone verification uses Firebase on Android and iOS.',
+          ),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      return;
+    }
+
+    if (!isResend) {
+      if (!_formKey.currentState!.validate()) return;
+    }
+
+    late final String e164;
+    try {
+      e164 = FirebasePhoneAuthService.formatPhoneE164India(
+        _phoneController.text,
+      );
+    } on FormatException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.message)),
+      );
+      return;
+    }
+
+    if (!isResend) {
+      _phoneE164 = e164;
+      _verificationId = null;
+      _resendToken = null;
+      _firebaseAutoVerified = false;
+      _otpController.clear();
+    } else {
+      if (_phoneE164 == null) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Send OTP first.'),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+        return;
+      }
+      _firebaseAutoVerified = false;
+      _otpController.clear();
+    }
+
+    final int generation = ++_phoneVerifyGeneration;
+    _verificationId = null;
+
+    FocusScope.of(context).unfocus();
+    setState(() => _isSendingOtp = true);
+
+    try {
+      await FirebasePhoneAuthService.verifyPhoneNumber(
+        phoneNumberE164: isResend ? _phoneE164! : e164,
+        forceResendingToken: isResend ? _resendToken : null,
+        verificationCompleted: (PhoneAuthCredential c) =>
+            _onFirebaseRegistrationAutoVerified(c, generation),
+        verificationFailed: (FirebaseAuthException e) {
+          if (!mounted || generation != _phoneVerifyGeneration) return;
+          setState(() => _isSendingOtp = false);
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(FirebasePhoneAuthService.messageForException(e)),
+              backgroundColor: Colors.red,
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
+        },
+        codeSent: (String verificationId, int? resendToken) {
+          if (!mounted || generation != _phoneVerifyGeneration) return;
+          setState(() {
+            _isSendingOtp = false;
+            _otpSent = true;
+            _verificationId = verificationId;
+            _resendToken = resendToken;
+          });
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('OTP sent to your phone'),
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) _otpFocus.requestFocus();
+          });
+        },
+        codeAutoRetrievalTimeout: (String verificationId) {
+          if (!mounted || generation != _phoneVerifyGeneration) return;
+          if (verificationId.trim().isEmpty) return;
+          _verificationId = verificationId;
+        },
+      );
+    } catch (e) {
+      if (mounted && generation == _phoneVerifyGeneration) {
+        setState(() => _isSendingOtp = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Could not start verification: $e'),
+            backgroundColor: Colors.red,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    }
+  }
+
+  Future<void> _handleSendRegistrationOtp() async {
+    if (_isSendingOtp) return;
+    await _startRegistrationPhoneVerification(isResend: _otpSent);
+  }
+
+  Future<void> _submitRegistration() async {
+    if (!_formKey.currentState!.validate()) return;
+
+    if (!_otpSent) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Send OTP to your phone and enter the code first.'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      return;
+    }
+
+    final otp = _otpController.text.trim();
+
+    if (!_firebaseAutoVerified) {
+      if (otp.length != _otpLength) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Enter the $_otpLength-digit code from SMS.'),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+        return;
+      }
+      if (!_hasActiveVerification) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Wait for the SMS code or tap Send OTP again.',
+            ),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+        return;
+      }
+    }
+
+    FocusScope.of(context).unfocus();
+    setState(() => _isVerifyingOtp = true);
+
+    try {
+      if (!_firebaseAutoVerified) {
+        try {
+          await FirebasePhoneAuthService.signInWithSmsCode(
+            verificationId: _verificationId!.trim(),
+            smsCode: otp,
+          );
+          await FirebaseAuth.instance.signOut();
+        } on FirebaseAuthException catch (e) {
+          if (!mounted) return;
+          setState(() => _isVerifyingOtp = false);
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                FirebasePhoneAuthService.messageForException(e),
+              ),
+              backgroundColor: Colors.red,
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
+          return;
+        } catch (e) {
+          // Non-FirebaseAuthException failures from the plugin must not reach
+          // registration; otherwise wrong OTP could appear to "succeed".
+          if (!mounted) return;
+          setState(() => _isVerifyingOtp = false);
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                'Could not verify the code. ${e.toString()}',
+              ),
+              backgroundColor: Colors.red,
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
+          return;
+        }
+      }
+
+      await _authApiService.logout();
+
+      if (!mounted) return;
+      setState(() => _isVerifyingOtp = false);
+
+      context.read<RegisterBloc>().add(
+            RegisterSubmitted(
+              firstName: _firstNameController.text.trim(),
+              lastName: _lastNameController.text.trim(),
+              email: _emailController.text.trim(),
+              phone: _phoneController.text.trim(),
+              companyName: _businessController.text.trim(),
+              designation: (_selectedDesignation ?? '').trim(),
+              referralCode: _referralController.text.trim(),
+            ),
+          );
+    } catch (e) {
+      if (mounted) {
+        setState(() => _isVerifyingOtp = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(e.toString()),
+            backgroundColor: Colors.red,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    }
   }
 
   // Adaptive breakpoints
@@ -158,10 +484,15 @@ class _RegisterScreenState extends State<RegisterScreen> {
             ),
             color: AppColor.headingtext,
             onPressed: () {
-              Navigator.pushReplacement(
-                context,
-                MaterialPageRoute(builder: (context) => const WelcomeScreen()),
-              );
+              if (Navigator.of(context).canPop()) {
+                Navigator.of(context).pop();
+              } else {
+                Navigator.of(context).pushReplacement(
+                  MaterialPageRoute<void>(
+                    builder: (context) => const WelcomeScreen(),
+                  ),
+                );
+              }
             },
           ),
         ),
@@ -430,6 +761,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
           icon: Icons.phone_outlined,
           hint: "+91 9876543210",
           keyboardType: TextInputType.phone,
+          enabled: !_otpSent,
           w: w,
           isTablet: isTablet,
           isDesktop: isDesktop,
@@ -500,6 +832,19 @@ class _RegisterScreenState extends State<RegisterScreen> {
           isSmallPhone: isSmallPhone,
         ),
         SizedBox(height: getFieldSpacing()),
+
+        // Phone OTP (required): verify code before account is created.
+        _buildRegistrationOtpSection(
+          w,
+          h,
+          isTablet,
+          isDesktop,
+          isLandscape,
+          isSmallPhone,
+          textScaleFactor,
+          getFieldSpacing,
+          getLabelSpacing,
+        ),
 
         // Referral Code (Optional)
         _buildFieldLabel(
@@ -628,6 +973,170 @@ class _RegisterScreenState extends State<RegisterScreen> {
     );
   }
 
+  Widget _buildRegistrationOtpSection(
+    double w,
+    double h,
+    bool isTablet,
+    bool isDesktop,
+    bool isLandscape,
+    bool isSmallPhone,
+    double textScaleFactor,
+    double Function() getFieldSpacing,
+    double Function() getLabelSpacing,
+  ) {
+    double sendButtonHeight() {
+      if (isDesktop) return 58;
+      if (isTablet) return isLandscape ? 52 : 56;
+      if (isSmallPhone) return h * 0.058;
+      return h * 0.065;
+    }
+
+    double borderRadius() {
+      if (isDesktop || isTablet) return 14;
+      return 12;
+    }
+
+    double iconSize() {
+      if (isDesktop) return 24;
+      if (isTablet) return 22;
+      return 20;
+    }
+
+    double horizontalPadding() {
+      if (isDesktop) return 22;
+      if (isTablet) return 20;
+      if (isSmallPhone) return 14;
+      return 16;
+    }
+
+    double verticalPadding() {
+      if (isDesktop) return 22;
+      if (isTablet) return 20;
+      if (isSmallPhone) return 16;
+      return 18;
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _buildFieldLabel(
+          'Verify phone (OTP)',
+          w,
+          isTablet,
+          isDesktop,
+          isSmallPhone,
+          textScaleFactor,
+        ),
+        SizedBox(height: getLabelSpacing()),
+        Text(
+          'After choosing your position, send a code to your number and enter it. '
+          'Registration continues only if the code is valid.',
+          style: AppTypography.bodyMedium.copyWith(color: Colors.grey.shade600),
+        ),
+        SizedBox(height: getFieldSpacing()),
+        SizedBox(
+          width: double.infinity,
+          height: sendButtonHeight(),
+          child: ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColor.buttonbackgroundcolor,
+              elevation: 2,
+              shadowColor: AppColor.buttonbackgroundcolor.withValues(alpha: 0.3),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(borderRadius()),
+              ),
+              disabledBackgroundColor: Colors.grey.shade300,
+            ),
+            onPressed: _isSendingOtp ? null : _handleSendRegistrationOtp,
+            child: _isSendingOtp
+                ? const SizedBox(
+                    height: 22,
+                    width: 22,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                    ),
+                  )
+                : Text(
+                    _otpSent ? 'Resend OTP' : 'Send OTP',
+                    style: AppTypography.button.copyWith(color: AppColor.white),
+                  ),
+          ),
+        ),
+        SizedBox(height: getFieldSpacing()),
+        _buildFieldLabel(
+          'One-time password',
+          w,
+          isTablet,
+          isDesktop,
+          isSmallPhone,
+          textScaleFactor,
+        ),
+        SizedBox(height: getLabelSpacing()),
+        TextFormField(
+          controller: _otpController,
+          focusNode: _otpFocus,
+          keyboardType: TextInputType.number,
+          maxLength: _otpLength,
+          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+          enabled: _otpSent && !_firebaseAutoVerified,
+          style: AppTypography.input.copyWith(color: AppColor.headingtext),
+          validator: (value) {
+            if (!_otpSent) return null;
+            if (_firebaseAutoVerified) return null;
+            if (value == null || value.trim().isEmpty) {
+              return 'Enter the OTP from SMS';
+            }
+            if (value.trim().length != _otpLength) {
+              return 'OTP must be $_otpLength digits';
+            }
+            return null;
+          },
+          onChanged: (_) => setState(() {}),
+          decoration: InputDecoration(
+            prefixIcon: Icon(
+              Icons.sms_outlined,
+              color: Colors.grey.shade600,
+              size: iconSize(),
+            ),
+            hintText: !_otpSent
+                ? 'Send OTP first'
+                : (_firebaseAutoVerified
+                    ? 'Phone verified — tap Register'
+                    : 'Enter $_otpLength-digit code'),
+            hintStyle: AppTypography.inputHint.copyWith(color: Colors.grey.shade400),
+            counterText: '',
+            filled: true,
+            fillColor: Colors.grey.shade50,
+            contentPadding: EdgeInsets.symmetric(
+              horizontal: horizontalPadding(),
+              vertical: verticalPadding(),
+            ),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(borderRadius()),
+              borderSide: BorderSide(color: Colors.grey.shade300, width: 1),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(borderRadius()),
+              borderSide: BorderSide(color: Colors.grey.shade300, width: 1),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(borderRadius()),
+              borderSide: BorderSide(
+                color: AppColor.buttonbackgroundcolor,
+                width: 2,
+              ),
+            ),
+            disabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(borderRadius()),
+              borderSide: BorderSide(color: Colors.grey.shade300, width: 1),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
   Widget _buildFieldLabel(
     String text,
     double w,
@@ -666,6 +1175,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     TextInputType keyboardType = TextInputType.text,
     TextCapitalization textCapitalization = TextCapitalization.none,
     String? Function(String?)? validator,
+    bool enabled = true,
   }) {
     double getFieldFontSize() {
       if (isDesktop) return 17;
@@ -702,6 +1212,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     return TextFormField(
       controller: controller,
       focusNode: focusNode,
+      enabled: enabled,
       keyboardType: keyboardType,
       textCapitalization: textCapitalization,
       validator: validator,
@@ -815,6 +1326,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 return;
               }
 
+              if (!context.mounted) return;
+
               // Also update AuthBloc state for consistency
               context.read<AuthBloc>().add(AuthLoggedIn(state.token!));
 
@@ -888,7 +1401,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
         }
       },
       builder: (context, state) {
-        final isLoading = state is RegisterLoading;
+        final isLoading = state is RegisterLoading || _isVerifyingOtp;
 
         return SizedBox(
           width: double.infinity,
@@ -897,35 +1410,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColor.buttonbackgroundcolor,
               elevation: 2,
-              shadowColor: AppColor.buttonbackgroundcolor.withOpacity(0.3),
+              shadowColor: AppColor.buttonbackgroundcolor.withValues(alpha: 0.3),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(getBorderRadius()),
               ),
               disabledBackgroundColor: Colors.grey.shade300,
             ),
-            onPressed: isLoading
-                ? null
-                : () {
-                    // Validate form
-                    if (!_formKey.currentState!.validate()) {
-                      return;
-                    }
-
-                    FocusScope.of(context).unfocus();
-
-                    // Dispatch BLoC event
-                    context.read<RegisterBloc>().add(
-                      RegisterSubmitted(
-                        firstName: _firstNameController.text.trim(),
-                        lastName: _lastNameController.text.trim(),
-                        email: _emailController.text.trim(),
-                        phone: _phoneController.text.trim(),
-                        companyName: _businessController.text.trim(),
-                        designation: (_selectedDesignation ?? '').trim(),
-                        referralCode: _referralController.text.trim(),
-                      ),
-                    );
-                  },
+            onPressed: isLoading ? null : _submitRegistration,
             child: isLoading
                 ? SizedBox(
                     height: getButtonHeight() * 0.5,

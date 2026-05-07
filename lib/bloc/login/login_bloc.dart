@@ -190,6 +190,10 @@ class LoginBloc extends Bloc<LoginEvent, LoginState> {
         }
       }
 
+      // Drop any previous session before verify so we never treat a stale
+      // stored token as proof of a successful OTP for this attempt.
+      await _authStorage.clearToken();
+
       // Call verify OTP API
       // Token is automatically saved by AuthApiService on success
       final result = await authApiService.verifyOtp(

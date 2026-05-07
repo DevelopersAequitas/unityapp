@@ -48,6 +48,7 @@ dependencies:
   firebase_core: #^4.7.0
   # Push notifications (FCM)
   firebase_messaging: ^16.2.0
+  firebase_auth: ^6.4.0
 
   # State Management
   flutter_bloc: ^9.1.1

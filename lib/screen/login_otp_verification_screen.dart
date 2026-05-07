@@ -9,7 +9,6 @@ import 'package:unity/bloc/auth/auth_event.dart';
 import 'package:unity/screen/main_layout_screen.dart';
 import 'package:unity/services/auth_storage.dart';
 import 'package:unity/services/push_notification_service.dart';
-import 'package:unity/features/home/presentation/screens/home_screen.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'dart:io';
@@ -299,6 +298,12 @@ class _LoginOtpVerificationScreenState
     final double textScaleFactor = mediaQuery.textScaleFactor.clamp(0.8, 1.2);
 
     return BlocConsumer<LoginBloc, LoginState>(
+      listenWhen: (previous, current) {
+        if (current is LoginSuccess) {
+          return previous is LoginLoading;
+        }
+        return true;
+      },
       listener: (context, state) {
         // Handle state changes
         if (state is OtpSent) {
@@ -321,11 +326,12 @@ class _LoginOtpVerificationScreenState
             ),
           );
         } else if (state is LoginSuccess) {
+          if (!context.mounted) return;
+          ScaffoldMessenger.of(context).clearSnackBars();
+
           // Update AuthBloc with logged in state
           if (state.token != null && state.token!.isNotEmpty) {
-            if (context.mounted) {
-              context.read<AuthBloc>().add(AuthLoggedIn(state.token!));
-            }
+            context.read<AuthBloc>().add(AuthLoggedIn(state.token!));
           } else {
             // If token is null, try to get it from storage
             AuthStorage().getToken().then((token) {
@@ -340,7 +346,9 @@ class _LoginOtpVerificationScreenState
 
           // Navigate to HomeScreen and remove all previous routes
           Navigator.of(context).pushAndRemoveUntil(
-            MaterialPageRoute(builder: (context) => const MainLayoutScreen()),
+            MaterialPageRoute<void>(
+              builder: (context) => const MainLayoutScreen(),
+            ),
             (Route<dynamic> route) => false,
           );
         } else if (state is LoginFailure) {

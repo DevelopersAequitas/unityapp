@@ -9,7 +9,6 @@ import 'package:unity/screen/main_layout_screen.dart';
 import 'package:unity/services/auth_storage.dart';
 import 'package:unity/screen/welcomescreen.dart';
 import 'package:unity/screen/register_screen.dart';
-import 'package:unity/features/home/presentation/screens/home_screen.dart';
 import 'package:unity/screen/auth_guard.dart';
 import 'package:unity/screen/login_otp_verification_screen.dart';
 import 'package:unity/widgets/custom_textfield.dart';
@@ -109,23 +108,34 @@ class _LoginScreenState extends State<LoginScreen> {
 
     return GuestGuard(
       child: BlocConsumer<LoginBloc, LoginState>(
+        listenWhen: (previous, current) {
+          if (current is LoginSuccess) {
+            return previous is LoginLoading;
+          }
+          return true;
+        },
         listener: (context, state) {
           // Handle state changes
           if (state is OtpSent) {
-            // OTP sent successfully, navigate to OTP verification screen
-            Navigator.push(
+            // Avoid stacking another OTP route when resend runs while OTP screen is on top.
+            final route = ModalRoute.of(context);
+            if (route != null && !route.isCurrent) {
+              return;
+            }
+            Navigator.push<void>(
               context,
-              MaterialPageRoute(
+              MaterialPageRoute<void>(
                 builder: (context) =>
                     LoginOtpVerificationScreen(email: state.email),
               ),
             );
           } else if (state is LoginSuccess) {
+            if (!context.mounted) return;
+            ScaffoldMessenger.of(context).clearSnackBars();
+
             // Login successful - Update AuthBloc and navigate to HomeScreen
             if (state.token != null && state.token!.isNotEmpty) {
-              if (context.mounted) {
-                context.read<AuthBloc>().add(AuthLoggedIn(state.token!));
-              }
+              context.read<AuthBloc>().add(AuthLoggedIn(state.token!));
             } else {
               // If token is null, try to get it from storage
               AuthStorage().getToken().then((token) {
@@ -137,7 +147,9 @@ class _LoginScreenState extends State<LoginScreen> {
 
             // Navigate to HomeScreen and remove all previous routes
             Navigator.of(context).pushAndRemoveUntil(
-              MaterialPageRoute(builder: (context) => MainLayoutScreen()),
+              MaterialPageRoute<void>(
+                builder: (context) => const MainLayoutScreen(),
+              ),
               (Route<dynamic> route) => false,
             );
           } else if (state is LoginFailure) {
@@ -163,12 +175,15 @@ class _LoginScreenState extends State<LoginScreen> {
                 icon: const Icon(Icons.arrow_back),
                 color: Colors.black,
                 onPressed: () {
-                  Navigator.pushReplacement(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => const WelcomeScreen(),
-                    ),
-                  );
+                  if (Navigator.of(context).canPop()) {
+                    Navigator.of(context).pop();
+                  } else {
+                    Navigator.of(context).pushReplacement(
+                      MaterialPageRoute<void>(
+                        builder: (context) => const WelcomeScreen(),
+                      ),
+                    );
+                  }
                 },
               ),
             ),
