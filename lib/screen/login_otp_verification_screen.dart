@@ -297,6 +297,12 @@ class _LoginOtpVerificationScreenState
     final double screenWidth = MediaQuery.of(context).size.width;
 
     return BlocConsumer<LoginBloc, LoginState>(
+      listenWhen: (previous, current) {
+        if (current is LoginSuccess) {
+          return previous is LoginLoading;
+        }
+        return true;
+      },
       listener: (context, state) {
         // Handle state changes
         if (state is OtpSent) {
@@ -319,11 +325,12 @@ class _LoginOtpVerificationScreenState
             ),
           );
         } else if (state is LoginSuccess) {
+          if (!context.mounted) return;
+          ScaffoldMessenger.of(context).clearSnackBars();
+
           // Update AuthBloc with logged in state
           if (state.token != null && state.token!.isNotEmpty) {
-            if (context.mounted) {
-              context.read<AuthBloc>().add(AuthLoggedIn(state.token!));
-            }
+            context.read<AuthBloc>().add(AuthLoggedIn(state.token!));
           } else {
             // If token is null, try to get it from storage
             AuthStorage().getToken().then((token) {
@@ -338,7 +345,9 @@ class _LoginOtpVerificationScreenState
 
           // Navigate to HomeScreen and remove all previous routes
           Navigator.of(context).pushAndRemoveUntil(
-            MaterialPageRoute(builder: (context) => const MainLayoutScreen()),
+            MaterialPageRoute<void>(
+              builder: (context) => const MainLayoutScreen(),
+            ),
             (Route<dynamic> route) => false,
           );
         } else if (state is LoginFailure) {

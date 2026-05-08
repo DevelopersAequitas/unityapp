@@ -15,6 +15,7 @@ class LeadershipChatBloc extends Bloc<LeadershipChatEvent, LeadershipChatState> 
   final SendLeadershipMessage _sendMessage;
   final DeleteLeadershipMessages _deleteMessages;
   final GetLeadershipMembership _getMembership;
+  final MarkLeadershipMessagesAsRead _markAsRead;
   final VoiceRecordingService _voiceService;
   final LeadershipChatCacheService _cacheService;
   final AuthStorage _authStorage = AuthStorage();
@@ -28,12 +29,14 @@ class LeadershipChatBloc extends Bloc<LeadershipChatEvent, LeadershipChatState> 
     required SendLeadershipMessage sendMessage,
     required DeleteLeadershipMessages deleteMessages,
     required GetLeadershipMembership getMembership,
+    required MarkLeadershipMessagesAsRead markAsRead,
     required VoiceRecordingService voiceService,
     required LeadershipChatCacheService cacheService,
   }) : _getMessages = getMessages,
        _sendMessage = sendMessage,
        _deleteMessages = deleteMessages,
        _getMembership = getMembership,
+       _markAsRead = markAsRead,
        _voiceService = voiceService,
        _cacheService = cacheService,
        super(LeadershipChatInitial()) {
@@ -50,6 +53,7 @@ class LeadershipChatBloc extends Bloc<LeadershipChatEvent, LeadershipChatState> 
     on<LeadershipVoiceRecordingCancelledEvent>(_onRecordingCancelled);
     on<LeadershipVoiceRecordingDurationUpdatedEvent>(_onRecordingTimerUpdated);
     on<LoadMoreLeadershipMessagesEvent>(_onLoadMoreMessages);
+    on<MarkLeadershipMessagesReadEvent>(_onMarkAsRead);
   }
 
   @override
@@ -141,6 +145,9 @@ class LeadershipChatBloc extends Bloc<LeadershipChatEvent, LeadershipChatState> 
       if (cachedMessages.isEmpty) {
         _startPolling(event.circleId);
       }
+      
+      // Auto mark as read
+      add(MarkLeadershipMessagesReadEvent(circleId: event.circleId));
     } catch (e) {
       if (state is! LeadershipChatLoaded) {
         emit(LeadershipChatError(e.toString()));
@@ -346,5 +353,11 @@ class LeadershipChatBloc extends Bloc<LeadershipChatEvent, LeadershipChatState> 
     _pollingTimer = Timer.periodic(const Duration(seconds: 3), (_) {
       add(PollLeadershipMessagesEvent(circleId: circleId));
     });
+  }
+
+  Future<void> _onMarkAsRead(MarkLeadershipMessagesReadEvent event, Emitter<LeadershipChatState> emit) async {
+    try {
+      await _markAsRead(event.circleId);
+    } catch (_) {}
   }
 }

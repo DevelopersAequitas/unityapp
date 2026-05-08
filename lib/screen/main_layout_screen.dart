@@ -12,7 +12,7 @@ import 'package:unity/features/profile/presentation/bloc/user_status/user_status
 import 'package:unity/features/profile/presentation/bloc/user_status/user_status_event.dart';
 import 'package:unity/screen/my_connections_screen.dart';
 import 'package:unity/screen/feed_screen.dart';
-import 'package:unity/screen/latest_updates_screen.dart';
+import 'package:unity/features/highlights/presentation/screens/highlights_screen.dart';
 import 'package:unity/widgets/bottom_nav_bar.dart';
 import 'package:unity/widgets/activities_bottom_sheet.dart';
 import 'package:unity/widgets/home_drawer.dart';
@@ -63,7 +63,7 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
     ),
     const SizedBox.shrink(), // Index 2 is the exact placeholder for the Plus icon
     const FeedScreen(isNestedTab: true),
-    const LatestUpdatesScreen(isNestedTab: true),
+    const HighlightsScreen(isNestedTab: true),
   ];
 
   @override

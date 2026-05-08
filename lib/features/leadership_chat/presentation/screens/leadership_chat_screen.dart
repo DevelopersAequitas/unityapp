@@ -37,6 +37,7 @@ class LeadershipChatScreen extends StatelessWidget {
         sendMessage: SendLeadershipMessage(repository),
         deleteMessages: DeleteLeadershipMessages(repository),
         getMembership: GetLeadershipMembership(repository),
+        markAsRead: MarkLeadershipMessagesAsRead(repository),
         voiceService: VoiceRecordingService(),
         cacheService: cacheService,
       )..add(LoadLeadershipMessagesEvent(circleId: circle.id)),

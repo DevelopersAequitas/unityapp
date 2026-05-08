@@ -19,8 +19,13 @@ class LeadershipChatRepositoryImpl implements LeadershipChatRepository {
   }
 
   @override
-  Future<void> deleteMessages(String circleId, List<String> messageIds, {bool forEveryone = false}) {
-    return remoteDataSource.deleteMessages(circleId, messageIds, forEveryone: forEveryone);
+  Future<void> deleteMessage(String circleId, String messageId, {bool forEveryone = false}) {
+    return remoteDataSource.deleteMessage(circleId, messageId, forEveryone: forEveryone);
+  }
+
+  @override
+  Future<void> markAsRead(String circleId) {
+    return remoteDataSource.markAsRead(circleId);
   }
 
   @override

@@ -1,6 +1,8 @@
 import Flutter
 import UIKit
 import UserNotifications
+import GoogleMaps
+import ZohoDeskPortalSDK
 
 @main
 @objc class AppDelegate: FlutterAppDelegate {
@@ -12,6 +14,25 @@ import UserNotifications
     UNUserNotificationCenter.current().delegate = self
     application.registerForRemoteNotifications()
     
+    // Google Maps API Key
+    GMSServices.provideAPIKey("YOUR_GOOGLE_MAPS_API_KEY")
+    
+    // Initialize Zoho Desk ASAP SDK
+    ZDPortalSDK.initialize(orgId: "60038755039", appId: "edbsn4e3e91b7832e3c5ed567ee846dcce59bad9c8ed53fc6c01822649ed3a9f5c983", dataCenter: .IN)
+    
+    let controller : FlutterViewController = window?.rootViewController as! FlutterViewController
+    let zohoChannel = FlutterMethodChannel(name: "com.unity.unity/zoho_asap",
+                                              binaryMessenger: controller.binaryMessenger)
+    zohoChannel.setMethodCallHandler({
+      (call: FlutterMethodCall, result: @escaping FlutterResult) -> Void in
+      if call.method == "showHome" {
+        ZDPortalHome.show(parentViewController: controller)
+        result(nil)
+      } else {
+        result(FlutterMethodNotImplemented)
+      }
+    })
+
     GeneratedPluginRegistrant.register(with: self)
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }

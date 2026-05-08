@@ -15,8 +15,19 @@ class DeleteLeadershipMessages {
   final LeadershipChatRepository repository;
   DeleteLeadershipMessages(this.repository);
 
-  Future<void> call(String circleId, List<String> messageIds, {bool forEveryone = false}) {
-    return repository.deleteMessages(circleId, messageIds, forEveryone: forEveryone);
+  Future<void> call(String circleId, List<String> messageIds, {bool forEveryone = false}) async {
+    for (final id in messageIds) {
+      await repository.deleteMessage(circleId, id, forEveryone: forEveryone);
+    }
+  }
+}
+
+class MarkLeadershipMessagesAsRead {
+  final LeadershipChatRepository repository;
+  MarkLeadershipMessagesAsRead(this.repository);
+
+  Future<void> call(String circleId) {
+    return repository.markAsRead(circleId);
   }
 }
 

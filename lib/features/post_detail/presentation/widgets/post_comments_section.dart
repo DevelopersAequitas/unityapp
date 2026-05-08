@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:unity/models/post_model.dart';
 import 'package:unity/theme/typography/app_typography.dart';
-import 'package:unity/widgets/animated_rank_avatar.dart';
 import 'package:unity/widgets/user_status_avatar.dart';
 
 class PostCommentsSection extends StatelessWidget {

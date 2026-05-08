@@ -44,6 +44,7 @@ class UserStatusBloc extends Bloc<UserStatusEvent, UserStatusState> with Widgets
 
   Future<void> _initMyUserId() async {
     _myUserId = await _authStorage.getUserId();
+    // ignore: invalid_use_of_visible_for_testing_member
     emit(state.copyWith(myUserId: _myUserId));
   }
 

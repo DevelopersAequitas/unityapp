@@ -1,32 +1,23 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:iconsax/iconsax.dart';
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:unity/screen/main_layout_screen.dart';
 import 'package:unity/services/profile_service.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/theme/avatar/app_avatar_sizes.dart';
-import 'package:unity/widgets/bottom_nav_bar.dart';
 import 'package:unity/shared_widgets/shared_app_bar.dart';
 import 'package:unity/widgets/shimmer_widget.dart';
-import 'package:unity/features/home/presentation/screens/home_screen.dart';
-import 'package:unity/screen/latest_updates_screen.dart';
-import 'package:unity/screen/create_post_screen.dart';
-import 'package:unity/widgets/activities_bottom_sheet.dart';
 import 'package:unity/models/connection_model.dart';
 import 'package:unity/widgets/rank_badge_widget.dart';
-import 'package:unity/widgets/animated_rank_avatar.dart';
 import 'package:unity/widgets/user_status_avatar.dart';
+import 'package:unity/features/geo_nearby/presentation/screens/geo_nearby_screen.dart';
 import 'package:unity/services/api_service.dart';
 import 'package:unity/services/connection_service.dart';
-import 'package:unity/services/settings_preferences_service.dart';
 import 'package:unity/features/home/presentation/bloc/home_bloc.dart';
 import 'package:unity/features/home/presentation/bloc/home_event.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity/models/member_model.dart';
-import 'package:unity/screen/members_list_screen.dart';
 import 'package:unity/screen/member_profile_screen.dart';
 import 'package:unity/services/chat_service.dart';
 import 'package:unity/services/peer_service.dart';
@@ -37,7 +28,6 @@ import 'package:unity/widgets/coin_notification_dialog.dart';
 import 'package:unity/widgets/full_screen_image_viewer.dart';
 import 'package:unity/services/access_control_service.dart';
 import 'package:unity/widgets/subscription_bottom_sheet.dart';
-import 'package:unity/screen/feed_screen.dart';
 import 'dart:convert';
 
 class MyConnectionsScreen extends StatefulWidget {
@@ -67,8 +57,6 @@ class MyConnectionsScreen extends StatefulWidget {
 
 class _MyConnectionsScreenState extends State<MyConnectionsScreen>
     with SingleTickerProviderStateMixin {
-  late int _currentIndex;
-  DateTime? _lastBackPressTime;
   late TabController _tabController;
 
   // Data from API
@@ -78,7 +66,6 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
       {}; // Map request ID to requester ID
   final List<SentRequestModel> _sentRequests = [];
   final List<MemberListItem> _allMembers = []; // For search
-  final bool _isLoading = true;
   bool _isLoadingConnections = false;
   bool _isLoadingRequests = false;
   bool _isLoadingSent = false;
@@ -124,7 +111,6 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
     _discoverScrollController.addListener(_onDiscoverScroll);
     _connectionsScrollController.addListener(_onConnectionsScroll);
     // Set bottom nav index: use provided value, or default to 1 (My Peers) if null
-    _currentIndex = widget.bottomNavIndex ?? 1;
 
     // For free_peer users, restrict to Connections tab only (follow / view).
     final bool isFreePeer = AccessControlService.isFreePeer;
@@ -231,7 +217,6 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
 
     if (widget.bottomNavIndex != oldWidget.bottomNavIndex) {
       if (widget.bottomNavIndex != null) {
-        _currentIndex = widget.bottomNavIndex!;
       }
     }
   }
@@ -345,152 +330,6 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
         print('Removed current user from discover list');
       }
     }
-  }
-
-  /// Get current user profile and convert to MemberListItem
-  Future<MemberListItem?> _getCurrentUserAsMember() async {
-    try {
-      // Get current user ID first
-      _currentUserId ??= await _getCurrentUserId();
-
-      if (_currentUserId == null) {
-        print('Warning: Could not get current user ID');
-        // Try to get from auth/me endpoint as fallback
-        try {
-          final response = await _apiService.get(
-            '/auth/me',
-            requiresAuth: true,
-          );
-          if (response.statusCode == 200 || response.statusCode == 201) {
-            final data = jsonDecode(response.body);
-            final userData = data['data'] ?? data;
-            _currentUserId = userData['id']?.toString();
-            print('Got current user ID from /auth/me: $_currentUserId');
-          }
-        } catch (e) {
-          print('Error getting user ID from /auth/me: $e');
-        }
-      }
-
-      if (_currentUserId == null) {
-        print('Error: Could not get current user ID from any source');
-        return null;
-      }
-
-      Map<String, dynamic>? profileData;
-
-      // Try to get profile data from profile service
-      try {
-        final profileResult = await _profileService.getProfile();
-        if (profileResult['success'] == true && profileResult['data'] != null) {
-          final rawData = profileResult['data'];
-          if (rawData is Map<String, dynamic>) {
-            if (rawData.containsKey('data') && rawData['data'] is Map) {
-              profileData = rawData['data'] as Map<String, dynamic>;
-            } else {
-              profileData = rawData;
-            }
-          }
-          print('Got profile data from profile service');
-        }
-      } catch (e) {
-        print('Error getting profile from profile service: $e');
-      }
-
-      // Fallback: Try to get from /auth/me endpoint
-      if (profileData == null) {
-        try {
-          final response = await _apiService.get(
-            '/auth/me',
-            requiresAuth: true,
-          );
-          if (response.statusCode == 200 || response.statusCode == 201) {
-            final data = jsonDecode(response.body);
-            profileData =
-                data['data'] as Map<String, dynamic>? ??
-                data as Map<String, dynamic>?;
-            print('Got profile data from /auth/me endpoint');
-          }
-        } catch (e) {
-          print('Error getting profile from /auth/me: $e');
-        }
-      }
-
-      if (profileData == null) {
-        print(
-          'Warning: Could not get profile data, creating basic member item',
-        );
-        // Create a basic member item with just the ID
-        return MemberListItem(
-          id: _currentUserId!,
-          displayName: 'You',
-          companyName: null,
-          city: null,
-          profilePhotoUrl: null,
-        );
-      }
-
-      // Extract profile photo URL
-      String? profilePhotoUrl;
-      if (profileData['profile_photo_url'] != null) {
-        profilePhotoUrl = profileData['profile_photo_url'].toString();
-      } else if (profileData['profile_photo'] != null) {
-        if (profileData['profile_photo'] is Map) {
-          profilePhotoUrl = profileData['profile_photo']['url']?.toString();
-        } else {
-          profilePhotoUrl = profileData['profile_photo'].toString();
-        }
-      }
-
-      // Extract city
-      String? cityName;
-      if (profileData['city'] != null) {
-        if (profileData['city'] is Map) {
-          cityName = profileData['city']['name']?.toString();
-        } else {
-          cityName = profileData['city'].toString();
-        }
-      }
-
-      // Create display name
-      String displayName = profileData['display_name']?.toString() ?? '';
-      if (displayName.isEmpty) {
-        final firstName = profileData['first_name']?.toString() ?? '';
-        final lastName = profileData['last_name']?.toString() ?? '';
-        displayName = '$firstName $lastName'.trim();
-      }
-      if (displayName.isEmpty) {
-        displayName = 'You';
-      }
-
-      final member = MemberListItem(
-        id: _currentUserId!,
-        displayName: displayName,
-        companyName: profileData['company_name']?.toString(),
-        city: cityName,
-        profilePhotoUrl: profilePhotoUrl,
-        medalRank:
-            profileData['medal_rank']?.toString() ??
-            profileData['rank']?.toString() ??
-            profileData['medalRank']?.toString(),
-      );
-
-      print('Successfully created current user member: ${member.displayName}');
-      return member;
-    } catch (e) {
-      print('Error getting current user profile: $e');
-      // Return a basic member item as last resort
-      if (_currentUserId != null) {
-        return MemberListItem(
-          id: _currentUserId!,
-          displayName: 'You',
-          companyName: null,
-          city: null,
-          profilePhotoUrl: null,
-        );
-      }
-    }
-    return null;
   }
 
   Future<void> _loadAllMembersForSearch() async {
