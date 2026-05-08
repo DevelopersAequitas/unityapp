@@ -302,7 +302,11 @@ class _LoginOtpScreenState extends State<LoginOtpScreen> {
 
     return Scaffold(
       backgroundColor: AppColor.white,
-      appBar: SharedAppBar(backgroundColor: AppColor.white, elevation: 0),
+      appBar: SharedAppBar(
+        backgroundColor: AppColor.white,
+        elevation: 0,
+     
+      ),
       body: SafeArea(
         minimum: EdgeInsets.only(bottom: keyboardVisible ? 8 : 0),
         child: SingleChildScrollView(

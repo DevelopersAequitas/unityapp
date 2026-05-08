@@ -477,7 +477,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
         appBar: SharedAppBar(
           backgroundColor: AppColor.white,
           elevation: 0,
-          leading: IconButton(
+        leading: IconButton(
             icon: Icon(
               Icons.arrow_back_ios_new,
               size: isTablet || isDesktop ? 22 : 20,
@@ -723,7 +723,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
           focusNode: _emailFocus,
           nextFocus: _phoneFocus,
           icon: Icons.email_outlined,
-          hint: "Enter your email",
+          hint: "you@example.com",
           keyboardType: TextInputType.emailAddress,
           w: w,
           isTablet: isTablet,
@@ -1390,16 +1390,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
             }
           }
         } else if (state is RegisterFailure) {
-          if (context.mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text(state.message),
-                backgroundColor: Colors.red,
-                behavior: SnackBarBehavior.floating,
-                duration: const Duration(seconds: 3),
-              ),
-            );
-          }
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(state.message),
+              backgroundColor: Colors.red,
+              behavior: SnackBarBehavior.floating,
+              duration: const Duration(seconds: 3),
+            ),
+          );
         }
       },
       builder: (context, state) {
