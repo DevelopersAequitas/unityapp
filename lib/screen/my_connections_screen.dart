@@ -1972,212 +1972,231 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
         Container(
           color: Colors.white,
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  // Avatar
-                  Container(
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: AppColor.primary.withValues(alpha: 0.15),
-                        width: 2.5,
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: AppColor.primary.withValues(alpha: 0.1),
-                          blurRadius: 8,
-                          spreadRadius: 0,
+              Expanded(
+                child: InkWell(
+                  onTap: () {
+                    final requesterId = _requestRequesterIds[request.id];
+                    if (requesterId != null) {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => MemberProfileScreen(
+                            memberId: requesterId,
+                            onConnectionStatusChanged: () {
+                              _loadRequests();
+                              _loadConnections();
+                            },
+                          ),
                         ),
-                      ],
-                    ),
-                    child: UserStatusAvatar(
-                      userId: _requestRequesterIds[request.id] ?? '',
-                      avatarUrl: request.avatar,
-                      userName: request.name,
-                      size: 55,
-                      showRank: false,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  // Name + time
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Row(
-                          children: [
-                            Flexible(
-                              child: Text(
-                                request.name,
-                                style: AppTypography.listTitle.copyWith(
-                                  fontWeight: FontWeight.w700,
-                                  color: AppColor.textHeading,
-                                  fontSize: 15,
-                                ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                            RankBadgeWidget(rank: request.medalRank),
-                          ],
-                        ),
-                        const SizedBox(height: 4),
-                        Row(
-                          children: [
-                            Icon(
-                              Iconsax.clock,
-                              size: 12,
-                              color: AppColor.textTertiary,
-                            ),
-                            const SizedBox(width: 4),
-                            Text(
-                              _getTimeAgo(request.timestamp),
-                              style: AppTypography.caption.withColor(
-                                AppColor.textTertiary,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  // Actions
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
+                      );
+                    }
+                  },
+                  borderRadius: BorderRadius.circular(12),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
-                      // Decline Button
-                      IconButton(
-                        onPressed: () async {
-                          final requesterId = _requestRequesterIds[request.id];
-                          if (requesterId != null) {
-                            try {
-                              await _connectionService.deleteConnection(
-                                requesterId,
-                              );
-                              if (mounted) {
-                                setState(() {
-                                  _requests.remove(request);
-                                  _requestRequesterIds.remove(request.id);
-                                });
-                                context.read<HomeBloc>().add(
-                                  const FetchHomeStats(silent: true),
-                                );
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
-                                    content: Text('Request declined'),
-                                    backgroundColor: AppColor.warning,
-                                  ),
-                                );
-                              }
-                            } catch (e) {
-                              if (mounted) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                    content: Text(
-                                      e.toString().replaceAll(
-                                        'Exception: ',
-                                        '',
-                                      ),
-                                    ),
-                                    backgroundColor: AppColor.error,
-                                  ),
-                                );
-                              }
-                            }
-                          }
-                        },
-                        icon: Container(
-                          padding: const EdgeInsets.all(8),
-                          decoration: BoxDecoration(
-                            // color: AppColor.error.withValues(alpha: 0.1),
-                            shape: BoxShape.circle,
+                      // Avatar
+                      Container(
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: AppColor.primary.withValues(alpha: 0.15),
+                            width: 2.5,
                           ),
-                          child: const Icon(
-                            Iconsax.close_circle,
-                            color: AppColor.error,
-                            size: 32,
-                          ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: AppColor.primary.withValues(alpha: 0.1),
+                              blurRadius: 8,
+                              spreadRadius: 0,
+                            ),
+                          ],
                         ),
-                        padding: EdgeInsets.zero,
-                        constraints: const BoxConstraints(),
+                        child: UserStatusAvatar(
+                          userId: _requestRequesterIds[request.id] ?? '',
+                          avatarUrl: request.avatar,
+                          userName: request.name,
+                          size: 55,
+                          showRank: false,
+                        ),
                       ),
-                      // const SizedBox(width: 8),
-                      // Accept Button
-                      IconButton(
-                        onPressed: () async {
-                          await AccessControlService.refreshFromServerIfPossible();
-                          if (AccessControlService.isFreePeer) {
-                            showSubscriptionBottomSheet(context);
-                            return;
-                          }
-                          final requesterId = _requestRequesterIds[request.id];
-                          if (requesterId != null) {
-                            try {
-                              await _connectionService.acceptConnectionRequest(
-                                requesterId,
-                              );
-                              if (mounted) {
-                                CoinNotificationDialog.playSoundOnly();
-                                setState(() {
-                                  _requests.remove(request);
-                                  _requestRequesterIds.remove(request.id);
-                                });
-                                context.read<HomeBloc>().add(
-                                  const FetchHomeStats(silent: true),
-                                );
-                                _loadConnections();
-                              }
-                            } catch (e) {
-                              if (mounted) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                    content: Text(
-                                      e.toString().replaceAll(
-                                        'Exception: ',
-                                        '',
-                                      ),
+                      const SizedBox(width: 12),
+                      // Name + time
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Row(
+                              children: [
+                                Flexible(
+                                  child: Text(
+                                    request.name,
+                                    style: AppTypography.listTitle.copyWith(
+                                      fontWeight: FontWeight.w700,
+                                      color: AppColor.textHeading,
+                                      fontSize: 15,
                                     ),
-                                    backgroundColor: AppColor.error,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
                                   ),
-                                );
-                              }
-                            }
-                          }
-                        },
-                        icon: Container(
-                          padding: const EdgeInsets.all(8),
-                          decoration: BoxDecoration(
-                            // color: AppColor.success.withValues(alpha: 0.1),
-                            shape: BoxShape.circle,
-                          ),
-                          child: const Icon(
-                            Iconsax.tick_circle,
-                            color: AppColor.buttonbackgroundcolor,
-                            size: 32,
-                          ),
+                                ),
+                                RankBadgeWidget(rank: request.medalRank),
+                              ],
+                            ),
+                            const SizedBox(height: 4),
+                            Row(
+                              children: [
+                                Icon(
+                                  Iconsax.clock,
+                                  size: 12,
+                                  color: AppColor.textTertiary,
+                                ),
+                                const SizedBox(width: 4),
+                                Text(
+                                  _getTimeAgo(request.timestamp),
+                                  style: AppTypography.caption.withColor(
+                                    AppColor.textTertiary,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
                         ),
-                        padding: EdgeInsets.zero,
-                        constraints: const BoxConstraints(),
                       ),
                     ],
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              // Actions
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  // Decline Button
+                  IconButton(
+                    onPressed: () async {
+                      final requesterId = _requestRequesterIds[request.id];
+                      if (requesterId != null) {
+                        try {
+                          await _connectionService.deleteConnection(
+                            requesterId,
+                          );
+                          if (mounted) {
+                            setState(() {
+                              _requests.remove(request);
+                              _requestRequesterIds.remove(request.id);
+                            });
+                            context.read<HomeBloc>().add(
+                              const FetchHomeStats(silent: true),
+                            );
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text('Request declined'),
+                                backgroundColor: AppColor.warning,
+                              ),
+                            );
+                          }
+                        } catch (e) {
+                          if (mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  e.toString().replaceAll(
+                                    'Exception: ',
+                                    '',
+                                  ),
+                                ),
+                                backgroundColor: AppColor.error,
+                              ),
+                            );
+                          }
+                        }
+                      }
+                    },
+                    icon: Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(
+                        Iconsax.close_circle,
+                        color: AppColor.error,
+                        size: 32,
+                      ),
+                    ),
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(),
+                  ),
+                  // Accept Button
+                  IconButton(
+                    onPressed: () async {
+                      await AccessControlService.refreshFromServerIfPossible();
+                      if (!context.mounted) return;
+                      if (AccessControlService.isFreePeer) {
+                        showSubscriptionBottomSheet(context);
+                        return;
+                      }
+                      final requesterId = _requestRequesterIds[request.id];
+                      if (requesterId != null) {
+                        try {
+                          await _connectionService.acceptConnectionRequest(
+                            requesterId,
+                          );
+                          if (mounted) {
+                            CoinNotificationDialog.playSoundOnly();
+                            setState(() {
+                              _requests.remove(request);
+                              _requestRequesterIds.remove(request.id);
+                            });
+                            context.read<HomeBloc>().add(
+                              const FetchHomeStats(silent: true),
+                            );
+                            _loadConnections();
+                          }
+                        } catch (e) {
+                          if (mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  e.toString().replaceAll(
+                                    'Exception: ',
+                                    '',
+                                  ),
+                                ),
+                                backgroundColor: AppColor.error,
+                              ),
+                            );
+                          }
+                        }
+                      }
+                    },
+                    icon: Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(
+                        Iconsax.tick_circle,
+                        color: AppColor.buttonbackgroundcolor,
+                        size: 32,
+                      ),
+                    ),
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(),
                   ),
                 ],
               ),
             ],
           ),
-        ),
-        if (!isLastItem)
-          Divider(height: 1, thickness: 1, color: AppColor.borderLight),
-      ],
-    );
-  }
+            ),
+            if (!isLastItem)
+              Divider(height: 1, thickness: 1, color: AppColor.borderLight),
+          ],
+        );
+      }
 
   Future<void> _handleCancelSentRequest(SentRequestModel request) async {
     // Only allow cancelling pending requests; ignore others defensively.
@@ -2284,6 +2303,7 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
     );
 
     if (confirm != true) return;
+    if (!mounted) return;
 
     // Show loading indicator
     showDialog(
@@ -2352,6 +2372,51 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
           duration: const Duration(seconds: 3),
         ),
       );
+    }
+  }
+
+  Future<void> _handleSendConnectionRequest(String memberId, String name) async {
+    await AccessControlService.refreshFromServerIfPossible();
+    if (!mounted) return;
+
+    if (AccessControlService.isFreePeer) {
+      showSubscriptionBottomSheet(context);
+      return;
+    }
+
+    // Show immediate feedback by updating local state
+    setState(() {
+      _sentRequestMemberIds.add(memberId);
+    });
+
+    try {
+      await _connectionService.sendConnectionRequest(memberId);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Connection request sent to $name'),
+            backgroundColor: AppColor.success,
+            duration: const Duration(seconds: 2),
+          ),
+        );
+
+        // Refresh sent requests list to keep data consistent
+        _loadSentRequests();
+      }
+    } catch (e) {
+      if (mounted) {
+        // Rollback on error
+        setState(() {
+          _sentRequestMemberIds.remove(memberId);
+        });
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(e.toString().replaceAll('Exception: ', '')),
+            backgroundColor: AppColor.error,
+          ),
+        );
+      }
     }
   }
 
@@ -3236,20 +3301,10 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
                           child: Material(
                             color: Colors.transparent,
                             child: InkWell(
-                              onTap: () {
-                                Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (context) => MemberProfileScreen(
-                                      memberId: member.id,
-                                      onConnectionStatusChanged: () {
-                                        _loadSentRequests();
-                                        _loadAllMembersForSearch();
-                                      },
-                                    ),
-                                  ),
-                                );
-                              },
+                              onTap: () => _handleSendConnectionRequest(
+                                member.id,
+                                member.displayName,
+                              ),
                               borderRadius: BorderRadius.circular(8),
                               child: Row(
                                 mainAxisAlignment: MainAxisAlignment.center,

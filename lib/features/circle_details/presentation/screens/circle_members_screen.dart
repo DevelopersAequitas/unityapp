@@ -102,18 +102,17 @@ class _CircleMembersScreenState extends State<CircleMembersScreen> {
             ),
           ),
           Expanded(
-            child: GridView.builder(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 3,
-                crossAxisSpacing: 16,
-                mainAxisSpacing: 24,
-                childAspectRatio: 0.75,
-              ),
+            child: ListView.separated(
+              padding: const EdgeInsets.symmetric(vertical: 8),
               itemCount: _filteredMembers.length,
+              separatorBuilder: (context, index) => Divider(
+                height: 1,
+                color: Colors.grey.shade100,
+                indent: 88, // Align with text start
+              ),
               itemBuilder: (context, index) {
                 final member = _filteredMembers[index];
-                return _buildMemberGridItem(member);
+                return _buildMemberListItem(member);
               },
             ),
           ),
@@ -122,8 +121,8 @@ class _CircleMembersScreenState extends State<CircleMembersScreen> {
     );
   }
 
-  Widget _buildMemberGridItem(CircleMemberEntity member) {
-    return GestureDetector(
+  Widget _buildMemberListItem(CircleMemberEntity member) {
+    return InkWell(
       onTap: () {
         if (!widget.isJoined) {
           ScaffoldMessenger.of(context).showSnackBar(
@@ -141,62 +140,100 @@ class _CircleMembersScreenState extends State<CircleMembersScreen> {
           ),
         );
       },
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            padding: const EdgeInsets.all(3),
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  AppColor.primary,
-                  AppColor.primary.withValues(alpha: 0.6),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        child: Row(
+          children: [
+            // Avatar with Blue Ring
+            Container(
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: AppColor.primary.withValues(alpha: 0.2),
+                  width: 1.5,
+                ),
+              ),
+              child: UserStatusAvatar(
+                userId: member.id,
+                avatarUrl: member.avatar,
+                userName: member.name,
+                size: 60,
+                showRank: false,
+              ),
+            ),
+            const SizedBox(width: 16),
+            // Name and Business Info
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    member.name.toUpperCase(),
+                    style: AppTypography.titleSmall.copyWith(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w800,
+                      color: AppColor.textHeading,
+                     
+                      letterSpacing: 0.5,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: 6),
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.business_center_outlined,
+                        size: 14,
+                        color: Colors.grey.shade400,
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          member.username.contains(' • ')
+                              ? member.username.split(' • ').last
+                              : member.username,
+                          style: AppTypography.bodySmall.copyWith(
+                            color: AppColor.textSecondary.withValues(alpha: 0.8),
+                            fontSize: 13,
+                            fontWeight: FontWeight.w500,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (member.city != null && member.city!.isNotEmpty) ...[
+                    const SizedBox(height: 5),
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.location_on_outlined,
+                          size: 14,
+                          color: AppColor.textSecondary,
+                        ),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Text(
+                            member.city!,
+                            style: AppTypography.bodySmall.copyWith(
+                              color: AppColor.textSecondary,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w500,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                 ],
               ),
-              boxShadow: [
-                BoxShadow(
-                  color: AppColor.primary.withValues(alpha: 0.2),
-                  blurRadius: 10,
-                  offset: const Offset(0, 4),
-                ),
-              ],
             ),
-            child: UserStatusAvatar(
-              userId: member.id,
-              avatarUrl: member.avatar,
-              userName: member.name,
-              size: 84, // radius 42 * 2
-              showRank: false,
-            ),
-          ),
-          const SizedBox(height: 12),
-          Text(
-            member.name,
-            style: AppTypography.titleSmall.copyWith(
-              fontSize: 13,
-              fontWeight: FontWeight.w700,
-              color: AppColor.textHeading,
-            ),
-            textAlign: TextAlign.center,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-          const SizedBox(height: 2),
-          Text(
-            '@${member.username}',
-            style: AppTypography.bodySmall.copyWith(
-              color: AppColor.textSecondary,
-              fontSize: 11,
-              fontWeight: FontWeight.w500,
-            ),
-            textAlign: TextAlign.center,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

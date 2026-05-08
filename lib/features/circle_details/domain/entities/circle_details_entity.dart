@@ -167,6 +167,7 @@ class CircleMemberEntity extends Equatable {
   final String name;
   final String username;
   final String avatar;
+  final String? city;
   final String? role;
   final String? bio;
 
@@ -175,10 +176,11 @@ class CircleMemberEntity extends Equatable {
     required this.name,
     required this.username,
     required this.avatar,
+    this.city,
     this.role,
     this.bio,
   });
 
   @override
-  List<Object?> get props => [id, name, username, avatar, role, bio];
+  List<Object?> get props => [id, name, username, avatar, city, role, bio];
 }

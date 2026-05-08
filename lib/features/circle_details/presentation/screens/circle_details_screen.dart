@@ -193,6 +193,7 @@ class CircleDetailsScreen extends StatelessWidget {
     );
 
     if (result == true) {
+      if (!context.mounted) return;
       context.read<CircleDetailsBloc>().add(FetchCircleDetailsEvent(circle.id));
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(

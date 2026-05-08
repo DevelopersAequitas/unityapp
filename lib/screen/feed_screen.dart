@@ -195,15 +195,14 @@ class _FeedScreenState extends State<FeedScreen>
 
   Future<void> _loadRequests({bool silent = false}) async {
     if (!silent) {
-      setState(() {
-      });
+      setState(() {});
     }
 
     try {
-      final items = await _circleService.fetchMyJoinRequests();
+      final res = await _circleService.fetchMyJoinRequests();
       if (!mounted) return;
       setState(() {
-        _requests = items;
+        _requests = res;
       });
     } catch (_) {
       if (!mounted) return;
@@ -211,6 +210,18 @@ class _FeedScreenState extends State<FeedScreen>
         _requests = const [];
       });
     }
+  }
+
+  bool _isCircleJoined(CircleModel circle) {
+    // 1. Check payment status from requests
+    final hasPaidJoin = _requests.any((r) {
+      if (r.circleId != circle.id) return false;
+      final p = r.paymentStatus.toLowerCase();
+      return p == 'paid' || p == 'success' || p == 'completed';
+    });
+
+    // 2. Check membership status
+    return hasPaidJoin || _myCircleIds.contains(circle.id) || circle.isJoined;
   }
 
   Future<bool> _onWillPop() async {
@@ -384,15 +395,11 @@ class _FeedScreenState extends State<FeedScreen>
             ),
           ],
         ),
-        // bottomNavigationBar: widget.isNestedTab
-        //     ? null
-        //     : BottomNavBar(currentIndex: _currentIndex, onTap: _onTabTapped),
       ),
     );
   }
 
   Widget _buildSegmentedTab(int index, String label, {int? count}) {
-    // Use animation value for real-time fluidity during swipes
     final isSelected = _tabController.animation!.value.round() == index;
     return Expanded(
       child: GestureDetector(
@@ -490,9 +497,12 @@ class _FeedScreenState extends State<FeedScreen>
       );
     }
 
-    // 2. Filter circles based on city
+    // 2. Filter circles based on city OR joined status
     final userCity = _userCity!.trim().toLowerCase();
     final cityCircles = filteredCircles.where((c) {
+      // Always include joined circles in the display
+      if (_isCircleJoined(c)) return true;
+
       final circleCity = c.cityName.toLowerCase().trim();
       final founderLocation = c.founderCity.toLowerCase().trim();
 
@@ -509,10 +519,10 @@ class _FeedScreenState extends State<FeedScreen>
     }
 
     final joinedCircles = cityCircles
-        .where((c) => _myCircleIds.contains(c.id))
+        .where((c) => _isCircleJoined(c))
         .toList(growable: false);
     final remainingCircles = cityCircles
-        .where((c) => !_myCircleIds.contains(c.id))
+        .where((c) => !_isCircleJoined(c))
         .toList(growable: false);
 
     return _buildCirclesList(
@@ -540,10 +550,10 @@ class _FeedScreenState extends State<FeedScreen>
     }
 
     final joinedCircles = filteredCircles
-        .where((c) => _myCircleIds.contains(c.id))
+        .where((c) => _isCircleJoined(c))
         .toList(growable: false);
     final remainingCircles = filteredCircles
-        .where((c) => !_myCircleIds.contains(c.id))
+        .where((c) => !_isCircleJoined(c))
         .toList(growable: false);
 
     return _buildCirclesList(
@@ -600,7 +610,11 @@ class _FeedScreenState extends State<FeedScreen>
             ),
           ),
         if (remainingCircles.isNotEmpty)
-          SliverToBoxAdapter(child: sectionHeader('Recommended for you')),
+          SliverToBoxAdapter(
+            child: sectionHeader(
+              'Connect, collaborate, and grow with entrepreneurs in your city.',
+            ),
+          ),
         if (remainingCircles.isNotEmpty)
           SliverPadding(
             padding: EdgeInsets.fromLTRB(0, scaleFor(2), 0, scaleFor(40)),
@@ -757,7 +771,6 @@ class _FeedScreenState extends State<FeedScreen>
     double Function(double) scaleFor,
     int index,
   ) {
-
     // Business rule:
     // - Look at `/circle-join-requests/my` response for this circle.
     // - If *any* request for this circle has `payment_status` = paid/success/completed
@@ -1254,4 +1267,3 @@ class _FeedScreenState extends State<FeedScreen>
     );
   }
 }
-
