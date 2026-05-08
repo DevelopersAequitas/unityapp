@@ -91,7 +91,9 @@ class _EventGalleryVideoFullScreenState
 
     BetterPlayerController? controller;
     try {
-      _debugPrint('🔍 [POINTER-$debugId] PLATFORM_INFO: ${Platform.operatingSystem} (iOS: ${Platform.isIOS}, timeout: $_initializeTimeout)');
+      _debugPrint(
+        '🔍 [POINTER-$debugId] PLATFORM_INFO: ${Platform.operatingSystem} (iOS: ${Platform.isIOS}, timeout: $_initializeTimeout)',
+      );
 
       final headers = <String, String>{...widget.headers};
       headers.putIfAbsent('Accept', () => '*/*');
@@ -104,7 +106,9 @@ class _EventGalleryVideoFullScreenState
         _debugPrint('📌 [POINTER-$debugId] iOS-SPECIFIC_HEADERS_ADDED');
       }
 
-      _debugPrint('🔐 [POINTER-$debugId] AUTH_HEADER: ${widget.headers.containsKey('Authorization')}');
+      _debugPrint(
+        '🔐 [POINTER-$debugId] AUTH_HEADER: ${widget.headers.containsKey('Authorization')}',
+      );
 
       final dataSource = BetterPlayerDataSource(
         BetterPlayerDataSourceType.network,
@@ -144,7 +148,9 @@ class _EventGalleryVideoFullScreenState
       controller = BetterPlayerController(config);
       controller.addEventsListener(_onPlayerEvent);
 
-      _debugPrint('⏳ [POINTER-$debugId] SETUP_DATASOURCE_START (timeout: $_initializeTimeout)');
+      _debugPrint(
+        '⏳ [POINTER-$debugId] SETUP_DATASOURCE_START (timeout: $_initializeTimeout)',
+      );
       await controller.setupDataSource(dataSource).timeout(_initializeTimeout);
       _debugPrint('✅ [POINTER-$debugId] SETUP_DATASOURCE_COMPLETE');
 
@@ -168,32 +174,47 @@ class _EventGalleryVideoFullScreenState
       if (!mounted) return;
 
       final msg = switch (e) {
-        TimeoutException() => 'Timeout while ${Platform.isIOS ? 'initializing on iOS' : 'starting'} playback',
+        TimeoutException() =>
+          'Timeout while ${Platform.isIOS ? 'initializing on iOS' : 'starting'} playback',
         _ => e.toString(),
       };
 
       // AGGRESSIVE DEBUG PRINTING - ALWAYS SHOW THESE
       print('\n');
-      print('╔════════════════════════════════════════════════════════════════');
+      print(
+        '╔════════════════════════════════════════════════════════════════',
+      );
       print('║ 🎬 VIDEO_LOADER CATCH BLOCK [POINTER-$debugId]');
-      print('╠════════════════════════════════════════════════════════════════');
+      print(
+        '╠════════════════════════════════════════════════════════════════',
+      );
       print('║ ❌ EXCEPTION TYPE: ${e.runtimeType}');
       print('║ 📝 EXCEPTION MESSAGE: $msg');
       print('║ 📋 FULL EXCEPTION: $e');
       print('║ 🔄 RETRY ATTEMPT: ${_retryCount + 1}/$_maxRetries');
-      print('║ 🌐 PLATFORM: ${Platform.operatingSystem} (iOS: ${Platform.isIOS})');
+      print(
+        '║ 🌐 PLATFORM: ${Platform.operatingSystem} (iOS: ${Platform.isIOS})',
+      );
       print('║ ⏰ TIMEOUTS - Init: $_initializeTimeout, Play: $_playTimeout');
-      print('╠════════════════════════════════════════════════════════════════');
+      print(
+        '╠════════════════════════════════════════════════════════════════',
+      );
       print('║ 📍 STACK TRACE:');
       print(stackTrace.toString());
-      print('╚════════════════════════════════════════════════════════════════\n');
+      print(
+        '╚════════════════════════════════════════════════════════════════\n',
+      );
 
       // Store error details for UI display
       _lastException = e;
       _lastExceptionType = e.runtimeType.toString();
 
-      _debugPrint('❌ [POINTER-$debugId] ERROR_IN_CATCH: ${e.runtimeType} - $msg');
-      _debugPrint('🔄 [POINTER-$debugId] RETRY_COUNT: ${_retryCount + 1}/$_maxRetries');
+      _debugPrint(
+        '❌ [POINTER-$debugId] ERROR_IN_CATCH: ${e.runtimeType} - $msg',
+      );
+      _debugPrint(
+        '🔄 [POINTER-$debugId] RETRY_COUNT: ${_retryCount + 1}/$_maxRetries',
+      );
 
       setState(() {
         _hasError = true;
@@ -202,7 +223,9 @@ class _EventGalleryVideoFullScreenState
         _errorMessage =
             (msg.trim().isNotEmpty ? msg.trim() : 'Failed to load video') +
             (widget.headers.isEmpty ? '' : '\nAuth: provided') +
-            (Platform.isIOS ? '\n(iOS - retry ${_retryCount + 1}/${_maxRetries})' : '');
+            (Platform.isIOS
+                ? '\n(iOS - retry ${_retryCount + 1}/${_maxRetries})'
+                : '');
       });
 
       if (_retryCount < _maxRetries) {
@@ -240,16 +263,22 @@ class _EventGalleryVideoFullScreenState
             : (paramsFallback.trim().isNotEmpty ? paramsFallback.trim() : '');
 
         // AGGRESSIVE PLAYER EXCEPTION DEBUG
-        print('\n╔════════════════════════════════════════════════════════════════');
+        print(
+          '\n╔════════════════════════════════════════════════════════════════',
+        );
         print('║ 💥 PLAYER EXCEPTION EVENT');
-        print('╠════════════════════════════════════════════════════════════════');
+        print(
+          '╠════════════════════════════════════════════════════════════════',
+        );
         print('║ Message: $msg');
         print('║ Full Parameters: ${event.parameters}');
         print('║ Retry Count: ${_retryCount + 1}/$_maxRetries');
-        print('╚════════════════════════════════════════════════════════════════\n');
+        print(
+          '╚════════════════════════════════════════════════════════════════\n',
+        );
 
         _debugPrint('💥 [PLAYER-EVENT] EXCEPTION: $msg');
-        
+
         // Store exception details
         _lastException = msg;
         _lastExceptionType = 'PlayerException';
@@ -261,7 +290,9 @@ class _EventGalleryVideoFullScreenState
           _errorMessage =
               (msg.isNotEmpty ? msg : 'Failed to load video') +
               (widget.headers.isEmpty ? '' : '\nAuth: provided') +
-              (Platform.isIOS ? '\n(iOS - retry ${_retryCount + 1}/${_maxRetries})' : '');
+              (Platform.isIOS
+                  ? '\n(iOS - retry ${_retryCount + 1}/${_maxRetries})'
+                  : '');
         });
 
         _scheduleAutoRetry();
@@ -278,7 +309,9 @@ class _EventGalleryVideoFullScreenState
       return;
     }
     if (_retryCount >= _maxRetries) {
-      print('\n❌ AUTO_RETRY DISABLED: Max retries reached ($_retryCount/$_maxRetries)\n');
+      print(
+        '\n❌ AUTO_RETRY DISABLED: Max retries reached ($_retryCount/$_maxRetries)\n',
+      );
       _debugPrint('❌ [RETRY] MAX_RETRIES_REACHED: $_retryCount/$_maxRetries');
       return;
     }
@@ -289,8 +322,10 @@ class _EventGalleryVideoFullScreenState
     print('\n⏰ AUTO_RETRY SCHEDULED');
     print('   Attempt: ${_retryCount + 1}/$_maxRetries');
     print('   Delay: ${delay.inMilliseconds}ms\n');
-    
-    _debugPrint('⏰ [RETRY] SCHEDULED: retry ${_retryCount + 1}/$_maxRetries after ${delay.inMilliseconds}ms');
+
+    _debugPrint(
+      '⏰ [RETRY] SCHEDULED: retry ${_retryCount + 1}/$_maxRetries after ${delay.inMilliseconds}ms',
+    );
 
     Future<void>.delayed(delay, () async {
       if (!mounted) return;
@@ -301,24 +336,34 @@ class _EventGalleryVideoFullScreenState
 
   Future<void> _retry() async {
     _retryCount += 1;
-    
+
     // AGGRESSIVE DEBUG PRINTING - ALWAYS SHOW WHEN RETRY BUTTON CLICKED
     print('\n');
     print('╔════════════════════════════════════════════════════════════════');
     print('║ 🎬 VIDEO_LOADER MANUAL RETRY INITIATED');
     print('╠════════════════════════════════════════════════════════════════');
     print('║ 🔄 ATTEMPT: $_retryCount/$_maxRetries');
-    print('║ 🌐 PLATFORM: ${Platform.operatingSystem} (iOS: ${Platform.isIOS})');
+    print(
+      '║ 🌐 PLATFORM: ${Platform.operatingSystem} (iOS: ${Platform.isIOS})',
+    );
     print('║ 🎯 VIDEO URL: ${widget.videoUrl}');
     print('║ 🔐 AUTH HEADER: ${widget.headers.containsKey('Authorization')}');
     print('║ ⏰ TIMEOUTS - Init: $_initializeTimeout, Play: $_playTimeout');
-    print('╚════════════════════════════════════════════════════════════════\n');
-    
-    _debugPrint('🔄 [RETRY] START: attempt $_retryCount/$_maxRetries (Platform: ${Platform.operatingSystem})');
-    
+    print(
+      '╚════════════════════════════════════════════════════════════════\n',
+    );
+
+    _debugPrint(
+      '🔄 [RETRY] START: attempt $_retryCount/$_maxRetries (Platform: ${Platform.operatingSystem})',
+    );
+
     if (_retryCount > _maxRetries) {
-      print('❌ RETRY FAILED: Max retries exceeded ($_retryCount > $_maxRetries)\n');
-      _debugPrint('❌ [RETRY] EXCEEDED_MAX_RETRIES: $_retryCount > $_maxRetries');
+      print(
+        '❌ RETRY FAILED: Max retries exceeded ($_retryCount > $_maxRetries)\n',
+      );
+      _debugPrint(
+        '❌ [RETRY] EXCEEDED_MAX_RETRIES: $_retryCount > $_maxRetries',
+      );
       return;
     }
 
@@ -345,7 +390,7 @@ class _EventGalleryVideoFullScreenState
     return Scaffold(
       backgroundColor: Colors.black,
       appBar: SharedAppBar(
-        backgroundColor: Colors.black.withOpacity(0.6),
+        backgroundColor: Colors.black.withValues(alpha: 0.6),
         elevation: 0,
 
         leading: IconButton(
@@ -367,7 +412,7 @@ class _EventGalleryVideoFullScreenState
             if (_controller != null) BetterPlayer(controller: _controller!),
             if (_isInitializing || _isBuffering)
               Container(
-                color: Colors.black.withOpacity(0.25),
+                color: Colors.black.withValues(alpha: 0.25),
                 child: const Center(
                   child: SizedBox(
                     width: 28,
@@ -381,7 +426,7 @@ class _EventGalleryVideoFullScreenState
               ),
             if (_hasError)
               Container(
-                color: Colors.black.withOpacity(0.55),
+                color: Colors.black.withValues(alpha: 0.55),
                 child: Center(
                   child: Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -414,51 +459,60 @@ class _EventGalleryVideoFullScreenState
                                 Container(
                                   padding: const EdgeInsets.all(12),
                                   decoration: BoxDecoration(
-                                    border: Border.all(color: Colors.red.shade700, width: 1),
+                                    border: Border.all(
+                                      color: Colors.red.shade700,
+                                      width: 1,
+                                    ),
                                     borderRadius: BorderRadius.circular(8),
-                                    color: Colors.red.withOpacity(0.1),
+                                    color: Colors.red.withValues(alpha: 0.1),
                                   ),
                                   child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
                                     children: [
                                       Text(
                                         '🔴 DEBUG INFO:',
-                                        style: AppTypography.labelSmall.copyWith(
-                                          color: Colors.red.shade300,
-                                          fontWeight: FontWeight.bold,
-                                        ),
+                                        style: AppTypography.labelSmall
+                                            .copyWith(
+                                              color: Colors.red.shade300,
+                                              fontWeight: FontWeight.bold,
+                                            ),
                                       ),
                                       const SizedBox(height: 6),
                                       Text(
                                         'Exception: $_lastExceptionType',
-                                        style: AppTypography.labelSmall.copyWith(
-                                          color: Colors.white60,
-                                          fontSize: 10,
-                                        ),
+                                        style: AppTypography.labelSmall
+                                            .copyWith(
+                                              color: Colors.white60,
+                                              fontSize: 10,
+                                            ),
                                       ),
                                       const SizedBox(height: 4),
                                       Text(
                                         'Error: ${_lastException.toString().substring(0, math.min(80, _lastException.toString().length))}...',
-                                        style: AppTypography.labelSmall.copyWith(
-                                          color: Colors.white60,
-                                          fontSize: 10,
-                                        ),
+                                        style: AppTypography.labelSmall
+                                            .copyWith(
+                                              color: Colors.white60,
+                                              fontSize: 10,
+                                            ),
                                       ),
                                       const SizedBox(height: 4),
                                       Text(
                                         'Platform: ${Platform.operatingSystem}',
-                                        style: AppTypography.labelSmall.copyWith(
-                                          color: Colors.white60,
-                                          fontSize: 10,
-                                        ),
+                                        style: AppTypography.labelSmall
+                                            .copyWith(
+                                              color: Colors.white60,
+                                              fontSize: 10,
+                                            ),
                                       ),
                                       const SizedBox(height: 4),
                                       Text(
                                         'Retry: ${_retryCount}/$_maxRetries',
-                                        style: AppTypography.labelSmall.copyWith(
-                                          color: Colors.white60,
-                                          fontSize: 10,
-                                        ),
+                                        style: AppTypography.labelSmall
+                                            .copyWith(
+                                              color: Colors.white60,
+                                              fontSize: 10,
+                                            ),
                                       ),
                                     ],
                                   ),

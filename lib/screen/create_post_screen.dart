@@ -13,7 +13,6 @@ import 'package:unity/services/api_service.dart';
 import 'package:unity/bloc/post_feed/post_feed_bloc.dart';
 import 'package:unity/bloc/post_feed/post_feed_event.dart';
 import 'package:unity/shared_widgets/shared_app_bar.dart';
-import 'package:unity/shared_widgets/shared_app_bar.dart';
 
 class CreatePostScreen extends StatefulWidget {
   const CreatePostScreen({super.key});
@@ -25,7 +24,6 @@ class CreatePostScreen extends StatefulWidget {
 class _CreatePostScreenState extends State<CreatePostScreen> {
   final TextEditingController _textController = TextEditingController();
   final TextEditingController _linkController = TextEditingController();
-  PostType _selectedType = PostType.text;
   File? _selectedImage;
   File? _selectedVideo;
   LinkPreview? _linkPreview;
@@ -144,8 +142,8 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
   }
 
   Widget _buildInitialAvatar(double radius) {
-    final initial = (_userName != null && _userName!.isNotEmpty) 
-        ? _userName![0].toUpperCase() 
+    final initial = (_userName != null && _userName!.isNotEmpty)
+        ? _userName![0].toUpperCase()
         : '?';
     return Container(
       width: radius * 2,
@@ -255,7 +253,6 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
         if (result != null && result['success'] == true) {
           setState(() {
             _selectedImage = result['file'] as File;
-            _selectedType = PostType.image;
             _selectedVideo = null;
             _linkPreview = null;
             _uploadedFileId =
@@ -363,8 +360,8 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
                     colors: [
-                      AppColor.buttonbackgroundcolor.withOpacity(0.15),
-                      AppColor.buttonbackgroundcolor.withOpacity(0.08),
+                      AppColor.buttonbackgroundcolor.withValues(alpha: 0.15),
+                      AppColor.buttonbackgroundcolor.withValues(alpha: 0.08),
                     ],
                   ),
                   borderRadius: BorderRadius.circular(14),
@@ -417,7 +414,6 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
       if (video != null) {
         setState(() {
           _selectedVideo = File(video.path);
-          _selectedType = PostType.video;
           _selectedImage = null;
           _linkPreview = null;
           _uploadedFileId =
@@ -431,23 +427,6 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
         ).showSnackBar(SnackBar(content: Text('Error Picking Video: $e')));
       }
     }
-  }
-
-  void _previewLink() {
-    final url = _linkController.text.trim();
-    if (url.isEmpty) return;
-
-    setState(() {
-      _linkPreview = LinkPreview(
-        url: url,
-        title: 'Link Preview',
-        siteName: Uri.parse(url).host.toUpperCase(),
-        description: 'Click to view',
-      );
-      _selectedType = PostType.link;
-      _selectedImage = null;
-      _selectedVideo = null;
-    });
   }
 
   Future<void> _uploadMedia() async {
@@ -529,12 +508,12 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
     final contentText = _textController.text.trim();
 
     // Debug: Check what we have from the text field
-    print('=== POST CREATION START ===');
-    print('Text field content: "$contentText"');
-    print('Text field content length: ${contentText.length}');
-    print('Has image: ${_selectedImage != null}');
-    print('Has video: ${_selectedVideo != null}');
-    print('Has link: ${_linkPreview != null}');
+    debugPrint('=== POST CREATION START ===');
+    debugPrint('Text field content: "$contentText"');
+    debugPrint('Text field content length: ${contentText.length}');
+    debugPrint('Has image: ${_selectedImage != null}');
+    debugPrint('Has video: ${_selectedVideo != null}');
+    debugPrint('Has link: ${_linkPreview != null}');
 
     // Check if there's any content (text, image, video, or link)
     if (contentText.isEmpty &&
@@ -616,13 +595,13 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
       }
 
       // Debug: Print what we're sending
-      print('=== POST CREATION DEBUG ===');
-      print('Text field value: "$contentText"');
-      print('Content length: ${contentText.length}');
-      print('Has image: ${_selectedImage != null}');
-      print('Has video: ${_selectedVideo != null}');
-      print('Uploaded file ID: $_uploadedFileId');
-      print('Full request body: $requestBody');
+      debugPrint('=== POST CREATION DEBUG ===');
+      debugPrint('Text field value: "$contentText"');
+      debugPrint('Content length: ${contentText.length}');
+      debugPrint('Has image: ${_selectedImage != null}');
+      debugPrint('Has video: ${_selectedVideo != null}');
+      debugPrint('Uploaded file ID: $_uploadedFileId');
+      debugPrint('Full request body: $requestBody');
 
       // Create post via API endpoint
       final response = await _apiService.post(
@@ -632,8 +611,8 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
       );
 
       // Debug: Print response
-      print('Response status: ${response.statusCode}');
-      print('Response body: ${response.body}');
+      debugPrint('Response status: ${response.statusCode}');
+      debugPrint('Response body: ${response.body}');
 
       if (mounted) {
         // Check for HTML response (authentication error page)
@@ -708,7 +687,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                 _apiService.extractErrorMessage(response);
 
             // Debug: Print detailed error
-            print('Error response: $errorData');
+            debugPrint('Error response: $errorData');
 
             setState(() {
               _isLoading = false;
@@ -819,7 +798,9 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                         : LinearGradient(
                             colors: [
                               AppColor.buttonbackgroundcolor,
-                              AppColor.buttonbackgroundcolor.withOpacity(0.8),
+                              AppColor.buttonbackgroundcolor.withValues(
+                                alpha: 0.8,
+                              ),
                             ],
                             begin: Alignment.topLeft,
                             end: Alignment.bottomRight,
@@ -830,8 +811,8 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                         ? null
                         : [
                             BoxShadow(
-                              color: AppColor.buttonbackgroundcolor.withOpacity(
-                                0.3,
+                              color: AppColor.buttonbackgroundcolor.withValues(
+                                alpha: 0.3,
                               ),
                               blurRadius: 12,
                               offset: const Offset(0, 4),
@@ -901,7 +882,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                           borderRadius: BorderRadius.circular(scaleFor(20)),
                           boxShadow: [
                             BoxShadow(
-                              color: Colors.black.withOpacity(0.04),
+                              color: Colors.black.withValues(alpha: 0.04),
                               blurRadius: 20,
                               offset: const Offset(0, 4),
                             ),
@@ -915,17 +896,17 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                                 shape: BoxShape.circle,
                                 gradient: LinearGradient(
                                   colors: [
-                                    AppColor.buttonbackgroundcolor.withOpacity(
-                                      0.2,
+                                    AppColor.buttonbackgroundcolor.withValues(
+                                      alpha: 0.2,
                                     ),
-                                    AppColor.buttonbackgroundcolor.withOpacity(
-                                      0.1,
+                                    AppColor.buttonbackgroundcolor.withValues(
+                                      alpha: 0.1,
                                     ),
                                   ],
                                 ),
                                 border: Border.all(
                                   color: AppColor.buttonbackgroundcolor
-                                      .withOpacity(0.3),
+                                      .withValues(alpha: 0.3),
                                   width: 2.5,
                                 ),
                               ),
@@ -947,20 +928,28 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                                       ),
                                     )
                                   : ((_profileImageUrl != null &&
-                                          _profileImageUrl!.startsWith('http') &&
-                                          _profileImageUrl != 'assets/peersuser.png' &&
-                                          _profileImageUrl != 'assets/images/peersuser.png')
-                                      ? CircleAvatar(
-                                          radius: scaleFor(28),
-                                          backgroundColor: Colors.transparent,
-                                          backgroundImage: NetworkImage(_profileImageUrl!),
-                                          onBackgroundImageError: (exception, stackTrace) {
-                                            setState(() {
-                                              _profileImageUrl = 'assets/peersuser.png';
-                                            });
-                                          },
-                                        )
-                                      : _buildInitialAvatar(scaleFor(28))),
+                                            _profileImageUrl!.startsWith(
+                                              'http',
+                                            ) &&
+                                            _profileImageUrl !=
+                                                'assets/peersuser.png' &&
+                                            _profileImageUrl !=
+                                                'assets/images/peersuser.png')
+                                        ? CircleAvatar(
+                                            radius: scaleFor(28),
+                                            backgroundColor: Colors.transparent,
+                                            backgroundImage: NetworkImage(
+                                              _profileImageUrl!,
+                                            ),
+                                            onBackgroundImageError:
+                                                (exception, stackTrace) {
+                                                  setState(() {
+                                                    _profileImageUrl =
+                                                        'assets/peersuser.png';
+                                                  });
+                                                },
+                                          )
+                                        : _buildInitialAvatar(scaleFor(28))),
                             ),
                             SizedBox(width: scaleFor(16)),
                             Expanded(
@@ -999,7 +988,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                           borderRadius: BorderRadius.circular(scaleFor(20)),
                           boxShadow: [
                             BoxShadow(
-                              color: Colors.black.withOpacity(0.04),
+                              color: Colors.black.withValues(alpha: 0.04),
                               blurRadius: 20,
                               offset: const Offset(0, 4),
                             ),
@@ -1038,7 +1027,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                             borderRadius: BorderRadius.circular(scaleFor(24)),
                             boxShadow: [
                               BoxShadow(
-                                color: Colors.black.withOpacity(0.08),
+                                color: Colors.black.withValues(alpha: 0.08),
                                 blurRadius: 24,
                                 offset: const Offset(0, 8),
                               ),
@@ -1063,8 +1052,8 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                                           begin: Alignment.topCenter,
                                           end: Alignment.bottomCenter,
                                           colors: [
-                                            Colors.black.withOpacity(0.7),
-                                            Colors.black.withOpacity(0.8),
+                                            Colors.black.withValues(alpha: 0.7),
+                                            Colors.black.withValues(alpha: 0.8),
                                           ],
                                         ),
                                         borderRadius: BorderRadius.circular(24),
@@ -1090,14 +1079,14 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                                                 ),
                                                 decoration: BoxDecoration(
                                                   color: Colors.white
-                                                      .withOpacity(0.2),
+                                                      .withValues(alpha: 0.2),
                                                   borderRadius:
                                                       BorderRadius.circular(
                                                         scaleFor(24),
                                                       ),
                                                   border: Border.all(
                                                     color: Colors.white
-                                                        .withOpacity(0.3),
+                                                        .withValues(alpha: 0.3),
                                                     width: 1,
                                                   ),
                                                 ),
@@ -1133,8 +1122,8 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                                         ),
                                         boxShadow: [
                                           BoxShadow(
-                                            color: Colors.green.withOpacity(
-                                              0.4,
+                                            color: Colors.green.withValues(
+                                              alpha: 0.4,
                                             ),
                                             blurRadius: 12,
                                             offset: const Offset(0, 4),
@@ -1168,7 +1157,6 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                                       onTap: () {
                                         setState(() {
                                           _selectedImage = null;
-                                          _selectedType = PostType.text;
                                           _uploadedFileId = null;
                                         });
                                       },
@@ -1178,11 +1166,13 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                                       child: Container(
                                         padding: EdgeInsets.all(scaleFor(10)),
                                         decoration: BoxDecoration(
-                                          color: Colors.black.withOpacity(0.6),
+                                          color: Colors.black.withValues(
+                                            alpha: 0.6,
+                                          ),
                                           shape: BoxShape.circle,
                                           border: Border.all(
-                                            color: Colors.white.withOpacity(
-                                              0.3,
+                                            color: Colors.white.withValues(
+                                              alpha: 0.3,
                                             ),
                                             width: 1.5,
                                           ),
@@ -1212,7 +1202,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                             borderRadius: BorderRadius.circular(scaleFor(24)),
                             boxShadow: [
                               BoxShadow(
-                                color: Colors.black.withOpacity(0.08),
+                                color: Colors.black.withValues(alpha: 0.08),
                                 blurRadius: 24,
                                 offset: const Offset(0, 8),
                               ),
@@ -1249,8 +1239,8 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                                           begin: Alignment.topCenter,
                                           end: Alignment.bottomCenter,
                                           colors: [
-                                            Colors.black.withOpacity(0.7),
-                                            Colors.black.withOpacity(0.8),
+                                            Colors.black.withValues(alpha: 0.7),
+                                            Colors.black.withValues(alpha: 0.8),
                                           ],
                                         ),
                                         borderRadius: BorderRadius.circular(24),
@@ -1276,14 +1266,14 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                                                 ),
                                                 decoration: BoxDecoration(
                                                   color: Colors.white
-                                                      .withOpacity(0.2),
+                                                      .withValues(alpha: 0.2),
                                                   borderRadius:
                                                       BorderRadius.circular(
                                                         scaleFor(24),
                                                       ),
                                                   border: Border.all(
                                                     color: Colors.white
-                                                        .withOpacity(0.3),
+                                                        .withValues(alpha: 0.3),
                                                     width: 1,
                                                   ),
                                                 ),
@@ -1319,8 +1309,8 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                                         ),
                                         boxShadow: [
                                           BoxShadow(
-                                            color: Colors.green.withOpacity(
-                                              0.4,
+                                            color: Colors.green.withValues(
+                                              alpha: 0.4,
                                             ),
                                             blurRadius: 12,
                                             offset: const Offset(0, 4),
@@ -1354,7 +1344,6 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                                       onTap: () {
                                         setState(() {
                                           _selectedVideo = null;
-                                          _selectedType = PostType.text;
                                           _uploadedFileId = null;
                                         });
                                       },
@@ -1364,11 +1353,13 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                                       child: Container(
                                         padding: EdgeInsets.all(scaleFor(10)),
                                         decoration: BoxDecoration(
-                                          color: Colors.black.withOpacity(0.6),
+                                          color: Colors.black.withValues(
+                                            alpha: 0.6,
+                                          ),
                                           shape: BoxShape.circle,
                                           border: Border.all(
-                                            color: Colors.white.withOpacity(
-                                              0.3,
+                                            color: Colors.white.withValues(
+                                              alpha: 0.3,
                                             ),
                                             width: 1.5,
                                           ),
@@ -1402,7 +1393,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                             ),
                             boxShadow: [
                               BoxShadow(
-                                color: Colors.black.withOpacity(0.06),
+                                color: Colors.black.withValues(alpha: 0.06),
                                 blurRadius: 20,
                                 offset: const Offset(0, 4),
                               ),
@@ -1416,10 +1407,12 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                                 decoration: BoxDecoration(
                                   gradient: LinearGradient(
                                     colors: [
-                                      AppColor.buttonbackgroundcolor
-                                          .withOpacity(0.15),
-                                      AppColor.buttonbackgroundcolor
-                                          .withOpacity(0.08),
+                                      AppColor.buttonbackgroundcolor.withValues(
+                                        alpha: 0.15,
+                                      ),
+                                      AppColor.buttonbackgroundcolor.withValues(
+                                        alpha: 0.08,
+                                      ),
                                     ],
                                   ),
                                   borderRadius: BorderRadius.only(
@@ -1464,7 +1457,6 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                                     setState(() {
                                       _linkPreview = null;
                                       _linkController.clear();
-                                      _selectedType = PostType.text;
                                     });
                                   },
                                   borderRadius: BorderRadius.circular(
@@ -1494,7 +1486,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                           borderRadius: BorderRadius.circular(scaleFor(24)),
                           boxShadow: [
                             BoxShadow(
-                              color: Colors.black.withOpacity(0.06),
+                              color: Colors.black.withValues(alpha: 0.06),
                               blurRadius: 20,
                               offset: const Offset(0, 4),
                             ),
@@ -1533,7 +1525,6 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                                 label: 'Link',
                                 onTap: () {
                                   setState(() {
-                                    _selectedType = PostType.link;
                                     _selectedImage = null;
                                     _selectedVideo = null;
                                     _uploadedFileId = null;
@@ -1566,8 +1557,9 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                                   gradient: LinearGradient(
                                     colors: [
                                       AppColor.buttonbackgroundcolor,
-                                      AppColor.buttonbackgroundcolor
-                                          .withOpacity(0.8),
+                                      AppColor.buttonbackgroundcolor.withValues(
+                                        alpha: 0.8,
+                                      ),
                                     ],
                                     begin: Alignment.topLeft,
                                     end: Alignment.bottomRight,
@@ -1576,7 +1568,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                                   boxShadow: [
                                     BoxShadow(
                                       color: AppColor.buttonbackgroundcolor
-                                          .withOpacity(0.4),
+                                          .withValues(alpha: 0.4),
                                       blurRadius: 16,
                                       offset: const Offset(0, 6),
                                     ),
@@ -1643,7 +1635,9 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                     Container(
                       padding: EdgeInsets.all(scaleFor(6)),
                       decoration: BoxDecoration(
-                        color: AppColor.buttonbackgroundcolor.withOpacity(0.1),
+                        color: AppColor.buttonbackgroundcolor.withValues(
+                          alpha: 0.1,
+                        ),
                         borderRadius: BorderRadius.circular(10),
                       ),
                       child: Icon(
@@ -1669,7 +1663,9 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                     Container(
                       padding: EdgeInsets.all(scaleFor(6)),
                       decoration: BoxDecoration(
-                        color: AppColor.buttonbackgroundcolor.withOpacity(0.1),
+                        color: AppColor.buttonbackgroundcolor.withValues(
+                          alpha: 0.1,
+                        ),
                         borderRadius: BorderRadius.circular(10),
                       ),
                       child: Icon(
@@ -1688,7 +1684,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                         ),
                       ),
                     ),
-                  ],  
+                  ],
                 ),
         ),
       ),

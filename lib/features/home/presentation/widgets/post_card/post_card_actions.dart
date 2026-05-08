@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:iconsax/iconsax.dart';
-import 'package:sizer/sizer.dart';
 import 'package:unity/models/post_model.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
@@ -85,11 +84,12 @@ class PostCardActions extends StatelessWidget {
       hasElevation: false,
       label: 'Share Post',
       onPressed: onShare,
+      padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       textStyle: TextStyle(
-        fontSize: 12.sp,
+        fontSize: 13,
         color: AppColor.background,
         fontFamily: 'Libre_Franklin',
-        fontWeight: FontWeight.w400, 
+        fontWeight: FontWeight.w500,
       ),
     );
   }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:unity/screen/chat_list_screen.dart';
 import 'package:unity/screen/main_layout_screen.dart';
 import 'package:unity/shared_widgets/shared_app_bar.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -10,9 +11,7 @@ import 'package:unity/screen/recommend_peer_form_screen.dart';
 import 'package:unity/screen/recommend_peer_history_screen.dart';
 import 'package:unity/screen/my_network_screen.dart';
 import 'package:unity/widgets/activities_bottom_sheet.dart';
-import 'package:unity/screen/chat_list_screen.dart';
 import 'package:unity/features/requirements/presentation/screens/incompleted_requirements_screen.dart';
-import 'package:unity/screen/tutorials_screen.dart';
 
 /// Highlight hub (formerly Latest): leadership, recommend peer, visitors, etc.
 /// Kept separate from the timeline feed, similar
@@ -41,25 +40,6 @@ class _LatestUpdatesScreenState extends State<LatestUpdatesScreen> {
       );
     }
     return false;
-  }
-
-  void _onTabTapped(int index) {
-    if (index == 2) {
-      showActivitiesBottomSheet(context);
-      return;
-    }
-
-    setState(() {
-      _currentIndex = index;
-    });
-
-    Navigator.pushAndRemoveUntil(
-      context,
-      MaterialPageRoute(
-        builder: (context) => MainLayoutScreen(initialIndex: index),
-      ),
-      (route) => false,
-    );
   }
 
   @override
@@ -152,7 +132,7 @@ class _LatestUpdatesScreenState extends State<LatestUpdatesScreen> {
                       color: AppColor.primaryUltraLight,
                       borderRadius: BorderRadius.circular(scaleFor(12)),
                       border: Border.all(
-                        color: AppColor.primary.withOpacity(0.3),
+                        color: AppColor.primary.withValues(alpha: 0.3),
                       ),
                     ),
                     child: Row(
@@ -160,7 +140,7 @@ class _LatestUpdatesScreenState extends State<LatestUpdatesScreen> {
                         Container(
                           padding: EdgeInsets.all(scaleFor(10)),
                           decoration: BoxDecoration(
-                            color: AppColor.primary.withOpacity(0.2),
+                            color: AppColor.primary.withValues(alpha: 0.2),
                             borderRadius: BorderRadius.circular(scaleFor(10)),
                           ),
                           child: Icon(
@@ -227,7 +207,9 @@ class _LatestUpdatesScreenState extends State<LatestUpdatesScreen> {
                         Container(
                           padding: EdgeInsets.all(scaleFor(10)),
                           decoration: BoxDecoration(
-                            color: AppColor.textTertiary.withOpacity(0.15),
+                            color: AppColor.textTertiary.withValues(
+                              alpha: 0.15,
+                            ),
                             borderRadius: BorderRadius.circular(scaleFor(10)),
                           ),
                           child: Icon(
@@ -334,7 +316,7 @@ class _LatestUpdatesScreenState extends State<LatestUpdatesScreen> {
                       color: AppColor.primaryUltraLight,
                       borderRadius: BorderRadius.circular(scaleFor(12)),
                       border: Border.all(
-                        color: AppColor.primary.withOpacity(0.3),
+                        color: AppColor.primary.withValues(alpha: 0.3),
                       ),
                     ),
                     child: Row(
@@ -342,7 +324,7 @@ class _LatestUpdatesScreenState extends State<LatestUpdatesScreen> {
                         Container(
                           padding: EdgeInsets.all(scaleFor(10)),
                           decoration: BoxDecoration(
-                            color: AppColor.primary.withOpacity(0.2),
+                            color: AppColor.primary.withValues(alpha: 0.2),
                             borderRadius: BorderRadius.circular(scaleFor(10)),
                           ),
                           child: Icon(
@@ -410,7 +392,9 @@ class _LatestUpdatesScreenState extends State<LatestUpdatesScreen> {
                         Container(
                           padding: EdgeInsets.all(scaleFor(10)),
                           decoration: BoxDecoration(
-                            color: AppColor.textTertiary.withOpacity(0.15),
+                            color: AppColor.textTertiary.withValues(
+                              alpha: 0.15,
+                            ),
                             borderRadius: BorderRadius.circular(scaleFor(10)),
                           ),
                           child: Icon(
@@ -747,10 +731,10 @@ class _LatestUpdatesScreenState extends State<LatestUpdatesScreen> {
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(scaleFor(14)),
-          border: Border.all(color: AppColor.divider.withOpacity(0.35)),
+          border: Border.all(color: AppColor.divider.withValues(alpha: 0.35)),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.04),
+              color: Colors.black.withValues(alpha: 0.04),
               blurRadius: scaleFor(12),
               offset: Offset(0, scaleFor(4)),
             ),
@@ -783,7 +767,7 @@ class _LatestUpdatesScreenState extends State<LatestUpdatesScreen> {
                     borderRadius: BorderRadius.circular(scaleFor(12)),
                     boxShadow: [
                       BoxShadow(
-                        color: const Color(0xFF7C3AED).withOpacity(0.35),
+                        color: const Color(0xFF7C3AED).withValues(alpha: 0.35),
                         blurRadius: scaleFor(10),
                         offset: Offset(0, scaleFor(3)),
                       ),
@@ -920,8 +904,8 @@ class _HighlightGridCard extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         borderRadius: radius,
-        splashColor: effectiveColors[0].withOpacity(0.15),
-        highlightColor: effectiveColors[0].withOpacity(0.08),
+        splashColor: effectiveColors[0].withValues(alpha: 0.15),
+        highlightColor: effectiveColors[0].withValues(alpha: 0.08),
         child: Padding(
           padding: EdgeInsets.all(scaleFor(1)),
           child: Container(
@@ -929,12 +913,12 @@ class _HighlightGridCard extends StatelessWidget {
               color: Colors.white,
               borderRadius: radius,
               border: Border.all(
-                color: Colors.grey.shade100.withOpacity(0.7),
+                color: Colors.grey.shade100.withValues(alpha: 0.7),
                 width: 1,
               ),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withOpacity(0.02),
+                  color: Colors.black.withValues(alpha: 0.02),
                   blurRadius: scaleFor(8),
                   offset: Offset(0, scaleFor(2)),
                 ),
@@ -963,7 +947,7 @@ class _HighlightGridCard extends StatelessWidget {
                       borderRadius: BorderRadius.circular(scaleFor(8)),
                       boxShadow: [
                         BoxShadow(
-                          color: effectiveColors[0].withOpacity(0.16),
+                          color: effectiveColors[0].withValues(alpha: 0.16),
                           blurRadius: scaleFor(7),
                           offset: Offset(0, scaleFor(2)),
                         ),

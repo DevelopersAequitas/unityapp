@@ -14,8 +14,10 @@ class HomeAppBarProfileAction extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(right: 10),
+      
+      padding: const EdgeInsets.only(left: 10, right: 10),
       child: InkWell(
+        
         onTap: () async {
           final result = await Navigator.push(
             context,
@@ -27,6 +29,7 @@ class HomeAppBarProfileAction extends StatelessWidget {
         },
         borderRadius: BorderRadius.circular(999),
         child: ProfileCompletionAvatar(
+          userId: profile?.id ?? '',
           avatarUrl: (profile?.avatar ?? ''),
           userName: profile?.fullName ?? 'User',
           completionPercentage: profile?.completionPercentage ?? 0,

@@ -15,6 +15,11 @@ class ApiEndpoints {
   static String markNotificationRead(String id) => '/notifications/$id/read';
   static const String clearNotifications = '/notifications/clear';
 
+  // Follow
+  static String followUser(String userId) => '/users/$userId/follow';
+  static const String myFollowing = '/me/following';
+  static const String myFollowers = '/me/followers';
+
   // Connections
   static const String connections = '/connections';
   static const String connectionRequests = '/connection-requests';
@@ -27,6 +32,13 @@ class ApiEndpoints {
   static const String chats = '/chats';
   static String chatMessages(String chatId) => '/chats/$chatId/messages';
   static String markChatRead(String chatId) => '/chats/$chatId/read';
+  static String typingStart(String chatId) => '/chats/$chatId/typing/start';
+  static String typingStop(String chatId) => '/chats/$chatId/typing/stop';
+
+  // Members / Online Status
+  static const String updateOnlineStatus = '/members/update-online-status';
+  static const String connectionsOnlineStatus =
+      '/members/my-connections-online-status';
 
   // Circles
   static const String circles = '/circles';
@@ -40,4 +52,13 @@ class ApiEndpoints {
   static const String coinLeaderboard = '/leaderboards/coins';
   static const String coinHistory = '/coins/history';
   static const String impactLeaderboard = '/leaderboards/impacts';
+
+  // Posts
+  static const String postsFeed = '/posts/feed';
+  static String post(String id) => '/posts/$id';
+  static String postLike(String id) => '/posts/$id/like';
+  static String postLikes(String id) => '/posts/$id/likes';
+  static String postComments(String id) => '/posts/$id/comments';
+  static const String profilePosts = '/profile/posts';
+  static String userPosts(String userId) => '/users/$userId/posts';
 }

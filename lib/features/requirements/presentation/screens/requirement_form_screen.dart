@@ -9,6 +9,9 @@ import 'package:unity/services/profile_service.dart';
 import '../bloc/requirement_bloc.dart';
 import '../bloc/requirement_event.dart';
 import '../bloc/requirement_state.dart';
+import 'package:flutter_typeahead/flutter_typeahead.dart';
+import 'package:country_state_city/country_state_city.dart' as csc;
+import 'package:iconsax/iconsax.dart'; 
 
 class RequirementFormScreen extends StatefulWidget {
   const RequirementFormScreen({super.key});
@@ -25,7 +28,6 @@ class _RequirementFormScreenState extends State<RequirementFormScreen> {
   final ProfileService _profileService = ProfileService();
 
   String? _selectedRegion;
-  String? _selectedCity;
   String? _selectedCategory;
   File? _selectedImage;
   String? _uploadedMediaId;
@@ -48,24 +50,14 @@ class _RequirementFormScreenState extends State<RequirementFormScreen> {
     'Central India',
     'Northeast India',
   ];
-
-  final List<String> _cities = [
-    'Mumbai',
-    'Delhi',
-    'Bangalore',
-    'Hyderabad',
-    'Chennai',
-    'Kolkata',
-    'Pune',
-    'Ahmedabad',
-    'Jaipur',
-    'Surat',
-  ];
+  
+  final TextEditingController _cityController = TextEditingController();
 
   @override
   void dispose() {
     _subjectController.dispose();
     _descriptionController.dispose();
+    _cityController.dispose();
     super.dispose();
   }
 
@@ -154,7 +146,7 @@ class _RequirementFormScreenState extends State<RequirementFormScreen> {
       description: _descriptionController.text.trim(),
       category: _selectedCategory!,
       regionLabel: _selectedRegion!,
-      cityName: _selectedCity!,
+      cityName: _cityController.text.trim(),
       mediaId: _uploadedMediaId,
     ));
   }
@@ -220,13 +212,54 @@ class _RequirementFormScreenState extends State<RequirementFormScreen> {
                     validator: (v) => (v == null || v.isEmpty) ? 'Region is required' : null,
                   ),
                   const SizedBox(height: 24),
-                  _buildDropdown(
-                    label: 'City *',
-                    value: _selectedCity,
-                    items: _cities,
-                    hint: 'Select City (Required)',
-                    onChanged: (v) => setState(() => _selectedCity = v),
-                    validator: (v) => (v == null || v.isEmpty) ? 'City is required' : null,
+                  const SizedBox(height: 24),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('City *', style: AppTypography.inputLabel),
+                      const SizedBox(height: 8),
+                      TypeAheadField<csc.City>(
+                        controller: _cityController,
+                        suggestionsCallback: (search) async {
+                          if (search.length < 3) return [];
+                          final allCities = await csc.getAllCities();
+                          return allCities
+                              .where((city) => city.name.toLowerCase().startsWith(search.toLowerCase()))
+                              .take(10)
+                              .toList();
+                        },
+                        builder: (context, controller, focusNode) {
+                          return TextFormField(
+                            controller: controller,
+                            focusNode: focusNode,
+                            decoration: InputDecoration(
+                              hintText: 'Search city (Required)',
+                              filled: true,
+                              fillColor: Colors.white,
+                              prefixIcon: const Icon(Iconsax.location),
+                              border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
+                            ),
+                            validator: (v) => (v == null || v.isEmpty) ? 'City is required' : null,
+                          );
+                        },
+                        itemBuilder: (context, city) {
+                          return ListTile(
+                            leading: const Icon(Iconsax.location, size: 16),
+                            title: Text(city.name, style: AppTypography.body),
+                            subtitle: Text('${city.stateCode}, ${city.countryCode}', style: AppTypography.body.withSize(10).withColor(Colors.grey)),
+                            dense: true,
+                          );
+                        },
+                        onSelected: (city) {
+                          _cityController.text = '${city.name}, ${city.countryCode}';
+                        },
+                        debounceDuration: const Duration(milliseconds: 500),
+                        emptyBuilder: (context) => const Padding(
+                          padding: EdgeInsets.all(16),
+                          child: Text('No city found'),
+                        ),
+                      ),
+                    ],
                   ),
                   const SizedBox(height: 32),
                   SizedBox(

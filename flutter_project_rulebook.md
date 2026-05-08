@@ -38,11 +38,13 @@ lib/features/<feature_name>/
 - Write business logic inside the UI.
 - Call APIs or services directly from widgets.
 - Write massive screens (> 300 lines).
+- **Use `.withOpacity()` for color transparency (deprecated).**
 
 ### ✅ MUST
 - Use `StatelessWidget` combined with **BLoC** for state management.
 - Split UI into small, reusable components.
 - Follow the rule: **One Screen = Multiple Widget Files**.
+- **Use `.withValues(alpha: ...)` for color transparency.**
 
 ---
 

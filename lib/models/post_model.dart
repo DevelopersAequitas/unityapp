@@ -33,12 +33,25 @@ Map<String, dynamic> _deepCollectUserFields(Map<String, dynamic> json) {
     }
   }
 
-  for (final key in ['user', 'member', 'author', 'liker', 'liked_by']) {
+  for (final key in [
+    'user',
+    'member',
+    'author',
+    'liker',
+    'liked_by',
+    'profile',
+    'user_profile',
+    'member_profile',
+    'sender',
+    'actor',
+    'creator',
+    'owner',
+    'commenter',
+    'user_details',
+  ]) {
     final v = json[key];
     if (v is Map<String, dynamic>) mergeIn(v, 0);
   }
-  final rootProfile = json['profile'];
-  if (rootProfile is Map<String, dynamic>) mergeIn(rootProfile, 0);
 
   if (acc.isEmpty) {
     final hasUserishField = _pickNonEmptyString(
@@ -50,6 +63,10 @@ Map<String, dynamic> _deepCollectUserFields(Map<String, dynamic> json) {
             'display_name',
             'displayName',
             'name',
+            'first_name',
+            'firstName',
+            'last_name',
+            'lastName',
             'user_id',
             'userId',
           ],
@@ -65,9 +82,13 @@ String _resolveDisplayName(Map<String, dynamic> userLike) {
   final direct = _pickNonEmptyString(userLike, [
     'display_name',
     'displayName',
-    'name',
     'full_name',
     'fullName',
+    'name',
+    'first_name',
+    'firstName',
+    'last_name',
+    'lastName',
     'nickname',
     'public_name',
     'username',
@@ -80,7 +101,7 @@ String _resolveDisplayName(Map<String, dynamic> userLike) {
   final combined = '$fn $ln'.trim();
   if (combined.isNotEmpty) return combined;
 
-  final email = _pickNonEmptyString(userLike, ['email']);
+  final email = _pickNonEmptyString(userLike, ['email', 'email_address', 'emailAddress']);
   if (email != null && email.contains('@')) {
     return email.split('@').first;
   }

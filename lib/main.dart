@@ -12,7 +12,7 @@ import 'package:unity/http_overrides_stub.dart'
 import 'package:unity/screen/splash_screen.dart';
 import 'package:unity/app_bloc_providers.dart';
 
-/// Global navigator key so we can show in‑app notification banners and
+/// Global navigator key so we can show in‑app notfication banners and
 /// navigate to screens from anywhere (including FCM listeners).
 final GlobalKey<NavigatorState> rootNavigatorKey = GlobalKey<NavigatorState>();
 

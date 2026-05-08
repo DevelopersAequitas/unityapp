@@ -136,8 +136,9 @@ class _SubscriptionSheetState extends State<_SubscriptionSheet> {
             .where(
               (p) =>
                   (p['status'] ?? '').toString().toLowerCase() == 'active' &&
-                  allowedPlanCodes
-                      .contains(p['plan_code']?.toString().trim() ?? ''),
+                  allowedPlanCodes.contains(
+                    p['plan_code']?.toString().trim() ?? '',
+                  ),
             )
             .map(
               (p) => _SubscriptionPlan(
@@ -170,6 +171,7 @@ class _SubscriptionSheetState extends State<_SubscriptionSheet> {
   }
 
   Future<void> _startCheckout(_SubscriptionPlan plan) async {
+    if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
@@ -201,6 +203,7 @@ class _SubscriptionSheetState extends State<_SubscriptionSheet> {
         final checkoutUrl = checkoutUrlRaw?.trim();
 
         if (checkoutUrl == null || checkoutUrl.isEmpty) {
+          if (!mounted) return;
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(
@@ -217,6 +220,7 @@ class _SubscriptionSheetState extends State<_SubscriptionSheet> {
         try {
           uri = Uri.parse(checkoutUrl);
         } catch (_) {
+          if (!mounted) return;
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(
@@ -233,6 +237,7 @@ class _SubscriptionSheetState extends State<_SubscriptionSheet> {
         print('Opening checkout URL: $checkoutUrl');
 
         final canOpen = await canLaunchUrl(uri);
+        if (!mounted) return;
         if (!canOpen) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
@@ -250,6 +255,7 @@ class _SubscriptionSheetState extends State<_SubscriptionSheet> {
           uri,
           mode: LaunchMode.externalApplication,
         );
+        if (!mounted) return;
         if (!launched) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
@@ -264,6 +270,7 @@ class _SubscriptionSheetState extends State<_SubscriptionSheet> {
           widget.onPurchased?.call(plan.code);
         }
       } else {
+        if (!mounted) return;
         final errorMessage = _apiService.extractErrorMessage(response);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -349,12 +356,12 @@ class _SubscriptionSheetState extends State<_SubscriptionSheet> {
           color: Colors.white,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: AppColor.primary.withOpacity(0.1),
+            color: AppColor.primary.withValues(alpha: 0.1),
             width: 1.5,
           ),
           boxShadow: [
             BoxShadow(
-              color: AppColor.primary.withOpacity(0.04),
+              color: AppColor.primary.withValues(alpha: 0.04),
               blurRadius: 15,
               offset: const Offset(0, 8),
             ),
@@ -368,7 +375,7 @@ class _SubscriptionSheetState extends State<_SubscriptionSheet> {
                 Container(
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
-                    color: AppColor.primary.withOpacity(0.1),
+                    color: AppColor.primary.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: const Icon(
@@ -596,15 +603,15 @@ class _PlanCard extends StatelessWidget {
         ),
         border: Border.all(
           color: isPremium
-              ? AppColor.primary.withOpacity(0.3)
+              ? AppColor.primary.withValues(alpha: 0.3)
               : Colors.grey.shade200,
           width: isPremium ? 2.0 : 1.5,
         ),
         boxShadow: [
           BoxShadow(
             color: isPremium
-                ? AppColor.primary.withOpacity(0.15)
-                : Colors.black.withOpacity(0.04),
+                ? AppColor.primary.withValues(alpha: 0.15)
+                : Colors.black.withValues(alpha: 0.04),
             blurRadius: 30,
             spreadRadius: isPremium ? 4 : 0,
             offset: const Offset(0, 12),
@@ -626,7 +633,7 @@ class _PlanCard extends StatelessWidget {
                   shape: BoxShape.circle,
                   gradient: RadialGradient(
                     colors: [
-                      AppColor.primary.withOpacity(0.1),
+                      AppColor.primary.withValues(alpha: 0.1),
                       Colors.transparent,
                     ],
                   ),
@@ -647,7 +654,7 @@ class _PlanCard extends StatelessWidget {
                 ),
                 decoration: BoxDecoration(
                   color: isPremium
-                      ? AppColor.primary.withOpacity(0.04)
+                      ? AppColor.primary.withValues(alpha: 0.04)
                       : AppColor.backgroundLight,
                   borderRadius: const BorderRadius.only(
                     topLeft: Radius.circular(40),
@@ -696,7 +703,7 @@ class _PlanCard extends StatelessWidget {
                           vertical: 6,
                         ),
                         decoration: BoxDecoration(
-                          color: AppColor.primary.withOpacity(0.1),
+                          color: AppColor.primary.withValues(alpha: 0.1),
                           borderRadius: BorderRadius.circular(20),
                         ),
                         child: Text(
@@ -761,7 +768,7 @@ class _PlanCard extends StatelessWidget {
                           ),
                           boxShadow: [
                             BoxShadow(
-                              color: AppColor.primary.withOpacity(0.3),
+                              color: AppColor.primary.withValues(alpha: 0.3),
                               blurRadius: 10,
                               offset: const Offset(0, 4),
                             ),

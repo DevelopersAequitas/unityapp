@@ -12,7 +12,8 @@ class ProfileEntity {
   final int connections;
   final int badges;
   final bool isOwnProfile;
-  
+  final bool isFollowing;
+
   final String? firstName;
   final String? lastName;
   final String? companyName;
@@ -52,6 +53,7 @@ class ProfileEntity {
     required this.connections,
     required this.badges,
     this.isOwnProfile = true,
+    this.isFollowing = false,
     this.firstName,
     this.lastName,
     this.companyName,
@@ -99,7 +101,7 @@ class ProfileEntity {
   int get completionPercentage {
     int completed = 0;
     int total = 10;
-    
+
     if (firstName != null && firstName!.isNotEmpty) completed++;
     if (lastName != null && lastName!.isNotEmpty) completed++;
     if (companyName != null && companyName!.isNotEmpty) completed++;
@@ -110,7 +112,7 @@ class ProfileEntity {
     if (experienceYears != null) completed++;
     if (experienceSummary != null && experienceSummary!.isNotEmpty) completed++;
     if (skills.isNotEmpty || interests.isNotEmpty) completed++;
-    
+
     return ((completed / total) * 100).round();
   }
 
@@ -126,6 +128,7 @@ class ProfileEntity {
     int? connections,
     int? badges,
     bool? isOwnProfile,
+    bool? isFollowing,
     String? firstName,
     String? lastName,
     String? companyName,
@@ -165,6 +168,7 @@ class ProfileEntity {
       connections: connections ?? this.connections,
       badges: badges ?? this.badges,
       isOwnProfile: isOwnProfile ?? this.isOwnProfile,
+      isFollowing: isFollowing ?? this.isFollowing,
       firstName: firstName ?? this.firstName,
       lastName: lastName ?? this.lastName,
       companyName: companyName ?? this.companyName,

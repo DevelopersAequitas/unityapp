@@ -172,9 +172,11 @@ class _CircularDetailScreenState extends State<CircularDetailScreen> {
                     vertical: 12,
                   ),
                   decoration: BoxDecoration(
-                    color: AppColor.error.withOpacity(0.05),
+                    color: AppColor.error.withValues(alpha: 0.05),
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: AppColor.error.withOpacity(0.2)),
+                    border: Border.all(
+                      color: AppColor.error.withValues(alpha: 0.2),
+                    ),
                   ),
                   child: Row(
                     children: [
@@ -232,7 +234,7 @@ class _CircularDetailScreenState extends State<CircularDetailScreen> {
                     color: AppColor.backgroundLight,
                     borderRadius: BorderRadius.circular(16),
                     border: Border.all(
-                      color: AppColor.divider.withOpacity(0.5),
+                      color: AppColor.divider.withValues(alpha: 0.5),
                     ),
                   ),
                   child: Text(
@@ -302,9 +304,9 @@ class _CircularDetailScreenState extends State<CircularDetailScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.08),
+        color: color.withValues(alpha: 0.08),
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: color.withOpacity(0.2)),
+        border: Border.all(color: color.withValues(alpha: 0.2)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,

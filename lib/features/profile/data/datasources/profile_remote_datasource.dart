@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:convert';
 import 'package:unity/services/profile_service.dart';
 import 'package:unity/services/post_service.dart';
@@ -19,7 +20,33 @@ abstract class ProfileRemoteDataSource {
   Future<String?> getReferralCode();
   Future<String?> generateReferralCode();
   Future<List<CircleJoinEntity>> getJoinedCircles();
+  Future<int> getMyFollowersCount();
+  Future<void> updateProfile({
+    required String firstName,
+    required String lastName,
+    required String companyName,
+    required String designation,
+    required String about,
+    required String gender,
+    required DateTime dob,
+    required int experienceYears,
+    required String experienceSummary,
+    String? city,
+    required List<String> skills,
+    required List<String> interests,
+    String? linkedin,
+    String? facebook,
+    String? instagram,
+    String? website,
+    String? profilePhotoId,
+    String? coverPhotoId,
+  });
+  Future<String> uploadFile(File file);
+  Future<File?> downloadImageFromUrl(String url);
   ProfileModel? getCachedProfile();
+  Future<void> updateOnlineStatus(bool isOnline);
+  Future<List<Map<String, dynamic>>> getConnectionsOnlineStatus();
+  Future<void> followUser(String userId);
 }
 
 class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
@@ -35,13 +62,17 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
   Future<List<CircleJoinEntity>> getJoinedCircles() async {
     try {
       final circles = await _circleService.fetchMyCircles();
-      return circles.map((c) => CircleJoinEntity(
-        id: c.id,
-        name: c.name,
-        logoUrl: c.icon,
-        joinedAt: c.lastMessageTime ?? DateTime.now(), // Fallback
-        endsAt: null, // CircleModel doesn't have expiry info directly
-      )).toList();
+      return circles
+          .map(
+            (c) => CircleJoinEntity(
+              id: c.id,
+              name: c.name,
+              logoUrl: c.icon,
+              joinedAt: c.lastMessageTime ?? DateTime.now(), // Fallback
+              endsAt: null, // CircleModel doesn't have expiry info directly
+            ),
+          )
+          .toList();
     } catch (_) {
       return [];
     }
@@ -59,7 +90,6 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
   }
 
   @override
-  
   ProfileModel? getCachedProfile() => _cachedProfile;
 
   @override
@@ -73,7 +103,8 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
       avatar: detail.profilePhotoUrl ?? 'assets/peersuser.png',
       posts: 0,
       connections: detail.connectionsCount,
-      badges: detail.connectionsCount, // Using connection count as a proxy if badges count not available separately
+      badges: detail
+          .connectionsCount, // Using connection count as a proxy if badges count not available separately
       isOwnProfile: false,
       socialLinks: detail.socialLinks != null
           ? ProfileSocialLinks(
@@ -180,5 +211,109 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
       }
     }
     return null;
+  }
+
+  @override
+  Future<int> getMyFollowersCount() async {
+    final result = await _profileService.getMyFollowersCount();
+    if (result['success'] == true) {
+      final followersCount = result['followers_count'];
+      if (followersCount is int) {
+        return followersCount;
+      }
+      if (followersCount != null) {
+        return int.tryParse(followersCount.toString()) ?? 0;
+      }
+    }
+    return 0;
+  }
+
+  @override
+  Future<void> updateProfile({
+    required String firstName,
+    required String lastName,
+    required String companyName,
+    required String designation,
+    required String about,
+    required String gender,
+    required DateTime dob,
+    required int experienceYears,
+    required String experienceSummary,
+    String? city,
+    required List<String> skills,
+    required List<String> interests,
+    String? linkedin,
+    String? facebook,
+    String? instagram,
+    String? website,
+    String? profilePhotoId,
+    String? coverPhotoId,
+  }) async {
+    final result = await _profileService.updateProfile(
+      firstName: firstName,
+      lastName: lastName,
+      companyName: companyName,
+      designation: designation,
+      about: about,
+      gender: gender,
+      dob: dob,
+      experienceYears: experienceYears,
+      experienceSummary: experienceSummary,
+      city: city,
+      skills: skills,
+      interests: interests,
+      linkedin: linkedin,
+      facebook: facebook,
+      instagram: instagram,
+      website: website,
+      profilePhotoId: profilePhotoId,
+      coverPhotoId: coverPhotoId,
+    );
+
+    if (result['success'] != true) {
+      throw Exception(result['message'] ?? 'Failed to update profile');
+    }
+  }
+
+  @override
+  Future<String> uploadFile(File file) async {
+    final result = await _profileService.uploadFile(file);
+    if (result['success'] == true) {
+      return result['file_id'] as String;
+    }
+    throw Exception(result['message'] ?? 'Failed to upload file');
+  }
+
+  @override
+  Future<File?> downloadImageFromUrl(String url) async {
+    return await _profileService.downloadImageFromUrl(url);
+  }
+
+  @override
+  Future<void> updateOnlineStatus(bool isOnline) async {
+    final result = await _profileService.updateOnlineStatus(isOnline);
+    if (result['success'] != true) {
+      throw Exception(result['message'] ?? 'Failed to update online status');
+    }
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> getConnectionsOnlineStatus() async {
+    final result = await _profileService.getConnectionsOnlineStatus();
+    if (result['success'] == true) {
+      final data = result['data'];
+      if (data is List) {
+        return data.cast<Map<String, dynamic>>();
+      }
+    }
+    return [];
+  }
+
+  @override
+  Future<void> followUser(String userId) async {
+    final result = await _profileService.followUser(userId);
+    if (result['status'] != true && result['success'] != true) {
+      throw Exception(result['message'] ?? 'Failed to follow user');
+    }
   }
 }

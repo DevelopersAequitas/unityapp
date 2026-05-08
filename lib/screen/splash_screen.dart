@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:sizer/sizer.dart';
 import 'package:unity/bloc/auth/auth_bloc.dart';
 import 'package:unity/bloc/auth/auth_event.dart';
 import 'package:unity/constants/app_assets.dart';
@@ -13,17 +15,6 @@ import 'package:unity/widgets/force_update_screen.dart';
 import 'package:unity/screen/main_layout_screen.dart';
 import 'package:unity/screen/welcomescreen.dart';
 
-/// SplashScreen - Initial screen that checks authentication state
-///
-/// Navigation Flow:
-/// 1. App starts → SplashScreen is shown
-/// 2. Check if token exists in AuthStorage (persists across app updates)
-/// 3. If token exists → Sync AuthBloc, navigate to HomeScreen
-/// 4. If no token → Navigate to WelcomeScreen (user needs to login)
-///
-/// Token Persistence:
-/// - Uses dual storage (secure storage + SharedPreferences)
-/// - Survives app updates - user stays logged in when new version is installed
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
 
@@ -40,109 +31,91 @@ class _SplashScreenState extends State<SplashScreen> {
     _initializeApp();
   }
 
-  /// Initialize app: Check updates first, then check authentication
-  ///
-  /// Flow:
-  /// 1. Check for force update (blocking - must update)
-  /// 2. Check for new features (optional - can skip)
-  /// 3. Check authentication and navigate to appropriate screen
   Future<void> _initializeApp() async {
     try {
-      // Check for force update first (this is blocking)
-      await _checkForceUpdate();
-
-      // Then check for new features (optional update)
-      // await _checkNewFeatures();
-
-      // Finally, check auth and navigate
+      final needsUpdate = await _checkForceUpdate();
+      // If force update is required, stop here — don't proceed to the app
+      if (needsUpdate) return;
       if (mounted) {
         await _checkAuthAndNavigate();
       }
     } catch (e) {
-      print('Error during app initialization: $e');
-      // On error, still attempt to navigate based on auth
+      debugPrint('Error during app initialization: $e');
       if (mounted) {
         await _checkAuthAndNavigate();
       }
     }
   }
 
-  /// Checks authentication state and navigates accordingly
-  ///
-  /// This method:
-  /// 1. Checks if user is logged in via AuthStorage (immediately, no delay)
-  /// 2. If logged in → Navigate directly to HomeScreen
-  /// 3. If not logged in → Navigate to WelcomeScreen
-  ///
-  /// IMPORTANT: This ensures logged-in users go directly to HomeScreen
-  /// without seeing login/register screens when they reopen the app.
   Future<void> _checkAuthAndNavigate() async {
-    // Small delay to show splash screen (optional - can be removed for instant navigation)
-    await Future.delayed(const Duration(milliseconds: 500));
-
-    if (!mounted) return;
+    final startTime = DateTime.now();
 
     try {
-      // Check if user is logged in by checking token
-      // This check persists across app restarts
-      // Priority: Check token directly first (most reliable method)
+      await AccessControlService.loadFromStorage();
+      _preloadChatCache();
+      PushNotificationService.instance.init();
+
       final token = await _authStorage.getToken();
       final hasValidToken =
           token != null && token.isNotEmpty && token.trim().isNotEmpty;
 
+      // 2.5 seconds total for a snappy but smooth feel
+      final elapsed = DateTime.now().difference(startTime);
+      if (elapsed.inMilliseconds < 2500) {
+        await Future.delayed(
+          Duration(milliseconds: 2500 - elapsed.inMilliseconds),
+        );
+      }
+
       if (!mounted) return;
 
-      // User is logged in if token exists and is valid
       if (hasValidToken) {
-        // Load cached membership_status so premium gates work immediately,
-        // before HomeScreen's profile API call finishes.
-        await AccessControlService.loadFromStorage();
-
-        // Preload chats and messages in background while user navigates
-        // This ensures instant message loading when they open ChatListScreen
-        _preloadChatCache();
-
-        // Initialize FCM: register token & set up notification-tap navigation.
-        PushNotificationService.instance.init();
-
-        // Sync AuthBloc so state is consistent across the app
         context.read<AuthBloc>().add(AuthLoggedIn(token));
-        // ✅ USER IS LOGGED IN → Navigate directly to MainLayoutScreen
-        // Token persists across app updates - no re-login needed
         Navigator.of(context).pushAndRemoveUntil(
-          MaterialPageRoute(builder: (context) => const MainLayoutScreen()),
-          (Route<dynamic> route) => false, // Remove all previous routes
+          PageRouteBuilder(
+            pageBuilder: (context, animation, secondaryAnimation) =>
+                const MainLayoutScreen(),
+            transitionsBuilder:
+                (context, animation, secondaryAnimation, child) {
+                  return FadeTransition(opacity: animation, child: child);
+                },
+            transitionDuration: const Duration(milliseconds: 800),
+          ),
+          (Route<dynamic> route) => false,
         );
       } else {
-        // ❌ USER IS NOT LOGGED IN → Navigate to WelcomeScreen (login/register)
-        // Using pushAndRemoveUntil to clear entire navigation stack
         Navigator.of(context).pushAndRemoveUntil(
-          MaterialPageRoute(builder: (context) => const WelcomeScreen()),
-          (Route<dynamic> route) => false, // Remove all previous routes
+          PageRouteBuilder(
+            pageBuilder: (context, animation, secondaryAnimation) =>
+                const WelcomeScreen(),
+            transitionsBuilder:
+                (context, animation, secondaryAnimation, child) {
+                  return FadeTransition(opacity: animation, child: child);
+                },
+            transitionDuration: const Duration(milliseconds: 800),
+          ),
+          (Route<dynamic> route) => false,
         );
       }
     } catch (e) {
-      // On error, navigate to WelcomeScreen (safe default)
       if (mounted) {
         Navigator.of(context).pushAndRemoveUntil(
           MaterialPageRoute(builder: (context) => const WelcomeScreen()),
-          (Route<dynamic> route) => false, // Remove all previous routes
+          (Route<dynamic> route) => false,
         );
       }
     }
   }
 
-  /// Check for force update and show full-screen blocking screen if required
-  ///
-  /// Force update is blocking - user cannot dismiss it
-  /// User MUST update to continue using the app
-  Future<void> _checkForceUpdate() async {
+  /// Returns true if force update screen was shown (app should stop)
+  Future<bool> _checkForceUpdate() async {
     try {
       final updateInfo = await VersionCheckService.getUpdateInfo();
       final currentVersion = await VersionCheckService.getCurrentVersion();
 
+      debugPrint('Force update check: installed=$currentVersion, latest=${updateInfo?.latestVersion}, required=${updateInfo?.isForceUpdateRequired}');
+
       if (updateInfo != null && updateInfo.isForceUpdateRequired && mounted) {
-        // Navigate to full-screen force update screen (blocking)
         Navigator.of(context).pushAndRemoveUntil(
           MaterialPageRoute(
             builder: (context) => ForceUpdateScreen(
@@ -154,90 +127,91 @@ class _SplashScreenState extends State<SplashScreen> {
           ),
           (Route<dynamic> route) => false,
         );
+        return true; // Force update screen shown, stop app flow
       }
     } catch (e) {
-      print('Error checking for force update: $e');
+      debugPrint('Error checking for force update: $e');
     }
+    return false; // No update needed, continue normally
   }
 
-  /// Check for new features/optional update and show info dialog
-  ///
-  /// New features update is optional - user can dismiss and continue
-  // Future<void> _checkNewFeatures() async {
-  //   try {
-  //     final updateInfo = await VersionCheckService.getUpdateInfo();
-
-  //     if (updateInfo != null &&
-  //         updateInfo.isOptionalUpdateAvailable &&
-  //         mounted) {
-  //       // Show new features dialog (dismissible)
-  //       await UpdateDialogs.showNewFeaturesDialog(
-  //         context,
-  //         title: 'New Version Available',
-  //         message:
-  //             'A new version (v${updateInfo.latestVersion}) of Peers Global Unity is available with new features and improvements.',
-  //         newFeaturesMessage:
-  //             'Please update to get the latest features and bug fixes.',
-  //         appStoreUrl: updateInfo.appStoreUrl,
-  //         playStoreUrl: updateInfo.playStoreUrl,
-  //       );
-
-  //       // User can dismiss and continue, or choose to update
-  //     }
-  //   } catch (e) {
-  //     print('Error checking for new features: $e');
-  //   }
-  // }
-
-  /// Preload chats and messages in background without blocking navigation
   Future<void> _preloadChatCache() async {
     try {
       final chatService = ChatService();
       final chatCacheService = ChatCacheService();
-
-      // Load chats from API (pagination: page 1, per_page 50)
       final chats = await chatService.getChats();
-
-      // Cache each chat and load messages for most recent chats
       for (int i = 0; i < chats.length && i < 5; i++) {
         final chat = chats[i];
         chatCacheService.updateChat(chat);
-
-        // Load last 20 messages for each chat
         try {
           final messages = await chatService.getMessages(chat.id, perPage: 20);
           chatCacheService.addMessagesToCache(chat.id, messages);
         } catch (e) {
-          // Silently fail for individual message loads
+          // Ignore
         }
       }
     } catch (e) {
-      // Silently fail - preloading is not critical
+      // Ignore
     }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: Colors.white, // Pure white background as requested
       body: Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            // App Logo
-            Container(
-              constraints: const BoxConstraints(maxHeight: 250, maxWidth: 300),
-              padding: const EdgeInsets.all(16),
-              alignment: Alignment.center,
-              child: Image.asset(
-                AppAssets.peersGlobalLogo,
-                fit: BoxFit.contain,
-                alignment: Alignment.center,
-              ),
-            ),
-            const SizedBox(height: 20),
-            // Loading indicator (optional - shows app is checking auth)
-            const CircularProgressIndicator(strokeWidth: 2),
+            // Layered Entrance: Zoom-in + Fade + Subtle Slide
+            Hero(
+                  tag: 'app_logo',
+                  child: Image.asset(
+                    AppAssets.peersGlobalLogo,
+                    width: 55.w,
+                    fit: BoxFit.contain,
+                  ),
+                )
+                .animate()
+                .fade(duration: 800.ms, curve: Curves.easeOut)
+                .scale(
+                  begin: const Offset(0.6, 0.6),
+                  end: const Offset(1.0, 1.0),
+                  duration: 1200.ms,
+                  curve: Curves.easeOutBack, // Very subtle professional bounce
+                )
+                .slideY(
+                  begin: 0.2,
+                  end: 0,
+                  duration: 1000.ms,
+                  curve: Curves.easeOut,
+                )
+                .shimmer(
+                  delay: 1500.ms,
+                  duration: 1000.ms,
+                  color: Colors.blue.withValues(alpha: 0.05),
+                ),
+
+            const SizedBox(height: 28),
+
+            // "Floating" Reveal for Slogan 
+            Text(
+                  "",
+                  style: TextStyle(
+                    fontSize: 13.sp,
+                    fontWeight: FontWeight.w400,
+                    color: Colors.grey.shade500,
+                    letterSpacing: 1.2,
+                  ),
+                )
+                .animate()
+                .fade(delay: 800.ms, duration: 800.ms)
+                .slideY(
+                  begin: 0.5,
+                  end: 0,
+                  duration: 800.ms,
+                  curve: Curves.easeOut,
+                ),
           ],
         ),
       ),

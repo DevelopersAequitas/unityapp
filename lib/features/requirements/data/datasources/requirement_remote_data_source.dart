@@ -15,6 +15,7 @@ abstract class RequirementRemoteDataSource {
     required String cityName,
     required String? mediaId,
   });
+  Future<RequirementModel> getRequirementById(String id);
 }
 
 class RequirementRemoteDataSourceImpl implements RequirementRemoteDataSource {
@@ -137,6 +138,24 @@ class RequirementRemoteDataSourceImpl implements RequirementRemoteDataSource {
     if (response.statusCode != 200 && response.statusCode != 201) {
       final data = jsonDecode(response.body);
       throw Exception(data['message'] ?? 'Failed to fulfill requirement');
+    }
+  }
+
+  @override
+  Future<RequirementModel> getRequirementById(String id) async {
+    final response = await apiService.get(
+      '/requirements/$id',
+      requiresAuth: true,
+    );
+
+    if (response.statusCode == 200 || response.statusCode == 201) {
+      final data = jsonDecode(response.body);
+      if (data['status'] == true) {
+        return RequirementModel.fromJson(data['data']);
+      }
+      throw Exception(data['message'] ?? 'Failed to fetch requirement');
+    } else {
+      throw Exception('Failed to fetch requirement (Status: ${response.statusCode})');
     }
   }
 }

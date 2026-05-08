@@ -41,19 +41,20 @@ class _CircleJoinDialogState extends State<CircleJoinDialog> {
       },
       builder: (context, state) {
         return AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-          backgroundColor: AppColor.background,
-          title: Text(
-            'Join this Circle',
-            style: AppTypography.dialogTitle,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
           ),
+          backgroundColor: AppColor.background,
+          title: Text('Join this Circle', style: AppTypography.dialogTitle),
           contentPadding: const EdgeInsets.fromLTRB(24, 20, 24, 0),
           content: state.isLoading
               ? const SizedBox(
                   height: 200,
                   child: Center(
                     child: CircularProgressIndicator(
-                      valueColor: AlwaysStoppedAnimation<Color>(AppColor.primary),
+                      valueColor: AlwaysStoppedAnimation<Color>(
+                        AppColor.primary,
+                      ),
                     ),
                   ),
                 )
@@ -66,20 +67,28 @@ class _CircleJoinDialogState extends State<CircleJoinDialog> {
                       children: [
                         Text(
                           'Why do you want to join?',
-                          style: AppTypography.label.copyWith(color: AppColor.textPrimary),
+                          style: AppTypography.label.copyWith(
+                            color: AppColor.textPrimary,
+                          ),
                         ),
                         const SizedBox(height: 8),
                         TextField(
                           controller: _reasonController,
                           maxLines: 3,
                           style: AppTypography.body,
-                          decoration: _inputDecoration('Enter your reason', hint: 'Tell us why you\'d like to be part of this community'),
+                          decoration: _inputDecoration(
+                            'Enter your reason',
+                            hint:
+                                'Tell us why you\'d like to be part of this community',
+                          ),
                         ),
                         const SizedBox(height: 24),
                         if (state.circleBaseCategory != null) ...[
                           Text(
                             'Circle Category',
-                            style: AppTypography.labelSmall.copyWith(color: AppColor.textSecondary),
+                            style: AppTypography.labelSmall.copyWith(
+                              color: AppColor.textSecondary,
+                            ),
                           ),
                           const SizedBox(height: 8),
                           _buildFixedCategoryBanner(state),
@@ -103,11 +112,16 @@ class _CircleJoinDialogState extends State<CircleJoinDialog> {
                   TextButton(
                     onPressed: () => Navigator.of(context).pop(),
                     style: TextButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 12,
+                      ),
                     ),
                     child: Text(
                       'Cancel',
-                      style: AppTypography.buttonOutline.copyWith(color: AppColor.textSecondary),
+                      style: AppTypography.buttonOutline.copyWith(
+                        color: AppColor.textSecondary,
+                      ),
                     ),
                   ),
                   ElevatedButton(
@@ -116,18 +130,27 @@ class _CircleJoinDialogState extends State<CircleJoinDialog> {
                         : () {
                             final reason = _reasonController.text.trim();
                             if (reason.isEmpty) return;
-                            context.read<CircleJoinBloc>().add(SubmitJoinEvent(
-                                  circleId: widget.circleId,
-                                  reason: reason,
-                                ));
+                            context.read<CircleJoinBloc>().add(
+                              SubmitJoinEvent(
+                                circleId: widget.circleId,
+                                reason: reason,
+                              ),
+                            );
                           },
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppColor.primary,
                       foregroundColor: Colors.white,
                       elevation: 0,
-                      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                      disabledBackgroundColor: AppColor.primary.withOpacity(0.5),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 24,
+                        vertical: 12,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      disabledBackgroundColor: AppColor.primary.withValues(
+                        alpha: 0.5,
+                      ),
                     ),
                     child: state.isSubmitting
                         ? const SizedBox(
@@ -135,7 +158,9 @@ class _CircleJoinDialogState extends State<CircleJoinDialog> {
                             height: 20,
                             child: CircularProgressIndicator(
                               strokeWidth: 2,
-                              valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                              valueColor: AlwaysStoppedAnimation<Color>(
+                                Colors.white,
+                              ),
                             ),
                           )
                         : Text('Submit Request', style: AppTypography.button),
@@ -154,9 +179,9 @@ class _CircleJoinDialogState extends State<CircleJoinDialog> {
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       decoration: BoxDecoration(
-        color: AppColor.primary.withOpacity(0.05),
+        color: AppColor.primary.withValues(alpha: 0.05),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColor.primary.withOpacity(0.2)),
+        border: Border.all(color: AppColor.primary.withValues(alpha: 0.2)),
       ),
       child: Row(
         children: [
@@ -193,7 +218,9 @@ class _CircleJoinDialogState extends State<CircleJoinDialog> {
       labelText: label,
       hintText: hint,
       hintStyle: AppTypography.inputHint,
-      labelStyle: AppTypography.inputLabel.copyWith(color: AppColor.textSecondary),
+      labelStyle: AppTypography.inputLabel.copyWith(
+        color: AppColor.textSecondary,
+      ),
       filled: true,
       fillColor: AppColor.backgroundLight,
       border: OutlineInputBorder(
@@ -212,5 +239,3 @@ class _CircleJoinDialogState extends State<CircleJoinDialog> {
     );
   }
 }
-
-

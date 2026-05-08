@@ -18,14 +18,19 @@ class MeetingScheduleScreen extends StatefulWidget {
   State<MeetingScheduleScreen> createState() => _MeetingScheduleScreenState();
 }
 
-class _MeetingScheduleScreenState extends State<MeetingScheduleScreen> with SingleTickerProviderStateMixin {
+class _MeetingScheduleScreenState extends State<MeetingScheduleScreen>
+    with SingleTickerProviderStateMixin {
   late TabController _tabController;
   final Map<String, bool> _expandedMeetings = {};
 
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 3, vsync: this, initialIndex: widget.initialTab);
+    _tabController = TabController(
+      length: 3,
+      vsync: this,
+      initialIndex: widget.initialTab,
+    );
     _loadAll();
   }
 
@@ -70,11 +75,18 @@ class _MeetingScheduleScreenState extends State<MeetingScheduleScreen> with Sing
             child: BlocListener<MeetingBloc, MeetingState>(
               listener: (context, state) {
                 if (state.successMessage != null) {
-                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(state.successMessage!)));
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text(state.successMessage!)),
+                  );
                   _loadAll();
                 } else if (state.error != null) {
                   // Show error only if it's a global error or action error
-                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(state.error!), backgroundColor: AppColor.error));
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(state.error!),
+                      backgroundColor: AppColor.error,
+                    ),
+                  );
                 }
               },
               child: TabBarView(
@@ -131,14 +143,17 @@ class _MeetingListState extends State<_MeetingList> {
   }
 
   void _onScroll() {
-    if (_scrollController.position.pixels >= _scrollController.position.maxScrollExtent - 200) {
+    if (_scrollController.position.pixels >=
+        _scrollController.position.maxScrollExtent - 200) {
       final bloc = context.read<MeetingBloc>();
       final state = bloc.state;
-      
+
       if (widget.type == 'sent' && state.hasMoreSent && !state.isSentLoading) {
         _page++;
         bloc.add(FetchSentMeetingsEvent(page: _page));
-      } else if (widget.type == 'received' && state.hasMorePending && !state.isPendingLoading) {
+      } else if (widget.type == 'received' &&
+          state.hasMorePending &&
+          !state.isPendingLoading) {
         _page++;
         bloc.add(FetchPendingMeetingsEvent(page: _page));
       }
@@ -178,14 +193,21 @@ class _MeetingListState extends State<_MeetingList> {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const Icon(Icons.error_outline, size: 48, color: AppColor.error),
+                const Icon(
+                  Icons.error_outline,
+                  size: 48,
+                  color: AppColor.error,
+                ),
                 const SizedBox(height: 16),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 32),
                   child: Text(state.error!, textAlign: TextAlign.center),
                 ),
                 const SizedBox(height: 16),
-                ElevatedButton(onPressed: widget.onAction, child: const Text('Retry')),
+                ElevatedButton(
+                  onPressed: widget.onAction,
+                  child: const Text('Retry'),
+                ),
               ],
             ),
           );
@@ -196,11 +218,18 @@ class _MeetingListState extends State<_MeetingList> {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(Icons.calendar_today_outlined, size: 64, color: Colors.grey.shade300),
+                Icon(
+                  Icons.calendar_today_outlined,
+                  size: 64,
+                  color: Colors.grey.shade300,
+                ),
                 const SizedBox(height: 16),
                 Text('No meetings found', style: AppTypography.titleSmall),
                 const SizedBox(height: 8),
-                Text('Try refreshing or check back later', style: AppTypography.bodySmall),
+                Text(
+                  'Try refreshing or check back later',
+                  style: AppTypography.bodySmall,
+                ),
               ],
             ),
           );
@@ -219,7 +248,9 @@ class _MeetingListState extends State<_MeetingList> {
               if (index == meetings.length) {
                 return const Padding(
                   padding: EdgeInsets.all(16),
-                  child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
+                  child: Center(
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  ),
                 );
               }
 
@@ -228,10 +259,14 @@ class _MeetingListState extends State<_MeetingList> {
                 meeting: meeting,
                 // In history tab, we might need to check if we were requester or invitee
                 // For simplicity, we assume 'sent' if we see the 'status' being handled this way
-                isSent: widget.type == 'sent' || (widget.type == 'history' && meeting.status == 'accepted'), 
-                showActions: widget.type == 'received' && meeting.status == 'pending',
+                isSent:
+                    widget.type == 'sent' ||
+                    (widget.type == 'history' && meeting.status == 'accepted'),
+                showActions:
+                    widget.type == 'received' && meeting.status == 'pending',
                 expanded: widget.expandedMap[meeting.id] ?? false,
-                onToggle: (val) => setState(() => widget.expandedMap[meeting.id] = val),
+                onToggle: (val) =>
+                    setState(() => widget.expandedMap[meeting.id] = val),
               );
             },
           ),
@@ -270,7 +305,7 @@ class _MeetingCard extends StatelessWidget {
         border: Border.all(color: AppColor.cardBorder),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.02),
+            color: Colors.black.withValues(alpha: 0.02),
             blurRadius: 4,
             offset: const Offset(0, 2),
           ),
@@ -281,20 +316,31 @@ class _MeetingCard extends StatelessWidget {
           ListTile(
             onTap: () => onToggle(!expanded),
             leading: CircleAvatar(
-              backgroundColor: AppColor.primary.withOpacity(0.1),
+              backgroundColor: AppColor.primary.withValues(alpha: 0.1),
               child: Text(
-                otherUser.name.isNotEmpty ? otherUser.name[0].toUpperCase() : '?',
-                style: AppTypography.labelMedium.withColor(AppColor.primary).bold,
+                otherUser.name.isNotEmpty
+                    ? otherUser.name[0].toUpperCase()
+                    : '?',
+                style: AppTypography.labelMedium
+                    .withColor(AppColor.primary)
+                    .bold,
               ),
             ),
             title: Text(otherUser.name, style: AppTypography.titleSmall.bold),
-            subtitle: Text(otherUser.companyName ?? 'Independent', maxLines: 1, style: AppTypography.bodySmall),
+            subtitle: Text(
+              otherUser.companyName ?? 'Independent',
+              maxLines: 1,
+              style: AppTypography.bodySmall,
+            ),
             trailing: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 _StatusBadge(status: meeting.status),
                 const SizedBox(width: 4),
-                Icon(expanded ? Icons.expand_less : Icons.expand_more, size: 20),
+                Icon(
+                  expanded ? Icons.expand_less : Icons.expand_more,
+                  size: 20,
+                ),
               ],
             ),
           ),
@@ -312,13 +358,24 @@ class _MeetingCard extends StatelessWidget {
                         color: AppColor.backgroundLight,
                         borderRadius: BorderRadius.circular(8),
                       ),
-                      child: Text(meeting.message, style: AppTypography.bodySmall),
+                      child: Text(
+                        meeting.message,
+                        style: AppTypography.bodySmall,
+                      ),
                     ),
                     const SizedBox(height: 16),
                   ],
-                  _IconLabel(icon: Icons.calendar_today, label: DateFormat('EEEE, dd MMM yyyy').format(meeting.scheduledAt)),
+                  _IconLabel(
+                    icon: Icons.calendar_today,
+                    label: DateFormat(
+                      'EEEE, dd MMM yyyy',
+                    ).format(meeting.scheduledAt),
+                  ),
                   const SizedBox(height: 10),
-                  _IconLabel(icon: Icons.access_time, label: DateFormat('hh:mm a').format(meeting.scheduledAt)),
+                  _IconLabel(
+                    icon: Icons.access_time,
+                    label: DateFormat('hh:mm a').format(meeting.scheduledAt),
+                  ),
                   const SizedBox(height: 10),
                   _IconLabel(icon: Icons.location_on, label: meeting.place),
                   if (showActions) ...[
@@ -328,9 +385,11 @@ class _MeetingCard extends StatelessWidget {
                         Expanded(
                           child: OutlinedButton.icon(
                             icon: const Icon(Icons.close, size: 18),
-                            onPressed: () => context.read<MeetingBloc>().add(RejectMeetingEvent(meeting.id)),
+                            onPressed: () => context.read<MeetingBloc>().add(
+                              RejectMeetingEvent(meeting.id),
+                            ),
                             style: OutlinedButton.styleFrom(
-                              foregroundColor: AppColor.error, 
+                              foregroundColor: AppColor.error,
                               side: BorderSide(color: AppColor.error),
                               padding: const EdgeInsets.symmetric(vertical: 12),
                             ),
@@ -341,7 +400,9 @@ class _MeetingCard extends StatelessWidget {
                         Expanded(
                           child: ElevatedButton.icon(
                             icon: const Icon(Icons.check, size: 18),
-                            onPressed: () => context.read<MeetingBloc>().add(AcceptMeetingEvent(meeting.id)),
+                            onPressed: () => context.read<MeetingBloc>().add(
+                              AcceptMeetingEvent(meeting.id),
+                            ),
                             style: ElevatedButton.styleFrom(
                               backgroundColor: AppColor.success,
                               padding: const EdgeInsets.symmetric(vertical: 12),
@@ -397,8 +458,14 @@ class _StatusBadge extends StatelessWidget {
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(color: color.withOpacity(0.12), borderRadius: BorderRadius.circular(8)),
-      child: Text(status.toUpperCase(), style: AppTypography.labelSmall.withColor(color).bold),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Text(
+        status.toUpperCase(),
+        style: AppTypography.labelSmall.withColor(color).bold,
+      ),
     );
   }
 }

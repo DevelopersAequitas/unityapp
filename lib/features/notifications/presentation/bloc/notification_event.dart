@@ -18,3 +18,9 @@ class MarkNotificationAsReadEvent extends NotificationEvent {
 class ClearAllNotificationsEvent extends NotificationEvent {}
 
 class MarkAllNotificationsAsReadEvent extends NotificationEvent {}
+class MarkNotificationsByChatIdEvent extends NotificationEvent {
+  final String chatId;
+  const MarkNotificationsByChatIdEvent(this.chatId);
+  @override
+  List<Object?> get props => [chatId];
+}

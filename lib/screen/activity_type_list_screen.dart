@@ -169,7 +169,7 @@ class ActivityTypeListScreen extends StatelessWidget {
           width: 48,
           height: 48,
           decoration: BoxDecoration(
-            color: AppColor.buttonbackgroundcolor.withOpacity(0.1),
+            color: AppColor.buttonbackgroundcolor.withValues(alpha: 0.1),
             borderRadius: BorderRadius.circular(8),
           ),
           child: Icon(icon, color: AppColor.buttonbackgroundcolor, size: 24),

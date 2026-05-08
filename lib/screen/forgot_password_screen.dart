@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:unity/screen/login_screen.dart';
 import 'package:unity/screen/otp_verification_screen.dart';
 import 'package:unity/services/api_service.dart';
@@ -35,7 +34,6 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
 
   // Adaptive breakpoints
   bool _isSmallPhone(double width) => width < 360;
-  bool _isPhone(double width) => width >= 360 && width < 600;
   bool _isTablet(double width) => width >= 600 && width < 900;
   bool _isDesktop(double width) => width >= 900;
   bool _isLandscape(double width, double height) => width > height;
@@ -176,7 +174,6 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     final double textScaleFactor = mediaQuery.textScaleFactor.clamp(0.8, 1.2);
     final bool isLandscape = _isLandscape(w, h);
     final bool isSmallPhone = _isSmallPhone(w);
-    final bool isPhone = _isPhone(w);
     final bool isTablet = _isTablet(w);
     final bool isDesktop = _isDesktop(w);
     final double viewInsets = mediaQuery.viewInsets.bottom;
@@ -214,11 +211,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
 
     return Scaffold(
       backgroundColor: AppColor.white,
-      appBar: SharedAppBar(
-        backgroundColor: AppColor.white,
-        elevation: 0, 
-       
-      ),
+      appBar: SharedAppBar(backgroundColor: AppColor.white, elevation: 0),
       body: SafeArea(
         minimum: EdgeInsets.only(bottom: keyboardVisible ? 8 : 0),
         child: SingleChildScrollView(
@@ -328,19 +321,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     bool isSmallPhone,
     double textScaleFactor,
   ) {
-    double getHeadingFontSize() {
-      if (isDesktop) return 36;
-      if (isTablet) return 32;
-      if (isSmallPhone) return w * 0.065;
-      return w * 0.07;
-    }
-
-    double getSubtitleFontSize() {
-      if (isDesktop) return 16;
-      if (isTablet) return 15;
-      if (isSmallPhone) return w * 0.035;
-      return w * 0.038;
-    }
+    
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.center,
@@ -370,12 +351,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     bool isSmallPhone,
     double textScaleFactor,
   ) {
-    double getLabelFontSize() {
-      if (isDesktop) return 16;
-      if (isTablet) return 15;
-      if (isSmallPhone) return w * 0.035;
-      return w * 0.038;
-    }
+   
 
     return Align(
       alignment: Alignment.centerLeft,
@@ -397,12 +373,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     required double textScaleFactor,
     TextInputType keyboardType = TextInputType.text,
   }) {
-    double getInputFontSize() {
-      if (isDesktop) return 16;
-      if (isTablet) return 16;
-      if (isSmallPhone) return w * 0.040;
-      return w * 0.042;
-    }
+   
 
     return TextFormField(
       controller: controller,
@@ -461,12 +432,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     bool isSmallPhone,
     double textScaleFactor,
   ) {
-    double getButtonFontSize() {
-      if (isDesktop) return 18;
-      if (isTablet) return 18;
-      if (isSmallPhone) return w * 0.045;
-      return w * 0.048;
-    }
+    
 
     double getButtonHeight() {
       if (isDesktop) return 56;
@@ -482,7 +448,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
         style: ElevatedButton.styleFrom(
           backgroundColor: AppColor.buttonbackgroundcolor,
           elevation: 2,
-          shadowColor: AppColor.buttonbackgroundcolor.withOpacity(0.3),
+          shadowColor: AppColor.buttonbackgroundcolor.withValues(alpha: 0.3),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
           ),
@@ -512,12 +478,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     bool isSmallPhone,
     double textScaleFactor,
   ) {
-    double getLinkFontSize() {
-      if (isDesktop) return 16;
-      if (isTablet) return 15;
-      if (isSmallPhone) return w * 0.035;
-      return w * 0.038;
-    }
+   
 
     return GestureDetector(
       onTap: () {
@@ -547,7 +508,6 @@ class _SuccessAlertDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final double w = MediaQuery.of(context).size.width;
-    final bool isSmallPhone = w < 360;
     final bool isTablet = w >= 600 && w < 900;
     final bool isDesktop = w >= 900;
 
@@ -562,7 +522,7 @@ class _SuccessAlertDialog extends StatelessWidget {
           borderRadius: BorderRadius.circular(20),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.1),
+              color: Colors.black.withValues(alpha: 0.1),
               blurRadius: 20,
               offset: const Offset(0, 10),
             ),
@@ -582,12 +542,14 @@ class _SuccessAlertDialog extends StatelessWidget {
                   end: Alignment.bottomRight,
                   colors: [
                     AppColor.buttonbackgroundcolor,
-                    AppColor.buttonbackgroundcolor.withOpacity(0.8),
+                    AppColor.buttonbackgroundcolor.withValues(alpha: 0.8),
                   ],
                 ),
                 boxShadow: [
                   BoxShadow(
-                    color: AppColor.buttonbackgroundcolor.withOpacity(0.3),
+                    color: AppColor.buttonbackgroundcolor.withValues(
+                      alpha: 0.3,
+                    ),
                     blurRadius: 15,
                     offset: const Offset(0, 5),
                   ),
@@ -663,7 +625,9 @@ class _SuccessAlertDialog extends StatelessWidget {
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColor.buttonbackgroundcolor,
                   elevation: 2,
-                  shadowColor: AppColor.buttonbackgroundcolor.withOpacity(0.3),
+                  shadowColor: AppColor.buttonbackgroundcolor.withValues(
+                    alpha: 0.3,
+                  ),
                   padding: EdgeInsets.symmetric(
                     vertical: isDesktop ? 16 : (isTablet ? 15 : 14),
                   ),

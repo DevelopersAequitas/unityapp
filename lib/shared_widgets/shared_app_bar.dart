@@ -26,6 +26,8 @@ class SharedAppBar extends StatelessWidget implements PreferredSizeWidget {
   final TextStyle? titleStyle;
   final double elevation;
   final PreferredSizeWidget? bottom;
+  final double? leadingWidth;
+  final double? actionWidth;
 
   // Optional global components (can be extended based on need)
   final bool showCoinsBadge;
@@ -57,6 +59,8 @@ class SharedAppBar extends StatelessWidget implements PreferredSizeWidget {
     this.chatUnreadCount = 0,
     this.showConnectionRequestsBadge = false,
     this.connectionRequestsCount = 0,
+    this.leadingWidth,
+    this.actionWidth,
   });
 
   @override
@@ -111,6 +115,7 @@ class SharedAppBar extends StatelessWidget implements PreferredSizeWidget {
       title: title ?? (titleText != null ? Text(titleText!) : null),
       actions: finalActions.isNotEmpty ? finalActions : null,
       bottom: bottom,
+      leadingWidth: leadingWidth,
     );
   }
 

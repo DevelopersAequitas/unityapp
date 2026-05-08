@@ -204,7 +204,7 @@ class _MyActivityScreenState extends State<MyActivityScreen> {
               preferredSize: const Size.fromHeight(1),
               child: Container(
                 height: 1,
-                color: AppColor.divider.withOpacity(0.3),
+                color: AppColor.divider.withValues(alpha: 0.3),
               ),
             ),
           ),
@@ -356,25 +356,25 @@ class _MyActivityScreenState extends State<MyActivityScreen> {
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(scale(24)),
-        splashColor: gradientColors[0].withOpacity(0.2),
-        highlightColor: gradientColors[0].withOpacity(0.1),
+        splashColor: gradientColors[0].withValues(alpha: 0.2),
+        highlightColor: gradientColors[0].withValues(alpha: 0.1),
         child: Container(
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(scale(24)),
             border: Border.all(
-              color: Colors.grey.shade100.withOpacity(0.5),
+              color: Colors.grey.shade100.withValues(alpha: 0.5),
               width: 1.5,
             ),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withOpacity(0.06),
+                color: Colors.black.withValues(alpha: 0.06),
                 blurRadius: scale(24),
                 offset: Offset(0, scale(8)),
                 spreadRadius: 0,
               ),
               BoxShadow(
-                color: Colors.black.withOpacity(0.03),
+                color: Colors.black.withValues(alpha: 0.03),
                 blurRadius: scale(12),
                 offset: Offset(0, scale(4)),
                 spreadRadius: 0,
@@ -405,7 +405,7 @@ class _MyActivityScreenState extends State<MyActivityScreen> {
                                 shape: BoxShape.circle,
                                 gradient: RadialGradient(
                                   colors: [
-                                    gradientColors[0].withOpacity(0.15),
+                                    gradientColors[0].withValues(alpha: 0.15),
                                     Colors.transparent,
                                   ],
                                 ),
@@ -424,7 +424,9 @@ class _MyActivityScreenState extends State<MyActivityScreen> {
                                 borderRadius: BorderRadius.circular(scale(10)),
                                 boxShadow: [
                                   BoxShadow(
-                                    color: gradientColors[0].withOpacity(0.4),
+                                    color: gradientColors[0].withValues(
+                                      alpha: 0.4,
+                                    ),
                                     blurRadius: scale(8),
                                     offset: Offset(0, scale(2)),
                                     spreadRadius: 0,
@@ -449,7 +451,7 @@ class _MyActivityScreenState extends State<MyActivityScreen> {
                             vertical: scale(2),
                           ),
                           decoration: BoxDecoration(
-                            color: gradientColors[0].withOpacity(0.08),
+                            color: gradientColors[0].withValues(alpha: 0.08),
                             borderRadius: BorderRadius.circular(scale(6)),
                           ),
                           child: Text(

@@ -8,10 +8,7 @@ import '../bloc/circle_join_bloc.dart';
 class CircleJoinCategoryHierarchy extends StatelessWidget {
   final CircleJoinState state;
 
-  const CircleJoinCategoryHierarchy({
-    super.key,
-    required this.state,
-  });
+  const CircleJoinCategoryHierarchy({super.key, required this.state});
 
   @override
   Widget build(BuildContext context) {
@@ -25,12 +22,18 @@ class CircleJoinCategoryHierarchy extends StatelessWidget {
         ),
         child: Row(
           children: [
-            const Icon(Icons.info_outline, size: 18, color: AppColor.textTertiary),
+            const Icon(
+              Icons.info_outline,
+              size: 18,
+              color: AppColor.textTertiary,
+            ),
             const SizedBox(width: 8),
             Expanded(
               child: Text(
                 'No specific categories found for this circle. You can still submit your request.',
-                style: AppTypography.caption.copyWith(fontStyle: FontStyle.italic),
+                style: AppTypography.caption.copyWith(
+                  fontStyle: FontStyle.italic,
+                ),
               ),
             ),
           ],
@@ -43,7 +46,11 @@ class CircleJoinCategoryHierarchy extends StatelessWidget {
       children: [
         Row(
           children: [
-            const Icon(Icons.category_outlined, size: 18, color: AppColor.primary),
+            const Icon(
+              Icons.category_outlined,
+              size: 18,
+              color: AppColor.primary,
+            ),
             const SizedBox(width: 8),
             Text(
               'Select Hierarchy',
@@ -52,7 +59,7 @@ class CircleJoinCategoryHierarchy extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 16),
-        
+
         // Level 1: Sector
         _buildDropdown(
           context: context,
@@ -60,12 +67,16 @@ class CircleJoinCategoryHierarchy extends StatelessWidget {
           isLocked: state.isSectorLocked,
           value: state.selectedSector,
           items: state.sectors,
-          onChanged: (val) => context.read<CircleJoinBloc>().add(SelectSectorEvent(val)),
-          hintText: state.isSectorLocked ? 'Circle Base Category' : 'Select Sector',
+          onChanged: (val) =>
+              context.read<CircleJoinBloc>().add(SelectSectorEvent(val)),
+          hintText: state.isSectorLocked
+              ? 'Circle Base Category'
+              : 'Select Sector',
         ),
-        
+
         // Level 2: Industry
-        if (state.selectedSector != null && state.selectedSector!.children.isNotEmpty) ...[
+        if (state.selectedSector != null &&
+            state.selectedSector!.children.isNotEmpty) ...[
           const SizedBox(height: 16),
           _buildDropdown(
             context: context,
@@ -73,13 +84,15 @@ class CircleJoinCategoryHierarchy extends StatelessWidget {
             isLocked: false,
             value: state.selectedIndustry,
             items: state.selectedSector!.children,
-            onChanged: (val) => context.read<CircleJoinBloc>().add(SelectIndustryEvent(val)),
+            onChanged: (val) =>
+                context.read<CircleJoinBloc>().add(SelectIndustryEvent(val)),
             hintText: 'Select Industry',
           ),
         ],
-        
+
         // Level 3: Role / Specialization
-        if (state.selectedIndustry != null && state.selectedIndustry!.children.isNotEmpty) ...[
+        if (state.selectedIndustry != null &&
+            state.selectedIndustry!.children.isNotEmpty) ...[
           const SizedBox(height: 16),
           _buildDropdown(
             context: context,
@@ -87,7 +100,8 @@ class CircleJoinCategoryHierarchy extends StatelessWidget {
             isLocked: false,
             value: state.selectedRole,
             items: state.selectedIndustry!.children,
-            onChanged: (val) => context.read<CircleJoinBloc>().add(SelectRoleEvent(val)),
+            onChanged: (val) =>
+                context.read<CircleJoinBloc>().add(SelectRoleEvent(val)),
             hintText: 'Select Role',
           ),
         ],
@@ -111,14 +125,16 @@ class CircleJoinCategoryHierarchy extends StatelessWidget {
           children: [
             Text(
               label,
-              style: AppTypography.labelSmall.copyWith(color: AppColor.textSecondary),
+              style: AppTypography.labelSmall.copyWith(
+                color: AppColor.textSecondary,
+              ),
             ),
             if (isLocked) ...[
               const SizedBox(width: 8),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                 decoration: BoxDecoration(
-                  color: AppColor.primary.withOpacity(0.1),
+                  color: AppColor.primary.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(4),
                 ),
                 child: Text(
@@ -143,16 +159,26 @@ class CircleJoinCategoryHierarchy extends StatelessWidget {
           style: AppTypography.body.copyWith(
             color: isLocked ? AppColor.textPrimary : null,
           ),
-          icon: isLocked 
-            ? const Icon(Icons.lock_outline_rounded, size: 16, color: AppColor.textTertiary)
-            : const Icon(Icons.keyboard_arrow_down_rounded, color: AppColor.textSecondary),
+          icon: isLocked
+              ? const Icon(
+                  Icons.lock_outline_rounded,
+                  size: 16,
+                  color: AppColor.textTertiary,
+                )
+              : const Icon(
+                  Icons.keyboard_arrow_down_rounded,
+                  color: AppColor.textSecondary,
+                ),
           dropdownColor: AppColor.background,
-          disabledHint: value != null 
-            ? Text(
-                value.name, 
-                style: AppTypography.body.copyWith(color: AppColor.textPrimary, fontWeight: FontWeight.w600)
-              )
-            : null,
+          disabledHint: value != null
+              ? Text(
+                  value.name,
+                  style: AppTypography.body.copyWith(
+                    color: AppColor.textPrimary,
+                    fontWeight: FontWeight.w600,
+                  ),
+                )
+              : null,
         ),
       ],
     );
@@ -163,7 +189,9 @@ class CircleJoinCategoryHierarchy extends StatelessWidget {
       labelText: label,
       hintText: hint,
       hintStyle: AppTypography.inputHint,
-      labelStyle: AppTypography.inputLabel.copyWith(color: AppColor.textSecondary),
+      labelStyle: AppTypography.inputLabel.copyWith(
+        color: AppColor.textSecondary,
+      ),
       filled: true,
       fillColor: AppColor.backgroundLight,
       border: OutlineInputBorder(

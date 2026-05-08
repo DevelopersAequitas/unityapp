@@ -1,15 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:unity/models/post_model.dart';
 import 'package:unity/theme/typography/app_typography.dart';
-import 'package:unity/features/home/presentation/screens/home_screen.dart';
-import 'package:unity/screen/latest_updates_screen.dart';
-import 'package:unity/screen/my_connections_screen.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/features/home/presentation/widgets/post_card/post_card.dart';
 import 'package:unity/shared_widgets/shared_app_bar.dart';
 import 'package:unity/widgets/comment_bottom_sheet.dart';
 import 'package:unity/services/post_service.dart';
-import 'package:unity/widgets/activities_bottom_sheet.dart';
 import 'package:unity/services/peer_service.dart';
 
 class CommunityFeedScreen extends StatefulWidget {
@@ -20,7 +16,6 @@ class CommunityFeedScreen extends StatefulWidget {
 }
 
 class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
-  int _currentIndex = 1; // Feed is at index 1
   final List<PostModel> _posts = [];
   final PostService _postService = PostService();
   final PeerService _peerService = PeerService();
@@ -85,7 +80,6 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
       ]);
     });
   }
-
 
   Future<void> _handleLike(PostModel post) async {
     // Optimistically update UI
@@ -294,7 +288,9 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
                 style: OutlinedButton.styleFrom(
                   padding: const EdgeInsets.symmetric(vertical: 16),
                   side: BorderSide(
-                    color: AppColor.buttonbackgroundcolor.withOpacity(0.3),
+                    color: AppColor.buttonbackgroundcolor.withValues(
+                      alpha: 0.3,
+                    ),
                   ),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
@@ -358,7 +354,9 @@ class _CommunityFeedScreenState extends State<CommunityFeedScreen> {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Block User'),
-        content: Text('Are you sure you want to block ${post.userName}? All their posts will be removed from your feed.'),
+        content: Text(
+          'Are you sure you want to block ${post.userName}? All their posts will be removed from your feed.',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
@@ -642,4 +640,3 @@ class _ReportPostDialogState extends State<ReportPostDialog> {
     );
   }
 }
-

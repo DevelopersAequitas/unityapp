@@ -1,15 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:iconsax/iconsax.dart';
+import 'package:intl/intl.dart';
 import 'package:unity/models/post_model.dart';
 import 'package:unity/screen/member_profile_screen.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/avatar/app_avatar_sizes.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/widgets/animated_rank_avatar.dart';
+import 'package:unity/widgets/user_status_avatar.dart';
 
 class PostCardHeader extends StatelessWidget {
   final PostModel post;
   final String? currentUserId;
+  final String? currentUserDisplayName;
   final VoidCallback onReport;
   final VoidCallback onBlock;
   final VoidCallback? onDelete;
@@ -18,6 +21,7 @@ class PostCardHeader extends StatelessWidget {
     super.key,
     required this.post,
     this.currentUserId,
+    this.currentUserDisplayName,
     required this.onReport,
     required this.onBlock,
     this.onDelete,
@@ -26,7 +30,7 @@ class PostCardHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(left: 16, top: 12, right: 8, bottom: 4),
+      padding: const EdgeInsets.only(left: 8, top: 8, right: 0, bottom: 0),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -40,12 +44,20 @@ class PostCardHeader extends StatelessWidget {
   }
 
   Widget _buildAvatar(BuildContext context) {
+    final isMe = currentUserId != null && post.userId == currentUserId;
+    final resolvedName =
+        (post.userName == 'Unknown User' || post.userName.trim().isEmpty) &&
+            isMe
+        ? (currentUserDisplayName ?? 'You')
+        : post.userName;
+
     return InkWell(
       onTap: () => _navigateToProfile(context),
       borderRadius: BorderRadius.circular(AppAvatarSizes.medium),
-      child: AnimatedRankAvatar(
+      child: UserStatusAvatar(
+        userId: post.userId,
         avatarUrl: post.userAvatar,
-        userName: post.userName,
+        userName: resolvedName,
         medalRank: post.medalRank,
         size: AppAvatarSizes.getDiameter(AppAvatarSizes.medium),
       ),
@@ -53,6 +65,13 @@ class PostCardHeader extends StatelessWidget {
   }
 
   Widget _buildUserInfo(BuildContext context) {
+    final isMe = currentUserId != null && post.userId == currentUserId;
+    final resolvedName =
+        (post.userName == 'Unknown User' || post.userName.trim().isEmpty) &&
+            isMe
+        ? (currentUserDisplayName ?? 'You')
+        : post.userName;
+
     return Expanded(
       child: InkWell(
         onTap: () => _navigateToProfile(context),
@@ -60,7 +79,7 @@ class PostCardHeader extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              post.userName,
+              resolvedName,
               style: AppTypography.listTitle.copyWith(
                 fontWeight: FontWeight.w700,
                 color: AppColor.headingtext,
@@ -70,9 +89,9 @@ class PostCardHeader extends StatelessWidget {
             ),
             const SizedBox(height: 2),
             Text(
-              post.timeAgo,
+              DateFormat('dd MMM yyyy').format(post.timestamp),
               style: AppTypography.caption.copyWith(
-                color: Colors.grey.shade400,
+                color: Colors.grey.shade500,
                 fontSize: 11,
               ),
             ),
@@ -87,7 +106,7 @@ class PostCardHeader extends StatelessWidget {
       color: Colors.white,
       surfaceTintColor: Colors.white,
       elevation: 6,
-      shadowColor: Colors.black.withOpacity(0.1),
+      shadowColor: Colors.black.withValues(alpha: 0.1),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
         side: BorderSide(color: AppColor.borderLight, width: 1),

@@ -42,7 +42,7 @@ class ChatListTile extends StatelessWidget {
           children: [
             CircleAvatar(
               radius: AppAvatarSizes.large,
-              backgroundColor: AppColor.primary.withOpacity(0.1),
+              backgroundColor: AppColor.primary.withValues(alpha: 0.1),
               backgroundImage:
                   (user.profilePhotoUrl != null &&
                       user.profilePhotoUrl!.isNotEmpty)

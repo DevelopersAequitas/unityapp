@@ -224,23 +224,35 @@ class HomeScreen extends StatelessWidget {
         },
         child: BlocBuilder<HomeBloc, HomeState>(
           builder: (context, homeState) {
-            return Scaffold(
-              backgroundColor: AppColor.background,
-              appBar: const HomeAppBar(),
-              body: HomeFeed(
-                key: _feedKey,
-                profile: homeState.profile,
-                onLike: (post) => _handleLike(context, post),
-                onComment: (post) => _handleComment(context, post),
-                onShare: (post) => _handleShare(context, post),
-                onReport: (post) => _handleReport(context, post),
-                onBlock: (post) => _handleBlock(context, post),
-                onDelete: (post) {
-                  context.read<PostFeedBloc>().add(
-                    DeletePostEvent(postId: post.id),
-                  );
-                },
-              ),
+            return BlocBuilder<CoinBloc, CoinState>(
+              builder: (context, coinState) {
+                int coins = 0;
+                if (coinState is CoinLoaded) {
+                  coins = coinState.coinsBalance;
+                }
+
+                return Scaffold(
+                  backgroundColor: Color(0xFFF8F9FA),
+                  // backgroundColor: AppColor.background,
+                  appBar: const HomeAppBar(),
+                  body: HomeFeed(
+                    key: _feedKey,
+                    profile: homeState.profile,
+                    livesImpacted: homeState.totalImpactCount,
+                    coins: coins,
+                    onLike: (post) => _handleLike(context, post),
+                    onComment: (post) => _handleComment(context, post),
+                    onShare: (post) => _handleShare(context, post),
+                    onReport: (post) => _handleReport(context, post),
+                    onBlock: (post) => _handleBlock(context, post),
+                    onDelete: (post) {
+                      context.read<PostFeedBloc>().add(
+                        DeletePostEvent(postId: post.id),
+                      );
+                    },
+                  ),
+                );
+              },
             );
           },
         ),

@@ -79,7 +79,7 @@ class CircleChatInputBar extends StatelessWidget {
                     borderRadius: BorderRadius.circular(28),
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.black.withOpacity(0.05),
+                        color: Colors.black.withValues(alpha: 0.05),
                         blurRadius: 10,
                         offset: const Offset(0, 4),
                       ),
@@ -170,7 +170,7 @@ class CircleChatInputBar extends StatelessWidget {
                   color: _sendGreen,
                   boxShadow: [
                     BoxShadow(
-                      color: _sendGreen.withOpacity(0.3),
+                      color: _sendGreen.withValues(alpha: 0.3),
                       blurRadius: 8,
                       offset: const Offset(0, 4),
                     ),
@@ -299,8 +299,8 @@ class CircleChatInputBar extends StatelessWidget {
             boxShadow: [
               BoxShadow(
                 color: isCancelled
-                    ? Colors.red.withOpacity(0.1)
-                    : Colors.black.withOpacity(0.05),
+                    ? Colors.red.withValues(alpha: 0.1)
+                    : Colors.black.withValues(alpha: 0.05),
                 blurRadius: 10,
                 offset: const Offset(0, 4),
               ),

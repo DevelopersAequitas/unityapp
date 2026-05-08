@@ -116,7 +116,7 @@ Future<void> showActivitiesBottomSheet(BuildContext context) async {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
-                        'Activities',
+                        'Collabration Activities',
                         style: AppTypography.title.bold.withColor(
                           AppColor.textHeading,
                         ),
@@ -260,8 +260,8 @@ class _ActivityCard extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(scale(11)),
-        splashColor: gradientColors[0].withOpacity(0.15),
-        highlightColor: gradientColors[0].withOpacity(0.08),
+        splashColor: gradientColors[0].withValues(alpha: 0.15),
+        highlightColor: gradientColors[0].withValues(alpha: 0.08),
         child: Padding(
           padding: EdgeInsets.all(scale(1)),
           child: Container(
@@ -269,12 +269,12 @@ class _ActivityCard extends StatelessWidget {
               color: Colors.white,
               borderRadius: BorderRadius.circular(scale(11)),
               border: Border.all(
-                color: Colors.grey.shade100.withOpacity(0.7),
+                color: Colors.grey.shade100.withValues(alpha: 0.7),
                 width: 1,
               ),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withOpacity(0.02),
+                  color: Colors.black.withValues(alpha: 0.02),
                   blurRadius: scale(8),
                   offset: Offset(0, scale(2)),
                 ),
@@ -302,7 +302,7 @@ class _ActivityCard extends StatelessWidget {
                       borderRadius: BorderRadius.circular(scale(8)),
                       boxShadow: [
                         BoxShadow(
-                          color: gradientColors[0].withOpacity(0.16),
+                          color: gradientColors[0].withValues(alpha: 0.16),
                           blurRadius: scale(7),
                           offset: Offset(0, scale(2)),
                         ),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:unity/features/impact/domain/entities/impact_member.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
+import 'package:intl/intl.dart';
 
 class ImpactLeaderboardListItem extends StatelessWidget {
   final ImpactMember member;
@@ -19,7 +20,7 @@ class ImpactLeaderboardListItem extends StatelessWidget {
         border: Border.all(color: AppColor.borderLight, width: 1),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.04),
+            color: Colors.black.withValues(alpha: 0.04),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),
@@ -39,13 +40,16 @@ class ImpactLeaderboardListItem extends StatelessWidget {
               ),
             ),
           ),
-          
+
           // Avatar
           Container(
             padding: const EdgeInsets.all(2),
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              border: Border.all(color: AppColor.primary.withOpacity(0.3), width: 2),
+              border: Border.all(
+                color: AppColor.primary.withValues(alpha: 0.3),
+                width: 2,
+              ),
             ),
             child: CircleAvatar(
               radius: 24,
@@ -67,7 +71,7 @@ class ImpactLeaderboardListItem extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 16),
-          
+
           // Details
           Expanded(
             child: Column(
@@ -83,7 +87,8 @@ class ImpactLeaderboardListItem extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
-                if (member.companyName != null && member.companyName!.isNotEmpty)
+                if (member.companyName != null &&
+                    member.companyName!.isNotEmpty)
                   Text(
                     member.companyName!.toUpperCase(),
                     style: AppTypography.caption.copyWith(
@@ -98,18 +103,20 @@ class ImpactLeaderboardListItem extends StatelessWidget {
               ],
             ),
           ),
-          
+
           // Impact Score
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             decoration: BoxDecoration(
-              color: AppColor.primary.withOpacity(0.08),
+              color: AppColor.primary.withValues(alpha: 0.08),
               borderRadius: BorderRadius.circular(12),
             ),
             child: Column(
               children: [
                 Text(
-                  '${member.lifeImpactedCount}',
+                  NumberFormat.decimalPattern(
+                    'en_us',
+                  ).format(member.lifeImpactedCount),
                   style: const TextStyle(
                     color: AppColor.primary,
                     fontWeight: FontWeight.w900,

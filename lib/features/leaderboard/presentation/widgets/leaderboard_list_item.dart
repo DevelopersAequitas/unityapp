@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:unity/features/leaderboard/domain/entities/leaderboard_member.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
+import 'package:intl/intl.dart';
 
 class LeaderboardListItem extends StatelessWidget {
   final LeaderboardMember member;
@@ -18,12 +19,15 @@ class LeaderboardListItem extends StatelessWidget {
         borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.04),
+            color: Colors.black.withValues(alpha: 0.04),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),
         ],
-        border: Border.all(color: AppColor.primary.withOpacity(0.05), width: 1),
+        border: Border.all(
+          color: AppColor.primary.withValues(alpha: 0.05),
+          width: 1,
+        ),
       ),
       child: Row(
         children: [
@@ -50,7 +54,7 @@ class LeaderboardListItem extends StatelessWidget {
               shape: BoxShape.circle,
               border: Border.all(
                 color: member.rank <= 3
-                    ? _getRankColor(member.rank).withOpacity(0.5)
+                    ? _getRankColor(member.rank).withValues(alpha: 0.5)
                     : Colors.transparent,
                 width: 1.5,
               ),
@@ -60,7 +64,7 @@ class LeaderboardListItem extends StatelessWidget {
               backgroundImage: member.profilePhotoUrl != null
                   ? NetworkImage(member.profilePhotoUrl!)
                   : null,
-              backgroundColor: AppColor.primary.withOpacity(0.1),
+              backgroundColor: AppColor.primary.withValues(alpha: 0.1),
               child: member.profilePhotoUrl == null
                   ? Text(
                       member.displayName.isNotEmpty
@@ -99,7 +103,7 @@ class LeaderboardListItem extends StatelessWidget {
                       letterSpacing: 0.5,
                       fontSize: 10,
                       fontWeight: FontWeight.w700,
-                      color: AppColor.textSecondary.withOpacity(0.6),
+                      color: AppColor.textSecondary.withValues(alpha: 0.6),
                     ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -126,7 +130,9 @@ class LeaderboardListItem extends StatelessWidget {
                 Image.asset('assets/coin.png', width: 30, height: 30),
                 // const SizedBox(width: 6),
                 Text(
-                  '${member.coinsBalance}',
+                  NumberFormat.decimalPattern(
+                    'en_us',
+                  ).format(member.coinsBalance),
                   style: const TextStyle(
                     color: AppColor.textPrimary,
                     fontWeight: FontWeight.w800,

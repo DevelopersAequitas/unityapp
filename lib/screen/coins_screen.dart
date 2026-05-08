@@ -232,19 +232,6 @@ class _CoinsScreenState extends State<CoinsScreen> {
     );
   }
 
-  String _formatActivityType(String activityType) {
-    // Convert snake_case to Title Case
-    // e.g., 'business_deal' -> 'Business Deal'
-    return activityType
-        .split('_')
-        .map(
-          (word) => word.isNotEmpty
-              ? word[0].toUpperCase() + word.substring(1).toLowerCase()
-              : '',
-        )
-        .join(' ');
-  }
-
   bool _isDescriptionDuplicate(String title, String description) {
     final t = title.trim().toLowerCase();
     final d = description.trim().toLowerCase();
@@ -256,30 +243,10 @@ class _CoinsScreenState extends State<CoinsScreen> {
     return false;
   }
 
-  IconData _getIcon(String iconName) {
-    switch (iconName) {
-      case 'star':
-        return Icons.star;
-      case 'shopping_bag':
-        return Icons.shopping_bag;
-      case 'emoji_events':
-        return Icons.emoji_events;
-      case 'calendar_today':
-        return Icons.calendar_today;
-      case 'handshake':
-        return Icons.handshake;
-      case 'coins':
-        return Icons.monetization_on; // Coin icon instead of dollar sign
-      default:
-        return Icons.monetization_on; // Default to coin icon
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final mediaQuery = MediaQuery.of(context);
     final width = mediaQuery.size.width;
-    final isTablet = width >= 600;
 
     double scaleFor(double base) => base * (width / 375).clamp(0.85, 1.3);
     final double padding = scaleFor(16);
@@ -355,11 +322,13 @@ class _CoinsScreenState extends State<CoinsScreen> {
           final isRequirement = message.toLowerCase().contains('requirement');
           final isTimeline = message.toLowerCase().contains('timeline');
           if (isRequirement &&
-              !(await SettingsPreferencesService.getRequirementAlerts()))
+              !(await SettingsPreferencesService.getRequirementAlerts())) {
             return;
+          }
           if (isTimeline &&
-              !(await SettingsPreferencesService.getTimelineAlerts()))
+              !(await SettingsPreferencesService.getTimelineAlerts())) {
             return;
+          }
 
           if (mounted) {
             setState(() {

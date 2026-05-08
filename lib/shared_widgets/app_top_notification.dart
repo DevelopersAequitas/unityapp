@@ -12,7 +12,7 @@ class AppTopNotification {
     required VoidCallback onTap,
   }) {
     final overlay = Overlay.of(context);
-    
+
     // Remove existing if any
     _currentEntry?.remove();
     _currentEntry = null;
@@ -70,10 +70,7 @@ class _NotificationWidgetState extends State<_NotificationWidget>
     _offsetAnimation = Tween<Offset>(
       begin: const Offset(0, -1.5),
       end: Offset.zero,
-    ).animate(CurvedAnimation(
-      parent: _controller,
-      curve: Curves.easeOutBack,
-    ));
+    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeOutBack));
 
     _controller.forward();
 
@@ -110,13 +107,13 @@ class _NotificationWidgetState extends State<_NotificationWidget>
                 borderRadius: BorderRadius.circular(16),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withOpacity(0.1),
+                    color: Colors.black.withValues(alpha: 0.1),
                     blurRadius: 20,
                     offset: const Offset(0, 10),
                   ),
                 ],
                 border: Border.all(
-                  color: AppColor.primary.withOpacity(0.1),
+                  color: AppColor.primary.withValues(alpha: 0.1),
                   width: 1,
                 ),
               ),
@@ -125,7 +122,7 @@ class _NotificationWidgetState extends State<_NotificationWidget>
                   Container(
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                      color: AppColor.primary.withOpacity(0.1),
+                      color: AppColor.primary.withValues(alpha: 0.1),
                       shape: BoxShape.circle,
                     ),
                     child: const Icon(

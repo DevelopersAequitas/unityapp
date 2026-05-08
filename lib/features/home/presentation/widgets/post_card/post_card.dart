@@ -14,6 +14,7 @@ class PostCard extends StatelessWidget {
   final VoidCallback onBlock;
   final VoidCallback? onDelete;
   final String? currentUserId;
+  final String? currentUserDisplayName;
 
   const PostCard({
     super.key,
@@ -25,6 +26,7 @@ class PostCard extends StatelessWidget {
     required this.onBlock,
     this.onDelete,
     this.currentUserId,
+    this.currentUserDisplayName,
   });
 
   void _handleDoubleTap() {
@@ -36,7 +38,7 @@ class PostCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: const BorderRadius.only(
@@ -45,7 +47,7 @@ class PostCard extends StatelessWidget {
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.06),
+            color: Colors.black.withValues(alpha: 0.06),
             blurRadius: 20,
             offset: const Offset(0, 0),
             spreadRadius: 1,
@@ -58,6 +60,7 @@ class PostCard extends StatelessWidget {
           PostCardHeader(
             post: post,
             currentUserId: currentUserId,
+            currentUserDisplayName: currentUserDisplayName,
             onReport: onReport,
             onBlock: onBlock,
             onDelete: onDelete,

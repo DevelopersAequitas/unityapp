@@ -4,9 +4,14 @@ import 'package:flutter/material.dart';
 import 'package:iconsax/iconsax.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity/features/meetings/presentation/screens/meeting_schedule_screen.dart';
+import 'package:unity/features/welcome_creative/presentation/screens/welcome_creative_template_screen.dart';
+import 'package:unity/features/welcome_creative/presentation/widgets/welcome_creative_card.dart';
 import 'package:unity/models/profile_model.dart';
+import 'package:unity/screen/blocked_users_screen.dart';
+import 'package:unity/screen/invoice_list_screen.dart';
 import 'package:unity/theme/avatar/app_avatar_sizes.dart';
 import 'package:unity/widgets/animated_rank_avatar.dart';
+import 'package:unity/widgets/user_status_avatar.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:unity/bloc/coin/coin_bloc.dart';
 import 'package:unity/bloc/coin/coin_event.dart';
@@ -20,7 +25,7 @@ import 'package:unity/screen/timeline_feed_screen.dart';
 import 'package:unity/screen/settings_screen.dart';
 import 'package:unity/screen/ask_form_screen.dart';
 import 'package:share_plus/share_plus.dart';
-import 'package:unity/utils/dialog_utils.dart'; 
+import 'package:unity/utils/dialog_utils.dart';
 
 class HomeDrawer extends StatefulWidget {
   const HomeDrawer({super.key});
@@ -104,6 +109,7 @@ class _HomeDrawerState extends State<HomeDrawer> {
                 data['medal_rank']?.toString() ??
                 data['rank']?.toString() ??
                 data['medalRank']?.toString(),
+            referralCode: data['referral_code']?.toString(),
             isOwnProfile: true,
           );
           _cachedProfile = _profile;
@@ -130,57 +136,6 @@ class _HomeDrawerState extends State<HomeDrawer> {
     }
     return 'assets/peersuser.png';
   }
-
-  // void _showFullScreenImage(BuildContext context, String imageUrl) {
-  //   Navigator.of(context).push(
-  //     MaterialPageRoute(
-  //       builder: (context) => Scaffold(
-  //         backgroundColor: Colors.black,
-  //         appBar: AppBar(
-  //           backgroundColor: Colors.black,
-  //           iconTheme: const IconThemeData(color: Colors.white),
-  //           elevation: 0,
-  //         ),
-  //         body: Center(
-  //           child: InteractiveViewer(
-  //             minScale: 0.5,
-  //             maxScale: 4.0,
-  //             child: Image.network(
-  //               imageUrl,
-  //               fit: BoxFit.contain,
-  //               loadingBuilder: (_, child, prog) => prog == null
-  //                   ? child
-  //                   : const Center(
-  //                       child: CircularProgressIndicator(
-  //                         valueColor: AlwaysStoppedAnimation(Colors.white),
-  //                       ),
-  //                     ),
-  //               errorBuilder: (_, __, ___) => Center(
-  //                 child: Column(
-  //                   mainAxisAlignment: MainAxisAlignment.center,
-  //                   children: [
-  //                     const Icon(
-  //                       Icons.broken_image_rounded,
-  //                       size: 64,
-  //                       color: Colors.white70,
-  //                     ),
-  //                     const SizedBox(height: 16),
-  //                     Text(
-  //                       'Failed',
-  //                       style: AppTypography.bodyLarge.copyWith(
-  //                         color: Colors.white70,
-  //                       ),
-  //                     ),
-  //                   ],
-  //                 ),
-  //               ),
-  //             ),
-  //           ),
-  //         ),
-  //       ),
-  //     ),
-  //   );
-  // }
 
   Future<void> _loadMeetingRequestsCount() async {
     try {
@@ -487,7 +442,8 @@ class _HomeDrawerState extends State<HomeDrawer> {
                                       );
                                     }
                                   },
-                                  child: AnimatedRankAvatar(
+                                  child: UserStatusAvatar(
+                                    userId: _profile!.id,
                                     avatarUrl: _profile!.avatar,
                                     userName: _profile!.fullName,
                                     showRank:
@@ -638,6 +594,54 @@ class _HomeDrawerState extends State<HomeDrawer> {
                       context,
                       MaterialPageRoute(
                         builder: (context) => const MeetingScheduleScreen(),
+                      ),
+                    );
+                  },
+                ),
+
+                _buildDrawerMenuItem(
+                  icon: Iconsax.receipt_2,
+                  title: 'Invoices',
+                  onTap: () {
+                    Navigator.pop(context);
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => const InvoiceListScreen(),
+                      ),
+                    );
+                  },
+                ),
+
+                _buildDrawerMenuItem(
+                  icon: Iconsax.user_minus,
+                  title: 'Blocked Users',
+                  onTap: () {
+                    Navigator.pop(context);
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => const BlockedUsersView(),
+                      ),
+                    );
+                  },
+                ),
+                _buildDrawerMenuItem(
+                  icon: Iconsax.magicpen,
+                  title: 'Welcome Creative',
+                  onTap: () {
+                    Navigator.pop(context);
+                    if (_profile == null) return;
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => WelcomeCreativeTemplateScreen(
+                          membershipTier: _profile!.medalRank ?? 'Unity Peer',
+                          memberName: _profile!.fullName,
+                          avatarUrl: _profile!.avatar,
+                          designation: _profile!.designation,
+                          companyName: _profile!.companyName,
+                        ),
                       ),
                     );
                   },

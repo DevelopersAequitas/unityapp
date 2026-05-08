@@ -3,9 +3,8 @@ import 'package:unity/screen/member_profile_screen.dart';
 import 'package:unity/shared_widgets/shared_app_bar.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
-import 'package:unity/features/profile/presentation/screens/profile_screen.dart';
 import 'package:unity/models/circle_model.dart';
-import 'package:unity/widgets/animated_rank_avatar.dart';
+import 'package:unity/services/connection_service.dart';
 
 class CircleMembersScreen extends StatefulWidget {
   final CircleModel circle;
@@ -18,6 +17,7 @@ class CircleMembersScreen extends StatefulWidget {
 
 class _CircleMembersScreenState extends State<CircleMembersScreen> {
   final TextEditingController _searchController = TextEditingController();
+  final ConnectionService _connectionService = ConnectionService();
   List<CircleMember> _filteredMembers = [];
 
   @override
@@ -109,64 +109,199 @@ class _CircleMembersScreenState extends State<CircleMembersScreen> {
 
           // Members List
           Expanded(
-            child: ListView.builder(
+            child: ListView.separated(
               padding: EdgeInsets.symmetric(horizontal: padding),
               itemCount: _filteredMembers.length,
+              separatorBuilder: (context, index) =>
+                  Divider(height: 1, color: Colors.grey.shade100, indent: 70),
               itemBuilder: (context, index) {
                 final member = _filteredMembers[index];
-                return Card(
-                  margin: EdgeInsets.only(bottom: scaleFor(12)),
-                  elevation: 0,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    side: BorderSide(color: Colors.grey.shade200),
-                  ),
-                  child: ListTile(
-                    contentPadding: EdgeInsets.all(scaleFor(12)),
-                    leading: AnimatedRankAvatar(
-                      avatarUrl: member.avatar,
-                      userName: member.name,
-                      size: scaleFor(50),
-                    ),
-                    title: Text(member.name, style: AppTypography.titleSmall),
-                    subtitle: Text(
-                      member.username,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTypography.body.withColor(Colors.grey.shade600),
-                    ),
-                    trailing: Container(
-                      padding: EdgeInsets.all(scaleFor(6)),
-                      decoration: BoxDecoration(
-                        color: AppColor.backgroundLight,
-                        borderRadius: BorderRadius.circular(scaleFor(6)),
-                      ),
-                      child: Icon(
-                        Icons.arrow_forward_ios,
-                        size: scaleFor(12),
-                        color: AppColor.iconSecondary,
-                      ),
-                    ),
-                    onTap: () {
-                      if (!widget.circle.isJoined) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text(
-                              'You are not a member of this circle. Join the circle to view member profiles.',
-                            ),
-                            backgroundColor: AppColor.buttonbackgroundcolor,
+                return InkWell(
+                  onTap: () {
+                    if (!widget.circle.isJoined) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text(
+                            'You are not a member of this circle. Join the circle to view member profiles.',
                           ),
-                        );
-                        return;
-                      }
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) =>
-                              MemberProfileScreen(memberId: member.id),
+                          backgroundColor: AppColor.buttonbackgroundcolor,
                         ),
                       );
-                    },
+                      return;
+                    }
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) =>
+                            MemberProfileScreen(memberId: member.id),
+                      ),
+                    );
+                  },
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    child: Row(
+                      children: [
+                        // Custom Avatar with Blue Ring
+                        Container(
+                          width: 52,
+                          height: 52,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: const Color(
+                                0xFF1E60BF,
+                              ).withValues(alpha: 0.3),
+                              width: 1.5,
+                            ),
+                          ),
+                          padding: const EdgeInsets.all(2),
+                          child: Container(
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color:
+                                  (member.avatar.isNotEmpty &&
+                                      member.avatar != 'null')
+                                  ? Colors.grey.shade100
+                                  : const Color(0xFF1E60BF),
+                            ),
+                            child: ClipOval(
+                              child:
+                                  (member.avatar.isNotEmpty &&
+                                      member.avatar != 'null')
+                                  ? Image.network(
+                                      member.avatar,
+                                      fit: BoxFit.cover,
+                                      errorBuilder:
+                                          (context, error, stackTrace) =>
+                                              Center(
+                                                child: Text(
+                                                  member.name.isNotEmpty
+                                                      ? member.name[0]
+                                                            .toUpperCase()
+                                                      : '?',
+                                                  style: const TextStyle(
+                                                    color: Colors.white,
+                                                    fontWeight: FontWeight.bold,
+                                                    fontSize: 18,
+                                                  ),
+                                                ),
+                                              ),
+                                    )
+                                  : Center(
+                                      child: Text(
+                                        member.name.isNotEmpty
+                                            ? member.name[0].toUpperCase()
+                                            : '?',
+                                        style: const TextStyle(
+                                          color: Colors.white,
+                                          fontWeight: FontWeight.bold,
+                                          fontSize: 18,
+                                        ),
+                                      ),
+                                    ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                member.name.toUpperCase(),
+                                style: AppTypography.titleSmall.bold.copyWith(
+                                  color: const Color(0xFF0D1B2A),
+                                  fontSize: 14,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              const SizedBox(height: 4),
+                              Row(
+                                children: [
+                                  Icon(
+                                    Icons.business_center_outlined,
+                                    size: 14,
+                                    color: Colors.grey.shade500,
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Expanded(
+                                    child: Text(
+                                      member.companyName ?? member.username,
+                                      style: AppTypography.bodySmall.copyWith(
+                                        color: Colors.grey.shade600,
+                                      ),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Material(
+                          color: const Color(0xFF1E60BF),
+                          borderRadius: BorderRadius.circular(8),
+                          child: InkWell(
+                            onTap: () async {
+                              try {
+                                await _connectionService.sendConnectionRequest(
+                                  member.id,
+                                );
+                                if (context.mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text(
+                                        'Request sent to ${member.name}',
+                                      ),
+                                      backgroundColor: AppColor.success,
+                                    ),
+                                  );
+                                }
+                              } catch (e) {
+                                if (context.mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text(
+                                        'Failed to send request: $e',
+                                      ),
+                                      backgroundColor: AppColor.error,
+                                    ),
+                                  );
+                                }
+                              }
+                            },
+                            borderRadius: BorderRadius.circular(8),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 8,
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(
+                                    Icons.person_add_alt_1_rounded,
+                                    size: 16,
+                                    color: Colors.white,
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Text(
+                                    'Connect',
+                                    style: AppTypography.label.bold.copyWith(
+                                      color: Colors.white,
+                                      fontSize: 12,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 );
               },

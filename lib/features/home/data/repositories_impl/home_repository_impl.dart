@@ -6,7 +6,6 @@ import 'package:unity/services/circle_service.dart';
 import 'package:unity/services/connection_service.dart';
 import 'package:unity/services/impact_service.dart';
 import 'package:unity/services/p2p_meeting_service.dart';
-import 'package:unity/services/settings_preferences_service.dart';
 import 'package:unity/services/profile_service.dart';
 import 'package:unity/core/constants/api_endpoints.dart';
 

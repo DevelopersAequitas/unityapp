@@ -3,6 +3,7 @@ import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/widgets/rank_badge_widget.dart';
 import 'package:unity/widgets/voice_message_player.dart';
+import 'package:unity/widgets/user_status_avatar.dart';
 
 enum ChatAttachmentType { image, video, voice, file }
 
@@ -23,6 +24,7 @@ class UnifiedChatBubble extends StatelessWidget {
   final String content;
   final String time;
   final bool isMine;
+  final String? senderId;
   final String? senderName;
   final String? senderAvatar;
   final String? senderMedal;
@@ -36,12 +38,15 @@ class UnifiedChatBubble extends StatelessWidget {
   final Function(String url, String name)? onShowFullScreenImage;
   final Function(String url)? onPlayVideo;
 
+  final bool isLeadership;
+
   const UnifiedChatBubble({
     super.key,
     required this.id,
     required this.content,
     required this.time,
     required this.isMine,
+    this.senderId,
     this.senderName,
     this.senderAvatar,
     this.senderMedal,
@@ -54,21 +59,37 @@ class UnifiedChatBubble extends StatelessWidget {
     required this.onSelectionTap,
     this.onShowFullScreenImage,
     this.onPlayVideo,
+    this.isLeadership = false,
   });
 
   @override
   Widget build(BuildContext context) {
     final bool hasAttachments = attachments.isNotEmpty;
-    final bool hasContent = content.trim().isNotEmpty && !content.startsWith('[Sending');
+    final bool hasContent =
+        content.trim().isNotEmpty && !content.startsWith('[Sending');
+
+    // WhatsApp style colors
+    final Color bubbleColor = isMine
+        ? (isLeadership
+              ? AppColor.chatLeadersSentBubble
+              : AppColor.chatSentBubble)
+        : AppColor.chatReceivedBubble;
+
+    final Color textColor = AppColor.textPrimary;
+    final Color timeColor = AppColor.textSecondary;
 
     return GestureDetector(
       onLongPress: onLongPress,
       onTap: isSelectionMode ? onSelectionTap : onTap,
       child: Container(
-        color: isSelected ? AppColor.primary.withOpacity(0.08) : Colors.transparent,
+        color: isSelected
+            ? AppColor.primary.withValues(alpha: 0.08)
+            : Colors.transparent,
         padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 12),
         child: Row(
-          mainAxisAlignment: isMine ? MainAxisAlignment.end : MainAxisAlignment.start,
+          mainAxisAlignment: isMine
+              ? MainAxisAlignment.end
+              : MainAxisAlignment.start,
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
             // Selection indicator
@@ -76,7 +97,9 @@ class UnifiedChatBubble extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.only(right: 12, bottom: 8),
                 child: Icon(
-                  isSelected ? Icons.check_circle : Icons.radio_button_unchecked,
+                  isSelected
+                      ? Icons.check_circle
+                      : Icons.radio_button_unchecked,
                   color: isSelected ? AppColor.primary : AppColor.textTertiary,
                   size: 22,
                 ),
@@ -90,7 +113,9 @@ class UnifiedChatBubble extends StatelessWidget {
 
             Flexible(
               child: Column(
-                crossAxisAlignment: isMine ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+                crossAxisAlignment: isMine
+                    ? CrossAxisAlignment.end
+                    : CrossAxisAlignment.start,
                 children: [
                   // Sender Name & Rank (Only for others in group/circle chats)
                   if (!isMine && senderName != null)
@@ -102,12 +127,17 @@ class UnifiedChatBubble extends StatelessWidget {
                           Flexible(
                             child: Text(
                               senderName!,
-                              style: AppTypography.captionSmall.semiBold.withColor(AppColor.primary),
+                              style: AppTypography.captionSmall.semiBold
+                                  .withColor(AppColor.primary),
                               overflow: TextOverflow.ellipsis,
                             ),
                           ),
                           if (senderMedal != null)
-                            RankBadgeWidget(rank: senderMedal!, size: 20, padding: 4),
+                            RankBadgeWidget(
+                              rank: senderMedal!,
+                              size: 20,
+                              padding: 4,
+                            ),
                         ],
                       ),
                     ),
@@ -118,25 +148,18 @@ class UnifiedChatBubble extends StatelessWidget {
                       maxWidth: MediaQuery.of(context).size.width * 0.78,
                     ),
                     decoration: BoxDecoration(
-                      gradient: isMine
-                          ? const LinearGradient(
-                              colors: [AppColor.primary, AppColor.primaryLight],
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
-                            )
-                          : null,
-                      color: isMine ? null : Colors.white,
+                      color: bubbleColor,
                       borderRadius: BorderRadius.only(
-                        topLeft: const Radius.circular(18),
-                        topRight: const Radius.circular(18),
-                        bottomLeft: Radius.circular(isMine ? 18 : 4),
-                        bottomRight: Radius.circular(isMine ? 4 : 18),
+                        topLeft: const Radius.circular(16),
+                        topRight: const Radius.circular(16),
+                        bottomLeft: Radius.circular(isMine ? 16 : 4),
+                        bottomRight: Radius.circular(isMine ? 4 : 16),
                       ),
                       boxShadow: [
                         BoxShadow(
-                          color: Colors.black.withOpacity(0.06),
-                          blurRadius: 6,
-                          offset: const Offset(0, 3),
+                          color: Colors.black.withValues(alpha: 0.04),
+                          blurRadius: 4,
+                          offset: const Offset(0, 2),
                         ),
                       ],
                     ),
@@ -156,7 +179,10 @@ class UnifiedChatBubble extends StatelessWidget {
 
                           // Text Content & Metadata
                           Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 10,
+                            ),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.end,
                               children: [
@@ -164,7 +190,7 @@ class UnifiedChatBubble extends StatelessWidget {
                                   Text(
                                     content,
                                     style: AppTypography.bodyMedium.withColor(
-                                      isMine ? Colors.white : AppColor.textPrimary,
+                                      textColor,
                                     ),
                                   ),
                                 const SizedBox(height: 4),
@@ -173,17 +199,20 @@ class UnifiedChatBubble extends StatelessWidget {
                                   children: [
                                     Text(
                                       time,
-                                      style: AppTypography.captionSmall.copyWith(
-                                        fontSize: 10,
-                                        color: isMine ? Colors.white.withOpacity(0.8) : AppColor.textSecondary,
-                                      ),
+                                      style: AppTypography.captionSmall
+                                          .copyWith(
+                                            fontSize: 10,
+                                            color: timeColor,
+                                          ),
                                     ),
                                     if (isMine) ...[
                                       const SizedBox(width: 4),
                                       Icon(
                                         isRead ? Icons.done_all : Icons.done,
                                         size: 14,
-                                        color: isRead ? Colors.lightBlueAccent : Colors.white.withOpacity(0.8),
+                                        color: isRead
+                                            ? Colors.blue
+                                            : AppColor.textTertiary,
                                       ),
                                     ],
                                   ],
@@ -205,6 +234,16 @@ class UnifiedChatBubble extends StatelessWidget {
   }
 
   Widget _buildAvatar() {
+    if (senderId != null && senderAvatar != null) {
+      return UserStatusAvatar(
+        userId: senderId!,
+        avatarUrl: senderAvatar!,
+        userName: senderName,
+        size: 34,
+        showRank: false,
+      );
+    }
+
     return Container(
       width: 34,
       height: 34,
@@ -214,13 +253,16 @@ class UnifiedChatBubble extends StatelessWidget {
         border: Border.all(color: Colors.white, width: 2),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.1),
+            color: Colors.black.withValues(alpha: 0.1),
             blurRadius: 4,
             offset: const Offset(0, 2),
           ),
         ],
         image: senderAvatar != null && senderAvatar!.isNotEmpty
-            ? DecorationImage(image: NetworkImage(senderAvatar!), fit: BoxFit.cover)
+            ? DecorationImage(
+                image: NetworkImage(senderAvatar!),
+                fit: BoxFit.cover,
+              )
             : null,
       ),
       child: senderAvatar == null || senderAvatar!.isEmpty
@@ -236,17 +278,22 @@ class UnifiedChatBubble extends StatelessWidget {
     return _buildAttachmentsGrid(context);
   }
 
-  Widget _buildSingleAttachment(BuildContext context, UnifiedAttachment attachment) {
+  Widget _buildSingleAttachment(
+    BuildContext context,
+    UnifiedAttachment attachment,
+  ) {
     switch (attachment.type) {
       case ChatAttachmentType.image:
         return GestureDetector(
-          onTap: () => onShowFullScreenImage?.call(attachment.url, attachment.name),
+          onTap: () =>
+              onShowFullScreenImage?.call(attachment.url, attachment.name),
           child: Image.network(
             attachment.url,
             width: double.infinity,
             height: 200,
             fit: BoxFit.cover,
-            errorBuilder: (_, __, ___) => _buildErrorPlaceholder(attachment.name),
+            errorBuilder: (_, __, ___) =>
+                _buildErrorPlaceholder(attachment.name),
           ),
         );
       case ChatAttachmentType.video:
@@ -259,7 +306,11 @@ class UnifiedChatBubble extends StatelessWidget {
                 height: 180,
                 width: double.infinity,
                 color: Colors.black12,
-                child: const Icon(Icons.video_library_outlined, size: 40, color: Colors.grey),
+                child: const Icon(
+                  Icons.video_library_outlined,
+                  size: 40,
+                  color: Colors.grey,
+                ),
               ),
               const CircleAvatar(
                 backgroundColor: Colors.white70,
@@ -269,11 +320,14 @@ class UnifiedChatBubble extends StatelessWidget {
           ),
         );
       case ChatAttachmentType.voice:
-        return VoiceMessagePlayer(audioUrl: attachment.url, duration: "Voice Note");
+        return VoiceMessagePlayer(
+          audioUrl: attachment.url,
+          duration: "Voice Note",
+        );
       case ChatAttachmentType.file:
         return Container(
           padding: const EdgeInsets.all(12),
-          color: Colors.black.withOpacity(0.05),
+          color: Colors.black.withValues(alpha: 0.05),
           child: Row(
             children: [
               const Icon(Icons.insert_drive_file, color: AppColor.primary),

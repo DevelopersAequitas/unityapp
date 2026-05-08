@@ -161,11 +161,7 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
 
     return Scaffold(
       backgroundColor: AppColor.white,
-      appBar: SharedAppBar(
-        backgroundColor: AppColor.white,
-        elevation: 0, 
-      
-      ),
+      appBar: SharedAppBar(backgroundColor: AppColor.white, elevation: 0),
       body: SafeArea(
         minimum: EdgeInsets.only(bottom: keyboardVisible ? 8 : 0),
         child: SingleChildScrollView(
@@ -463,7 +459,7 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
         style: ElevatedButton.styleFrom(
           backgroundColor: AppColor.buttonbackgroundcolor,
           elevation: 2,
-          shadowColor: AppColor.buttonbackgroundcolor.withOpacity(0.3),
+          shadowColor: AppColor.buttonbackgroundcolor.withValues(alpha: 0.3),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
           ),

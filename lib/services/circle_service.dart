@@ -101,7 +101,7 @@ class CircleService {
   /// Returns the list of circles from `items[].circle`.
   Future<List<CircleModel>> fetchMyCircles() async {
     try {
-      final response = await _apiService.get('/my-circles', requiresAuth: true);
+      final response = await _apiService.get('/circles/my', requiresAuth: true);
 
       if (response.statusCode == 200 || response.statusCode == 201) {
         final dynamic decoded = jsonDecode(response.body);
@@ -553,7 +553,12 @@ class CircleService {
         launchDate: (json['launch_date'] ?? '').toString(),
         meetingDate: (json['meeting_date'] ?? '').toString(),
         meetingRepeat: (json['meeting_repeat'] ?? '').toString(),
-        cityState: cityObj is Map<String, dynamic> ? '${cityObj['name'] ?? ''}, ${cityObj['state'] ?? ''}' : (json['city_state'] ?? json['location'] ?? '').toString(),
+        cityState: cityObj is Map<String, dynamic> 
+            ? '${cityObj['name'] ?? ''}, ${cityObj['state'] ?? ''}' 
+            : (json['city_state'] ?? json['location'] ?? '').toString(),
+        cityName: cityObj is Map<String, dynamic>
+            ? (cityObj['name'] ?? '').toString()
+            : (json['city_state'] ?? json['location'] ?? '').toString().split(',').first.trim(),
         founderName: founderJson is Map<String, dynamic> ? (founderJson['display_name'] ?? founderJson['name'] ?? '') : (json['founder_name'] ?? '').toString(),
         founderCity: founderJson is Map<String, dynamic> ? (founderJson['city'] ?? '') : (json['founder_city'] ?? '').toString(),
         founderCompany: founderJson is Map<String, dynamic> ? (founderJson['company_name'] ?? '') : (json['founder_company'] ?? '').toString(),
@@ -607,6 +612,7 @@ class CircleService {
         name: name,
         username: username,
         avatar: avatar,
+        companyName: company,
         role: role,
         bio: bio,
         medalRank: (user['medal_rank'] ?? user['rank'] ?? '').toString(),

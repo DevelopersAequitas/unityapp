@@ -13,4 +13,5 @@ abstract class RequirementRepository {
     required String cityName,
     required String? mediaId,
   });
+  Future<Requirement> getRequirementById(String id);
 }

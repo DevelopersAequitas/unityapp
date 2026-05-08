@@ -57,7 +57,8 @@ class ProfilePostsGrid extends StatelessWidget {
           Image.network(
             url,
             fit: BoxFit.cover,
-            errorBuilder: (_, __, ___) => Container(color: Colors.grey.shade200),
+            errorBuilder: (_, __, ___) =>
+                Container(color: Colors.grey.shade200),
           )
         else
           Container(color: Colors.grey.shade200),
@@ -82,9 +83,11 @@ class ProfilePostsGrid extends StatelessWidget {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(Icons.grid_off_outlined, 
-               size: scaleFor(64), 
-               color: AppColor.textTertiary.withOpacity(0.5)),
+          Icon(
+            Icons.grid_off_outlined,
+            size: scaleFor(64),
+            color: AppColor.textTertiary.withValues(alpha: 0.5),
+          ),
           SizedBox(height: scaleFor(16)),
           Text(
             'No Posts Yet',

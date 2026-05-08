@@ -43,38 +43,50 @@ class CircleLeadershipChatScreen extends StatelessWidget {
           }
 
           return Scaffold(
-            backgroundColor: Colors.white,
+            backgroundColor: AppColor.chatBackground,
             appBar: SharedAppBar(
               backgroundColor: Colors.white,
               iconColor: AppColor.textPrimary,
               canShowBack: true,
               leading: isSelectionMode
                   ? IconButton(
-                      icon: const Icon(Icons.close, color: AppColor.textPrimary),
-                      onPressed: () =>
-                          context.read<LeadershipChatBloc>().add(const LeadershipSelectionModeToggled()),
+                      icon: const Icon(
+                        Icons.close,
+                        color: AppColor.textPrimary,
+                      ),
+                      onPressed: () => context.read<LeadershipChatBloc>().add(
+                        const LeadershipSelectionModeToggled(),
+                      ),
                     )
                   : null,
               title: isSelectionMode
                   ? Text(
                       '$selectedCount selected',
-                      style: AppTypography.bodyLarge.semiBold.withColor(AppColor.textPrimary),
+                      style: AppTypography.bodyLarge.semiBold.withColor(
+                        AppColor.textPrimary,
+                      ),
                     )
                   : _AppBarTitle(circle: circle),
               actions: [
                 if (isSelectionMode)
                   IconButton(
-                    icon: const Icon(Icons.delete_outline_rounded, color: AppColor.error),
-                    onPressed: () => _showDeleteOptions(context, state as LeadershipChatLoaded),
+                    icon: const Icon(
+                      Icons.delete_outline_rounded,
+                      color: AppColor.error,
+                    ),
+                    onPressed: () => _showDeleteOptions(
+                      context,
+                      state as LeadershipChatLoaded,
+                    ),
                   ),
               ],
             ),
             body: Column(
               children: [
-                Expanded(
-                  child: _MessageList(circle: circle),
-                ),
-                if (state is LeadershipChatLoaded && state.canSendMessage && !isSelectionMode)
+                Expanded(child: _MessageList(circle: circle)),
+                if (state is LeadershipChatLoaded &&
+                    state.canSendMessage &&
+                    !isSelectionMode)
                   _LeadershipChatInput(circleId: circle.id),
                 if (state is LeadershipChatLoaded && !state.canSendMessage)
                   _ReadUserInfo(),
@@ -105,18 +117,27 @@ class CircleLeadershipChatScreen extends StatelessWidget {
               title: const Text('Delete for me'),
               onTap: () {
                 context.read<LeadershipChatBloc>().add(
-                  DeleteLeadershipMessagesEvent(state.selectedMessageIds.toList(), forEveryone: false)
+                  DeleteLeadershipMessagesEvent(
+                    state.selectedMessageIds.toList(),
+                    forEveryone: false,
+                  ),
                 );
                 Navigator.pop(bottomContext);
               },
             ),
             if (allMine)
               ListTile(
-                leading: const Icon(Icons.delete_forever_outlined, color: AppColor.error),
+                leading: const Icon(
+                  Icons.delete_forever_outlined,
+                  color: AppColor.error,
+                ),
                 title: const Text('Delete for everyone'),
                 onTap: () {
                   context.read<LeadershipChatBloc>().add(
-                    DeleteLeadershipMessagesEvent(state.selectedMessageIds.toList(), forEveryone: true)
+                    DeleteLeadershipMessagesEvent(
+                      state.selectedMessageIds.toList(),
+                      forEveryone: true,
+                    ),
                   );
                   Navigator.pop(bottomContext);
                 },
@@ -141,16 +162,13 @@ class _AppBarTitle extends StatelessWidget {
           width: 40,
           height: 40,
           decoration: BoxDecoration(
-            color: AppColor.primary.withOpacity(0.1),
+            color: AppColor.primary.withValues(alpha: 0.1),
             shape: BoxShape.circle,
           ),
           child: ClipOval(
             child: Padding(
               padding: const EdgeInsets.all(8.0),
-              child: Image.asset(
-                'assets/circlelogo.png',
-                fit: BoxFit.contain,
-              ),
+              child: Image.asset('assets/circlelogo.png', fit: BoxFit.contain),
             ),
           ),
         ),
@@ -161,7 +179,12 @@ class _AppBarTitle extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(circle.name, style: AppTypography.bodyMedium.semiBold),
-              Text('Leadership Chat', style: AppTypography.captionSmall.withColor(AppColor.textSecondary)),
+              Text(
+                'Leadership Chat',
+                style: AppTypography.captionSmall.withColor(
+                  AppColor.textSecondary,
+                ),
+              ),
             ],
           ),
         ),
@@ -179,7 +202,9 @@ class _MessageList extends StatelessWidget {
     return BlocBuilder<LeadershipChatBloc, LeadershipChatState>(
       builder: (context, state) {
         if (state is LeadershipChatLoading) {
-          return const Center(child: CircularProgressIndicator(color: AppColor.primary));
+          return const Center(
+            child: CircularProgressIndicator(color: AppColor.primary),
+          );
         } else if (state is LeadershipChatError) {
           return Center(child: Text(state.message));
         } else if (state is LeadershipChatNotAuthorized) {
@@ -198,7 +223,7 @@ class _MessageList extends StatelessWidget {
               final message = messages[index];
               final isSelected = state.selectedMessageIds.contains(message.id);
               return _MessageBubble(
-                message: message, 
+                message: message,
                 isSelectionMode: state.isSelectionMode,
                 isSelected: isSelected,
               );
@@ -221,7 +246,7 @@ class _MessageList extends StatelessWidget {
               width: 80,
               height: 80,
               decoration: BoxDecoration(
-                color: AppColor.primary.withOpacity(0.1),
+                color: AppColor.primary.withValues(alpha: 0.1),
                 shape: BoxShape.circle,
               ),
               child: ClipOval(
@@ -253,9 +278,16 @@ class _MessageList extends StatelessWidget {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(Icons.chat_bubble_outline_rounded, size: 48, color: AppColor.primary.withOpacity(0.2)),
+          Icon(
+            Icons.chat_bubble_outline_rounded,
+            size: 48,
+            color: AppColor.primary.withValues(alpha: 0.2),
+          ),
           const SizedBox(height: 16),
-          Text('No messages yet', style: AppTypography.bodyMedium.withColor(AppColor.textSecondary)),
+          Text(
+            'No messages yet',
+            style: AppTypography.bodyMedium.withColor(AppColor.textSecondary),
+          ),
         ],
       ),
     );
@@ -268,7 +300,7 @@ class _MessageBubble extends StatelessWidget {
   final bool isSelected;
 
   const _MessageBubble({
-    required this.message, 
+    required this.message,
     required this.isSelectionMode,
     required this.isSelected,
   });
@@ -280,25 +312,43 @@ class _MessageBubble extends StatelessWidget {
     if (message.attachment != null && message.attachment!.isNotEmpty) {
       ChatAttachmentType type = ChatAttachmentType.file;
       final lowerAttr = message.attachment!.toLowerCase();
-      
-      if (message.messageType == 'image' || 
-          ['jpg', 'jpeg', 'png', 'gif', 'webp'].any((e) => lowerAttr.contains('.$e'))) {
+
+      if (message.messageType == 'image' ||
+          [
+            'jpg',
+            'jpeg',
+            'png',
+            'gif',
+            'webp',
+          ].any((e) => lowerAttr.contains('.$e'))) {
         type = ChatAttachmentType.image;
-      } else if (message.messageType == 'video' || 
-                 ['mp4', 'mov', 'avi', 'webm'].any((e) => lowerAttr.contains('.$e'))) {
+      } else if (message.messageType == 'video' ||
+          ['mp4', 'mov', 'avi', 'webm'].any((e) => lowerAttr.contains('.$e'))) {
         // Special check for audio hidden as video
-        final isActuallyAudio = lowerAttr.contains('audio') || lowerAttr.contains('voice');
-        type = isActuallyAudio ? ChatAttachmentType.voice : ChatAttachmentType.video;
-      } else if (message.messageType == 'voice' || message.messageType == 'audio' ||
-                 ['m4a', 'mp3', 'wav', 'aac', 'opus'].any((e) => lowerAttr.contains('.$e'))) {
+        final isActuallyAudio =
+            lowerAttr.contains('audio') || lowerAttr.contains('voice');
+        type = isActuallyAudio
+            ? ChatAttachmentType.voice
+            : ChatAttachmentType.video;
+      } else if (message.messageType == 'voice' ||
+          message.messageType == 'audio' ||
+          [
+            'm4a',
+            'mp3',
+            'wav',
+            'aac',
+            'opus',
+          ].any((e) => lowerAttr.contains('.$e'))) {
         type = ChatAttachmentType.voice;
       }
 
-      unifiedAttachments.add(UnifiedAttachment(
-        url: message.attachment!,
-        name: 'Attachment',
-        type: type,
-      ));
+      unifiedAttachments.add(
+        UnifiedAttachment(
+          url: message.attachment!,
+          name: 'Attachment',
+          type: type,
+        ),
+      );
     }
 
     return UnifiedChatBubble(
@@ -306,6 +356,7 @@ class _MessageBubble extends StatelessWidget {
       content: message.messageText,
       time: message.formattedTime(),
       isMine: message.isMine,
+      senderId: message.sender.id,
       senderName: message.isMine ? null : message.sender.name,
       senderAvatar: message.isMine ? null : message.sender.profilePhotoUrl,
       senderMedal: message.isMine ? null : message.sender.medalRank,
@@ -313,18 +364,25 @@ class _MessageBubble extends StatelessWidget {
       attachments: unifiedAttachments,
       isSelectionMode: isSelectionMode,
       isSelected: isSelected,
+      isLeadership: true,
       onLongPress: () {
         if (!isSelectionMode) {
-          context.read<LeadershipChatBloc>().add(LeadershipSelectionModeToggled(message.id));
+          context.read<LeadershipChatBloc>().add(
+            LeadershipSelectionModeToggled(message.id),
+          );
         }
       },
       onTap: () {
         if (isSelectionMode) {
-          context.read<LeadershipChatBloc>().add(LeadershipMessageSelected(message.id));
+          context.read<LeadershipChatBloc>().add(
+            LeadershipMessageSelected(message.id),
+          );
         }
       },
       onSelectionTap: () {
-        context.read<LeadershipChatBloc>().add(LeadershipMessageSelected(message.id));
+        context.read<LeadershipChatBloc>().add(
+          LeadershipMessageSelected(message.id),
+        );
       },
       onShowFullScreenImage: (url, name) => _showFullScreenImage(context, url),
       onPlayVideo: (url) => _playVideo(context, url),
@@ -401,7 +459,9 @@ class _LeadershipChatInputState extends State<_LeadershipChatInput> {
     if (selection.start >= 0) {
       final newText = text.replaceRange(selection.start, selection.end, emoji);
       _controller.text = newText;
-      _controller.selection = TextSelection.collapsed(offset: selection.start + emoji.length);
+      _controller.selection = TextSelection.collapsed(
+        offset: selection.start + emoji.length,
+      );
     } else {
       _controller.text = text + emoji;
     }
@@ -422,7 +482,9 @@ class _LeadershipChatInputState extends State<_LeadershipChatInput> {
           ),
         );
         if (result != null && result['success'] == true) {
-          context.read<LeadershipChatBloc>().add(LeadershipFilesPickedEvent([result['file'] as File]));
+          context.read<LeadershipChatBloc>().add(
+            LeadershipFilesPickedEvent([result['file'] as File]),
+          );
         }
       }
     }
@@ -442,7 +504,9 @@ class _LeadershipChatInputState extends State<_LeadershipChatInput> {
         ),
       );
       if (result != null && result['success'] == true) {
-        context.read<LeadershipChatBloc>().add(LeadershipFilesPickedEvent([result['file'] as File]));
+        context.read<LeadershipChatBloc>().add(
+          LeadershipFilesPickedEvent([result['file'] as File]),
+        );
       }
     }
   }
@@ -450,7 +514,9 @@ class _LeadershipChatInputState extends State<_LeadershipChatInput> {
   Future<void> _pickVideoFromGallery() async {
     final video = await _imagePicker.pickVideo(source: ImageSource.gallery);
     if (video != null) {
-      context.read<LeadershipChatBloc>().add(LeadershipFilesPickedEvent([File(video.path)]));
+      context.read<LeadershipChatBloc>().add(
+        LeadershipFilesPickedEvent([File(video.path)]),
+      );
     }
   }
 
@@ -468,15 +534,23 @@ class _LeadershipChatInputState extends State<_LeadershipChatInput> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text('Share Content (Leaders)', style: AppTypography.title.semiBold),
+              Text(
+                'Share Content (Leaders)',
+                style: AppTypography.title.semiBold,
+              ),
               const SizedBox(height: 20),
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                 children: [
-                  _buildOption(Icons.photo_library, 'Gallery', Colors.purple, () {
-                    Navigator.pop(bCtx);
-                    _pickImageFromGallery();
-                  }),
+                  _buildOption(
+                    Icons.photo_library,
+                    'Gallery',
+                    Colors.purple,
+                    () {
+                      Navigator.pop(bCtx);
+                      _pickImageFromGallery();
+                    },
+                  ),
                   _buildOption(Icons.videocam, 'Video', Colors.orange, () {
                     Navigator.pop(bCtx);
                     _pickVideoFromGallery();
@@ -494,12 +568,20 @@ class _LeadershipChatInputState extends State<_LeadershipChatInput> {
     );
   }
 
-  Widget _buildOption(IconData icon, String label, Color color, VoidCallback onTap) {
+  Widget _buildOption(
+    IconData icon,
+    String label,
+    Color color,
+    VoidCallback onTap,
+  ) {
     return GestureDetector(
       onTap: onTap,
       child: Column(
         children: [
-          CircleAvatar(backgroundColor: color.withOpacity(0.1), child: Icon(icon, color: color)),
+          CircleAvatar(
+            backgroundColor: color.withValues(alpha: 0.1),
+            child: Icon(icon, color: color),
+          ),
           const SizedBox(height: 8),
           Text(label, style: AppTypography.captionSmall),
         ],
@@ -528,8 +610,10 @@ class _LeadershipChatInputState extends State<_LeadershipChatInput> {
               onToggleEmoji: () {
                 setState(() {
                   _isEmojiPickerVisible = !_isEmojiPickerVisible;
-                  if (_isEmojiPickerVisible) _focusNode.unfocus();
-                  else _focusNode.requestFocus();
+                  if (_isEmojiPickerVisible)
+                    _focusNode.unfocus();
+                  else
+                    _focusNode.requestFocus();
                 });
               },
               onShowAttachments: _showAttachmentOptions,
@@ -537,29 +621,47 @@ class _LeadershipChatInputState extends State<_LeadershipChatInput> {
               onSend: () {
                 final text = _controller.text.trim();
                 context.read<LeadershipChatBloc>().add(
-                  SendLeadershipMessageEvent(circleId: widget.circleId, text: text, files: state.selectedFiles),
+                  SendLeadershipMessageEvent(
+                    circleId: widget.circleId,
+                    text: text,
+                    files: state.selectedFiles,
+                  ),
                 );
                 _controller.clear();
                 setState(() => _isEmojiPickerVisible = false);
               },
               onToggleVoice: () {
                 if (state.isRecordingVoice) {
-                  context.read<LeadershipChatBloc>().add(const LeadershipVoiceRecordingStoppedEvent());
+                  context.read<LeadershipChatBloc>().add(
+                    const LeadershipVoiceRecordingStoppedEvent(),
+                  );
                 } else {
-                  context.read<LeadershipChatBloc>().add(const LeadershipVoiceRecordingStartedEvent());
+                  context.read<LeadershipChatBloc>().add(
+                    const LeadershipVoiceRecordingStartedEvent(),
+                  );
                 }
               },
-              onRemoveFile: (index) => context.read<LeadershipChatBloc>().add(LeadershipFileRemovedEvent(index)),
+              onRemoveFile: (index) => context.read<LeadershipChatBloc>().add(
+                LeadershipFileRemovedEvent(index),
+              ),
               recordingDuration: state.recordingDurationSeconds,
               recordingSwipeOffset: _recordingSwipeOffset,
               onRecordingDragUpdate: (details) {
                 setState(() {
-                  _recordingSwipeOffset = Offset((_recordingSwipeOffset.dx + details.delta.dx).clamp(0.0, 200.0), 0);
+                  _recordingSwipeOffset = Offset(
+                    (_recordingSwipeOffset.dx + details.delta.dx).clamp(
+                      0.0,
+                      200.0,
+                    ),
+                    0,
+                  );
                 });
               },
               onRecordingDragEnd: (details) {
                 if (_recordingSwipeOffset.dx > 80) {
-                  context.read<LeadershipChatBloc>().add(const LeadershipVoiceRecordingCancelledEvent());
+                  context.read<LeadershipChatBloc>().add(
+                    const LeadershipVoiceRecordingCancelledEvent(),
+                  );
                 }
                 setState(() => _recordingSwipeOffset = Offset.zero);
               },

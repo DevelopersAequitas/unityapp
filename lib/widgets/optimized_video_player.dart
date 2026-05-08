@@ -395,7 +395,7 @@ class _OptimizedVideoPlayerState extends State<OptimizedVideoPlayer> {
                           width: 1,
                         ),
                         borderRadius: BorderRadius.circular(8),
-                        color: Colors.red.withOpacity(0.1),
+                        color: Colors.red.withValues(alpha: 0.1),
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,

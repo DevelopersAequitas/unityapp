@@ -43,13 +43,17 @@ class FullScreenImageViewer extends StatelessWidget {
                                   children: [
                                     Icon(
                                       Icons.broken_image,
-                                      color: Colors.white.withOpacity(0.5),
+                                      color: Colors.white.withValues(
+                                        alpha: 0.5,
+                                      ),
                                       size: 64,
                                     ),
                                     const SizedBox(height: 16),
                                     Text(
                                       'Failed to load image',
-                                      style: AppTypography.body.withColor(Colors.white.withOpacity(0.7)),
+                                      style: AppTypography.body.withColor(
+                                        Colors.white.withValues(alpha: 0.7),
+                                      ),
                                     ),
                                   ],
                                 ),
@@ -59,11 +63,15 @@ class FullScreenImageViewer extends StatelessWidget {
                               if (loadingProgress == null) return child;
                               return Center(
                                 child: CircularProgressIndicator(
-                                  value: loadingProgress.expectedTotalBytes != null
+                                  value:
+                                      loadingProgress.expectedTotalBytes != null
                                       ? loadingProgress.cumulativeBytesLoaded /
-                                          loadingProgress.expectedTotalBytes!
+                                            loadingProgress.expectedTotalBytes!
                                       : null,
-                                  valueColor: const AlwaysStoppedAnimation<Color>(Colors.white),
+                                  valueColor:
+                                      const AlwaysStoppedAnimation<Color>(
+                                        Colors.white,
+                                      ),
                                 ),
                               );
                             },
@@ -78,13 +86,17 @@ class FullScreenImageViewer extends StatelessWidget {
                                   children: [
                                     Icon(
                                       Icons.broken_image,
-                                      color: Colors.white.withOpacity(0.5),
+                                      color: Colors.white.withValues(
+                                        alpha: 0.5,
+                                      ),
                                       size: 64,
                                     ),
                                     const SizedBox(height: 16),
                                     Text(
                                       'Failed to load image',
-                                      style: AppTypography.body.withColor(Colors.white.withOpacity(0.7)),
+                                      style: AppTypography.body.withColor(
+                                        Colors.white.withValues(alpha: 0.7),
+                                      ),
                                     ),
                                   ],
                                 ),
@@ -108,7 +120,7 @@ class FullScreenImageViewer extends StatelessWidget {
                     icon: Container(
                       padding: const EdgeInsets.all(8),
                       decoration: BoxDecoration(
-                        color: Colors.black.withOpacity(0.5),
+                        color: Colors.black.withValues(alpha: 0.5),
                         shape: BoxShape.circle,
                       ),
                       child: const Icon(
@@ -124,7 +136,7 @@ class FullScreenImageViewer extends StatelessWidget {
                     icon: Container(
                       padding: const EdgeInsets.all(8),
                       decoration: BoxDecoration(
-                        color: Colors.black.withOpacity(0.5),
+                        color: Colors.black.withValues(alpha: 0.5),
                         shape: BoxShape.circle,
                       ),
                       child: const Icon(
@@ -144,4 +156,3 @@ class FullScreenImageViewer extends StatelessWidget {
     );
   }
 }
-
