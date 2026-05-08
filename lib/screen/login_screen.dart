@@ -17,6 +17,7 @@ import 'package:unity/constants/app_assets.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/shared_widgets/shared_app_bar.dart';
+import 'package:unity/shared_widgets/auth_terms_conditions_widget.dart';
 
 /// LoginScreen - User authentication screen with OTP-based login
 ///
@@ -298,6 +299,8 @@ class _LoginScreenState extends State<LoginScreen> {
                               ),
 
                               SizedBox(height: screenHeight * 0.02),
+
+                              const AuthTermsConditionsWidget(),
                             ],
                           ),
                         ),

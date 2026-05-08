@@ -5,6 +5,7 @@ import 'package:unity/screen/register_screen.dart';
 import 'package:unity/screen/auth_guard.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
+import 'package:unity/shared_widgets/auth_terms_conditions_widget.dart';
 
 /// WelcomeScreen - Guest screen that redirects logged-in users to HomeScreen
 /// 
@@ -109,6 +110,7 @@ class WelcomeScreen extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 40),
+                  const AuthTermsConditionsWidget(),
                 ],
               ),
             ),

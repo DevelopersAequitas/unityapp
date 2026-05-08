@@ -14,6 +14,7 @@ import 'package:unity/theme/typography/app_typography.dart';
 import 'dart:io';
 
 import 'package:unity/shared_widgets/shared_app_bar.dart';
+import 'package:unity/shared_widgets/auth_terms_conditions_widget.dart';
 
 /// LoginOtpVerificationScreen - Modern OTP verification screen for login
 ///
@@ -565,13 +566,14 @@ class _LoginOtpVerificationScreenState
                                 ),
                               ),
 
-                              SizedBox(
-                                height:
-                                    MediaQuery.of(context).viewInsets.bottom > 0
-                                    ? 20
-                                    : 20,
-                              ),
-                            ],
+                                SizedBox(
+                                  height:
+                                      MediaQuery.of(context).viewInsets.bottom > 0
+                                      ? 20
+                                      : 20,
+                                ),
+                                const AuthTermsConditionsWidget(),
+                              ],
                           ),
                         ),
                       ),
