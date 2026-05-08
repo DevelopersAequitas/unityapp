@@ -126,24 +126,41 @@ class AuthApiService {
   }
 
   /// Requests OTP for login
-  /// 
+  ///
   /// API Endpoint: POST https://peersunity.com/api/v1/auth/request-otp
-  /// Request Body: { "email": "..." }
-  /// 
-  /// Sends email to the API to receive OTP.
-  /// 
+  /// Request body: either `{ "email": "..." }` or `{ "phone": "..." }`
+  /// (backend must accept the field you use — same route as email OTP).
+  ///
   /// Returns: Map with 'success' boolean and 'message' string
   Future<Map<String, dynamic>> requestOtp({
-    required String email,
+    String? email,
+    String? phone,
   }) async {
     try {
+      final trimmedEmail = email?.trim() ?? '';
+      final trimmedPhone = phone?.trim() ?? '';
+      if (trimmedEmail.isEmpty && trimmedPhone.isEmpty) {
+        return {
+          'success': false,
+          'message': 'Email or phone is required',
+        };
+      }
+      if (trimmedEmail.isNotEmpty && trimmedPhone.isNotEmpty) {
+        return {
+          'success': false,
+          'message': 'Send either email or phone, not both',
+        };
+      }
+
+      final Map<String, dynamic> body = trimmedEmail.isNotEmpty
+          ? {'email': trimmedEmail}
+          : {'phone': trimmedPhone};
+
       // Call request OTP API endpoint: /auth/request-otp
       // Full URL: https://peersunity.com/api/v1/auth/request-otp
       final response = await _apiService.post(
         '/auth/request-otp',
-        body: {
-          'email': email.trim(),
-        },
+        body: body,
         requiresAuth: false, // OTP request doesn't require auth
       );
 
@@ -180,10 +197,11 @@ class AuthApiService {
   }
 
   /// Verifies OTP and logs in the user
-  /// 
+  ///
   /// API Endpoint: POST https://peersunity.com/api/v1/auth/verify-otp
-  /// Request Body: { "email": "...", "otp": "...", "device_name": "..." }
-  /// 
+  /// Request body: `{ "email"|"phone", "otp", "device_name" }` — use exactly
+  /// one of `email` or `phone` to match how OTP was requested.
+  ///
   /// Sends OTP verification to the API and saves the token on success.
   /// 
   /// Demo/Test Mode:
@@ -192,17 +210,32 @@ class AuthApiService {
   /// Returns: Map with 'success' boolean and 'message' string
   /// On success, token is automatically saved via AuthStorage
   Future<Map<String, dynamic>> verifyOtp({
-    required String email,
+    String? email,
+    String? phone,
     required String otp,
     required String deviceName,
   }) async {
     try {
+      final trimmedEmail = (email?.trim().toLowerCase() ?? '');
+      final trimmedPhone = phone?.trim() ?? '';
+      if (trimmedEmail.isEmpty && trimmedPhone.isEmpty) {
+        return {
+          'success': false,
+          'message': 'Email or phone is required',
+        };
+      }
+      if (trimmedEmail.isNotEmpty && trimmedPhone.isNotEmpty) {
+        return {
+          'success': false,
+          'message': 'Verify with either email or phone, not both',
+        };
+      }
+
       // Demo/Test Mode: For usera125@gmail.com, try multiple demo OTPs to get real token
       // Handle email with or without trailing space
-      final trimmedEmail = email.trim().toLowerCase();
       String otpToUse = otp.trim();
-      
-      if (trimmedEmail == 'usera125@gmail.com') {
+
+      if (trimmedEmail.isNotEmpty && trimmedEmail == 'usera125@gmail.com') {
         // First, request OTP - this might be required before verification
         // Also check if response contains OTP for demo accounts
         String? otpFromResponse;
@@ -318,13 +351,19 @@ class AuthApiService {
       // Normal flow: Call verify OTP API endpoint: /auth/verify-otp
       // Full URL: https://peersunity.com/api/v1/auth/verify-otp
       // For demo account, otpToUse will be "0000", otherwise use provided OTP
+      final Map<String, dynamic> verifyBody = {
+        'otp': otpToUse,
+        'device_name': deviceName,
+      };
+      if (trimmedPhone.isNotEmpty) {
+        verifyBody['phone'] = trimmedPhone;
+      } else {
+        verifyBody['email'] = trimmedEmail;
+      }
+
       final response = await _apiService.post(
         '/auth/verify-otp',
-        body: {
-          'email': trimmedEmail,
-          'otp': otpToUse,
-          'device_name': deviceName,
-        },
+        body: verifyBody,
         requiresAuth: false, // OTP verification doesn't require auth
       );
 
@@ -387,13 +426,25 @@ class AuthApiService {
             };
           }
         } else {
-          // No token in response - this might be an API issue
-          // But still return success if API says it's successful
-          // User might need to login again later
+          // HTTP 200 but no usable token — wrong/expired OTP or malformed body.
+          // Do not return success: a stale token could still be in storage and
+          // the client would treat this as logged-in and navigate away.
+          String msg = 'Invalid or expired code. Please try again.';
+          if (data is Map<String, dynamic>) {
+            final dynamic m =
+                data['message'] ?? data['error'] ?? data['errors'];
+            if (m is String && m.trim().isNotEmpty) {
+              msg = m.trim();
+            } else if (m is Map && m.isNotEmpty) {
+              final first = m.values.first;
+              if (first is List && first.isNotEmpty) {
+                msg = first.first.toString();
+              }
+            }
+          }
           return {
-            'success': true,
-            'data': data,
-            'message': 'Login successful, but no token received. You may need to login again.',
+            'success': false,
+            'message': msg,
           };
         }
 

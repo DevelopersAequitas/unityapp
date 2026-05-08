@@ -1,5 +1,15 @@
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart'
+    show kIsWeb, defaultTargetPlatform, TargetPlatform;
+import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:unity/bloc/auth/auth_bloc.dart';
+import 'package:unity/bloc/auth/auth_event.dart';
 import 'package:unity/constants/app_assets.dart';
+import 'package:unity/screen/main_layout_screen.dart';
+import 'package:unity/services/access_control_service.dart';
+import 'package:unity/services/firebase_phone_auth_service.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/shared_widgets/shared_app_bar.dart';
@@ -21,9 +31,35 @@ class _LoginOtpScreenState extends State<LoginOtpScreen> {
   final _phoneFocus = FocusNode();
   final _otpFocus = FocusNode();
 
-  // State
+  /// Firebase SMS is almost always 6 digits.
+  static const int _otpLength = 6;
+
   bool _otpSent = false;
   bool _isVerifying = false;
+  bool _isSendingOtp = false;
+
+  /// E.164 number for the active verification session (e.g. +91XXXXXXXXXX).
+  String? _phoneE164;
+
+  /// Must match the latest [codeSent] / [codeAutoRetrievalTimeout] value.
+  String? _verificationId;
+
+  /// From [codeSent]; required for [forceResendingToken] on resend.
+  int? _resendToken;
+
+  /// Increments on each [verifyPhoneNumber] start so late callbacks from a
+  /// previous attempt (especially [codeAutoRetrievalTimeout] after Resend)
+  /// cannot overwrite [_verificationId] and invalidate the current SMS.
+  int _phoneVerifyGeneration = 0;
+
+  bool get _nativePhoneSupported {
+    if (kIsWeb) return false;
+    return defaultTargetPlatform == TargetPlatform.android ||
+        defaultTargetPlatform == TargetPlatform.iOS;
+  }
+
+  bool get _hasActiveVerification =>
+      _verificationId != null && _verificationId!.trim().isNotEmpty;
 
   @override
   void dispose() {
@@ -40,31 +76,182 @@ class _LoginOtpScreenState extends State<LoginOtpScreen> {
   bool _isDesktop(double width) => width >= 900;
   bool _isLandscape(double width, double height) => width > height;
 
-  void _handleSendOtp() {
-    if (_formKey.currentState!.validate()) {
-      if (_phoneController.text.isNotEmpty) {
-        setState(() {
-          _otpSent = true;
-        });
-        _otpFocus.requestFocus();
+  void _snack(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message)),
+    );
+  }
+
+  /// After Firebase signs in: persists Firebase ID token for [AuthBloc].
+  /// If your APIs expect a Laravel token, exchange this JWT on the server first.
+  Future<void> _finalizeFirebaseSignIn() async {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null || !mounted) return;
+
+    final idToken = await user.getIdToken();
+    if (!mounted || idToken == null || idToken.isEmpty) {
+      _snack('Signed in but could not read ID token. Try again.');
+      return;
+    }
+
+    await AccessControlService.loadFromStorage();
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context).clearSnackBars();
+    context.read<AuthBloc>().add(AuthLoggedIn(idToken));
+    Navigator.of(context).pushAndRemoveUntil(
+      MaterialPageRoute<void>(builder: (context) => const MainLayoutScreen()),
+      (Route<dynamic> r) => false,
+    );
+  }
+
+  Future<void> _onAutoVerified(
+    PhoneAuthCredential credential,
+    int generation,
+  ) async {
+    if (!mounted || generation != _phoneVerifyGeneration) return;
+    setState(() {
+      _isSendingOtp = false;
+      _otpSent = true;
+    });
+    try {
+      await FirebaseAuth.instance.signInWithCredential(credential);
+      if (!mounted || generation != _phoneVerifyGeneration) return;
+      setState(() => _isVerifying = false);
+      await _finalizeFirebaseSignIn();
+    } on FirebaseAuthException catch (e) {
+      if (!mounted || generation != _phoneVerifyGeneration) return;
+      setState(() => _isVerifying = false);
+      _snack(FirebasePhoneAuthService.messageForException(e));
+    } catch (e) {
+      if (!mounted || generation != _phoneVerifyGeneration) return;
+      setState(() => _isVerifying = false);
+      _snack('Auto sign-in failed: $e');
+    }
+  }
+
+  /// [isResend]: keep phone field locked; pass [_resendToken] into Firebase.
+  Future<void> _startPhoneVerification({required bool isResend}) async {
+    if (!_nativePhoneSupported) {
+      _snack(
+        'Phone sign-in with Firebase works on Android and iOS. '
+        'On web, Firebase uses reCAPTCHA in the browser.',
+      );
+      return;
+    }
+
+    if (!isResend) {
+      if (!_formKey.currentState!.validate()) return;
+    }
+
+    late final String e164;
+    try {
+      e164 = FirebasePhoneAuthService.formatPhoneE164India(
+        _phoneController.text,
+      );
+    } on FormatException catch (e) {
+      _snack(e.message);
+      return;
+    }
+
+    if (!isResend) {
+      _phoneE164 = e164;
+      _verificationId = null;
+      _resendToken = null;
+      _otpController.clear();
+    } else {
+      _otpController.clear();
+    }
+
+    if (isResend && _phoneE164 == null) {
+      _snack('Send OTP first.');
+      return;
+    }
+
+    final int generation = ++_phoneVerifyGeneration;
+    // Do not verify against an id from a prior session while SMS is in flight.
+    _verificationId = null;
+
+    setState(() {
+      _isSendingOtp = true;
+    });
+
+    try {
+      await FirebasePhoneAuthService.verifyPhoneNumber(
+        phoneNumberE164: isResend ? _phoneE164! : e164,
+        forceResendingToken: isResend ? _resendToken : null,
+        verificationCompleted: (PhoneAuthCredential c) =>
+            _onAutoVerified(c, generation),
+        verificationFailed: (FirebaseAuthException e) {
+          if (!mounted || generation != _phoneVerifyGeneration) return;
+          setState(() {
+            _isSendingOtp = false;
+          });
+          _snack(FirebasePhoneAuthService.messageForException(e));
+        },
+        codeSent: (String verificationId, int? resendToken) {
+          if (!mounted || generation != _phoneVerifyGeneration) return;
+          setState(() {
+            _isSendingOtp = false;
+            _otpSent = true;
+            _verificationId = verificationId;
+            _resendToken = resendToken;
+          });
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) _otpFocus.requestFocus();
+          });
+        },
+        codeAutoRetrievalTimeout: (String verificationId) {
+          if (!mounted || generation != _phoneVerifyGeneration) return;
+          if (verificationId.trim().isEmpty) return;
+          _verificationId = verificationId;
+        },
+      );
+    } catch (e) {
+      if (mounted && generation == _phoneVerifyGeneration) {
+        setState(() => _isSendingOtp = false);
+        _snack('Could not start verification: $e');
       }
     }
   }
 
-  void _handleVerify() {
-    if (_otpController.text.length == 6) {
-      setState(() {
-        _isVerifying = true;
-      });
-      // Handle verification logic here
-      Future.delayed(const Duration(seconds: 1), () {
-        if (mounted) {
-          setState(() {
-            _isVerifying = false;
-          });
-          // Navigate to next screen on success
-        }
-      });
+  Future<void> _handleSendOtp() async {
+    await _startPhoneVerification(isResend: false);
+  }
+
+  Future<void> _handleResendOtp() async {
+    if (_isSendingOtp) return;
+    await _startPhoneVerification(isResend: true);
+  }
+
+  Future<void> _handleVerify() async {
+    final code = _otpController.text.trim();
+    if (code.length != _otpLength) return;
+
+    if (!_otpSent || !_hasActiveVerification) {
+      _snack('Wait for the SMS code or tap Send OTP.');
+      return;
+    }
+
+    setState(() => _isVerifying = true);
+
+    try {
+      await FirebasePhoneAuthService.signInWithSmsCode(
+        verificationId: _verificationId!.trim(),
+        smsCode: code,
+      );
+      if (!mounted) return;
+      setState(() => _isVerifying = false);
+      await _finalizeFirebaseSignIn();
+    } on FirebaseAuthException catch (e) {
+      if (!mounted) return;
+      setState(() => _isVerifying = false);
+      _snack(FirebasePhoneAuthService.messageForException(e));
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _isVerifying = false);
+      _snack('Verification failed: $e');
     }
   }
 
@@ -73,7 +260,9 @@ class _LoginOtpScreenState extends State<LoginOtpScreen> {
     final MediaQueryData mediaQuery = MediaQuery.of(context);
     final double h = mediaQuery.size.height;
     final double w = mediaQuery.size.width;
-    final double textScaleFactor = mediaQuery.textScaleFactor.clamp(0.8, 1.2);
+    final double textScaleFactor = MediaQuery.textScalerOf(context)
+        .clamp(minScaleFactor: 0.8, maxScaleFactor: 1.2)
+        .scale(1.0);
     final bool isLandscape = _isLandscape(w, h);
     final bool isSmallPhone = _isSmallPhone(w);
     final bool isTablet = _isTablet(w);
@@ -498,10 +687,11 @@ class _LoginOtpScreenState extends State<LoginOtpScreen> {
       controller: _otpController,
       focusNode: _otpFocus,
       keyboardType: TextInputType.number,
-      maxLength: 6,
+      maxLength: _otpLength,
       enabled: _otpSent,
       obscureText: false,
       style: AppTypography.input.withColor(AppColor.headingtext),
+      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
       onChanged: (value) {
         setState(() {}); // Update button state
       },
@@ -511,7 +701,7 @@ class _LoginOtpScreenState extends State<LoginOtpScreen> {
           color: Colors.grey.shade600,
           size: getIconSize(),
         ),
-        hintText: "Enter 6-Digit Code",
+        hintText: "Enter 6-digit code",
         hintStyle: AppTypography.inputHint.withColor(Colors.grey.shade400),
         counterText: "",
         filled: true,
@@ -598,12 +788,27 @@ class _LoginOtpScreenState extends State<LoginOtpScreen> {
           backgroundColor: AppColor.buttonbackgroundcolor,
           elevation: 2,
           shadowColor: AppColor.buttonbackgroundcolor.withValues(alpha: 0.3),
+         
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(getBorderRadius()),
           ),
         ),
-        onPressed: _otpSent ? null : _handleSendOtp,
-        child: Text("Send OTP", style: AppTypography.button),
+        onPressed: _isSendingOtp
+            ? null
+            : (_otpSent ? _handleResendOtp : _handleSendOtp),
+        child: _isSendingOtp
+            ? SizedBox(
+                height: 22,
+                width: 22,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  valueColor: AlwaysStoppedAnimation<Color>(AppColor.white),
+                ),
+              )
+            : Text(
+                _otpSent ? 'Resend OTP' : 'Send OTP',
+                style: AppTypography.button,
+              ),
       ),
     );
   }
@@ -636,8 +841,10 @@ class _LoginOtpScreenState extends State<LoginOtpScreen> {
       return 12;
     }
 
-    bool isEnabled =
-        _otpSent && _otpController.text.length == 6 && !_isVerifying;
+    final bool isEnabled = _otpSent &&
+        _hasActiveVerification &&
+        _otpController.text.trim().length == _otpLength &&
+        !_isVerifying;
 
     return SizedBox(
       width: double.infinity,
