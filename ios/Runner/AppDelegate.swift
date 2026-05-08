@@ -15,7 +15,7 @@ import ZohoDeskPortalSDK
     application.registerForRemoteNotifications()
     
     // Google Maps API Key
-    GMSServices.provideAPIKey("YOUR_GOOGLE_MAPS_API_KEY")
+    GMSServices.provideAPIKey("AIzaSyA8U8rrNjyb8mESEltLkwXysxUXn6gVPQ4")
     
     // Initialize Zoho Desk ASAP SDK
     ZDPortalSDK.initialize(orgId: "60038755039", appId: "edbsn4e3e91b7832e3c5ed567ee846dcce59bad9c8ed53fc6c01822649ed3a9f5c983", dataCenter: .IN)

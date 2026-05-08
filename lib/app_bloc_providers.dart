@@ -88,19 +88,20 @@ import 'package:unity/services/location_service.dart';
 /// Import this file and pass [appBlocProviders] directly to
 /// [MultiBlocProvider.providers] to keep `main.dart` minimal.
 List<BlocProvider> get appBlocProviders => [
-  // BlocProvider<GeoNearbyBloc>(
-  //   create: (context) {
-  //     final apiService = ApiService();
-  //     final dataSource = GeoNearbyRemoteDataSourceImpl(apiService);
-  //     final repository = GeoNearbyRepositoryImpl(dataSource);
-  //     return GeoNearbyBloc(
-  //       getNearbyPeersUseCase: GetNearbyPeersUseCase(repository),
-  //       updateLocationUseCase: UpdateLocationUseCase(repository),
-  //       toggleGeoVisibilityUseCase: ToggleGeoVisibilityUseCase(repository),
-  //       locationService: LocationService(),
-  //     )..add(InitializeGeoNearbyEvent());
-  //   },
-  // ),
+  BlocProvider<GeoNearbyBloc>(
+    create: (context) {
+      final apiService = ApiService();
+      final dataSource = GeoNearbyRemoteDataSourceImpl(apiService);
+      final repository = GeoNearbyRepositoryImpl(dataSource);
+      return GeoNearbyBloc(
+        getNearbyPeersUseCase: GetNearbyPeersUseCase(repository),
+        updateLocationUseCase: UpdateLocationUseCase(repository),
+        toggleGeoVisibilityUseCase: ToggleGeoVisibilityUseCase(repository),
+        locationService: LocationService(),
+      )..add(InitializeGeoNearbyEvent());
+    },
+  ),
+
   BlocProvider<HomeBloc>(
     create: (context) =>
         HomeBloc(repository: HomeRepositoryImpl())..add(const FetchHomeStats()),
