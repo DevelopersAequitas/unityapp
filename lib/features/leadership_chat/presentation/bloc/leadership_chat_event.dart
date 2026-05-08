@@ -93,3 +93,10 @@ class LeadershipVoiceRecordingDurationUpdatedEvent extends LeadershipChatEvent {
   @override
   List<Object?> get props => [duration];
 }
+
+class MarkLeadershipMessagesReadEvent extends LeadershipChatEvent {
+  final String circleId;
+  const MarkLeadershipMessagesReadEvent({required this.circleId});
+  @override
+  List<Object?> get props => [circleId];
+}

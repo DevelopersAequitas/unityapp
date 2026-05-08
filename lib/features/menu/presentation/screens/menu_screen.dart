@@ -5,6 +5,7 @@ import 'package:iconsax/iconsax.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:unity/bloc/coin/coin_bloc.dart';
 import 'package:unity/bloc/coin/coin_event.dart';
+import 'package:unity/core/services/zoho_asap_service.dart';
 import 'package:unity/features/meetings/presentation/screens/meeting_schedule_screen.dart';
 import 'package:unity/features/menu/presentation/bloc/menu_bloc.dart';
 import 'package:unity/features/menu/presentation/bloc/menu_event.dart';
@@ -129,10 +130,20 @@ class MenuScreen extends StatelessWidget {
                         title: 'Settings',
                         onTap: () => _navigate(context, const SettingsScreen()),
                       ),
+                      // MenuItemTile(
+                      //   icon: Iconsax.location,
+                      //   title: 'Nearby Peers',
+                      //   onTap: () => _navigate(context, const GeoNearbyScreen()),
+                      // ),
                       MenuItemTile(
                         icon: Iconsax.message_question,
                         title: 'Submit Feedback',
                         onTap: () => _navigateWithFeedbackRefresh(context),
+                      ),
+                      MenuItemTile(
+                        icon: Iconsax.info_circle,
+                        title: 'Help & Support',
+                        onTap: () => ZohoAsapService.showHome(),
                       ),
                       MenuItemTile(
                         icon: Iconsax.logout,

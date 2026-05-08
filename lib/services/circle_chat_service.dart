@@ -23,16 +23,37 @@ class CircleChatService {
     if (response.statusCode == 200 || response.statusCode == 201) {
       final body = utf8.decode(response.bodyBytes);
       final decoded = jsonDecode(body);
-      final data = decoded['data'];
+      
+      final data = decoded is Map<String, dynamic> ? (decoded['data'] ?? decoded) : decoded;
 
-      final messages = (data['messages'] as List? ?? [])
+      List messagesRaw = [];
+      Map<String, dynamic> pagination = {};
+      Map<String, dynamic> circle = {};
+
+      if (data is List) {
+        messagesRaw = data;
+      } else if (data is Map<String, dynamic>) {
+        final possibleItems = data['items'] ?? data['messages'] ?? data['data'];
+        if (possibleItems is List) {
+          messagesRaw = possibleItems;
+        }
+        pagination = (data['pagination'] is Map<String, dynamic>) 
+            ? data['pagination'] as Map<String, dynamic> 
+            : {};
+        circle = (data['circle'] is Map<String, dynamic>)
+            ? data['circle'] as Map<String, dynamic>
+            : {};
+      }
+
+      final messages = messagesRaw
+          .whereType<Map<String, dynamic>>()
           .map((m) => CircleChatMessage.fromJson(m))
           .toList();
 
       return {
         'messages': messages,
-        'pagination': data['pagination'],
-        'circle': data['circle'],
+        'pagination': pagination,
+        'circle': circle,
       };
     }
     throw Exception(

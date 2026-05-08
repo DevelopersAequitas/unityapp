@@ -86,50 +86,20 @@ class LeadershipCirclesBloc extends Bloc<LeadershipCirclesEvent, LeadershipCircl
     }
     
     try {
-      // Use the standard myCircles endpoint which is /circles/my
-      final allJoinedCircles = await _circleService.fetchMyCircles();
+      final leadershipCirclesRaw = await _circleService.fetchMyLeadershipCircles();
       
-      final results = await Future.wait(allJoinedCircles.map((circle) async {
+      final results = await Future.wait(leadershipCirclesRaw.map((circle) async {
         try {
-          final data = await _repository.getLeadershipMembers(circle.id);
-          
-          // The API might return { "current_user": { ... } } or just the user object
-          // or it might be wrapped in { "data": { ... } }
-          final currentUser = data['current_user'] ?? data['user'] ?? data['member'] ?? data;
-          
-          if (currentUser is! Map) return null;
-
-          final bool isLeadershipMember = 
-              currentUser['is_leadership_member'] == true || 
-              currentUser['is_leadership_member']?.toString() == '1' ||
-              currentUser['is_director'] == true ||
-              currentUser['is_director']?.toString() == '1' ||
-              currentUser['is_founder'] == true ||
-              currentUser['is_founder']?.toString() == '1' ||
-              data['is_leadership_member'] == true ||
-              data['is_leadership_member']?.toString() == '1';
-          
-          if (isLeadershipMember) {
-            try {
-              final messages = await _repository.getMessages(circle.id, page: 1);
-              if (messages.isNotEmpty) {
-                final lastMsg = messages.first;
-                return circle.copyWith(
-                  lastMessage: '${lastMsg.senderName}: ${lastMsg.messageText}',
-                  lastMessageTime: lastMsg.createdAt,
-                );
-              }
-            } catch (e) {
-              // If messages fail to load, still show the circle as a leadership circle
-              return circle;
-            }
-            return circle;
+          final messages = await _repository.getMessages(circle.id, page: 1);
+          if (messages.isNotEmpty) {
+            final lastMsg = messages.first;
+            return circle.copyWith(
+              lastMessage: '${lastMsg.senderName}: ${lastMsg.messageText}',
+              lastMessageTime: lastMsg.createdAt, 
+            );
           }
-        } catch (e) {
-          // 403 Forbidden is expected for circles where user isn't a leader
-          // Any other error should be logged but not crash the whole list
-        }
-        return null;
+        } catch (_) {}
+        return circle;
       }));
 
       final List<CircleModel> leadershipCircles = results.whereType<CircleModel>().toList();

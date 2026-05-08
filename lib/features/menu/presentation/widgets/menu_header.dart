@@ -3,7 +3,6 @@ import 'package:unity/features/profile/domain/entities/profile_entity.dart';
 import 'package:unity/theme/avatar/app_avatar_sizes.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
-import 'package:unity/widgets/animated_rank_avatar.dart';
 import 'package:unity/widgets/user_status_avatar.dart';
 
 class MenuHeader extends StatelessWidget {

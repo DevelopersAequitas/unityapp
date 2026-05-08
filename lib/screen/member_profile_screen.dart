@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:unity/widgets/animated_rank_avatar.dart';
 import 'package:unity/widgets/user_status_avatar.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
@@ -20,7 +19,6 @@ import 'package:unity/services/access_control_service.dart';
 import 'package:unity/widgets/subscription_bottom_sheet.dart';
 import 'package:unity/widgets/schedule_meeting_dialog.dart';
 import 'package:unity/services/peer_service.dart';
-import 'package:unity/features/profile/domain/entities/profile_entity.dart';
 
 class MemberProfileScreen extends StatefulWidget {
   final String memberId;
@@ -159,12 +157,12 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
             return false;
           });
 
-          print(
+          debugPrint(
             'Checked sent requests for member ${widget.memberId}: hasSentRequest = $hasSentRequest',
           );
         }
       } catch (e) {
-        print('Error checking sent requests: $e');
+        debugPrint('Error checking sent requests: $e');
       }
 
       if (mounted) {
@@ -175,7 +173,7 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
         });
       }
     } catch (e) {
-      print('Error checking connection status: $e');
+      debugPrint('Error checking connection status: $e');
       if (mounted) {
         setState(() {
           _connectionStatus = 'none';
@@ -315,6 +313,7 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
     // Restrict creating new connections for free_peer users.
     await AccessControlService.refreshFromServerIfPossible();
     if (AccessControlService.isFreePeer) {
+      // ignore: use_build_context_synchronously
       showSubscriptionBottomSheet(context);
       return;
     }
@@ -329,9 +328,7 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
     });
 
     try {
-      final connectionResponse = await _connectionService.sendConnectionRequest(
-        widget.memberId,
-      );
+      await _connectionService.sendConnectionRequest(widget.memberId);
       if (mounted) {
         setState(() {
           _connectionStatus = 'pending';
@@ -609,6 +606,7 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
 
     // Show loading indicator
     showDialog(
+      // ignore: use_build_context_synchronously
       context: context,
       barrierDismissible: false,
       barrierColor: Colors.black.withValues(alpha: 0.3),
@@ -1757,71 +1755,6 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
     );
   }
 
-  Widget _buildProfileHeaderContent(
-    MemberDetail member,
-    bool isNetworkImage,
-    double Function(double) scaleFor, {
-    required bool hasCoverImage,
-  }) {
-    return Column(
-      children: [
-        // Profile Image with Enhanced Styling
-        Container(
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            border: Border.all(color: Colors.white, width: 3),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.1),
-                blurRadius: 15,
-                offset: const Offset(0, 3),
-              ),
-            ],
-          ),
-          child: UserStatusAvatar(
-            userId: widget.memberId,
-            avatarUrl: member.profilePhotoUrl ?? defaultUserImage,
-            userName: member.displayName,
-            size: scaleFor(40) * 2, // Equivalent to radius 40 * 2
-            showRank: false,
-          ),
-        ),
-        SizedBox(height: scaleFor(12)),
-        // Display Name with Better Typography
-        Text(
-          member.displayName,
-          style: AppTypography.headingMedium.withColor(
-            hasCoverImage ? Colors.white : Colors.grey.shade900,
-          ),
-          textAlign: TextAlign.center,
-        ),
-        // Company Name / Designation with Refined Styling
-        if (member.companyName != null && member.companyName!.isNotEmpty) ...[
-          SizedBox(height: scaleFor(6)),
-          Container(
-            padding: EdgeInsets.symmetric(
-              horizontal: scaleFor(10),
-              vertical: scaleFor(4),
-            ),
-            decoration: BoxDecoration(
-              color: hasCoverImage
-                  ? Colors.white.withValues(alpha: 0.2)
-                  : AppColor.primary.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(scaleFor(16)),
-            ),
-            child: Text(
-              member.companyName!,
-              style: AppTypography.label.withColor(
-                hasCoverImage ? Colors.white : AppColor.primary,
-              ),
-              textAlign: TextAlign.center,
-            ),
-          ),
-        ],
-      ],
-    );
-  }
-
   Widget _buildInfoRow({
     required IconData icon,
     required String label,
@@ -2243,8 +2176,9 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
   bool _isValidLogoUrl(String? url) {
     if (url == null || url.isEmpty) return false;
     if (url.startsWith('http')) return true;
-    if (url.contains('.') && (url.contains('/') || url.contains('\\')))
+    if (url.contains('.') && (url.contains('/') || url.contains('\\'))) {
       return true;
+    }
     return false;
   }
 

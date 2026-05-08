@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:iconsax/iconsax.dart';
-import 'package:unity/widgets/animated_rank_avatar.dart';
 import 'package:unity/widgets/user_status_avatar.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
@@ -308,7 +307,7 @@ class ProfileHeader extends StatelessWidget {
           alignment: Alignment.center,
           width: double.infinity,
           height: _coverBandHeight,
-          errorBuilder: (_, __, ___) => _buildPlaceholder(),
+          errorBuilder: (_, _, _) => _buildPlaceholder(),
         );
       } else {
         return Image.asset(

@@ -42,7 +42,8 @@ class ApiEndpoints {
 
   // Circles
   static const String circles = '/circles';
-  static const String myCircles = '/circles/my';
+  static const String myCircles = '/my-circles';
+  static const String myLeadershipCircles = '/circles/my-leadership-circles';
 
   // Impact
   static const String impactHistory = '/life-impact/history';
@@ -61,4 +62,9 @@ class ApiEndpoints {
   static String postComments(String id) => '/posts/$id/comments';
   static const String profilePosts = '/profile/posts';
   static String userPosts(String userId) => '/users/$userId/posts';
+
+  // Geo / Nearby
+  static const String updateLocation = '/geo/update-location';
+  static const String geoVisibility = '/geo/visibility';
+  static const String nearbyPeers = '/geo/nearby-peers';
 }

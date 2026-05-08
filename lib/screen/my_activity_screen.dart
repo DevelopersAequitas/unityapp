@@ -19,7 +19,6 @@ import 'package:unity/screen/add_impect_screen.dart';
 import 'package:unity/screen/find_build_collaborations_screen.dart';
 import 'package:unity/screen/register_visitor_form_screen.dart';
 import 'package:unity/screen/claim_your_coin_screen.dart';
-import 'package:unity/widgets/activities_bottom_sheet.dart';
 import 'package:unity/shared_widgets/shared_app_bar.dart';
 
 class MyActivityScreen extends StatefulWidget {
@@ -30,27 +29,7 @@ class MyActivityScreen extends StatefulWidget {
 }
 
 class _MyActivityScreenState extends State<MyActivityScreen> {
-  int _currentIndex = 3;
   final CoinService _coinService = CoinService();
-
-  void _onTabTapped(int index) {
-    if (index == 2) {
-      showActivitiesBottomSheet(context);
-      return;
-    }
-
-    setState(() {
-      _currentIndex = index;
-    });
-
-    Navigator.pushAndRemoveUntil(
-      context,
-      MaterialPageRoute(
-        builder: (context) => MainLayoutScreen(initialIndex: index),
-      ),
-      (route) => false,
-    );
-  }
 
   int _getCrossAxisCount(BuildContext context) {
     final mediaQuery = MediaQuery.of(context);
@@ -100,11 +79,9 @@ class _MyActivityScreenState extends State<MyActivityScreen> {
   Widget build(BuildContext context) {
     final mediaQuery = MediaQuery.of(context);
     final screenWidth = mediaQuery.size.width;
-    final screenHeight = mediaQuery.size.height;
     final isSmallPhone = screenWidth < 360;
     final isTablet = screenWidth >= 600 && screenWidth < 900;
     final isLargeScreen = screenWidth >= 900;
-    final orientation = mediaQuery.orientation;
 
     double scale(double base) {
       if (isSmallPhone) return base * 0.85; // Smaller for small phones
@@ -177,11 +154,13 @@ class _MyActivityScreenState extends State<MyActivityScreen> {
             final isRequirement = message.toLowerCase().contains('requirement');
             final isTimeline = message.toLowerCase().contains('timeline');
             if (isRequirement &&
-                !(await SettingsPreferencesService.getRequirementAlerts()))
+                !(await SettingsPreferencesService.getRequirementAlerts())) {
               return;
+            }
             if (isTimeline &&
-                !(await SettingsPreferencesService.getTimelineAlerts()))
+                !(await SettingsPreferencesService.getTimelineAlerts())) {
               return;
+            }
 
             if (context.mounted) {
               CoinNotificationDialog.show(

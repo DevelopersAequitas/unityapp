@@ -12,7 +12,7 @@ import 'package:unity/features/home/presentation/screens/home_screen.dart';
 import 'package:unity/screen/my_connections_screen.dart';
 import 'package:unity/screen/create_post_screen.dart';
 import 'package:unity/screen/my_activity_screen.dart';
-import 'package:unity/screen/latest_updates_screen.dart';
+import 'package:unity/features/highlights/presentation/screens/highlights_screen.dart';
 import 'package:image_picker/image_picker.dart';
 import 'dart:io';
 import 'dart:convert';
@@ -800,7 +800,7 @@ class _TestimonialFormScreenState extends State<TestimonialFormScreen> {
       //         Navigator.pushReplacement(
       //           context,
       //           MaterialPageRoute(
-      //             builder: (context) => const LatestUpdatesScreen(),
+      //             builder: (context) => const HighlightsScreen(),
       //           ),
       //         );
       //         break;

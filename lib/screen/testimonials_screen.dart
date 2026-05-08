@@ -12,7 +12,7 @@ import 'package:unity/screen/testimonial_form_screen.dart';
 import 'package:unity/screen/my_activity_screen.dart';
 import 'package:unity/features/home/presentation/screens/home_screen.dart';
 import 'package:unity/screen/my_connections_screen.dart';
-import 'package:unity/screen/latest_updates_screen.dart';
+import 'package:unity/features/highlights/presentation/screens/highlights_screen.dart';
 import 'package:unity/screen/create_post_screen.dart';
 import 'package:unity/widgets/activities_bottom_sheet.dart';
 import 'dart:convert';
@@ -635,7 +635,7 @@ class _TestimonialsScreenState extends State<TestimonialsScreen>
       //         Navigator.pushReplacement(
       //           context,
       //           MaterialPageRoute(
-      //             builder: (context) => const LatestUpdatesScreen(),
+      //             builder: (context) => const HighlightsScreen(),
       //           ),
       //         );
       //         break;

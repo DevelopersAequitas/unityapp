@@ -74,11 +74,33 @@ import 'package:unity/features/impact/domain/usecases/get_impact_history_usecase
 import 'package:unity/features/impact/presentation/bloc/impact_leaderboard_bloc.dart';
 import 'package:unity/features/impact/presentation/bloc/impact_history_bloc.dart';
 
+import 'package:unity/features/geo_nearby/data/datasources/geo_nearby_remote_data_source.dart';
+import 'package:unity/features/geo_nearby/data/repositories_impl/geo_nearby_repository_impl.dart';
+import 'package:unity/features/geo_nearby/domain/usecases/get_nearby_peers_usecase.dart';
+import 'package:unity/features/geo_nearby/domain/usecases/toggle_geo_visibility_usecase.dart';
+import 'package:unity/features/geo_nearby/domain/usecases/update_location_usecase.dart';
+import 'package:unity/features/geo_nearby/presentation/bloc/geo_nearby_bloc.dart';
+import 'package:unity/features/geo_nearby/presentation/bloc/geo_nearby_event.dart';
+import 'package:unity/services/location_service.dart';
+
 /// All application-level [BlocProvider]s in one place.
 ///
 /// Import this file and pass [appBlocProviders] directly to
 /// [MultiBlocProvider.providers] to keep `main.dart` minimal.
 List<BlocProvider> get appBlocProviders => [
+  // BlocProvider<GeoNearbyBloc>(
+  //   create: (context) {
+  //     final apiService = ApiService();
+  //     final dataSource = GeoNearbyRemoteDataSourceImpl(apiService);
+  //     final repository = GeoNearbyRepositoryImpl(dataSource);
+  //     return GeoNearbyBloc(
+  //       getNearbyPeersUseCase: GetNearbyPeersUseCase(repository),
+  //       updateLocationUseCase: UpdateLocationUseCase(repository),
+  //       toggleGeoVisibilityUseCase: ToggleGeoVisibilityUseCase(repository),
+  //       locationService: LocationService(),
+  //     )..add(InitializeGeoNearbyEvent());
+  //   },
+  // ),
   BlocProvider<HomeBloc>(
     create: (context) =>
         HomeBloc(repository: HomeRepositoryImpl())..add(const FetchHomeStats()),
