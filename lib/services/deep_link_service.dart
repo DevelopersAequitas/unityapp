@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:unity/main.dart';
 import 'package:unity/screen/register_screen.dart';
 import 'package:unity/services/auth_storage.dart';
-import 'package:unity/screen/member_profile_screen.dart';
+import 'package:unity/features/profile/presentation/screens/member_profile_screen.dart';
 import 'package:unity/features/requirements/presentation/screens/requirement_detail_screen.dart';
 
 class DeepLinkService {

@@ -42,3 +42,7 @@ class SelectPeerEvent extends GeoNearbyEvent {
   @override
   List<Object?> get props => [peer];
 }
+
+class OpenSettingsEvent extends GeoNearbyEvent {}
+
+class OpenLocationSettingsEvent extends GeoNearbyEvent {}

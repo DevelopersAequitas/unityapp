@@ -15,10 +15,11 @@ class GeoNearbyLoading extends GeoNearbyState {}
 
 class GeoNearbyPermissionDenied extends GeoNearbyState {
   final String message;
-  const GeoNearbyPermissionDenied(this.message);
+  final bool isServiceDisabled;
+  const GeoNearbyPermissionDenied(this.message, {this.isServiceDisabled = false});
 
   @override
-  List<Object?> get props => [message];
+  List<Object?> get props => [message, isServiceDisabled];
 }
 
 class GeoNearbySuccess extends GeoNearbyState {

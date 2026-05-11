@@ -27,6 +27,8 @@ class GeoNearbyBloc extends Bloc<GeoNearbyEvent, GeoNearbyState> {
     on<UpdateUserLocationEvent>(_onUpdateUserLocation);
     on<ToggleVisibilityEvent>(_onToggleVisibility);
     on<SelectPeerEvent>(_onSelectPeer);
+    on<OpenSettingsEvent>(_onOpenSettings);
+    on<OpenLocationSettingsEvent>(_onOpenLocationSettings);
   }
 
   Future<void> _onInitialize(
@@ -34,6 +36,12 @@ class GeoNearbyBloc extends Bloc<GeoNearbyEvent, GeoNearbyState> {
     Emitter<GeoNearbyState> emit,
   ) async {
     emit(GeoNearbyLoading());
+
+    final serviceEnabled = await Geolocator.isLocationServiceEnabled();
+    if (!serviceEnabled) {
+      emit(const GeoNearbyPermissionDenied('Location services are disabled. Please enable them to see nearby peers.', isServiceDisabled: true));
+      return;
+    }
 
     final hasPermission = await locationService.handlePermission();
     if (!hasPermission) {
@@ -54,7 +62,7 @@ class GeoNearbyBloc extends Bloc<GeoNearbyEvent, GeoNearbyState> {
       // Initial fetch
       add(const FetchNearbyPeersEvent());
     } else {
-      emit(const GeoNearbyError('Could not fetch current location.'));
+      emit(const GeoNearbyError('Could not fetch current location. Make sure your GPS is on.'));
     }
   }
 
@@ -130,6 +138,20 @@ class GeoNearbyBloc extends Bloc<GeoNearbyEvent, GeoNearbyState> {
     } else {
       emit(currentState.copyWith(selectedPeer: event.peer));
     }
+  }
+
+  Future<void> _onOpenSettings(
+    OpenSettingsEvent event,
+    Emitter<GeoNearbyState> emit,
+  ) async {
+    await locationService.openSettings();
+  }
+
+  Future<void> _onOpenLocationSettings(
+    OpenLocationSettingsEvent event,
+    Emitter<GeoNearbyState> emit,
+  ) async {
+    await locationService.openLocationSettings();
   }
 
   @override

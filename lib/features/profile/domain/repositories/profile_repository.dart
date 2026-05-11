@@ -39,4 +39,9 @@ abstract class ProfileRepository {
   Future<void> updateOnlineStatus(bool isOnline);
   Future<List<Map<String, dynamic>>> getConnectionsOnlineStatus();
   Future<void> followUser(String userId);
+  Future<void> connectUser(String userId);
+  Future<void> blockUser(String userId);
+  Future<void> unblockUser(String userId);
+  Future<void> removeConnection(String userId);
+  Future<void> cancelConnectionRequest(String userId);
 }

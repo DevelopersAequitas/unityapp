@@ -41,6 +41,12 @@ class ProfileModel extends ProfileEntity {
     super.goals,
     super.achievements,
     super.businessKeywords,
+    super.connectionsCount,
+    super.followersCount,
+    super.meetingsDoneCount,
+    super.connectionStatus,
+    super.email,
+    super.phone,
   });
 
   factory ProfileModel.fromJson(
@@ -282,6 +288,26 @@ class ProfileModel extends ProfileEntity {
       achievements: achievements,
       businessKeywords: businessKeywords,
       isFollowing: profileData['is_following'] ?? false,
+      connectionsCount:
+          profileData['connections_count'] is int
+              ? profileData['connections_count']
+              : (int.tryParse(profileData['connections_count']?.toString() ?? '0') ??
+                  (profileData['connections'] is int
+                      ? profileData['connections']
+                      : 0)),
+      followersCount:
+          profileData['followers_count'] is int
+              ? profileData['followers_count']
+              : (int.tryParse(profileData['followers_count']?.toString() ?? '0') ?? 0),
+      meetingsDoneCount:
+          profileData['meetings_done_count'] is int
+              ? profileData['meetings_done_count']
+              : (int.tryParse(profileData['meetings_done_count']?.toString() ?? '0') ?? 0),
+      connectionStatus:
+          profileData['connection_status']?.toString() ??
+          profileData['connectionStatus']?.toString(),
+      email: profileData['email']?.toString(),
+      phone: profileData['phone']?.toString(),
     );
   }
 

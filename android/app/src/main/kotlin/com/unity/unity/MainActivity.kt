@@ -13,6 +13,7 @@ class MainActivity : FlutterActivity() {
         super.configureFlutterEngine(flutterEngine)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL).setMethodCallHandler { call, result ->
             if (call.method == "showHome") {
+                println("DEBUG: showHome called from Flutter")
                 ZDPortalHome.show(this)
                 result.success(null)
             } else {

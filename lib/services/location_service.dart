@@ -7,6 +7,7 @@ class LocationService {
 
     serviceEnabled = await Geolocator.isLocationServiceEnabled();
     if (!serviceEnabled) {
+      // Service is not enabled, return false so the BLoC can handle it
       return false;
     }
 
@@ -23,6 +24,14 @@ class LocationService {
     }
 
     return true;
+  }
+
+  Future<bool> openSettings() async {
+    return await Geolocator.openAppSettings();
+  }
+
+  Future<bool> openLocationSettings() async {
+    return await Geolocator.openLocationSettings();
   }
 
   Future<Position?> getCurrentLocation() async {

@@ -26,6 +26,8 @@ class HomeAppBar extends StatelessWidget implements PreferredSizeWidget {
     return BlocBuilder<HomeBloc, HomeState>(
       builder: (context, homeState) {
         return SharedAppBar(
+          isTransparent: true,
+          useRoundedCorners: false,
           leadingWidth: 80,
           leading: Row(
             children: [

@@ -41,7 +41,7 @@ class _HighlightsScreenState extends State<HighlightsScreen> {
     final isSmallPhone = screenWidth < 360;
     final isTablet = screenWidth >= 600 && screenWidth < 900;
     final isLargeScreen = screenWidth >= 900;
-    
+
     if (isSmallPhone) return base * 0.85;
     if (isLargeScreen) return base * 1.2;
     if (isTablet) return base * 1.1;
@@ -57,10 +57,27 @@ class _HighlightsScreenState extends State<HighlightsScreen> {
           await _onWillPop();
         }
       },
-      child: Scaffold(
-        backgroundColor: Colors.white,
-        appBar: SharedAppBar(title: const Text('Highlight'), canShowBack: false),
-        body: _buildBody(scaleFor),
+      child: Container(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              Color(0xFFDDE4FF), // More pronounced light indigo
+              Color(0xFFFFF1F1), // More pronounced light rose
+            ],
+          ),
+        ),
+        child: Scaffold(
+          backgroundColor: Colors.transparent,
+          appBar: SharedAppBar(
+            titleText: 'Highlights',
+            canShowBack: false,
+            isTransparent: true,
+            useRoundedCorners: false,
+          ),
+          body: _buildBody(scaleFor),
+        ),
       ),
     );
   }
@@ -190,7 +207,8 @@ class _HighlightsScreenState extends State<HighlightsScreen> {
                   Navigator.push(
                     context,
                     MaterialPageRoute(
-                      builder: (context) => const LeadershipInterestFormScreen(),
+                      builder: (context) =>
+                          const LeadershipInterestFormScreen(),
                     ),
                   );
                 },
@@ -462,12 +480,14 @@ class _HighlightsScreenState extends State<HighlightsScreen> {
     ];
 
     return SingleChildScrollView(
-      padding: EdgeInsets.symmetric(
-        horizontal: scaleFor(20),
-        vertical: scaleFor(16),
+      padding: EdgeInsets.fromLTRB(
+        scaleFor(16),
+        scaleFor(0), // No top padding
+        scaleFor(16),
+        scaleFor(0),
       ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _buildHighlightsWrap(scaleFor, highlightItems),
           _buildUpcomingSection(
@@ -488,11 +508,11 @@ class _HighlightsScreenState extends State<HighlightsScreen> {
   ) {
     return Padding(
       padding: EdgeInsets.only(top: scaleFor(24)),
-    child: Column(
-        crossAxisAlignment: CrossAxisAlignment.center,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
-            mainAxisAlignment: MainAxisAlignment.center,
+            mainAxisAlignment: MainAxisAlignment.start,
             children: [
               Icon(
                 Icons.upcoming_rounded,
@@ -502,18 +522,18 @@ class _HighlightsScreenState extends State<HighlightsScreen> {
               SizedBox(width: scaleFor(12)),
               Text(
                 'Upcoming',
-                style: AppTypography.title.bold.withColor(
-                  AppColor.textHeading,
-                ).copyWith(fontSize: scaleFor(18)),
+                style: AppTypography.title.bold
+                    .withColor(AppColor.textHeading)
+                    .copyWith(fontSize: scaleFor(18)),
               ),
             ],
           ),
-          SizedBox(height: scaleFor(20)),
+          SizedBox(height: scaleFor(12)),
           _buildUpcomingSubsectionLabel(scaleFor, 'Circle features'),
-          _buildHighlightsWrap(scaleFor, circleItems, aspectRatio: 0.65),
-          SizedBox(height: scaleFor(16)),
+          _buildHighlightsWrap(scaleFor, circleItems, aspectRatio: 0.95),
+          SizedBox(height: scaleFor(12)),
           _buildUpcomingSubsectionLabel(scaleFor, 'AI features'),
-          _buildHighlightsWrap(scaleFor, aiItems, aspectRatio: 0.65),
+          _buildHighlightsWrap(scaleFor, aiItems, aspectRatio: 0.95),
         ],
       ),
     );
@@ -525,13 +545,11 @@ class _HighlightsScreenState extends State<HighlightsScreen> {
   ) {
     return Padding(
       padding: EdgeInsets.only(bottom: scaleFor(10)),
-      child: Center(
-        child: Text(
-          title,
-          style: AppTypography.titleSmall.bold
-              .withColor(AppColor.textHeading)
-              .copyWith(fontSize: scaleFor(15)),
-        ),
+      child: Text(
+        title,
+        style: AppTypography.titleSmall.bold
+            .withColor(AppColor.textHeading)
+            .copyWith(fontSize: scaleFor(15)),
       ),
     );
   }
@@ -539,7 +557,7 @@ class _HighlightsScreenState extends State<HighlightsScreen> {
   Widget _buildHighlightsWrap(
     double Function(double) scaleFor,
     List<HighlightDefinition> items, {
-    double aspectRatio = 0.72,
+    double aspectRatio = 1.05,
   }) {
     final screenWidth = MediaQuery.of(context).size.width;
     final itemWidth = (screenWidth - scaleFor(40)) / 3;
@@ -552,14 +570,14 @@ class _HighlightsScreenState extends State<HighlightsScreen> {
     }
 
     return Padding(
-      padding: EdgeInsets.only(bottom: scaleFor(12)),
+      padding: EdgeInsets.only(bottom: scaleFor(0)),
       child: Column(
         children: List.generate(rows.length, (rowIndex) {
           final rowItems = rows[rowIndex];
           final isLastRow = rowIndex == rows.length - 1;
 
           return Row(
-            mainAxisAlignment: MainAxisAlignment.center,
+            mainAxisAlignment: MainAxisAlignment.start,
             children: List.generate(rowItems.length, (itemIndex) {
               final item = rowItems[itemIndex];
               final isLastInRow = itemIndex == rowItems.length - 1;
@@ -596,15 +614,15 @@ class _HighlightsScreenState extends State<HighlightsScreen> {
       if (await canLaunchUrl(uri)) {
         await launchUrl(uri, mode: LaunchMode.externalApplication);
       } else if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Could not open link')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('Could not open link')));
       }
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Could not open link')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('Could not open link')));
       }
     }
   }

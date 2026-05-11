@@ -10,7 +10,7 @@ import 'package:unity/bloc/post_feed/post_feed_event.dart';
 import 'package:unity/features/profile/presentation/bloc/profile_event.dart';
 import 'package:unity/features/profile/presentation/bloc/user_status/user_status_bloc.dart';
 import 'package:unity/features/profile/presentation/bloc/user_status/user_status_event.dart';
-import 'package:unity/screen/my_connections_screen.dart';
+import 'package:unity/features/peers/presentation/screens/my_peers_screen.dart';
 import 'package:unity/screen/feed_screen.dart';
 import 'package:unity/features/highlights/presentation/screens/highlights_screen.dart';
 import 'package:unity/widgets/bottom_nav_bar.dart';
@@ -56,11 +56,7 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
 
   List<Widget> get _screens => [
     HomeScreen(isNestedTab: true),
-    MyConnectionsScreen(
-      showOnlyConnections: _connectionsShowOnly ?? true,
-      isNestedTab: true,
-      initialTabIndex: _connectionsTabIndex,
-    ),
+    const MyPeersScreen(isNestedTab: true),
     const SizedBox.shrink(), // Index 2 is the exact placeholder for the Plus icon
     const FeedScreen(isNestedTab: true),
     const HighlightsScreen(isNestedTab: true),
@@ -323,7 +319,7 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
               currentIndex: _currentIndex,
               onTap: _onTabTapped,
               requestsCount: homeState.connectionRequestsCount,
-              meetingRequestsCount: homeState.meetingRequestsCount,
+              alertsCount: homeState.meetingRequestsCount,
             ),
           );
         },

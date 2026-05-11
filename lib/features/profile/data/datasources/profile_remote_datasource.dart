@@ -6,6 +6,7 @@ import 'package:unity/services/connection_service.dart';
 import 'package:unity/services/access_control_service.dart';
 import 'package:unity/services/api_service.dart';
 import 'package:unity/services/circle_service.dart';
+import 'package:unity/services/peer_service.dart';
 import 'package:unity/features/profile/data/models/profile_model.dart';
 import 'package:unity/features/profile/domain/entities/profile_entity.dart';
 import 'package:unity/models/post_model.dart';
@@ -47,6 +48,11 @@ abstract class ProfileRemoteDataSource {
   Future<void> updateOnlineStatus(bool isOnline);
   Future<List<Map<String, dynamic>>> getConnectionsOnlineStatus();
   Future<void> followUser(String userId);
+  Future<void> connectUser(String userId);
+  Future<void> blockUser(String userId);
+  Future<void> unblockUser(String userId);
+  Future<void> removeConnection(String userId);
+  Future<void> cancelConnectionRequest(String userId);
 }
 
 class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
@@ -57,6 +63,7 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
   final ConnectionService _connectionService = ConnectionService();
   final ApiService _apiService = ApiService();
   final CircleService _circleService = CircleService();
+  final PeerService _peerService = PeerService();
 
   @override
   Future<List<CircleJoinEntity>> getJoinedCircles() async {
@@ -95,17 +102,78 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
   @override
   Future<ProfileModel> getMemberDetail(String id) async {
     final detail = await _connectionService.getMemberDetail(id);
+    
+    String? status = detail.connectionStatus;
+    
+    // If status is not provided by the main detail API, perform thorough checks like the legacy screen did
+    if (status == null || status.isEmpty || status == 'none') {
+      try {
+        // 1. Check if connected
+        final connections = await _connectionService.getMyConnections();
+        final isConnected = connections.any((conn) => conn.id == id);
+        
+        if (isConnected) {
+          status = 'connected';
+        } else {
+          // 2. Check if received request
+          final requests = await _connectionService.getConnectionRequests();
+          final hasReceived = requests.any((req) => req.requester.id == id);
+          
+          if (hasReceived) {
+            status = 'pending';
+          } else {
+            // 3. Check if sent request
+            final sentResponse = await _apiService.get('/connections/sent', requiresAuth: true);
+            if (sentResponse.statusCode == 200 || sentResponse.statusCode == 201) {
+              final sentData = jsonDecode(sentResponse.body);
+              List<dynamic> sentItems = [];
+              if (sentData is Map && sentData.containsKey('data')) {
+                final d = sentData['data'];
+                if (d is List) sentItems = d;
+                else if (d is Map && d.containsKey('items')) sentItems = d['items'] as List;
+                else if (d is Map && d.containsKey('data')) {
+                  if (d['data'] is List) sentItems = d['data'] as List;
+                }
+              } else if (sentData is List) {
+                sentItems = sentData;
+              }
+              
+              final hasSent = sentItems.any((item) {
+                if (item is Map) {
+                  final addressee = item['addressee'];
+                  if (addressee != null && addressee is Map) {
+                    return addressee['id']?.toString() == id;
+                  }
+                  final toUser = item['to_user'] ?? item['user'];
+                  if (toUser != null && toUser is Map) {
+                    return toUser['id']?.toString() == id;
+                  }
+                }
+                return false;
+              });
+              
+              if (hasSent) {
+                status = 'pending';
+              }
+            }
+          }
+        }
+      } catch (e) {
+        print('Error checking connection status in datasource: $e');
+      }
+    }
+
     return ProfileModel(
       id: detail.id,
       fullName: detail.displayName,
       username: detail.publicProfileSlug,
       bio: detail.bio ?? '',
-      avatar: detail.profilePhotoUrl ?? 'assets/peersuser.png',
+      avatar: detail.profilePhotoUrl ?? '',
       posts: 0,
       connections: detail.connectionsCount,
-      badges: detail
-          .connectionsCount, // Using connection count as a proxy if badges count not available separately
+      badges: detail.connectionsCount,
       isOwnProfile: false,
+      isFollowing: detail.isFollowing,
       socialLinks: detail.socialLinks != null
           ? ProfileSocialLinks(
               facebook: detail.socialLinks!.facebook,
@@ -131,6 +199,13 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
       joinedCircles: detail.joinedCircles,
       experienceYears: detail.experienceYears,
       experienceSummary: detail.experienceSummary,
+      connectionsCount: detail.connectionsCount,
+      followersCount: detail.followersCount,
+      meetingsDoneCount: detail.meetingsDoneCount,
+      connectionStatus: status ?? 'none',
+      coverPhotoId: detail.coverPhotoUrl,
+      email: detail.email,
+      phone: detail.phone,
     );
   }
 
@@ -315,5 +390,36 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
     if (result['status'] != true && result['success'] != true) {
       throw Exception(result['message'] ?? 'Failed to follow user');
     }
+  }
+
+  @override
+  Future<void> connectUser(String userId) async {
+    await _connectionService.sendConnectionRequest(userId);
+  }
+
+  @override
+  Future<void> blockUser(String userId) async {
+    final result = await _peerService.blockPeer(userId);
+    if (!result) {
+      throw Exception('Failed to block user');
+    }
+  }
+
+  @override
+  Future<void> unblockUser(String userId) async {
+    final result = await _peerService.unblockPeer(userId);
+    if (!result) {
+      throw Exception('Failed to unblock user');
+    }
+  }
+
+  @override
+  Future<void> removeConnection(String userId) async {
+    await _connectionService.deleteConnection(userId);
+  }
+
+  @override
+  Future<void> cancelConnectionRequest(String userId) async {
+    await _connectionService.cancelConnectionRequestByMemberId(userId);
   }
 }

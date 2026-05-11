@@ -150,6 +150,9 @@ class PostModel {
   final List<CommentModel> commentList;
   final String? medalRank;
 
+  final double? mediaWidth;
+  final double? mediaHeight;
+
   PostModel({
     required this.id,
     required this.userId,
@@ -166,7 +169,16 @@ class PostModel {
     required this.isLiked,
     this.commentList = const [],
     this.medalRank,
+    this.mediaWidth,
+    this.mediaHeight,
   });
+
+  double get aspectRatio {
+    if (mediaWidth != null && mediaHeight != null && mediaHeight! > 0) {
+      return mediaWidth! / mediaHeight!;
+    }
+    return 1.0; // Square fallback
+  }
 
   /// Factory method to create PostModel from JSON
   factory PostModel.fromJson(Map<String, dynamic> json) {
@@ -188,6 +200,8 @@ class PostModel {
     final mediaList = json['media'] as List<dynamic>? ?? [];
     String? imageUrl;
     String? videoUrl;
+    double? mediaWidth;
+    double? mediaHeight;
     PostType postType = PostType.text;
 
     if (mediaList.isNotEmpty) {
@@ -195,6 +209,10 @@ class PostModel {
       final firstMedia = mediaList[0] as Map<String, dynamic>;
       final mediaType = firstMedia['type']?.toString() ?? 'image';
       final mediaUrl = firstMedia['url']?.toString();
+      
+      // Try to parse dimensions if available
+      mediaWidth = double.tryParse(firstMedia['width']?.toString() ?? '');
+      mediaHeight = double.tryParse(firstMedia['height']?.toString() ?? '');
 
       if (mediaType == 'image' && mediaUrl != null) {
         imageUrl = mediaUrl;
@@ -247,6 +265,8 @@ class PostModel {
       isLiked: isLiked,
       commentList: const [],
       medalRank: medalRank,
+      mediaWidth: mediaWidth,
+      mediaHeight: mediaHeight,
     );
   }
 

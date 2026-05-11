@@ -42,3 +42,50 @@ class SetDownloadingImageEvent extends ProfileEvent {
   @override
   List<Object?> get props => [isDownloading];
 }
+class ToggleFollowEvent extends ProfileEvent {
+  final String userId;
+  const ToggleFollowEvent(this.userId);
+
+  @override
+  List<Object?> get props => [userId];
+}
+
+class ConnectUserEvent extends ProfileEvent {
+  final String userId;
+  const ConnectUserEvent(this.userId);
+
+  @override
+  List<Object?> get props => [userId];
+}
+
+class BlockUserEvent extends ProfileEvent {
+  final String userId;
+  const BlockUserEvent(this.userId);
+
+  @override
+  List<Object?> get props => [userId];
+}
+
+class UnblockUserEvent extends ProfileEvent {
+  final String userId;
+  const UnblockUserEvent(this.userId);
+
+  @override
+  List<Object?> get props => [userId];
+}
+
+class RemoveConnectionEvent extends ProfileEvent {
+  final String userId;
+  const RemoveConnectionEvent(this.userId);
+
+  @override
+  List<Object?> get props => [userId];
+}
+
+class CancelConnectionRequestEvent extends ProfileEvent {
+  final String userId;
+  const CancelConnectionRequestEvent(this.userId);
+
+  @override
+  List<Object?> get props => [userId];
+}

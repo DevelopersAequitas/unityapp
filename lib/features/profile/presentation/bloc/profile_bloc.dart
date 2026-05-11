@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:unity/features/profile/domain/usecases/get_my_followers_count_usecase.dart';
 import 'package:unity/features/profile/domain/usecases/get_profile_usecase.dart';
 import 'package:unity/features/profile/domain/usecases/get_user_posts_usecase.dart';
 import 'package:unity/features/profile/domain/usecases/get_member_detail_usecase.dart';
@@ -9,11 +10,42 @@ import 'package:unity/features/profile/domain/usecases/get_referral_code_usecase
 import 'package:unity/features/profile/domain/usecases/generate_referral_code_usecase.dart';
 import 'package:unity/features/profile/domain/usecases/get_cached_profile_usecase.dart';
 import 'package:unity/features/profile/domain/usecases/get_joined_circles_usecase.dart';
-import 'package:unity/features/profile/domain/usecases/get_my_followers_count_usecase.dart';
+import 'package:unity/features/profile/domain/usecases/follow_user_usecase.dart';
+import 'package:unity/features/profile/domain/usecases/connect_user_usecase.dart';
+import 'package:unity/features/profile/domain/usecases/block_user_usecase.dart';
+import 'package:unity/features/profile/domain/usecases/unblock_user_usecase.dart';
+import 'package:unity/features/profile/domain/usecases/remove_connection_usecase.dart';
+import 'package:unity/features/profile/domain/usecases/cancel_connection_request_usecase.dart';
 import 'package:unity/features/profile/presentation/bloc/profile_event.dart';
 import 'package:unity/features/profile/presentation/bloc/profile_state.dart';
+import 'package:unity/features/profile/data/datasources/profile_remote_datasource.dart';
+import 'package:unity/features/profile/data/repositories_impl/profile_repository_impl.dart';
 
 class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
+  static ProfileBloc create() {
+    final dataSource = ProfileRemoteDataSourceImpl();
+    final repository = ProfileRepositoryImpl(remoteDataSource: dataSource);
+    return ProfileBloc(
+      getProfileUseCase: GetProfileUseCase(repository),
+      getUserPostsUseCase: GetUserPostsUseCase(repository),
+      getMemberDetailUseCase: GetMemberDetailUseCase(repository),
+      refreshMembershipUseCase: RefreshMembershipUseCase(repository),
+      getMyConnectionsUseCase: GetMyConnectionsUseCase(repository),
+      getReferralCodeUseCase: GetReferralCodeUseCase(repository),
+      generateReferralCodeUseCase: GenerateReferralCodeUseCase(repository),
+      getCachedProfileUseCase: GetCachedProfileUseCase(repository),
+      getJoinedCirclesUseCase: GetJoinedCirclesUseCase(repository: repository),
+      getMyFollowersCountUseCase: GetMyFollowersCountUseCase(repository),
+      followUserUseCase: FollowUserUseCase(repository),
+      connectUserUseCase: ConnectUserUseCase(repository),
+      blockUserUseCase: BlockUserUseCase(repository),
+      unblockUserUseCase: UnblockUserUseCase(repository),
+      removeConnectionUseCase: RemoveConnectionUseCase(repository),
+      cancelConnectionRequestUseCase:
+          CancelConnectionRequestUseCase(repository),
+    );
+  }
+
   final GetProfileUseCase getProfileUseCase;
   final GetUserPostsUseCase getUserPostsUseCase;
   final GetMemberDetailUseCase getMemberDetailUseCase;
@@ -24,6 +56,12 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
   final GetCachedProfileUseCase getCachedProfileUseCase;
   final GetJoinedCirclesUseCase getJoinedCirclesUseCase;
   final GetMyFollowersCountUseCase getMyFollowersCountUseCase;
+  final FollowUserUseCase followUserUseCase;
+  final ConnectUserUseCase connectUserUseCase;
+  final BlockUserUseCase blockUserUseCase;
+  final UnblockUserUseCase unblockUserUseCase;
+  final RemoveConnectionUseCase removeConnectionUseCase;
+  final CancelConnectionRequestUseCase cancelConnectionRequestUseCase;
 
   ProfileBloc({
     required this.getProfileUseCase,
@@ -36,11 +74,23 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
     required this.getCachedProfileUseCase,
     required this.getJoinedCirclesUseCase,
     required this.getMyFollowersCountUseCase,
+    required this.followUserUseCase,
+    required this.connectUserUseCase,
+    required this.blockUserUseCase,
+    required this.unblockUserUseCase,
+    required this.removeConnectionUseCase,
+    required this.cancelConnectionRequestUseCase,
   }) : super(ProfileInitial()) {
     on<LoadProfileEvent>(_onLoadProfile);
     on<RefreshMembershipEvent>(_onRefreshMembership);
     on<LoadReferralEvent>(_onLoadReferral);
     on<SetDownloadingImageEvent>(_onSetDownloadingImage);
+    on<ToggleFollowEvent>(_onToggleFollow);
+    on<ConnectUserEvent>(_onConnectUser);
+    on<BlockUserEvent>(_onBlockUser);
+    on<UnblockUserEvent>(_onUnblockUser);
+    on<RemoveConnectionEvent>(_onRemoveConnection);
+    on<CancelConnectionRequestEvent>(_onCancelConnectionRequest);
   }
 
   void _onSetDownloadingImage(
@@ -53,6 +103,117 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
           isDownloadingImage: event.isDownloading,
         ),
       );
+    }
+  }
+
+  Future<void> _onToggleFollow(
+    ToggleFollowEvent event,
+    Emitter<ProfileState> emit,
+  ) async {
+    final currentState = state;
+    if (currentState is ProfileSuccess) {
+      // Optimistic update
+      final updatedProfile = currentState.profile.copyWith(
+        isFollowing: !currentState.profile.isFollowing,
+        followersCount: currentState.profile.isFollowing 
+            ? currentState.profile.followersCount - 1 
+            : currentState.profile.followersCount + 1,
+      );
+      emit(currentState.copyWith(profile: updatedProfile, isActionLoading: true));
+
+      try {
+        await followUserUseCase(event.userId);
+        emit(currentState.copyWith(profile: updatedProfile, isActionLoading: false));
+      } catch (e) {
+        // Rollback on error
+        emit(currentState.copyWith(isActionLoading: false));
+      }
+    }
+  }
+
+  Future<void> _onConnectUser(
+    ConnectUserEvent event,
+    Emitter<ProfileState> emit,
+  ) async {
+    final currentState = state;
+    if (currentState is ProfileSuccess) {
+      // Optimistic update
+      final updatedProfile = currentState.profile.copyWith(
+        connectionStatus: 'pending',
+      );
+      emit(currentState.copyWith(profile: updatedProfile, isConnecting: true));
+
+      try {
+        await connectUserUseCase(event.userId);
+        // Re-fetch profile to ensure we have the absolute truth from server
+        final detail = await getMemberDetailUseCase(event.userId);
+        emit(currentState.copyWith(profile: detail, isConnecting: false));
+      } catch (e) {
+        // Rollback on error
+        emit(currentState.copyWith(isConnecting: false));
+        // You might want to show an error message here
+      }
+    }
+  }
+
+  Future<void> _onBlockUser(
+    BlockUserEvent event,
+    Emitter<ProfileState> emit,
+  ) async {
+    final currentState = state;
+    if (currentState is ProfileSuccess) {
+      try {
+        await blockUserUseCase(event.userId);
+        // Refresh to show blocked state
+        add(LoadProfileEvent(isOwnProfile: false, userId: event.userId));
+      } catch (e) {
+        // Handle error
+      }
+    }
+  }
+
+  Future<void> _onUnblockUser(
+    UnblockUserEvent event,
+    Emitter<ProfileState> emit,
+  ) async {
+    final currentState = state;
+    if (currentState is ProfileSuccess) {
+      try {
+        await unblockUserUseCase(event.userId);
+        add(LoadProfileEvent(isOwnProfile: false, userId: event.userId));
+      } catch (e) {
+        // Handle error
+      }
+    }
+  }
+
+  Future<void> _onRemoveConnection(
+    RemoveConnectionEvent event,
+    Emitter<ProfileState> emit,
+  ) async {
+    final currentState = state;
+    if (currentState is ProfileSuccess) {
+      try {
+        await removeConnectionUseCase(event.userId);
+        add(LoadProfileEvent(isOwnProfile: false, userId: event.userId));
+      } catch (e) {
+        // Handle error
+      }
+    }
+  }
+
+  Future<void> _onCancelConnectionRequest(
+    CancelConnectionRequestEvent event,
+    Emitter<ProfileState> emit,
+  ) async {
+    final currentState = state;
+    if (currentState is ProfileSuccess) {
+      try {
+        await cancelConnectionRequestUseCase(event.userId);
+        add(LoadProfileEvent(isOwnProfile: false, userId: event.userId));
+      } catch (e) {
+        // Handle error
+      }
     }
   }
 

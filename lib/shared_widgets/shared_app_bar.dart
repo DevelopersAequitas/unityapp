@@ -28,6 +28,8 @@ class SharedAppBar extends StatelessWidget implements PreferredSizeWidget {
   final PreferredSizeWidget? bottom;
   final double? leadingWidth;
   final double? actionWidth;
+  final bool useRoundedCorners;
+  final bool isTransparent;
 
   // Optional global components (can be extended based on need)
   final bool showCoinsBadge;
@@ -61,11 +63,15 @@ class SharedAppBar extends StatelessWidget implements PreferredSizeWidget {
     this.connectionRequestsCount = 0,
     this.leadingWidth,
     this.actionWidth,
+    this.useRoundedCorners = true,
+    this.isTransparent = false,
   });
 
   @override
   Widget build(BuildContext context) {
-    final bgColor = backgroundColor ?? AppColor.background;
+    final bgColor = isTransparent
+        ? Colors.transparent
+        : (backgroundColor ?? AppColor.background);
     final contentColor = iconColor ?? AppColor.textPrimary;
     final defaultTitleStyle =
         titleStyle ?? AppTypography.appBarTitle.withColor(contentColor);
@@ -85,23 +91,28 @@ class SharedAppBar extends StatelessWidget implements PreferredSizeWidget {
     return AppBar(
       scrolledUnderElevation: 0,
       surfaceTintColor: Colors.transparent,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.only(
-          bottomLeft: Radius.circular(20),
-          bottomRight: Radius.circular(20),
-        ),
-      ),
+      shape: useRoundedCorners
+          ? const RoundedRectangleBorder(
+              borderRadius: BorderRadius.only(
+                bottomLeft: Radius.circular(20),
+                bottomRight: Radius.circular(20),
+              ),
+            )
+          : null,
       backgroundColor: bgColor,
       elevation: elevation,
       automaticallyImplyLeading: automaticallyImplyLeading,
-      centerTitle: centerTitle,
+      centerTitle: false,
       titleTextStyle: defaultTitleStyle,
       leading:
           leading ??
           (canShowBack && automaticallyImplyLeading && Navigator.canPop(context)
               ? Platform.isAndroid
                     ? IconButton(
-                        icon: Icon(Icons.arrow_back, color: contentColor),
+                        icon: Icon(
+                          Icons.arrow_back_ios_new_rounded,
+                          color: contentColor,
+                        ),
                         onPressed: () => Navigator.pop(context),
                       )
                     : IconButton(

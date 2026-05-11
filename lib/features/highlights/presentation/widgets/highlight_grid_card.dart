@@ -20,8 +20,8 @@ class HighlightGridCard extends StatelessWidget {
     required this.gradientColors,
     required this.onTap,
     this.locked = false,
-    this.showRightDivider = true,
-    this.showBottomDivider = true,
+    this.showRightDivider = false,
+    this.showBottomDivider = false,
   });
 
   @override
@@ -29,7 +29,7 @@ class HighlightGridCard extends StatelessWidget {
     final effectiveColors = locked
         ? [
             AppColor.textTertiary.withValues(alpha: 0.15),
-            AppColor.textTertiary.withValues(alpha: 0.25)
+            AppColor.textTertiary.withValues(alpha: 0.25),
           ]
         : gradientColors;
     final effectiveIcon = locked ? Icons.lock_outline_rounded : icon;
@@ -53,86 +53,85 @@ class HighlightGridCard extends StatelessWidget {
             child: Stack(
               children: [
                 // Bottom horizontal divider (centered, not touching edges)
-                if (showBottomDivider)
-                  Positioned(
-                    bottom: 0,
-                    left: scaleFor(30),
-                    right: scaleFor(30),
-                    child: Container(
-                      height: 2.0,
-                      decoration: BoxDecoration(
-                        color: AppColor.borderLight.withValues(alpha: 0.6),
-                        borderRadius: BorderRadius.circular(1),
-                      ),
-                    ),
-                  ),
-                // Right vertical divider (centered, not touching edges)
-                if (showRightDivider)
-                  Positioned(
-                    top: scaleFor(30),
-                    bottom: scaleFor(30),
-                    right: 0,
-                    child: Container(
-                      width: 2.0,
-                      decoration: BoxDecoration(
-                        color: AppColor.borderLight.withValues(alpha: 0.6),
-                        borderRadius: BorderRadius.circular(1),
-                      ),
-                    ),
-                  ),
-                Padding(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: scaleFor(4),
-                    vertical: scaleFor(8),
-                  ),
-                  child: Center(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      crossAxisAlignment: CrossAxisAlignment.center,
-                      children: [
-                        Container(
-                          width: scaleFor(56),
-                          height: scaleFor(56),
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
-                              colors: effectiveColors,
-                            ),
-                            borderRadius: BorderRadius.circular(scaleFor(16)),
-                            border: locked
-                                ? Border.all(
-                                    color:
-                                        AppColor.textTertiary.withValues(alpha: 0.2),
-                                    width: 1,
-                                  )
-                                : null,
+                // if (showBottomDivider)
+                //   Positioned(
+                //     bottom: 0,
+                //     left: scaleFor(30),
+                //     right: scaleFor(30),
+                //     child: Container(
+                //       height: 2.0,
+                //       decoration: BoxDecoration(
+                //         color: AppColor.borderLight.withValues(alpha: 0.6),
+                //         borderRadius: BorderRadius.circular(1),
+                //       ),
+                //     ),
+                //   ),
+                // // Right vertical divider (centered, not touching edges)
+                // if (showRightDivider)
+                //   Positioned(
+                //     top: scaleFor(30),
+                //     bottom: scaleFor(30),
+                //     right: 0,
+                //     child: Container(
+                //       width: 2.0,
+                //       decoration: BoxDecoration(
+                //         color: AppColor.borderLight.withValues(alpha: 0.6),
+                //         borderRadius: BorderRadius.circular(1),
+                //       ),
+                //     ),
+                //   ),
+                Center(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      Container(
+                        width: scaleFor(56),
+                        height: scaleFor(56),
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors: effectiveColors,
                           ),
-                          child: Icon(
-                            effectiveIcon,
-                            color: locked ? AppColor.textTertiary : Colors.white,
-                            size: scaleFor(locked ? 24 : 30),
-                          ),
+                          borderRadius: BorderRadius.circular(scaleFor(8)),
+                          border: locked
+                              ? Border.all(
+                                  color: AppColor.textTertiary.withValues(
+                                    alpha: 0.2,
+                                  ),
+                                  width: 1,
+                                )
+                              : null,
                         ),
-                        SizedBox(height: scaleFor(10)),
-                        Text(
+                        child: Icon(
+                          effectiveIcon,
+                          color: locked ? AppColor.textTertiary : Colors.white,
+                          size: scaleFor(locked ? 24 : 30),
+                        ),
+                      ),
+                      SizedBox(height: scaleFor(8)),
+                      Padding(
+                        padding: const EdgeInsets.all(6.0),
+                        child: Text(
                           title,
                           textAlign: TextAlign.center,
                           softWrap: true,
                           style: AppTypography.labelMedium.copyWith(
-                            fontWeight:
-                                locked ? FontWeight.w400 : FontWeight.w600,
+                            fontWeight: locked
+                                ? FontWeight.w400
+                                : FontWeight.w600,
                             color: titleColor,
                             letterSpacing: -0.2,
-                            fontSize: scaleFor(13),
+                            fontSize: scaleFor(14),
                             height: 1.2,
                           ),
-                          maxLines: 2,
+                          maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
                 ),
               ],

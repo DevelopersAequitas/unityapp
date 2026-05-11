@@ -24,6 +24,8 @@ class ProfileSuccess extends ProfileState {
   final bool isRefreshingMembership;
   final bool isDownloadingImage;
   final int totalFollowers;
+  final bool isConnecting;
+  final bool isActionLoading;
 
   const ProfileSuccess({
     required this.profile,
@@ -36,6 +38,8 @@ class ProfileSuccess extends ProfileState {
     this.isLoadingFollowers = false,
     this.isRefreshingMembership = false,
     this.isDownloadingImage = false,
+    this.isConnecting = false,
+    this.isActionLoading = false,
   });
 
   ProfileSuccess copyWith({
@@ -49,6 +53,8 @@ class ProfileSuccess extends ProfileState {
     bool? isLoadingFollowers,
     bool? isRefreshingMembership,
     bool? isDownloadingImage,
+    bool? isConnecting,
+    bool? isActionLoading,
   }) {
     return ProfileSuccess(
       profile: profile ?? this.profile,
@@ -62,6 +68,8 @@ class ProfileSuccess extends ProfileState {
       isRefreshingMembership:
           isRefreshingMembership ?? this.isRefreshingMembership,
       isDownloadingImage: isDownloadingImage ?? this.isDownloadingImage,
+      isConnecting: isConnecting ?? this.isConnecting,
+      isActionLoading: isActionLoading ?? this.isActionLoading,
     );
   }
 
@@ -77,6 +85,8 @@ class ProfileSuccess extends ProfileState {
     isLoadingFollowers,
     isRefreshingMembership,
     isDownloadingImage,
+    isConnecting,
+    isActionLoading,
   ];
 }
 

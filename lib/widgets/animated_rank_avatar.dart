@@ -48,6 +48,7 @@ class AnimatedRankAvatar extends StatelessWidget {
     final t = _getResolvedUrl();
     return t.isEmpty ||
         t == 'assets/peersuser.png' ||
+        t.contains('peersuser.png') ||
         (!t.startsWith('http') && !t.startsWith('assets/'));
   }
 

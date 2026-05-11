@@ -176,4 +176,40 @@ class DialogUtils {
   static MaterialPageRoute materialPageRoute(Widget screen) {
     return MaterialPageRoute(builder: (context) => screen);
   }
+
+  /// Shows a dialog asking the user to enable location or grant permission
+  static void showPermissionDialog({
+    required BuildContext context,
+    required String title,
+    required String message,
+    required String buttonLabel,
+    required VoidCallback onButtonPressed,
+  }) {
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Text(title, style: AppTypography.h3.bold),
+        content: Text(message, style: AppTypography.bodyMedium),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              Navigator.pop(context);
+              onButtonPressed();
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColor.primary,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+            ),
+            child: Text(buttonLabel, style: const TextStyle(color: Colors.white)),
+          ),
+        ],
+      ),
+    );
+  }
 }

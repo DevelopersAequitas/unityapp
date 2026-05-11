@@ -13,6 +13,8 @@ class ProfileEntity {
   final int badges;
   final bool isOwnProfile;
   final bool isFollowing;
+  final String? email;
+  final String? phone;
 
   final String? firstName;
   final String? lastName;
@@ -40,6 +42,10 @@ class ProfileEntity {
   final List<String> goals;
   final List<String> achievements;
   final List<String> businessKeywords;
+  final int connectionsCount;
+  final int followersCount;
+  final int meetingsDoneCount;
+  final String? connectionStatus;
 
   ProfileEntity({
     required this.id,
@@ -80,6 +86,12 @@ class ProfileEntity {
     this.goals = const [],
     this.achievements = const [],
     this.businessKeywords = const [],
+    this.connectionsCount = 0,
+    this.followersCount = 0,
+    this.meetingsDoneCount = 0,
+    this.connectionStatus,
+    this.email,
+    this.phone,
   });
 
   bool get isComplete {
@@ -155,6 +167,12 @@ class ProfileEntity {
     List<String>? goals,
     List<String>? achievements,
     List<String>? businessKeywords,
+    int? connectionsCount,
+    int? followersCount,
+    int? meetingsDoneCount,
+    String? connectionStatus,
+    String? email,
+    String? phone,
   }) {
     return ProfileEntity(
       id: id ?? this.id,
@@ -195,6 +213,12 @@ class ProfileEntity {
       goals: goals ?? this.goals,
       achievements: achievements ?? this.achievements,
       businessKeywords: businessKeywords ?? this.businessKeywords,
+      connectionsCount: connectionsCount ?? this.connectionsCount,
+      followersCount: followersCount ?? this.followersCount,
+      meetingsDoneCount: meetingsDoneCount ?? this.meetingsDoneCount,
+      connectionStatus: connectionStatus ?? this.connectionStatus,
+      email: email ?? this.email,
+      phone: phone ?? this.phone,
     );
   }
 }

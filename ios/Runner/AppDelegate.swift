@@ -20,6 +20,9 @@ import ZohoDeskPortalSDK
     // Initialize Zoho Desk ASAP SDK
     ZDPortalSDK.initialize(orgId: "60038755039", appId: "edbsn4e3e91b7832e3c5ed567ee846dcce59bad9c8ed53fc6c01822649ed3a9f5c983", dataCenter: .IN)
     
+    // Custom theme for Zoho Desk ASAP
+    ZDPThemeManager.updateLightTheme(theme: UnityZohoTheme())
+    
     let controller : FlutterViewController = window?.rootViewController as! FlutterViewController
     let zohoChannel = FlutterMethodChannel(name: "com.unity.unity/zoho_asap",
                                               binaryMessenger: controller.binaryMessenger)
@@ -52,5 +55,24 @@ import ZohoDeskPortalSDK
   ) {
     super.application(application, didFailToRegisterForRemoteNotificationsWithError: error)
   }
+}
+
+// Custom theme for Zoho Desk ASAP SDK
+class UnityZohoTheme: ZDPThemeProtocol {
+    // Brand blue color
+    var themeColor: UIColor? = UIColor(red: 0/255, green: 71/255, blue: 171/255, alpha: 1.0)
+    
+    // Header styling
+    var navigationBarBackgroundColor: UIColor? = UIColor(red: 0/255, green: 71/255, blue: 171/255, alpha: 1.0)
+    var navigationBarTextColor: UIColor? = .white
+    var navigationBarButtonColor: UIColor? = .white
+    
+    // Text colors
+    var primaryTextColor: UIColor? = UIColor(red: 31/255, green: 41/255, blue: 55/255, alpha: 1.0)
+    var secondaryTextColor: UIColor? = UIColor(red: 107/255, green: 114/255, blue: 128/255, alpha: 1.0)
+    
+    // Background colors
+    var primaryBackgroundColor: UIColor? = .white
+    var secondaryBackgroundColor: UIColor? = UIColor(red: 245/255, green: 247/255, blue: 250/255, alpha: 1.0)
 }
 

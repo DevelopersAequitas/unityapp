@@ -544,10 +544,6 @@ class _PlanCard extends StatelessWidget {
 
   const _PlanCard({required this.plan, required this.onChoose});
 
-  bool get _isStarter => plan.price.round() == 3600;
-  bool get _isBuilder => plan.price.round() == 18000;
-  bool get _isLeader => plan.price.round() == 25000;
-
   String get _formattedPrice {
     // Format price in rupees without trailing decimal zeros.
     // Examples: 3600 -> ₹ 3,600 ; 3600.5 -> ₹ 3,600.50

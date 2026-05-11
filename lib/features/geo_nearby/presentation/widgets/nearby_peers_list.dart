@@ -4,7 +4,7 @@ import 'package:unity/features/geo_nearby/presentation/bloc/geo_nearby_bloc.dart
 import 'package:unity/features/geo_nearby/presentation/bloc/geo_nearby_event.dart';
 import 'package:unity/features/geo_nearby/presentation/bloc/geo_nearby_state.dart';
 import 'package:unity/features/geo_nearby/presentation/widgets/peer_card.dart';
-import 'package:unity/screen/member_profile_screen.dart';
+import 'package:unity/features/profile/presentation/screens/member_profile_screen.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 

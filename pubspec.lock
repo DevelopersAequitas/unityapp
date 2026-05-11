@@ -209,6 +209,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "2.0.4"
+  chewie:
+    dependency: "direct main"
+    description:
+      name: chewie
+      sha256: "53dadd2c5b6748742d7744072b38a417ad22691ca55715850300ee793dc7cb27"
+      url: "https://pub.dev"
+    source: hosted
+    version: "1.13.1"
   cli_util:
     dependency: transitive
     description:
@@ -2074,6 +2082,22 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "9.1.3"
+  zohodesk_portal_apikit:
+    dependency: transitive
+    description:
+      name: zohodesk_portal_apikit
+      sha256: "5bc70993519d45cc16d9089de7a7a7a603ed702d57eaa19a0be1d9931516892b"
+      url: "https://pub.dev"
+    source: hosted
+    version: "2.6.2"
+  zohodesk_portal_configuration:
+    dependency: "direct main"
+    description:
+      name: zohodesk_portal_configuration
+      sha256: dba59ce08c34b9fbd153ea45c16f7489d3b220638dae3b3c9127b3e1e24dfb81
+      url: "https://pub.dev"
+    source: hosted
+    version: "2.6.2"
 sdks:
   dart: ">=3.11.0 <4.0.0"
   flutter: ">=3.41.0"

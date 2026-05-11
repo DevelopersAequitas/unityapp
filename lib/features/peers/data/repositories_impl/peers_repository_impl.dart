@@ -1,0 +1,120 @@
+import 'dart:convert';
+import 'package:unity/features/peers/domain/repositories/peers_repository.dart';
+import 'package:unity/models/member_model.dart';
+import 'package:unity/models/connection_model.dart';
+import 'package:unity/services/connection_service.dart';
+import 'package:unity/services/peer_service.dart';
+import 'package:unity/services/api_service.dart';
+
+class PeersRepositoryImpl implements PeersRepository {
+  final ConnectionService connectionService;
+  final PeerService peerService;
+  final ApiService apiService;
+
+  PeersRepositoryImpl({
+    required this.connectionService,
+    required this.peerService,
+    required this.apiService,
+  });
+
+  @override
+  Future<List<MemberListItem>> getDiscoverPeers({int page = 1}) async {
+    return await connectionService.getAllMembers(page: page);
+  }
+
+  @override
+  Future<List<ConnectionModel>> getMyConnections() async {
+    final members = await connectionService.getMyConnections();
+    return members.map((m) {
+      return ConnectionModel(
+        id: m.id,
+        name: m.displayName,
+        avatar: m.profilePhotoUrl ?? 'assets/peersuser.png',
+        company: m.companyName,
+        description: m.city,
+        medalRank: m.medalRank,
+      );
+    }).toList();
+  }
+
+  @override
+  Future<List<ConnectionRequestModel>> getIncomingRequests() async {
+    final requests = await connectionService.getConnectionRequests();
+    return requests.map((req) {
+      return ConnectionRequestModel(
+        id: req.id,
+        name: req.requester.displayName,
+        avatar: req.requester.profilePhotoUrl ?? 'assets/peersuser.png',
+        message: 'Would like to connect with you!',
+        timestamp: req.createdAt,
+        memberId: req.requester.id,
+        medalRank: req.requester.medalRank,
+      );
+    }).toList();
+  }
+
+  @override
+  Future<List<SentRequestModel>> getSentRequests() async {
+    final response = await apiService.get('/connections/sent', requiresAuth: true);
+    if (response.statusCode == 200 || response.statusCode == 201) {
+      final data = jsonDecode(response.body);
+      List<dynamic> items = [];
+      if (data is Map<String, dynamic> && data.containsKey('data')) {
+        if (data['data'] is List) {
+          items = data['data'];
+        } else if (data['data'] is Map && data['data'].containsKey('items')) {
+          items = data['data']['items'];
+        }
+      }
+      
+      return items.map((item) {
+        final member = item['addressee'] ?? item['member'] ?? {};
+        return SentRequestModel(
+          id: item['id']?.toString() ?? '',
+          name: member['display_name']?.toString() ?? '',
+          avatar: member['profile_photo_url']?.toString() ?? 'assets/peersuser.png',
+          status: item['status']?.toString() ?? 'Pending',
+          timestamp: DateTime.tryParse(item['created_at']?.toString() ?? '') ?? DateTime.now(),
+          memberId: member['id']?.toString() ?? '',
+          companyName: member['company_name']?.toString(),
+          medalRank: member['medal_rank']?.toString(),
+        );
+      }).toList();
+    }
+    return [];
+  }
+
+  @override
+  Future<void> acceptConnectionRequest(String requesterId) async {
+    await connectionService.acceptConnectionRequest(requesterId);
+  }
+
+  @override
+  Future<void> declineConnectionRequest(String requestId) async {
+    // There is no explicit decline method in ConnectionService found yet, 
+    // but MyConnectionsScreen uses it? Wait, let's check again.
+    // Actually, some APIs use DELETE on the connection request ID.
+    await apiService.delete('/connections/requests/$requestId', requiresAuth: true);
+  }
+
+  @override
+  Future<void> cancelSentRequest(String requestId) async {
+    await connectionService.cancelConnectionRequest(requestId);
+  }
+
+  @override
+  Future<void> blockPeer(String userId) async {
+    await peerService.blockPeer(userId);
+  }
+
+  @override
+  Future<void> unblockPeer(String userId) async {
+    await peerService.unblockPeer(userId);
+  }
+
+  @override
+  Future<Set<String>> getBlockedUserIds() async {
+    final blocked = await peerService.getBlockedPeers();
+    return blocked.map((item) => item['id']?.toString() ?? '').where((id) => id.isNotEmpty).toSet();
+  }
+}

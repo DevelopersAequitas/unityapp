@@ -1,0 +1,130 @@
+import 'package:flutter/material.dart';
+import 'package:unity/features/profile/domain/entities/profile_entity.dart';
+import 'package:unity/features/profile/presentation/widgets/profile_info_row.dart';
+import 'package:unity/theme/color/app_color.dart';
+import 'package:unity/theme/typography/app_typography.dart';
+import 'package:unity/utils/scale_utils.dart';
+import 'package:unity/widgets/expandable_text.dart';
+
+class MemberProfileBasicInfo extends StatelessWidget {
+  final ProfileEntity member;
+  final String connectionStatus;
+
+  const MemberProfileBasicInfo({
+    super.key,
+    required this.member,
+    required this.connectionStatus,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    double scaleFor(double val) => ScaleUtils.scaleByHeight(context, val);
+    
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // Name
+        ProfileInfoRow(
+          icon: Icons.person_outline,
+          value: member.fullName,
+          showDivider: true,
+        ),
+
+        // Company
+        if (member.companyName != null && member.companyName!.isNotEmpty)
+          ProfileInfoRow(
+            icon: Icons.business_outlined,
+            value: member.companyName!,
+            showDivider: true,
+          ),
+
+        // Designation
+        if (member.designation != null && member.designation!.isNotEmpty)
+          ProfileInfoRow(
+            icon: Icons.work_outline,
+            value: member.designation!,
+            showDivider: true,
+          ),
+
+        // Email
+        if (member.email != null && member.email!.isNotEmpty)
+          ProfileInfoRow(
+            icon: Icons.email_outlined,
+            value: connectionStatus == 'connected' 
+                ? member.email!
+                : _maskEmail(member.email!),
+            showDivider: true,
+          ),
+
+        // Phone
+        if (member.phone != null && member.phone!.isNotEmpty)
+          ProfileInfoRow(
+            icon: Icons.phone_outlined,
+            value: connectionStatus == 'connected'
+                ? member.phone!
+                : _maskPhone(member.phone!),
+            showDivider: true,
+          ),
+
+        // City
+        if (member.location != null)
+          ProfileInfoRow(
+            icon: Icons.location_city_outlined,
+            value: member.location!,
+            showDivider: member.bio.isNotEmpty,
+          ),
+
+        // Bio
+        if (member.bio.isNotEmpty) ...[
+          SizedBox(height: scaleFor(12)),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                padding: EdgeInsets.all(scaleFor(8)),
+                decoration: BoxDecoration(
+                  color: AppColor.primaryUltraLight,
+                  borderRadius: BorderRadius.circular(scaleFor(8)),
+                ),
+                child: Icon(
+                  Icons.description_outlined,
+                  size: scaleFor(18),
+                  color: AppColor.primary,
+                ),
+              ),
+              SizedBox(width: scaleFor(16)),
+              Expanded(
+                child: ExpandableText(
+                  member.bio,
+                  expandedLines: 2,
+                  style: AppTypography.body.withColor(Colors.black87),
+                  scaleFactorForButton: 1.0,
+                ),
+              ),
+            ],
+          ),
+        ],
+        
+        const SizedBox(height: 16),
+        Divider(height: 1, thickness: 1, color: Colors.grey.shade300),
+        const SizedBox(height: 16),
+      ],
+    );
+  }
+
+  String _maskEmail(String email) {
+    if (email.isEmpty) return 'Private';
+    final parts = email.split('@');
+    if (parts.length != 2) return email;
+    final name = parts[0];
+    if (name.length <= 2) return '***@${parts[1]}';
+    return '${name.substring(0, 2)}*****@${parts[1]}';
+  }
+
+  String _maskPhone(String phone) {
+    if (phone.isEmpty || phone.length < 4) return 'Private';
+    final firstTwo = phone.substring(0, 2);
+    final lastTwo = phone.substring(phone.length - 2);
+    return '$firstTwo******$lastTwo';
+  }
+}

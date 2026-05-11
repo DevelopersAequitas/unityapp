@@ -11,14 +11,13 @@ import 'package:unity/widgets/shimmer_widget.dart';
 import 'package:unity/models/connection_model.dart';
 import 'package:unity/widgets/rank_badge_widget.dart';
 import 'package:unity/widgets/user_status_avatar.dart';
-import 'package:unity/features/geo_nearby/presentation/screens/geo_nearby_screen.dart';
 import 'package:unity/services/api_service.dart';
 import 'package:unity/services/connection_service.dart';
 import 'package:unity/features/home/presentation/bloc/home_bloc.dart';
 import 'package:unity/features/home/presentation/bloc/home_event.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity/models/member_model.dart';
-import 'package:unity/screen/member_profile_screen.dart';
+import 'package:unity/features/profile/presentation/screens/member_profile_screen.dart';
 import 'package:unity/services/chat_service.dart';
 import 'package:unity/services/peer_service.dart';
 import 'package:unity/screen/chat_screen.dart';
@@ -737,6 +736,7 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
         // and addressee is the current user (who received it)
         final request = ConnectionRequestModel(
           id: req.id,
+          memberId: req.requester.id,
           name: req.requester.displayName,
           avatar: req.requester.profilePhotoUrl ?? defaultUserImage,
           message: 'Would like to connect with you!',
@@ -819,6 +819,7 @@ class _MyConnectionsScreenState extends State<MyConnectionsScreen>
           for (var item in jsonList) {
             final request = ConnectionRequestModel(
               id: item['id'],
+              memberId: item['requester']['id'],
               name: item['requester']['display_name'],
               avatar:
                   item['requester']['profile_photo_url'] ?? defaultUserImage,

@@ -130,4 +130,29 @@ class ProfileRepositoryImpl implements ProfileRepository {
   Future<void> followUser(String userId) async {
     await remoteDataSource.followUser(userId);
   }
+
+  @override
+  Future<void> connectUser(String userId) async {
+    await remoteDataSource.connectUser(userId);
+  }
+
+  @override
+  Future<void> blockUser(String userId) async {
+    await remoteDataSource.blockUser(userId);
+  }
+
+  @override
+  Future<void> unblockUser(String userId) async {
+    await remoteDataSource.unblockUser(userId);
+  }
+
+  @override
+  Future<void> removeConnection(String userId) async {
+    await remoteDataSource.removeConnection(userId);
+  }
+
+  @override
+  Future<void> cancelConnectionRequest(String userId) async {
+    await remoteDataSource.cancelConnectionRequest(userId);
+  }
 }

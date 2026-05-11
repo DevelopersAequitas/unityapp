@@ -228,7 +228,7 @@ class AppTypography {
   /// Responsive: ~14sp, Weight: SemiBold (w600)
   static TextStyle get appBarTitle => TextStyle(
     fontSize: 14.sp,
-    fontWeight: FontWeight.w600,
+    fontWeight: FontWeight.w800,
     color: AppColor.textHeading,
     height: 1.3,
   );

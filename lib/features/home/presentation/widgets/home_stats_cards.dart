@@ -45,7 +45,7 @@ class HomeStatsCards extends StatelessWidget {
               isLeft: false,
               title: 'Coins',
               value: NumberFormat.decimalPattern('en_us').format(coins),
-              icon: Iconsax.coin_1,
+              imagePath: 'assets/coin.png',
               color: AppColor.buttonbackgroundcolor,
               onTap: () => Navigator.push(
                 context,
@@ -65,20 +65,13 @@ class HomeStatsCards extends StatelessWidget {
     required bool isLeft,
     required String title,
     required String value,
-    required IconData icon,
+    IconData? icon,
+    String? imagePath,
     required Color color,
     required VoidCallback onTap,
   }) {
-    final borderRadius = BorderRadius.only(
-      topLeft: isLeft ? Radius.zero : const Radius.circular(20),
-      topRight: isLeft ? const Radius.circular(20) : Radius.zero,
-      bottomLeft: isLeft ? const Radius.circular(20) : Radius.zero,
-      bottomRight: isLeft ? Radius.zero : const Radius.circular(20),
-    );
-
     return Container(
       decoration: BoxDecoration(
-        borderRadius: borderRadius,
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.06),
@@ -89,25 +82,27 @@ class HomeStatsCards extends StatelessWidget {
         ],
       ),
       child: Material(
-        color: AppColor.background,
+        color: Colors.white,
         clipBehavior: Clip.antiAlias,
-        borderRadius: borderRadius,
+        borderRadius: BorderRadius.circular(12),
         child: InkWell(
           onTap: onTap,
           child: Padding(
-            padding: const EdgeInsets.all(12),
+            padding: const EdgeInsets.all(8),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
                   children: [
                     Container(
-                      padding: const EdgeInsets.all(6),
+                      padding: EdgeInsets.all(imagePath != null ? 4 : 6),
                       decoration: BoxDecoration(
                         color: color.withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(10),
                       ),
-                      child: Icon(icon, color: color, size: 24),
+                      child: imagePath != null
+                          ? Image.asset(imagePath, width: 32, height: 32)
+                          : Icon(icon, color: color, size: 24),
                     ),
                     const SizedBox(width: 8),
                     Column(

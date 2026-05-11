@@ -9,10 +9,17 @@ class CityModel {
   CityModel({this.id, required this.name});
 
   factory CityModel.fromJson(Map<String, dynamic> json) {
-    return CityModel(
-      id: json['id']?.toString(),
-      name: json['name']?.toString() ?? '',
-    );
+    String name = json['name']?.toString() ?? '';
+
+    // Handle cases where the name itself is a JSON-like string: "{id: null, name: Ahmedabad}"
+    if (name.contains('name:')) {
+      final match = RegExp(r'name:\s*([^,}]+)').firstMatch(name);
+      if (match != null) {
+        name = match.group(1)?.trim() ?? name;
+      }
+    }
+
+    return CityModel(id: json['id']?.toString(), name: name);
   }
 
   Map<String, dynamic> toJson() {
@@ -128,6 +135,7 @@ class MemberDetail {
   final int? experienceYears;
   final String? experienceSummary;
   final bool isFollowing;
+  final String? connectionStatus;
 
   MemberDetail({
     required this.id,
@@ -169,26 +177,29 @@ class MemberDetail {
     this.experienceYears,
     this.experienceSummary,
     this.isFollowing = false,
+    this.connectionStatus,
   });
 
   factory MemberDetail.fromJson(Map<String, dynamic> json) {
     List<String> _parseList(dynamic raw) {
       if (raw == null) return const [];
+      final List<String> result = [];
+      
       if (raw is List) {
-        return raw
-            .map((e) => e?.toString().trim())
-            .whereType<String>()
-            .where((s) => s.isNotEmpty)
-            .toList();
+        for (final item in raw) {
+          if (item != null) {
+            // Split by comma in case items are grouped in a single string within the list
+            final parts = item.toString().split(',');
+            result.addAll(parts.map((e) => e.trim()).where((s) => s.isNotEmpty));
+          }
+        }
+      } else if (raw is String && raw.isNotEmpty) {
+        final parts = raw.split(',');
+        result.addAll(parts.map((e) => e.trim()).where((s) => s.isNotEmpty));
       }
-      if (raw is String && raw.isNotEmpty) {
-        return raw
-            .split(',')
-            .map((e) => e.trim())
-            .where((s) => s.isNotEmpty)
-            .toList();
-      }
-      return const [];
+      
+      // Remove duplicates and maintain clean list
+      return result.toSet().toList();
     }
 
     return MemberDetail(
@@ -219,8 +230,21 @@ class MemberDetail {
       circleJoinedAt: parseApiDateTime(json['circle_joined_at']),
       circleExpiresAt: parseApiDateTime(json['circle_expires_at']),
       coinsBalance: json['coins_balance'] as int? ?? 0,
-      profilePhotoUrl: json['profile_photo_url']?.toString(),
-      coverPhotoUrl: json['cover_photo_url']?.toString(),
+      profilePhotoUrl: (() {
+        if (json['profile_photo'] is Map) {
+          return json['profile_photo']['url']?.toString();
+        }
+        return json['profile_photo_url']?.toString() ??
+            json['avatar_url']?.toString() ??
+            json['avatar']?.toString();
+      })(),
+      coverPhotoUrl: (() {
+        if (json['cover_photo'] is Map) {
+          return json['cover_photo']['url']?.toString();
+        }
+        return json['cover_photo_url']?.toString() ??
+            json['cover_url']?.toString();
+      })(),
       businessType: json['business_type']?.toString(),
       socialLinks: json['social_links'] != null
           ? SocialLinks.fromJson(json['social_links'] as Map<String, dynamic>)
@@ -290,6 +314,9 @@ class MemberDetail {
       experienceSummary:
           json['experience_summary']?.toString() ??
           json['professional_summary']?.toString(),
+      connectionStatus:
+          json['connection_status']?.toString() ??
+          json['connectionStatus']?.toString(),
     );
   }
 }

@@ -8,6 +8,8 @@ import 'package:unity/bloc/login/login_bloc.dart';
 import 'package:unity/bloc/post_feed/post_feed_bloc.dart';
 import 'package:unity/bloc/post_feed/post_feed_event.dart';
 import 'package:unity/bloc/register/register_bloc.dart';
+import 'package:unity/features/profile/domain/usecases/get_my_followers_count_usecase.dart';
+import 'package:unity/features/profile/domain/usecases/update_online_status_usecase.dart';
 import 'package:unity/services/auth_api_service.dart';
 import 'package:unity/services/auth_service.dart';
 import 'package:unity/services/storage_service.dart';
@@ -49,9 +51,13 @@ import 'package:unity/features/profile/domain/usecases/get_referral_code_usecase
 import 'package:unity/features/profile/domain/usecases/generate_referral_code_usecase.dart';
 import 'package:unity/features/profile/domain/usecases/get_cached_profile_usecase.dart';
 import 'package:unity/features/profile/domain/usecases/get_joined_circles_usecase.dart';
-import 'package:unity/features/profile/domain/usecases/get_my_followers_count_usecase.dart';
-import 'package:unity/features/profile/domain/usecases/update_online_status_usecase.dart';
 import 'package:unity/features/profile/domain/usecases/get_connections_online_status_usecase.dart';
+import 'package:unity/features/profile/domain/usecases/follow_user_usecase.dart';
+import 'package:unity/features/profile/domain/usecases/connect_user_usecase.dart';
+import 'package:unity/features/profile/domain/usecases/block_user_usecase.dart';
+import 'package:unity/features/profile/domain/usecases/unblock_user_usecase.dart';
+import 'package:unity/features/profile/domain/usecases/remove_connection_usecase.dart';
+import 'package:unity/features/profile/domain/usecases/cancel_connection_request_usecase.dart';
 import 'package:unity/features/profile/presentation/bloc/profile_bloc.dart';
 import 'package:unity/features/profile/presentation/bloc/user_status/user_status_bloc.dart';
 import 'package:unity/features/profile/presentation/bloc/user_status/user_status_event.dart';
@@ -196,6 +202,12 @@ List<BlocProvider> get appBlocProviders => [
           repository: repository,
         ),
         getMyFollowersCountUseCase: GetMyFollowersCountUseCase(repository),
+        followUserUseCase: FollowUserUseCase(repository),
+        connectUserUseCase: ConnectUserUseCase(repository),
+        blockUserUseCase: BlockUserUseCase(repository),
+        unblockUserUseCase: UnblockUserUseCase(repository),
+        removeConnectionUseCase: RemoveConnectionUseCase(repository),
+        cancelConnectionRequestUseCase: CancelConnectionRequestUseCase(repository),
       );
     },
   ),
