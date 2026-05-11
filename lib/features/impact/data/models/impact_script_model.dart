@@ -192,11 +192,19 @@ class ImpactRelatedItem extends Equatable {
   final String? displayText;
   final String? peerName;
   final String? date;
+  final String? connectedWithName;
+  final String? peerOneName;
+  final String? peerTwoName;
+  final String? area;
 
   const ImpactRelatedItem({
     this.displayText,
     this.peerName,
     this.date,
+    this.connectedWithName,
+    this.peerOneName,
+    this.peerTwoName,
+    this.area,
   });
 
   factory ImpactRelatedItem.fromJson(Map<String, dynamic> json) {
@@ -204,11 +212,23 @@ class ImpactRelatedItem extends Equatable {
       displayText: json['display_text'],
       peerName: json['peer_name'],
       date: json['date'] ?? json['meeting_date'],
+      connectedWithName: json['connected_with_name'],
+      peerOneName: json['peer_one_name'],
+      peerTwoName: json['peer_two_name'],
+      area: json['area'],
     );
   }
 
   @override
-  List<Object?> get props => [displayText, peerName, date];
+  List<Object?> get props => [
+        displayText,
+        peerName,
+        date,
+        connectedWithName,
+        peerOneName,
+        peerTwoName,
+        area,
+      ];
 }
 
 class ImpactBusinessDeals extends Equatable {

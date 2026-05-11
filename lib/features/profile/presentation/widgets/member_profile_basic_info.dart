@@ -68,12 +68,52 @@ class MemberProfileBasicInfo extends StatelessWidget {
               showDivider: true,
             ),
 
-        // City
-        if (member.location != null)
+        // City/Location
+        if (member.location != null && member.location!.isNotEmpty)
           ProfileInfoRow(
-            icon: Icons.location_city_outlined,
+            icon: Icons.location_on_outlined,
             value: member.location!,
-            showDivider: member.bio.isNotEmpty,
+            showDivider: true,
+          ),
+
+        // Business Type
+        if (member.businessType != null && member.businessType!.isNotEmpty)
+          ProfileInfoRow(
+            icon: Icons.category_outlined,
+            value: '${member.businessType} (${member.businessSubCategory ?? ""})',
+            showDivider: true,
+          ),
+
+        // Superpower
+        if (member.superpower != null && member.superpower!.isNotEmpty)
+          ProfileInfoRow(
+            icon: Icons.bolt_outlined,
+            value: member.superpower!,
+            showDivider: true,
+          ),
+
+        // GST Number (only for connected users or if public)
+        if (member.gstNumber != null && member.gstNumber!.isNotEmpty)
+          ProfileInfoRow(
+            icon: Icons.receipt_long_outlined,
+            value: member.gstNumber!,
+            showDivider: true,
+          ),
+
+        // Revenue Range
+        if (member.annualRevenueRange != null && member.annualRevenueRange!.isNotEmpty)
+          ProfileInfoRow(
+            icon: Icons.payments_outlined,
+            value: 'Revenue: ${member.annualRevenueRange}',
+            showDivider: true,
+          ),
+
+        // Number of Employees
+        if (member.numberOfEmployees != null && member.numberOfEmployees!.isNotEmpty)
+          ProfileInfoRow(
+            icon: Icons.people_outline,
+            value: '${member.numberOfEmployees} Employees',
+            showDivider: true,
           ),
 
         // Bio

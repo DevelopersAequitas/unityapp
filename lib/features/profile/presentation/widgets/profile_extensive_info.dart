@@ -18,34 +18,98 @@ class ProfileExtensiveInfo extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (profile.goals.isNotEmpty)
-          _buildListSection(
-            'Future Goals',
-            profile.goals,
-            Icons.auto_awesome_outlined,
+        if (profile.superpower != null && profile.superpower!.isNotEmpty)
+          _buildTextSection(
+            'Superpower',
+            profile.superpower!,
+            Icons.flash_on_outlined,
           ),
 
-        if (profile.achievements.isNotEmpty)
+        if (profile.iCanHelpWith.isNotEmpty)
           _buildListSection(
-            'Achievements',
-            profile.achievements,
-            Icons.emoji_events_outlined,
+            'I Can Help With',
+            profile.iCanHelpWith,
+            Icons.handshake_outlined,
           ),
 
-        if (profile.awards.isNotEmpty)
+        if (profile.iAmLookingFor.isNotEmpty)
           _buildListSection(
-            'Awards Won',
-            profile.awards,
-            Icons.military_tech_outlined,
+            'I Am Looking For',
+            profile.iAmLookingFor,
+            Icons.search_outlined,
           ),
 
-        if (profile.rewards.isNotEmpty)
+        if (profile.businessType != null && profile.businessType!.isNotEmpty)
+          _buildTextSection(
+            'Business Details',
+            '${profile.businessType} | ${profile.businessSubCategory ?? ''}\n${profile.companyType ?? ''} | Est: ${profile.yearOfEstablishment ?? ''}',
+            Icons.business_center_outlined,
+          ),
+
+        if (profile.annualRevenueRange != null && profile.annualRevenueRange!.isNotEmpty)
+          _buildTextSection(
+            'Revenue & Size',
+            'Revenue: ${profile.annualRevenueRange}\nEmployees: ${profile.numberOfEmployees ?? ''}',
+            Icons.analytics_outlined,
+          ),
+
+        if (profile.industriesOfInterest.isNotEmpty)
           _buildListSection(
-            'Rewards Earned',
-            profile.rewards,
-            Icons.redeem_outlined,
+            'Industries of Interest',
+            profile.industriesOfInterest,
+            Icons.domain_outlined,
+          ),
+
+        if (profile.collaborationGoals.isNotEmpty)
+          _buildListSection(
+            'Collaboration Goals',
+            profile.collaborationGoals,
+            Icons.group_work_outlined,
+          ),
+
+        if (profile.willingToMentor || profile.openToCrossCityCollaboration || profile.openToSpeakingAtEvents)
+          _buildListSection(
+            'Preferences',
+            [
+              if (profile.willingToMentor) 'Willing to Mentor',
+              if (profile.openToCrossCityCollaboration) 'Open to Cross-City Collaboration',
+              if (profile.openToSpeakingAtEvents) 'Open to Speaking at Events',
+            ],
+            Icons.settings_suggest_outlined,
           ),
       ],
+    );
+  }
+
+  Widget _buildTextSection(String title, String content, IconData icon) {
+    return Padding(
+      padding: EdgeInsets.only(bottom: scaleFor(24)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _buildSectionHeader(title),
+          SizedBox(height: scaleFor(12)),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(
+                icon,
+                size: scaleFor(18),
+                color: AppColor.primary.withValues(alpha: 0.7),
+              ),
+              SizedBox(width: scaleFor(12)),
+              Expanded(
+                child: Text(
+                  content,
+                  style: AppTypography.bodyMedium.copyWith(
+                    color: AppColor.textPrimary,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 

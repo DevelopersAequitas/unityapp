@@ -19,6 +19,7 @@ class PeersLoaded extends PeersState {
   final List<ConnectionRequestModel> incomingRequests;
   final List<SentRequestModel> sentRequests;
   final Set<String> blockedUserIds;
+  final Set<String> followedUserIds;
   final bool hasMoreDiscover;
   final int discoverPage;
   final String? errorMessage;
@@ -29,6 +30,7 @@ class PeersLoaded extends PeersState {
     required this.incomingRequests,
     required this.sentRequests,
     required this.blockedUserIds,
+    this.followedUserIds = const {},
     this.hasMoreDiscover = true,
     this.discoverPage = 1,
     this.errorMessage,
@@ -41,6 +43,7 @@ class PeersLoaded extends PeersState {
         incomingRequests,
         sentRequests,
         blockedUserIds,
+        followedUserIds,
         hasMoreDiscover,
         discoverPage,
         errorMessage,
@@ -52,6 +55,7 @@ class PeersLoaded extends PeersState {
     List<ConnectionRequestModel>? incomingRequests,
     List<SentRequestModel>? sentRequests,
     Set<String>? blockedUserIds,
+    Set<String>? followedUserIds,
     bool? hasMoreDiscover,
     int? discoverPage,
     String? errorMessage,
@@ -62,6 +66,7 @@ class PeersLoaded extends PeersState {
       incomingRequests: incomingRequests ?? this.incomingRequests,
       sentRequests: sentRequests ?? this.sentRequests,
       blockedUserIds: blockedUserIds ?? this.blockedUserIds,
+      followedUserIds: followedUserIds ?? this.followedUserIds,
       hasMoreDiscover: hasMoreDiscover ?? this.hasMoreDiscover,
       discoverPage: discoverPage ?? this.discoverPage,
       errorMessage: errorMessage ?? this.errorMessage,

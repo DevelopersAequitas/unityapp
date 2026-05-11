@@ -12,15 +12,17 @@ class LoadProfileEvent extends ProfileEvent {
   final bool isOwnProfile;
   final String? userId;
   final ProfileEntity? providedProfile;
+  final bool? initialIsFollowing;
 
   const LoadProfileEvent({
     this.isOwnProfile = true,
     this.userId,
     this.providedProfile,
+    this.initialIsFollowing,
   });
 
   @override
-  List<Object?> get props => [isOwnProfile, userId, providedProfile];
+  List<Object?> get props => [isOwnProfile, userId, providedProfile, initialIsFollowing];
 }
 
 class RefreshMembershipEvent extends ProfileEvent {
@@ -80,6 +82,14 @@ class RemoveConnectionEvent extends ProfileEvent {
 
   @override
   List<Object?> get props => [userId];
+}
+
+class SetInitialFollowStatus extends ProfileEvent {
+  final bool isFollowing;
+  const SetInitialFollowStatus(this.isFollowing);
+
+  @override
+  List<Object?> get props => [isFollowing];
 }
 
 class CancelConnectionRequestEvent extends ProfileEvent {

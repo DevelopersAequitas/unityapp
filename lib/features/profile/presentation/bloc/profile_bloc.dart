@@ -91,6 +91,19 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
     on<UnblockUserEvent>(_onUnblockUser);
     on<RemoveConnectionEvent>(_onRemoveConnection);
     on<CancelConnectionRequestEvent>(_onCancelConnectionRequest);
+    on<SetInitialFollowStatus>(_onSetInitialFollowStatus);
+  }
+
+  void _onSetInitialFollowStatus(
+    SetInitialFollowStatus event,
+    Emitter<ProfileState> emit,
+  ) {
+    final currentState = state;
+    if (currentState is ProfileSuccess) {
+      emit(currentState.copyWith(
+        profile: currentState.profile.copyWith(isFollowing: event.isFollowing),
+      ));
+    }
   }
 
   void _onSetDownloadingImage(
@@ -111,22 +124,27 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
     Emitter<ProfileState> emit,
   ) async {
     final currentState = state;
-    if (currentState is ProfileSuccess) {
-      // Optimistic update
+    final isTargetingCurrentProfile = currentState is ProfileSuccess && currentState.profile.id == event.userId;
+
+    // Only proceed with optimistic update if targeting current profile and not already following
+    if (isTargetingCurrentProfile && !currentState.profile.isFollowing) {
       final updatedProfile = currentState.profile.copyWith(
-        isFollowing: !currentState.profile.isFollowing,
-        followersCount: currentState.profile.isFollowing 
-            ? currentState.profile.followersCount - 1 
-            : currentState.profile.followersCount + 1,
+        isFollowing: true,
+        followersCount: currentState.profile.followersCount + 1,
       );
       emit(currentState.copyWith(profile: updatedProfile, isActionLoading: true));
+    }
 
-      try {
-        await followUserUseCase(event.userId);
-        emit(currentState.copyWith(profile: updatedProfile, isActionLoading: false));
-      } catch (e) {
-        // Rollback on error
-        emit(currentState.copyWith(isActionLoading: false));
+    try {
+      await followUserUseCase(event.userId);
+      final s = state;
+      if (isTargetingCurrentProfile && s is ProfileSuccess) {
+        emit(s.copyWith(isActionLoading: false));
+      }
+    } catch (e) {
+      final s = state;
+      if (isTargetingCurrentProfile && s is ProfileSuccess) {
+        emit(s.copyWith(isActionLoading: false));
       }
     }
   }
@@ -136,22 +154,27 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
     Emitter<ProfileState> emit,
   ) async {
     final currentState = state;
-    if (currentState is ProfileSuccess) {
-      // Optimistic update
+    final isTargetingCurrentProfile = currentState is ProfileSuccess && currentState.profile.id == event.userId;
+
+    if (isTargetingCurrentProfile) {
       final updatedProfile = currentState.profile.copyWith(
         connectionStatus: 'pending',
       );
       emit(currentState.copyWith(profile: updatedProfile, isConnecting: true));
+    }
 
-      try {
-        await connectUserUseCase(event.userId);
-        // Re-fetch profile to ensure we have the absolute truth from server
+    try {
+      await connectUserUseCase(event.userId);
+      
+      final s = state;
+      if (isTargetingCurrentProfile && s is ProfileSuccess) {
         final detail = await getMemberDetailUseCase(event.userId);
-        emit(currentState.copyWith(profile: detail, isConnecting: false));
-      } catch (e) {
-        // Rollback on error
-        emit(currentState.copyWith(isConnecting: false));
-        // You might want to show an error message here
+        emit(s.copyWith(profile: detail, isConnecting: false));
+      }
+    } catch (e) {
+      final s = state;
+      if (isTargetingCurrentProfile && s is ProfileSuccess) {
+        emit(s.copyWith(isConnecting: false));
       }
     }
   }
@@ -160,61 +183,68 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
     BlockUserEvent event,
     Emitter<ProfileState> emit,
   ) async {
-    final currentState = state;
-    if (currentState is ProfileSuccess) {
-      try {
-        await blockUserUseCase(event.userId);
-        // Refresh to show blocked state
-        add(LoadProfileEvent(isOwnProfile: false, userId: event.userId));
-      } catch (e) {
-        // Handle error
+    try {
+      await blockUserUseCase(event.userId);
+      final currentState = state;
+      if (currentState is ProfileSuccess) {
+        if (currentState.profile.id == event.userId) {
+          add(LoadProfileEvent(isOwnProfile: false, userId: event.userId));
+        } else if (currentState.profile.isOwnProfile) {
+          add(const LoadProfileEvent(isOwnProfile: true));
+        }
       }
-    }
+    } catch (e) {}
   }
 
   Future<void> _onUnblockUser(
     UnblockUserEvent event,
     Emitter<ProfileState> emit,
   ) async {
-    final currentState = state;
-    if (currentState is ProfileSuccess) {
-      try {
-        await unblockUserUseCase(event.userId);
-        add(LoadProfileEvent(isOwnProfile: false, userId: event.userId));
-      } catch (e) {
-        // Handle error
+    try {
+      await unblockUserUseCase(event.userId);
+      final currentState = state;
+      if (currentState is ProfileSuccess) {
+        if (currentState.profile.id == event.userId) {
+          add(LoadProfileEvent(isOwnProfile: false, userId: event.userId));
+        } else if (currentState.profile.isOwnProfile) {
+          add(const LoadProfileEvent(isOwnProfile: true));
+        }
       }
-    }
+    } catch (e) {}
   }
 
   Future<void> _onRemoveConnection(
     RemoveConnectionEvent event,
     Emitter<ProfileState> emit,
   ) async {
-    final currentState = state;
-    if (currentState is ProfileSuccess) {
-      try {
-        await removeConnectionUseCase(event.userId);
-        add(LoadProfileEvent(isOwnProfile: false, userId: event.userId));
-      } catch (e) {
-        // Handle error
+    try {
+      await removeConnectionUseCase(event.userId);
+      final currentState = state;
+      if (currentState is ProfileSuccess) {
+        if (currentState.profile.id == event.userId) {
+          add(LoadProfileEvent(isOwnProfile: false, userId: event.userId));
+        } else if (currentState.profile.isOwnProfile) {
+          add(const LoadProfileEvent(isOwnProfile: true));
+        }
       }
-    }
+    } catch (e) {}
   }
 
   Future<void> _onCancelConnectionRequest(
     CancelConnectionRequestEvent event,
     Emitter<ProfileState> emit,
   ) async {
-    final currentState = state;
-    if (currentState is ProfileSuccess) {
-      try {
-        await cancelConnectionRequestUseCase(event.userId);
-        add(LoadProfileEvent(isOwnProfile: false, userId: event.userId));
-      } catch (e) {
-        // Handle error
+    try {
+      await cancelConnectionRequestUseCase(event.userId);
+      final currentState = state;
+      if (currentState is ProfileSuccess) {
+        if (currentState.profile.id == event.userId) {
+          add(LoadProfileEvent(isOwnProfile: false, userId: event.userId));
+        } else if (currentState.profile.isOwnProfile) {
+          add(const LoadProfileEvent(isOwnProfile: true));
+        }
       }
-    }
+    } catch (e) {}
   }
 
   Future<void> _onLoadProfile(
@@ -252,11 +282,16 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
       }
 
       // 2. Fetch fresh data from API
-      final profile =
+      var profile =
           event.providedProfile ??
           (event.isOwnProfile
               ? await getProfileUseCase()
               : await getMemberDetailUseCase(event.userId ?? ''));
+
+      // Apply initial follow status if provided (sync from list)
+      if (event.initialIsFollowing != null) {
+        profile = profile.copyWith(isFollowing: event.initialIsFollowing!);
+      }
 
       emit(
         ProfileSuccess(

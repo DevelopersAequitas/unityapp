@@ -154,10 +154,10 @@ class ProfileHeader extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              fullName,
+                              fullName.toUpperCase(),
                               style: AppTypography.h3.copyWith(
-                                color: AppColor.textHeading,
-                                fontWeight: FontWeight.w800,
+                                color: AppColor.textPrimary,
+
                                 fontSize: scaleFor(22),
                               ),
                               maxLines: 2,
@@ -173,7 +173,7 @@ class ProfileHeader extends StatelessWidget {
                                   style: AppTypography.bodySmall.copyWith(
                                     color: AppColor.textTertiary,
                                     fontWeight: FontWeight.w500,
-                                    fontSize: scaleFor(14),
+                                    fontSize: scaleFor(16),
                                   ),
                                   maxLines: 2,
                                   overflow: TextOverflow.ellipsis,
@@ -188,7 +188,7 @@ class ProfileHeader extends StatelessWidget {
                                   children: [
                                     Icon(
                                       Icons.location_on_outlined,
-                                      size: scaleFor(14),
+                                      size: scaleFor(18),
                                       color: AppColor.textTertiary,
                                     ),
                                     SizedBox(width: scaleFor(4)),
@@ -197,6 +197,7 @@ class ProfileHeader extends StatelessWidget {
                                       style: AppTypography.bodySmall.copyWith(
                                         color: AppColor.textTertiary,
                                         fontWeight: FontWeight.w500,
+                                        fontSize: scaleFor(16),
                                       ),
                                     ),
                                   ],

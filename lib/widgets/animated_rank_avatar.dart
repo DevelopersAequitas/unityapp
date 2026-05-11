@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:unity/utils/rank_utils.dart';
 import 'package:unity/utils/media_url_utils.dart';
 import 'package:unity/theme/color/app_color.dart';
 
@@ -60,23 +59,26 @@ class AnimatedRankAvatar extends StatelessWidget {
     return null;
   }
 
-  Color _getBackgroundColor(String name) {
-    return AppColor.buttonbackgroundcolor;
-  }
 
   @override
   Widget build(BuildContext context) {
-    final hasRank =
-        medalRank != null &&
-        medalRank.toString().isNotEmpty &&
-        RankUtils.getRankAsset(medalRank) != null;
+    // final hasRank =
+    //     medalRank != null &&
+    //     medalRank.toString().isNotEmpty &&
+    //     RankUtils.getRankAsset(medalRank) != null;
 
-    final badgeSize = size * 0.68; // Increased from 0.60 for better visibility
+    // final badgeSize = size * 0.68; // Increased from 0.60 for better visibility
     final avatarRadius = (size / 2) - 2;
     final isDefault = _isDefaultAvatar();
-    final initial = (userName != null && userName!.isNotEmpty)
-        ? userName![0].toUpperCase()
-        : '?';
+    String initials = '?';
+    if (userName != null && userName!.trim().isNotEmpty) {
+      final parts = userName!.trim().split(RegExp(r'\s+'));
+      if (parts.length > 1) {
+        initials = (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+      } else {
+        initials = parts[0][0].toUpperCase();
+      }
+    }
 
     return SizedBox(
       width: size,
@@ -91,9 +93,7 @@ class AnimatedRankAvatar extends StatelessWidget {
             height: avatarRadius * 2,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: isDefault
-                  ? _getBackgroundColor(userName ?? 'User')
-                  : Colors.grey.shade100,
+              color: isDefault ? Colors.white : Colors.grey.shade100,
               image: !isDefault
                   ? DecorationImage(image: _resolveImage()!, fit: BoxFit.cover)
                   : null,
@@ -108,10 +108,10 @@ class AnimatedRankAvatar extends StatelessWidget {
             child: isDefault
                 ? Center(
                     child: Text(
-                      initial,
+                      initials,
                       style: TextStyle(
-                        color: Colors.white,
-                        fontSize: avatarRadius * 0.8,
+                        color: AppColor.primary,
+                        fontSize: avatarRadius * (initials.length > 1 ? 0.6 : 0.8),
                         fontWeight: FontWeight.w800,
                       ),
                     ),

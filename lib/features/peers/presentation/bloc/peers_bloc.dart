@@ -17,6 +17,46 @@ class PeersBloc extends Bloc<PeersEvent, PeersState> {
     on<CancelSentRequestEvent>(_onCancelSentRequest);
     on<BlockPeerEvent>(_onBlockPeer);
     on<UnblockPeerEvent>(_onUnblockPeer);
+    on<SyncPeerStatusLocally>(_onSyncPeerStatusLocally);
+  }
+
+  void _onSyncPeerStatusLocally(
+    SyncPeerStatusLocally event,
+    Emitter<PeersState> emit,
+  ) {
+    if (state is! PeersLoaded) return;
+    final currentState = state as PeersLoaded;
+
+    List<SentRequestModel> updatedSentRequests = List.from(currentState.sentRequests);
+    
+    if (event.status == 'pending') {
+      // Check if already in sentRequests
+      final exists = updatedSentRequests.any((r) => r.memberId == event.memberId);
+      if (!exists) {
+        // Add a dummy sent request to mark as pending in UI
+        updatedSentRequests.add(SentRequestModel(
+          id: 'temp_${DateTime.now().millisecondsSinceEpoch}',
+          name: '', 
+          avatar: '',
+          status: 'Pending',
+          timestamp: DateTime.now(),
+          memberId: event.memberId,
+        ));
+      }
+    }
+
+    if (event.isFollowing == true) {
+      Set<String> updatedFollowedUserIds = Set.from(currentState.followedUserIds);
+      updatedFollowedUserIds.add(event.memberId);
+      emit(currentState.copyWith(
+        sentRequests: updatedSentRequests,
+        followedUserIds: updatedFollowedUserIds,
+      ));
+    } else {
+      emit(currentState.copyWith(
+        sentRequests: updatedSentRequests,
+      ));
+    }
   }
 
   Future<void> _onLoadPeersData(

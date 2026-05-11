@@ -35,12 +35,14 @@ import 'package:unity/widgets/full_screen_image_viewer.dart';
 class MemberProfileScreen extends StatefulWidget {
   final String memberId;
   final String? displayName;
+  final bool? initialIsFollowing;
   final VoidCallback? onConnectionStatusChanged;
 
   const MemberProfileScreen({
     super.key,
     required this.memberId,
     this.displayName,
+    this.initialIsFollowing,
     this.onConnectionStatusChanged,
   });
 
@@ -59,7 +61,11 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
 
     return BlocProvider<ProfileBloc>(
       create: (context) => ProfileBloc.create()
-        ..add(LoadProfileEvent(isOwnProfile: false, userId: widget.memberId)),
+        ..add(LoadProfileEvent(
+          isOwnProfile: false,
+          userId: widget.memberId,
+          initialIsFollowing: widget.initialIsFollowing,
+        )),
       child: BlocBuilder<ProfileBloc, ProfileState>(
         builder: (context, state) {
           String title = widget.displayName ?? 'Member Profile';
@@ -134,8 +140,8 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
             const SizedBox(height: 16),
             ElevatedButton(
               onPressed: () => context.read<ProfileBloc>().add(
-                    LoadProfileEvent(isOwnProfile: false, userId: widget.memberId),
-                  ),
+                LoadProfileEvent(isOwnProfile: false, userId: widget.memberId),
+              ),
               child: const Text('Retry'),
             ),
           ],
@@ -173,12 +179,17 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
                   return;
                 }
                 if (context.mounted) {
-                  context.read<ProfileBloc>().add(ConnectUserEvent(widget.memberId));
+                  context.read<ProfileBloc>().add(
+                    ConnectUserEvent(widget.memberId),
+                  );
                   widget.onConnectionStatusChanged?.call();
                 }
               },
               onFollow: () {
-                context.read<ProfileBloc>().add(ToggleFollowEvent(widget.memberId));
+                context.read<ProfileBloc>().add(
+                  ToggleFollowEvent(widget.memberId),
+                );
+                widget.onConnectionStatusChanged?.call();
               },
               onMessage: () async {
                 _handleMessage(context, member);
@@ -323,13 +334,16 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
           title: 'Remove Connection',
           content:
               'Are you sure you want to remove connection with ${member.fullName}?',
-          onConfirm: () =>
-              context.read<ProfileBloc>().add(RemoveConnectionEvent(widget.memberId)),
+          onConfirm: () => context.read<ProfileBloc>().add(
+            RemoveConnectionEvent(widget.memberId),
+          ),
           isDestructive: true,
         );
         break;
       case 'cancel':
-        context.read<ProfileBloc>().add(CancelConnectionRequestEvent(widget.memberId));
+        context.read<ProfileBloc>().add(
+          CancelConnectionRequestEvent(widget.memberId),
+        );
         break;
       case 'share':
         _showShareCardDialog(member);
@@ -343,7 +357,10 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
       builder: (dialogContext) {
         return Dialog(
           backgroundColor: Colors.transparent,
-          insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+          insetPadding: const EdgeInsets.symmetric(
+            horizontal: 16,
+            vertical: 24,
+          ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -366,8 +383,13 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
                     style: ElevatedButton.styleFrom(
                       backgroundColor: Colors.white,
                       foregroundColor: AppColor.buttonbackgroundcolor,
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 12,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
                     ),
                   ),
                   ElevatedButton.icon(
@@ -380,8 +402,13 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppColor.buttonbackgroundcolor,
                       foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 12,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
                     ),
                   ),
                 ],
@@ -393,35 +420,11 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
     );
   }
 
-  Widget _buildTemplateTab({
-    required String label,
-    required bool isSelected,
-    required VoidCallback onTap,
-  }) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        decoration: BoxDecoration(
-          color: isSelected ? Colors.white : Colors.transparent,
-          borderRadius: BorderRadius.circular(8),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            color: isSelected ? AppColor.buttonbackgroundcolor : Colors.white70,
-            fontWeight: FontWeight.bold,
-            fontSize: 12,
-          ),
-        ),
-      ),
-    );
-  }
-
   Future<Uint8List> _generatePdfBytes() async {
     // Reduced delay to improve responsiveness
     await Future.delayed(const Duration(milliseconds: 200));
-    final boundary = _shareKey.currentContext?.findRenderObject() as RenderRepaintBoundary?;
+    final boundary =
+        _shareKey.currentContext?.findRenderObject() as RenderRepaintBoundary?;
     if (boundary == null) throw Exception('Could not find share card boundary');
 
     // Slightly reduced pixel ratio for speed (3.0 is still very high quality)
@@ -435,9 +438,13 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
 
     pdf.addPage(
       pw.Page(
-        pageFormat: PdfPageFormat(image.width.toDouble(), image.height.toDouble()),
+        pageFormat: PdfPageFormat(
+          image.width.toDouble(),
+          image.height.toDouble(),
+        ),
         margin: pw.EdgeInsets.zero,
-        build: (pw.Context context) => pw.Center(child: pw.Image(pdfImage, fit: pw.BoxFit.contain)),
+        build: (pw.Context context) =>
+            pw.Center(child: pw.Image(pdfImage, fit: pw.BoxFit.contain)),
       ),
     );
 
@@ -449,13 +456,24 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
     setState(() => _isDownloading = true);
     try {
       final pdfBytes = await _generatePdfBytes();
-      final fileName = 'profile_${profile.fullName.replaceAll(' ', '_')}_${DateTime.now().millisecondsSinceEpoch}';
-      await FileSaver.instance.saveAs(name: fileName, bytes: pdfBytes, fileExtension: 'pdf', mimeType: MimeType.pdf);
+      final fileName =
+          'profile_${profile.fullName.replaceAll(' ', '_')}_${DateTime.now().millisecondsSinceEpoch}';
+      await FileSaver.instance.saveAs(
+        name: fileName,
+        bytes: pdfBytes,
+        fileExtension: 'pdf',
+        mimeType: MimeType.pdf,
+      );
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('PDF downloaded successfully!')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('PDF downloaded successfully!')),
+        );
       }
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e')));
+      if (mounted)
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Error: $e')));
     } finally {
       if (mounted) setState(() => _isDownloading = false);
     }
@@ -467,12 +485,18 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
     try {
       final pdfBytes = await _generatePdfBytes();
       final tempDir = await getTemporaryDirectory();
-      final fileName = 'profile_${profile.fullName.replaceAll(' ', '_')}_${DateTime.now().millisecondsSinceEpoch}.pdf';
+      final fileName =
+          'profile_${profile.fullName.replaceAll(' ', '_')}_${DateTime.now().millisecondsSinceEpoch}.pdf';
       final file = await File('${tempDir.path}/$fileName').create();
       await file.writeAsBytes(pdfBytes);
-      await Share.shareXFiles([XFile(file.path)], text: 'Connect with ${profile.fullName} on Peers Global Unity!');
+      await Share.shareXFiles([
+        XFile(file.path),
+      ], text: 'Connect with ${profile.fullName} on Peers Global Unity!');
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e')));
+      if (mounted)
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Error: $e')));
     } finally {
       if (mounted) setState(() => _isDownloading = false);
     }
@@ -492,13 +516,18 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
         title: Text(title),
         content: Text(content),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(innerContext), child: const Text('Cancel')),
+          TextButton(
+            onPressed: () => Navigator.pop(innerContext),
+            child: const Text('Cancel'),
+          ),
           TextButton(
             onPressed: () {
               Navigator.pop(innerContext);
               onConfirm();
             },
-            style: isDestructive ? TextButton.styleFrom(foregroundColor: Colors.red) : null,
+            style: isDestructive
+                ? TextButton.styleFrom(foregroundColor: Colors.red)
+                : null,
             child: Text(isDestructive ? title.split(' ')[0] : 'Confirm'),
           ),
         ],
@@ -506,29 +535,50 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
     );
   }
 
-  Future<void> _handleMessage(BuildContext context, ProfileEntity member) async {
+  Future<void> _handleMessage(
+    BuildContext context,
+    ProfileEntity member,
+  ) async {
     try {
       final chatService = ChatService();
       final chat = await chatService.createOrGetChatWithUser(widget.memberId);
-      if (context.mounted) Navigator.of(context).push(MaterialPageRoute(builder: (context) => ChatScreen(chat: chat)));
+      if (context.mounted)
+        Navigator.of(
+          context,
+        ).push(MaterialPageRoute(builder: (context) => ChatScreen(chat: chat)));
     } catch (e) {
-      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e')));
+      if (context.mounted)
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Error: $e')));
     }
   }
 
-  Widget _buildStickyActions(BuildContext context, ProfileState state, double Function(double) scaleFor) {
+  Widget _buildStickyActions(
+    BuildContext context,
+    ProfileState state,
+    double Function(double) scaleFor,
+  ) {
     if (state is! ProfileSuccess) return const SizedBox.shrink();
     final member = state.profile;
     return Container(
       padding: EdgeInsets.all(scaleFor(16)),
       decoration: BoxDecoration(
         color: Colors.white,
-        boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 10, offset: const Offset(0, -5))],
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.05),
+            blurRadius: 10,
+            offset: const Offset(0, -5),
+          ),
+        ],
       ),
       child: SafeArea(
         child: Row(
           children: [
-            Expanded(child: _buildPrimaryAction(context, state, member, scaleFor)),
+            Expanded(
+              child: _buildPrimaryAction(context, state, member, scaleFor),
+            ),
             SizedBox(width: scaleFor(12)),
             _buildFollowAction(context, state, member, scaleFor),
           ],
@@ -537,15 +587,34 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
     );
   }
 
-  Widget _buildPrimaryAction(BuildContext context, ProfileSuccess state, ProfileEntity member, double Function(double) scaleFor) {
+  Widget _buildPrimaryAction(
+    BuildContext context,
+    ProfileSuccess state,
+    ProfileEntity member,
+    double Function(double) scaleFor,
+  ) {
     final status = member.connectionStatus?.toLowerCase() ?? 'none';
     if (status == 'connected') {
-      return _actionButton(label: 'Message', onTap: () => _handleMessage(context, member), scaleFor: scaleFor, isPrimary: true);
+      return _actionButton(
+        label: 'Message',
+        onTap: () => _handleMessage(context, member),
+        scaleFor: scaleFor,
+        isPrimary: true,
+      );
     } else if (status == 'pending' || status == 'requested') {
-      return _actionButton(label: 'Requested', onTap: null, scaleFor: scaleFor, isPrimary: false, isLoading: state.isConnecting, backgroundColor: Colors.grey.shade100, textColor: Colors.grey.shade500, borderColor: Colors.grey.shade300);
+      return _actionButton(
+        label: 'Requested',
+        onTap: null,
+        scaleFor: scaleFor,
+        isPrimary: false,
+        isLoading: state.isConnecting,
+        backgroundColor: Colors.grey.shade100,
+        textColor: Colors.grey.shade500,
+        borderColor: Colors.grey.shade300,
+      );
     } else {
       return _actionButton(
-        label: 'Connect',
+        label: 'Connect to Collaborate',
         onTap: () async {
           await AccessControlService.refreshFromServerIfPossible();
           if (AccessControlService.isFreePeer) {
@@ -564,10 +633,24 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
     }
   }
 
-  Widget _buildFollowAction(BuildContext context, ProfileSuccess state, ProfileEntity member, double Function(double) scaleFor) {
+  Widget _buildFollowAction(
+    BuildContext context,
+    ProfileSuccess state,
+    ProfileEntity member,
+    double Function(double) scaleFor,
+  ) {
     return _actionButton(
       label: member.isFollowing ? 'Following' : 'Follow',
-      onTap: () => context.read<ProfileBloc>().add(ToggleFollowEvent(widget.memberId)),
+      onTap: () {
+        if (member.isFollowing) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('You are already following this user')),
+          );
+          return;
+        }
+        context.read<ProfileBloc>().add(ToggleFollowEvent(widget.memberId));
+        widget.onConnectionStatusChanged?.call();
+      },
       scaleFor: scaleFor,
       isPrimary: !member.isFollowing,
       isLoading: state.isActionLoading,
@@ -578,22 +661,62 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
     );
   }
 
-  Widget _actionButton({required String label, required VoidCallback? onTap, required double Function(double) scaleFor, bool isPrimary = true, bool isLoading = false, Color? backgroundColor, Color? textColor, Color? borderColor, double? width}) {
+  Widget _actionButton({
+    required String label,
+    required VoidCallback? onTap,
+    required double Function(double) scaleFor,
+    bool isPrimary = true,
+    bool isLoading = false,
+    Color? backgroundColor,
+    Color? textColor,
+    Color? borderColor,
+    double? width,
+  }) {
     return SizedBox(
       height: scaleFor(48),
       width: width,
       child: ElevatedButton(
         onPressed: isLoading ? null : onTap,
         style: ElevatedButton.styleFrom(
-          backgroundColor: backgroundColor ?? (isPrimary ? AppColor.buttonbackgroundcolor : Colors.white),
-          foregroundColor: textColor ?? (isPrimary ? Colors.white : AppColor.buttonbackgroundcolor),
+          backgroundColor:
+              backgroundColor ??
+              (isPrimary ? AppColor.buttonbackgroundcolor : Colors.white),
+          foregroundColor:
+              textColor ??
+              (isPrimary ? Colors.white : AppColor.buttonbackgroundcolor),
           elevation: isPrimary ? 2 : 0,
           padding: EdgeInsets.symmetric(horizontal: scaleFor(16)),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(scaleFor(12)), side: borderColor != null ? BorderSide(color: borderColor) : BorderSide.none),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(scaleFor(12)),
+            side: borderColor != null
+                ? BorderSide(color: borderColor)
+                : BorderSide.none,
+          ),
         ),
         child: isLoading
-            ? SizedBox(height: scaleFor(20), width: scaleFor(20), child: CircularProgressIndicator(strokeWidth: 2, valueColor: AlwaysStoppedAnimation<Color>(textColor ?? (isPrimary ? Colors.white : AppColor.buttonbackgroundcolor))))
-            : Text(label, style: TextStyle(fontSize: scaleFor(14), fontWeight: FontWeight.w700, letterSpacing: 0.2), maxLines: 1, overflow: TextOverflow.ellipsis),
+            ? SizedBox(
+                height: scaleFor(20),
+                width: scaleFor(20),
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  valueColor: AlwaysStoppedAnimation<Color>(
+                    textColor ??
+                        (isPrimary
+                            ? Colors.white
+                            : AppColor.buttonbackgroundcolor),
+                  ),
+                ),
+              )
+            : Text(
+                label,
+                style: TextStyle(
+                  fontSize: scaleFor(14),
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.2,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
       ),
     );
   }

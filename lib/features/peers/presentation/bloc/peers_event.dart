@@ -68,3 +68,18 @@ class UnblockPeerEvent extends PeersEvent {
   @override
   List<Object?> get props => [userId];
 }
+
+class SyncPeerStatusLocally extends PeersEvent {
+  final String memberId;
+  final String? status; // 'pending', 'connected', etc.
+  final bool? isFollowing;
+
+  const SyncPeerStatusLocally({
+    required this.memberId,
+    this.status,
+    this.isFollowing,
+  });
+
+  @override
+  List<Object?> get props => [memberId, status, isFollowing];
+}

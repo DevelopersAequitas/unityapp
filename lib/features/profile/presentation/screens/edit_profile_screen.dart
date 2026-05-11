@@ -2,11 +2,13 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity/features/profile/presentation/bloc/edit_profile_bloc.dart';
+import 'package:unity/features/profile/presentation/widgets/edit_profile/edit_profile_business_section.dart';
 import 'package:unity/features/profile/presentation/widgets/edit_profile/edit_profile_images_section.dart';
 import 'package:unity/features/profile/presentation/widgets/edit_profile/edit_profile_basic_info_section.dart';
 import 'package:unity/features/profile/presentation/widgets/edit_profile/edit_profile_experience_section.dart';
 import 'package:unity/features/profile/presentation/widgets/edit_profile/edit_profile_skills_interests_section.dart';
 import 'package:unity/features/profile/presentation/widgets/edit_profile/edit_profile_social_links_section.dart';
+import 'package:unity/features/profile/presentation/widgets/edit_profile/edit_profile_professional_goals_section.dart';
 import 'package:unity/features/profile/domain/usecases/update_profile_usecase.dart';
 import 'package:unity/features/profile/domain/usecases/upload_profile_file_usecase.dart';
 import 'package:unity/features/profile/domain/usecases/download_image_usecase.dart';
@@ -62,16 +64,52 @@ class _EditProfileFormState extends State<_EditProfileForm> {
   late TextEditingController _experienceYearsController;
   late TextEditingController _experienceSummaryController;
   late TextEditingController _cityController;
+  late TextEditingController _stateController;
+  late TextEditingController _countryController;
   late TextEditingController _linkedinController;
   late TextEditingController _facebookController;
   late TextEditingController _instagramController;
   late TextEditingController _websiteController;
+  
+  // New Business Controllers
+  late TextEditingController _businessTypeController;
+  late TextEditingController _businessSubCategoryController;
+  late TextEditingController _companyTypeController;
+  late TextEditingController _yearOfEstablishmentController;
+  late TextEditingController _annualRevenueRangeController;
+  late TextEditingController _numberOfEmployeesController;
+  late TextEditingController _gstNumberController;
+  late TextEditingController _businessWebsiteController;
+  late TextEditingController _superpowerController;
+  late TextEditingController _productsServicesOfferedController;
+  late TextEditingController _secondaryMobileController;
+  late TextEditingController _preferredMeetingFormatController;
+  late TextEditingController _twitterHandleController;
+  late TextEditingController _youtubeChannelController;
+  late TextEditingController _businessAddressController;
+  late TextEditingController _businessPincodeController;
+  late TextEditingController _businessCityController;
+  late TextEditingController _businessStateController;
+  late TextEditingController _businessCountryController;
 
   // Lists and Selections
   late List<String> _skills;
   late List<String> _interests;
+  late List<String> _iCanHelpWith;
+  late List<String> _iAmLookingFor;
+  late List<String> _businessKeywords;
+  late List<String> _industriesOfInterest;
+  late List<String> _collaborationGoals;
+  
   String? _selectedGender;
+  String? _preferredLanguage;
+  String? _contactVisibility;
   DateTime? _selectedDate;
+  
+  // Toggles
+  bool _willingToMentor = false;
+  bool _openToCrossCityCollaboration = false;
+  bool _openToSpeakingAtEvents = false;
   
   // Image State
   File? _selectedProfileImage;
@@ -97,16 +135,51 @@ class _EditProfileFormState extends State<_EditProfileForm> {
     _aboutController = TextEditingController(text: p.about);
     _experienceYearsController = TextEditingController(text: p.experienceYears?.toString() ?? '');
     _experienceSummaryController = TextEditingController(text: p.experienceSummary);
-    _cityController = TextEditingController(text: p.location);
-    _linkedinController = TextEditingController(text: p.socialLinks?.linkedin);
-    _facebookController = TextEditingController(text: p.socialLinks?.facebook);
-    _instagramController = TextEditingController(text: p.socialLinks?.instagram);
-    _websiteController = TextEditingController(text: p.socialLinks?.website);
+    _cityController = TextEditingController(text: p.city ?? p.location);
+    _stateController = TextEditingController(text: p.state);
+    _countryController = TextEditingController(text: p.country);
+    _linkedinController = TextEditingController(text: p.socialLinks?.linkedin ?? p.linkedinProfile);
+    _facebookController = TextEditingController(text: p.socialLinks?.facebook ?? p.facebookProfile);
+    _instagramController = TextEditingController(text: p.socialLinks?.instagram ?? p.instagramHandle);
+    _websiteController = TextEditingController(text: p.socialLinks?.website ?? p.otherWebsite);
+
+    _businessTypeController = TextEditingController(text: p.businessType);
+    _businessSubCategoryController = TextEditingController(text: p.businessSubCategory);
+    _companyTypeController = TextEditingController(text: p.companyType);
+    _yearOfEstablishmentController = TextEditingController(text: p.yearOfEstablishment?.toString() ?? '');
+    _annualRevenueRangeController = TextEditingController(text: p.annualRevenueRange);
+    _numberOfEmployeesController = TextEditingController(text: p.numberOfEmployees);
+    _gstNumberController = TextEditingController(text: p.gstNumber);
+    _businessWebsiteController = TextEditingController(text: p.businessWebsite);
+    _superpowerController = TextEditingController(text: p.superpower);
+    _productsServicesOfferedController = TextEditingController(text: p.productsServicesOffered);
+    _secondaryMobileController = TextEditingController(text: p.secondaryMobile);
+    _preferredMeetingFormatController = TextEditingController(text: p.preferredMeetingFormat);
+    _twitterHandleController = TextEditingController(text: p.twitterHandle);
+    _youtubeChannelController = TextEditingController(text: p.youtubeChannel);
+    _businessAddressController = TextEditingController(text: p.businessAddress);
+    _businessPincodeController = TextEditingController(text: p.businessPincode);
+    _businessCityController = TextEditingController(text: p.businessCity);
+    _businessStateController = TextEditingController(text: p.businessState);
+    _businessCountryController = TextEditingController(text: p.businessCountry);
 
     _skills = List.from(p.skills);
     _interests = List.from(p.interests);
+    _iCanHelpWith = List.from(p.iCanHelpWith);
+    _iAmLookingFor = List.from(p.iAmLookingFor);
+    _businessKeywords = List.from(p.businessKeywords);
+    _industriesOfInterest = List.from(p.industriesOfInterest);
+    _collaborationGoals = List.from(p.collaborationGoals);
+
     _selectedGender = p.gender;
+    _preferredLanguage = p.preferredLanguage;
+    _contactVisibility = p.contactVisibility;
     _selectedDate = p.dob;
+    
+    _willingToMentor = p.willingToMentor;
+    _openToCrossCityCollaboration = p.openToCrossCityCollaboration;
+    _openToSpeakingAtEvents = p.openToSpeakingAtEvents;
+
     _profilePhotoId = p.profilePhotoId;
     _coverPhotoId = p.coverPhotoId;
   }
@@ -121,10 +194,31 @@ class _EditProfileFormState extends State<_EditProfileForm> {
     _experienceYearsController.dispose();
     _experienceSummaryController.dispose();
     _cityController.dispose();
+    _stateController.dispose();
+    _countryController.dispose();
     _linkedinController.dispose();
     _facebookController.dispose();
     _instagramController.dispose();
     _websiteController.dispose();
+    _businessTypeController.dispose();
+    _businessSubCategoryController.dispose();
+    _companyTypeController.dispose();
+    _yearOfEstablishmentController.dispose();
+    _annualRevenueRangeController.dispose();
+    _numberOfEmployeesController.dispose();
+    _gstNumberController.dispose();
+    _businessWebsiteController.dispose();
+    _superpowerController.dispose();
+    _productsServicesOfferedController.dispose();
+    _secondaryMobileController.dispose();
+    _preferredMeetingFormatController.dispose();
+    _twitterHandleController.dispose();
+    _youtubeChannelController.dispose();
+    _businessAddressController.dispose();
+    _businessPincodeController.dispose();
+    _businessCityController.dispose();
+    _businessStateController.dispose();
+    _businessCountryController.dispose();
     super.dispose();
   }
 
@@ -187,6 +281,45 @@ class _EditProfileFormState extends State<_EditProfileForm> {
       website: _websiteController.text.trim(),
       profilePhotoId: _profilePhotoId,
       coverPhotoId: _coverPhotoId,
+      
+      // New fields
+      businessType: _businessTypeController.text.trim(),
+      state: _stateController.text.trim(),
+      country: _countryController.text.trim(),
+      preferredLanguage: _preferredLanguage,
+      businessSubCategory: _businessSubCategoryController.text.trim(),
+      companyType: _companyTypeController.text.trim(),
+      yearOfEstablishment: int.tryParse(_yearOfEstablishmentController.text),
+      annualRevenueRange: _annualRevenueRangeController.text.trim(),
+      numberOfEmployees: _numberOfEmployeesController.text.trim(),
+      gstNumber: _gstNumberController.text.trim(),
+      businessWebsite: _businessWebsiteController.text.trim(),
+      superpower: _superpowerController.text.trim(),
+      iCanHelpWith: _iCanHelpWith,
+      iAmLookingFor: _iAmLookingFor,
+      businessKeywords: _businessKeywords,
+      productsServicesOffered: _productsServicesOfferedController.text.trim(),
+      secondaryMobile: _secondaryMobileController.text.trim(),
+      linkedinProfile: _linkedinController.text.trim(),
+      instagramHandle: _instagramController.text.trim(),
+      twitterHandle: _twitterHandleController.text.trim(),
+      facebookProfile: _facebookController.text.trim(),
+      youtubeChannel: _youtubeChannelController.text.trim(),
+      otherWebsite: _websiteController.text.trim(),
+      contactVisibility: _contactVisibility ?? 'connections',
+      businessAddress: _businessAddressController.text.trim(),
+      businessCity: _businessCityController.text.trim(),
+      businessState: _businessStateController.text.trim(),
+      businessPincode: _businessPincodeController.text.trim(),
+      businessCountry: _businessCountryController.text.trim(),
+      googleMapsLatitude: widget.profile.googleMapsLatitude,
+      googleMapsLongitude: widget.profile.googleMapsLongitude,
+      industriesOfInterest: _industriesOfInterest,
+      collaborationGoals: _collaborationGoals,
+      preferredMeetingFormat: _preferredMeetingFormatController.text.trim(),
+      willingToMentor: _willingToMentor,
+      openToCrossCityCollaboration: _openToCrossCityCollaboration,
+      openToSpeakingAtEvents: _openToSpeakingAtEvents,
     ));
   }
 
@@ -246,8 +379,51 @@ class _EditProfileFormState extends State<_EditProfileForm> {
                       designationController: _designationController,
                       aboutController: _aboutController,
                       cityController: _cityController,
+                      stateController: _stateController,
+                      countryController: _countryController,
                       selectedGender: _selectedGender,
                       onGenderChanged: (v) => setState(() => _selectedGender = v),
+                    ),
+                    SizedBox(height: 4.h),
+                    EditProfileBusinessSection(
+                      businessTypeController: _businessTypeController,
+                      businessSubCategoryController: _businessSubCategoryController,
+                      companyTypeController: _companyTypeController,
+                      yearOfEstablishmentController: _yearOfEstablishmentController,
+                      annualRevenueRangeController: _annualRevenueRangeController,
+                      numberOfEmployeesController: _numberOfEmployeesController,
+                      gstNumberController: _gstNumberController,
+                      businessWebsiteController: _businessWebsiteController,
+                      businessAddressController: _businessAddressController,
+                      businessPincodeController: _businessPincodeController,
+                      secondaryMobileController: _secondaryMobileController,
+                    ),
+                    SizedBox(height: 4.h),
+                    EditProfileProfessionalGoalsSection(
+                      superpowerController: _superpowerController,
+                      productsServicesOfferedController: _productsServicesOfferedController,
+                      preferredMeetingFormatController: _preferredMeetingFormatController,
+                      iCanHelpWith: _iCanHelpWith,
+                      iAmLookingFor: _iAmLookingFor,
+                      businessKeywords: _businessKeywords,
+                      industriesOfInterest: _industriesOfInterest,
+                      collaborationGoals: _collaborationGoals,
+                      willingToMentor: _willingToMentor,
+                      openToCrossCityCollaboration: _openToCrossCityCollaboration,
+                      openToSpeakingAtEvents: _openToSpeakingAtEvents,
+                      onAddHelp: (s) => setState(() => _iCanHelpWith.add(s)),
+                      onRemoveHelp: (i) => setState(() => _iCanHelpWith.removeAt(i)),
+                      onAddLookingFor: (s) => setState(() => _iAmLookingFor.add(s)),
+                      onRemoveLookingFor: (i) => setState(() => _iAmLookingFor.removeAt(i)),
+                      onAddKeyword: (s) => setState(() => _businessKeywords.add(s)),
+                      onRemoveKeyword: (i) => setState(() => _businessKeywords.removeAt(i)),
+                      onAddIndustry: (s) => setState(() => _industriesOfInterest.add(s)),
+                      onRemoveIndustry: (i) => setState(() => _industriesOfInterest.removeAt(i)),
+                      onAddGoal: (s) => setState(() => _collaborationGoals.add(s)),
+                      onRemoveGoal: (i) => setState(() => _collaborationGoals.removeAt(i)),
+                      onWillingToMentorChanged: (v) => setState(() => _willingToMentor = v),
+                      onOpenToCrossCityChanged: (v) => setState(() => _openToCrossCityCollaboration = v),
+                      onOpenToSpeakingChanged: (v) => setState(() => _openToSpeakingAtEvents = v),
                     ),
                     SizedBox(height: 4.h),
                     EditProfileExperienceSection(
@@ -270,7 +446,11 @@ class _EditProfileFormState extends State<_EditProfileForm> {
                       linkedinController: _linkedinController,
                       facebookController: _facebookController,
                       instagramController: _instagramController,
+                      twitterController: _twitterHandleController,
+                      youtubeController: _youtubeChannelController,
                       websiteController: _websiteController,
+                      contactVisibility: _contactVisibility,
+                      onVisibilityChanged: (v) => setState(() => _contactVisibility = v),
                     ),
                   ],
                 ),

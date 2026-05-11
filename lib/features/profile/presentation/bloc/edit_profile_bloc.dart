@@ -33,6 +33,45 @@ class SubmitProfileEvent extends EditProfileEvent {
   final String? profilePhotoId;
   final String? coverPhotoId;
 
+  // New fields
+  final String? businessType;
+  final String? state;
+  final String? country;
+  final String? preferredLanguage;
+  final String? businessSubCategory;
+  final String? companyType;
+  final int? yearOfEstablishment;
+  final String? annualRevenueRange;
+  final String? numberOfEmployees;
+  final String? gstNumber;
+  final String? businessWebsite;
+  final String? superpower;
+  final List<String> iCanHelpWith;
+  final List<String> iAmLookingFor;
+  final List<String> businessKeywords;
+  final String? productsServicesOffered;
+  final String? secondaryMobile;
+  final String? linkedinProfile;
+  final String? instagramHandle;
+  final String? twitterHandle;
+  final String? facebookProfile;
+  final String? youtubeChannel;
+  final String? otherWebsite;
+  final String? contactVisibility;
+  final String? businessAddress;
+  final String? businessCity;
+  final String? businessState;
+  final String? businessPincode;
+  final String? businessCountry;
+  final double? googleMapsLatitude;
+  final double? googleMapsLongitude;
+  final List<String> industriesOfInterest;
+  final List<String> collaborationGoals;
+  final String? preferredMeetingFormat;
+  final bool willingToMentor;
+  final bool openToCrossCityCollaboration;
+  final bool openToSpeakingAtEvents;
+
   const SubmitProfileEvent({
     required this.firstName,
     required this.lastName,
@@ -52,6 +91,43 @@ class SubmitProfileEvent extends EditProfileEvent {
     this.website,
     this.profilePhotoId,
     this.coverPhotoId,
+    this.businessType,
+    this.state,
+    this.country,
+    this.preferredLanguage,
+    this.businessSubCategory,
+    this.companyType,
+    this.yearOfEstablishment,
+    this.annualRevenueRange,
+    this.numberOfEmployees,
+    this.gstNumber,
+    this.businessWebsite,
+    this.superpower,
+    this.iCanHelpWith = const [],
+    this.iAmLookingFor = const [],
+    this.businessKeywords = const [],
+    this.productsServicesOffered,
+    this.secondaryMobile,
+    this.linkedinProfile,
+    this.instagramHandle,
+    this.twitterHandle,
+    this.facebookProfile,
+    this.youtubeChannel,
+    this.otherWebsite,
+    this.contactVisibility,
+    this.businessAddress,
+    this.businessCity,
+    this.businessState,
+    this.businessPincode,
+    this.businessCountry,
+    this.googleMapsLatitude,
+    this.googleMapsLongitude,
+    this.industriesOfInterest = const [],
+    this.collaborationGoals = const [],
+    this.preferredMeetingFormat,
+    this.willingToMentor = false,
+    this.openToCrossCityCollaboration = false,
+    this.openToSpeakingAtEvents = false,
   });
 
   @override
@@ -59,6 +135,16 @@ class SubmitProfileEvent extends EditProfileEvent {
     firstName, lastName, companyName, designation, about, gender, dob,
     experienceYears, experienceSummary, city, skills, interests,
     linkedin, facebook, instagram, website, profilePhotoId, coverPhotoId,
+    businessType, state, country, preferredLanguage, businessSubCategory,
+    companyType, yearOfEstablishment, annualRevenueRange, numberOfEmployees,
+    gstNumber, businessWebsite, superpower, iCanHelpWith, iAmLookingFor,
+    businessKeywords, productsServicesOffered, secondaryMobile,
+    linkedinProfile, instagramHandle, twitterHandle, facebookProfile,
+    youtubeChannel, otherWebsite, contactVisibility, businessAddress,
+    businessCity, businessState, businessPincode, businessCountry,
+    googleMapsLatitude, googleMapsLongitude, industriesOfInterest,
+    collaborationGoals, preferredMeetingFormat, willingToMentor,
+    openToCrossCityCollaboration, openToSpeakingAtEvents,
   ];
 }
 
@@ -171,6 +257,43 @@ class EditProfileBloc extends Bloc<EditProfileEvent, EditProfileState> {
         website: event.website,
         profilePhotoId: _sanitizeId(event.profilePhotoId),
         coverPhotoId: _sanitizeId(event.coverPhotoId),
+        businessType: event.businessType,
+        state: event.state,
+        country: event.country,
+        preferredLanguage: event.preferredLanguage,
+        businessSubCategory: event.businessSubCategory,
+        companyType: event.companyType,
+        yearOfEstablishment: event.yearOfEstablishment,
+        annualRevenueRange: event.annualRevenueRange,
+        numberOfEmployees: event.numberOfEmployees,
+        gstNumber: event.gstNumber,
+        businessWebsite: event.businessWebsite,
+        superpower: event.superpower,
+        iCanHelpWith: event.iCanHelpWith,
+        iAmLookingFor: event.iAmLookingFor,
+        businessKeywords: event.businessKeywords,
+        productsServicesOffered: event.productsServicesOffered,
+        secondaryMobile: event.secondaryMobile,
+        linkedinProfile: event.linkedinProfile,
+        instagramHandle: event.instagramHandle,
+        twitterHandle: event.twitterHandle,
+        facebookProfile: event.facebookProfile,
+        youtubeChannel: event.youtubeChannel,
+        otherWebsite: event.otherWebsite,
+        contactVisibility: event.contactVisibility,
+        businessAddress: event.businessAddress,
+        businessCity: event.businessCity,
+        businessState: event.businessState,
+        businessPincode: event.businessPincode,
+        businessCountry: event.businessCountry,
+        googleMapsLatitude: event.googleMapsLatitude,
+        googleMapsLongitude: event.googleMapsLongitude,
+        industriesOfInterest: event.industriesOfInterest,
+        collaborationGoals: event.collaborationGoals,
+        preferredMeetingFormat: event.preferredMeetingFormat,
+        willingToMentor: event.willingToMentor,
+        openToCrossCityCollaboration: event.openToCrossCityCollaboration,
+        openToSpeakingAtEvents: event.openToSpeakingAtEvents,
       );
       debugPrint('✅ Profile updated successfully');
       emit(const EditProfileSuccess('Profile updated successfully!'));

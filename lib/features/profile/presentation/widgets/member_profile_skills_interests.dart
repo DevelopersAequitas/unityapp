@@ -20,18 +20,50 @@ class MemberProfileSkillsInterests extends StatelessWidget {
     final hasSkills = member.skills.isNotEmpty;
     final hasInterests = member.interests.isNotEmpty;
     final hasKeywords = member.businessKeywords.isNotEmpty;
+    final hasHelp = member.iCanHelpWith.isNotEmpty;
+    final hasLookingFor = member.iAmLookingFor.isNotEmpty;
+    final hasIndustries = member.industriesOfInterest.isNotEmpty;
+    final hasGoals = member.collaborationGoals.isNotEmpty;
 
-    if (!hasSkills && !hasInterests && !hasKeywords) return const SizedBox.shrink();
+    if (!hasSkills && !hasInterests && !hasKeywords && !hasHelp && !hasLookingFor && !hasIndustries && !hasGoals) return const SizedBox.shrink();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Skills & Interests',
+          'Expertise & Collaboration',
           style: AppTypography.body.semiBold.withColor(Colors.grey.shade700),
         ),
         const SizedBox(height: 16),
         
+        if (hasHelp) ...[
+          _buildSubHeader('I Can Help With', scaleFor),
+          const SizedBox(height: 12),
+          _buildChipList(member.iCanHelpWith, AppColor.primary, scaleFor),
+          const SizedBox(height: 20),
+        ],
+
+        if (hasLookingFor) ...[
+          _buildSubHeader('I Am Looking For', scaleFor),
+          const SizedBox(height: 12),
+          _buildChipList(member.iAmLookingFor, Colors.deepOrange, scaleFor),
+          const SizedBox(height: 20),
+        ],
+
+        if (hasIndustries) ...[
+          _buildSubHeader('Industries of Interest', scaleFor),
+          const SizedBox(height: 12),
+          _buildChipList(member.industriesOfInterest, Colors.indigo, scaleFor),
+          const SizedBox(height: 20),
+        ],
+
+        if (hasGoals) ...[
+          _buildSubHeader('Collaboration Goals', scaleFor),
+          const SizedBox(height: 12),
+          _buildChipList(member.collaborationGoals, Colors.teal, scaleFor),
+          const SizedBox(height: 20),
+        ],
+
         if (hasKeywords) ...[
           _buildSubHeader('Business Keywords', scaleFor),
           const SizedBox(height: 12),

@@ -169,7 +169,7 @@ class _MyPeersScreenState extends State<MyPeersScreen> {
       childAspectRatio: 3.4,
       children: [
         _buildActionCard(
-          icon: Iconsax.location,
+          icon: Iconsax.location5,
           label: 'Near Me',
           color: const Color(0xFF6366F1),
           isSelected: false,
@@ -181,7 +181,7 @@ class _MyPeersScreenState extends State<MyPeersScreen> {
           },
         ),
         _buildActionCard(
-          icon: Iconsax.user_add,
+          icon: Icons.person_add,
           label: 'Connects',
           color: const Color(0xFF3B82F6),
           isSelected: false,
@@ -201,7 +201,7 @@ class _MyPeersScreenState extends State<MyPeersScreen> {
           },
         ),
         _buildActionCard(
-          icon: Iconsax.frame,
+          icon: Icons.people,
           label: 'Matches',
           color: const Color(0xFF8B5CF6),
           isSelected: false,
@@ -213,7 +213,7 @@ class _MyPeersScreenState extends State<MyPeersScreen> {
         ),
         // if (state.incomingRequests.isNotEmpty)
         _buildActionCard(
-          icon: Iconsax.archive_book,
+          icon: Iconsax.document5,
           label: 'Requests',
           color: const Color(0xFF64748B),
           isSelected: false,
@@ -361,6 +361,7 @@ class _MyPeersScreenState extends State<MyPeersScreen> {
 
     final connectedIds = state.connections.map((c) => c.id).toSet();
     final sentRequestIds = state.sentRequests.map((r) => r.memberId).toSet();
+    final followedIds = state.followedUserIds;
 
     return SliverList(
       delegate: SliverChildBuilderDelegate((context, index) {
@@ -387,12 +388,21 @@ class _MyPeersScreenState extends State<MyPeersScreen> {
             memberId: memberId,
             isConnected: isConnected,
             isPending: isPending,
+            isFollowing: followedIds.contains(memberId),
           ),
           onTap: () {
+            final peersBloc = context.read<PeersBloc>();
             Navigator.push(
               context,
               MaterialPageRoute(
-                builder: (context) => MemberProfileScreen(memberId: memberId),
+                builder: (routeContext) => MemberProfileScreen(
+                  memberId: memberId,
+                  initialIsFollowing: followedIds.contains(memberId),
+                  onConnectionStatusChanged: () {
+                    // Use the captured peersBloc to avoid context issues across routes
+                    peersBloc.add(const LoadPeersData(forceRefresh: true));
+                  },
+                ),
               ),
             );
           },
@@ -406,6 +416,7 @@ class _MyPeersScreenState extends State<MyPeersScreen> {
     required String memberId,
     required bool isConnected,
     required bool isPending,
+    required bool isFollowing,
   }) {
     if (isConnected) {
       return IconButton(
@@ -438,22 +449,35 @@ class _MyPeersScreenState extends State<MyPeersScreen> {
                     const SnackBar(content: Text('Connection request sent')),
                   );
                   context.read<PeersBloc>().add(
-                    const LoadPeersData(forceRefresh: true),
+                    SyncPeerStatusLocally(memberId: memberId, status: 'pending'),
                   );
                 },
         ),
         const SizedBox(width: 4),
         IconButton(
-          icon: const Icon(Iconsax.user_add, size: 22),
-          color: AppColor.primaryLight,
-          tooltip: 'Follow',
+          icon: Icon(
+            isFollowing ? Iconsax.user_tick : Iconsax.user_add,
+            size: 22,
+          ),
+          color: isFollowing ? Colors.green : AppColor.primaryLight,
+          tooltip: isFollowing ? 'Following' : 'Follow',
           constraints: const BoxConstraints(),
           padding: const EdgeInsets.all(6),
           onPressed: () {
+            if (isFollowing) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('You are already following this user')),
+              );
+              return;
+            }
             context.read<ProfileBloc>().add(ToggleFollowEvent(memberId));
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Following')),
-            );
+            context.read<PeersBloc>().add(
+                  SyncPeerStatusLocally(
+                      memberId: memberId, isFollowing: true),
+                );
+            ScaffoldMessenger.of(
+              context,
+            ).showSnackBar(const SnackBar(content: Text('Following')));
           },
         ),
       ],
@@ -472,9 +496,9 @@ class _MyPeersScreenState extends State<MyPeersScreen> {
       }
     } catch (e) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error opening chat: $e')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Error opening chat: $e')));
       }
     }
   }

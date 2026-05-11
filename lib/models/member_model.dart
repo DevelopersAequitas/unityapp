@@ -136,6 +136,36 @@ class MemberDetail {
   final String? experienceSummary;
   final bool isFollowing;
   final String? connectionStatus;
+  
+  // New fields
+  final String? state;
+  final String? country;
+  final String? preferredLanguage;
+  final String? businessSubCategory;
+  final String? companyType;
+  final int? yearOfEstablishment;
+  final String? annualRevenueRange;
+  final String? numberOfEmployees;
+  final String? gstNumber;
+  final String? businessWebsite;
+  final String? superpower;
+  final List<String> iCanHelpWith;
+  final List<String> iAmLookingFor;
+  final String? productsServicesOffered;
+  final String? secondaryMobile;
+  final String? businessAddress;
+  final String? businessCity;
+  final String? businessState;
+  final String? businessPincode;
+  final String? businessCountry;
+  final double? googleMapsLatitude;
+  final double? googleMapsLongitude;
+  final List<String> industriesOfInterest;
+  final List<String> collaborationGoals;
+  final String? preferredMeetingFormat;
+  final bool willingToMentor;
+  final bool openToCrossCityCollaboration;
+  final bool openToSpeakingAtEvents;
 
   MemberDetail({
     required this.id,
@@ -178,6 +208,34 @@ class MemberDetail {
     this.experienceSummary,
     this.isFollowing = false,
     this.connectionStatus,
+    this.state,
+    this.country,
+    this.preferredLanguage,
+    this.businessSubCategory,
+    this.companyType,
+    this.yearOfEstablishment,
+    this.annualRevenueRange,
+    this.numberOfEmployees,
+    this.gstNumber,
+    this.businessWebsite,
+    this.superpower,
+    this.iCanHelpWith = const [],
+    this.iAmLookingFor = const [],
+    this.productsServicesOffered,
+    this.secondaryMobile,
+    this.businessAddress,
+    this.businessCity,
+    this.businessState,
+    this.businessPincode,
+    this.businessCountry,
+    this.googleMapsLatitude,
+    this.googleMapsLongitude,
+    this.industriesOfInterest = const [],
+    this.collaborationGoals = const [],
+    this.preferredMeetingFormat,
+    this.willingToMentor = false,
+    this.openToCrossCityCollaboration = false,
+    this.openToSpeakingAtEvents = false,
   });
 
   factory MemberDetail.fromJson(Map<String, dynamic> json) {
@@ -317,6 +375,40 @@ class MemberDetail {
       connectionStatus:
           json['connection_status']?.toString() ??
           json['connectionStatus']?.toString(),
+      state: json['state'] is Map ? json['state']['name']?.toString() : json['state']?.toString(),
+      country: json['country'] is Map ? json['country']['name']?.toString() : json['country']?.toString(),
+      preferredLanguage: json['preferred_language']?.toString(),
+      businessSubCategory: json['business_sub_category']?.toString(),
+      companyType: json['company_type']?.toString(),
+      yearOfEstablishment: json['year_of_establishment'] is int 
+          ? json['year_of_establishment'] 
+          : int.tryParse(json['year_of_establishment']?.toString() ?? ''),
+      annualRevenueRange: json['annual_revenue_range']?.toString(),
+      numberOfEmployees: json['number_of_employees']?.toString(),
+      gstNumber: json['gst_number']?.toString(),
+      businessWebsite: json['business_website']?.toString(),
+      superpower: json['superpower']?.toString(),
+      iCanHelpWith: _parseList(json['i_can_help_with']),
+      iAmLookingFor: _parseList(json['i_am_looking_for']),
+      productsServicesOffered: json['products_services_offered']?.toString(),
+      secondaryMobile: json['secondary_mobile']?.toString(),
+      businessAddress: json['business_address']?.toString(),
+      businessCity: json['business_city']?.toString(),
+      businessState: json['business_state']?.toString(),
+      businessPincode: json['business_pincode']?.toString(),
+      businessCountry: json['business_country']?.toString(),
+      googleMapsLatitude: json['google_maps_latitude'] is num 
+          ? (json['google_maps_latitude'] as num).toDouble() 
+          : double.tryParse(json['google_maps_latitude']?.toString() ?? ''),
+      googleMapsLongitude: json['google_maps_longitude'] is num 
+          ? (json['google_maps_longitude'] as num).toDouble() 
+          : double.tryParse(json['google_maps_longitude']?.toString() ?? ''),
+      industriesOfInterest: _parseList(json['industries_of_interest'] ?? json['interested_industries']),
+      collaborationGoals: _parseList(json['collaboration_goals'] ?? json['collaboration_preferences']),
+      preferredMeetingFormat: json['preferred_meeting_format']?.toString(),
+      willingToMentor: json['willing_to_mentor'] == 1 || json['willing_to_mentor'] == true,
+      openToCrossCityCollaboration: json['open_to_cross_city_collaboration'] == 1 || json['open_to_cross_city_collaboration'] == true,
+      openToSpeakingAtEvents: json['open_to_speaking_at_events'] == 1 || json['open_to_speaking_at_events'] == true,
     );
   }
 }
