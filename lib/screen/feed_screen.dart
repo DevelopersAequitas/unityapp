@@ -23,6 +23,7 @@ import 'package:unity/screen/complete_profile_screen.dart';
 import 'package:unity/widgets/subscription_bottom_sheet.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:iconsax/iconsax.dart';
+import 'package:unity/features/circle_request/presentation/widgets/circle_request_form.dart';
 
 class FeedScreen extends StatefulWidget {
   final bool isNestedTab;
@@ -268,132 +269,146 @@ class _FeedScreenState extends State<FeedScreen>
           await _onWillPop();
         }
       },
-      child: Scaffold(
-        backgroundColor: const Color(0xFFF8FAFC),
-        appBar: SharedAppBar(
-          title: _isSearching
-              ? Container(
-                  height: 42,
-                  margin: const EdgeInsets.symmetric(vertical: 4),
-                  decoration: BoxDecoration(
-                    color: Colors.grey.shade100,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: TextField(
-                    controller: _searchController,
-                    autofocus: true,
-                    style: AppTypography.bodyMedium.copyWith(
-                      color: AppColor.textPrimary,
-                    ),
-                    decoration: InputDecoration(
-                      hintText: 'Search circles...',
-                      hintStyle: AppTypography.bodyMedium.copyWith(
-                        color: AppColor.textTertiary,
-                      ),
-                      prefixIcon: const Icon(
-                        Iconsax.search_normal_1,
-                        color: AppColor.textTertiary,
-                        size: 18,
-                      ),
-                      suffixIcon: _searchController.text.isNotEmpty
-                          ? IconButton(
-                              icon: const Icon(
-                                Iconsax.close_circle,
-                                color: AppColor.textTertiary,
-                                size: 16,
-                              ),
-                              onPressed: () {
-                                _searchController.clear();
-                              },
-                            )
-                          : null,
-                      border: InputBorder.none,
-                      contentPadding: const EdgeInsets.symmetric(vertical: 11),
-                    ),
-                  ),
-                )
-              : Text(
-                  'My Circles',
-                  style: AppTypography.h3.copyWith(
-                    color: AppColor.textPrimary,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-          canShowBack: false,
-          actions: [
-            IconButton(
-              onPressed: () {
-                setState(() {
-                  _isSearching = !_isSearching;
-                  if (!_isSearching) {
-                    _searchController.clear();
-                  }
-                });
-              },
-              icon: Icon(
-                _isSearching ? Iconsax.close_circle : Iconsax.search_normal_1,
-                color: _isSearching ? AppColor.error : AppColor.textPrimary,
-                size: 24,
-              ),
-            ),
-            const SizedBox(width: 8),
-          ],
+      child: Container(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              Color(0xFFDDE4FF), // More pronounced light indigo
+              Color(0xFFFFF1F1), // More pronounced light rose
+            ],
+          ),
         ),
-        body: Column(
-          children: [
-            Container(
-              width: double.infinity,
-              padding: EdgeInsets.symmetric(
-                horizontal: horizontalPadding,
-                vertical: 10,
-              ),
-              decoration: const BoxDecoration(color: Colors.white),
-              child: Container(
-                height: 54,
-                padding: const EdgeInsets.all(5),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF1F5F9),
-                  borderRadius: BorderRadius.circular(27),
-                ),
-                child: AnimatedBuilder(
-                  animation: _tabController.animation!,
-                  builder: (context, child) {
-                    return Row(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        _buildSegmentedTab(0, 'City Circle'),
-                        _buildSegmentedTab(1, 'Global'),
-                      ],
-                    );
-                  },
-                ),
-              ),
-            ),
-            Expanded(
-              child: RefreshIndicator(
-                onRefresh: () async {
-                  await _refreshAll();
+        child: Scaffold(
+          backgroundColor: Colors.transparent,
+          appBar: AppBar(
+            backgroundColor: AppColor.background,
+            title: _isSearching
+                ? Container(
+                    height: 42,
+                    margin: const EdgeInsets.symmetric(vertical: 4),
+                    decoration: BoxDecoration(
+                      color: Colors.grey.shade100,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: TextField(
+                      controller: _searchController,
+                      autofocus: true,
+                      style: AppTypography.bodyMedium.copyWith(
+                        color: AppColor.textPrimary,
+                      ),
+                      decoration: InputDecoration(
+                        hintText: 'Search circles...',
+                        hintStyle: AppTypography.bodyMedium.copyWith(
+                          color: AppColor.textTertiary,
+                        ),
+                        prefixIcon: const Icon(
+                          Iconsax.search_normal_1,
+                          color: AppColor.textTertiary,
+                          size: 18,
+                        ),
+                        suffixIcon: _searchController.text.isNotEmpty
+                            ? IconButton(
+                                icon: const Icon(
+                                  Iconsax.close_circle,
+                                  color: AppColor.textTertiary,
+                                  size: 16,
+                                ),
+                                onPressed: () {
+                                  _searchController.clear();
+                                },
+                              )
+                            : null,
+                        border: InputBorder.none,
+                        contentPadding: const EdgeInsets.symmetric(
+                          vertical: 11,
+                        ),
+                      ),
+                    ),
+                  )
+                : Text(
+                    'Circles',
+                    style: AppTypography.h3.copyWith(
+                      color: AppColor.textPrimary,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+            actions: [
+              IconButton(
+                onPressed: () {
+                  setState(() {
+                    _isSearching = !_isSearching;
+                    if (!_isSearching) {
+                      _searchController.clear();
+                    }
+                  });
                 },
-                child: TabBarView(
-                  controller: _tabController,
-                  children: [
-                    _buildCityCircleTab(
-                      scaleFor,
-                      horizontalPadding,
-                      verticalPadding,
-                      filteredCircles,
-                    ),
-                    _buildGlobalCircleTab(
-                      scaleFor,
-                      horizontalPadding,
-                      verticalPadding,
-                      filteredCircles,
-                    ),
-                  ],
+                icon: Icon(
+                  _isSearching ? Iconsax.close_circle : Iconsax.search_normal_1,
+                  color: _isSearching ? AppColor.error : AppColor.textPrimary,
+                  size: 24,
                 ),
               ),
-            ),
-          ],
+              const SizedBox(width: 8),
+            ],
+          ),
+          body: Column(
+            children: [
+              Container(
+                width: double.infinity,
+                padding: EdgeInsets.symmetric(
+                  horizontal: horizontalPadding,
+                  vertical: 10,
+                ),
+                decoration: const BoxDecoration(color: Colors.white),
+                child: Container(
+                  height: 54,
+                  padding: const EdgeInsets.all(5),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF1F5F9),
+                    borderRadius: BorderRadius.circular(27),
+                  ),
+                  child: AnimatedBuilder(
+                    animation: _tabController.animation!,
+                    builder: (context, child) {
+                      return Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          _buildSegmentedTab(0, 'My Circle'),
+                          _buildSegmentedTab(1, 'Join a Circle'),
+                        ],
+                      );
+                    },
+                  ),
+                ),
+              ),
+              Expanded(
+                child: RefreshIndicator(
+                  onRefresh: () async {
+                    await _refreshAll();
+                  },
+                  child: TabBarView(
+                    controller: _tabController,
+                    children: [
+                      _buildCityCircleTab(
+                        scaleFor,
+                        horizontalPadding,
+                        verticalPadding,
+                        filteredCircles,
+                      ),
+                      _buildGlobalCircleTab(
+                        scaleFor,
+                        horizontalPadding,
+                        verticalPadding,
+                        filteredCircles,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -476,62 +491,68 @@ class _FeedScreenState extends State<FeedScreen>
       return _buildShimmerLoader(scaleFor, horizontalPadding, verticalPadding);
     }
 
-    // 1. Check if user has selected a city
-    if (_userCity == null || _userCity!.isEmpty) {
+    // 1. Filter circles based on JOINED status ONLY
+    final joinedCityCircles = filteredCircles
+        .where((c) => _isCircleJoined(c))
+        .toList();
+
+    if (joinedCityCircles.isEmpty) {
+      if (_searchController.text.isNotEmpty) {
+        return _buildNoResultsState(scaleFor);
+      }
       return _buildEmptyCityState(
-        'Select City First',
-        'Please update your city in your profile to see local circles near you.',
-        'Update Profile',
-        Icons.location_off_rounded,
+        'Join Your First Circle',
+        'You haven\'t joined any circles yet. Explore and join a circle to start connecting with peers.',
+        'Join a Circle',
+        Iconsax.layer,
         scaleFor,
         horizontalPadding,
-        onTap: () async {
-          await Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (context) => const CompleteProfileScreen(),
-            ),
-          );
-          _refreshAll();
+        onTap: () {
+          _tabController.animateTo(1);
+          setState(() {});
         },
       );
     }
 
-    // 2. Filter circles based on city OR joined status
-    final userCity = _userCity!.trim().toLowerCase();
-    final cityCircles = filteredCircles.where((c) {
-      // Always include joined circles in the display
-      if (_isCircleJoined(c)) return true;
-
-      final circleCity = c.cityName.toLowerCase().trim();
-      final founderLocation = c.founderCity.toLowerCase().trim();
-
-      return circleCity == userCity ||
-          circleCity.contains(userCity) ||
-          founderLocation.contains(userCity);
-    }).toList();
-
-    if (cityCircles.isEmpty) {
-      if (_searchController.text.isNotEmpty) {
-        return _buildNoResultsState(scaleFor);
-      }
-      return _buildLeadershipPrompt(scaleFor, horizontalPadding);
-    }
-
-    final joinedCircles = cityCircles
-        .where((c) => _isCircleJoined(c))
-        .toList(growable: false);
-    final remainingCircles = cityCircles
-        .where((c) => !_isCircleJoined(c))
-        .toList(growable: false);
-
     return _buildCirclesList(
-      joinedCircles,
-      remainingCircles,
+      joinedCityCircles,
+      [], // No remaining circles in this tab
       scaleFor,
       horizontalPadding,
       verticalPadding,
-      'Circles in ${_capitalize(_userCity!)}',
+      'My Circles',
+    );
+  }
+
+  Widget _buildEmptyJoinedState(
+    double Function(double) scaleFor,
+    double horizontalPadding,
+  ) {
+    return Center(
+      child: Padding(
+        padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              Iconsax.layer,
+              size: scaleFor(64),
+              color: Colors.grey.shade300,
+            ),
+            SizedBox(height: scaleFor(16)),
+            Text(
+              'No Joined Circles',
+              style: AppTypography.title.bold.withColor(AppColor.textHeading),
+            ),
+            SizedBox(height: scaleFor(8)),
+            Text(
+              'You haven\'t joined any circles yet. Request to join circles in the Join a Circle tab.',
+              textAlign: TextAlign.center,
+              style: AppTypography.bodySmall.withColor(AppColor.textSecondary),
+            ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -541,29 +562,7 @@ class _FeedScreenState extends State<FeedScreen>
     double verticalPadding,
     List<CircleModel> filteredCircles,
   ) {
-    if (_isLoading) {
-      return _buildShimmerLoader(scaleFor, horizontalPadding, verticalPadding);
-    }
-
-    if (filteredCircles.isEmpty && _searchController.text.isNotEmpty) {
-      return _buildNoResultsState(scaleFor);
-    }
-
-    final joinedCircles = filteredCircles
-        .where((c) => _isCircleJoined(c))
-        .toList(growable: false);
-    final remainingCircles = filteredCircles
-        .where((c) => !_isCircleJoined(c))
-        .toList(growable: false);
-
-    return _buildCirclesList(
-      joinedCircles,
-      remainingCircles,
-      scaleFor,
-      horizontalPadding,
-      verticalPadding,
-      'Global Circles',
-    );
+    return CircleRequestForm(scaleFor: scaleFor);
   }
 
   Widget _buildCirclesList(

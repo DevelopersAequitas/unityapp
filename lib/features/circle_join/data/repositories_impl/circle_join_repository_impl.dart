@@ -13,14 +13,19 @@ class CircleJoinRepositoryImpl implements CircleJoinRepository {
   CircleJoinRepositoryImpl(this._apiService);
 
   @override
-  Future<List<CircleCategoryEntity>> getAvailableCategories(String circleId) async {
+  Future<List<CircleCategoryEntity>> getAvailableCategories(
+    String circleId,
+  ) async {
     try {
       var userId = await _authStorage.getUserId();
-      
+
       // If userId is missing (e.g. from an old login), try to fetch it from profile
       if (userId == null) {
         try {
-          final profileResponse = await _apiService.get('/profile', requiresAuth: true);
+          final profileResponse = await _apiService.get(
+            '/profile',
+            requiresAuth: true,
+          );
           if (profileResponse.statusCode == 200) {
             final profileData = jsonDecode(profileResponse.body);
             final data = profileData['data'] ?? profileData;
@@ -54,7 +59,8 @@ class CircleJoinRepositoryImpl implements CircleJoinRepository {
         requiresAuth: true,
       );
 
-      if (globalResponse.statusCode == 200 || globalResponse.statusCode == 201) {
+      if (globalResponse.statusCode == 200 ||
+          globalResponse.statusCode == 201) {
         return _parseCategories(globalResponse.body);
       }
     } catch (e) {
@@ -63,15 +69,40 @@ class CircleJoinRepositoryImpl implements CircleJoinRepository {
     return [];
   }
 
+  @override
+  Future<List<CircleCategoryEntity>> getSubCategories(int categoryId) async {
+    try {
+      final response = await _apiService.get(
+        '/circle-categories/$categoryId',
+        requiresAuth: true,
+      );
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        return _parseCategories(response.body);
+      }
+    } catch (e) {
+      debugPrint('Error fetching sub-categories: $e');
+    }
+    return [];
+  }
+
   List<CircleCategoryEntity> _parseCategories(String responseBody) {
     try {
       final dynamic decoded = jsonDecode(responseBody);
       dynamic categoriesDynamic;
+      bool isLevel4 = false;
 
       if (decoded is Map<String, dynamic>) {
         final dynamic data = decoded['data'] ?? decoded;
         if (data is Map<String, dynamic>) {
-          categoriesDynamic = data['available_categories'] ?? data['categories'] ?? data['circle_categories'];
+          if (data.containsKey('level4_categories')) {
+            categoriesDynamic = data['level4_categories'];
+            isLevel4 = true;
+          } else {
+            categoriesDynamic = data['available_categories'] ??
+                data['categories'] ??
+                data['circle_categories'];
+          }
         } else if (data is List) {
           categoriesDynamic = data;
         }
@@ -80,10 +111,21 @@ class CircleJoinRepositoryImpl implements CircleJoinRepository {
       }
 
       if (categoriesDynamic is List) {
-        return categoriesDynamic
-            .whereType<Map<String, dynamic>>()
-            .map<CircleCategoryEntity>((e) => CircleCategoryModel.fromJson(e) as CircleCategoryEntity)
-            .toList();
+        return categoriesDynamic.whereType<Map<String, dynamic>>().map<CircleCategoryEntity>((e) {
+          final model = CircleCategoryModel.fromJson(e);
+          if (isLevel4 && model.level == 0) {
+            // Force level 4 if we found it in the level4_categories list
+            return CircleCategoryModel(
+              id: model.id,
+              name: model.name,
+              slug: model.slug,
+              circleKey: model.circleKey,
+              level: 4,
+              children: model.children,
+            );
+          }
+          return model as CircleCategoryEntity;
+        }).toList();
       }
     } catch (e) {
       debugPrint('Error parsing categories: $e');

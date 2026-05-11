@@ -33,25 +33,50 @@ class PeerDetailsTile extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 4.0, horizontal: 16.0),
         child: Row(
           children: [
-            if (showRank && _getProp(member, 'rank') != null) ...[
-              SizedBox(
-                width: 32,
-                child: Text(
-                  "${_getProp(member, 'rank')}",
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w900,
-                    fontSize: 16,
-                    color: AppColor.textSecondary,
-                  ),
+            Stack(
+              clipBehavior: Clip.none,
+              children: [
+                UserStatusAvatar(
+                  userId: id.toString(),
+                  avatarUrl: avatarUrl.toString(),
+                  userName: displayName.toString(),
+                  medalRank: medalRank?.toString(),
+                  size: 48,
                 ),
-              ),
-            ],
-            UserStatusAvatar(
-              userId: id.toString(),
-              avatarUrl: avatarUrl.toString(),
-              userName: displayName.toString(),
-              medalRank: medalRank?.toString(),
-              size: 48,
+                if (showRank && _getProp(member, 'rank') != null)
+                  Positioned(
+                    right: -4,
+                    top: -4,
+                    child: Container(
+                      padding: const EdgeInsets.all(4),
+                      constraints: const BoxConstraints(
+                        minWidth: 16,
+                        minHeight: 16,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColor.primary,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: Colors.white, width: 2),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.1),
+                            blurRadius: 4,
+                            offset: const Offset(0, 2),
+                          ),
+                        ],
+                      ),
+                      alignment: Alignment.center,
+                      child: Text(
+                        "${_getProp(member, 'rank')}",
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 10,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
             ),
             const SizedBox(width: 14),
             Expanded(
@@ -61,7 +86,7 @@ class PeerDetailsTile extends StatelessWidget {
                   Text(
                     displayName.toString().toUpperCase(),
                     style: const TextStyle(
-                      fontWeight: FontWeight.w800,
+                      // fontWeight: FontWeight.w800,
                       fontSize: 14,
                       letterSpacing: 0.5,
                       color: AppColor.textPrimary,
@@ -229,7 +254,7 @@ class PeerDetailsTile extends StatelessWidget {
                 text,
                 style: const TextStyle(
                   color: AppColor.textSecondary,
-                  fontSize: 11,
+                  fontSize: 13,
                   fontWeight: FontWeight.w500,
                 ),
                 maxLines: 2,

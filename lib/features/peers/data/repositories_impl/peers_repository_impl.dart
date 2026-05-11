@@ -49,6 +49,8 @@ class PeersRepositoryImpl implements PeersRepository {
         timestamp: req.createdAt,
         memberId: req.requester.id,
         medalRank: req.requester.medalRank,
+        company: req.requester.companyName,
+        city: req.requester.city,
       );
     }).toList();
   }

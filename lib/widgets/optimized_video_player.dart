@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 import 'package:video_player/video_player.dart';
+import 'package:chewie/chewie.dart';
 import 'package:unity/utils/media_url_utils.dart';
 import 'package:visibility_detector/visibility_detector.dart';
 
@@ -36,6 +37,7 @@ class _OptimizedVideoPlayerState extends State<OptimizedVideoPlayer> {
   static const double _playVisibilityThreshold = 0.6;
 
   VideoPlayerController? _controller;
+  ChewieController? _chewieController;
   File? _fallbackVideoFile;
   bool _isInitializing = false;
   bool _isDownloadingFallback = false;
@@ -182,11 +184,27 @@ class _OptimizedVideoPlayerState extends State<OptimizedVideoPlayer> {
     setState(() {
       _controller = controller;
       _isInitializing = false;
+      
+      _chewieController = ChewieController(
+        videoPlayerController: controller,
+        aspectRatio: controller.value.aspectRatio,
+        autoPlay: widget.autoPlay && _isVisible,
+        looping: widget.loop,
+        allowMuting: true,
+        showControls: true,
+        autoInitialize: true,
+        placeholder: _buildPlaceholder(),
+        errorBuilder: (context, errorMessage) => _buildErrorOverlay(),
+        // Configure controls behavior
+        hideControlsTimer: const Duration(seconds: 3),
+        materialProgressColors: ChewieProgressColors(
+          playedColor: Colors.blue,
+          handleColor: Colors.blue,
+          backgroundColor: Colors.white24,
+          bufferedColor: Colors.white38,
+        ),
+      );
     });
-
-    if (widget.autoPlay && _isVisible) {
-      await controller.play();
-    }
   }
 
   bool _shouldTryLocalFallback(Object error) {
@@ -301,8 +319,9 @@ class _OptimizedVideoPlayerState extends State<OptimizedVideoPlayer> {
     _isVisible = nowVisible;
 
     final controller = _controller;
+    final chewie = _chewieController;
 
-    if (controller == null) {
+    if (controller == null || chewie == null) {
       if (nowVisible && widget.autoPlay) {
         await _initAndMaybePlay();
       }
@@ -311,11 +330,11 @@ class _OptimizedVideoPlayerState extends State<OptimizedVideoPlayer> {
 
     if (nowVisible) {
       if (!controller.value.isPlaying) {
-        await controller.play();
+        chewie.play();
       }
     } else {
       if (controller.value.isPlaying) {
-        await controller.pause();
+        chewie.pause();
       }
     }
 
@@ -335,6 +354,9 @@ class _OptimizedVideoPlayerState extends State<OptimizedVideoPlayer> {
   }
 
   void _disposeController() {
+    _chewieController?.dispose();
+    _chewieController = null;
+    
     final c = _controller;
     _controller = null;
     c?.dispose();
@@ -639,38 +661,15 @@ class _OptimizedVideoPlayerState extends State<OptimizedVideoPlayer> {
             child: Stack(
               fit: StackFit.expand,
               children: [
-                if (controller == null)
+                if (_controller == null || _chewieController == null)
                   _buildPlaceholder()
-                else if (controller.value.isInitialized)
-                  GestureDetector(
-                    onTap: _toggleMute,
-                    child: ClipRect(
-                      child: FittedBox(
-                        fit: BoxFit.cover,
-                        child: SizedBox(
-                          width: controller.value.size.width,
-                          height: controller.value.size.height,
-                          child: Transform.scale(
-                            scale: 1.01, // 🔥 key fix
-                            child: VideoPlayer(controller),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
+                else if (_controller!.value.isInitialized)
+                  Chewie(controller: _chewieController!)
+                else
+                  _buildPlaceholder(),
 
                 if (_isInitializing) _buildLoadingOverlay(),
                 if (_hasError) _buildErrorOverlay(),
-
-                if (controller != null &&
-                    controller.value.isInitialized &&
-                    !_hasError) ...[
-                  _buildPlayPauseOverlay(),
-                  _buildBottomScrim(),
-                  _buildMuteButton(),
-                  _buildTimeLabels(),
-                  _buildProgressBar(),
-                ],
               ],
             ),
           );

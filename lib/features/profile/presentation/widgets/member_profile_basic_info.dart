@@ -48,23 +48,25 @@ class MemberProfileBasicInfo extends StatelessWidget {
 
         // Email
         if (member.email != null && member.email!.isNotEmpty)
-          ProfileInfoRow(
-            icon: Icons.email_outlined,
-            value: connectionStatus == 'connected' 
-                ? member.email!
-                : _maskEmail(member.email!),
-            showDivider: true,
-          ),
+          if (!member.emailPrivacy || connectionStatus == 'connected')
+            ProfileInfoRow(
+              icon: Icons.email_outlined,
+              value: (connectionStatus == 'connected' && !member.emailPrivacy)
+                  ? member.email!
+                  : _maskEmail(member.email!),
+              showDivider: true,
+            ),
 
         // Phone
         if (member.phone != null && member.phone!.isNotEmpty)
-          ProfileInfoRow(
-            icon: Icons.phone_outlined,
-            value: connectionStatus == 'connected'
-                ? member.phone!
-                : _maskPhone(member.phone!),
-            showDivider: true,
-          ),
+          if (!member.phonePrivacy || connectionStatus == 'connected')
+            ProfileInfoRow(
+              icon: Icons.phone_outlined,
+              value: (connectionStatus == 'connected' && !member.phonePrivacy)
+                  ? member.phone!
+                  : _maskPhone(member.phone!),
+              showDivider: true,
+            ),
 
         // City
         if (member.location != null)

@@ -32,7 +32,7 @@ class MemberProfileHeader extends StatelessWidget {
     final coverImageUrl = MediaUrlUtils.resolveMediaUrl(member.coverPhotoId);
     final hasCoverImage = coverImageUrl.isNotEmpty;
 
-    final coverHeight = scaleFor(160);
+    final coverHeight = scaleFor(120);
     final avatarRadius = scaleFor(45);
 
     return Column(
@@ -51,7 +51,7 @@ class MemberProfileHeader extends StatelessWidget {
                       fit: BoxFit.cover,
                       width: double.infinity,
                       height: coverHeight,
-                      alignment: Alignment.topCenter,
+                      alignment: Alignment.center,
                       errorBuilder: (context, error, stackTrace) =>
                           _buildCoverFallback(scaleFor, coverHeight),
                     )
@@ -86,7 +86,6 @@ class MemberProfileHeader extends StatelessWidget {
                   child: Container(
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      border: Border.all(color: Colors.white, width: 4),
                       boxShadow: [
                         BoxShadow(
                           color: Colors.black.withValues(alpha: 0.15),
@@ -109,23 +108,8 @@ class MemberProfileHeader extends StatelessWidget {
           ],
         ),
 
-        // Actions Section (Below Cover, to the right of avatar space)
-        Padding(
-          padding: EdgeInsets.only(
-            left: (avatarRadius * 2) + scaleFor(30),
-            right: scaleFor(20),
-            top: scaleFor(12),
-            bottom: scaleFor(10),
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.end,
-            children: [
-              Expanded(child: _buildPrimaryAction(context, scaleFor)),
-              SizedBox(width: scaleFor(8)),
-              _buildFollowAction(scaleFor),
-            ],
-          ),
-        ),
+        // Extra spacing for avatar overlap
+        SizedBox(height: avatarRadius + scaleFor(10)),
       ],
     );
   }
@@ -148,112 +132,5 @@ class MemberProfileHeader extends StatelessWidget {
     );
   }
 
-  Widget _buildPrimaryAction(
-    BuildContext context,
-    double Function(double) scaleFor,
-  ) {
-    final status = member.connectionStatus?.toLowerCase() ?? 'none';
 
-    if (status == 'connected') {
-      return _actionButton(
-        label: 'Message',
-        onTap: onMessage,
-        scaleFor: scaleFor,
-        isPrimary: true,
-      );
-    } else if (status == 'pending' || status == 'requested') {
-      return _actionButton(
-        label: 'Requested',
-        onTap: null,
-        scaleFor: scaleFor,
-        isPrimary: false,
-        isLoading: isConnecting,
-        backgroundColor: Colors.grey.shade100,
-        textColor: Colors.grey.shade500,
-        borderColor: Colors.grey.shade300,
-      );
-    } else {
-      return _actionButton(
-        label: 'Connect',
-        onTap: onConnect,
-        scaleFor: scaleFor,
-        isPrimary: true,
-        isLoading: isConnecting,
-      );
-    }
-  }
-
-  Widget _buildFollowAction(double Function(double) scaleFor) {
-    return _actionButton(
-      label: member.isFollowing ? 'Following' : 'Follow',
-      onTap: onFollow,
-      scaleFor: scaleFor,
-      isPrimary: !member.isFollowing,
-      isLoading: isActionLoading,
-      backgroundColor: Colors.white,
-      textColor: AppColor.buttonbackgroundcolor,
-      borderColor: AppColor.buttonbackgroundcolor.withValues(alpha: 0.5),
-      width: member.isFollowing ? scaleFor(100) : scaleFor(80),
-    );
-  }
-
-  Widget _actionButton({
-    required String label,
-    required VoidCallback? onTap,
-    required double Function(double) scaleFor,
-    bool isPrimary = true,
-    bool isLoading = false,
-    Color? backgroundColor,
-    Color? textColor,
-    Color? borderColor,
-    double? width,
-  }) {
-    return SizedBox(
-      height: scaleFor(38),
-      width: width,
-      child: ElevatedButton(
-        onPressed: isLoading ? null : onTap,
-        style: ElevatedButton.styleFrom(
-          backgroundColor:
-              backgroundColor ??
-              (isPrimary ? AppColor.buttonbackgroundcolor : Colors.white),
-          foregroundColor:
-              textColor ??
-              (isPrimary ? Colors.white : AppColor.buttonbackgroundcolor),
-          elevation: isPrimary ? 2 : 0,
-          padding: EdgeInsets.symmetric(horizontal: scaleFor(12)),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(scaleFor(12)),
-            side: borderColor != null
-                ? BorderSide(color: borderColor)
-                : BorderSide.none,
-          ),
-        ),
-        child: isLoading
-            ? SizedBox(
-                height: scaleFor(16),
-                width: scaleFor(16),
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  valueColor: AlwaysStoppedAnimation<Color>(
-                    textColor ??
-                        (isPrimary
-                            ? Colors.white
-                            : AppColor.buttonbackgroundcolor),
-                  ),
-                ),
-              )
-            : Text(
-                label,
-                style: TextStyle(
-                  fontSize: scaleFor(13),
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 0.1,
-                ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-      ),
-    );
-  }
 }

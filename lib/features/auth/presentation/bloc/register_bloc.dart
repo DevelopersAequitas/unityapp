@@ -1,0 +1,92 @@
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:unity/features/auth/domain/usecases/register_usecase.dart';
+import 'package:unity/features/auth/domain/usecases/get_main_categories_use_case.dart';
+import 'package:unity/features/auth/domain/usecases/get_sub_categories_use_case.dart';
+import 'package:unity/features/auth/presentation/bloc/register_event.dart';
+import 'package:unity/features/auth/presentation/bloc/register_state.dart';
+
+class RegisterBloc extends Bloc<RegisterEvent, RegisterState> {
+  final RegisterUseCase registerUseCase;
+  final GetMainCategoriesUseCase getMainCategoriesUseCase;
+  final GetSubCategoriesUseCase getSubCategoriesUseCase;
+
+  RegisterBloc({
+    required this.registerUseCase,
+    required this.getMainCategoriesUseCase,
+    required this.getSubCategoriesUseCase,
+  }) : super(RegisterState.initial()) {
+    on<UpdatePersonalInfo>(_onUpdatePersonalInfo);
+    on<UpdateBusinessInfo>(_onUpdateBusinessInfo);
+    on<NextStep>(_onNextStep);
+    on<PreviousStep>(_onPreviousStep);
+    on<SubmitRegistration>(_onSubmitRegistration);
+    on<FetchMainCategories>(_onFetchMainCategories);
+    on<FetchSubCategories>(_onFetchSubCategories);
+  }
+
+  void _onUpdatePersonalInfo(UpdatePersonalInfo event, Emitter<RegisterState> emit) {
+    final updatedParams = state.params.copyWith(
+      firstName: event.firstName,
+      lastName: event.lastName,
+      displayName: '${event.firstName} ${event.lastName}'.trim(),
+      email: event.email,
+      phone: event.phone,
+      cityOfResidence: event.cityOfResidence,
+    );
+    emit(state.copyWith(params: updatedParams, status: RegisterStatus.initial));
+  }
+
+  void _onUpdateBusinessInfo(UpdateBusinessInfo event, Emitter<RegisterState> emit) {
+    final updatedParams = state.params.copyWith(
+      businessName: event.businessName,
+      mainBusinessCategoryId: event.mainBusinessCategoryId,
+      businessCategoryId: event.businessCategoryId,
+      referralCode: event.referralCode,
+    );
+    emit(state.copyWith(params: updatedParams, status: RegisterStatus.initial));
+  }
+
+  void _onNextStep(NextStep event, Emitter<RegisterState> emit) {
+    if (state.currentStep < 1) {
+      emit(state.copyWith(currentStep: state.currentStep + 1));
+    }
+  }
+
+  void _onPreviousStep(PreviousStep event, Emitter<RegisterState> emit) {
+    if (state.currentStep > 0) {
+      emit(state.copyWith(currentStep: state.currentStep - 1));
+    }
+  }
+
+  Future<void> _onSubmitRegistration(SubmitRegistration event, Emitter<RegisterState> emit) async {
+    emit(state.copyWith(status: RegisterStatus.loading));
+
+    final result = await registerUseCase(state.params);
+
+    if (result.isSuccess) {
+      emit(state.copyWith(status: RegisterStatus.success));
+    } else {
+      emit(state.copyWith(
+        status: RegisterStatus.error,
+        errorMessage: result.errorFailure?.message ?? 'Registration failed',
+      ));
+    }
+  }
+
+  Future<void> _onFetchMainCategories(FetchMainCategories event, Emitter<RegisterState> emit) async {
+    final result = await getMainCategoriesUseCase();
+    if (result.isSuccess) {
+      emit(state.copyWith(mainCategories: result.successData));
+    }
+  }
+
+  Future<void> _onFetchSubCategories(FetchSubCategories event, Emitter<RegisterState> emit) async {
+    // Clear sub-categories while fetching new ones
+    emit(state.copyWith(subCategories: []));
+    
+    final result = await getSubCategoriesUseCase(event.mainCategoryId);
+    if (result.isSuccess) {
+      emit(state.copyWith(subCategories: result.successData));
+    }
+  }
+}

@@ -13,11 +13,18 @@ PODS:
   - Cache (6.0.0)
   - file_saver (0.0.1):
     - Flutter
+  - Firebase/Auth (12.12.0):
+    - Firebase/CoreOnly
+    - FirebaseAuth (~> 12.12.0)
   - Firebase/CoreOnly (12.12.0):
     - FirebaseCore (~> 12.12.0)
   - Firebase/Messaging (12.12.0):
     - Firebase/CoreOnly
     - FirebaseMessaging (~> 12.12.0)
+  - firebase_auth (6.4.0):
+    - Firebase/Auth (= 12.12.0)
+    - firebase_core
+    - Flutter
   - firebase_core (4.7.0):
     - Firebase/CoreOnly (= 12.12.0)
     - Flutter
@@ -25,10 +32,23 @@ PODS:
     - Firebase/Messaging (= 12.12.0)
     - firebase_core
     - Flutter
+  - FirebaseAppCheckInterop (12.12.0)
+  - FirebaseAuth (12.12.0):
+    - FirebaseAppCheckInterop (~> 12.12.0)
+    - FirebaseAuthInterop (~> 12.12.0)
+    - FirebaseCore (~> 12.12.0)
+    - FirebaseCoreExtension (~> 12.12.0)
+    - GoogleUtilities/AppDelegateSwizzler (~> 8.1)
+    - GoogleUtilities/Environment (~> 8.1)
+    - GTMSessionFetcher/Core (< 6.0, >= 3.4)
+    - RecaptchaInterop (~> 101.0)
+  - FirebaseAuthInterop (12.12.0)
   - FirebaseCore (12.12.1):
     - FirebaseCoreInternal (~> 12.12.0)
     - GoogleUtilities/Environment (~> 8.1)
     - GoogleUtilities/Logger (~> 8.1)
+  - FirebaseCoreExtension (12.12.0):
+    - FirebaseCore (~> 12.12.0)
   - FirebaseCoreInternal (12.12.0):
     - "GoogleUtilities/NSData+zlib (~> 8.1)"
   - FirebaseInstallations (12.12.0):
@@ -55,6 +75,8 @@ PODS:
   - flutter_inappwebview_ios/Core (0.0.1):
     - Flutter
     - OrderedSet (~> 6.0.3)
+  - flutter_keyboard_visibility (0.0.1):
+    - Flutter
   - flutter_local_notifications (0.0.1):
     - Flutter
   - flutter_secure_storage_darwin (10.0.0):
@@ -66,9 +88,21 @@ PODS:
   - GCDWebServer (3.5.4):
     - GCDWebServer/Core (= 3.5.4)
   - GCDWebServer/Core (3.5.4)
+  - geolocator_apple (1.2.0):
+    - Flutter
+    - FlutterMacOS
+  - Google-Maps-iOS-Utils (6.1.0):
+    - GoogleMaps (~> 9.0)
+  - google_maps_flutter_ios (0.0.1):
+    - Flutter
+    - Google-Maps-iOS-Utils (< 7.0, >= 5.0)
+    - GoogleMaps (< 11.0, >= 8.4)
   - GoogleDataTransport (10.1.0):
     - nanopb (~> 3.30910.0)
     - PromisesObjC (~> 2.4)
+  - GoogleMaps (9.4.0):
+    - GoogleMaps/Maps (= 9.4.0)
+  - GoogleMaps/Maps (9.4.0)
   - GoogleUtilities/AppDelegateSwizzler (8.1.0):
     - GoogleUtilities/Environment
     - GoogleUtilities/Logger
@@ -93,6 +127,7 @@ PODS:
   - GoogleUtilities/UserDefaults (8.1.0):
     - GoogleUtilities/Logger
     - GoogleUtilities/Privacy
+  - GTMSessionFetcher/Core (5.2.0)
   - HLSCachingReverseProxyServer (0.1.0):
     - GCDWebServer (~> 3.5)
     - PINCache (>= 3.0.1-beta.3)
@@ -122,7 +157,10 @@ PODS:
   - PINCache/Core (3.0.4):
     - PINOperation (~> 1.2.3)
   - PINOperation (1.2.3)
+  - pointer_interceptor_ios (0.0.1):
+    - Flutter
   - PromisesObjC (2.4.0)
+  - RecaptchaInterop (101.0.0)
   - record_ios (1.2.0):
     - Flutter
   - share_plus (0.0.1):
@@ -144,25 +182,98 @@ PODS:
   - webview_flutter_wkwebview (0.0.1):
     - Flutter
     - FlutterMacOS
+  - ZDAttachmentUploader (1.1.0):
+    - ZDHelperKit (~> 2.1.0)
+    - ZohoDeskPlatformDataBridge (~> 2.1.0-beta)
+    - ZohoDeskPlatformUIKit (~> 2.1.0-beta)
+  - ZDHelperKit (2.1.0)
+  - ZDLayoutKit (1.1.0):
+    - ZDAttachmentUploader (= 1.1.0)
+    - ZDHelperKit (~> 2.1.0)
+    - ZohoDeskPlatformDataBridge (~> 2.1.0-beta)
+    - ZohoDeskPlatformUIKit (~> 2.1.0-beta)
+  - ZDMediaPickerSDK (1.1.0)
+  - ZIAMCrypt (0.1.5)
+  - zohodesk_portal_apikit (2.6.2):
+    - Flutter
+    - ZohoDeskPortalAPIKit (= 4.6.3)
+  - zohodesk_portal_configuration (2.6.2):
+    - Flutter
+    - zohodesk_portal_apikit (= 2.6.2)
+    - ZohoDeskPortalConfiguration (= 4.6.3)
+  - ZohoDeskPlatformDataBridge (2.1.0-beta.2)
+  - ZohoDeskPlatformUIKit (2.1.0-beta.2):
+    - ZDMediaPickerSDK (= 1.1.0)
+    - ZohoDeskPlatformDataBridge (= 2.1.0-beta.2)
+  - ZohoDeskPortalAPIKit (4.6.3):
+    - ZIAMCrypt (= 0.1.5)
+    - ZohoPortalAuth (= 1.1.0)
+  - ZohoDeskPortalCommunity (4.6.3):
+    - ZDHelperKit (= 2.1.0)
+    - ZDMediaPickerSDK (= 1.1.0)
+    - ZohoDeskPlatformDataBridge (= 2.1.0-beta.2)
+    - ZohoDeskPlatformUIKit (= 2.1.0-beta.2)
+    - ZohoDeskPortalAPIKit (= 4.6.3)
+    - ZohoDeskPortalConfiguration (= 4.6.3)
+  - ZohoDeskPortalConfiguration (4.6.3):
+    - ZDHelperKit (= 2.1.0)
+    - ZDMediaPickerSDK (= 1.1.0)
+    - ZohoDeskPlatformDataBridge (= 2.1.0-beta.2)
+    - ZohoDeskPlatformUIKit (= 2.1.0-beta.2)
+    - ZohoDeskPortalAPIKit (= 4.6.3)
+  - ZohoDeskPortalCore (4.6.3):
+    - ZDAttachmentUploader (= 1.1.0)
+    - ZDHelperKit (= 2.1.0)
+    - ZDLayoutKit (= 1.1.0)
+    - ZDMediaPickerSDK (= 1.1.0)
+    - ZohoDeskPlatformDataBridge (= 2.1.0-beta.2)
+    - ZohoDeskPlatformUIKit (= 2.1.0-beta.2)
+    - ZohoDeskPortalAPIKit (= 4.6.3)
+    - ZohoDeskPortalCommunity (= 4.6.3)
+    - ZohoDeskPortalConfiguration (= 4.6.3)
+    - ZohoDeskPortalKB (= 4.6.3)
+    - ZohoDeskPortalTicket (= 4.6.3)
+  - ZohoDeskPortalKB (4.6.3):
+    - ZDHelperKit (= 2.1.0)
+    - ZDMediaPickerSDK (= 1.1.0)
+    - ZohoDeskPlatformDataBridge (= 2.1.0-beta.2)
+    - ZohoDeskPlatformUIKit (= 2.1.0-beta.2)
+    - ZohoDeskPortalAPIKit (= 4.6.3)
+    - ZohoDeskPortalConfiguration (= 4.6.3)
+  - ZohoDeskPortalTicket (4.6.3):
+    - ZDAttachmentUploader (= 1.1.0)
+    - ZDHelperKit (= 2.1.0)
+    - ZDLayoutKit (= 1.1.0)
+    - ZDMediaPickerSDK (= 1.1.0)
+    - ZohoDeskPlatformDataBridge (= 2.1.0-beta.2)
+    - ZohoDeskPlatformUIKit (= 2.1.0-beta.2)
+    - ZohoDeskPortalAPIKit (= 4.6.3)
+    - ZohoDeskPortalConfiguration (= 4.6.3)
+  - ZohoPortalAuth (1.1.0)
 
 DEPENDENCIES:
   - app_links (from `.symlinks/plugins/app_links/ios`)
   - audioplayers_darwin (from `.symlinks/plugins/audioplayers_darwin/darwin`)
   - better_player_plus (from `.symlinks/plugins/better_player_plus/ios`)
   - file_saver (from `.symlinks/plugins/file_saver/ios`)
+  - firebase_auth (from `.symlinks/plugins/firebase_auth/ios`)
   - firebase_core (from `.symlinks/plugins/firebase_core/ios`)
   - firebase_messaging (from `.symlinks/plugins/firebase_messaging/ios`)
   - Flutter (from `Flutter`)
   - flutter_contacts (from `.symlinks/plugins/flutter_contacts/ios`)
   - flutter_inappwebview_ios (from `.symlinks/plugins/flutter_inappwebview_ios/ios`)
+  - flutter_keyboard_visibility (from `.symlinks/plugins/flutter_keyboard_visibility/ios`)
   - flutter_local_notifications (from `.symlinks/plugins/flutter_local_notifications/ios`)
   - flutter_secure_storage_darwin (from `.symlinks/plugins/flutter_secure_storage_darwin/darwin`)
   - gal (from `.symlinks/plugins/gal/darwin`)
+  - geolocator_apple (from `.symlinks/plugins/geolocator_apple/darwin`)
+  - google_maps_flutter_ios (from `.symlinks/plugins/google_maps_flutter_ios/ios`)
   - image_cropper (from `.symlinks/plugins/image_cropper/ios`)
   - image_picker_ios (from `.symlinks/plugins/image_picker_ios/ios`)
   - mobile_scanner (from `.symlinks/plugins/mobile_scanner/darwin`)
   - package_info_plus (from `.symlinks/plugins/package_info_plus/ios`)
   - permission_handler_apple (from `.symlinks/plugins/permission_handler_apple/ios`)
+  - pointer_interceptor_ios (from `.symlinks/plugins/pointer_interceptor_ios/ios`)
   - record_ios (from `.symlinks/plugins/record_ios/ios`)
   - share_plus (from `.symlinks/plugins/share_plus/ios`)
   - shared_preferences_foundation (from `.symlinks/plugins/shared_preferences_foundation/darwin`)
@@ -171,25 +282,50 @@ DEPENDENCIES:
   - video_player_avfoundation (from `.symlinks/plugins/video_player_avfoundation/darwin`)
   - wakelock_plus (from `.symlinks/plugins/wakelock_plus/ios`)
   - webview_flutter_wkwebview (from `.symlinks/plugins/webview_flutter_wkwebview/darwin`)
+  - zohodesk_portal_apikit (from `.symlinks/plugins/zohodesk_portal_apikit/ios`)
+  - zohodesk_portal_configuration (from `.symlinks/plugins/zohodesk_portal_configuration/ios`)
+  - ZohoDeskPortalCore
 
 SPEC REPOS:
   trunk:
     - Cache
     - Firebase
+    - FirebaseAppCheckInterop
+    - FirebaseAuth
+    - FirebaseAuthInterop
     - FirebaseCore
+    - FirebaseCoreExtension
     - FirebaseCoreInternal
     - FirebaseInstallations
     - FirebaseMessaging
     - GCDWebServer
+    - Google-Maps-iOS-Utils
     - GoogleDataTransport
+    - GoogleMaps
     - GoogleUtilities
+    - GTMSessionFetcher
     - HLSCachingReverseProxyServer
     - nanopb
     - OrderedSet
     - PINCache
     - PINOperation
     - PromisesObjC
+    - RecaptchaInterop
     - TOCropViewController
+    - ZDAttachmentUploader
+    - ZDHelperKit
+    - ZDLayoutKit
+    - ZDMediaPickerSDK
+    - ZIAMCrypt
+    - ZohoDeskPlatformDataBridge
+    - ZohoDeskPlatformUIKit
+    - ZohoDeskPortalAPIKit
+    - ZohoDeskPortalCommunity
+    - ZohoDeskPortalConfiguration
+    - ZohoDeskPortalCore
+    - ZohoDeskPortalKB
+    - ZohoDeskPortalTicket
+    - ZohoPortalAuth
 
 EXTERNAL SOURCES:
   app_links:
@@ -200,6 +336,8 @@ EXTERNAL SOURCES:
     :path: ".symlinks/plugins/better_player_plus/ios"
   file_saver:
     :path: ".symlinks/plugins/file_saver/ios"
+  firebase_auth:
+    :path: ".symlinks/plugins/firebase_auth/ios"
   firebase_core:
     :path: ".symlinks/plugins/firebase_core/ios"
   firebase_messaging:
@@ -210,12 +348,18 @@ EXTERNAL SOURCES:
     :path: ".symlinks/plugins/flutter_contacts/ios"
   flutter_inappwebview_ios:
     :path: ".symlinks/plugins/flutter_inappwebview_ios/ios"
+  flutter_keyboard_visibility:
+    :path: ".symlinks/plugins/flutter_keyboard_visibility/ios"
   flutter_local_notifications:
     :path: ".symlinks/plugins/flutter_local_notifications/ios"
   flutter_secure_storage_darwin:
     :path: ".symlinks/plugins/flutter_secure_storage_darwin/darwin"
   gal:
     :path: ".symlinks/plugins/gal/darwin"
+  geolocator_apple:
+    :path: ".symlinks/plugins/geolocator_apple/darwin"
+  google_maps_flutter_ios:
+    :path: ".symlinks/plugins/google_maps_flutter_ios/ios"
   image_cropper:
     :path: ".symlinks/plugins/image_cropper/ios"
   image_picker_ios:
@@ -226,6 +370,8 @@ EXTERNAL SOURCES:
     :path: ".symlinks/plugins/package_info_plus/ios"
   permission_handler_apple:
     :path: ".symlinks/plugins/permission_handler_apple/ios"
+  pointer_interceptor_ios:
+    :path: ".symlinks/plugins/pointer_interceptor_ios/ios"
   record_ios:
     :path: ".symlinks/plugins/record_ios/ios"
   share_plus:
@@ -242,6 +388,10 @@ EXTERNAL SOURCES:
     :path: ".symlinks/plugins/wakelock_plus/ios"
   webview_flutter_wkwebview:
     :path: ".symlinks/plugins/webview_flutter_wkwebview/darwin"
+  zohodesk_portal_apikit:
+    :path: ".symlinks/plugins/zohodesk_portal_apikit/ios"
+  zohodesk_portal_configuration:
+    :path: ".symlinks/plugins/zohodesk_portal_configuration/ios"
 
 SPEC CHECKSUMS:
   app_links: a754cbec3c255bd4bbb4d236ecc06f28cd9a7ce8
@@ -250,21 +400,32 @@ SPEC CHECKSUMS:
   Cache: 4ca7e00363fca5455f26534e5607634c820ffc2d
   file_saver: 6cdbcddd690cb02b0c1a0c225b37cd805c2bf8b6
   Firebase: aa154fee4e9b8eac17aa42344988865b3e857d33
+  firebase_auth: b0aa0a5964e23fba1bf7f32603437edc33b889c4
   firebase_core: 9156a152117c843440b0b990c785aa0259bc5447
   firebase_messaging: 0d962ab44ff24ed36deb8fa2ee043c4671858269
+  FirebaseAppCheckInterop: c63ae0d003274f145174849c545ab861593beaf9
+  FirebaseAuth: bcfebbc0ca055a6335f2252a90e57363d7ea5e65
+  FirebaseAuthInterop: 917aa3a17ecf144d5f1823b51ef372da06909a4b
   FirebaseCore: 86241206e656f5c80c995e370e6c975913b9b284
+  FirebaseCoreExtension: ff6fd42eb5287e71d3e160450de6509733d9ead7
   FirebaseCoreInternal: 7c12fc3011d889085e765e317d7b9fd1cef97af9
   FirebaseInstallations: 4e6e162aa4abaaeeeb01dd00179dfc5ad9c2194e
   FirebaseMessaging: 341004946fa7ffc741344b20f1b667514fc93e31
   Flutter: cabc95a1d2626b1b06e7179b784ebcf0c0cde467
   flutter_contacts: 2ec1d6b62ca2869c3bbb3871bd74d4e3ef157135
   flutter_inappwebview_ios: b89ba3482b96fb25e00c967aae065701b66e9b99
+  flutter_keyboard_visibility: 4625131e43015dbbe759d9b20daaf77e0e3f6619
   flutter_local_notifications: 643a3eda1ce1c0599413ca31672536d423dee214
   flutter_secure_storage_darwin: acdb3f316ed05a3e68f856e0353b133eec373a23
   gal: baecd024ebfd13c441269ca7404792a7152fde89
   GCDWebServer: 2c156a56c8226e2d5c0c3f208a3621ccffbe3ce4
+  geolocator_apple: ab36aa0e8b7d7a2d7639b3b4e48308394e8cef5e
+  Google-Maps-iOS-Utils: 0a484b05ed21d88c9f9ebbacb007956edd508a96
+  google_maps_flutter_ios: 17552876e72723da1d41accc22f03b5f7afbde69
   GoogleDataTransport: aae35b7ea0c09004c3797d53c8c41f66f219d6a7
+  GoogleMaps: 0608099d4870cac8754bdba9b6953db543432438
   GoogleUtilities: 00c88b9a86066ef77f0da2fab05f65d7768ed8e1
+  GTMSessionFetcher: 904bdd2a82c635bcd6f44edf94cc8775c5d1d6e6
   HLSCachingReverseProxyServer: 59935e1e0244ad7f3375d75b5ef46e8eb26ab181
   image_cropper: fca51f94982730acae168c4b5d691e0f11aeb259
   image_picker_ios: e0ece4aa2a75771a7de3fa735d26d90817041326
@@ -275,17 +436,35 @@ SPEC CHECKSUMS:
   permission_handler_apple: 4ed2196e43d0651e8ff7ca3483a069d469701f2d
   PINCache: d9a87a0ff397acffe9e2f0db972ac14680441158
   PINOperation: fb563bcc9c32c26d6c78aaff967d405aa2ee74a7
+  pointer_interceptor_ios: da06a662d5bfd329602b45b2ab41bc0fb5fdb0f0
   PromisesObjC: f5707f49cb48b9636751c5b2e7d227e43fba9f47
+  RecaptchaInterop: 11e0b637842dfb48308d242afc3f448062325aba
   record_ios: 412daca2350b228e698fffcd08f1f94ceb1e3844
   share_plus: 50da8cb520a8f0f65671c6c6a99b3617ed10a58a
   shared_preferences_foundation: 7036424c3d8ec98dfe75ff1667cb0cd531ec82bb
   sqflite_darwin: 20b2a3a3b70e43edae938624ce550a3cbf66a3d0
   TOCropViewController: a916930c465b5d9445a74d95e0c0da931771b4df
   url_launcher_ios: 7a95fa5b60cc718a708b8f2966718e93db0cef1b
-  video_player_avfoundation: dd410b52df6d2466a42d28550e33e4146928280a
+  video_player_avfoundation: 33f12ee023e354af9d062d2c366503424a914d10
   wakelock_plus: e29112ab3ef0b318e58cfa5c32326458be66b556
   webview_flutter_wkwebview: 8ebf4fded22593026f7dbff1fbff31ea98573c8d
+  ZDAttachmentUploader: 655a57cca203290678908668ab47e7d99dcf9f9f
+  ZDHelperKit: 302c4eafafe2334005e059d8b89f2e5622d1d505
+  ZDLayoutKit: bb1f8a302bc68226f06d62fcd7e90bbcc08bb536
+  ZDMediaPickerSDK: acd2856b79aec6c750b78fc98974a7bfb52566f5
+  ZIAMCrypt: 297e1327fc6886ba330d324fae937a56f5651a60
+  zohodesk_portal_apikit: 9ce61601c6517d57639ca78992803b843e5624c9
+  zohodesk_portal_configuration: b3d3235453d0f555f4461fd4a01168270f180e01
+  ZohoDeskPlatformDataBridge: 5191c95db408d48b05eb2ece0a51d31ca9839f22
+  ZohoDeskPlatformUIKit: 175a6385951200be415eeb2f954d741713ad593b
+  ZohoDeskPortalAPIKit: 62a8afc430acd582840bc29220f7c0f8b7003fcf
+  ZohoDeskPortalCommunity: 4d3a58043ea6a4d8cb99be0b048675b2fd87cd7a
+  ZohoDeskPortalConfiguration: f42e506e1fd31d1bd32f5625ed6de83816dca2d6
+  ZohoDeskPortalCore: 6ac0b6d345710a22d2030ebbf6a36254c6fc849b
+  ZohoDeskPortalKB: 56ea2bd2cedc62eddaee59fa0101399a01f60b20
+  ZohoDeskPortalTicket: d6198d8ea4660adc5e5e432008cb8a225126aa48
+  ZohoPortalAuth: 9a492c2e9eb73e0f2241ca443bae5b0408766f33
 
-PODFILE CHECKSUM: 2af9758bf0fef5a053d1363d50bee141419a66ad
+PODFILE CHECKSUM: 5b58cb932cd539fa1c87da94673fb67d96f7c0fa
 
 COCOAPODS: 1.16.2

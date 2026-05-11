@@ -24,6 +24,7 @@ class ProfileHeader extends StatelessWidget {
   final bool isOwnProfile;
   final VoidCallback? onEditProfile;
   final VoidCallback? onShareProfile;
+  final VoidCallback? onAvatarTap;
   final String? location;
 
   const ProfileHeader({
@@ -47,9 +48,10 @@ class ProfileHeader extends StatelessWidget {
     this.isOwnProfile = true,
     this.onEditProfile,
     this.onShareProfile,
+    this.onAvatarTap,
   });
 
-  double get _coverBandHeight => scaleFor(120);
+  double get _coverBandHeight => scaleFor(100);
 
   @override
   Widget build(BuildContext context) {
@@ -83,13 +85,16 @@ class ProfileHeader extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
                       // Avatar
-                      UserStatusAvatar(
-                        userId: userId,
-                        avatarUrl: avatarUrl,
-                        userName: fullName,
-                        completionPercentage: completionPercentage,
-                        medalRank: medalRank,
-                        size: outerR * 2.2,
+                      GestureDetector(
+                        onTap: onAvatarTap,
+                        child: UserStatusAvatar(
+                          userId: userId,
+                          avatarUrl: avatarUrl,
+                          userName: fullName,
+                          completionPercentage: completionPercentage,
+                          medalRank: medalRank,
+                          size: outerR * 2.2,
+                        ),
                       ),
                       SizedBox(width: scaleFor(16)),
 

@@ -10,9 +10,10 @@ import 'package:unity/theme/typography/app_typography.dart';
 /// show a pulse and shimmer animation.
 class PrimaryPillButton extends StatelessWidget {
   final String label;
-  final VoidCallback onPressed;
+  final VoidCallback? onPressed;
   final bool isAnimated;
   final bool hasElevation;
+  final bool isLoading;
   final double? elevation;
   final double? minWidth;
   final double? height;
@@ -24,9 +25,10 @@ class PrimaryPillButton extends StatelessWidget {
   const PrimaryPillButton({
     super.key,
     required this.label,
-    required this.onPressed,
+    this.onPressed,
     this.isAnimated = false,
     this.hasElevation = true,
+    this.isLoading = false,
     this.elevation,
     this.minWidth,
     this.height,
@@ -44,20 +46,25 @@ class PrimaryPillButton extends StatelessWidget {
       vertical: 1.2.h,
     );
 
+    final bool isDisabled = onPressed == null || isLoading;
+    final Color buttonColor = isDisabled 
+        ? Colors.grey.shade400 
+        : (backgroundColor ?? AppColor.primary);
+
     Widget button = GestureDetector(
-      onTap: onPressed,
+      onTap: isDisabled ? null : onPressed,
       child: Container(
         constraints: BoxConstraints(
           minWidth: minWidth ?? 0,
           minHeight: height ?? 0,
         ),
         decoration: BoxDecoration(
-          color: backgroundColor ?? AppColor.primary,
+          color: buttonColor,
           borderRadius: BorderRadius.circular(borderRadius),
-          boxShadow: hasElevation
+          boxShadow: hasElevation && !isDisabled
               ? [
                   BoxShadow(
-                    color: (backgroundColor ?? AppColor.primary).withValues(
+                    color: buttonColor.withValues(
                       alpha: 0.3,
                     ),
                     blurRadius: elevation ?? 8,
@@ -68,20 +75,30 @@ class PrimaryPillButton extends StatelessWidget {
         ),
         padding: padding ?? defaultPadding,
         alignment: Alignment.center,
-        child: Text(
-          label,
-          style:
-              textStyle ??
-              AppTypography.button.copyWith(
-                color: AppColor.textOnPrimary,
-                fontWeight: FontWeight.w600,
-                fontSize: 12.sp, // Ensuring responsive text size
+        child: isLoading
+            ? SizedBox(
+                height: 20,
+                width: 20,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2.5,
+                  valueColor: AlwaysStoppedAnimation<Color>(
+                    textStyle?.color ?? AppColor.textOnPrimary,
+                  ),
+                ),
+              )
+            : Text(
+                label,
+                style: textStyle ??
+                    AppTypography.button.copyWith(
+                      color: AppColor.textOnPrimary,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 12.sp, // Ensuring responsive text size
+                    ),
               ),
-        ),
       ),
     );
 
-    if (isAnimated) {
+    if (isAnimated && !isDisabled) {
       button = button
           .animate(onPlay: (controller) => controller.repeat(reverse: true))
           .shimmer(

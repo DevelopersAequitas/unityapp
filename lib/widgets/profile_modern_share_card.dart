@@ -76,8 +76,7 @@ class ProfileModernShareCard extends StatelessWidget {
                   const SizedBox(height: 16),
 
                   // Expertise
-                  if (profile.skills.isNotEmpty || profile.interests.isNotEmpty)
-                    _buildExpertiseCard(),
+                  if (profile.skills.isNotEmpty || profile.interests.isNotEmpty) _buildExpertiseCard(),
                 ],
               ),
             ),
@@ -105,11 +104,6 @@ class ProfileModernShareCard extends StatelessWidget {
               fontSize: 10,
             ),
           ),
-          // Icon(
-          //   Iconsax.more,
-          //   color: Colors.white.withValues(alpha: 0.5),
-          //   size: 18,
-          // ),
         ],
       ),
     );
@@ -122,7 +116,7 @@ class ProfileModernShareCard extends StatelessWidget {
       children: [
         // Cover Image with rounded bottom corners
         Container(
-          height: 120,
+          height: 100,
           margin: const EdgeInsets.symmetric(horizontal: 16),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(24),
@@ -152,16 +146,14 @@ class ProfileModernShareCard extends StatelessWidget {
           bottom: -70,
           child: Column(
             children: [
-              // Avatar with glowing status
+              // Avatar (Simplified - removed heavy border/glow)
               Container(
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  border: Border.all(color: const Color(0xFF0A0F1D), width: 6),
                   boxShadow: [
                     BoxShadow(
-                      color: AppColor.primary.withValues(alpha: 0.4),
-                      blurRadius: 20,
-                      spreadRadius: 2,
+                      color: AppColor.primary.withValues(alpha: 0.2),
+                      blurRadius: 15,
                     ),
                   ],
                 ),
@@ -318,8 +310,7 @@ class ProfileModernShareCard extends StatelessWidget {
             items: profile.skills,
             color: AppColor.primary,
           ),
-        if (profile.skills.isNotEmpty && profile.interests.isNotEmpty)
-          const SizedBox(height: 16),
+        if (profile.skills.isNotEmpty && profile.interests.isNotEmpty) const SizedBox(height: 16),
         if (profile.interests.isNotEmpty)
           _buildExpertiseSubSection(
             title: 'INTERESTS',
@@ -367,7 +358,7 @@ class ProfileModernShareCard extends StatelessWidget {
           Wrap(
             spacing: 8,
             runSpacing: 8,
-            children: items.map((s) => _buildAppChip(s, color)).toList(),
+            children: items.map((s) => _buildAppChip(s)).toList(),
           ),
         ],
       ),
@@ -376,9 +367,9 @@ class ProfileModernShareCard extends StatelessWidget {
 
   String _formatNumber(int number) {
     return number.toString().replaceAllMapped(
-      RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
-      (Match m) => '${m[1]},',
-    );
+          RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
+          (Match m) => '${m[1]},',
+        );
   }
 
   Widget _buildFooter() {
@@ -406,8 +397,7 @@ class ProfileModernShareCard extends StatelessWidget {
               ],
             ),
             child: QrImageView(
-              data:
-                  'https://peersunity.com/register?ref=${profile.referralCode ?? profile.id}',
+              data: 'https://peersunity.com/register?ref=${profile.referralCode ?? profile.id}',
               version: QrVersions.auto,
               size: 80.0,
               gapless: false,
@@ -523,19 +513,19 @@ class ProfileModernShareCard extends StatelessWidget {
     );
   }
 
-  Widget _buildAppChip(String text, Color color) {
+  Widget _buildAppChip(String text) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.1),
+        color: Colors.white.withValues(alpha: 0.05),
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: color.withValues(alpha: 0.2)),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
       ),
       child: Text(
         text,
         style: AppTypography.caption.copyWith(
-          color: color,
-          fontWeight: FontWeight.w800,
+          color: Colors.white.withValues(alpha: 0.6),
+          fontWeight: FontWeight.w600,
           fontSize: 10,
         ),
       ),

@@ -13,8 +13,8 @@ class ProfileModel extends ProfileEntity {
     required super.posts,
     required super.connections,
     required super.badges,
-    super.isOwnProfile,
-    super.isFollowing,
+    super.isOwnProfile = true,
+    super.isFollowing = false,
     super.firstName,
     super.lastName,
     super.companyName,
@@ -47,6 +47,8 @@ class ProfileModel extends ProfileEntity {
     super.connectionStatus,
     super.email,
     super.phone,
+    super.emailPrivacy = false,
+    super.phonePrivacy = false,
   });
 
   factory ProfileModel.fromJson(
@@ -308,6 +310,8 @@ class ProfileModel extends ProfileEntity {
           profileData['connectionStatus']?.toString(),
       email: profileData['email']?.toString(),
       phone: profileData['phone']?.toString(),
+      emailPrivacy: profileData['email_privacy'] == 1 || profileData['email_privacy'] == true,
+      phonePrivacy: profileData['mobile_privacy'] == 1 || profileData['mobile_privacy'] == true,
     );
   }
 

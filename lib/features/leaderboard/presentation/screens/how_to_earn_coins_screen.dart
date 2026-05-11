@@ -110,9 +110,9 @@ class HowToEarnCoinsScreen extends StatelessWidget {
                     ),
                   ),
                   SizedBox(
-                    width: 90,
+                    width: 120,
                     child: Text(
-                      'POINTS',
+                      'EARN COINS',
                       style: AppTypography.caption.copyWith(
                         fontWeight: FontWeight.w900,
                         color: AppColor.primary,

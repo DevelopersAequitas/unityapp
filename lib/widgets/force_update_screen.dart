@@ -35,41 +35,16 @@ class _ForceUpdateScreenState extends State<ForceUpdateScreen> {
       child: Scaffold(
         body: Stack(
           children: [
-            // Background with gradient overlay
+            // Background with home tab gradient
             Container(
-              decoration: BoxDecoration(
+              decoration: const BoxDecoration(
                 gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [AppColor.background, AppColor.background],
-                ),
-              ),
-            ),
-
-            // Top decorative shape
-            Positioned(
-              top: -50,
-              right: -50,
-              child: Container(
-                width: 300,
-                height: 300,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: AppColor.primary.withValues(alpha: 0.1),
-                ),
-              ),
-            ),
-
-            // Bottom decorative shape
-            Positioned(
-              bottom: -80,
-              left: -80,
-              child: Container(
-                width: 250,
-                height: 250,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: AppColor.primaryDark.withValues(alpha: 0.2),
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    Color(0xFFDDE4FF), // Light indigo
+                    Color(0xFFFFF1F1), // Light rose
+                  ],
                 ),
               ),
             ),
@@ -89,14 +64,14 @@ class _ForceUpdateScreenState extends State<ForceUpdateScreen> {
                           height: size.width * 0.4,
                           decoration: BoxDecoration(
                             borderRadius: BorderRadius.circular(28),
-                            color: AppColor.primary.withValues(alpha: 0.15),
+                            // color: AppColor.primary.withValues(alpha: 0.15),
                             border: Border.all(
                               color: AppColor.background.withValues(alpha: 0.3),
                               width: 2,
                             ),
                           ),
                           child: Padding(
-                            padding: const EdgeInsets.all(4),
+                            padding: const EdgeInsets.all(0),
                             child: ClipRRect(
                               borderRadius: BorderRadius.circular(24),
                               child: Image.asset(

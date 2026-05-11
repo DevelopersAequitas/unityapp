@@ -5,10 +5,12 @@ class ApiEndpoints {
 
   // Auth
   static const String login = '/login';
-  static const String register = '/register';
+  static const String register = '/auth/register';
   static const String logout = '/logout';
   static const String profile = '/profile';
   static const String pushTokens = '/push-tokens';
+  static const String circleCategories = '/circle-categories';
+  static String subCategories(int id) => '/circle-categories/$id';
 
   // Notifications
   static const String notifications = '/notifications';

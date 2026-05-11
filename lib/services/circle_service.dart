@@ -642,6 +642,10 @@ class CircleService {
             json['is_leadership_member']?.toString() == '1' ||
             json['is_leader'] == true ||
             json['is_leader']?.toString() == '1'),
+        categories: (json['categories'] as List<dynamic>?)
+                ?.whereType<Map<String, dynamic>>()
+                .toList() ??
+            const [],
       );
     } catch (_) {
       return null;
