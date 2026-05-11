@@ -3,7 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity/features/geo_nearby/presentation/bloc/geo_nearby_bloc.dart';
 import 'package:unity/features/geo_nearby/presentation/bloc/geo_nearby_event.dart';
 import 'package:unity/features/geo_nearby/presentation/bloc/geo_nearby_state.dart';
-import 'package:unity/features/geo_nearby/presentation/widgets/peer_card.dart';
+import 'package:unity/widgets/peer_details_tile.dart';
 import 'package:unity/features/profile/presentation/screens/member_profile_screen.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
@@ -93,10 +93,23 @@ class NearbyPeersList extends StatelessWidget {
                     itemCount: state.peers.length,
                     itemBuilder: (context, index) {
                       final peer = state.peers[index];
-                      final isSelected = state.selectedPeer?.id == peer.id;
-                      return PeerCard(
-                        peer: peer,
-                        isSelected: isSelected,
+                      return PeerDetailsTile(
+                        member: peer,
+                        showRank: false,
+                        action: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: AppColor.primary.withValues(alpha: 0.1),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Text(
+                            '${peer.distanceKm.toStringAsFixed(1)} KM',
+                            style: AppTypography.labelSmall.copyWith(
+                              color: AppColor.primary,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
                         onTap: () {
                           context.read<GeoNearbyBloc>().add(SelectPeerEvent(peer));
                           // Navigate to full profile

@@ -95,13 +95,15 @@ class HomeStatsCards extends StatelessWidget {
                 Row(
                   children: [
                     Container(
-                      padding: EdgeInsets.all(imagePath != null ? 4 : 6),
+                      width: 36,
+                      height: 36,
                       decoration: BoxDecoration(
                         color: imagePath != null
                             ? Colors.transparent
                             : color.withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(10),
                       ),
+                      alignment: Alignment.center,
                       child: imagePath != null
                           ? Image.asset(imagePath, width: 32, height: 32)
                           : Icon(icon, color: color, size: 24),

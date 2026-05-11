@@ -1,3 +1,4 @@
+import 'package:unity/features/impact/data/models/impact_script_model.dart';
 import 'package:unity/features/impact/data/datasources/impact_remote_data_source.dart';
 import 'package:unity/features/impact/domain/entities/impact_history.dart';
 import 'package:unity/features/impact/domain/entities/impact_member.dart';
@@ -16,5 +17,10 @@ class ImpactRepositoryImpl implements ImpactRepository {
   @override
   Future<List<ImpactHistory>> getImpactHistory() async {
     return await remoteDataSource.getImpactHistory();
+  }
+
+  @override
+  Future<ImpactScriptModel> getMonthlyImpactScript() async {
+    return await remoteDataSource.getMonthlyImpactScript();
   }
 }
