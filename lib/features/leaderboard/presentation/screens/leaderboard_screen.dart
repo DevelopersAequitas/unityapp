@@ -66,12 +66,20 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
         elevation: 0,
         scrolledUnderElevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new, color: Colors.black, size: 20),
+          icon: const Icon(
+            Icons.arrow_back_ios_new,
+            color: Colors.black,
+            size: 20,
+          ),
           onPressed: () => Navigator.pop(context),
         ),
         title: const Text(
           "Leaderboard",
-          style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold, fontSize: 18),
+          style: TextStyle(
+            color: Colors.black,
+            fontWeight: FontWeight.bold,
+            fontSize: 18,
+          ),
         ),
         actions: [
           Padding(
@@ -80,14 +88,25 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
               onPressed: () {
                 Navigator.push(
                   context,
-                  MaterialPageRoute(builder: (context) => const HowToEarnCoinsScreen()),
+                  MaterialPageRoute(
+                    builder: (context) => const HowToEarnCoinsScreen(),
+                  ),
                 );
               },
               icon: Image.asset('assets/coin.png', width: 18, height: 18),
-              label: const Text("Point Rules", style: TextStyle(color: Color(0xFF4A56A7), fontWeight: FontWeight.bold, fontSize: 12)),
+              label: const Text(
+                "Coin Rules",
+                style: TextStyle(
+                  color: Color(0xFF4A56A7),
+                  fontWeight: FontWeight.bold,
+                  fontSize: 12,
+                ),
+              ),
               style: OutlinedButton.styleFrom(
                 side: const BorderSide(color: Color(0xFF4A56A7), width: 1.5),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
                 padding: const EdgeInsets.symmetric(horizontal: 12),
               ),
             ),
@@ -97,16 +116,23 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
       body: BlocBuilder<LeaderboardBloc, LeaderboardState>(
         builder: (context, state) {
           if (state is LeaderboardLoading) {
-            return const Center(child: CircularProgressIndicator(color: AppColor.primary));
+            return const Center(
+              child: CircularProgressIndicator(color: AppColor.primary),
+            );
           } else if (state is LeaderboardError) {
             return Center(
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Text('Error: ${state.message}', style: const TextStyle(color: AppColor.error)),
+                  Text(
+                    'Error: ${state.message}',
+                    style: const TextStyle(color: AppColor.error),
+                  ),
                   const SizedBox(height: 16),
                   ElevatedButton(
-                    onPressed: () => context.read<LeaderboardBloc>().add(FetchCoinLeaderboard()),
+                    onPressed: () => context.read<LeaderboardBloc>().add(
+                      FetchCoinLeaderboard(),
+                    ),
                     child: const Text('Retry'),
                   ),
                 ],
@@ -130,7 +156,8 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
                 ),
               ),
               child: RefreshIndicator(
-                onRefresh: () async => context.read<LeaderboardBloc>().add(FetchCoinLeaderboard()),
+                onRefresh: () async =>
+                    context.read<LeaderboardBloc>().add(FetchCoinLeaderboard()),
                 child: CustomScrollView(
                   slivers: [
                     SliverToBoxAdapter(
@@ -140,37 +167,43 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
                       ),
                     ),
                     SliverList(
-                      delegate: SliverChildBuilderDelegate(
-                        (context, index) {
-                          final user = listData[index];
-                          return Column(
-                            children: [
-                              PeerDetailsTile(
-                                member: user,
-                                onTap: () => _navigateToProfile(user.id),
-                                action: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Image.asset('assets/coin.png', width: 20, height: 20),
-                                    const SizedBox(width: 4),
-                                    Text(
-                                      NumberFormat.decimalPattern().format(user.coinsBalance),
-                                      style: const TextStyle(
-                                        color: Color(0xFF4A56A7),
-                                        fontWeight: FontWeight.bold,
-                                        fontSize: 14,
-                                      ),
+                      delegate: SliverChildBuilderDelegate((context, index) {
+                        final user = listData[index];
+                        return Column(
+                          children: [
+                            PeerDetailsTile(
+                              member: user,
+                              onTap: () => _navigateToProfile(user.id),
+                              action: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Image.asset(
+                                    'assets/coin.png',
+                                    width: 20,
+                                    height: 20,
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    NumberFormat.decimalPattern().format(
+                                      user.coinsBalance,
                                     ),
-                                  ],
-                                ),
+                                    style: const TextStyle(
+                                      color: Color(0xFF4A56A7),
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 14,
+                                    ),
+                                  ),
+                                ],
                               ),
-                              if (index < listData.length - 1)
-                                const Divider(height: 1, color: Color(0xFFF1F1F1)),
-                            ],
-                          );
-                        },
-                        childCount: listData.length,
-                      ),
+                            ),
+                            if (index < listData.length - 1)
+                              const Divider(
+                                height: 1,
+                                color: Color(0xFFF1F1F1),
+                              ),
+                          ],
+                        );
+                      }, childCount: listData.length),
                     ),
                     const SliverToBoxAdapter(child: SizedBox(height: 40)),
                   ],
@@ -188,7 +221,11 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
 class PodiumWidget extends StatelessWidget {
   final List<dynamic> topThree;
   final Function(String) onUserTap;
-  const PodiumWidget({super.key, required this.topThree, required this.onUserTap});
+  const PodiumWidget({
+    super.key,
+    required this.topThree,
+    required this.onUserTap,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -199,17 +236,34 @@ class PodiumWidget extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.center,
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
-          if (topThree[0] != null) _buildPodiumColumn(topThree[0], 100, const Color(0xFFFDD835)), // 2nd
+          if (topThree[0] != null)
+            _buildPodiumColumn(
+              topThree[0],
+              100,
+              const Color(0xFFFDD835),
+            ), // 2nd
           const SizedBox(width: 4),
-          if (topThree[1] != null) _buildPodiumColumn(topThree[1], 140, const Color(0xFFFFEB3B), isFirst: true), // 1st
+          if (topThree[1] != null)
+            _buildPodiumColumn(
+              topThree[1],
+              140,
+              const Color(0xFFFFEB3B),
+              isFirst: true,
+            ), // 1st
           const SizedBox(width: 4),
-          if (topThree[2] != null) _buildPodiumColumn(topThree[2], 85, const Color(0xFFFFD600)), // 3rd
+          if (topThree[2] != null)
+            _buildPodiumColumn(topThree[2], 85, const Color(0xFFFFD600)), // 3rd
         ],
       ),
     );
   }
 
-  Widget _buildPodiumColumn(dynamic user, double height, Color blockColor, {bool isFirst = false}) {
+  Widget _buildPodiumColumn(
+    dynamic user,
+    double height,
+    Color blockColor, {
+    bool isFirst = false,
+  }) {
     return GestureDetector(
       onTap: () => onUserTap(user.id),
       child: Column(
@@ -218,8 +272,15 @@ class PodiumWidget extends StatelessWidget {
           CircleAvatar(
             radius: isFirst ? 45 : 38,
             backgroundColor: Colors.grey[300],
-            backgroundImage: user.profilePhotoUrl != null ? NetworkImage(user.profilePhotoUrl!) : null,
-            child: user.profilePhotoUrl == null ? Text(user.displayName[0], style: TextStyle(fontSize: isFirst ? 30 : 24)) : null,
+            backgroundImage: user.profilePhotoUrl != null
+                ? NetworkImage(user.profilePhotoUrl!)
+                : null,
+            child: user.profilePhotoUrl == null
+                ? Text(
+                    user.displayName[0],
+                    style: TextStyle(fontSize: isFirst ? 30 : 24),
+                  )
+                : null,
           ),
           const SizedBox(height: 8),
           SizedBox(
@@ -237,7 +298,13 @@ class PodiumWidget extends StatelessWidget {
             children: [
               Image.asset('assets/coin.png', width: 18, height: 18),
               const SizedBox(width: 2),
-              Text(NumberFormat.decimalPattern().format(user.coinsBalance), style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+              Text(
+                NumberFormat.decimalPattern().format(user.coinsBalance),
+                style: const TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
             ],
           ),
           const SizedBox(height: 12),

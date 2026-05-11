@@ -1,0 +1,66 @@
+import 'package:equatable/equatable.dart';
+
+abstract class RegisterEvent extends Equatable {
+  const RegisterEvent();
+
+  @override
+  List<Object?> get props => [];
+}
+
+class UpdatePersonalInfo extends RegisterEvent {
+  final String firstName;
+  final String lastName;
+  final String email;
+  final String phone;
+  final String cityOfResidence;
+
+  const UpdatePersonalInfo({
+    required this.firstName,
+    required this.lastName,
+    required this.email,
+    required this.phone,
+    required this.cityOfResidence,
+  });
+
+  @override
+  List<Object?> get props => [firstName, lastName, email, phone, cityOfResidence];
+}
+
+class UpdateBusinessInfo extends RegisterEvent {
+  final String mainBusinessCategoryId;
+  final String businessCategoryId;
+  final String referralCode;
+
+  const UpdateBusinessInfo({
+    required this.mainBusinessCategoryId,
+    required this.businessCategoryId,
+    required this.referralCode,
+  });
+
+  @override
+  List<Object?> get props => [mainBusinessCategoryId, businessCategoryId, referralCode];
+}
+
+class SubmitRegistration extends RegisterEvent {
+  const SubmitRegistration();
+}
+
+class NextStep extends RegisterEvent {
+  const NextStep();
+}
+
+class PreviousStep extends RegisterEvent {
+  const PreviousStep();
+}
+
+class FetchMainCategories extends RegisterEvent {
+  const FetchMainCategories();
+}
+
+class FetchSubCategories extends RegisterEvent {
+  final int mainCategoryId;
+  const FetchSubCategories(this.mainCategoryId);
+
+  @override
+  List<Object?> get props => [mainCategoryId];
+}

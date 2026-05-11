@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:unity/constants/app_assets.dart';
 import 'package:unity/screen/login_screen.dart';
-import 'package:unity/screen/register_screen.dart';
+import 'package:unity/features/auth/presentation/screens/register_screen.dart';
 import 'package:unity/screen/auth_guard.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';

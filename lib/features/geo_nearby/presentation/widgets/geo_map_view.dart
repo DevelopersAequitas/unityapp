@@ -17,7 +17,6 @@ class GeoMapView extends StatefulWidget {
 
 class _GeoMapViewState extends State<GeoMapView> {
   final Completer<GoogleMapController> _controller = Completer<GoogleMapController>();
-  bool _isInitialCameraSet = false;
 
   @override
   Widget build(BuildContext context) {

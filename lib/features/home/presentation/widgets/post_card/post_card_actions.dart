@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:iconsax/iconsax.dart';
 import 'package:unity/models/post_model.dart';
-import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
-import 'package:unity/shared_widgets/primary_pill_button.dart';
 
 class PostCardActions extends StatelessWidget {
   final PostModel post;

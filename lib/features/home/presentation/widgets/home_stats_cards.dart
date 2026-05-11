@@ -26,7 +26,7 @@ class HomeStatsCards extends StatelessWidget {
             child: _buildStatCard(
               context,
               isLeft: true,
-              title: 'Impact',
+              title: 'Lives Impacted',
               value: NumberFormat.decimalPattern('en_us').format(livesImpacted),
               icon: Iconsax.people,
               color: AppColor.buttonbackgroundcolor,
@@ -43,7 +43,7 @@ class HomeStatsCards extends StatelessWidget {
             child: _buildStatCard(
               context,
               isLeft: false,
-              title: 'Coins',
+              title: 'Coins Earned',
               value: NumberFormat.decimalPattern('en_us').format(coins),
               imagePath: 'assets/coin.png',
               color: AppColor.buttonbackgroundcolor,
@@ -117,7 +117,7 @@ class HomeStatsCards extends StatelessWidget {
                           style: AppTypography.bodySmall.copyWith(
                             color: AppColor.textSecondary,
                             fontWeight: FontWeight.w700,
-                            fontSize: 11,
+                            fontSize: 12,
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,

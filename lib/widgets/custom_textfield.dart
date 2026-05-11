@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 
 /// CustomTextField - Reusable text input widget
@@ -89,10 +90,7 @@ class _CustomTextFieldState extends State<CustomTextField> {
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(10),
-              borderSide: BorderSide(
-                color: Theme.of(context).primaryColor,
-                width: 2,
-              ),
+              borderSide: BorderSide(color: AppColor.primary, width: 2),
             ),
             errorBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(10),
@@ -100,6 +98,7 @@ class _CustomTextFieldState extends State<CustomTextField> {
             ),
             focusedErrorBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(10),
+
               borderSide: const BorderSide(color: Colors.red, width: 2),
             ),
             filled: true,
@@ -109,21 +108,23 @@ class _CustomTextFieldState extends State<CustomTextField> {
               vertical: 16,
             ),
             // Show password visibility toggle for password fields
-            suffixIcon: widget.suffixIcon ?? (widget.obscureText
-                ? IconButton(
-                    icon: Icon(
-                      _obscureText
-                          ? Icons.visibility_outlined
-                          : Icons.visibility_off_outlined,
-                      color: Colors.grey.shade600,
-                    ),
-                    onPressed: () {
-                      setState(() {
-                        _obscureText = !_obscureText;
-                      });
-                    },
-                  )
-                : null),
+            suffixIcon:
+                widget.suffixIcon ??
+                (widget.obscureText
+                    ? IconButton(
+                        icon: Icon(
+                          _obscureText
+                              ? Icons.visibility_outlined
+                              : Icons.visibility_off_outlined,
+                          color: Colors.grey.shade600,
+                        ),
+                        onPressed: () {
+                          setState(() {
+                            _obscureText = !_obscureText;
+                          });
+                        },
+                      )
+                    : null),
           ),
         ),
       ],

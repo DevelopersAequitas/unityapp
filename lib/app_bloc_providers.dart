@@ -7,7 +7,12 @@ import 'package:unity/bloc/coin/coin_event.dart';
 import 'package:unity/bloc/login/login_bloc.dart';
 import 'package:unity/bloc/post_feed/post_feed_bloc.dart';
 import 'package:unity/bloc/post_feed/post_feed_event.dart';
-import 'package:unity/bloc/register/register_bloc.dart';
+import 'package:unity/features/auth/data/datasources/auth_remote_data_source.dart';
+import 'package:unity/features/auth/data/repositories_impl/auth_repository_impl.dart';
+import 'package:unity/features/auth/domain/usecases/register_usecase.dart';
+import 'package:unity/features/auth/domain/usecases/get_main_categories_use_case.dart';
+import 'package:unity/features/auth/domain/usecases/get_sub_categories_use_case.dart';
+import 'package:unity/features/auth/presentation/bloc/register_bloc.dart' as new_auth;
 import 'package:unity/features/profile/domain/usecases/get_my_followers_count_usecase.dart';
 import 'package:unity/features/profile/domain/usecases/update_online_status_usecase.dart';
 import 'package:unity/services/auth_api_service.dart';
@@ -121,8 +126,17 @@ List<BlocProvider> get appBlocProviders => [
   BlocProvider<LoginBloc>(
     create: (context) => LoginBloc(authApiService: AuthApiService()),
   ),
-  BlocProvider<RegisterBloc>(
-    create: (context) => RegisterBloc(authService: AuthService()),
+  BlocProvider<new_auth.RegisterBloc>(
+    create: (context) {
+      final apiService = ApiService();
+      final dataSource = AuthRemoteDataSourceImpl(apiService);
+      final repository = AuthRepositoryImpl(dataSource);
+      return new_auth.RegisterBloc(
+        registerUseCase: RegisterUseCase(repository),
+        getMainCategoriesUseCase: GetMainCategoriesUseCase(repository),
+        getSubCategoriesUseCase: GetSubCategoriesUseCase(repository),
+      );
+    },
   ),
   BlocProvider<CoinBloc>(
     create: (context) => CoinBloc()..add(const FetchCoinsEvent()),

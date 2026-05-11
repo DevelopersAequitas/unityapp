@@ -2,7 +2,9 @@ import Flutter
 import UIKit
 import UserNotifications
 import GoogleMaps
-import ZohoDeskPortalSDK
+import ZohoDeskPortalCore
+import ZohoDeskPortalAPIKit
+import ZohoDeskPortalConfiguration
 
 @main
 @objc class AppDelegate: FlutterAppDelegate {
@@ -18,7 +20,7 @@ import ZohoDeskPortalSDK
     GMSServices.provideAPIKey("AIzaSyA8U8rrNjyb8mESEltLkwXysxUXn6gVPQ4")
     
     // Initialize Zoho Desk ASAP SDK
-    ZDPortalSDK.initialize(orgId: "60038755039", appId: "edbsn4e3e91b7832e3c5ed567ee846dcce59bad9c8ed53fc6c01822649ed3a9f5c983", dataCenter: .IN)
+    ZohoDeskPortalSDK.initialize(orgID: "60038755039", appID: "edbsn4e3e91b7832e3c5ed567ee846dcce59bad9c8ed53fc6c01822649ed3a9f5c983", dataCenter: ZDPDataCenter.IN)
     
     // Custom theme for Zoho Desk ASAP
     ZDPThemeManager.updateLightTheme(theme: UnityZohoTheme())
@@ -29,7 +31,7 @@ import ZohoDeskPortalSDK
     zohoChannel.setMethodCallHandler({
       (call: FlutterMethodCall, result: @escaping FlutterResult) -> Void in
       if call.method == "showHome" {
-        ZDPortalHome.show(parentViewController: controller)
+        ZDPortalHome.show()
         result(nil)
       } else {
         result(FlutterMethodNotImplemented)
@@ -60,19 +62,19 @@ import ZohoDeskPortalSDK
 // Custom theme for Zoho Desk ASAP SDK
 class UnityZohoTheme: ZDPThemeProtocol {
     // Brand blue color
-    var themeColor: UIColor? = UIColor(red: 0/255, green: 71/255, blue: 171/255, alpha: 1.0)
+    var themeColor: UIColor = UIColor(red: 0/255, green: 71/255, blue: 171/255, alpha: 1.0)
     
     // Header styling
-    var navigationBarBackgroundColor: UIColor? = UIColor(red: 0/255, green: 71/255, blue: 171/255, alpha: 1.0)
-    var navigationBarTextColor: UIColor? = .white
-    var navigationBarButtonColor: UIColor? = .white
+    var navigationBarBackgroundColor: UIColor = UIColor(red: 0/255, green: 71/255, blue: 171/255, alpha: 1.0)
+    var navigationBarTextColor: UIColor = .white
+    var navigationBarButtonColor: UIColor = .white
     
     // Text colors
-    var primaryTextColor: UIColor? = UIColor(red: 31/255, green: 41/255, blue: 55/255, alpha: 1.0)
-    var secondaryTextColor: UIColor? = UIColor(red: 107/255, green: 114/255, blue: 128/255, alpha: 1.0)
+    var primaryTextColor: UIColor = UIColor(red: 31/255, green: 41/255, blue: 55/255, alpha: 1.0)
+    var secondaryTextColor: UIColor = UIColor(red: 107/255, green: 114/255, blue: 128/255, alpha: 1.0)
     
     // Background colors
-    var primaryBackgroundColor: UIColor? = .white
-    var secondaryBackgroundColor: UIColor? = UIColor(red: 245/255, green: 247/255, blue: 250/255, alpha: 1.0)
+    var primaryBackgroundColor: UIColor = .white
+    var secondaryBackgroundColor: UIColor = UIColor(red: 245/255, green: 247/255, blue: 250/255, alpha: 1.0)
 }
 

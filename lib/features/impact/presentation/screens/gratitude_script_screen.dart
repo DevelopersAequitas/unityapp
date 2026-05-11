@@ -118,57 +118,6 @@ class _GratitudeScriptScreenState extends State<GratitudeScriptScreen> {
     );
   }
 
-  Widget _buildProfileHeader(ImpactScriptData data) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [AppColor.primary.withOpacity(0.05), Colors.white],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColor.primary.withOpacity(0.1)),
-      ),
-      child: Row(
-        children: [
-          UserStatusAvatar(
-            userId: data.user.userId,
-            avatarUrl: data.user.profilePhotoUrl ?? '',
-            userName: data.user.displayName,
-            size: 60,
-          ),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  data.user.displayName,
-                  style: AppTypography.h3.bold.withColor(AppColor.textHeading),
-                ),
-                Text(
-                  '${data.period.month} ${data.period.year}',
-                  style: AppTypography.bodyMedium
-                      .withColor(AppColor.primary)
-                      .bold,
-                ),
-                if (data.user.businessName != null)
-                  Text(
-                    data.user.businessName!,
-                    style: AppTypography.bodySmall.withColor(
-                      AppColor.textSecondary,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
 
   bool _isCategoryPlaceholder(String? category) {
     if (category == null) return true;
@@ -410,13 +359,13 @@ class _GratitudeScriptScreenState extends State<GratitudeScriptScreen> {
           controller: controller,
           maxLines: null,
           keyboardType: TextInputType.multiline,
-          style: AppTypography.bodyLarge.copyWith(
+          style: AppTypography.body.copyWith(
             color: AppColor.textPrimary,
             height: 1.6,
           ),
           decoration: InputDecoration(
             hintText: hint,
-            hintStyle: AppTypography.bodyLarge.withColor(AppColor.textTertiary),
+            hintStyle: AppTypography.body.withColor(AppColor.textTertiary),
             isDense: true,
             contentPadding: const EdgeInsets.symmetric(vertical: 8),
             border: const UnderlineInputBorder(
@@ -495,7 +444,6 @@ class _GratitudeScriptScreenState extends State<GratitudeScriptScreen> {
             italic: italicFont,
           ),
           build: (pw.Context context) {
-            final double fullWidth = PdfPageFormat.a4.availableWidth;
             return pw.Padding(
               padding: const pw.EdgeInsets.symmetric(
                 horizontal: 48,

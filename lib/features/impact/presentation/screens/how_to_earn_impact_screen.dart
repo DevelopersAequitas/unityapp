@@ -108,7 +108,7 @@ class HowToEarnImpactScreen extends StatelessWidget {
                   SizedBox(
                     width: 90,
                     child: Text(
-                      'POINTS',
+                      'LIVES',
                       style: AppTypography.caption.copyWith(
                         fontWeight: FontWeight.w900,
                         color: AppColor.primary,
