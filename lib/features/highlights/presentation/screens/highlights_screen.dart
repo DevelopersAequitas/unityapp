@@ -12,6 +12,8 @@ import 'package:unity/features/leadership_form/presentation/screens/leadership_f
 import 'package:unity/screen/recommend_peer_form_screen.dart';
 import 'package:unity/screen/recommend_peer_history_screen.dart';
 import 'package:unity/screen/my_network_screen.dart';
+import 'package:unity/features/impact/presentation/screens/gratitude_script_screen.dart';
+import 'package:iconsax/iconsax.dart';
 import 'package:unity/features/requirements/presentation/screens/incompleted_requirements_screen.dart';
 
 class HighlightsScreen extends StatefulWidget {
@@ -315,6 +317,17 @@ class _HighlightsScreenState extends State<HighlightsScreen> {
           Navigator.push(
             context,
             MaterialPageRoute(builder: (context) => const MyNetworkScreen()),
+          );
+        },
+      ),
+      HighlightDefinition(
+        icon: Iconsax.heart,
+        title: 'Gratitude Script',
+        gradientColors: const [Color(0xFFF43F5E), Color(0xFFE11D48)],
+        onTap: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(builder: (context) => const GratitudeScriptScreen()),
           );
         },
       ),

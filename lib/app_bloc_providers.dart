@@ -79,6 +79,7 @@ import 'package:unity/features/impact/domain/usecases/get_impact_leaderboard_use
 import 'package:unity/features/impact/domain/usecases/get_impact_history_usecase.dart';
 import 'package:unity/features/impact/presentation/bloc/impact_leaderboard_bloc.dart';
 import 'package:unity/features/impact/presentation/bloc/impact_history_bloc.dart';
+import 'package:unity/features/impact/presentation/bloc/gratitude_script_bloc.dart';
 
 import 'package:unity/features/geo_nearby/data/datasources/geo_nearby_remote_data_source.dart';
 import 'package:unity/features/geo_nearby/data/repositories_impl/geo_nearby_repository_impl.dart';
@@ -271,6 +272,14 @@ List<BlocProvider> get appBlocProviders => [
       return ImpactHistoryBloc(
         getImpactHistoryUseCase: GetImpactHistoryUseCase(repository),
       );
+    },
+  ),
+  BlocProvider<GratitudeScriptBloc>(
+    create: (context) {
+      final apiService = ApiService();
+      final dataSource = ImpactRemoteDataSourceImpl(apiService);
+      final repository = ImpactRepositoryImpl(dataSource);
+      return GratitudeScriptBloc(impactRepository: repository);
     },
   ),
 ];
