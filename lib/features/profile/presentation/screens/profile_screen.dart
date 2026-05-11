@@ -34,6 +34,7 @@ import 'package:pdf/widgets.dart' as pw;
 import 'package:unity/widgets/profile_share_card.dart';
 import 'package:unity/widgets/profile_modern_share_card.dart';
 import 'package:file_saver/file_saver.dart';
+import 'package:unity/widgets/full_screen_image_viewer.dart';
 
 class ProfileScreen extends StatefulWidget {
   final bool isOwnProfile;
@@ -245,6 +246,19 @@ class _ProfileScreenState extends State<ProfileScreen>
                   onEditProfile: () => _onEditProfile(profile),
                   onShareProfile: () =>
                       _showShareCardDialog(profile, state.totalConnections),
+                  onAvatarTap: () {
+                    if (profile.avatar.isNotEmpty) {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => FullScreenImageViewer(
+                            imageUrl: profile.avatar,
+                            heroTag: 'profile_${profile.id}',
+                          ),
+                        ),
+                      );
+                    }
+                  },
                 )
                 .animate()
                 .fade(duration: 500.ms)

@@ -32,7 +32,7 @@ class MemberProfileHeader extends StatelessWidget {
     final coverImageUrl = MediaUrlUtils.resolveMediaUrl(member.coverPhotoId);
     final hasCoverImage = coverImageUrl.isNotEmpty;
 
-    final coverHeight = scaleFor(160);
+    final coverHeight = scaleFor(120);
     final avatarRadius = scaleFor(45);
 
     return Column(

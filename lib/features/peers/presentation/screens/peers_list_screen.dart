@@ -14,11 +14,7 @@ import 'package:unity/features/profile/presentation/screens/member_profile_scree
 class PeersListScreen extends StatefulWidget {
   final String title;
   final List<dynamic> items;
-  const PeersListScreen({
-    super.key,
-    required this.title,
-    required this.items,
-  });
+  const PeersListScreen({super.key, required this.title, required this.items});
 
   @override
   State<PeersListScreen> createState() => _PeersListScreenState();
@@ -42,9 +38,16 @@ class _PeersListScreenState extends State<PeersListScreen> {
       } else {
         final q = query.toLowerCase();
         _filteredItems = widget.items.where((item) {
-          final name = (_getProp(item, 'displayName') ?? _getProp(item, 'name') ?? '').toString().toLowerCase();
-          final company = (_getProp(item, 'companyName') ?? '').toString().toLowerCase();
-          final city = (_getProp(item, 'cityName') ?? '').toString().toLowerCase();
+          final name =
+              (_getProp(item, 'displayName') ?? _getProp(item, 'name') ?? '')
+                  .toString()
+                  .toLowerCase();
+          final company = (_getProp(item, 'companyName') ?? '')
+              .toString()
+              .toLowerCase();
+          final city = (_getProp(item, 'cityName') ?? '')
+              .toString()
+              .toLowerCase();
           return name.contains(q) || company.contains(q) || city.contains(q);
         }).toList();
       }
@@ -55,18 +58,64 @@ class _PeersListScreenState extends State<PeersListScreen> {
     try {
       if (obj == null) return null;
       if (propName == 'displayName') {
-        try { return obj.displayName; } catch (_) { try { return obj.name; } catch (_) { return null; } }
+        try {
+          return obj.displayName;
+        } catch (_) {
+          try {
+            return obj.name;
+          } catch (_) {
+            return null;
+          }
+        }
       }
       if (propName == 'name') {
-        try { return obj.name; } catch (_) { try { return obj.displayName; } catch (_) { return null; } }
+        try {
+          return obj.name;
+        } catch (_) {
+          try {
+            return obj.displayName;
+          } catch (_) {
+            return null;
+          }
+        }
       }
       if (propName == 'companyName') {
-        try { return obj.companyName; } catch (_) { try { return obj.company; } catch (_) { return null; } }
+        try {
+          return obj.companyName;
+        } catch (_) {
+          try {
+            return obj.company;
+          } catch (_) {
+            return null;
+          }
+        }
       }
       if (propName == 'cityName') {
-        try { return obj.cityName; } catch (_) { try { return obj.city; } catch (_) { try { return obj.description; } catch (_) { return null; } } }
+        try {
+          return obj.cityName;
+        } catch (_) {
+          try {
+            return obj.city;
+          } catch (_) {
+            try {
+              return obj.description;
+            } catch (_) {
+              return null;
+            }
+          }
+        }
       }
-      if (propName == 'id') { try { return obj.id; } catch (_) { try { return obj.memberId; } catch (_) { return null; } } }
+      if (propName == 'id') {
+        try {
+          return obj.id;
+        } catch (_) {
+          try {
+            return obj.memberId;
+          } catch (_) {
+            return null;
+          }
+        }
+      }
       return null;
     } catch (e) {
       return null;
@@ -93,7 +142,9 @@ class _PeersListScreenState extends State<PeersListScreen> {
               ? TextField(
                   controller: _searchController,
                   autofocus: true,
-                  style: AppTypography.bodyLarge.copyWith(color: AppColor.textPrimary),
+                  style: AppTypography.bodyLarge.copyWith(
+                    color: AppColor.textPrimary,
+                  ),
                   decoration: const InputDecoration(
                     hintText: 'Search...',
                     border: InputBorder.none,
@@ -126,7 +177,10 @@ class _PeersListScreenState extends State<PeersListScreen> {
             if (state is PeersLoaded) {
               if (state.errorMessage != null) {
                 ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text(state.errorMessage!), backgroundColor: Colors.red),
+                  SnackBar(
+                    content: Text(state.errorMessage!),
+                    backgroundColor: Colors.red,
+                  ),
                 );
               }
               setState(() {
@@ -136,7 +190,10 @@ class _PeersListScreenState extends State<PeersListScreen> {
                   _filteredItems = state.incomingRequests;
                   if (oldLength > _filteredItems.length) {
                     ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Request processed successfully'), backgroundColor: Colors.green),
+                      const SnackBar(
+                        content: Text('Request processed successfully'),
+                        backgroundColor: Colors.green,
+                      ),
                     );
                   }
                 } else if (widget.title == 'My Connections') {
@@ -155,7 +212,9 @@ class _PeersListScreenState extends State<PeersListScreen> {
                 return Center(
                   child: Text(
                     'No items found',
-                    style: AppTypography.bodyMedium.copyWith(color: AppColor.textSecondary),
+                    style: AppTypography.bodyMedium.copyWith(
+                      color: AppColor.textSecondary,
+                    ),
                   ),
                 );
               }
@@ -183,30 +242,36 @@ class _PeersListScreenState extends State<PeersListScreen> {
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               IconButton(
-                                icon: const Icon(Iconsax.tick_circle, color: Colors.green),
+                                icon: const Icon(
+                                  Iconsax.tick_circle,
+                                  color: Colors.green,
+                                ),
                                 onPressed: () {
                                   setState(() {
                                     _filteredItems.remove(item);
                                   });
                                   context.read<PeersBloc>().add(
-                                        AcceptConnectionRequestEvent(
-                                          requestId: item.id,
-                                          requesterId: item.memberId,
-                                        ),
-                                      );
+                                    AcceptConnectionRequestEvent(
+                                      requestId: item.id,
+                                      requesterId: item.memberId,
+                                    ),
+                                  );
                                 },
                                 constraints: const BoxConstraints(),
                                 padding: const EdgeInsets.all(4),
                               ),
                               IconButton(
-                                icon: const Icon(Iconsax.close_circle, color: Colors.red),
+                                icon: const Icon(
+                                  Iconsax.close_circle,
+                                  color: Colors.red,
+                                ),
                                 onPressed: () {
                                   setState(() {
                                     _filteredItems.remove(item);
                                   });
                                   context.read<PeersBloc>().add(
-                                        DeclineConnectionRequestEvent(item.id),
-                                      );
+                                    DeclineConnectionRequestEvent(item.id),
+                                  );
                                 },
                                 constraints: const BoxConstraints(),
                                 padding: const EdgeInsets.all(4),
@@ -218,7 +283,8 @@ class _PeersListScreenState extends State<PeersListScreen> {
                       Navigator.push(
                         context,
                         MaterialPageRoute(
-                          builder: (context) => MemberProfileScreen(memberId: memberId),
+                          builder: (context) =>
+                              MemberProfileScreen(memberId: memberId),
                         ),
                       );
                     },
