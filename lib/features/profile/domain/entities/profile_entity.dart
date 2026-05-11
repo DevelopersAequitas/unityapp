@@ -15,6 +15,8 @@ class ProfileEntity {
   final bool isFollowing;
   final String? email;
   final String? phone;
+  final bool emailPrivacy;
+  final bool phonePrivacy;
 
   final String? firstName;
   final String? lastName;
@@ -92,6 +94,8 @@ class ProfileEntity {
     this.connectionStatus,
     this.email,
     this.phone,
+    this.emailPrivacy = false,
+    this.phonePrivacy = false,
   });
 
   bool get isComplete {
@@ -173,6 +177,8 @@ class ProfileEntity {
     String? connectionStatus,
     String? email,
     String? phone,
+    bool? emailPrivacy,
+    bool? phonePrivacy,
   }) {
     return ProfileEntity(
       id: id ?? this.id,
@@ -219,6 +225,8 @@ class ProfileEntity {
       connectionStatus: connectionStatus ?? this.connectionStatus,
       email: email ?? this.email,
       phone: phone ?? this.phone,
+      emailPrivacy: emailPrivacy ?? this.emailPrivacy,
+      phonePrivacy: phonePrivacy ?? this.phonePrivacy,
     );
   }
 }

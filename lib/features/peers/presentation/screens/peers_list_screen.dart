@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:iconsax/iconsax.dart';
+import 'package:unity/features/peers/presentation/bloc/peers_bloc.dart';
+import 'package:unity/features/peers/presentation/bloc/peers_event.dart';
+import 'package:unity/features/peers/presentation/bloc/peers_state.dart';
 import 'package:unity/models/connection_model.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
@@ -117,17 +121,48 @@ class _PeersListScreenState extends State<PeersListScreen> {
             ),
           ],
         ),
-        body: _filteredItems.isEmpty
-            ? Center(
-                child: Text(
-                  'No items found',
-                  style: AppTypography.bodyMedium.copyWith(color: AppColor.textSecondary),
-                ),
-              )
-            : ListView.builder(
+        body: BlocListener<PeersBloc, PeersState>(
+          listener: (context, state) {
+            if (state is PeersLoaded) {
+              if (state.errorMessage != null) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text(state.errorMessage!), backgroundColor: Colors.red),
+                );
+              }
+              setState(() {
+                // Update based on which list we are showing
+                if (widget.title == 'Incoming Requests') {
+                  final oldLength = _filteredItems.length;
+                  _filteredItems = state.incomingRequests;
+                  if (oldLength > _filteredItems.length) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('Request processed successfully'), backgroundColor: Colors.green),
+                    );
+                  }
+                } else if (widget.title == 'My Connections') {
+                  _filteredItems = state.connections;
+                }
+                // Re-apply search filter if searching
+                if (_isSearching && _searchController.text.isNotEmpty) {
+                  _filterItems(_searchController.text);
+                }
+              });
+            }
+          },
+          child: BlocBuilder<PeersBloc, PeersState>(
+            builder: (context, state) {
+              if (_filteredItems.isEmpty) {
+                return Center(
+                  child: Text(
+                    'No items found',
+                    style: AppTypography.bodyMedium.copyWith(color: AppColor.textSecondary),
+                  ),
+                );
+              }
+              return ListView.builder(
                 padding: const EdgeInsets.symmetric(vertical: 8),
                 itemCount: _filteredItems.length,
-                itemBuilder: (context, index) {
+                itemBuilder: (itemContext, index) {
                   final item = _filteredItems[index];
                   String memberId = '';
                   if (item is ConnectionModel) {
@@ -143,6 +178,42 @@ class _PeersListScreenState extends State<PeersListScreen> {
                   return PeerDetailsTile(
                     member: item,
                     showRank: false,
+                    action: item is ConnectionRequestModel
+                        ? Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              IconButton(
+                                icon: const Icon(Iconsax.tick_circle, color: Colors.green),
+                                onPressed: () {
+                                  setState(() {
+                                    _filteredItems.remove(item);
+                                  });
+                                  context.read<PeersBloc>().add(
+                                        AcceptConnectionRequestEvent(
+                                          requestId: item.id,
+                                          requesterId: item.memberId,
+                                        ),
+                                      );
+                                },
+                                constraints: const BoxConstraints(),
+                                padding: const EdgeInsets.all(4),
+                              ),
+                              IconButton(
+                                icon: const Icon(Iconsax.close_circle, color: Colors.red),
+                                onPressed: () {
+                                  setState(() {
+                                    _filteredItems.remove(item);
+                                  });
+                                  context.read<PeersBloc>().add(
+                                        DeclineConnectionRequestEvent(item.id),
+                                      );
+                                },
+                                constraints: const BoxConstraints(),
+                                padding: const EdgeInsets.all(4),
+                              ),
+                            ],
+                          )
+                        : null,
                     onTap: () {
                       Navigator.push(
                         context,
@@ -153,7 +224,10 @@ class _PeersListScreenState extends State<PeersListScreen> {
                     },
                   );
                 },
-              ),
+              );
+            },
+          ),
+        ),
       ),
     );
   }

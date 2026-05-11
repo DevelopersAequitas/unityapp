@@ -7,6 +7,7 @@ import 'package:unity/models/post_model.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'heart_animation.dart';
 import 'package:unity/widgets/full_screen_media_preview.dart';
+import 'package:unity/widgets/optimized_video_player.dart';
 
 class PostCardMedia extends StatefulWidget {
   final PostModel post;
@@ -101,63 +102,12 @@ class _PostCardMediaState extends State<PostCardMedia> {
   }
 
   Widget _buildVideoMedia() {
-    return GestureDetector(
-      onTap: () => _openMediaPreview(context, isVideo: true),
-      child: AspectRatio(
-        aspectRatio: widget.post.aspectRatio,
-        child: Stack(
-          alignment: Alignment.center,
-          children: [
-            // Use image thumbnail if available, else error placeholder
-            widget.post.imageUrl != null
-                ? CachedNetworkImage(
-                    imageUrl: widget.post.imageUrl!,
-                    fit: BoxFit.cover,
-                    width: double.infinity,
-                    height: double.infinity,
-                    errorWidget: (context, url, error) =>
-                        _buildErrorPlaceholder(
-                          MediaQuery.of(context).size.width,
-                        ),
-                    placeholder: (context, url) => _buildLoadingPlaceholder(
-                      MediaQuery.of(context).size.width,
-                    ),
-                  )
-                : _buildErrorPlaceholder(MediaQuery.of(context).size.width),
-
-            // Premium transparent deep blur overlay
-            ClipRRect(
-              child: BackdropFilter(
-                filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
-                child: Container(
-                  color: Colors.black.withValues(alpha: 0.1),
-                ),
-              ),
-            ),
-
-            // Play Button
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: const BoxDecoration(
-                color: Colors.white,
-                shape: BoxShape.circle,
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black26,
-                    blurRadius: 10,
-                    spreadRadius: 1,
-                  ),
-                ],
-              ),
-              child: const Icon(
-                Icons.play_arrow_rounded,
-                color: Colors.black,
-                size: 40,
-              ),
-            ),
-          ],
-        ),
-      ),
+    return OptimizedVideoPlayer(
+      videoUrl: widget.post.videoUrl!,
+      aspectRatio: widget.post.aspectRatio,
+      autoPlay: true,
+      loop: true,
+      startMuted: true,
     );
   }
 

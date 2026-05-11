@@ -51,7 +51,7 @@ class MemberProfileHeader extends StatelessWidget {
                       fit: BoxFit.cover,
                       width: double.infinity,
                       height: coverHeight,
-                      alignment: Alignment.topCenter,
+                      alignment: Alignment.center,
                       errorBuilder: (context, error, stackTrace) =>
                           _buildCoverFallback(scaleFor, coverHeight),
                     )
@@ -86,7 +86,6 @@ class MemberProfileHeader extends StatelessWidget {
                   child: Container(
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      border: Border.all(color: Colors.white, width: 4),
                       boxShadow: [
                         BoxShadow(
                           color: Colors.black.withValues(alpha: 0.15),
@@ -109,23 +108,8 @@ class MemberProfileHeader extends StatelessWidget {
           ],
         ),
 
-        // Actions Section (Below Cover, to the right of avatar space)
-        Padding(
-          padding: EdgeInsets.only(
-            left: (avatarRadius * 2) + scaleFor(30),
-            right: scaleFor(20),
-            top: scaleFor(12),
-            bottom: scaleFor(10),
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.end,
-            children: [
-              Expanded(child: _buildPrimaryAction(context, scaleFor)),
-              SizedBox(width: scaleFor(8)),
-              _buildFollowAction(scaleFor),
-            ],
-          ),
-        ),
+        // Extra spacing for avatar overlap
+        SizedBox(height: avatarRadius + scaleFor(10)),
       ],
     );
   }

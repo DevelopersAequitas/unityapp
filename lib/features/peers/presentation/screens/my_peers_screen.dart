@@ -184,9 +184,12 @@ class _MyPeersScreenState extends State<MyPeersScreen> {
             Navigator.push(
               context,
               MaterialPageRoute(
-                builder: (context) => PeersListScreen(
-                  title: 'My Connections',
-                  items: state.connections,
+                builder: (newContext) => BlocProvider.value(
+                  value: context.read<PeersBloc>(),
+                  child: PeersListScreen(
+                    title: 'My Connections',
+                    items: state.connections,
+                  ),
                 ),
               ),
             );
@@ -214,9 +217,12 @@ class _MyPeersScreenState extends State<MyPeersScreen> {
             Navigator.push(
               context,
               MaterialPageRoute(
-                builder: (context) => PeersListScreen(
-                  title: 'Incoming Requests',
-                  items: state.incomingRequests,
+                builder: (newContext) => BlocProvider.value(
+                  value: context.read<PeersBloc>(),
+                  child: PeersListScreen(
+                    title: 'Incoming Requests',
+                    items: state.incomingRequests,
+                  ),
                 ),
               ),
             );

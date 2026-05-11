@@ -436,6 +436,8 @@ class ConnectionUser {
   final String firstName;
   final String lastName;
   final String? profilePhotoUrl;
+  final String? companyName;
+  final String? city;
   final String? medalRank;
 
   ConnectionUser({
@@ -444,6 +446,8 @@ class ConnectionUser {
     required this.firstName,
     required this.lastName,
     this.profilePhotoUrl,
+    this.companyName,
+    this.city,
     this.medalRank,
   });
 
@@ -454,6 +458,8 @@ class ConnectionUser {
       firstName: json['first_name']?.toString() ?? '',
       lastName: json['last_name']?.toString() ?? '',
       profilePhotoUrl: json['profile_photo_url']?.toString(),
+      companyName: json['company_name']?.toString() ?? json['company']?.toString(),
+      city: json['city'] is Map ? json['city']['name']?.toString() : json['city']?.toString(),
       medalRank: json['medal_rank']?.toString() ?? 
                  json['rank']?.toString() ?? 
                  json['medalRank']?.toString(),

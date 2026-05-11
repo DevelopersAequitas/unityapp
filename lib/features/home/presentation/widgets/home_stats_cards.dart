@@ -97,7 +97,9 @@ class HomeStatsCards extends StatelessWidget {
                     Container(
                       padding: EdgeInsets.all(imagePath != null ? 4 : 6),
                       decoration: BoxDecoration(
-                        color: color.withValues(alpha: 0.1),
+                        color: imagePath != null
+                            ? Colors.transparent
+                            : color.withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(10),
                       ),
                       child: imagePath != null
