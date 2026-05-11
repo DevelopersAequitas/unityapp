@@ -23,6 +23,7 @@ import 'package:unity/screen/complete_profile_screen.dart';
 import 'package:unity/widgets/subscription_bottom_sheet.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:iconsax/iconsax.dart';
+import 'package:unity/features/circle_request/presentation/widgets/circle_request_form.dart';
 
 class FeedScreen extends StatefulWidget {
   final bool isNestedTab;
@@ -268,8 +269,19 @@ class _FeedScreenState extends State<FeedScreen>
           await _onWillPop();
         }
       },
-      child: Scaffold(
-        backgroundColor: const Color(0xFFF8FAFC),
+      child: Container(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              Color(0xFFDDE4FF), // More pronounced light indigo
+              Color(0xFFFFF1F1), // More pronounced light rose
+            ],
+          ),
+        ),
+        child: Scaffold(
+          backgroundColor: Colors.transparent,
         appBar: SharedAppBar(
           title: _isSearching
               ? Container(
@@ -313,7 +325,7 @@ class _FeedScreenState extends State<FeedScreen>
                   ),
                 )
               : Text(
-                  'My Circles',
+                  'Circles',
                   style: AppTypography.h3.copyWith(
                     color: AppColor.textPrimary,
                     fontWeight: FontWeight.w700,
@@ -361,8 +373,8 @@ class _FeedScreenState extends State<FeedScreen>
                     return Row(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        _buildSegmentedTab(0, 'City Circle'),
-                        _buildSegmentedTab(1, 'Global'),
+                        _buildSegmentedTab(0, 'My Circle'),
+                        _buildSegmentedTab(1, 'Join a Circle'),
                       ],
                     );
                   },
@@ -396,8 +408,9 @@ class _FeedScreenState extends State<FeedScreen>
           ],
         ),
       ),
-    );
-  }
+    ),
+  );
+}
 
   Widget _buildSegmentedTab(int index, String label, {int? count}) {
     final isSelected = _tabController.animation!.value.round() == index;
@@ -497,41 +510,55 @@ class _FeedScreenState extends State<FeedScreen>
       );
     }
 
-    // 2. Filter circles based on city OR joined status
-    final userCity = _userCity!.trim().toLowerCase();
-    final cityCircles = filteredCircles.where((c) {
-      // Always include joined circles in the display
-      if (_isCircleJoined(c)) return true;
+    // 2. Filter circles based on JOINED status ONLY
+    final joinedCityCircles = filteredCircles.where((c) => _isCircleJoined(c)).toList();
 
-      final circleCity = c.cityName.toLowerCase().trim();
-      final founderLocation = c.founderCity.toLowerCase().trim();
-
-      return circleCity == userCity ||
-          circleCity.contains(userCity) ||
-          founderLocation.contains(userCity);
-    }).toList();
-
-    if (cityCircles.isEmpty) {
+    if (joinedCityCircles.isEmpty) {
       if (_searchController.text.isNotEmpty) {
         return _buildNoResultsState(scaleFor);
       }
-      return _buildLeadershipPrompt(scaleFor, horizontalPadding);
+      return _buildEmptyJoinedState(scaleFor, horizontalPadding);
     }
 
-    final joinedCircles = cityCircles
-        .where((c) => _isCircleJoined(c))
-        .toList(growable: false);
-    final remainingCircles = cityCircles
-        .where((c) => !_isCircleJoined(c))
-        .toList(growable: false);
-
     return _buildCirclesList(
-      joinedCircles,
-      remainingCircles,
+      joinedCityCircles,
+      [], // No remaining circles in this tab
       scaleFor,
       horizontalPadding,
       verticalPadding,
-      'Circles in ${_capitalize(_userCity!)}',
+      'My Circles',
+    );
+  }
+
+  Widget _buildEmptyJoinedState(
+    double Function(double) scaleFor,
+    double horizontalPadding,
+  ) {
+    return Center(
+      child: Padding(
+        padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              Iconsax.layer,
+              size: scaleFor(64),
+              color: Colors.grey.shade300,
+            ),
+            SizedBox(height: scaleFor(16)),
+            Text(
+              'No Joined Circles',
+              style: AppTypography.title.bold.withColor(AppColor.textHeading),
+            ),
+            SizedBox(height: scaleFor(8)),
+            Text(
+              'You haven\'t joined any circles yet. Request to join circles in the Join a Circle tab.',
+              textAlign: TextAlign.center,
+              style: AppTypography.bodySmall.withColor(AppColor.textSecondary),
+            ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -541,29 +568,7 @@ class _FeedScreenState extends State<FeedScreen>
     double verticalPadding,
     List<CircleModel> filteredCircles,
   ) {
-    if (_isLoading) {
-      return _buildShimmerLoader(scaleFor, horizontalPadding, verticalPadding);
-    }
-
-    if (filteredCircles.isEmpty && _searchController.text.isNotEmpty) {
-      return _buildNoResultsState(scaleFor);
-    }
-
-    final joinedCircles = filteredCircles
-        .where((c) => _isCircleJoined(c))
-        .toList(growable: false);
-    final remainingCircles = filteredCircles
-        .where((c) => !_isCircleJoined(c))
-        .toList(growable: false);
-
-    return _buildCirclesList(
-      joinedCircles,
-      remainingCircles,
-      scaleFor,
-      horizontalPadding,
-      verticalPadding,
-      'Global Circles',
-    );
+    return CircleRequestForm(scaleFor: scaleFor);
   }
 
   Widget _buildCirclesList(
