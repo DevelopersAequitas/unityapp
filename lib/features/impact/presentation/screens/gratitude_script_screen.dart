@@ -170,6 +170,16 @@ class _GratitudeScriptScreenState extends State<GratitudeScriptScreen> {
     );
   }
 
+  bool _isCategoryPlaceholder(String? category) {
+    if (category == null) return true;
+    final c = category.trim().toLowerCase();
+    return c.isEmpty || 
+           c == 'your category' || 
+           c == 'general' || 
+           c == 'category' || 
+           c == 'select category';
+  }
+
   Widget _buildScriptCard(ImpactScriptData data) {
     final user = data.user;
     final summary = data.summary;
@@ -256,10 +266,9 @@ class _GratitudeScriptScreenState extends State<GratitudeScriptScreen> {
                 ),
                 TextSpan(
                   text:
-                      '. I run ${user.businessName ?? 'my business'}${user.category != null && user.category!.trim().isNotEmpty ? ' in the ' : '.'}',
+                      '. I run ${user.businessName ?? 'my business'}${!_isCategoryPlaceholder(user.category) ? ' in the ' : '.'}',
                 ),
-                if (user.category != null &&
-                    user.category!.trim().isNotEmpty) ...[
+                if (!_isCategoryPlaceholder(user.category)) ...[
                   TextSpan(
                     text: user.category,
                     style: const TextStyle(fontWeight: FontWeight.bold),
@@ -519,7 +528,7 @@ class _GratitudeScriptScreenState extends State<GratitudeScriptScreen> {
                   ),
                   pw.SizedBox(height: 24),
                   pw.Text(
-                    'My name is ${user.displayName}. I run ${user.businessName ?? 'my business'}${user.category != null && user.category!.trim().isNotEmpty ? ' in the ${user.category} category.' : '.'}',
+                    'My name is ${user.displayName}. I run ${user.businessName ?? 'my business'}${!_isCategoryPlaceholder(user.category) ? ' in the ${user.category} category.' : '.'}',
                     style: const pw.TextStyle(fontSize: 13, height: 1.7),
                   ),
                   pw.SizedBox(height: 16),
