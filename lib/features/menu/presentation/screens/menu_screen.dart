@@ -6,7 +6,6 @@ import 'package:share_plus/share_plus.dart';
 import 'package:unity/bloc/coin/coin_bloc.dart';
 import 'package:unity/bloc/coin/coin_event.dart';
 import 'package:unity/core/services/zoho_asap_service.dart';
-import 'package:unity/features/geo_nearby/presentation/screens/geo_nearby_screen.dart';
 import 'package:unity/features/meetings/presentation/screens/meeting_schedule_screen.dart';
 import 'package:unity/features/menu/presentation/bloc/menu_bloc.dart';
 import 'package:unity/features/menu/presentation/bloc/menu_event.dart';
@@ -22,6 +21,7 @@ import 'package:unity/screen/circulars_screen.dart';
 import 'package:unity/screen/event_gallery_screen.dart';
 import 'package:unity/screen/invoice_list_screen.dart';
 import 'package:unity/screen/settings_screen.dart';
+import 'package:unity/screen/event_videos_screen.dart';
 import 'package:unity/screen/timeline_feed_screen.dart';
 import 'package:unity/shared_widgets/shared_app_bar.dart';
 import 'package:unity/utils/dialog_utils.dart';
@@ -66,10 +66,7 @@ class MenuScreen extends StatelessWidget {
                         title: 'Videos',
                         onTap: () => _navigate(
                           context,
-                          const TimelineFeedScreen(
-                            showOnlyVideos: true,
-                            title: 'Videos',
-                          ),
+                          const EventVideosScreen(),
                         ),
                       ),
                       MenuItemTile(
@@ -130,12 +127,6 @@ class MenuScreen extends StatelessWidget {
                         icon: Iconsax.setting_2,
                         title: 'Settings',
                         onTap: () => _navigate(context, const SettingsScreen()),
-                      ),
-                      MenuItemTile(
-                        icon: Iconsax.location,
-                        title: 'Nearby Peers',
-                        onTap: () =>
-                            _navigate(context, const GeoNearbyScreen()),
                       ),
                       MenuItemTile(
                         icon: Iconsax.message_question,

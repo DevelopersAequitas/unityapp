@@ -37,10 +37,13 @@ class _EventGalleryScreenState extends State<EventGalleryScreen> {
     if (result['success'] == true) {
       final data = result['data'] as Map<String, dynamic>? ?? {};
       final items = data['items'] as List<dynamic>? ?? [];
+      const videosOnlyEventId = '019cfbce-9f86-723c-9e44-3bb86ceb4719';
       final events = items
           .whereType<Map<String, dynamic>>()
           .map(EventGallery.fromListJson)
-          .where((event) => event.imageCount > 0)
+          .where((event) =>
+              event.imageCount > 0 &&
+              event.id != videosOnlyEventId)
           .toList();
 
       setState(() {

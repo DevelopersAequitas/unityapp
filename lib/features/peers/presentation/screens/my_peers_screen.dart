@@ -5,7 +5,10 @@ import 'package:unity/features/peers/presentation/bloc/peers_bloc.dart';
 import 'package:unity/features/peers/presentation/bloc/peers_event.dart';
 import 'package:unity/features/peers/presentation/bloc/peers_state.dart';
 import 'package:unity/features/peers/data/repositories_impl/peers_repository_impl.dart';
+import 'package:unity/features/profile/presentation/bloc/profile_bloc.dart';
+import 'package:unity/features/profile/presentation/bloc/profile_event.dart';
 import 'package:unity/models/connection_model.dart';
+import 'package:unity/services/chat_service.dart';
 import 'package:unity/services/connection_service.dart';
 import 'package:unity/services/peer_service.dart';
 import 'package:unity/services/api_service.dart';
@@ -15,7 +18,9 @@ import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/widgets/peer_details_tile.dart';
 import 'package:unity/features/profile/presentation/screens/member_profile_screen.dart';
 import 'package:unity/features/peers/presentation/screens/peers_list_screen.dart';
-import 'package:unity/screen/chat_list_screen.dart';
+import 'package:unity/features/geo_nearby/presentation/screens/geo_nearby_screen.dart';
+import 'package:unity/screen/chat_screen.dart';
+import 'package:unity/models/chat_models.dart';
 
 enum PeersViewType { discover, connections, requests }
 
@@ -164,14 +169,14 @@ class _MyPeersScreenState extends State<MyPeersScreen> {
       childAspectRatio: 3.4,
       children: [
         _buildActionCard(
-          icon: Iconsax.messages_1,
-          label: 'Messages',
+          icon: Iconsax.location,
+          label: 'Near Me',
           color: const Color(0xFF6366F1),
           isSelected: false,
           onTap: () {
             Navigator.push(
               context,
-              MaterialPageRoute(builder: (context) => const ChatListScreen()),
+              MaterialPageRoute(builder: (context) => const GeoNearbyScreen()),
             );
           },
         ),
@@ -348,6 +353,9 @@ class _MyPeersScreenState extends State<MyPeersScreen> {
       );
     }
 
+    final connectedIds = state.connections.map((c) => c.id).toSet();
+    final sentRequestIds = state.sentRequests.map((r) => r.memberId).toSet();
+
     return SliverList(
       delegate: SliverChildBuilderDelegate((context, index) {
         final item = items[index];
@@ -362,9 +370,18 @@ class _MyPeersScreenState extends State<MyPeersScreen> {
           memberId = item.id;
         }
 
+        final isConnected = connectedIds.contains(memberId);
+        final isPending = sentRequestIds.contains(memberId);
+
         return PeerDetailsTile(
           member: item,
           showRank: false,
+          action: _buildPeerActions(
+            context,
+            memberId: memberId,
+            isConnected: isConnected,
+            isPending: isPending,
+          ),
           onTap: () {
             Navigator.push(
               context,
@@ -376,6 +393,84 @@ class _MyPeersScreenState extends State<MyPeersScreen> {
         );
       }, childCount: items.length),
     );
+  }
+
+  Widget _buildPeerActions(
+    BuildContext context, {
+    required String memberId,
+    required bool isConnected,
+    required bool isPending,
+  }) {
+    if (isConnected) {
+      return IconButton(
+        icon: const Icon(Iconsax.message, size: 22),
+        color: AppColor.primary,
+        tooltip: 'Message',
+        constraints: const BoxConstraints(),
+        padding: const EdgeInsets.all(6),
+        onPressed: () => _openChat(context, memberId),
+      );
+    }
+
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        IconButton(
+          icon: Icon(
+            isPending ? Iconsax.timer : Icons.handshake_outlined,
+            size: 22,
+          ),
+          color: isPending ? AppColor.textSecondary : AppColor.primary,
+          tooltip: isPending ? 'Request Sent' : 'Connect',
+          constraints: const BoxConstraints(),
+          padding: const EdgeInsets.all(6),
+          onPressed: isPending
+              ? null
+              : () {
+                  context.read<ProfileBloc>().add(ConnectUserEvent(memberId));
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Connection request sent')),
+                  );
+                  context.read<PeersBloc>().add(
+                    const LoadPeersData(forceRefresh: true),
+                  );
+                },
+        ),
+        const SizedBox(width: 4),
+        IconButton(
+          icon: const Icon(Iconsax.user_add, size: 22),
+          color: AppColor.primaryLight,
+          tooltip: 'Follow',
+          constraints: const BoxConstraints(),
+          padding: const EdgeInsets.all(6),
+          onPressed: () {
+            context.read<ProfileBloc>().add(ToggleFollowEvent(memberId));
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('Following')),
+            );
+          },
+        ),
+      ],
+    );
+  }
+
+  Future<void> _openChat(BuildContext context, String memberId) async {
+    try {
+      final chatService = ChatService();
+      final chat = await chatService.createOrGetChatWithUser(memberId);
+      if (context.mounted) {
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (context) => ChatScreen(chat: chat)),
+        );
+      }
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Error opening chat: $e')),
+        );
+      }
+    }
   }
 
   dynamic _getProp(dynamic obj, String propName) {
