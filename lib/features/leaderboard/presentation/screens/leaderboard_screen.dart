@@ -4,6 +4,7 @@ import 'package:unity/features/leaderboard/presentation/bloc/leaderboard_bloc.da
 import 'package:unity/features/leaderboard/presentation/bloc/leaderboard_event.dart';
 import 'package:unity/features/leaderboard/presentation/bloc/leaderboard_state.dart';
 import 'package:unity/features/leaderboard/presentation/screens/how_to_earn_coins_screen.dart';
+import 'package:unity/shared_widgets/shared_app_bar.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:intl/intl.dart';
 import 'package:unity/services/auth_storage.dart';
@@ -61,10 +62,9 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
 
     return Scaffold(
       backgroundColor: bgEnd,
-      appBar: AppBar(
+      appBar: SharedAppBar(
         backgroundColor: bgStart,
         elevation: 0,
-        scrolledUnderElevation: 0,
         leading: IconButton(
           icon: const Icon(
             Icons.arrow_back_ios_new,

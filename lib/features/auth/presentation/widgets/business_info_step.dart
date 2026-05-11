@@ -21,6 +21,7 @@ class _BusinessInfoStepState extends State<BusinessInfoStep> {
   final _formKey = GlobalKey<FormState>();
   CategoryModel? _selectedMainCategory;
   CategoryModel? _selectedSubCategory;
+  late final TextEditingController _businessNameController;
   late final TextEditingController _mainCategoryController;
   late final TextEditingController _subCategoryController;
   late final TextEditingController _referralController;
@@ -29,6 +30,7 @@ class _BusinessInfoStepState extends State<BusinessInfoStep> {
   void initState() {
     super.initState();
     final params = context.read<RegisterBloc>().state.params;
+    _businessNameController = TextEditingController(text: params.businessName);
     _mainCategoryController = TextEditingController();
     _subCategoryController = TextEditingController();
     _referralController = TextEditingController(text: params.referralCode);
@@ -39,6 +41,7 @@ class _BusinessInfoStepState extends State<BusinessInfoStep> {
 
   @override
   void dispose() {
+    _businessNameController.dispose();
     _mainCategoryController.dispose();
     _subCategoryController.dispose();
     _referralController.dispose();
@@ -49,6 +52,7 @@ class _BusinessInfoStepState extends State<BusinessInfoStep> {
     if (_formKey.currentState!.validate()) {
       context.read<RegisterBloc>().add(
         UpdateBusinessInfo(
+          businessName: _businessNameController.text.trim(),
           mainBusinessCategoryId: _selectedMainCategory?.id.toString() ?? '',
           businessCategoryId: _selectedSubCategory?.id.toString() ?? '',
           referralCode: _referralController.text.trim(),
@@ -67,6 +71,15 @@ class _BusinessInfoStepState extends State<BusinessInfoStep> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              CustomTextField(
+                controller: _businessNameController,
+                label: 'Business Name',
+                hint: 'Enter your business name',
+                validator: (value) => value?.isEmpty ?? true
+                    ? 'Business name is required'
+                    : null,
+              ),
+              const SizedBox(height: 16),
               _buildDropdownLabel('Main Business Category'),
               const SizedBox(height: 8),
               _buildSearchableDropdown(

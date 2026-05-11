@@ -41,6 +41,69 @@ class CircleJoinCategoryHierarchy extends StatelessWidget {
       );
     }
 
+    // If sectors are empty, nothing to show
+    if (state.sectors.isEmpty) return const SizedBox();
+
+    // Logic: Only show ONE dropdown at a time (the deepest relevant one)
+    // If a sector is already selected (e.g. matched from circle), we don't show it
+    // because it's already visible in the "Circle Details" card.
+
+    Widget? activeDropdown;
+
+    if (state.selectedIndustry != null &&
+        state.selectedIndustry!.children.isNotEmpty) {
+      // Level 3: Role
+      activeDropdown = _buildDropdown(
+        context: context,
+        label: 'Choose Role',
+        isLocked: false,
+        value: state.selectedRole,
+        items: state.selectedIndustry!.children,
+        onChanged: (val) =>
+            context.read<CircleJoinBloc>().add(SelectRoleEvent(val)),
+        hintText: 'Select a role',
+      );
+    } else if (state.selectedSector != null &&
+        state.selectedSector!.children.isNotEmpty) {
+      // Level 2: Industry (Show this as 'Category' since Sector is hidden)
+      activeDropdown = _buildDropdown(
+        context: context,
+        label: 'Choose Sub Category',
+        isLocked: false,
+        value: state.selectedIndustry,
+        items: state.selectedSector!.children,
+        onChanged: (val) =>
+            context.read<CircleJoinBloc>().add(SelectIndustryEvent(val)),
+        hintText: 'Select a sub category',
+      );
+    } else if (state.selectedSector == null) {
+      // Level 1: Sector
+      activeDropdown = _buildDropdown(
+        context: context,
+        label: 'Choose Sector',
+        isLocked: false,
+        value: state.selectedSector,
+        items: state.sectors,
+        onChanged: (val) =>
+            context.read<CircleJoinBloc>().add(SelectSectorEvent(val)),
+        hintText: 'Select a sector',
+      );
+    } else if (state.sectors.isNotEmpty && state.sectors.first.level == 4) {
+      // Flat Level 4 list
+      activeDropdown = _buildDropdown(
+        context: context,
+        label: '',
+        isLocked: false,
+        value: state.selectedRole,
+        items: state.sectors,
+        onChanged: (val) =>
+            context.read<CircleJoinBloc>().add(SelectRoleEvent(val)),
+        hintText: 'Select a category',
+      );
+    }
+
+    if (activeDropdown == null) return const SizedBox();
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -53,58 +116,13 @@ class CircleJoinCategoryHierarchy extends StatelessWidget {
             ),
             const SizedBox(width: 8),
             Text(
-              'Select Hierarchy',
+              'Select Category',
               style: AppTypography.label.copyWith(color: AppColor.textPrimary),
             ),
           ],
         ),
         const SizedBox(height: 16),
-
-        // Level 1: Sector
-        _buildDropdown(
-          context: context,
-          label: 'Sector',
-          isLocked: state.isSectorLocked,
-          value: state.selectedSector,
-          items: state.sectors,
-          onChanged: (val) =>
-              context.read<CircleJoinBloc>().add(SelectSectorEvent(val)),
-          hintText: state.isSectorLocked
-              ? 'Circle Base Category'
-              : 'Select Sector',
-        ),
-
-        // Level 2: Industry
-        if (state.selectedSector != null &&
-            state.selectedSector!.children.isNotEmpty) ...[
-          const SizedBox(height: 16),
-          _buildDropdown(
-            context: context,
-            label: 'Industry',
-            isLocked: false,
-            value: state.selectedIndustry,
-            items: state.selectedSector!.children,
-            onChanged: (val) =>
-                context.read<CircleJoinBloc>().add(SelectIndustryEvent(val)),
-            hintText: 'Select Industry',
-          ),
-        ],
-
-        // Level 3: Role / Specialization
-        if (state.selectedIndustry != null &&
-            state.selectedIndustry!.children.isNotEmpty) ...[
-          const SizedBox(height: 16),
-          _buildDropdown(
-            context: context,
-            label: 'Role / Specialization',
-            isLocked: false,
-            value: state.selectedRole,
-            items: state.selectedIndustry!.children,
-            onChanged: (val) =>
-                context.read<CircleJoinBloc>().add(SelectRoleEvent(val)),
-            hintText: 'Select Role',
-          ),
-        ],
+        activeDropdown,
       ],
     );
   }

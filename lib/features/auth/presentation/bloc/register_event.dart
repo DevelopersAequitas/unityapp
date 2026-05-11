@@ -27,18 +27,25 @@ class UpdatePersonalInfo extends RegisterEvent {
 }
 
 class UpdateBusinessInfo extends RegisterEvent {
+  final String businessName;
   final String mainBusinessCategoryId;
   final String businessCategoryId;
   final String referralCode;
 
   const UpdateBusinessInfo({
+    required this.businessName,
     required this.mainBusinessCategoryId,
     required this.businessCategoryId,
     required this.referralCode,
   });
 
   @override
-  List<Object?> get props => [mainBusinessCategoryId, businessCategoryId, referralCode];
+  List<Object?> get props => [
+        businessName,
+        mainBusinessCategoryId,
+        businessCategoryId,
+        referralCode,
+      ];
 }
 
 class SubmitRegistration extends RegisterEvent {

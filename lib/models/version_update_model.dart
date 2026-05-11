@@ -43,12 +43,21 @@ class VersionUpdateModel {
   /// Check if force update is required
   /// Force update whenever any update is available (current < latest)
   bool get isForceUpdateRequired {
-    // If we have both versions, compare them directly
-    if (currentVersion != null && latestVersion != null) {
-      return compareVersions(currentVersion!, latestVersion!) < 0;
+    // 1. If current version is below the minimum required version, it's a force update
+    if (currentVersion != null && minVersion != null) {
+      if (compareVersions(currentVersion!, minVersion!) < 0) return true;
     }
-    // Fallback: check backend update_type flag
-    return updateType?.toLowerCase() == 'force';
+
+    // 2. Otherwise, check the update_type flag from backend
+    // Only force if type is 'force' AND there is a newer version
+    if (updateType?.toLowerCase() == 'force') {
+      if (currentVersion != null && latestVersion != null) {
+        return compareVersions(currentVersion!, latestVersion!) < 0;
+      }
+      return true;
+    }
+
+    return false;
   }
 
   /// Check if optional update is available

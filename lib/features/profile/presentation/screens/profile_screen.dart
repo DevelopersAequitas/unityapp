@@ -61,6 +61,7 @@ class _ProfileScreenState extends State<ProfileScreen>
 
   int _selectedTemplateIndex = 0; // 0: Professional, 1: Modern
   bool _isDownloading = false;
+  bool _isExiting = false;
 
   double _scaleFor(double val) {
     final w = MediaQuery.sizeOf(context).width;
@@ -101,113 +102,179 @@ class _ProfileScreenState extends State<ProfileScreen>
       bloc.add(const LoadProfileEvent(isOwnProfile: true));
     }
 
-    return Scaffold(
-      backgroundColor: AppColor.background,
-      appBar: SharedAppBar(
-        titleText: 'Profile',
-        actions: [
-          if (widget.isOwnProfile)
-            BlocBuilder<HomeBloc, HomeState>(
-              builder: (context, homeState) {
-                final count = homeState.meetingRequestsCount;
-                return Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    IconButton(
-                      icon: const Icon(
-                        Iconsax.menu_1,
-                        color: AppColor.textPrimary,
-                        size: 24,
-                      ),
-                      onPressed: () => Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => const MenuScreen(),
-                        ),
-                      ),
-                    ),
-                    if (count > 0)
-                      Positioned(
-                        right: 8,
-                        top: 8,
-                        child: Container(
-                          padding: const EdgeInsets.all(4),
-                          decoration: const BoxDecoration(
-                            color: Colors.red,
-                            shape: BoxShape.circle,
-                          ),
-                          constraints: const BoxConstraints(
-                            minWidth: 16,
-                            minHeight: 16,
-                          ),
-                          child: Text(
-                            count > 9 ? '9+' : count.toString(),
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 10,
-                              fontWeight: FontWeight.bold,
-                            ),
-                            textAlign: TextAlign.center,
-                          ),
-                        ),
-                      ),
-                  ],
-                );
-              },
-            ),
-        ],
-      ),
-      body: BlocConsumer<ProfileBloc, ProfileState>(
-        listener: (context, state) {
-          if (state is ProfileError) {
-            ScaffoldMessenger.of(
-              context,
-            ).showSnackBar(SnackBar(content: Text(state.message)));
-          }
-        },
-        builder: (context, state) {
-          if (state is ProfileLoading) {
-            return ProfileShimmer(scaleFor: _scaleFor);
-          }
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) async {
+        if (_isExiting) return;
 
-          if (state is ProfileSuccess) {
-            return Stack(
-              children: [
-                // Hidden share card for image generation
-                Positioned(
-                  left: -9999, // Off-screen
-                  child: RepaintBoundary(
-                    key: _shareKey,
-                    child: Padding(
-                      padding: const EdgeInsets.all(
-                        40.0,
-                      ), // Prevent shadow cutoff
-                      child: _selectedTemplateIndex == 0
-                          ? ProfileShareCard(
-                              profile: state.profile,
-                              connectionsOverride: state.totalConnections,
-                            )
-                          : ProfileModernShareCard(
-                              profile: state.profile,
-                              connectionsOverride: state.totalConnections,
-                            ),
-                    ),
+        // Only force completion if it's the user's own profile and it's incomplete
+        final currentState = context.read<ProfileBloc>().state;
+        bool isIncomplete = false;
+        if (widget.isOwnProfile && currentState is ProfileSuccess) {
+          isIncomplete = !currentState.profile.isComplete;
+        }
+
+        if (!isIncomplete) {
+          _isExiting = true;
+          Navigator.pop(context);
+          return;
+        }
+
+        final bool? shouldExit = await showDialog<bool>(
+          context: context,
+          builder: (context) => AlertDialog(
+            backgroundColor: AppColor.background,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+            ),
+            title: const Text('Profile Incomplete'),
+            content: const Text(
+              'Your profile is not yet complete. A complete profile helps you connect better with peers. Would you like to complete it now or exit anyway?',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context, false),
+                child: Text(
+                  'Complete Profile',
+                  style: TextStyle(
+                    color: AppColor.primary,
+                    fontWeight: FontWeight.bold,
                   ),
                 ),
-                _buildProfileContent(context, state),
-                if (state.isDownloadingImage || _isDownloading)
-                  Container(
-                    color: Colors.black.withValues(alpha: 0.3),
-                    child: const Center(
-                      child: CircularProgressIndicator(color: Colors.white),
+              ),
+              TextButton(
+                onPressed: () => Navigator.pop(context, true),
+                child: const Text(
+                  'Exit Anyway',
+                  style: TextStyle(color: Colors.red),
+                ),
+              ),
+            ],
+          ),
+        );
+
+        if (shouldExit == true && mounted) {
+          _isExiting = true;
+          Navigator.pop(context);
+        } else if (shouldExit == false && mounted) {
+          // User clicked "Complete Profile"
+          if (currentState is ProfileSuccess) {
+            _onEditProfile(currentState.profile);
+          }
+        }
+      },
+      child: Scaffold(
+        backgroundColor: AppColor.background,
+        appBar: SharedAppBar(
+          titleText: 'Profile',
+          leading: IconButton(
+            icon: const Icon(Iconsax.arrow_left_2),
+            onPressed: () => Navigator.maybePop(context),
+          ),
+          actions: [
+            if (widget.isOwnProfile)
+              BlocBuilder<HomeBloc, HomeState>(
+                builder: (context, homeState) {
+                  final count = homeState.meetingRequestsCount;
+                  return Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      IconButton(
+                        icon: const Icon(
+                          Iconsax.menu_1,
+                          color: AppColor.textPrimary,
+                          size: 24,
+                        ),
+                        onPressed: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => const MenuScreen(),
+                          ),
+                        ),
+                      ),
+                      if (count > 0)
+                        Positioned(
+                          right: 8,
+                          top: 8,
+                          child: Container(
+                            padding: const EdgeInsets.all(4),
+                            decoration: const BoxDecoration(
+                              color: Colors.red,
+                              shape: BoxShape.circle,
+                            ),
+                            constraints: const BoxConstraints(
+                              minWidth: 16,
+                              minHeight: 16,
+                            ),
+                            child: Text(
+                              count > 9 ? '9+' : count.toString(),
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 10,
+                                fontWeight: FontWeight.bold,
+                              ),
+                              textAlign: TextAlign.center,
+                            ),
+                          ),
+                        ),
+                    ],
+                  );
+                },
+              ),
+          ],
+        ),
+        body: BlocConsumer<ProfileBloc, ProfileState>(
+          listener: (context, state) {
+            if (state is ProfileError) {
+              ScaffoldMessenger.of(
+                context,
+              ).showSnackBar(SnackBar(content: Text(state.message)));
+            }
+          },
+          builder: (context, state) {
+            if (state is ProfileLoading) {
+              return ProfileShimmer(scaleFor: _scaleFor);
+            }
+
+            if (state is ProfileSuccess) {
+              return Stack(
+                children: [
+                  // Hidden share card for image generation
+                  Positioned(
+                    left: -9999, // Off-screen
+                    child: RepaintBoundary(
+                      key: _shareKey,
+                      child: Padding(
+                        padding: const EdgeInsets.all(
+                          40.0,
+                        ), // Prevent shadow cutoff
+                        child: _selectedTemplateIndex == 0
+                            ? ProfileShareCard(
+                                profile: state.profile,
+                                connectionsOverride: state.totalConnections,
+                              )
+                            : ProfileModernShareCard(
+                                profile: state.profile,
+                                connectionsOverride: state.totalConnections,
+                              ),
+                      ),
                     ),
                   ),
-              ],
-            );
-          }
+                  _buildProfileContent(context, state),
+                  if (state.isDownloadingImage || _isDownloading)
+                    Container(
+                      color: Colors.black.withValues(alpha: 0.3),
+                      child: const Center(
+                        child: CircularProgressIndicator(color: Colors.white),
+                      ),
+                    ),
+                ],
+              );
+            }
 
-          return const Center(child: Text('Something went wrong'));
-        },
+            return const Center(child: Text('Something went wrong'));
+          },
+        ),
       ),
     );
   }

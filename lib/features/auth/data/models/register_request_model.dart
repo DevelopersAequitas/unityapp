@@ -8,6 +8,7 @@ class RegisterRequestModel {
       'display_name': params.displayName,
       'email': params.email,
       'phone': params.phone,
+      'business_name': params.businessName,
       'city_id': params.cityId,
       'city_of_residence': params.cityOfResidence,
       'main_business_category_id': params.mainBusinessCategoryId,

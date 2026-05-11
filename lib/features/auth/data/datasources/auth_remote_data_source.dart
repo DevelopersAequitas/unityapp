@@ -51,7 +51,19 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
 
     if (response.statusCode == 200) {
       final data = jsonDecode(response.body);
-      final items = data['data']['items'] as List;
+      
+      List? items;
+      if (data is Map && data['data'] != null) {
+        final dataObject = data['data'];
+        if (dataObject is Map) {
+          items = dataObject['items'] ?? dataObject['categories'];
+        } else if (dataObject is List) {
+          items = dataObject;
+        }
+      }
+      
+      if (items == null) return [];
+      
       return items.map((e) => CategoryModel.fromJson(e)).toList();
     } else {
       throw Exception(apiService.extractErrorMessage(response));
@@ -67,7 +79,25 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
 
     if (response.statusCode == 200) {
       final data = jsonDecode(response.body);
-      final items = data['data']['level4_categories'] as List;
+      
+      List? items;
+      
+      // Try root level4_categories (per user snippet)
+      if (data is Map && data.containsKey('level4_categories')) {
+        items = data['level4_categories'];
+      } 
+      // Try nested data -> level4_categories or items
+      else if (data is Map && data['data'] != null) {
+        final dataObject = data['data'];
+        if (dataObject is Map) {
+          items = dataObject['level4_categories'] ?? dataObject['items'];
+        } else if (dataObject is List) {
+          items = dataObject;
+        }
+      }
+      
+      if (items == null) return [];
+      
       return items.map((e) => CategoryModel.fromJson(e)).toList();
     } else {
       throw Exception(apiService.extractErrorMessage(response));

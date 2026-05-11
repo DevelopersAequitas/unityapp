@@ -38,6 +38,7 @@ class RegisterBloc extends Bloc<RegisterEvent, RegisterState> {
 
   void _onUpdateBusinessInfo(UpdateBusinessInfo event, Emitter<RegisterState> emit) {
     final updatedParams = state.params.copyWith(
+      businessName: event.businessName,
       mainBusinessCategoryId: event.mainBusinessCategoryId,
       businessCategoryId: event.businessCategoryId,
       referralCode: event.referralCode,
@@ -80,6 +81,9 @@ class RegisterBloc extends Bloc<RegisterEvent, RegisterState> {
   }
 
   Future<void> _onFetchSubCategories(FetchSubCategories event, Emitter<RegisterState> emit) async {
+    // Clear sub-categories while fetching new ones
+    emit(state.copyWith(subCategories: []));
+    
     final result = await getSubCategoriesUseCase(event.mainCategoryId);
     if (result.isSuccess) {
       emit(state.copyWith(subCategories: result.successData));
