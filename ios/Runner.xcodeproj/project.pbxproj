@@ -200,7 +200,7 @@
 				9705A1C41CF9048500538489 /* Embed Frameworks */,
 				3B06AD1E1E4923F5004D2608 /* Thin Binary */,
 				CEA063A1F12D2EBDDAE8E3D9 /* [CP] Embed Pods Frameworks */,
-				F1A2B3C4D5E6F7890A1B2C3D /* [CP] Copy Razorpay dSYMs */,
+				F1A2B3C4D5E6F7890A1B2C3D /* [CP] Copy Required dSYMs */,
 				6D36AE0AF86699E7F41B8B77 /* [CP] Copy Pods Resources */,
 			);
 			buildRules = (
@@ -382,19 +382,19 @@
 			shellScript = "\"${PODS_ROOT}/Target Support Files/Pods-Runner/Pods-Runner-frameworks.sh\"\n";
 			showEnvVarsInLog = 0;
 		};
-		F1A2B3C4D5E6F7890A1B2C3D /* [CP] Copy Razorpay dSYMs */ = {
+		F1A2B3C4D5E6F7890A1B2C3D /* [CP] Copy Required dSYMs */ = {
 			isa = PBXShellScriptBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
 			);
 			inputPaths = (
 			);
-			name = "[CP] Copy Razorpay dSYMs";
+			name = "[CP] Copy Required dSYMs";
 			outputPaths = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "if [[ \"${CONFIGURATION}\" != \"Release\" && \"${CONFIGURATION}\" != \"Profile\" ]]; then\n  exit 0\nfi\n\nif [[ \"${PLATFORM_NAME}\" == *\"simulator\"* ]]; then\n  exit 0\nfi\n\nif [ -z \"${DWARF_DSYM_FOLDER_PATH:-}\" ]; then\n  echo \"Skipping Razorpay dSYM copy because DWARF_DSYM_FOLDER_PATH is not set.\"\n  exit 0\nfi\n\ncopy_dsym() {\n  local source=\"$1\"\n  if [ -d \"$source\" ]; then\n    echo \"Copying $(basename \"$source\") into ${DWARF_DSYM_FOLDER_PATH}\"\n    rsync --delete -av \"$source\" \"${DWARF_DSYM_FOLDER_PATH}\"\n  fi\n}\n\ncopy_dsym \"${PODS_ROOT}/razorpay-core-pod/Pod/core/Razorpay.xcframework/ios-arm64/dSYMs/Razorpay.framework.dSYM\"\ncopy_dsym \"${PODS_ROOT}/razorpay-core-pod/Pod/core/RazorpayCore.xcframework/ios-arm64/dSYMs/RazorpayCore.framework.dSYM\"\ncopy_dsym \"${PODS_ROOT}/razorpay-pod/Pod/RazorpayStandard.xcframework/ios-arm64/dSYMs/RazorpayStandard.framework.dSYM\"\n";
+			shellScript = "if [[ \"${CONFIGURATION}\" != \"Release\" && \"${CONFIGURATION}\" != \"Profile\" ]]; then\n  exit 0\nfi\n\nif [[ \"${PLATFORM_NAME}\" == *\"simulator\"* ]]; then\n  exit 0\nfi\n\nif [ -z \"${DWARF_DSYM_FOLDER_PATH:-}\" ]; then\n  echo \"Skipping required dSYM copy because DWARF_DSYM_FOLDER_PATH is not set.\"\n  exit 0\nfi\n\ncopy_dsym() {\n  local source=\"$1\"\n  if [ -d \"$source\" ]; then\n    echo \"Copying $(basename \"$source\") into ${DWARF_DSYM_FOLDER_PATH}\"\n    rsync --delete -av \"$source\" \"${DWARF_DSYM_FOLDER_PATH}\"\n  fi\n}\n\ngenerate_dsym() {\n  local binary=\"$1\"\n  local output=\"$2\"\n  if [ -f \"$binary\" ]; then\n    echo \"Generating $(basename \"$output\") into ${DWARF_DSYM_FOLDER_PATH}\"\n    rm -rf \"$output\"\n    dsymutil \"$binary\" -o \"$output\"\n  fi\n}\n\nnative_assets_dir=\"${FLUTTER_APPLICATION_PATH:-${SRCROOT}/..}/build/native_assets/ios\"\ngenerate_dsym \"${native_assets_dir}/objective_c.framework/objective_c\" \"${DWARF_DSYM_FOLDER_PATH}/objective_c.framework.dSYM\"\n\ncopy_dsym \"${PODS_ROOT}/razorpay-core-pod/Pod/core/Razorpay.xcframework/ios-arm64/dSYMs/Razorpay.framework.dSYM\"\ncopy_dsym \"${PODS_ROOT}/razorpay-core-pod/Pod/core/RazorpayCore.xcframework/ios-arm64/dSYMs/RazorpayCore.framework.dSYM\"\ncopy_dsym \"${PODS_ROOT}/razorpay-pod/Pod/RazorpayStandard.xcframework/ios-arm64/dSYMs/RazorpayStandard.framework.dSYM\"\n";
 			showEnvVarsInLog = 0;
 		};
 /* End PBXShellScriptBuildPhase section */
@@ -520,7 +520,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.7.13;
+				MARKETING_VERSION = 1.7.14;
 				PRODUCT_BUNDLE_IDENTIFIER = com.brapps.pgu;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
@@ -728,7 +728,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.7.13;
+				MARKETING_VERSION = 1.7.14;
 				PRODUCT_BUNDLE_IDENTIFIER = com.brapps.pgu;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
@@ -763,7 +763,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.7.13;
+				MARKETING_VERSION = 1.7.14;
 				PRODUCT_BUNDLE_IDENTIFIER = com.brapps.pgu;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";

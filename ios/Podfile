@@ -59,13 +59,15 @@ post_install do |installer|
     end
   end
 
-  phase_name = '[CP] Copy Razorpay dSYMs'
+  phase_name = '[CP] Copy Required dSYMs'
+  legacy_phase_name = '[CP] Copy Razorpay dSYMs'
   installer.aggregate_targets.map(&:user_project).uniq.each do |project|
     project.native_targets.each do |target|
       next unless target.name == 'Runner'
 
-      phase = target.shell_script_build_phases.find { |build_phase| build_phase.name == phase_name }
+      phase = target.shell_script_build_phases.find { |build_phase| [phase_name, legacy_phase_name].include?(build_phase.name) }
       phase ||= target.new_shell_script_build_phase(phase_name)
+      phase.name = phase_name
       target.build_phases << phase unless target.build_phases.include?(phase)
       phase.shell_path = '/bin/sh'
       phase.shell_script = <<-'SCRIPT'
@@ -78,7 +80,7 @@ if [[ "${PLATFORM_NAME}" == *"simulator"* ]]; then
 fi
 
 if [ -z "${DWARF_DSYM_FOLDER_PATH:-}" ]; then
-  echo "Skipping Razorpay dSYM copy because DWARF_DSYM_FOLDER_PATH is not set."
+  echo "Skipping required dSYM copy because DWARF_DSYM_FOLDER_PATH is not set."
   exit 0
 fi
 
@@ -89,6 +91,19 @@ copy_dsym() {
     rsync --delete -av "$source" "${DWARF_DSYM_FOLDER_PATH}"
   fi
 }
+
+generate_dsym() {
+  local binary="$1"
+  local output="$2"
+  if [ -f "$binary" ]; then
+    echo "Generating $(basename "$output") into ${DWARF_DSYM_FOLDER_PATH}"
+    rm -rf "$output"
+    dsymutil "$binary" -o "$output"
+  fi
+}
+
+native_assets_dir="${FLUTTER_APPLICATION_PATH:-${SRCROOT}/..}/build/native_assets/ios"
+generate_dsym "${native_assets_dir}/objective_c.framework/objective_c" "${DWARF_DSYM_FOLDER_PATH}/objective_c.framework.dSYM"
 
 copy_dsym "${PODS_ROOT}/razorpay-core-pod/Pod/core/Razorpay.xcframework/ios-arm64/dSYMs/Razorpay.framework.dSYM"
 copy_dsym "${PODS_ROOT}/razorpay-core-pod/Pod/core/RazorpayCore.xcframework/ios-arm64/dSYMs/RazorpayCore.framework.dSYM"
