@@ -1,5 +1,4 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:equatable/equatable.dart';
 import 'package:unity/features/circle_join/domain/entities/circle_category.dart';
 import 'package:unity/features/circle_join/domain/repositories/circle_join_repository.dart';
 
@@ -94,30 +93,66 @@ class CircleJoinBloc extends Bloc<CircleJoinEvent, CircleJoinState> {
 
   CircleJoinBloc(this._repository) : super(CircleJoinState()) {
     on<FetchCategoriesEvent>((event, emit) async {
-      emit(state.copyWith(isLoading: true));
-      final categories = await _repository.getAvailableCategories(event.circleId);
+      emit(state.copyWith(
+        isLoading: true,
+        selectedSector: null,
+        clearIndustry: true,
+        clearRole: true,
+      ));
       
+      List<CircleCategoryEntity> categories = [];
       CircleCategoryEntity? selectedSector;
-      
-      // 1. Try matching by ID if provided
+
+      // 1. If we have a specific category ID from the circle, fetch its details/children directly
       if (event.defaultSectorId != null) {
-        try {
-          selectedSector = categories.firstWhere((s) => s.id == event.defaultSectorId);
-        } catch (_) {}
+        final subCats = await _repository.getSubCategories(event.defaultSectorId!);
+        if (subCats.isNotEmpty) {
+          // If the API returned Level 4s directly, we use them
+          if (subCats.first.level == 4) {
+            categories = subCats;
+          } else {
+            // Otherwise, we treat them as the top level for this circle
+            categories = subCats;
+          }
+          
+          // Try to find the sector in the returned list or use the list as children
+          try {
+            selectedSector = categories.firstWhere((s) => s.id == event.defaultSectorId);
+          } catch (_) {
+            // If not found in list, maybe the list IS the children of the sector
+            // We create a dummy sector to hold these children
+            selectedSector = CircleCategoryEntity(
+              id: event.defaultSectorId!,
+              name: event.defaultSectorName ?? 'Category',
+              level: 1,
+              children: categories,
+            );
+          }
+        }
       }
 
-      // 2. Try matching by Name if no ID match found
-      if (selectedSector == null && event.defaultSectorName != null && event.defaultSectorName!.isNotEmpty) {
-        final query = event.defaultSectorName!.toLowerCase();
-        try {
-          selectedSector = categories.firstWhere(
-            (s) => s.name.toLowerCase().contains(query) ||
-                   query.contains(s.name.toLowerCase()) ||
-                   s.slug?.toLowerCase() == query ||
-                   s.circleKey?.toLowerCase() == query,
-          );
-        } catch (_) {
-          // No match found
+      // 2. Fallback to global categories if needed or to find the sector object
+      if (categories.isEmpty) {
+        categories = await _repository.getAvailableCategories(event.circleId);
+        
+        // Try matching by ID
+        if (selectedSector == null && event.defaultSectorId != null) {
+          try {
+            selectedSector = categories.firstWhere((s) => s.id == event.defaultSectorId);
+          } catch (_) {}
+        }
+
+        // Try matching by Name
+        if (selectedSector == null && event.defaultSectorName != null && event.defaultSectorName!.isNotEmpty) {
+          final query = event.defaultSectorName!.toLowerCase();
+          try {
+            selectedSector = categories.firstWhere(
+              (s) => s.name.toLowerCase().contains(query) ||
+                     query.contains(s.name.toLowerCase()) ||
+                     s.slug?.toLowerCase() == query ||
+                     s.circleKey?.toLowerCase() == query,
+            );
+          } catch (_) {}
         }
       }
 
@@ -127,6 +162,8 @@ class CircleJoinBloc extends Bloc<CircleJoinEvent, CircleJoinState> {
         selectedSector: selectedSector,
         isSectorLocked: selectedSector != null,
         circleBaseCategory: event.defaultSectorName,
+        clearIndustry: true,
+        clearRole: true,
       ));
     });
 

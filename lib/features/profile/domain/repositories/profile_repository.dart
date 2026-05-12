@@ -12,6 +12,7 @@ abstract class ProfileRepository {
   Future<String?> getReferralCode();
   Future<String?> generateReferralCode();
   Future<List<CircleJoinEntity>> getJoinedCircles();
+  Future<int> getMyFollowersCount();
   Future<void> updateProfile({
     required String firstName,
     required String lastName,
@@ -31,8 +32,55 @@ abstract class ProfileRepository {
     String? website,
     String? profilePhotoId,
     String? coverPhotoId,
+    
+    // New fields
+    String? businessType,
+    String? state,
+    String? country,
+    String? preferredLanguage,
+    String? businessSubCategory,
+    String? companyType,
+    int? yearOfEstablishment,
+    String? annualRevenueRange,
+    String? numberOfEmployees,
+    String? gstNumber,
+    String? businessWebsite,
+    String? superpower,
+    List<String>? iCanHelpWith,
+    List<String>? iAmLookingFor,
+    List<String>? businessKeywords,
+    String? productsServicesOffered,
+    String? secondaryMobile,
+    String? linkedinProfile,
+    String? instagramHandle,
+    String? twitterHandle,
+    String? facebookProfile,
+    String? youtubeChannel,
+    String? otherWebsite,
+    String? contactVisibility,
+    String? businessAddress,
+    String? businessCity,
+    String? businessState,
+    String? businessPincode,
+    String? businessCountry,
+    double? googleMapsLatitude,
+    double? googleMapsLongitude,
+    List<String>? industriesOfInterest,
+    List<String>? collaborationGoals,
+    String? preferredMeetingFormat,
+    bool? willingToMentor,
+    bool? openToCrossCityCollaboration,
+    bool? openToSpeakingAtEvents,
   });
   Future<String> uploadFile(File file);
   Future<File?> downloadImageFromUrl(String url);
   ProfileEntity? getCachedProfile();
+  Future<void> updateOnlineStatus(bool isOnline);
+  Future<List<Map<String, dynamic>>> getConnectionsOnlineStatus();
+  Future<void> followUser(String userId);
+  Future<void> connectUser(String userId);
+  Future<void> blockUser(String userId);
+  Future<void> unblockUser(String userId);
+  Future<void> removeConnection(String userId);
+  Future<void> cancelConnectionRequest(String userId);
 }

@@ -8,9 +8,12 @@ import 'package:unity/features/home/presentation/bloc/home_state.dart';
 import 'package:unity/bloc/post_feed/post_feed_bloc.dart';
 import 'package:unity/bloc/post_feed/post_feed_event.dart';
 import 'package:unity/features/profile/presentation/bloc/profile_event.dart';
-import 'package:unity/screen/my_connections_screen.dart';
+import 'package:unity/features/profile/presentation/bloc/user_status/user_status_bloc.dart';
+import 'package:unity/features/profile/presentation/bloc/user_status/user_status_event.dart';
+import 'package:unity/features/peers/presentation/screens/my_peers_screen.dart';
+import 'package:unity/features/profile/presentation/screens/profile_screen.dart';
 import 'package:unity/screen/feed_screen.dart';
-import 'package:unity/screen/latest_updates_screen.dart';
+import 'package:unity/features/highlights/presentation/screens/highlights_screen.dart';
 import 'package:unity/widgets/bottom_nav_bar.dart';
 import 'package:unity/widgets/activities_bottom_sheet.dart';
 import 'package:unity/widgets/home_drawer.dart';
@@ -49,17 +52,15 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
   bool? _connectionsShowOnly;
   StreamSubscription<AppEvent>? _eventSubscription;
   bool _hasShownWelcomeDialog = false;
+  late HomeBloc _homeBloc;
+  late ProfileBloc _profileBloc;
 
   List<Widget> get _screens => [
     HomeScreen(isNestedTab: true),
-    MyConnectionsScreen(
-      showOnlyConnections: _connectionsShowOnly ?? true,
-      isNestedTab: true,
-      initialTabIndex: _connectionsTabIndex,
-    ),
+    const MyPeersScreen(isNestedTab: true),
     const SizedBox.shrink(), // Index 2 is the exact placeholder for the Plus icon
     const FeedScreen(isNestedTab: true),
-    const LatestUpdatesScreen(isNestedTab: true),
+    const HighlightsScreen(isNestedTab: true),
   ];
 
   @override
@@ -68,8 +69,21 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
     _currentIndex = widget.initialIndex;
     WidgetsBinding.instance.addObserver(this);
 
+    // Capture blocs to use in dispose safely
+    _homeBloc = context.read<HomeBloc>();
+    _profileBloc = context.read<ProfileBloc>();
+
     // Start real-time updates for counts
-    context.read<HomeBloc>().add(const StartAutoRefresh());
+    _homeBloc.add(const StartAutoRefresh());
+    
+    // Immediately fetch home stats (especially useful after login)
+    _homeBloc.add(const FetchHomeStats(silent: false));
+    
+    // Refresh posts feed immediately to ensure fresh content after login
+    context.read<PostFeedBloc>().add(const RefreshPostsEvent());
+
+    // Update online status
+    context.read<UserStatusBloc>().add(const UpdateMyStatus(isOnline: true));
 
     // Listen for global events (like foreground notifications)
     _eventSubscription = EventBusService.instance.eventStream.listen((event) {
@@ -79,16 +93,47 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
     // Debug: show welcome creative dialog with real profile data
     _showWelcomeDialogWhenProfileReady();
 
+    // Check for profile completion and force navigation if needed
+    _checkProfileCompletion();
+
     // Explicitly trigger profile load to ensure we get the membership status immediately
-    context.read<ProfileBloc>().add(const LoadProfileEvent(isOwnProfile: true));
+    _profileBloc.add(const LoadProfileEvent(isOwnProfile: true));
+  }
+
+  /// Checks if the profile is complete and forces navigation to [ProfileScreen] if not.
+  void _checkProfileCompletion() {
+    late StreamSubscription<ProfileState> sub;
+    sub = _profileBloc.stream.listen((state) {
+      if (state is ProfileSuccess && mounted) {
+        if (!state.profile.isComplete) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => const ProfileScreen(
+                    isOwnProfile: true,
+                  ),
+                ),
+              ).then((result) {
+                // If they came back without completing (result != true), 
+                // we might want to re-trigger the check or allow it based on user requirement.
+                // The requirement says "from dialog it will go as well", so we just push again 
+                // if they didn't complete and they are on a screen that requires it.
+              });
+            }
+          });
+        }
+        sub.cancel();
+      }
+    });
   }
 
   /// Waits for [ProfileBloc] to emit [ProfileSuccess], then shows the
   /// welcome creative dialog with the real user's data.
   void _showWelcomeDialogWhenProfileReady() {
     // Listen for profile loaded state
-    final bloc = context.read<ProfileBloc>();
-    final currentState = bloc.state;
+    final currentState = _profileBloc.state;
 
     // If profile is already loaded, show immediately
     if (currentState is ProfileSuccess && !_hasShownWelcomeDialog) {
@@ -101,7 +146,7 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
 
     // Otherwise listen for the first ProfileSuccess emission
     late StreamSubscription<ProfileState> sub;
-    sub = bloc.stream.listen((state) {
+    sub = _profileBloc.stream.listen((state) {
       if (state is ProfileSuccess && !_hasShownWelcomeDialog && mounted) {
         _hasShownWelcomeDialog = true;
         _showWelcomeDialogFromProfile(state.profile);
@@ -109,7 +154,6 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
       }
     });
   }
-
   void _showWelcomeDialogFromProfile(
     dynamic profile, // ProfileEntity
   ) async {
@@ -189,7 +233,9 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
   @override
   void dispose() {
     _eventSubscription?.cancel();
-    context.read<HomeBloc>().add(const StopAutoRefresh());
+    _homeBloc.add(const StopAutoRefresh());
+    // Set offline status on dispose (best effort)
+    context.read<UserStatusBloc>().add(const UpdateMyStatus(isOnline: false));
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -198,15 +244,19 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       // Resume real-time updates and trigger immediate refresh
-      context.read<HomeBloc>().add(const StartAutoRefresh());
-      context.read<PostFeedBloc>().add(const RefreshPostsEvent());
-      context.read<HomeBloc>().add(const FetchHomeStats(silent: true));
+      _homeBloc.add(const StartAutoRefresh());
+      if (mounted) {
+        context.read<PostFeedBloc>().add(const RefreshPostsEvent());
+        context.read<UserStatusBloc>().add(const UpdateMyStatus(isOnline: true));
+        context.read<UserStatusBloc>().add(const FetchConnectionsStatus());
+      }
+      _homeBloc.add(const FetchHomeStats(silent: true));
     } else if (state == AppLifecycleState.paused ||
-        state == AppLifecycleState.inactive ||
         state == AppLifecycleState.hidden ||
         state == AppLifecycleState.detached) {
       // Stop updates when app is in background to save battery/data
-      context.read<HomeBloc>().add(const StopAutoRefresh());
+      _homeBloc.add(const StopAutoRefresh());
+      context.read<UserStatusBloc>().add(const UpdateMyStatus(isOnline: false));
     }
   }
 
@@ -301,7 +351,7 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
               currentIndex: _currentIndex,
               onTap: _onTabTapped,
               requestsCount: homeState.connectionRequestsCount,
-              meetingRequestsCount: homeState.meetingRequestsCount,
+              alertsCount: homeState.meetingRequestsCount,
             ),
           );
         },

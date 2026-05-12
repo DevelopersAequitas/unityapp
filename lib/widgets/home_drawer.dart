@@ -11,6 +11,7 @@ import 'package:unity/screen/blocked_users_screen.dart';
 import 'package:unity/screen/invoice_list_screen.dart';
 import 'package:unity/theme/avatar/app_avatar_sizes.dart';
 import 'package:unity/widgets/animated_rank_avatar.dart';
+import 'package:unity/widgets/user_status_avatar.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:unity/bloc/coin/coin_bloc.dart';
 import 'package:unity/bloc/coin/coin_event.dart';
@@ -20,6 +21,7 @@ import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/screen/circulars_screen.dart';
 import 'package:unity/screen/event_gallery_screen.dart';
+import 'package:unity/screen/event_videos_screen.dart';
 import 'package:unity/screen/timeline_feed_screen.dart';
 import 'package:unity/screen/settings_screen.dart';
 import 'package:unity/screen/ask_form_screen.dart';
@@ -441,7 +443,8 @@ class _HomeDrawerState extends State<HomeDrawer> {
                                       );
                                     }
                                   },
-                                  child: AnimatedRankAvatar(
+                                  child: UserStatusAvatar(
+                                    userId: _profile!.id,
                                     avatarUrl: _profile!.avatar,
                                     userName: _profile!.fullName,
                                     showRank:
@@ -573,10 +576,7 @@ class _HomeDrawerState extends State<HomeDrawer> {
                     Navigator.push(
                       context,
                       MaterialPageRoute(
-                        builder: (context) => const TimelineFeedScreen(
-                          showOnlyVideos: true,
-                          title: 'Videos',
-                        ),
+                        builder: (context) => const EventVideosScreen(),
                       ),
                     );
                   },

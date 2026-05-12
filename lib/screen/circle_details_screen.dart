@@ -1,17 +1,13 @@
 import 'dart:async';
 import 'dart:ui';
 import 'package:flutter/material.dart';
-import 'package:unity/screen/member_profile_screen.dart';
+import 'package:unity/features/profile/presentation/screens/member_profile_screen.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/screen/circle_members_screen.dart';
-import 'package:unity/features/profile/presentation/screens/profile_screen.dart';
 import 'package:unity/models/circle_model.dart';
 import 'package:unity/services/circle_service.dart';
-import 'package:unity/shared_widgets/shared_app_bar.dart';
 import 'package:unity/shared_widgets/marquee_text.dart';
-import 'package:unity/theme/color/app_color.dart';
-import 'package:unity/widgets/animated_rank_avatar.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity/features/circle_join/presentation/bloc/circle_join_bloc.dart';
 import 'package:unity/features/circle_join/presentation/widgets/circle_join_dialog.dart';
@@ -93,8 +89,6 @@ class _CircleDetailsScreenState extends State<CircleDetailsScreen>
   final ConnectionService _connectionService = ConnectionService();
   final TextEditingController _joinReasonController = TextEditingController();
   bool _isLoading = true;
-  bool _isMembersLoading = true;
-  String? _userCity;
   _JoinButtonState _joinState = _JoinButtonState.join;
   Timer? _refreshTimer;
 
@@ -135,14 +129,9 @@ class _CircleDetailsScreenState extends State<CircleDetailsScreen>
         if (mounted) {
           setState(() {
             final cityData = res['data']['city'];
-            String fullCity = '';
             if (cityData is Map) {
-              fullCity = cityData['name']?.toString() ?? '';
-            } else {
-              fullCity = cityData?.toString() ?? '';
-            }
+            } else {}
             // Only keep the first part before any comma (e.g., "Ahmedabad, Gujarat" -> "Ahmedabad")
-            _userCity = fullCity.split(',').first.trim();
           });
         }
       }
@@ -221,13 +210,12 @@ class _CircleDetailsScreenState extends State<CircleDetailsScreen>
   }
 
   Future<void> _loadCircleMembers() async {
-    setState(() => _isMembersLoading = true);
     try {
       final members = await _circleService.fetchCircleMembers(_circle.id);
       if (!mounted) return;
       setState(() => _circle = _circle.copyWith(members: members));
     } finally {
-      if (mounted) setState(() => _isMembersLoading = false);
+      if (mounted) {}
     }
   }
 
@@ -261,23 +249,6 @@ class _CircleDetailsScreenState extends State<CircleDetailsScreen>
         return Colors.grey.shade800;
       default:
         return AppColor.buttonbackgroundcolor;
-    }
-  }
-
-  IconData _getIcon() {
-    switch (_circle.icon) {
-      case 'design':
-        return Icons.palette;
-      case 'flame':
-        return Icons.local_fire_department;
-      case 'nature':
-        return Icons.eco;
-      case 'project':
-        return Icons.work;
-      case 'book':
-        return Icons.book;
-      default:
-        return Icons.circle;
     }
   }
 
@@ -398,9 +369,9 @@ class _CircleDetailsScreenState extends State<CircleDetailsScreen>
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            primary.withOpacity(0.95),
+            primary.withValues(alpha: 0.95),
             primary,
-            secondary.withOpacity(0.95),
+            secondary.withValues(alpha: 0.95),
           ],
           stops: const [0.0, 0.45, 1.0],
         ),
@@ -418,7 +389,7 @@ class _CircleDetailsScreenState extends State<CircleDetailsScreen>
                 Text(
                   _circle.tagline.isNotEmpty ? _circle.tagline : 'Community',
                   style: AppTypography.titleSmall.copyWith(
-                    color: Colors.white.withOpacity(0.9),
+                    color: Colors.white.withValues(alpha: 0.9),
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -452,7 +423,7 @@ class _CircleDetailsScreenState extends State<CircleDetailsScreen>
                   border: Border.all(color: Colors.white, width: 3),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withOpacity(0.2),
+                      color: Colors.black.withValues(alpha: 0.2),
                       blurRadius: 10,
                       offset: const Offset(0, 5),
                     ),
@@ -472,59 +443,6 @@ class _CircleDetailsScreenState extends State<CircleDetailsScreen>
     );
   }
 
-  Widget _buildStatsRow(_Layout layout, int activitiesCount) {
-    final textStyleLabel = AppTypography.labelSmall.copyWith(
-      color: Colors.white.withOpacity(0.85),
-    );
-    final textStyleValue = AppTypography.titleSmall.copyWith(
-      color: Colors.white,
-      fontWeight: FontWeight.w700,
-    );
-
-    Widget buildStat(IconData icon, String label, String value) {
-      return Expanded(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Icon(
-                  icon,
-                  size: layout.scale(14),
-                  color: Colors.white.withOpacity(0.9),
-                ),
-                SizedBox(width: _spacing(0.5)),
-                Text(label, style: textStyleLabel),
-              ],
-            ),
-            SizedBox(height: _spacing(0.5)),
-            Text(value, style: textStyleValue),
-          ],
-        ),
-      );
-    }
-
-    return Container(
-      padding: EdgeInsets.all(_spacing(1.5)),
-      decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.12),
-        borderRadius: BorderRadius.circular(_spacing(2.5)),
-        border: Border.all(color: Colors.white.withOpacity(0.22)),
-      ),
-      child: Row(
-        children: [
-          buildStat(
-            Icons.calendar_today_rounded,
-            'Activities',
-            activitiesCount.toString(),
-          ),
-          SizedBox(width: _spacing(1.5)),
-          buildStat(Icons.bolt_rounded, 'Activity', _circle.activityFrequency),
-        ],
-      ),
-    );
-  }
-
   Widget _buildPill(_Layout layout, IconData icon, String label) {
     return Container(
       padding: EdgeInsets.symmetric(
@@ -532,9 +450,9 @@ class _CircleDetailsScreenState extends State<CircleDetailsScreen>
         vertical: _spacing(1),
       ),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.18),
+        color: Colors.white.withValues(alpha: 0.18),
         borderRadius: BorderRadius.circular(_spacing(2)),
-        border: Border.all(color: Colors.white.withOpacity(0.3)),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.3)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -545,7 +463,7 @@ class _CircleDetailsScreenState extends State<CircleDetailsScreen>
             child: Text(
               label,
               style: AppTypography.labelSmall.copyWith(
-                color: Colors.white.withOpacity(0.95),
+                color: Colors.white.withValues(alpha: 0.95),
               ),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
@@ -722,7 +640,8 @@ class _CircleDetailsScreenState extends State<CircleDetailsScreen>
                 Navigator.push(
                   context,
                   MaterialPageRoute(
-                    builder: (context) => MemberProfileScreen(memberId: member.id),
+                    builder: (context) =>
+                        MemberProfileScreen(memberId: member.id),
                   ),
                 );
               },
@@ -737,12 +656,12 @@ class _CircleDetailsScreenState extends State<CircleDetailsScreen>
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         border: Border.all(
-                          color: const Color(0xFF1E60BF).withOpacity(0.3),
+                          color: const Color(0xFF1E60BF).withValues(alpha: 0.3),
                           width: 1.5,
                         ),
                         boxShadow: [
                           BoxShadow(
-                            color: Colors.blue.withOpacity(0.08),
+                            color: Colors.blue.withValues(alpha: 0.08),
                             blurRadius: 10,
                             spreadRadius: 2,
                           ),
@@ -752,29 +671,38 @@ class _CircleDetailsScreenState extends State<CircleDetailsScreen>
                       child: Container(
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          color: (member.avatar.isNotEmpty && member.avatar != 'null')
+                          color:
+                              (member.avatar.isNotEmpty &&
+                                  member.avatar != 'null')
                               ? Colors.grey.shade100
                               : const Color(0xFF1E60BF),
                         ),
                         child: ClipOval(
-                          child: (member.avatar.isNotEmpty && member.avatar != 'null')
+                          child:
+                              (member.avatar.isNotEmpty &&
+                                  member.avatar != 'null')
                               ? Image.network(
                                   member.avatar,
                                   fit: BoxFit.cover,
-                                  errorBuilder: (context, error, stackTrace) => Center(
-                                    child: Text(
-                                      member.name.isNotEmpty ? member.name[0].toUpperCase() : '?',
-                                      style: const TextStyle(
-                                        color: Colors.white,
-                                        fontWeight: FontWeight.bold,
-                                        fontSize: 20,
+                                  errorBuilder: (context, error, stackTrace) =>
+                                      Center(
+                                        child: Text(
+                                          member.name.isNotEmpty
+                                              ? member.name[0].toUpperCase()
+                                              : '?',
+                                          style: const TextStyle(
+                                            color: Colors.white,
+                                            fontWeight: FontWeight.bold,
+                                            fontSize: 20,
+                                          ),
+                                        ),
                                       ),
-                                    ),
-                                  ),
                                 )
                               : Center(
                                   child: Text(
-                                    member.name.isNotEmpty ? member.name[0].toUpperCase() : '?',
+                                    member.name.isNotEmpty
+                                        ? member.name[0].toUpperCase()
+                                        : '?',
                                     style: const TextStyle(
                                       color: Colors.white,
                                       fontWeight: FontWeight.bold,
@@ -811,7 +739,8 @@ class _CircleDetailsScreenState extends State<CircleDetailsScreen>
                               const SizedBox(width: 6),
                               Expanded(
                                 child: Text(
-                                  member.companyName ?? 'Independent Professional',
+                                  member.companyName ??
+                                      'Independent Professional',
                                   style: AppTypography.bodySmall.copyWith(
                                     color: Colors.grey.shade600,
                                   ),
@@ -832,11 +761,15 @@ class _CircleDetailsScreenState extends State<CircleDetailsScreen>
                       child: InkWell(
                         onTap: () async {
                           try {
-                            await _connectionService.sendConnectionRequest(member.id);
+                            await _connectionService.sendConnectionRequest(
+                              member.id,
+                            );
                             if (context.mounted) {
                               ScaffoldMessenger.of(context).showSnackBar(
                                 SnackBar(
-                                  content: Text('Request sent to ${member.name}'),
+                                  content: Text(
+                                    'Request sent to ${member.name}',
+                                  ),
                                   backgroundColor: AppColor.success,
                                 ),
                               );
@@ -889,117 +822,6 @@ class _CircleDetailsScreenState extends State<CircleDetailsScreen>
     );
   }
 
-  Widget _buildActivityCard(CircleActivity activity, _Layout layout) {
-    final monthNames = [
-      'Jan',
-      'Feb',
-      'Mar',
-      'Apr',
-      'May',
-      'Jun',
-      'Jul',
-      'Aug',
-      'Sep',
-      'Oct',
-      'Nov',
-      'Dec',
-    ];
-    return Container(
-      margin: EdgeInsets.only(bottom: _spacing(2)),
-      padding: EdgeInsets.all(_spacing(2)),
-      decoration: BoxDecoration(
-        color: AppColor.cardBackground,
-        borderRadius: BorderRadius.circular(_spacing(2)),
-        border: Border.all(color: AppColor.cardBorder),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.04),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            width: layout.scale(48),
-            padding: EdgeInsets.symmetric(vertical: _spacing(1)),
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  AppColor.primary.withOpacity(0.15),
-                  AppColor.primaryLight.withOpacity(0.1),
-                ],
-              ),
-              borderRadius: BorderRadius.circular(_spacing(1.5)),
-            ),
-            child: Column(
-              children: [
-                Text(
-                  monthNames[activity.date.month - 1],
-                  style: AppTypography.labelSmall.copyWith(
-                    fontWeight: FontWeight.w700,
-                    color: AppColor.primary,
-                  ),
-                ),
-                Text(
-                  '${activity.date.day}',
-                  style: AppTypography.titleSmall.copyWith(
-                    color: AppColor.primary,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          SizedBox(width: _spacing(2)),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  activity.title,
-                  style: AppTypography.titleSmall.copyWith(
-                    color: AppColor.textHeading,
-                  ),
-                ),
-                SizedBox(height: _spacing(0.5)),
-                Text(
-                  activity.description,
-                  style: AppTypography.bodyMedium.copyWith(
-                    color: AppColor.textSecondary,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildActivitiesTab(_Layout layout) {
-    return SingleChildScrollView(
-      padding: layout.paddingAll,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Activities',
-            style: AppTypography.title.copyWith(
-              fontWeight: FontWeight.w700,
-              color: AppColor.textHeading,
-            ),
-          ),
-          SizedBox(height: _spacing(2)),
-          ..._circle.activities.map((a) => _buildActivityCard(a, layout)),
-        ],
-      ),
-    );
-  }
-
   Widget _buildStickyCTA(_Layout layout) {
     final minHeight = layout.minTouchTarget;
     final horizontalPadding = layout.padding;
@@ -1023,10 +845,12 @@ class _CircleDetailsScreenState extends State<CircleDetailsScreen>
             decoration: BoxDecoration(
               color: AppColor.background,
               borderRadius: BorderRadius.circular(_spacing(2.5)),
-              border: Border.all(color: AppColor.primary.withOpacity(0.4)),
+              border: Border.all(
+                color: AppColor.primary.withValues(alpha: 0.4),
+              ),
               boxShadow: [
                 BoxShadow(
-                  color: AppColor.primary.withOpacity(0.15),
+                  color: AppColor.primary.withValues(alpha: 0.15),
                   blurRadius: 12,
                   offset: const Offset(0, 4),
                 ),
@@ -1077,13 +901,13 @@ class _CircleDetailsScreenState extends State<CircleDetailsScreen>
                 borderRadius: BorderRadius.circular(_spacing(2.5)),
                 boxShadow: [
                   BoxShadow(
-                    color: AppColor.primary.withOpacity(0.35),
+                    color: AppColor.primary.withValues(alpha: 0.35),
                     blurRadius: 16,
                     offset: const Offset(0, 6),
                     spreadRadius: -2,
                   ),
                   BoxShadow(
-                    color: Colors.black.withOpacity(0.08),
+                    color: Colors.black.withValues(alpha: 0.08),
                     blurRadius: 12,
                     offset: const Offset(0, 4),
                   ),
@@ -1134,7 +958,7 @@ class _CircleDetailsScreenState extends State<CircleDetailsScreen>
         border: Border.all(color: Colors.grey.shade100),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.02),
+            color: Colors.black.withValues(alpha: 0.02),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),

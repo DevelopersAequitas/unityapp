@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:unity/features/leaderboard/domain/entities/leaderboard_member.dart';
-import 'package:unity/theme/color/app_color.dart';
-import 'package:unity/theme/typography/app_typography.dart';
 import 'package:intl/intl.dart';
 
 class LeaderboardListItem extends StatelessWidget {
@@ -11,143 +9,93 @@ class LeaderboardListItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.04),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
-        border: Border.all(color: AppColor.primary.withOpacity(0.05), width: 1),
-      ),
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
       child: Row(
         children: [
-          // Rank Indicator
+          // Rank
           SizedBox(
-            width: 32,
+            width: 30,
             child: Text(
-              '${member.rank}',
-              style: TextStyle(
-                color: member.rank <= 3
-                    ? _getRankColor(member.rank)
-                    : AppColor.textSecondary,
+              member.rank.toString(),
+              style: const TextStyle(
                 fontWeight: FontWeight.w900,
                 fontSize: 18,
-                fontFamily: 'Inter',
+                color: Colors.black,
               ),
             ),
           ),
-
+          const SizedBox(width: 8),
           // Avatar
           Container(
-            padding: const EdgeInsets.all(2),
+            width: 50,
+            height: 50,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              border: Border.all(
-                color: member.rank <= 3
-                    ? _getRankColor(member.rank).withOpacity(0.5)
-                    : Colors.transparent,
-                width: 1.5,
-              ),
+              border: Border.all(color: Colors.grey.shade200, width: 1),
             ),
-            child: CircleAvatar(
-              radius: 22,
-              backgroundImage: member.profilePhotoUrl != null
-                  ? NetworkImage(member.profilePhotoUrl!)
-                  : null,
-              backgroundColor: AppColor.primary.withOpacity(0.1),
-              child: member.profilePhotoUrl == null
-                  ? Text(
-                      member.displayName.isNotEmpty
-                          ? member.displayName[0]
-                          : '?',
-                      style: AppTypography.button.copyWith(
-                        color: AppColor.primary,
-                        fontWeight: FontWeight.w800,
+            child: ClipOval(
+              child: member.profilePhotoUrl != null
+                  ? Image.network(member.profilePhotoUrl!, fit: BoxFit.cover)
+                  : Container(
+                      color: Colors.grey.shade100,
+                      child: Center(
+                        child: Text(
+                          member.displayName.isNotEmpty
+                              ? member.displayName[0]
+                              : '?',
+                          style: const TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 18,
+                          ),
+                        ),
                       ),
-                    )
-                  : null,
+                    ),
             ),
           ),
           const SizedBox(width: 16),
-
-          // Name and Company
+          // Name and Info
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  member.displayName,
-                  style: AppTypography.listTitle.copyWith(
-                    color: AppColor.textHeading,
-                    fontWeight: FontWeight.w700,
-                    fontSize: 15,
+                  member.displayName.toUpperCase(),
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w900,
+                    fontSize: 14,
+                    color: Colors.black,
                   ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
-                if (member.companyName != null &&
-                    member.companyName!.isNotEmpty)
-                  Text(
-                    member.companyName!.toUpperCase(),
-                    style: AppTypography.caption.copyWith(
-                      letterSpacing: 0.5,
-                      fontSize: 10,
-                      fontWeight: FontWeight.w700,
-                      color: AppColor.textSecondary.withOpacity(0.6),
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                const SizedBox(height: 2),
+                Text(
+                  (member.companyName ?? member.category ?? 'Ahmedabad, Gujarat, India')
+                      .toUpperCase(),
+                  style: TextStyle(
+                    fontSize: 10,
+                    color: Colors.grey.shade500,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.2,
                   ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ],
             ),
           ),
-
-          // Coins
-          Container(
-            padding: const EdgeInsets.only(
-              left: 0,
-              right: 6,
-              bottom: 2,
-              top: 2,
-            ),
-            decoration: BoxDecoration(
-              color: const Color(0xFFF8F9FB),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Image.asset('assets/coin.png', width: 30, height: 30),
-                // const SizedBox(width: 6),
-                Text(
-                  NumberFormat.decimalPattern(
-                    'en_us',
-                  ).format(member.coinsBalance),
-                  style: const TextStyle(
-                    color: AppColor.textPrimary,
-                    fontWeight: FontWeight.w800,
-                    fontSize: 14,
-                  ),
-                ),
-              ],
+          // Points
+          Text(
+            '${NumberFormat.decimalPattern().format(member.coinsBalance)} pts',
+            style: const TextStyle(
+              color: Color(0xFF3F51B5), // Deep blue from reference
+              fontWeight: FontWeight.w900,
+              fontSize: 13,
             ),
           ),
         ],
       ),
     );
-  }
-
-  Color _getRankColor(int rank) {
-    if (rank == 1) return const Color(0xFFFFD700); // Gold
-    if (rank == 2) return const Color(0xFFC0C0C0); // Silver
-    if (rank == 3) return const Color(0xFFCD7F32); // Bronze
-    return AppColor.textTertiary;
   }
 }

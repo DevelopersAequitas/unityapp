@@ -71,7 +71,7 @@ class ChatNotificationHelper {
                       borderRadius: BorderRadius.circular(18),
                       boxShadow: [
                         BoxShadow(
-                          color: Colors.black.withOpacity(0.28),
+                          color: Colors.black.withValues(alpha: 0.28),
                           blurRadius: 14,
                           offset: const Offset(0, 6),
                         ),
@@ -85,11 +85,13 @@ class ChatNotificationHelper {
                           backgroundColor: Colors.white24,
                           backgroundImage:
                               (avatarUrl != null && avatarUrl.isNotEmpty)
-                                  ? NetworkImage(avatarUrl)
-                                  : null,
+                              ? NetworkImage(avatarUrl)
+                              : null,
                           child: (avatarUrl == null || avatarUrl.isEmpty)
                               ? Text(
-                                  title.isNotEmpty ? title[0].toUpperCase() : '?',
+                                  title.isNotEmpty
+                                      ? title[0].toUpperCase()
+                                      : '?',
                                   style: AppTypography.titleSmall.withColor(
                                     Colors.white,
                                   ),

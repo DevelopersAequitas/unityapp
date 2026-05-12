@@ -272,14 +272,15 @@ class ApiService {
   /// Returns true if response indicates authentication failure
   bool isAuthenticationError(http.Response response) {
     // Check status code
-    if (response.statusCode == 401 || response.statusCode == 403) {
+    // 401: Unauthorized (token expired or invalid) -> Clear token
+    // 403: Forbidden (user doesn't have permission for this specific resource) -> Do NOT clear token
+    if (response.statusCode == 401) {
       return true;
     }
     
-    // Check if response is HTML (usually means auth error page)
-    if (_isHtmlResponse(response.body)) {
-      return true;
-    }
+    // We no longer return true for arbitrary HTML responses, 
+    // as they could be 500/404 errors that shouldn't log the user out.
+    // The statusCode check above is the definitive source for auth errors.
     
     return false;
   }

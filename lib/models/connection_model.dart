@@ -27,6 +27,9 @@ class ConnectionRequestModel {
   final String message;
   final DateTime timestamp;
   final String? medalRank;
+  final String? company;
+  final String? city;
+  final String memberId; // ID of the requester
 
   ConnectionRequestModel({
     required this.id,
@@ -34,7 +37,10 @@ class ConnectionRequestModel {
     required this.avatar,
     required this.message,
     required this.timestamp,
+    required this.memberId,
     this.medalRank,
+    this.company,
+    this.city,
   });
 }
 

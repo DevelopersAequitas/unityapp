@@ -1,20 +1,24 @@
-import 'package:flutter/material.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart'
+    show kIsWeb, defaultTargetPlatform, TargetPlatform;
 import 'package:flutter/services.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity/bloc/auth/auth_bloc.dart';
 import 'package:unity/bloc/auth/auth_event.dart';
 import 'package:unity/bloc/register/register_bloc.dart';
 import 'package:unity/bloc/register/register_event.dart';
 import 'package:unity/bloc/register/register_state.dart';
-import 'package:unity/features/home/presentation/screens/home_screen.dart';
 import 'package:unity/screen/main_layout_screen.dart';
 import 'package:unity/screen/welcomescreen.dart';
 import 'package:unity/screen/auth_guard.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
+import 'package:unity/services/auth_api_service.dart';
 import 'package:unity/services/auth_storage.dart';
-import 'package:unity/utils/token_helper.dart';
+import 'package:unity/services/firebase_phone_auth_service.dart';
 import 'package:unity/shared_widgets/shared_app_bar.dart';
+import 'package:unity/shared_widgets/auth_terms_conditions_widget.dart';
 
 /// RegisterScreen - User registration screen
 ///
@@ -68,6 +72,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _businessFocus = FocusNode();
   final _referralController = TextEditingController();
   final _referralFocus = FocusNode();
+  bool _isVerifyingOtp = false;
+
+  final AuthApiService _authApiService = AuthApiService();
 
   @override
   void initState() {
@@ -92,6 +99,43 @@ class _RegisterScreenState extends State<RegisterScreen> {
     _businessFocus.dispose();
     _referralFocus.dispose();
     super.dispose();
+  }
+
+  Future<void> _submitRegistration() async {
+    if (!_formKey.currentState!.validate()) return;
+
+    FocusScope.of(context).unfocus();
+    setState(() => _isVerifyingOtp = true);
+
+    try {
+      await _authApiService.logout();
+
+      if (!mounted) return;
+      setState(() => _isVerifyingOtp = false);
+
+      context.read<RegisterBloc>().add(
+            RegisterSubmitted(
+              firstName: _firstNameController.text.trim(),
+              lastName: _lastNameController.text.trim(),
+              email: _emailController.text.trim(),
+              phone: _phoneController.text.trim(),
+              companyName: _businessController.text.trim(),
+              designation: (_selectedDesignation ?? '').trim(),
+              referralCode: _referralController.text.trim(),
+            ),
+          );
+    } catch (e) {
+      if (mounted) {
+        setState(() => _isVerifyingOtp = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(e.toString()),
+            backgroundColor: Colors.red,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    }
   }
 
   // Adaptive breakpoints
@@ -158,10 +202,15 @@ class _RegisterScreenState extends State<RegisterScreen> {
             ),
             color: AppColor.headingtext,
             onPressed: () {
-              Navigator.pushReplacement(
-                context,
-                MaterialPageRoute(builder: (context) => const WelcomeScreen()),
-              );
+              if (Navigator.of(context).canPop()) {
+                Navigator.of(context).pop();
+              } else {
+                Navigator.of(context).pushReplacement(
+                  MaterialPageRoute<void>(
+                    builder: (context) => const WelcomeScreen(),
+                  ),
+                );
+              }
             },
           ),
         ),
@@ -235,6 +284,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           ),
 
                           SizedBox(height: getAdaptiveSpacing(h * 0.015)),
+
+                          const AuthTermsConditionsWidget(),
                         ],
                       ),
                     ),
@@ -257,20 +308,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
     bool isSmallPhone,
     double textScaleFactor,
   ) {
-    double getTitleFontSize() {
-      if (isDesktop) return isLandscape ? 38 : 40;
-      if (isTablet) return isLandscape ? 32 : 36;
-      if (isSmallPhone) return w * 0.062;
-      return w * 0.07;
-    }
-
-    double getSubtitleFontSize() {
-      if (isDesktop) return 17;
-      if (isTablet) return isLandscape ? 15 : 16;
-      if (isSmallPhone) return w * 0.034;
-      return w * 0.038;
-    }
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -598,7 +635,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     );
 
     return DropdownButtonFormField<String>(
-      initialValue: _selectedDesignation,
+      value: _selectedDesignation,
       isExpanded: true,
       icon: Icon(
         Icons.keyboard_arrow_down_rounded,
@@ -666,6 +703,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     TextInputType keyboardType = TextInputType.text,
     TextCapitalization textCapitalization = TextCapitalization.none,
     String? Function(String?)? validator,
+    bool enabled = true,
   }) {
     double getFieldFontSize() {
       if (isDesktop) return 17;
@@ -702,6 +740,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     return TextFormField(
       controller: controller,
       focusNode: focusNode,
+      enabled: enabled,
       keyboardType: keyboardType,
       textCapitalization: textCapitalization,
       validator: validator,
@@ -815,6 +854,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 return;
               }
 
+              if (!context.mounted) return;
+
               // Also update AuthBloc state for consistency
               context.read<AuthBloc>().add(AuthLoggedIn(state.token!));
 
@@ -877,20 +918,18 @@ class _RegisterScreenState extends State<RegisterScreen> {
             }
           }
         } else if (state is RegisterFailure) {
-          if (context.mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text(state.message),
-                backgroundColor: Colors.red,
-                behavior: SnackBarBehavior.floating,
-                duration: const Duration(seconds: 3),
-              ),
-            );
-          }
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(state.message),
+              backgroundColor: Colors.red,
+              behavior: SnackBarBehavior.floating,
+              duration: const Duration(seconds: 3),
+            ),
+          );
         }
       },
       builder: (context, state) {
-        final isLoading = state is RegisterLoading;
+        final isLoading = state is RegisterLoading || _isVerifyingOtp;
 
         return SizedBox(
           width: double.infinity,
@@ -899,35 +938,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColor.buttonbackgroundcolor,
               elevation: 2,
-              shadowColor: AppColor.buttonbackgroundcolor.withOpacity(0.3),
+              shadowColor: AppColor.buttonbackgroundcolor.withValues(alpha: 0.3),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(getBorderRadius()),
               ),
               disabledBackgroundColor: Colors.grey.shade300,
             ),
-            onPressed: isLoading
-                ? null
-                : () {
-                    // Validate form
-                    if (!_formKey.currentState!.validate()) {
-                      return;
-                    }
-
-                    FocusScope.of(context).unfocus();
-
-                    // Dispatch BLoC event
-                    context.read<RegisterBloc>().add(
-                      RegisterSubmitted(
-                        firstName: _firstNameController.text.trim(),
-                        lastName: _lastNameController.text.trim(),
-                        email: _emailController.text.trim(),
-                        phone: _phoneController.text.trim(),
-                        companyName: _businessController.text.trim(),
-                        designation: (_selectedDesignation ?? '').trim(),
-                        referralCode: _referralController.text.trim(),
-                      ),
-                    );
-                  },
+            onPressed: isLoading ? null : _submitRegistration,
             child: isLoading
                 ? SizedBox(
                     height: getButtonHeight() * 0.5,

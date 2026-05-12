@@ -3,7 +3,6 @@ import 'package:unity/models/event_gallery_model.dart';
 import 'package:unity/services/event_gallery_service.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
-import 'package:unity/widgets/bottom_nav_bar.dart';
 import 'package:unity/shared_widgets/shared_app_bar.dart';
 
 class EventGalleryScreen extends StatefulWidget {
@@ -38,10 +37,13 @@ class _EventGalleryScreenState extends State<EventGalleryScreen> {
     if (result['success'] == true) {
       final data = result['data'] as Map<String, dynamic>? ?? {};
       final items = data['items'] as List<dynamic>? ?? [];
+      const videosOnlyEventId = '019cfbce-9f86-723c-9e44-3bb86ceb4719';
       final events = items
           .whereType<Map<String, dynamic>>()
           .map(EventGallery.fromListJson)
-          .where((event) => event.imageCount > 0)
+          .where((event) =>
+              event.imageCount > 0 &&
+              event.id != videosOnlyEventId)
           .toList();
 
       setState(() {
@@ -548,7 +550,7 @@ class _EventGalleryDetailScreenState extends State<EventGalleryDetailScreen> {
           if (isVideo)
             Container(
               decoration: BoxDecoration(
-                color: Colors.black.withOpacity(0.25),
+                color: Colors.black.withValues(alpha: 0.25),
                 borderRadius: BorderRadius.circular(8),
               ),
               child: const Center(

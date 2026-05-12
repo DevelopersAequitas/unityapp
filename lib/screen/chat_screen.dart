@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:lottie/lottie.dart';
+import 'package:unity/features/profile/presentation/bloc/user_status/user_status_bloc.dart';
+import 'package:unity/features/profile/presentation/bloc/user_status/user_status_state.dart';
 import 'package:unity/models/chat_models.dart';
 import 'package:unity/bloc/chat/bloc/chat_bloc.dart';
 import 'package:unity/bloc/chat/bloc/chat_event.dart';
@@ -22,7 +24,9 @@ import 'package:unity/widgets/chat_widgets/chat_emoji_picker.dart';
 import 'package:unity/widgets/chat_widgets/message_list_view.dart';
 import 'package:unity/widgets/optimized_video_player.dart';
 import 'package:photo_view/photo_view.dart';
-import 'package:unity/widgets/animated_rank_avatar.dart';
+import 'package:unity/widgets/user_status_avatar.dart';
+import 'package:unity/features/notifications/presentation/bloc/notification_bloc.dart';
+import 'package:unity/features/notifications/presentation/bloc/notification_event.dart';
 
 class ChatScreen extends StatelessWidget {
   final Chat chat;
@@ -60,6 +64,7 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
   final ImagePicker _imagePicker = ImagePicker();
   final Map<String, GlobalKey> _messageKeys = {};
   Offset _recordingSwipeOffset = Offset.zero;
+  int _prevUnreadCount = -1;
 
   @override
   void initState() {
@@ -218,7 +223,7 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
       child: Column(
         children: [
           CircleAvatar(
-            backgroundColor: color.withOpacity(0.1),
+            backgroundColor: color.withValues(alpha: 0.1),
             child: Icon(icon, color: color),
           ),
           const SizedBox(height: 8),
@@ -293,7 +298,7 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
   PreferredSizeWidget _buildAppBar(ChatState state, String currentUserId) {
     if (state.isSelectionMode) {
       return SharedAppBar(
-                backgroundColor: Colors.black,
+        backgroundColor: Colors.black,
         iconColor: AppColor.textPrimary,
         elevation: 0,
         canShowBack: true,
@@ -310,7 +315,10 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
         ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.delete_outlined, color: AppColor.textPrimary),
+            icon: const Icon(
+              Icons.delete_outlined,
+              color: AppColor.textPrimary,
+            ),
             onPressed: state.selectedMessageIds.isEmpty
                 ? null
                 : () {
@@ -330,10 +338,10 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
     final avatarUrl = _resolveOtherAvatarUrl(state, currentUserId);
 
     return SharedAppBar(
-      
       title: Row(
         children: [
-          AnimatedRankAvatar(
+          UserStatusAvatar(
+            userId: other?.id ?? '',
             avatarUrl: avatarUrl,
             userName: title,
             size: AppAvatarSizes.getDiameter(AppAvatarSizes.medium),
@@ -346,14 +354,32 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
               children: [
                 Text(
                   title,
-                  style: AppTypography.appBarTitle.withColor(AppColor.textPrimary),
+                  style: AppTypography.appBarTitle.withColor(
+                    AppColor.textPrimary,
+                  ),
                   overflow: TextOverflow.ellipsis,
                 ),
-                // Text(
-                //   state.otherIsTyping ? 'Typing...' : 'Online',
-                //   style: AppTypography.captionSmall.withColor(AppColor.textSecondary),
-                //   overflow: TextOverflow.ellipsis,
-                // ),
+                BlocBuilder<UserStatusBloc, UserStatusState>(
+                  builder: (context, statusState) {
+                    final isOnline =
+                        statusState.onlineUsers[other?.id] ?? false;
+
+                    return Text(
+                      state.otherIsTyping
+                          ? 'Typing...'
+                          : (isOnline ? 'Online' : 'Offline'),
+                      style: AppTypography.captionSmall.copyWith(
+                        color: state.otherIsTyping
+                            ? AppColor.primary
+                            : AppColor.textSecondary,
+                        fontWeight: state.otherIsTyping
+                            ? FontWeight.bold
+                            : FontWeight.normal,
+                      ),
+                      overflow: TextOverflow.ellipsis,
+                    );
+                  },
+                ),
               ],
             ),
           ),
@@ -374,6 +400,14 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
               Scrollable.ensureVisible(key!.currentContext!, alignment: 0.1);
             }
           });
+        }
+        if (state.status == ChatStatus.loaded && state.unreadFromOtherCount != _prevUnreadCount) {
+          _prevUnreadCount = state.unreadFromOtherCount;
+          if (state.unreadFromOtherCount >= 0) { // Even if 0, we might want to clear existing ones if it just changed
+             context.read<NotificationBloc>().add(
+              MarkNotificationsByChatIdEvent(widget.chat.id),
+            );
+          }
         }
       },
       builder: (context, state) {
@@ -435,6 +469,11 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
                   hasBlockedMe: state.hasBlockedMe,
                   onUnblock: () {
                     context.read<ChatBloc>().add(const PeerUnblocked());
+                  },
+                  onTextChanged: (val) {
+                    context.read<ChatBloc>().add(
+                      TypingStatusChanged(val.trim().isNotEmpty),
+                    );
                   },
                   onToggleEmoji: () {
                     context.read<ChatBloc>().add(const EmojiPickerToggled());

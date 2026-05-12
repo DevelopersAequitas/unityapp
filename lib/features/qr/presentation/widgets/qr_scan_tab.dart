@@ -6,7 +6,7 @@ import 'package:permission_handler/permission_handler.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/features/qr/presentation/widgets/qr_scanner_overlay.dart';
-import 'package:unity/screen/member_profile_screen.dart';
+import 'package:unity/features/profile/presentation/screens/member_profile_screen.dart';
 import 'package:unity/shared_widgets/app_snackbar.dart';
 
 class QrScanTab extends StatefulWidget {

@@ -84,40 +84,33 @@ class LeadershipCirclesBloc extends Bloc<LeadershipCirclesEvent, LeadershipCircl
     } else {
       emit(LeadershipCirclesLoading());
     }
+    
     try {
-      // Again, fetchMyCircles returns all joined circles.
-      final allJoinedCircles = await _circleService.fetchMyCircles();
-      final results = await Future.wait(allJoinedCircles.map((circle) async {
+      final leadershipCirclesRaw = await _circleService.fetchMyLeadershipCircles();
+      
+      final results = await Future.wait(leadershipCirclesRaw.map((circle) async {
         try {
-          final data = await _repository.getLeadershipMembers(circle.id);
-          final currentUser = data['current_user'] ?? data;
-          
-          final bool isLeadershipMember = (currentUser is Map) && 
-              (currentUser['is_leadership_member'] == true || 
-               currentUser['is_leadership_member']?.toString() == '1' ||
-               data['is_leadership_member'] == true ||
-               data['is_leadership_member']?.toString() == '1');
-          
-          if (isLeadershipMember) {
-            try {
-              final messages = await _repository.getMessages(circle.id, page: 1);
-              if (messages.isNotEmpty) {
-                final lastMsg = messages.first;
-                return circle.copyWith(
-                  lastMessage: '${lastMsg.senderName}: ${lastMsg.messageText}',
-                  lastMessageTime: lastMsg.createdAt,
-                );
-              }
-            } catch (e) {
-              return circle;
-            }
-            return circle;
+          final messages = await _repository.getMessages(circle.id, page: 1);
+          if (messages.isNotEmpty) {
+            final lastMsg = messages.first;
+            return circle.copyWith(
+              lastMessage: '${lastMsg.senderName}: ${lastMsg.messageText}',
+              lastMessageTime: lastMsg.createdAt, 
+            );
           }
-        } catch (e) {}
-        return null;
+        } catch (_) {}
+        return circle;
       }));
 
       final List<CircleModel> leadershipCircles = results.whereType<CircleModel>().toList();
+      
+      // Sort by last message time if available
+      leadershipCircles.sort((a, b) {
+        if (a.lastMessageTime == null) return 1;
+        if (b.lastMessageTime == null) return -1;
+        return b.lastMessageTime!.compareTo(a.lastMessageTime!);
+      });
+
       _cacheService.setCachedCircles(leadershipCircles);
       emit(LeadershipCirclesLoaded(
         circles: leadershipCircles,

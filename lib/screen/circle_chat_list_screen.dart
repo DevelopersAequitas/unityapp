@@ -5,12 +5,9 @@ import 'package:unity/bloc/my_circles/my_circles_event.dart';
 import 'package:unity/bloc/my_circles/my_circles_state.dart';
 import 'package:unity/models/circle_model.dart';
 import 'package:unity/screen/circle_group_chat_screen.dart';
-import 'package:unity/services/circle_service.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/widgets/shimmer_widget.dart';
-import 'package:unity/services/circle_chat_service.dart';
-import 'package:unity/services/circle_chat_cache_service.dart';
 
 class CircleChatListScreen extends StatelessWidget {
   const CircleChatListScreen({super.key});
@@ -78,13 +75,13 @@ Widget _buildEmptyState(BuildContext context) {
         Container(
           padding: const EdgeInsets.all(24),
           decoration: BoxDecoration(
-            color: AppColor.primary.withOpacity(0.05),
+            color: AppColor.primary.withValues(alpha: 0.05),
             shape: BoxShape.circle,
           ),
           child: Icon(
             Icons.forum_outlined,
             size: 64,
-            color: AppColor.primary.withOpacity(0.5),
+            color: AppColor.primary.withValues(alpha: 0.5),
           ),
         ),
         const SizedBox(height: 24),
@@ -226,7 +223,7 @@ class CircleChatListTile extends StatelessWidget {
         width: 56,
         height: 56,
         decoration: BoxDecoration(
-          color: AppColor.primary.withOpacity(0.1),
+          color: AppColor.primary.withValues(alpha: 0.1),
           shape: BoxShape.circle,
         ),
         child: ClipOval(
@@ -329,145 +326,6 @@ class CircleChatListTile extends StatelessWidget {
         });
       },
     );
-  }
-
-  Widget _buildLoadingState(BuildContext context) {
-    return ListView.builder(
-      padding: const EdgeInsets.all(16),
-      itemCount: 8,
-      itemBuilder: (context, index) => Padding(
-        padding: const EdgeInsets.only(bottom: 16),
-        child: Row(
-          children: [
-            const ShimmerContainer(height: 56, width: 56, borderRadius: 16),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  ShimmerContainer(
-                    height: 16,
-                    width: MediaQuery.of(context).size.width * 0.5,
-                  ),
-                  const SizedBox(height: 8),
-                  ShimmerContainer(
-                    height: 12,
-                    width: MediaQuery.of(context).size.width * 0.3,
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildEmptyState(BuildContext context) {
-    return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Container(
-            padding: const EdgeInsets.all(24),
-            decoration: BoxDecoration(
-              color: AppColor.primary.withOpacity(0.05),
-              shape: BoxShape.circle,
-            ),
-            child: Icon(
-              Icons.forum_outlined,
-              size: 64,
-              color: AppColor.primary.withOpacity(0.5),
-            ),
-          ),
-          const SizedBox(height: 24),
-          Text(
-            'No circles joined yet',
-            style: AppTypography.bodyLarge.semiBold,
-          ),
-          const SizedBox(height: 8),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 48),
-            child: Text(
-              'Join circles from the highlights section to start group chatting with peers.',
-              textAlign: TextAlign.center,
-              style: AppTypography.bodyMedium.withColor(AppColor.textSecondary),
-            ),
-          ),
-          const SizedBox(height: 24),
-          ElevatedButton(
-            onPressed: () =>
-                context.read<MyCirclesBloc>().add(FetchMyCirclesEvent()),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColor.primary,
-              foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-            ),
-            child: const Text('Refresh'),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildErrorState(BuildContext context, String error) {
-    return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          const Icon(
-            Icons.error_outline_rounded,
-            size: 48,
-            color: AppColor.error,
-          ),
-          const SizedBox(height: 16),
-          Text(error, style: AppTypography.bodyMedium),
-          const SizedBox(height: 16),
-          TextButton(
-            onPressed: () =>
-                context.read<MyCirclesBloc>().add(FetchMyCirclesEvent()),
-            child: const Text('Try Again'),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Color _getBannerColor(String colorName) {
-    switch (colorName.toLowerCase()) {
-      case 'purple':
-        return const Color(0xFF8B5CF6);
-      case 'orange':
-        return const Color(0xFFF59E0B);
-      case 'green':
-        return const Color(0xFF10B981);
-      case 'blue':
-        return const Color(0xFF3B82F6);
-      case 'red':
-        return const Color(0xFFEF4444);
-      default:
-        return const Color(0xFF6366F1);
-    }
-  }
-
-  IconData _getIcon(String iconName) {
-    switch (iconName.toLowerCase()) {
-      case 'design':
-        return Icons.palette_rounded;
-      case 'flame':
-        return Icons.local_fire_department_rounded;
-      case 'nature':
-        return Icons.terrain_rounded;
-      case 'project':
-        return Icons.rocket_launch_rounded;
-      case 'book':
-        return Icons.menu_book_rounded;
-      default:
-        return Icons.groups_rounded;
-    }
   }
 
   String _formatTime(DateTime time) {

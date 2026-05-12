@@ -20,12 +20,10 @@ import 'package:unity/services/circle_service.dart';
 import 'package:unity/services/access_control_service.dart';
 import 'package:unity/screen/leadership_interest_form_screen.dart';
 import 'package:unity/screen/complete_profile_screen.dart';
-import 'package:unity/widgets/activities_bottom_sheet.dart';
 import 'package:unity/widgets/subscription_bottom_sheet.dart';
-import 'package:unity/widgets/animated_pay_now_button.dart';
-import 'package:unity/widgets/premium_package_bottom_sheet.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:iconsax/iconsax.dart';
+import 'package:unity/features/circle_request/presentation/widgets/circle_request_form.dart';
 
 class FeedScreen extends StatefulWidget {
   final bool isNestedTab;
@@ -38,8 +36,6 @@ class FeedScreen extends StatefulWidget {
 class _FeedScreenState extends State<FeedScreen>
     with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   // Bottom-nav item index 3 is "My Circle" and maps to this screen.
-  int _currentIndex = 3;
-  DateTime? _lastBackPressTime;
   final TextEditingController _searchController = TextEditingController();
   bool _isSearching = false;
   final List<CircleModel> _circles = [];
@@ -52,8 +48,6 @@ class _FeedScreenState extends State<FeedScreen>
 
   late TabController _tabController;
   List<CircleJoinRequest> _requests = const [];
-  bool _isRequestsLoading = false;
-  String? _requestsError;
   Timer? _refreshTimer;
 
   @override
@@ -202,128 +196,33 @@ class _FeedScreenState extends State<FeedScreen>
 
   Future<void> _loadRequests({bool silent = false}) async {
     if (!silent) {
-      setState(() {
-        _isRequestsLoading = true;
-        _requestsError = null;
-      });
+      setState(() {});
     }
 
     try {
-      final items = await _circleService.fetchMyJoinRequests();
+      final res = await _circleService.fetchMyJoinRequests();
       if (!mounted) return;
       setState(() {
-        _requests = items;
-        _isRequestsLoading = false;
+        _requests = res;
       });
     } catch (_) {
       if (!mounted) return;
       setState(() {
         _requests = const [];
-        _isRequestsLoading = false;
-        _requestsError = 'Failed to load join requests';
       });
     }
   }
 
-  String _formatDate(DateTime date) {
-    return '${date.day.toString().padLeft(2, '0')}/'
-        '${date.month.toString().padLeft(2, '0')}/'
-        '${date.year}';
-  }
-
-  Color _statusColor(String status) {
-    final lower = status.toLowerCase();
-    if (lower.startsWith('pending')) {
-      return AppColor.warning;
-    }
-    if (lower.startsWith('approved')) {
-      return AppColor.success;
-    }
-    if (lower.startsWith('rejected') || lower.contains('reject')) {
-      return AppColor.error;
-    }
-    return AppColor.textSecondary;
-  }
-
-  void _showPackageDetails(BuildContext context, String circleId) async {
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (_) => const Center(
-        child: CircularProgressIndicator(
-          valueColor: AlwaysStoppedAnimation<Color>(
-            AppColor.buttonbackgroundcolor,
-          ),
-        ),
-      ),
-    );
-    final package = await _circleService.fetchCirclePackage(circleId);
-    if (!mounted) return;
-    Navigator.pop(context); // close loader
-
-    if (package != null) {
-      showModalBottomSheet(
-        context: context,
-        isScrollControlled: true,
-        backgroundColor: Colors.transparent,
-        builder: (context) => PremiumPackageBottomSheet(package: package),
-      );
-    } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Failed to load package details.')),
-      );
-    }
-  }
-
-  void _onTabTapped(int index) {
-    if (index == 2) {
-      showActivitiesBottomSheet(context);
-      return;
-    }
-
-    setState(() {
-      _currentIndex = index;
+  bool _isCircleJoined(CircleModel circle) {
+    // 1. Check payment status from requests
+    final hasPaidJoin = _requests.any((r) {
+      if (r.circleId != circle.id) return false;
+      final p = r.paymentStatus.toLowerCase();
+      return p == 'paid' || p == 'success' || p == 'completed';
     });
 
-    Navigator.pushAndRemoveUntil(
-      context,
-      MaterialPageRoute(
-        builder: (context) => MainLayoutScreen(initialIndex: index),
-      ),
-      (route) => false,
-    );
-  }
-
-  Color _getBannerColor(String color) {
-    switch (color) {
-      case 'purple':
-        return AppColor.buttonbackgroundcolor;
-      case 'orange':
-        return Colors.orange;
-      case 'green':
-        return Colors.green;
-      case 'dark':
-        return Colors.grey.shade800;
-      default:
-        return AppColor.buttonbackgroundcolor;
-    }
-  }
-
-  IconData _getIcon(String icon) {
-    switch (icon) {
-      case 'design':
-        return Icons.palette;
-      case 'flame':
-        return Icons.local_fire_department;
-      case 'nature':
-        return Icons.eco;
-      case 'project':
-        return Icons.work;
-      case 'book':
-        return Icons.book;
-      default:
-        return Icons.circle;
-    }
+    // 2. Check membership status
+    return hasPaidJoin || _myCircleIds.contains(circle.id) || circle.isJoined;
   }
 
   Future<bool> _onWillPop() async {
@@ -349,7 +248,6 @@ class _FeedScreenState extends State<FeedScreen>
     double scaleFor(double base) => base * (width / 375).clamp(0.85, 1.3);
     final double horizontalPadding = scaleFor(16);
     final double verticalPadding = scaleFor(16);
-    final double titleFontSize = scaleFor(20);
 
     // Filter circles based on search query
     final query = _searchController.text.trim().toLowerCase();
@@ -368,147 +266,155 @@ class _FeedScreenState extends State<FeedScreen>
       canPop: false,
       onPopInvoked: (didPop) async {
         if (!didPop) {
-          // Delegate back-button handling to _onWillPop,
-          // which will take the user to the Home screen.
           await _onWillPop();
         }
       },
-      child: Scaffold(
-        backgroundColor: const Color(0xFFF8FAFC),
-        appBar: SharedAppBar(
-          title: _isSearching
-              ? Container(
-                  height: 42,
-                  margin: const EdgeInsets.symmetric(vertical: 4),
-                  decoration: BoxDecoration(
-                    color: Colors.grey.shade100,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: TextField(
-                    controller: _searchController,
-                    autofocus: true,
-                    style: AppTypography.bodyMedium.copyWith(
+      child: Container(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              Color(0xFFDDE4FF), // More pronounced light indigo
+              Color(0xFFFFF1F1), // More pronounced light rose
+            ],
+          ),
+        ),
+        child: Scaffold(
+          backgroundColor: Colors.transparent,
+          appBar: AppBar(
+            backgroundColor: AppColor.background,
+            title: _isSearching
+                ? Container(
+                    height: 42,
+                    margin: const EdgeInsets.symmetric(vertical: 4),
+                    decoration: BoxDecoration(
+                      color: Colors.grey.shade100,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: TextField(
+                      controller: _searchController,
+                      autofocus: true,
+                      style: AppTypography.bodyMedium.copyWith(
+                        color: AppColor.textPrimary,
+                      ),
+                      decoration: InputDecoration(
+                        hintText: 'Search circles...',
+                        hintStyle: AppTypography.bodyMedium.copyWith(
+                          color: AppColor.textTertiary,
+                        ),
+                        prefixIcon: const Icon(
+                          Iconsax.search_normal_1,
+                          color: AppColor.textTertiary,
+                          size: 18,
+                        ),
+                        suffixIcon: _searchController.text.isNotEmpty
+                            ? IconButton(
+                                icon: const Icon(
+                                  Iconsax.close_circle,
+                                  color: AppColor.textTertiary,
+                                  size: 16,
+                                ),
+                                onPressed: () {
+                                  _searchController.clear();
+                                },
+                              )
+                            : null,
+                        border: InputBorder.none,
+                        contentPadding: const EdgeInsets.symmetric(
+                          vertical: 11,
+                        ),
+                      ),
+                    ),
+                  )
+                : Text(
+                    'Circles',
+                    style: AppTypography.h3.copyWith(
                       color: AppColor.textPrimary,
-                    ),
-                    decoration: InputDecoration(
-                      hintText: 'Search circles...',
-                      hintStyle: AppTypography.bodyMedium.copyWith(
-                        color: AppColor.textTertiary,
-                      ),
-                      prefixIcon: const Icon(
-                        Iconsax.search_normal_1,
-                        color: AppColor.textTertiary,
-                        size: 18,
-                      ),
-                      suffixIcon: _searchController.text.isNotEmpty
-                          ? IconButton(
-                              icon: const Icon(
-                                Iconsax.close_circle,
-                                color: AppColor.textTertiary,
-                                size: 16,
-                              ),
-                              onPressed: () {
-                                _searchController.clear();
-                              },
-                            )
-                          : null,
-                      border: InputBorder.none,
-                      contentPadding: const EdgeInsets.symmetric(vertical: 11),
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
-                )
-              : Text(
-                  'My Circles',
-                  style: AppTypography.h3.copyWith(
-                    color: AppColor.textPrimary,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-          canShowBack: false,
-          actions: [
-            IconButton(
-              onPressed: () {
-                setState(() {
-                  _isSearching = !_isSearching;
-                  if (!_isSearching) {
-                    _searchController.clear();
-                  }
-                });
-              },
-              icon: Icon(
-                _isSearching ? Iconsax.close_circle : Iconsax.search_normal_1,
-                color: _isSearching ? AppColor.error : AppColor.textPrimary,
-                size: 24,
-              ),
-            ),
-            const SizedBox(width: 8),
-          ],
-        ),
-        body: Column(
-          children: [
-            Container(
-              width: double.infinity,
-              padding: EdgeInsets.symmetric(
-                horizontal: horizontalPadding,
-                vertical: 10,
-              ),
-              decoration: const BoxDecoration(color: Colors.white),
-              child: Container(
-                height: 54,
-                padding: const EdgeInsets.all(5),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF1F5F9),
-                  borderRadius: BorderRadius.circular(27),
-                ),
-                child: AnimatedBuilder(
-                  animation: _tabController.animation!,
-                  builder: (context, child) {
-                    return Row(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        _buildSegmentedTab(0, 'City Circle'),
-                        _buildSegmentedTab(1, 'Global'),
-                      ],
-                    );
-                  },
-                ),
-              ),
-            ),
-            Expanded(
-              child: RefreshIndicator(
-                onRefresh: () async {
-                  await _refreshAll();
+            actions: [
+              IconButton(
+                onPressed: () {
+                  setState(() {
+                    _isSearching = !_isSearching;
+                    if (!_isSearching) {
+                      _searchController.clear();
+                    }
+                  });
                 },
-                child: TabBarView(
-                  controller: _tabController,
-                  children: [
-                    _buildCityCircleTab(
-                      scaleFor,
-                      horizontalPadding,
-                      verticalPadding,
-                      filteredCircles,
-                    ),
-                    _buildGlobalCircleTab(
-                      scaleFor,
-                      horizontalPadding,
-                      verticalPadding,
-                      filteredCircles,
-                    ),
-                  ],
+                icon: Icon(
+                  _isSearching ? Iconsax.close_circle : Iconsax.search_normal_1,
+                  color: _isSearching ? AppColor.error : AppColor.textPrimary,
+                  size: 24,
                 ),
               ),
-            ),
-          ],
+              const SizedBox(width: 8),
+            ],
+          ),
+          body: Column(
+            children: [
+              Container(
+                width: double.infinity,
+                padding: EdgeInsets.symmetric(
+                  horizontal: horizontalPadding,
+                  vertical: 10,
+                ),
+                decoration: const BoxDecoration(color: Colors.white),
+                child: Container(
+                  height: 54,
+                  padding: const EdgeInsets.all(5),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF1F5F9),
+                    borderRadius: BorderRadius.circular(27),
+                  ),
+                  child: AnimatedBuilder(
+                    animation: _tabController.animation!,
+                    builder: (context, child) {
+                      return Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          _buildSegmentedTab(0, 'My Circle'),
+                          _buildSegmentedTab(1, 'Join a Circle'),
+                        ],
+                      );
+                    },
+                  ),
+                ),
+              ),
+              Expanded(
+                child: RefreshIndicator(
+                  onRefresh: () async {
+                    await _refreshAll();
+                  },
+                  child: TabBarView(
+                    controller: _tabController,
+                    children: [
+                      _buildCityCircleTab(
+                        scaleFor,
+                        horizontalPadding,
+                        verticalPadding,
+                        filteredCircles,
+                      ),
+                      _buildGlobalCircleTab(
+                        scaleFor,
+                        horizontalPadding,
+                        verticalPadding,
+                        filteredCircles,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
-        // bottomNavigationBar: widget.isNestedTab
-        //     ? null
-        //     : BottomNavBar(currentIndex: _currentIndex, onTap: _onTabTapped),
       ),
     );
   }
 
   Widget _buildSegmentedTab(int index, String label, {int? count}) {
-    // Use animation value for real-time fluidity during swipes
     final isSelected = _tabController.animation!.value.round() == index;
     return Expanded(
       child: GestureDetector(
@@ -525,7 +431,7 @@ class _FeedScreenState extends State<FeedScreen>
             boxShadow: isSelected
                 ? [
                     BoxShadow(
-                      color: AppColor.primary.withOpacity(0.25),
+                      color: AppColor.primary.withValues(alpha: 0.25),
                       blurRadius: 10,
                       offset: const Offset(0, 4),
                     ),
@@ -552,7 +458,7 @@ class _FeedScreenState extends State<FeedScreen>
                   ),
                   decoration: BoxDecoration(
                     color: isSelected
-                        ? Colors.white.withOpacity(0.2)
+                        ? Colors.white.withValues(alpha: 0.2)
                         : const Color(0xFFE2E8F0),
                     borderRadius: BorderRadius.circular(12),
                   ),
@@ -585,59 +491,68 @@ class _FeedScreenState extends State<FeedScreen>
       return _buildShimmerLoader(scaleFor, horizontalPadding, verticalPadding);
     }
 
-    // 1. Check if user has selected a city
-    if (_userCity == null || _userCity!.isEmpty) {
+    // 1. Filter circles based on JOINED status ONLY
+    final joinedCityCircles = filteredCircles
+        .where((c) => _isCircleJoined(c))
+        .toList();
+
+    if (joinedCityCircles.isEmpty) {
+      if (_searchController.text.isNotEmpty) {
+        return _buildNoResultsState(scaleFor);
+      }
       return _buildEmptyCityState(
-        'Select City First',
-        'Please update your city in your profile to see local circles near you.',
-        'Update Profile',
-        Icons.location_off_rounded,
+        'Join Your First Circle',
+        'You haven\'t joined any circles yet. Explore and join a circle to start connecting with peers.',
+        'Join a Circle',
+        Iconsax.layer,
         scaleFor,
         horizontalPadding,
-        onTap: () async {
-          await Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (context) => const CompleteProfileScreen(),
-            ),
-          );
-          _refreshAll();
+        onTap: () {
+          _tabController.animateTo(1);
+          setState(() {});
         },
       );
     }
 
-    // 2. Filter circles based on city
-    final userCity = _userCity!.trim().toLowerCase();
-    final cityCircles = filteredCircles.where((c) {
-      final circleCity = c.cityName.toLowerCase().trim();
-      final founderLocation = c.founderCity.toLowerCase().trim();
-
-      return circleCity == userCity ||
-          circleCity.contains(userCity) ||
-          founderLocation.contains(userCity);
-    }).toList();
-
-    if (cityCircles.isEmpty) {
-      if (_searchController.text.isNotEmpty) {
-        return _buildNoResultsState(scaleFor);
-      }
-      return _buildLeadershipPrompt(scaleFor, horizontalPadding);
-    }
-
-    final joinedCircles = cityCircles
-        .where((c) => _myCircleIds.contains(c.id))
-        .toList(growable: false);
-    final remainingCircles = cityCircles
-        .where((c) => !_myCircleIds.contains(c.id))
-        .toList(growable: false);
-
     return _buildCirclesList(
-      joinedCircles,
-      remainingCircles,
+      joinedCityCircles,
+      [], // No remaining circles in this tab
       scaleFor,
       horizontalPadding,
       verticalPadding,
-      'Circles in ${_capitalize(_userCity!)}',
+      'My Circles',
+    );
+  }
+
+  Widget _buildEmptyJoinedState(
+    double Function(double) scaleFor,
+    double horizontalPadding,
+  ) {
+    return Center(
+      child: Padding(
+        padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              Iconsax.layer,
+              size: scaleFor(64),
+              color: Colors.grey.shade300,
+            ),
+            SizedBox(height: scaleFor(16)),
+            Text(
+              'No Joined Circles',
+              style: AppTypography.title.bold.withColor(AppColor.textHeading),
+            ),
+            SizedBox(height: scaleFor(8)),
+            Text(
+              'You haven\'t joined any circles yet. Request to join circles in the Join a Circle tab.',
+              textAlign: TextAlign.center,
+              style: AppTypography.bodySmall.withColor(AppColor.textSecondary),
+            ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -647,29 +562,7 @@ class _FeedScreenState extends State<FeedScreen>
     double verticalPadding,
     List<CircleModel> filteredCircles,
   ) {
-    if (_isLoading) {
-      return _buildShimmerLoader(scaleFor, horizontalPadding, verticalPadding);
-    }
-
-    if (filteredCircles.isEmpty && _searchController.text.isNotEmpty) {
-      return _buildNoResultsState(scaleFor);
-    }
-
-    final joinedCircles = filteredCircles
-        .where((c) => _myCircleIds.contains(c.id))
-        .toList(growable: false);
-    final remainingCircles = filteredCircles
-        .where((c) => !_myCircleIds.contains(c.id))
-        .toList(growable: false);
-
-    return _buildCirclesList(
-      joinedCircles,
-      remainingCircles,
-      scaleFor,
-      horizontalPadding,
-      verticalPadding,
-      'Global Circles',
-    );
+    return CircleRequestForm(scaleFor: scaleFor);
   }
 
   Widget _buildCirclesList(
@@ -716,7 +609,11 @@ class _FeedScreenState extends State<FeedScreen>
             ),
           ),
         if (remainingCircles.isNotEmpty)
-          SliverToBoxAdapter(child: sectionHeader('Recommended for you')),
+          SliverToBoxAdapter(
+            child: sectionHeader(
+              'Connect, collaborate, and grow with entrepreneurs in your city.',
+            ),
+          ),
         if (remainingCircles.isNotEmpty)
           SliverPadding(
             padding: EdgeInsets.fromLTRB(0, scaleFor(2), 0, scaleFor(40)),
@@ -817,10 +714,10 @@ class _FeedScreenState extends State<FeedScreen>
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColor.primary.withOpacity(0.1)),
+        border: Border.all(color: AppColor.primary.withValues(alpha: 0.1)),
         boxShadow: [
           BoxShadow(
-            color: AppColor.primary.withOpacity(0.05),
+            color: AppColor.primary.withValues(alpha: 0.05),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),
@@ -873,8 +770,6 @@ class _FeedScreenState extends State<FeedScreen>
     double Function(double) scaleFor,
     int index,
   ) {
-    final icon = _getIcon(circle.icon);
-
     // Business rule:
     // - Look at `/circle-join-requests/my` response for this circle.
     // - If *any* request for this circle has `payment_status` = paid/success/completed
@@ -904,10 +799,10 @@ class _FeedScreenState extends State<FeedScreen>
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColor.divider.withOpacity(0.5)),
+        border: Border.all(color: AppColor.divider.withValues(alpha: 0.5)),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.02),
+            color: Colors.black.withValues(alpha: 0.02),
             blurRadius: 8,
             offset: const Offset(0, 4),
           ),
@@ -1040,7 +935,7 @@ class _FeedScreenState extends State<FeedScreen>
                         circle.type.isNotEmpty
                             ? _capitalize(circle.type)
                             : 'Active',
-                        AppColor.primary.withOpacity(0.1),
+                        AppColor.primary.withValues(alpha: 0.1),
                         AppColor.primary,
                         scaleFor,
                       ),
@@ -1220,7 +1115,7 @@ class _FeedScreenState extends State<FeedScreen>
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.1),
+        color: color.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(8),
       ),
       child: Text(
@@ -1258,27 +1153,6 @@ class _FeedScreenState extends State<FeedScreen>
           fontSize: scaleFor(10),
         ),
       ),
-    );
-  }
-
-  Widget _buildCircleStat(
-    IconData icon,
-    String label,
-    double Function(double) scaleFor,
-  ) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, size: scaleFor(14), color: AppColor.textTertiary),
-        SizedBox(width: scaleFor(4)),
-        Text(
-          label,
-          style: AppTypography.captionSmall.copyWith(
-            color: AppColor.textTertiary,
-            fontWeight: FontWeight.w500,
-          ),
-        ),
-      ],
     );
   }
 
@@ -1328,7 +1202,7 @@ class _FeedScreenState extends State<FeedScreen>
         borderRadius: BorderRadius.circular(18),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.04),
+            color: Colors.black.withValues(alpha: 0.04),
             blurRadius: 12,
             offset: const Offset(0, 4),
           ),
@@ -1386,36 +1260,6 @@ class _FeedScreenState extends State<FeedScreen>
                 borderRadius: 10,
               ),
             ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _JoinNowBadge extends StatelessWidget {
-  const _JoinNowBadge();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(
-        color: AppColor.primaryUltraLight,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: AppColor.primary.withOpacity(0.2)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Icon(Icons.star_rounded, color: AppColor.primary, size: 14),
-          const SizedBox(width: 4),
-          Text(
-            'Recommended',
-            style: AppTypography.labelSmall.copyWith(
-              color: AppColor.primary,
-              fontWeight: FontWeight.bold,
-            ),
           ),
         ],
       ),

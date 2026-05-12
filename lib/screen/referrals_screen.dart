@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/shared_widgets/shared_app_bar.dart';
@@ -8,11 +7,6 @@ import 'package:unity/models/referral_model.dart';
 import 'package:unity/services/api_service.dart';
 import 'package:unity/services/auth_storage.dart';
 import 'package:unity/screen/referral_passed_form_screen.dart';
-import 'package:unity/screen/my_activity_screen.dart';
-import 'package:unity/features/home/presentation/screens/home_screen.dart';
-import 'package:unity/screen/my_connections_screen.dart';
-import 'package:unity/screen/latest_updates_screen.dart';
-import 'package:unity/widgets/activities_bottom_sheet.dart';
 import 'package:sizer/sizer.dart';
 import 'dart:convert';
 
@@ -25,7 +19,6 @@ class ReferralsScreen extends StatefulWidget {
 
 class _ReferralsScreenState extends State<ReferralsScreen>
     with SingleTickerProviderStateMixin {
-  int _currentIndex = 3;
   late TabController _tabController;
   final TextEditingController _searchController = TextEditingController();
 
@@ -40,10 +33,7 @@ class _ReferralsScreenState extends State<ReferralsScreen>
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(
-      length: 2,
-      vsync: this,
-    );
+    _tabController = TabController(length: 2, vsync: this);
     _tabController.addListener(() {
       if (!_tabController.indexIsChanging) {
         _loadTabData(_tabController.index);
@@ -75,7 +65,6 @@ class _ReferralsScreenState extends State<ReferralsScreen>
         break;
     }
   }
-
 
   Future<void> _loadGivenReferrals() async {
     setState(() {
@@ -353,7 +342,7 @@ class _ReferralsScreenState extends State<ReferralsScreen>
         color: Colors.white,
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.1),
+            color: Colors.black.withValues(alpha: 0.1),
             blurRadius: 0.5.h,
             offset: Offset(0, 0.25.h),
           ),
@@ -665,7 +654,7 @@ class _ReferralsScreenState extends State<ReferralsScreen>
             color: AppColor.buttonbackgroundcolor,
             boxShadow: [
               BoxShadow(
-                color: AppColor.buttonbackgroundcolor.withOpacity(0.3),
+                color: AppColor.buttonbackgroundcolor.withValues(alpha: 0.3),
                 blurRadius: 1.h,
                 offset: Offset(0, 0.5.h),
               ),
@@ -742,8 +731,6 @@ class _ReferralsScreenState extends State<ReferralsScreen>
       // ),
     );
   }
-
-
 
   Widget _buildGivenTab(double horizontalPadding) {
     if (_isLoadingGiven) {
@@ -829,7 +816,7 @@ class _ReferralsScreenState extends State<ReferralsScreen>
         borderRadius: BorderRadius.circular(2.h),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.08),
+            color: Colors.black.withValues(alpha: 0.08),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -1042,31 +1029,6 @@ class _ReferralsScreenState extends State<ReferralsScreen>
     );
   }
 
-  Widget _buildDetailRow(IconData icon, String label, String value) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Icon(icon, size: 18.sp, color: AppColor.iconSecondary),
-        SizedBox(width: 2.5.w),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(label, style: AppTypography.labelSmall),
-              SizedBox(height: 0.5.h),
-              Text(
-                value,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: AppTypography.listTitle.semiBold,
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-
   Widget _buildShimmerList(double horizontalPadding) {
     return ListView.builder(
       padding: EdgeInsets.symmetric(
@@ -1170,5 +1132,4 @@ class _ReferralsScreenState extends State<ReferralsScreen>
       ),
     );
   }
-
 }

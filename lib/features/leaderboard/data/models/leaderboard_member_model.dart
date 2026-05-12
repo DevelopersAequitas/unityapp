@@ -15,6 +15,7 @@ class LeaderboardMemberModel extends LeaderboardMember {
     super.coinMedalRank,
     super.coinMilestoneTitle,
     super.coinMilestoneMeaning,
+    super.cityName,
   });
 
   factory LeaderboardMemberModel.fromJson(Map<String, dynamic> json) {
@@ -32,6 +33,7 @@ class LeaderboardMemberModel extends LeaderboardMember {
       coinMedalRank: json['coin_medal_rank'],
       coinMilestoneTitle: json['coin_milestone_title'],
       coinMilestoneMeaning: json['coin_milestone_meaning'],
+      cityName: json['city']?['name']?.toString() ?? json['city_name']?.toString(),
     );
   }
 
@@ -52,6 +54,7 @@ class LeaderboardMemberModel extends LeaderboardMember {
       'coin_medal_rank': coinMedalRank,
       'coin_milestone_title': coinMilestoneTitle,
       'coin_milestone_meaning': coinMilestoneMeaning,
+      'city_name': cityName,
     };
   }
 }

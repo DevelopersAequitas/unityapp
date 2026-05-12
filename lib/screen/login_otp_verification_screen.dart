@@ -9,12 +9,12 @@ import 'package:unity/bloc/auth/auth_event.dart';
 import 'package:unity/screen/main_layout_screen.dart';
 import 'package:unity/services/auth_storage.dart';
 import 'package:unity/services/push_notification_service.dart';
-import 'package:unity/features/home/presentation/screens/home_screen.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'dart:io';
 
 import 'package:unity/shared_widgets/shared_app_bar.dart';
+import 'package:unity/shared_widgets/auth_terms_conditions_widget.dart';
 
 /// LoginOtpVerificationScreen - Modern OTP verification screen for login
 ///
@@ -199,14 +199,16 @@ class _LoginOtpVerificationScreenState
             color: isFocused
                 ? AppColor.buttonbackgroundcolor
                 : hasValue
-                ? AppColor.buttonbackgroundcolor.withOpacity(0.4)
+                ? AppColor.buttonbackgroundcolor.withValues(alpha: 0.4)
                 : Colors.grey.shade300,
             width: isFocused ? 2.5 : 1.5,
           ),
           boxShadow: isFocused
               ? [
                   BoxShadow(
-                    color: AppColor.buttonbackgroundcolor.withOpacity(0.25),
+                    color: AppColor.buttonbackgroundcolor.withValues(
+                      alpha: 0.25,
+                    ),
                     blurRadius: 12,
                     spreadRadius: 0,
                     offset: const Offset(0, 4),
@@ -215,7 +217,7 @@ class _LoginOtpVerificationScreenState
               : hasValue
               ? [
                   BoxShadow(
-                    color: Colors.black.withOpacity(0.04),
+                    color: Colors.black.withValues(alpha: 0.04),
                     blurRadius: 6,
                     spreadRadius: 0,
                     offset: const Offset(0, 2),
@@ -223,7 +225,7 @@ class _LoginOtpVerificationScreenState
                 ]
               : [
                   BoxShadow(
-                    color: Colors.black.withOpacity(0.02),
+                    color: Colors.black.withValues(alpha: 0.02),
                     blurRadius: 4,
                     spreadRadius: 0,
                     offset: const Offset(0, 1),
@@ -293,12 +295,15 @@ class _LoginOtpVerificationScreenState
 
   @override
   Widget build(BuildContext context) {
-    final double screenHeight = MediaQuery.of(context).size.height;
     final double screenWidth = MediaQuery.of(context).size.width;
-    final MediaQueryData mediaQuery = MediaQuery.of(context);
-    final double textScaleFactor = mediaQuery.textScaleFactor.clamp(0.8, 1.2);
 
     return BlocConsumer<LoginBloc, LoginState>(
+      listenWhen: (previous, current) {
+        if (current is LoginSuccess) {
+          return previous is LoginLoading;
+        }
+        return true;
+      },
       listener: (context, state) {
         // Handle state changes
         if (state is OtpSent) {
@@ -321,11 +326,12 @@ class _LoginOtpVerificationScreenState
             ),
           );
         } else if (state is LoginSuccess) {
+          if (!context.mounted) return;
+          ScaffoldMessenger.of(context).clearSnackBars();
+
           // Update AuthBloc with logged in state
           if (state.token != null && state.token!.isNotEmpty) {
-            if (context.mounted) {
-              context.read<AuthBloc>().add(AuthLoggedIn(state.token!));
-            }
+            context.read<AuthBloc>().add(AuthLoggedIn(state.token!));
           } else {
             // If token is null, try to get it from storage
             AuthStorage().getToken().then((token) {
@@ -340,7 +346,9 @@ class _LoginOtpVerificationScreenState
 
           // Navigate to HomeScreen and remove all previous routes
           Navigator.of(context).pushAndRemoveUntil(
-            MaterialPageRoute(builder: (context) => const MainLayoutScreen()),
+            MaterialPageRoute<void>(
+              builder: (context) => const MainLayoutScreen(),
+            ),
             (Route<dynamic> route) => false,
           );
         } else if (state is LoginFailure) {
@@ -388,11 +396,7 @@ class _LoginOtpVerificationScreenState
         return Scaffold(
           backgroundColor: Colors.white,
           extendBodyBehindAppBar: false,
-          appBar: SharedAppBar(
-            backgroundColor: Colors.white,
-            elevation: 0,
-            
-          ),
+          appBar: SharedAppBar(backgroundColor: Colors.white, elevation: 0),
           body: SafeArea(
             top: true,
             bottom: true,
@@ -532,7 +536,7 @@ class _LoginOtpVerificationScreenState
                                     foregroundColor: Colors.white,
                                     elevation: isLoading ? 0 : 2,
                                     shadowColor: AppColor.buttonbackgroundcolor
-                                        .withOpacity(0.3),
+                                        .withValues(alpha: 0.3),
                                     shape: RoundedRectangleBorder(
                                       borderRadius: BorderRadius.circular(14),
                                     ),
@@ -562,13 +566,14 @@ class _LoginOtpVerificationScreenState
                                 ),
                               ),
 
-                              SizedBox(
-                                height:
-                                    MediaQuery.of(context).viewInsets.bottom > 0
-                                    ? 20
-                                    : 20,
-                              ),
-                            ],
+                                SizedBox(
+                                  height:
+                                      MediaQuery.of(context).viewInsets.bottom > 0
+                                      ? 20
+                                      : 20,
+                                ),
+                                const AuthTermsConditionsWidget(),
+                              ],
                           ),
                         ),
                       ),

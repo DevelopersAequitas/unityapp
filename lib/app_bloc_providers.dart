@@ -7,7 +7,14 @@ import 'package:unity/bloc/coin/coin_event.dart';
 import 'package:unity/bloc/login/login_bloc.dart';
 import 'package:unity/bloc/post_feed/post_feed_bloc.dart';
 import 'package:unity/bloc/post_feed/post_feed_event.dart';
-import 'package:unity/bloc/register/register_bloc.dart';
+import 'package:unity/features/auth/data/datasources/auth_remote_data_source.dart';
+import 'package:unity/features/auth/data/repositories_impl/auth_repository_impl.dart';
+import 'package:unity/features/auth/domain/usecases/register_usecase.dart';
+import 'package:unity/features/auth/domain/usecases/get_main_categories_use_case.dart';
+import 'package:unity/features/auth/domain/usecases/get_sub_categories_use_case.dart';
+import 'package:unity/features/auth/presentation/bloc/register_bloc.dart' as new_auth;
+import 'package:unity/features/profile/domain/usecases/get_my_followers_count_usecase.dart';
+import 'package:unity/features/profile/domain/usecases/update_online_status_usecase.dart';
 import 'package:unity/services/auth_api_service.dart';
 import 'package:unity/services/auth_service.dart';
 import 'package:unity/services/storage_service.dart';
@@ -20,11 +27,12 @@ import 'package:unity/bloc/chat_list/chat_list_bloc.dart';
 
 import 'package:unity/features/requirements/data/datasources/requirement_remote_data_source.dart';
 import 'package:unity/features/requirements/data/repositories_impl/requirement_repository_impl.dart';
-import 'package:unity/features/requirements/domain/usecases/get_incompleted_requirements_usecase.dart';
 import 'package:unity/features/requirements/domain/usecases/complete_requirement_usecase.dart';
 import 'package:unity/features/requirements/domain/usecases/create_requirement_usecase.dart';
 import 'package:unity/features/requirements/domain/usecases/fulfill_requirement_usecase.dart';
+import 'package:unity/features/requirements/domain/usecases/get_incompleted_requirements_usecase.dart';
 import 'package:unity/features/requirements/domain/usecases/get_my_requirements_usecase.dart';
+import 'package:unity/features/requirements/domain/usecases/get_requirement_by_id_usecase.dart';
 import 'package:unity/features/requirements/presentation/bloc/requirement_bloc.dart';
 
 import 'package:unity/features/notifications/data/datasources/notification_remote_data_source.dart';
@@ -48,7 +56,16 @@ import 'package:unity/features/profile/domain/usecases/get_referral_code_usecase
 import 'package:unity/features/profile/domain/usecases/generate_referral_code_usecase.dart';
 import 'package:unity/features/profile/domain/usecases/get_cached_profile_usecase.dart';
 import 'package:unity/features/profile/domain/usecases/get_joined_circles_usecase.dart';
+import 'package:unity/features/profile/domain/usecases/get_connections_online_status_usecase.dart';
+import 'package:unity/features/profile/domain/usecases/follow_user_usecase.dart';
+import 'package:unity/features/profile/domain/usecases/connect_user_usecase.dart';
+import 'package:unity/features/profile/domain/usecases/block_user_usecase.dart';
+import 'package:unity/features/profile/domain/usecases/unblock_user_usecase.dart';
+import 'package:unity/features/profile/domain/usecases/remove_connection_usecase.dart';
+import 'package:unity/features/profile/domain/usecases/cancel_connection_request_usecase.dart';
 import 'package:unity/features/profile/presentation/bloc/profile_bloc.dart';
+import 'package:unity/features/profile/presentation/bloc/user_status/user_status_bloc.dart';
+import 'package:unity/features/profile/presentation/bloc/user_status/user_status_event.dart';
 
 import 'package:unity/features/leaderboard/data/datasources/leaderboard_remote_data_source.dart';
 import 'package:unity/features/leaderboard/data/repositories_impl/leaderboard_repository_impl.dart';
@@ -67,156 +84,216 @@ import 'package:unity/features/impact/domain/usecases/get_impact_leaderboard_use
 import 'package:unity/features/impact/domain/usecases/get_impact_history_usecase.dart';
 import 'package:unity/features/impact/presentation/bloc/impact_leaderboard_bloc.dart';
 import 'package:unity/features/impact/presentation/bloc/impact_history_bloc.dart';
+import 'package:unity/features/impact/presentation/bloc/gratitude_script_bloc.dart';
+
+import 'package:unity/features/geo_nearby/data/datasources/geo_nearby_remote_data_source.dart';
+import 'package:unity/features/geo_nearby/data/repositories_impl/geo_nearby_repository_impl.dart';
+import 'package:unity/features/geo_nearby/domain/usecases/get_nearby_peers_usecase.dart';
+import 'package:unity/features/geo_nearby/domain/usecases/toggle_geo_visibility_usecase.dart';
+import 'package:unity/features/geo_nearby/domain/usecases/update_location_usecase.dart';
+import 'package:unity/features/geo_nearby/presentation/bloc/geo_nearby_bloc.dart';
+import 'package:unity/features/geo_nearby/presentation/bloc/geo_nearby_event.dart';
+import 'package:unity/services/location_service.dart';
 
 /// All application-level [BlocProvider]s in one place.
 ///
 /// Import this file and pass [appBlocProviders] directly to
 /// [MultiBlocProvider.providers] to keep `main.dart` minimal.
 List<BlocProvider> get appBlocProviders => [
-      BlocProvider<HomeBloc>(
-        create: (context) => HomeBloc(
-          repository: HomeRepositoryImpl(),
-        )..add(const FetchHomeStats()),
-      ),
-      BlocProvider<AuthBloc>(
-        create: (context) =>
-            AuthBloc(storageService: StorageService())
-              ..add(const AuthCheckRequested()),
-      ),
-      BlocProvider<LoginBloc>(
-        create: (context) => LoginBloc(authApiService: AuthApiService()),
-      ),
-      BlocProvider<RegisterBloc>(
-        create: (context) => RegisterBloc(authService: AuthService()),
-      ),
-      BlocProvider<CoinBloc>(
-        create: (context) => CoinBloc()..add(const FetchCoinsEvent()),
-      ),
-      BlocProvider<PostFeedBloc>(
-        create: (context) =>
-            PostFeedBloc()..add(const FetchPostsEvent(page: 1)),
-      ),
-      BlocProvider<ChatListBloc>(
-        create: (context) => ChatListBloc(
-          chatService: ChatService(),
-          connectionService: ConnectionService(),
-          cacheService: ChatCacheService(),
+  BlocProvider<GeoNearbyBloc>(
+    create: (context) {
+      final apiService = ApiService();
+      final dataSource = GeoNearbyRemoteDataSourceImpl(apiService);
+      final repository = GeoNearbyRepositoryImpl(dataSource);
+      return GeoNearbyBloc(
+        getNearbyPeersUseCase: GetNearbyPeersUseCase(repository),
+        updateLocationUseCase: UpdateLocationUseCase(repository),
+        toggleGeoVisibilityUseCase: ToggleGeoVisibilityUseCase(repository),
+        locationService: LocationService(),
+      )..add(InitializeGeoNearbyEvent());
+    },
+  ),
+
+  BlocProvider<HomeBloc>(
+    create: (context) =>
+        HomeBloc(repository: HomeRepositoryImpl())..add(const FetchHomeStats()),
+  ),
+  BlocProvider<AuthBloc>(
+    create: (context) =>
+        AuthBloc(storageService: StorageService())
+          ..add(const AuthCheckRequested()),
+  ),
+  BlocProvider<LoginBloc>(
+    create: (context) => LoginBloc(authApiService: AuthApiService()),
+  ),
+  BlocProvider<new_auth.RegisterBloc>(
+    create: (context) {
+      final apiService = ApiService();
+      final dataSource = AuthRemoteDataSourceImpl(apiService);
+      final repository = AuthRepositoryImpl(dataSource);
+      return new_auth.RegisterBloc(
+        registerUseCase: RegisterUseCase(repository),
+        getMainCategoriesUseCase: GetMainCategoriesUseCase(repository),
+        getSubCategoriesUseCase: GetSubCategoriesUseCase(repository),
+      );
+    },
+  ),
+  BlocProvider<CoinBloc>(
+    create: (context) => CoinBloc()..add(const FetchCoinsEvent()),
+  ),
+  BlocProvider<PostFeedBloc>(
+    create: (context) => PostFeedBloc()..add(const FetchPostsEvent(page: 1)),
+  ),
+  BlocProvider<ChatListBloc>(
+    create: (context) => ChatListBloc(
+      chatService: ChatService(),
+      connectionService: ConnectionService(),
+      cacheService: ChatCacheService(),
+    ),
+  ),
+  BlocProvider<RequirementBloc>(
+    create: (context) {
+      final apiService = ApiService();
+      final dataSource = RequirementRemoteDataSourceImpl(apiService);
+      final repository = RequirementRepositoryImpl(dataSource);
+      return RequirementBloc(
+        getIncompletedRequirementsUseCase: GetIncompletedRequirementsUseCase(
+          repository,
         ),
-      ),
-      BlocProvider<RequirementBloc>(
-        create: (context) {
-          final apiService = ApiService();
-          final dataSource = RequirementRemoteDataSourceImpl(apiService);
-          final repository = RequirementRepositoryImpl(dataSource);
-          return RequirementBloc(
-            getIncompletedRequirementsUseCase:
-                GetIncompletedRequirementsUseCase(repository),
-            getMyRequirementsUseCase: GetMyRequirementsUseCase(repository),
-            createRequirementUseCase: CreateRequirementUseCase(repository),
-            fulfillRequirementUseCase: FulfillRequirementUseCase(repository),
-            completeRequirementUseCase: CompleteRequirementUseCase(repository),
-          );
-        },
-      ),
-      BlocProvider<NotificationBloc>(
-        create: (context) {
-          final apiService = ApiService();
-          final dataSource = NotificationRemoteDataSourceImpl(apiService);
-          final repository = NotificationRepositoryImpl(dataSource);
-          return NotificationBloc(
-            getNotificationsUseCase: GetNotificationsUseCase(repository),
-            markNotificationAsReadUseCase:
-                MarkNotificationAsReadUseCase(repository),
-            markAllNotificationsAsReadUseCase:
-                MarkAllNotificationsAsReadUseCase(repository),
-            clearAllNotificationsUseCase:
-                ClearAllNotificationsUseCase(repository),
-          );
-        },
-      ),
-      BlocProvider<MeetingBloc>(
-        create: (context) {
-          final apiService = ApiService();
-          final dataSource = MeetingRemoteDataSourceImpl(apiService);
-          final repository = MeetingRepositoryImpl(dataSource);
-          return MeetingBloc(
-            getSentMeetingsUseCase: GetSentMeetingsUseCase(repository),
-            getPendingMeetingsUseCase: GetPendingMeetingsUseCase(repository),
-            getMeetingHistoryUseCase: GetMeetingHistoryUseCase(repository),
-            acceptMeetingUseCase: AcceptMeetingUseCase(repository),
-            rejectMeetingUseCase: RejectMeetingUseCase(repository),
-            createMeetingUseCase: CreateMeetingUseCase(repository),
-          );
-        },
-      ),
-      BlocProvider<ProfileBloc>(
-        create: (context) {
-          final dataSource = ProfileRemoteDataSourceImpl();
-          final repository = ProfileRepositoryImpl(remoteDataSource: dataSource);
-          return ProfileBloc(
-            getProfileUseCase: GetProfileUseCase(repository),
-            getUserPostsUseCase: GetUserPostsUseCase(repository),
-            getMemberDetailUseCase: GetMemberDetailUseCase(repository),
-            refreshMembershipUseCase: RefreshMembershipUseCase(repository),
-            getMyConnectionsUseCase: GetMyConnectionsUseCase(repository),
-            getReferralCodeUseCase: GetReferralCodeUseCase(repository),
-            generateReferralCodeUseCase:
-                GenerateReferralCodeUseCase(repository),
-            getCachedProfileUseCase: GetCachedProfileUseCase(repository),
-            getJoinedCirclesUseCase: GetJoinedCirclesUseCase(repository: repository),
-          );
-        },
-      ),
-      BlocProvider<LeaderboardBloc>(
-        create: (context) {
-          final apiService = ApiService();
-          final dataSource = LeaderboardRemoteDataSourceImpl(
-            apiService: apiService,
-          );
-          final repository = LeaderboardRepositoryImpl(
-            remoteDataSource: dataSource,
-          );
-          return LeaderboardBloc(
-            getCoinLeaderboardUseCase: GetCoinLeaderboardUseCase(
-              repository: repository,
-            ),
-          );
-        },
-      ),
-      BlocProvider<CoinHistoryBloc>(
-        create: (context) {
-          final apiService = ApiService();
-          final dataSource = LeaderboardRemoteDataSourceImpl(
-            apiService: apiService,
-          );
-          final repository = LeaderboardRepositoryImpl(
-            remoteDataSource: dataSource,
-          );
-          return CoinHistoryBloc(
-            getCoinHistoryUseCase: GetCoinHistoryUseCase(
-              repository: repository,
-            ),
-          );
-        },
-      ),
-      BlocProvider<ImpactLeaderboardBloc>(
-        create: (context) {
-          final apiService = ApiService();
-          final dataSource = ImpactRemoteDataSourceImpl(apiService);
-          final repository = ImpactRepositoryImpl(dataSource);
-          return ImpactLeaderboardBloc(
-            getImpactLeaderboardUseCase: GetImpactLeaderboardUseCase(repository),
-          );
-        },
-      ),
-      BlocProvider<ImpactHistoryBloc>(
-        create: (context) {
-          final apiService = ApiService();
-          final dataSource = ImpactRemoteDataSourceImpl(apiService);
-          final repository = ImpactRepositoryImpl(dataSource);
-          return ImpactHistoryBloc(
-            getImpactHistoryUseCase: GetImpactHistoryUseCase(repository),
-          );
-        },
-      ),
-    ];
+        getMyRequirementsUseCase: GetMyRequirementsUseCase(repository),
+        createRequirementUseCase: CreateRequirementUseCase(repository),
+        fulfillRequirementUseCase: FulfillRequirementUseCase(repository),
+        completeRequirementUseCase: CompleteRequirementUseCase(repository),
+        getRequirementByIdUseCase: GetRequirementByIdUseCase(repository),
+      );
+    },
+  ),
+  BlocProvider<NotificationBloc>(
+    create: (context) {
+      final apiService = ApiService();
+      final dataSource = NotificationRemoteDataSourceImpl(apiService);
+      final repository = NotificationRepositoryImpl(dataSource);
+      return NotificationBloc(
+        getNotificationsUseCase: GetNotificationsUseCase(repository),
+        markNotificationAsReadUseCase: MarkNotificationAsReadUseCase(
+          repository,
+        ),
+        markAllNotificationsAsReadUseCase: MarkAllNotificationsAsReadUseCase(
+          repository,
+        ),
+        clearAllNotificationsUseCase: ClearAllNotificationsUseCase(repository),
+      );
+    },
+  ),
+  BlocProvider<MeetingBloc>(
+    create: (context) {
+      final apiService = ApiService();
+      final dataSource = MeetingRemoteDataSourceImpl(apiService);
+      final repository = MeetingRepositoryImpl(dataSource);
+      return MeetingBloc(
+        getSentMeetingsUseCase: GetSentMeetingsUseCase(repository),
+        getPendingMeetingsUseCase: GetPendingMeetingsUseCase(repository),
+        getMeetingHistoryUseCase: GetMeetingHistoryUseCase(repository),
+        acceptMeetingUseCase: AcceptMeetingUseCase(repository),
+        rejectMeetingUseCase: RejectMeetingUseCase(repository),
+        createMeetingUseCase: CreateMeetingUseCase(repository),
+      );
+    },
+  ),
+  BlocProvider<ProfileBloc>(
+    create: (context) {
+      final dataSource = ProfileRemoteDataSourceImpl();
+      final repository = ProfileRepositoryImpl(remoteDataSource: dataSource);
+      return ProfileBloc(
+        getProfileUseCase: GetProfileUseCase(repository),
+        getUserPostsUseCase: GetUserPostsUseCase(repository),
+        getMemberDetailUseCase: GetMemberDetailUseCase(repository),
+        refreshMembershipUseCase: RefreshMembershipUseCase(repository),
+        getMyConnectionsUseCase: GetMyConnectionsUseCase(repository),
+        getReferralCodeUseCase: GetReferralCodeUseCase(repository),
+        generateReferralCodeUseCase: GenerateReferralCodeUseCase(repository),
+        getCachedProfileUseCase: GetCachedProfileUseCase(repository),
+        getJoinedCirclesUseCase: GetJoinedCirclesUseCase(
+          repository: repository,
+        ),
+        getMyFollowersCountUseCase: GetMyFollowersCountUseCase(repository),
+        followUserUseCase: FollowUserUseCase(repository),
+        connectUserUseCase: ConnectUserUseCase(repository),
+        blockUserUseCase: BlockUserUseCase(repository),
+        unblockUserUseCase: UnblockUserUseCase(repository),
+        removeConnectionUseCase: RemoveConnectionUseCase(repository),
+        cancelConnectionRequestUseCase: CancelConnectionRequestUseCase(repository),
+      );
+    },
+  ),
+  BlocProvider<UserStatusBloc>(
+    create: (context) {
+      final dataSource = ProfileRemoteDataSourceImpl();
+      final repository = ProfileRepositoryImpl(remoteDataSource: dataSource);
+      return UserStatusBloc(
+        updateOnlineStatusUseCase: UpdateOnlineStatusUseCase(repository),
+        getConnectionsOnlineStatusUseCase: GetConnectionsOnlineStatusUseCase(
+          repository,
+        ),
+      )..add(const FetchConnectionsStatus());
+    },
+  ),
+  BlocProvider<LeaderboardBloc>(
+    create: (context) {
+      final apiService = ApiService();
+      final dataSource = LeaderboardRemoteDataSourceImpl(
+        apiService: apiService,
+      );
+      final repository = LeaderboardRepositoryImpl(
+        remoteDataSource: dataSource,
+      );
+      return LeaderboardBloc(
+        getCoinLeaderboardUseCase: GetCoinLeaderboardUseCase(
+          repository: repository,
+        ),
+      );
+    },
+  ),
+  BlocProvider<CoinHistoryBloc>(
+    create: (context) {
+      final apiService = ApiService();
+      final dataSource = LeaderboardRemoteDataSourceImpl(
+        apiService: apiService,
+      );
+      final repository = LeaderboardRepositoryImpl(
+        remoteDataSource: dataSource,
+      );
+      return CoinHistoryBloc(
+        getCoinHistoryUseCase: GetCoinHistoryUseCase(repository: repository),
+      );
+    },
+  ),
+  BlocProvider<ImpactLeaderboardBloc>(
+    create: (context) {
+      final apiService = ApiService();
+      final dataSource = ImpactRemoteDataSourceImpl(apiService);
+      final repository = ImpactRepositoryImpl(dataSource);
+      return ImpactLeaderboardBloc(
+        getImpactLeaderboardUseCase: GetImpactLeaderboardUseCase(repository),
+      );
+    },
+  ),
+  BlocProvider<ImpactHistoryBloc>(
+    create: (context) {
+      final apiService = ApiService();
+      final dataSource = ImpactRemoteDataSourceImpl(apiService);
+      final repository = ImpactRepositoryImpl(dataSource);
+      return ImpactHistoryBloc(
+        getImpactHistoryUseCase: GetImpactHistoryUseCase(repository),
+      );
+    },
+  ),
+  BlocProvider<GratitudeScriptBloc>(
+    create: (context) {
+      final apiService = ApiService();
+      final dataSource = ImpactRemoteDataSourceImpl(apiService);
+      final repository = ImpactRepositoryImpl(dataSource);
+      return GratitudeScriptBloc(impactRepository: repository);
+    },
+  ),
+];

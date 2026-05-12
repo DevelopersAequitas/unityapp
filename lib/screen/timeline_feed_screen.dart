@@ -9,19 +9,13 @@ import 'package:unity/features/home/presentation/widgets/post_card/post_card.dar
 import 'package:unity/shared_widgets/shared_app_bar.dart';
 import 'package:unity/widgets/comment_bottom_sheet.dart';
 import 'package:unity/widgets/shimmer_widget.dart';
-import 'package:unity/widgets/bottom_nav_bar.dart';
 import 'package:unity/theme/color/app_color.dart';
-import 'package:unity/features/home/presentation/screens/home_screen.dart';
-import 'package:unity/screen/my_connections_screen.dart';
-import 'package:unity/screen/my_activity_screen.dart';
-import 'package:unity/screen/latest_updates_screen.dart';
 import 'package:unity/services/api_service.dart';
 import 'package:share_plus/share_plus.dart';
 import 'dart:io';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
-import 'package:unity/widgets/activities_bottom_sheet.dart';
 import 'package:unity/screen/report_post_dialog_timeline.dart';
 
 class TimelineFeedScreen extends StatefulWidget {
@@ -40,46 +34,8 @@ class TimelineFeedScreen extends StatefulWidget {
 
 class _TimelineFeedScreenState extends State<TimelineFeedScreen> {
   final ScrollController _scrollController = ScrollController();
-  int _currentIndex = 0; // For bottom navigation
   String? _currentUserId;
   final ApiService _apiService = ApiService();
-
-  /// Fetch available report reasons from the API.
-  ///
-  /// API Endpoint: GET /posts/report-reasons
-  Future<List<Map<String, dynamic>>> _fetchReportReasons() async {
-    try {
-      final response = await _apiService.get(
-        '/posts/report-reasons',
-        requiresAuth: true,
-      );
-
-      if (response.statusCode == 200 || response.statusCode == 201) {
-        final data = jsonDecode(response.body);
-        final root = data is Map<String, dynamic>
-            ? (data['data'] ?? data)
-            : data;
-        final items =
-            (root is Map<String, dynamic> ? root['items'] : null)
-                as List<dynamic>? ??
-            [];
-
-        final list = items.whereType<Map<String, dynamic>>().toList(
-          growable: true,
-        );
-        list.sort((a, b) {
-          final orderA = a['sort_order'] as int? ?? 0;
-          final orderB = b['sort_order'] as int? ?? 0;
-          return orderA.compareTo(orderB);
-        });
-        return list;
-      } else {
-        throw Exception(_apiService.extractErrorMessage(response));
-      }
-    } catch (e) {
-      throw Exception('Failed to load report reasons');
-    }
-  }
 
   @override
   void initState() {
@@ -310,7 +266,7 @@ class _TimelineFeedScreenState extends State<TimelineFeedScreen> {
             width: 56,
             height: 56,
             borderRadius: 28,
-            color: AppColor.buttonbackgroundcolor.withOpacity(0.3),
+            color: AppColor.buttonbackgroundcolor.withValues(alpha: 0.3),
           ),
         ),
       ],

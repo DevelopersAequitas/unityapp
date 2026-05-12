@@ -6,10 +6,6 @@ import 'package:unity/features/home/presentation/bloc/home_bloc.dart';
 import 'package:unity/features/home/presentation/bloc/home_state.dart';
 import 'package:unity/models/profile_model.dart';
 
-// Sub-widgets
-import 'home_app_bar/home_app_bar_leading.dart';
-import 'home_app_bar/home_app_bar_impact_action.dart';
-import 'home_app_bar/home_app_bar_coins_action.dart';
 import 'home_app_bar/home_app_bar_notification_action.dart';
 import 'home_app_bar/home_app_bar_messages_action.dart';
 import 'home_app_bar/home_app_bar_profile_action.dart';
@@ -30,6 +26,8 @@ class HomeAppBar extends StatelessWidget implements PreferredSizeWidget {
     return BlocBuilder<HomeBloc, HomeState>(
       builder: (context, homeState) {
         return SharedAppBar(
+          isTransparent: true,
+          useRoundedCorners: false,
           leadingWidth: 80,
           leading: Row(
             children: [

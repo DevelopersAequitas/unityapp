@@ -1,9 +1,9 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
-import 'package:unity/widgets/animated_rank_avatar.dart';
+import 'package:unity/widgets/user_status_avatar.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
-import 'package:unity/screen/member_profile_screen.dart';
+import 'package:unity/features/profile/presentation/screens/member_profile_screen.dart';
 import '../screens/circle_members_screen.dart';
 import '../../domain/entities/circle_details_entity.dart';
 
@@ -37,12 +37,15 @@ class CircleMembersAvatarRow extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
-            color: Colors.white.withOpacity(0.9),
+            color: Colors.white.withValues(alpha: 0.9),
             borderRadius: BorderRadius.circular(24),
-            border: Border.all(color: AppColor.cardBorder.withOpacity(0.5), width: 1.5),
+            border: Border.all(
+              color: AppColor.cardBorder.withValues(alpha: 0.5),
+              width: 1.5,
+            ),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withOpacity(0.05),
+                color: Colors.black.withValues(alpha: 0.05),
                 blurRadius: 20,
                 offset: const Offset(0, 10),
               ),
@@ -55,7 +58,8 @@ class CircleMembersAvatarRow extends StatelessWidget {
               crossAxisCount: 5,
               crossAxisSpacing: 12,
               mainAxisSpacing: 20,
-              childAspectRatio: 0.6, // Further reduced to 0.6 to ensure no overflow on any device scale
+              childAspectRatio:
+                  0.6, // Further reduced to 0.6 to ensure no overflow on any device scale
             ),
             itemCount: count,
             itemBuilder: (context, index) {
@@ -85,12 +89,12 @@ class CircleMembersAvatarRow extends StatelessWidget {
                               begin: Alignment.topLeft,
                               end: Alignment.bottomRight,
                               colors: [
-                                AppColor.primary.withOpacity(0.15),
-                                AppColor.primaryLight.withOpacity(0.15),
+                                AppColor.primary.withValues(alpha: 0.15),
+                                AppColor.primaryLight.withValues(alpha: 0.15),
                               ],
                             ),
                             border: Border.all(
-                              color: AppColor.primary.withOpacity(0.3),
+                              color: AppColor.primary.withValues(alpha: 0.3),
                               width: 1.5,
                             ),
                           ),
@@ -125,7 +129,9 @@ class CircleMembersAvatarRow extends StatelessWidget {
                   if (!isJoined) {
                     ScaffoldMessenger.of(context).showSnackBar(
                       const SnackBar(
-                        content: Text('Join the circle to view member profiles.'),
+                        content: Text(
+                          'Join the circle to view member profiles.',
+                        ),
                         backgroundColor: AppColor.buttonbackgroundcolor,
                       ),
                     );
@@ -134,7 +140,8 @@ class CircleMembersAvatarRow extends StatelessWidget {
                   Navigator.push(
                     context,
                     MaterialPageRoute(
-                      builder: (context) => MemberProfileScreen(memberId: member.id),
+                      builder: (context) =>
+                          MemberProfileScreen(memberId: member.id),
                     ),
                   );
                 },
@@ -150,18 +157,19 @@ class CircleMembersAvatarRow extends StatelessWidget {
                           end: Alignment.bottomRight,
                           colors: [
                             AppColor.primary,
-                            AppColor.primary.withOpacity(0.7),
+                            AppColor.primary.withValues(alpha: 0.7),
                           ],
                         ),
                         boxShadow: [
                           BoxShadow(
-                            color: AppColor.primary.withOpacity(0.2),
+                            color: AppColor.primary.withValues(alpha: 0.2),
                             blurRadius: 8,
                             offset: const Offset(0, 3),
                           ),
                         ],
                       ),
-                      child: AnimatedRankAvatar(
+                      child: UserStatusAvatar(
+                        userId: member.id,
                         avatarUrl: member.avatar,
                         userName: member.name,
                         size: avatarSize - 4,

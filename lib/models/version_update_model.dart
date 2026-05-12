@@ -7,6 +7,8 @@ class VersionUpdateModel {
   final String? updateType; // "force", "optional", etc.
   final String? appStoreUrl; // iOS App Store URL
   final String? playStoreUrl; // Google Play Store URL
+  final String?
+  currentVersion; // Current installed app version (set at runtime)
 
   VersionUpdateModel({
     this.minVersion,
@@ -14,6 +16,7 @@ class VersionUpdateModel {
     this.updateType,
     this.appStoreUrl,
     this.playStoreUrl,
+    this.currentVersion,
   });
 
   /// Factory constructor to create from API response JSON
@@ -38,8 +41,23 @@ class VersionUpdateModel {
   };
 
   /// Check if force update is required
+  /// Force update whenever any update is available (current < latest)
   bool get isForceUpdateRequired {
-    return updateType?.toLowerCase() == 'force';
+    // 1. If current version is below the minimum required version, it's a force update
+    if (currentVersion != null && minVersion != null) {
+      if (compareVersions(currentVersion!, minVersion!) < 0) return true;
+    }
+
+    // 2. Otherwise, check the update_type flag from backend
+    // Only force if type is 'force' AND there is a newer version
+    if (updateType?.toLowerCase() == 'force') {
+      if (currentVersion != null && latestVersion != null) {
+        return compareVersions(currentVersion!, latestVersion!) < 0;
+      }
+      return true;
+    }
+
+    return false;
   }
 
   /// Check if optional update is available

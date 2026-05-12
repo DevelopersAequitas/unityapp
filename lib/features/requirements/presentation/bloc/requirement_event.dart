@@ -48,3 +48,11 @@ class CreateRequirementEvent extends RequirementEvent {
   @override
   List<Object?> get props => [subject, description, category, regionLabel, cityName, mediaId];
 }
+
+class FetchRequirementByIdEvent extends RequirementEvent {
+  final String id;
+  const FetchRequirementByIdEvent(this.id);
+
+  @override
+  List<Object?> get props => [id];
+}

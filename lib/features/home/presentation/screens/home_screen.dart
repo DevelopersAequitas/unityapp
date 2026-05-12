@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
@@ -16,8 +17,6 @@ import 'package:unity/features/home/presentation/widgets/home_app_bar.dart';
 import 'package:unity/features/home/presentation/widgets/home_feed.dart';
 
 import 'package:unity/models/post_model.dart';
-import 'package:unity/features/home/presentation/widgets/expandable_post_fab.dart';
-import 'package:unity/screen/create_post_screen.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/widgets/coin_notification_dialog.dart';
 import 'package:unity/widgets/comment_bottom_sheet.dart';
@@ -233,25 +232,37 @@ class HomeScreen extends StatelessWidget {
                   coins = coinState.coinsBalance;
                 }
 
-                return Scaffold(
-                  backgroundColor: Color(0xFFF8F9FA),
-                  // backgroundColor: AppColor.background,
-                  appBar: const HomeAppBar(),
-                  body: HomeFeed(
-                    key: _feedKey,
-                    profile: homeState.profile,
-                    livesImpacted: homeState.totalImpactCount,
-                    coins: coins,
-                    onLike: (post) => _handleLike(context, post),
-                    onComment: (post) => _handleComment(context, post),
-                    onShare: (post) => _handleShare(context, post),
-                    onReport: (post) => _handleReport(context, post),
-                    onBlock: (post) => _handleBlock(context, post),
-                    onDelete: (post) {
-                      context.read<PostFeedBloc>().add(
-                        DeletePostEvent(postId: post.id),
-                      );
-                    },
+                return Container(
+                  decoration: const BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [
+                        Color(0xFFDDE4FF), // More pronounced light indigo
+                        Color(0xFFFFF1F1), // More pronounced light rose
+                      ],
+                    ),
+                  ),
+                  child: Scaffold(
+                    backgroundColor: Colors.transparent,
+                    extendBodyBehindAppBar: false,
+                    appBar: const HomeAppBar(),
+                    body: HomeFeed(
+                      key: _feedKey,
+                      profile: homeState.profile,
+                      livesImpacted: homeState.totalImpactCount,
+                      coins: coins,
+                      onLike: (post) => _handleLike(context, post),
+                      onComment: (post) => _handleComment(context, post),
+                      onShare: (post) => _handleShare(context, post),
+                      onReport: (post) => _handleReport(context, post),
+                      onBlock: (post) => _handleBlock(context, post),
+                      onDelete: (post) {
+                        context.read<PostFeedBloc>().add(
+                          DeletePostEvent(postId: post.id),
+                        );
+                      },
+                    ),
                   ),
                 );
               },

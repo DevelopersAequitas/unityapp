@@ -190,7 +190,7 @@ class _CircleGalleryScreenState extends State<CircleGalleryScreen>
         borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.04),
+            color: Colors.black.withValues(alpha: 0.04),
             blurRadius: 6,
             offset: const Offset(0, 2),
           ),
@@ -213,7 +213,7 @@ class _CircleGalleryScreenState extends State<CircleGalleryScreen>
               ),
             if (item.type == 'video')
               Container(
-                color: Colors.black.withOpacity(0.3),
+                color: Colors.black.withValues(alpha: 0.3),
                 child: const Center(
                   child: Icon(
                     Icons.play_circle_outline,

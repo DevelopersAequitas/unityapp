@@ -1,11 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:unity/screen/member_profile_screen.dart';
+import 'package:unity/features/profile/presentation/screens/member_profile_screen.dart';
 import 'package:unity/shared_widgets/shared_app_bar.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
-import 'package:unity/features/profile/presentation/screens/profile_screen.dart';
 import 'package:unity/models/circle_model.dart';
-import 'package:unity/widgets/animated_rank_avatar.dart';
 import 'package:unity/services/connection_service.dart';
 
 class CircleMembersScreen extends StatefulWidget {
@@ -114,11 +112,8 @@ class _CircleMembersScreenState extends State<CircleMembersScreen> {
             child: ListView.separated(
               padding: EdgeInsets.symmetric(horizontal: padding),
               itemCount: _filteredMembers.length,
-              separatorBuilder: (context, index) => Divider(
-                height: 1,
-                color: Colors.grey.shade100,
-                indent: 70,
-              ),
+              separatorBuilder: (context, index) =>
+                  Divider(height: 1, color: Colors.grey.shade100, indent: 70),
               itemBuilder: (context, index) {
                 final member = _filteredMembers[index];
                 return InkWell(
@@ -153,7 +148,9 @@ class _CircleMembersScreenState extends State<CircleMembersScreen> {
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
                             border: Border.all(
-                              color: const Color(0xFF1E60BF).withOpacity(0.3),
+                              color: const Color(
+                                0xFF1E60BF,
+                              ).withValues(alpha: 0.3),
                               width: 1.5,
                             ),
                           ),
@@ -161,29 +158,40 @@ class _CircleMembersScreenState extends State<CircleMembersScreen> {
                           child: Container(
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
-                              color: (member.avatar.isNotEmpty && member.avatar != 'null')
+                              color:
+                                  (member.avatar.isNotEmpty &&
+                                      member.avatar != 'null')
                                   ? Colors.grey.shade100
                                   : const Color(0xFF1E60BF),
                             ),
                             child: ClipOval(
-                              child: (member.avatar.isNotEmpty && member.avatar != 'null')
+                              child:
+                                  (member.avatar.isNotEmpty &&
+                                      member.avatar != 'null')
                                   ? Image.network(
                                       member.avatar,
                                       fit: BoxFit.cover,
-                                      errorBuilder: (context, error, stackTrace) => Center(
-                                        child: Text(
-                                          member.name.isNotEmpty ? member.name[0].toUpperCase() : '?',
-                                          style: const TextStyle(
-                                            color: Colors.white,
-                                            fontWeight: FontWeight.bold,
-                                            fontSize: 18,
-                                          ),
-                                        ),
-                                      ),
+                                      errorBuilder:
+                                          (context, error, stackTrace) =>
+                                              Center(
+                                                child: Text(
+                                                  member.name.isNotEmpty
+                                                      ? member.name[0]
+                                                            .toUpperCase()
+                                                      : '?',
+                                                  style: const TextStyle(
+                                                    color: Colors.white,
+                                                    fontWeight: FontWeight.bold,
+                                                    fontSize: 18,
+                                                  ),
+                                                ),
+                                              ),
                                     )
                                   : Center(
                                       child: Text(
-                                        member.name.isNotEmpty ? member.name[0].toUpperCase() : '?',
+                                        member.name.isNotEmpty
+                                            ? member.name[0].toUpperCase()
+                                            : '?',
                                         style: const TextStyle(
                                           color: Colors.white,
                                           fontWeight: FontWeight.bold,
@@ -239,13 +247,15 @@ class _CircleMembersScreenState extends State<CircleMembersScreen> {
                           child: InkWell(
                             onTap: () async {
                               try {
-                                await _connectionService
-                                    .sendConnectionRequest(member.id);
+                                await _connectionService.sendConnectionRequest(
+                                  member.id,
+                                );
                                 if (context.mounted) {
                                   ScaffoldMessenger.of(context).showSnackBar(
                                     SnackBar(
-                                      content:
-                                          Text('Request sent to ${member.name}'),
+                                      content: Text(
+                                        'Request sent to ${member.name}',
+                                      ),
                                       backgroundColor: AppColor.success,
                                     ),
                                   );
@@ -254,7 +264,9 @@ class _CircleMembersScreenState extends State<CircleMembersScreen> {
                                 if (context.mounted) {
                                   ScaffoldMessenger.of(context).showSnackBar(
                                     SnackBar(
-                                      content: Text('Failed to send request: $e'),
+                                      content: Text(
+                                        'Failed to send request: $e',
+                                      ),
                                       backgroundColor: AppColor.error,
                                     ),
                                   );

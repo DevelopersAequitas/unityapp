@@ -5,11 +5,11 @@ import 'package:iconsax/iconsax.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:unity/bloc/coin/coin_bloc.dart';
 import 'package:unity/bloc/coin/coin_event.dart';
+import 'package:unity/core/services/zoho_asap_service.dart';
 import 'package:unity/features/meetings/presentation/screens/meeting_schedule_screen.dart';
 import 'package:unity/features/menu/presentation/bloc/menu_bloc.dart';
 import 'package:unity/features/menu/presentation/bloc/menu_event.dart';
 import 'package:unity/features/menu/presentation/bloc/menu_state.dart';
-import 'package:unity/features/menu/presentation/widgets/menu_header.dart';
 import 'package:unity/features/menu/presentation/widgets/menu_item_tile.dart';
 import 'package:unity/features/menu/presentation/widgets/menu_social_section.dart';
 import 'package:unity/features/profile/presentation/bloc/profile_bloc.dart';
@@ -21,10 +21,9 @@ import 'package:unity/screen/circulars_screen.dart';
 import 'package:unity/screen/event_gallery_screen.dart';
 import 'package:unity/screen/invoice_list_screen.dart';
 import 'package:unity/screen/settings_screen.dart';
+import 'package:unity/screen/event_videos_screen.dart';
 import 'package:unity/screen/timeline_feed_screen.dart';
 import 'package:unity/shared_widgets/shared_app_bar.dart';
-import 'package:unity/theme/color/app_color.dart';
-import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/utils/dialog_utils.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -67,10 +66,7 @@ class MenuScreen extends StatelessWidget {
                         title: 'Videos',
                         onTap: () => _navigate(
                           context,
-                          const TimelineFeedScreen(
-                            showOnlyVideos: true,
-                            title: 'Videos',
-                          ),
+                          const EventVideosScreen(),
                         ),
                       ),
                       MenuItemTile(
@@ -136,6 +132,11 @@ class MenuScreen extends StatelessWidget {
                         icon: Iconsax.message_question,
                         title: 'Submit Feedback',
                         onTap: () => _navigateWithFeedbackRefresh(context),
+                      ),
+                      MenuItemTile(
+                        icon: Iconsax.info_circle,
+                        title: 'Help & Support',
+                        onTap: () => ZohoAsapService.showHome(),
                       ),
                       MenuItemTile(
                         icon: Iconsax.logout,

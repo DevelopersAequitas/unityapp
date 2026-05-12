@@ -228,7 +228,7 @@ class AppTypography {
   /// Responsive: ~14sp, Weight: SemiBold (w600)
   static TextStyle get appBarTitle => TextStyle(
     fontSize: 14.sp,
-    fontWeight: FontWeight.w600,
+    fontWeight: FontWeight.w800,
     color: AppColor.textHeading,
     height: 1.3,
   );
@@ -440,7 +440,7 @@ extension TextStyleExtension on TextStyle {
 
   /// Apply custom opacity to the color
   TextStyle withOpacity(double opacity) =>
-      copyWith(color: color?.withOpacity(opacity));
+      copyWith(color: color?.withValues(alpha: opacity));
 
   /// Apply custom font size (use sparingly, prefer predefined styles)
   TextStyle withSize(double size) => copyWith(fontSize: size);

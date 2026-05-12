@@ -112,10 +112,10 @@ class EventMediaItem {
     return MediaUrlUtils.resolveMediaUrl(url);
   }
 
-  /// Builds a full URL for the thumbnail if available, otherwise falls back to [fullUrl].
+  /// Builds a full URL for the thumbnail if available, otherwise returns empty string.
   String get fullThumbnailUrl {
     final thumb = thumbnailUrl;
-    if (thumb == null || thumb.isEmpty) return fullUrl;
+    if (thumb == null || thumb.isEmpty) return '';
     return MediaUrlUtils.resolveMediaUrl(thumb);
   }
 }

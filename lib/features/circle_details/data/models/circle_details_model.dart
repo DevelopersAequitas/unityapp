@@ -91,6 +91,7 @@ class CircleMemberModel extends CircleMemberEntity {
     required super.name,
     required super.username,
     required super.avatar,
+    super.city,
     super.role,
     super.bio,
   });
@@ -101,7 +102,59 @@ class CircleMemberModel extends CircleMemberEntity {
     final String name = (user['name'] ?? '').toString();
     final String designation = (user['designation'] ?? '').toString().trim();
     final String company = (user['company_name'] ?? '').toString().trim();
-    
+
+    String? cityName;
+    final profile = user['profile'] is Map ? user['profile'] : null;
+
+    // Recursive helper to find a city name string in various data structures
+    String? findCity(dynamic data) {
+      if (data == null) return null;
+      if (data is Map) {
+        // Try common keys for city names
+        final val = data['name'] ?? 
+                    data['cityName'] ?? 
+                    data['city_name'] ?? 
+                    data['display_name'] ?? 
+                    data['title'] ?? 
+                    data['city'] ?? 
+                    data['location'];
+        
+        if (val is Map) return findCity(val); // Recurse if it's another map
+        if (val != null && val.toString().trim().isNotEmpty && 
+            val.toString().toLowerCase() != 'null' && 
+            val.toString() != '0') {
+          return val.toString().trim();
+        }
+      } else if (data is String && data.trim().isNotEmpty && 
+                 data.toLowerCase() != 'null' && 
+                 data != '0') {
+        return data.trim();
+      }
+      return null;
+    }
+
+    // Aggressively search across all possible containers
+    cityName = findCity(json['city']) ?? 
+               findCity(user['city']) ?? 
+               findCity(profile != null ? profile['city'] : null) ??
+               findCity(json['location']) ?? 
+               findCity(user['location']) ??
+               findCity(profile != null ? profile['location'] : null) ??
+               findCity(json['city_name']) ?? 
+               findCity(user['city_name']) ?? 
+               findCity(json['city_state']) ?? 
+               findCity(user['city_state']) ??
+               findCity(user['cityName']) ??
+               findCity(json['user_city']);
+
+    // Capitalize if found
+    if (cityName != null && cityName.isNotEmpty) {
+      cityName = cityName.split(' ').map((word) {
+        if (word.isEmpty) return word;
+        return word[0].toUpperCase() + word.substring(1).toLowerCase();
+      }).join(' ');
+    }
+
     String username = '';
     if (designation.isNotEmpty && company.isNotEmpty) {
       username = '$designation • $company';
@@ -116,6 +169,7 @@ class CircleMemberModel extends CircleMemberEntity {
       name: name,
       username: username,
       avatar: (user['profile_photo_url'] ?? '').toString(),
+      city: cityName,
       role: json['role']?.toString(),
       bio: user['membership_status']?.toString(),
     );

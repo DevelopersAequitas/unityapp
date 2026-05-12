@@ -6,6 +6,7 @@ import 'package:unity/services/connection_service.dart';
 import 'package:unity/services/access_control_service.dart';
 import 'package:unity/services/api_service.dart';
 import 'package:unity/services/circle_service.dart';
+import 'package:unity/services/peer_service.dart';
 import 'package:unity/features/profile/data/models/profile_model.dart';
 import 'package:unity/features/profile/domain/entities/profile_entity.dart';
 import 'package:unity/models/post_model.dart';
@@ -20,6 +21,7 @@ abstract class ProfileRemoteDataSource {
   Future<String?> getReferralCode();
   Future<String?> generateReferralCode();
   Future<List<CircleJoinEntity>> getJoinedCircles();
+  Future<int> getMyFollowersCount();
   Future<void> updateProfile({
     required String firstName,
     required String lastName,
@@ -39,10 +41,57 @@ abstract class ProfileRemoteDataSource {
     String? website,
     String? profilePhotoId,
     String? coverPhotoId,
+    
+    // New fields
+    String? businessType,
+    String? state,
+    String? country,
+    String? preferredLanguage,
+    String? businessSubCategory,
+    String? companyType,
+    int? yearOfEstablishment,
+    String? annualRevenueRange,
+    String? numberOfEmployees,
+    String? gstNumber,
+    String? businessWebsite,
+    String? superpower,
+    List<String>? iCanHelpWith,
+    List<String>? iAmLookingFor,
+    List<String>? businessKeywords,
+    String? productsServicesOffered,
+    String? secondaryMobile,
+    String? linkedinProfile,
+    String? instagramHandle,
+    String? twitterHandle,
+    String? facebookProfile,
+    String? youtubeChannel,
+    String? otherWebsite,
+    String? contactVisibility,
+    String? businessAddress,
+    String? businessCity,
+    String? businessState,
+    String? businessPincode,
+    String? businessCountry,
+    double? googleMapsLatitude,
+    double? googleMapsLongitude,
+    List<String>? industriesOfInterest,
+    List<String>? collaborationGoals,
+    String? preferredMeetingFormat,
+    bool? willingToMentor,
+    bool? openToCrossCityCollaboration,
+    bool? openToSpeakingAtEvents,
   });
   Future<String> uploadFile(File file);
   Future<File?> downloadImageFromUrl(String url);
   ProfileModel? getCachedProfile();
+  Future<void> updateOnlineStatus(bool isOnline);
+  Future<List<Map<String, dynamic>>> getConnectionsOnlineStatus();
+  Future<void> followUser(String userId);
+  Future<void> connectUser(String userId);
+  Future<void> blockUser(String userId);
+  Future<void> unblockUser(String userId);
+  Future<void> removeConnection(String userId);
+  Future<void> cancelConnectionRequest(String userId);
 }
 
 class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
@@ -53,18 +102,23 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
   final ConnectionService _connectionService = ConnectionService();
   final ApiService _apiService = ApiService();
   final CircleService _circleService = CircleService();
+  final PeerService _peerService = PeerService();
 
   @override
   Future<List<CircleJoinEntity>> getJoinedCircles() async {
     try {
       final circles = await _circleService.fetchMyCircles();
-      return circles.map((c) => CircleJoinEntity(
-        id: c.id,
-        name: c.name,
-        logoUrl: c.icon,
-        joinedAt: c.lastMessageTime ?? DateTime.now(), // Fallback
-        endsAt: null, // CircleModel doesn't have expiry info directly
-      )).toList();
+      return circles
+          .map(
+            (c) => CircleJoinEntity(
+              id: c.id,
+              name: c.name,
+              logoUrl: c.icon,
+              joinedAt: c.lastMessageTime ?? DateTime.now(), // Fallback
+              endsAt: null, // CircleModel doesn't have expiry info directly
+            ),
+          )
+          .toList();
     } catch (_) {
       return [];
     }
@@ -82,22 +136,83 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
   }
 
   @override
-  
   ProfileModel? getCachedProfile() => _cachedProfile;
 
   @override
   Future<ProfileModel> getMemberDetail(String id) async {
     final detail = await _connectionService.getMemberDetail(id);
+    
+    String? status = detail.connectionStatus;
+    
+    // If status is not provided by the main detail API, perform thorough checks like the legacy screen did
+    if (status == null || status.isEmpty || status == 'none') {
+      try {
+        // 1. Check if connected
+        final connections = await _connectionService.getMyConnections();
+        final isConnected = connections.any((conn) => conn.id == id);
+        
+        if (isConnected) {
+          status = 'connected';
+        } else {
+          // 2. Check if received request
+          final requests = await _connectionService.getConnectionRequests();
+          final hasReceived = requests.any((req) => req.requester.id == id);
+          
+          if (hasReceived) {
+            status = 'pending';
+          } else {
+            // 3. Check if sent request
+            final sentResponse = await _apiService.get('/connections/sent', requiresAuth: true);
+            if (sentResponse.statusCode == 200 || sentResponse.statusCode == 201) {
+              final sentData = jsonDecode(sentResponse.body);
+              List<dynamic> sentItems = [];
+              if (sentData is Map && sentData.containsKey('data')) {
+                final d = sentData['data'];
+                if (d is List) sentItems = d;
+                else if (d is Map && d.containsKey('items')) sentItems = d['items'] as List;
+                else if (d is Map && d.containsKey('data')) {
+                  if (d['data'] is List) sentItems = d['data'] as List;
+                }
+              } else if (sentData is List) {
+                sentItems = sentData;
+              }
+              
+              final hasSent = sentItems.any((item) {
+                if (item is Map) {
+                  final addressee = item['addressee'];
+                  if (addressee != null && addressee is Map) {
+                    return addressee['id']?.toString() == id;
+                  }
+                  final toUser = item['to_user'] ?? item['user'];
+                  if (toUser != null && toUser is Map) {
+                    return toUser['id']?.toString() == id;
+                  }
+                }
+                return false;
+              });
+              
+              if (hasSent) {
+                status = 'pending';
+              }
+            }
+          }
+        }
+      } catch (e) {
+        print('Error checking connection status in datasource: $e');
+      }
+    }
+
     return ProfileModel(
       id: detail.id,
       fullName: detail.displayName,
       username: detail.publicProfileSlug,
       bio: detail.bio ?? '',
-      avatar: detail.profilePhotoUrl ?? 'assets/peersuser.png',
+      avatar: detail.profilePhotoUrl ?? '',
       posts: 0,
       connections: detail.connectionsCount,
-      badges: detail.connectionsCount, // Using connection count as a proxy if badges count not available separately
+      badges: detail.connectionsCount,
       isOwnProfile: false,
+      isFollowing: detail.isFollowing,
       socialLinks: detail.socialLinks != null
           ? ProfileSocialLinks(
               facebook: detail.socialLinks!.facebook,
@@ -112,6 +227,7 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
       medalRank: detail.medalRank,
       companyName: detail.companyName,
       designation: detail.designation,
+      businessType: detail.businessType,
       location: detail.city?.name,
       awards: detail.awards,
       rewards: detail.rewards,
@@ -123,6 +239,41 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
       joinedCircles: detail.joinedCircles,
       experienceYears: detail.experienceYears,
       experienceSummary: detail.experienceSummary,
+      connectionsCount: detail.connectionsCount,
+      followersCount: detail.followersCount,
+      meetingsDoneCount: detail.meetingsDoneCount,
+      connectionStatus: status ?? 'none',
+      coverPhotoId: detail.coverPhotoUrl,
+      email: detail.email,
+      phone: detail.phone,
+      state: detail.state,
+      country: detail.country,
+      preferredLanguage: detail.preferredLanguage,
+      businessSubCategory: detail.businessSubCategory,
+      companyType: detail.companyType,
+      yearOfEstablishment: detail.yearOfEstablishment,
+      annualRevenueRange: detail.annualRevenueRange,
+      numberOfEmployees: detail.numberOfEmployees,
+      gstNumber: detail.gstNumber,
+      businessWebsite: detail.businessWebsite,
+      superpower: detail.superpower,
+      iCanHelpWith: detail.iCanHelpWith,
+      iAmLookingFor: detail.iAmLookingFor,
+      productsServicesOffered: detail.productsServicesOffered,
+      secondaryMobile: detail.secondaryMobile,
+      businessAddress: detail.businessAddress,
+      businessCity: detail.businessCity,
+      businessState: detail.businessState,
+      businessPincode: detail.businessPincode,
+      businessCountry: detail.businessCountry,
+      googleMapsLatitude: detail.googleMapsLatitude,
+      googleMapsLongitude: detail.googleMapsLongitude,
+      industriesOfInterest: detail.industriesOfInterest,
+      collaborationGoals: detail.collaborationGoals,
+      preferredMeetingFormat: detail.preferredMeetingFormat,
+      willingToMentor: detail.willingToMentor,
+      openToCrossCityCollaboration: detail.openToCrossCityCollaboration,
+      openToSpeakingAtEvents: detail.openToSpeakingAtEvents,
     );
   }
 
@@ -206,6 +357,21 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
   }
 
   @override
+  Future<int> getMyFollowersCount() async {
+    final result = await _profileService.getMyFollowersCount();
+    if (result['success'] == true) {
+      final followersCount = result['followers_count'];
+      if (followersCount is int) {
+        return followersCount;
+      }
+      if (followersCount != null) {
+        return int.tryParse(followersCount.toString()) ?? 0;
+      }
+    }
+    return 0;
+  }
+
+  @override
   Future<void> updateProfile({
     required String firstName,
     required String lastName,
@@ -225,6 +391,43 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
     String? website,
     String? profilePhotoId,
     String? coverPhotoId,
+    String? businessType,
+    String? state,
+    String? country,
+    String? preferredLanguage,
+    String? businessSubCategory,
+    String? companyType,
+    int? yearOfEstablishment,
+    String? annualRevenueRange,
+    String? numberOfEmployees,
+    String? gstNumber,
+    String? businessWebsite,
+    String? superpower,
+    List<String>? iCanHelpWith,
+    List<String>? iAmLookingFor,
+    List<String>? businessKeywords,
+    String? productsServicesOffered,
+    String? secondaryMobile,
+    String? linkedinProfile,
+    String? instagramHandle,
+    String? twitterHandle,
+    String? facebookProfile,
+    String? youtubeChannel,
+    String? otherWebsite,
+    String? contactVisibility,
+    String? businessAddress,
+    String? businessCity,
+    String? businessState,
+    String? businessPincode,
+    String? businessCountry,
+    double? googleMapsLatitude,
+    double? googleMapsLongitude,
+    List<String>? industriesOfInterest,
+    List<String>? collaborationGoals,
+    String? preferredMeetingFormat,
+    bool? willingToMentor,
+    bool? openToCrossCityCollaboration,
+    bool? openToSpeakingAtEvents,
   }) async {
     final result = await _profileService.updateProfile(
       firstName: firstName,
@@ -245,6 +448,43 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
       website: website,
       profilePhotoId: profilePhotoId,
       coverPhotoId: coverPhotoId,
+      businessType: businessType,
+      state: state,
+      country: country,
+      preferredLanguage: preferredLanguage,
+      businessSubCategory: businessSubCategory,
+      companyType: companyType,
+      yearOfEstablishment: yearOfEstablishment,
+      annualRevenueRange: annualRevenueRange,
+      numberOfEmployees: numberOfEmployees,
+      gstNumber: gstNumber,
+      businessWebsite: businessWebsite,
+      superpower: superpower,
+      iCanHelpWith: iCanHelpWith,
+      iAmLookingFor: iAmLookingFor,
+      businessKeywords: businessKeywords,
+      productsServicesOffered: productsServicesOffered,
+      secondaryMobile: secondaryMobile,
+      linkedinProfile: linkedinProfile,
+      instagramHandle: instagramHandle,
+      twitterHandle: twitterHandle,
+      facebookProfile: facebookProfile,
+      youtubeChannel: youtubeChannel,
+      otherWebsite: otherWebsite,
+      contactVisibility: contactVisibility,
+      businessAddress: businessAddress,
+      businessCity: businessCity,
+      businessState: businessState,
+      businessPincode: businessPincode,
+      businessCountry: businessCountry,
+      googleMapsLatitude: googleMapsLatitude,
+      googleMapsLongitude: googleMapsLongitude,
+      industriesOfInterest: industriesOfInterest,
+      collaborationGoals: collaborationGoals,
+      preferredMeetingFormat: preferredMeetingFormat,
+      willingToMentor: willingToMentor,
+      openToCrossCityCollaboration: openToCrossCityCollaboration,
+      openToSpeakingAtEvents: openToSpeakingAtEvents,
     );
 
     if (result['success'] != true) {
@@ -264,5 +504,64 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
   @override
   Future<File?> downloadImageFromUrl(String url) async {
     return await _profileService.downloadImageFromUrl(url);
+  }
+
+  @override
+  Future<void> updateOnlineStatus(bool isOnline) async {
+    final result = await _profileService.updateOnlineStatus(isOnline);
+    if (result['success'] != true) {
+      throw Exception(result['message'] ?? 'Failed to update online status');
+    }
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> getConnectionsOnlineStatus() async {
+    final result = await _profileService.getConnectionsOnlineStatus();
+    if (result['success'] == true) {
+      final data = result['data'];
+      if (data is List) {
+        return data.cast<Map<String, dynamic>>();
+      }
+    }
+    return [];
+  }
+
+  @override
+  Future<void> followUser(String userId) async {
+    final result = await _profileService.followUser(userId);
+    if (result['status'] != true && result['success'] != true) {
+      throw Exception(result['message'] ?? 'Failed to follow user');
+    }
+  }
+
+  @override
+  Future<void> connectUser(String userId) async {
+    await _connectionService.sendConnectionRequest(userId);
+  }
+
+  @override
+  Future<void> blockUser(String userId) async {
+    final result = await _peerService.blockPeer(userId);
+    if (!result) {
+      throw Exception('Failed to block user');
+    }
+  }
+
+  @override
+  Future<void> unblockUser(String userId) async {
+    final result = await _peerService.unblockPeer(userId);
+    if (!result) {
+      throw Exception('Failed to unblock user');
+    }
+  }
+
+  @override
+  Future<void> removeConnection(String userId) async {
+    await _connectionService.deleteConnection(userId);
+  }
+
+  @override
+  Future<void> cancelConnectionRequest(String userId) async {
+    await _connectionService.cancelConnectionRequestByMemberId(userId);
   }
 }

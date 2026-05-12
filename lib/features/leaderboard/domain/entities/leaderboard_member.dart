@@ -12,6 +12,7 @@ class LeaderboardMember {
   final String? coinMedalRank;
   final String? coinMilestoneTitle;
   final String? coinMilestoneMeaning;
+  final String? cityName;
 
   LeaderboardMember({
     required this.rank,
@@ -27,5 +28,6 @@ class LeaderboardMember {
     this.coinMedalRank,
     this.coinMilestoneTitle,
     this.coinMilestoneMeaning,
+    this.cityName,
   });
 }

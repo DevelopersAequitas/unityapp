@@ -13,19 +13,59 @@ class ProfileModel extends ProfileEntity {
     required super.posts,
     required super.connections,
     required super.badges,
-    super.isOwnProfile,
+    super.isOwnProfile = true,
+    super.isFollowing = false,
     super.firstName,
     super.lastName,
     super.companyName,
     super.designation,
+    super.businessType,
     super.about,
     super.gender,
     super.dob,
     super.experienceYears,
     super.experienceSummary,
-    super.cityId,
-    super.skills,
-    super.interests,
+    super.city,
+    super.state,
+    super.country,
+    super.preferredLanguage,
+    super.businessLogoId,
+    super.businessCategoryId,
+    super.businessSubCategory,
+    super.companyType,
+    super.yearOfEstablishment,
+    super.annualRevenueRange,
+    super.numberOfEmployees,
+    super.gstNumber,
+    super.businessWebsite,
+    super.superpower,
+    super.iCanHelpWith = const [],
+    super.iAmLookingFor = const [],
+    super.businessKeywords = const [],
+    super.productsServicesOffered,
+    super.secondaryMobile,
+    super.linkedinProfile,
+    super.instagramHandle,
+    super.twitterHandle,
+    super.facebookProfile,
+    super.youtubeChannel,
+    super.otherWebsite,
+    super.contactVisibility,
+    super.businessAddress,
+    super.businessCity,
+    super.businessState,
+    super.businessPincode,
+    super.businessCountry,
+    super.googleMapsLatitude,
+    super.googleMapsLongitude,
+    super.industriesOfInterest = const [],
+    super.collaborationGoals = const [],
+    super.preferredMeetingFormat,
+    super.willingToMentor = false,
+    super.openToCrossCityCollaboration = false,
+    super.openToSpeakingAtEvents = false,
+    super.skills = const [],
+    super.interests = const [],
     super.socialLinks,
     super.profilePhotoId,
     super.coverPhotoId,
@@ -34,25 +74,37 @@ class ProfileModel extends ProfileEntity {
     super.membershipEndsAt,
     super.medalRank,
     super.referralCode,
-    super.joinedCircles,
-    super.awards,
-    super.rewards,
-    super.goals,
-    super.achievements,
-    super.businessKeywords,
+    super.joinedCircles = const [],
+    super.awards = const [],
+    super.rewards = const [],
+    super.goals = const [],
+    super.achievements = const [],
+    super.connectionsCount = 0,
+    super.followersCount = 0,
+    super.meetingsDoneCount = 0,
+    super.connectionStatus,
+    super.email,
+    super.phone,
+    super.emailPrivacy = false,
+    super.phonePrivacy = false,
   });
 
-  factory ProfileModel.fromJson(Map<String, dynamic> json, {bool isOwnProfile = true}) {
+  factory ProfileModel.fromJson(
+    Map<String, dynamic> json, {
+    bool isOwnProfile = true,
+  }) {
     final profileData = _extractProfilePayload(json);
     final forDates = _mergeProfilePayloadForDateLookup(json);
 
-    final bio = profileData['short_bio']?.toString() ??
+    final bio =
+        profileData['short_bio']?.toString() ??
         profileData['bio']?.toString() ??
         profileData['about']?.toString() ??
         '';
 
     DateTime? dob;
-    final dobRaw = profileData['dob'] ??
+    final dobRaw =
+        profileData['dob'] ??
         profileData['date_of_birth'] ??
         profileData['birth_date'];
     if (dobRaw != null) {
@@ -60,7 +112,8 @@ class ProfileModel extends ProfileEntity {
     }
 
     int? experienceYears;
-    final expYearsRaw = profileData['experience_years'] ??
+    final expYearsRaw =
+        profileData['experience_years'] ??
         profileData['years_of_experience'] ??
         profileData['experience'];
     if (expYearsRaw is int) {
@@ -69,24 +122,41 @@ class ProfileModel extends ProfileEntity {
       experienceYears = int.tryParse(expYearsRaw.toString());
     }
 
-    String? experienceSummary = profileData['experience_summary']?.toString() ??
+    String? experienceSummary =
+        profileData['experience_summary']?.toString() ??
         profileData['experienceDescription']?.toString() ??
         profileData['experience_description']?.toString();
 
     List<String> _parseList(dynamic raw) {
       if (raw is List) {
-        return raw.map((e) => e?.toString().trim()).whereType<String>().where((s) => s.isNotEmpty).toList();
+        return raw
+            .map((e) => e?.toString().trim())
+            .whereType<String>()
+            .where((s) => s.isNotEmpty)
+            .toList();
       }
       return const [];
     }
 
     List<String> skills = _parseList(profileData['skills']);
     List<String> interests = _parseList(profileData['interests']);
-    List<String> awards = _parseList(profileData['awards'] ?? profileData['awards_won']);
-    List<String> rewards = _parseList(profileData['rewards'] ?? profileData['rewards_earned']);
-    List<String> goals = _parseList(profileData['goals'] ?? profileData['my_goals']);
-    List<String> achievements = _parseList(profileData['achievements'] ?? profileData['major_achievements']);
-    List<String> businessKeywords = _parseList(profileData['business_keywords'] ?? profileData['keywords'] ?? profileData['tags']);
+    List<String> awards = _parseList(
+      profileData['awards'] ?? profileData['awards_won'],
+    );
+    List<String> rewards = _parseList(
+      profileData['rewards'] ?? profileData['rewards_earned'],
+    );
+    List<String> goals = _parseList(
+      profileData['goals'] ?? profileData['my_goals'],
+    );
+    List<String> achievements = _parseList(
+      profileData['achievements'] ?? profileData['major_achievements'],
+    );
+    List<String> businessKeywords = _parseList(
+      profileData['business_keywords'] ??
+          profileData['keywords'] ??
+          profileData['tags'],
+    );
 
     String? locationStr = profileData['location']?.toString();
     if (locationStr == null || locationStr.isEmpty) {
@@ -114,45 +184,108 @@ class ProfileModel extends ProfileEntity {
     List<CircleJoinEntity> joinedCircles = const [];
     final circlesRaw = forDates['joined_circles'] ?? forDates['circles'];
     if (circlesRaw is List) {
-      joinedCircles = circlesRaw.map((e) {
-        if (e is Map) {
-          final circle = e['circle'] ?? e;
-          final circleMap = circle is Map ? circle as Map<String, dynamic> : <String, dynamic>{};
-          final entryMap = e as Map<String, dynamic>;
-          
-          return CircleJoinEntity(
-            id: (circleMap['id'] ?? circleMap['circle_id'] ?? entryMap['id'] ?? '').toString(),
-            name: (circleMap['name'] ?? circleMap['title'] ?? circleMap['display_name'] ?? entryMap['circle_name'] ?? 'Joined Circle').toString(),
-            logoUrl: (circleMap['logo_url'] ?? circleMap['logo'] ?? circleMap['image_url'] ?? circleMap['image'] ?? circleMap['icon'] ?? circleMap['profile_photo_url'])?.toString(),
-            joinedAt: parseApiDateTime(entryMap['joined_at'] ?? entryMap['created_at'] ?? circleMap['joined_at'] ?? circleMap['created_at']) ?? DateTime.now(),
-            endsAt: parseApiDateTime(entryMap['ends_at'] ?? entryMap['expires_at'] ?? entryMap['expiry_at'] ?? circleMap['ends_at'] ?? circleMap['expires_at']),
-          );
-        }
-        return null;
-      }).whereType<CircleJoinEntity>().toList();
+      joinedCircles = circlesRaw
+          .map((e) {
+            if (e is Map) {
+              final circle = e['circle'] ?? e;
+              final circleMap = circle is Map
+                  ? circle as Map<String, dynamic>
+                  : <String, dynamic>{};
+              final entryMap = e as Map<String, dynamic>;
+
+              return CircleJoinEntity(
+                id:
+                    (circleMap['id'] ??
+                            circleMap['circle_id'] ??
+                            entryMap['id'] ??
+                            '')
+                        .toString(),
+                name:
+                    (circleMap['name'] ??
+                            circleMap['title'] ??
+                            circleMap['display_name'] ??
+                            entryMap['circle_name'] ??
+                            'Joined Circle')
+                        .toString(),
+                logoUrl:
+                    (circleMap['logo_url'] ??
+                            circleMap['logo'] ??
+                            circleMap['image_url'] ??
+                            circleMap['image'] ??
+                            circleMap['icon'] ??
+                            circleMap['profile_photo_url'])
+                        ?.toString(),
+                joinedAt:
+                    parseApiDateTime(
+                      entryMap['joined_at'] ??
+                          entryMap['created_at'] ??
+                          circleMap['joined_at'] ??
+                          circleMap['created_at'],
+                    ) ??
+                    DateTime.now(),
+                endsAt: parseApiDateTime(
+                  entryMap['ends_at'] ??
+                      entryMap['expires_at'] ??
+                      entryMap['expiry_at'] ??
+                      circleMap['ends_at'] ??
+                      circleMap['expires_at'],
+                ),
+              );
+            }
+            return null;
+          })
+          .whereType<CircleJoinEntity>()
+          .toList();
     }
 
     // Fallback for single circle participation dates
     if (joinedCircles.isEmpty) {
-      final joinedAt = parseApiDateTime(forDates['circle_joined_at'] ?? forDates['circle_start_at']);
-      final endsAt = parseApiDateTime(forDates['circle_expires_at'] ?? forDates['circle_end_at']);
+      final joinedAt = parseApiDateTime(
+        forDates['circle_joined_at'] ?? forDates['circle_start_at'],
+      );
+      final endsAt = parseApiDateTime(
+        forDates['circle_expires_at'] ?? forDates['circle_end_at'],
+      );
       if (joinedAt != null) {
         joinedCircles = [
           CircleJoinEntity(
             id: (forDates['circle_id'] ?? 'primary').toString(),
-            name: (forDates['circle_name'] ?? (forDates['circle'] is Map ? forDates['circle']['name'] : null) ?? 'Joined Circle').toString(),
-            logoUrl: (forDates['circle_logo'] ?? forDates['logo'] ?? forDates['circle_image'] ?? (forDates['circle'] is Map ? (forDates['circle']['logo_url'] ?? forDates['circle']['logo']) : null))?.toString(),
+            name:
+                (forDates['circle_name'] ??
+                        (forDates['circle'] is Map
+                            ? forDates['circle']['name']
+                            : null) ??
+                        'Joined Circle')
+                    .toString(),
+            logoUrl:
+                (forDates['circle_logo'] ??
+                        forDates['logo'] ??
+                        forDates['circle_image'] ??
+                        (forDates['circle'] is Map
+                            ? (forDates['circle']['logo_url'] ??
+                                  forDates['circle']['logo'])
+                            : null))
+                    ?.toString(),
             joinedAt: joinedAt,
             endsAt: endsAt,
-          )
+          ),
         ];
       }
     }
 
+    List<String> collaborationGoals = _parseList(
+      profileData['collaboration_goals'] ?? profileData['collaboration_preferences'],
+    );
+    List<String> industriesOfInterest = _parseList(
+      profileData['industries_of_interest'] ?? profileData['interested_industries'],
+    );
+
     return ProfileModel(
       id: profileData['id']?.toString() ?? '1',
-      fullName: profileData['display_name']?.toString() ??
-          '${profileData['first_name'] ?? ''} ${profileData['last_name'] ?? ''}'.trim(),
+      fullName:
+          profileData['display_name']?.toString() ??
+          '${profileData['first_name'] ?? ''} ${profileData['last_name'] ?? ''}'
+              .trim(),
       username: profileData['username']?.toString() ?? '@user',
       bio: bio,
       avatar: _extractProfilePhotoUrl(profileData),
@@ -172,11 +305,63 @@ class ProfileModel extends ProfileEntity {
       lastName: profileData['last_name']?.toString(),
       companyName: profileData['company_name']?.toString(),
       designation: profileData['designation']?.toString(),
+      businessType: profileData['business_type']?.toString(),
       about: (profileData['about'] ?? profileData['bio'])?.toString() ?? bio,
       gender: profileData['gender']?.toString(),
       dob: dob,
       experienceYears: experienceYears,
       experienceSummary: experienceSummary,
+      city: profileData['city'] is Map ? profileData['city']['name']?.toString() : profileData['city']?.toString(),
+      state: profileData['state'] is Map ? profileData['state']['name']?.toString() : profileData['state']?.toString(),
+      country: profileData['country'] is Map ? profileData['country']['name']?.toString() : profileData['country']?.toString(),
+      preferredLanguage: profileData['preferred_language']?.toString(),
+      
+      businessLogoId: profileData['business_logo_id']?.toString(),
+      businessCategoryId: profileData['business_category_id']?.toString(),
+      businessSubCategory: profileData['business_sub_category']?.toString(),
+      companyType: profileData['company_type']?.toString(),
+      yearOfEstablishment: profileData['year_of_establishment'] is int 
+          ? profileData['year_of_establishment'] 
+          : int.tryParse(profileData['year_of_establishment']?.toString() ?? ''),
+      annualRevenueRange: profileData['annual_revenue_range']?.toString(),
+      numberOfEmployees: profileData['number_of_employees']?.toString(),
+      gstNumber: profileData['gst_number']?.toString(),
+      businessWebsite: profileData['business_website']?.toString(),
+      
+      superpower: profileData['superpower']?.toString(),
+      iCanHelpWith: _parseList(profileData['i_can_help_with']),
+      iAmLookingFor: _parseList(profileData['i_am_looking_for']),
+      businessKeywords: businessKeywords,
+      productsServicesOffered: profileData['products_services_offered']?.toString(),
+      secondaryMobile: profileData['secondary_mobile']?.toString(),
+      
+      linkedinProfile: profileData['linkedin_profile']?.toString(),
+      instagramHandle: profileData['instagram_handle']?.toString(),
+      twitterHandle: profileData['twitter_handle']?.toString(),
+      facebookProfile: profileData['facebook_profile']?.toString(),
+      youtubeChannel: profileData['youtube_channel']?.toString(),
+      otherWebsite: profileData['other_website']?.toString(),
+      contactVisibility: profileData['contact_visibility']?.toString(),
+      
+      businessAddress: profileData['business_address']?.toString(),
+      businessCity: profileData['business_city']?.toString(),
+      businessState: profileData['business_state']?.toString(),
+      businessPincode: profileData['business_pincode']?.toString(),
+      businessCountry: profileData['business_country']?.toString(),
+      googleMapsLatitude: profileData['google_maps_latitude'] is num 
+          ? (profileData['google_maps_latitude'] as num).toDouble() 
+          : double.tryParse(profileData['google_maps_latitude']?.toString() ?? ''),
+      googleMapsLongitude: profileData['google_maps_longitude'] is num 
+          ? (profileData['google_maps_longitude'] as num).toDouble() 
+          : double.tryParse(profileData['google_maps_longitude']?.toString() ?? ''),
+      
+      industriesOfInterest: industriesOfInterest,
+      collaborationGoals: collaborationGoals,
+      preferredMeetingFormat: profileData['preferred_meeting_format']?.toString(),
+      willingToMentor: profileData['willing_to_mentor'] == 1 || profileData['willing_to_mentor'] == true,
+      openToCrossCityCollaboration: profileData['open_to_cross_city_collaboration'] == 1 || profileData['open_to_cross_city_collaboration'] == true,
+      openToSpeakingAtEvents: profileData['open_to_speaking_at_events'] == 1 || profileData['open_to_speaking_at_events'] == true,
+
       skills: skills,
       interests: interests,
       socialLinks: socialLinks,
@@ -187,18 +372,42 @@ class ProfileModel extends ProfileEntity {
       membershipEndsAt: profileData['membership_ends_at'] != null
           ? DateTime.tryParse(profileData['membership_ends_at'].toString())
           : membershipDateFromProfileMap(forDates, isEnd: true),
-      medalRank: profileData['medal_rank']?.toString() ??
+      medalRank:
+          profileData['medal_rank']?.toString() ??
           profileData['rank']?.toString() ??
           profileData['medalRank']?.toString(),
       coverPhotoId: extractCoverPhotoUrl(profileData),
-      referralCode: profileData['referral_code']?.toString() ??
+      referralCode:
+          profileData['referral_code']?.toString() ??
           profileData['referralCode']?.toString(),
       joinedCircles: joinedCircles,
       awards: awards,
       rewards: rewards,
       goals: goals,
       achievements: achievements,
-      businessKeywords: businessKeywords,
+      isFollowing: profileData['is_following'] ?? false,
+      connectionsCount:
+          profileData['connections_count'] is int
+              ? profileData['connections_count']
+              : (int.tryParse(profileData['connections_count']?.toString() ?? '0') ??
+                  (profileData['connections'] is int
+                      ? profileData['connections']
+                      : 0)),
+      followersCount:
+          profileData['followers_count'] is int
+              ? profileData['followers_count']
+              : (int.tryParse(profileData['followers_count']?.toString() ?? '0') ?? 0),
+      meetingsDoneCount:
+          profileData['meetings_done_count'] is int
+              ? profileData['meetings_done_count']
+              : (int.tryParse(profileData['meetings_done_count']?.toString() ?? '0') ?? 0),
+      connectionStatus:
+          profileData['connection_status']?.toString() ??
+          profileData['connectionStatus']?.toString(),
+      email: profileData['email']?.toString(),
+      phone: profileData['phone']?.toString(),
+      emailPrivacy: profileData['email_privacy'] == 1 || profileData['email_privacy'] == true,
+      phonePrivacy: profileData['mobile_privacy'] == 1 || profileData['mobile_privacy'] == true,
     );
   }
 
@@ -212,7 +421,9 @@ class ProfileModel extends ProfileEntity {
     return m;
   }
 
-  static Map<String, dynamic> _mergeProfilePayloadForDateLookup(dynamic rawData) {
+  static Map<String, dynamic> _mergeProfilePayloadForDateLookup(
+    dynamic rawData,
+  ) {
     final extracted = _extractProfilePayload(rawData);
     if (rawData is! Map) return extracted;
     final outer = Map<String, dynamic>.from(rawData);
@@ -229,10 +440,11 @@ class ProfileModel extends ProfileEntity {
       final profilePhoto = profileData['profile_photo'] as Map<String, dynamic>;
       url = profilePhoto['url']?.toString();
     }
-    
-    url ??= profileData['profile_photo_url']?.toString() ??
-          profileData['avatar_url']?.toString() ??
-          profileData['avatar']?.toString();
+
+    url ??=
+        profileData['profile_photo_url']?.toString() ??
+        profileData['avatar_url']?.toString() ??
+        profileData['avatar']?.toString();
 
     return url ?? '';
   }
@@ -243,9 +455,10 @@ class ProfileModel extends ProfileEntity {
       final coverPhoto = profileData['cover_photo'] as Map<String, dynamic>;
       url = coverPhoto['url']?.toString();
     }
-    
-    url ??= profileData['cover_photo_url']?.toString() ??
-          profileData['cover_url']?.toString();
+
+    url ??=
+        profileData['cover_photo_url']?.toString() ??
+        profileData['cover_url']?.toString();
 
     return url;
   }

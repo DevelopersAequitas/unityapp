@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:iconsax/iconsax.dart';
-import 'package:unity/widgets/animated_rank_avatar.dart';
+import 'package:unity/widgets/user_status_avatar.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:intl/intl.dart';
 
 class ProfileHeader extends StatelessWidget {
   final String? coverUrl;
+  final String userId;
   final String avatarUrl;
   final String fullName;
   final String? designation;
@@ -15,6 +16,7 @@ class ProfileHeader extends StatelessWidget {
   final String? medalRank;
   final int posts;
   final int connections;
+  final int followers;
   final int badges;
   final double horizontalPadding;
   final double Function(double) scaleFor;
@@ -22,11 +24,13 @@ class ProfileHeader extends StatelessWidget {
   final bool isOwnProfile;
   final VoidCallback? onEditProfile;
   final VoidCallback? onShareProfile;
+  final VoidCallback? onAvatarTap;
   final String? location;
 
   const ProfileHeader({
     super.key,
     this.coverUrl,
+    required this.userId,
     required this.avatarUrl,
     required this.fullName,
     this.designation,
@@ -36,6 +40,7 @@ class ProfileHeader extends StatelessWidget {
     this.medalRank,
     required this.posts,
     required this.connections,
+    required this.followers,
     required this.badges,
     required this.horizontalPadding,
     required this.scaleFor,
@@ -43,9 +48,10 @@ class ProfileHeader extends StatelessWidget {
     this.isOwnProfile = true,
     this.onEditProfile,
     this.onShareProfile,
+    this.onAvatarTap,
   });
 
-  double get _coverBandHeight => scaleFor(120);
+  double get _coverBandHeight => scaleFor(100);
 
   @override
   Widget build(BuildContext context) {
@@ -79,12 +85,16 @@ class ProfileHeader extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
                       // Avatar
-                      AnimatedRankAvatar(
-                        avatarUrl: avatarUrl,
-                        userName: fullName,
-                        completionPercentage: completionPercentage,
-                        medalRank: medalRank,
-                        size: outerR * 2.2,
+                      GestureDetector(
+                        onTap: onAvatarTap,
+                        child: UserStatusAvatar(
+                          userId: userId,
+                          avatarUrl: avatarUrl,
+                          userName: fullName,
+                          completionPercentage: completionPercentage,
+                          medalRank: medalRank,
+                          size: outerR * 2.2,
+                        ),
                       ),
                       SizedBox(width: scaleFor(16)),
 
@@ -109,6 +119,13 @@ class ProfileHeader extends StatelessWidget {
                                     : NumberFormat.decimalPattern(
                                         'en_us',
                                       ).format(connections),
+                              ),
+                              _buildDivider(),
+                              _buildStatItem(
+                                'Followers',
+                                NumberFormat.decimalPattern(
+                                  'en_us',
+                                ).format(followers),
                               ),
                               _buildDivider(),
                               _buildStatItem(
@@ -137,10 +154,10 @@ class ProfileHeader extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              fullName,
+                              fullName.toUpperCase(),
                               style: AppTypography.h3.copyWith(
-                                color: AppColor.textHeading,
-                                fontWeight: FontWeight.w800,
+                                color: AppColor.textPrimary,
+
                                 fontSize: scaleFor(22),
                               ),
                               maxLines: 2,
@@ -156,7 +173,7 @@ class ProfileHeader extends StatelessWidget {
                                   style: AppTypography.bodySmall.copyWith(
                                     color: AppColor.textTertiary,
                                     fontWeight: FontWeight.w500,
-                                    fontSize: scaleFor(14),
+                                    fontSize: scaleFor(16),
                                   ),
                                   maxLines: 2,
                                   overflow: TextOverflow.ellipsis,
@@ -171,7 +188,7 @@ class ProfileHeader extends StatelessWidget {
                                   children: [
                                     Icon(
                                       Icons.location_on_outlined,
-                                      size: scaleFor(14),
+                                      size: scaleFor(18),
                                       color: AppColor.textTertiary,
                                     ),
                                     SizedBox(width: scaleFor(4)),
@@ -180,6 +197,7 @@ class ProfileHeader extends StatelessWidget {
                                       style: AppTypography.bodySmall.copyWith(
                                         color: AppColor.textTertiary,
                                         fontWeight: FontWeight.w500,
+                                        fontSize: scaleFor(16),
                                       ),
                                     ),
                                   ],
@@ -295,7 +313,7 @@ class ProfileHeader extends StatelessWidget {
           alignment: Alignment.center,
           width: double.infinity,
           height: _coverBandHeight,
-          errorBuilder: (_, __, ___) => _buildPlaceholder(),
+          errorBuilder: (_, _, _) => _buildPlaceholder(),
         );
       } else {
         return Image.asset(

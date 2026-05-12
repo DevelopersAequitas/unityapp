@@ -8,6 +8,7 @@ class ImpactMember {
   final int lifeImpactedCount;
   final int coinsBalance;
   final String? coinMedalRank;
+  final String? cityName;
 
   ImpactMember({
     required this.rank,
@@ -19,5 +20,6 @@ class ImpactMember {
     required this.lifeImpactedCount,
     required this.coinsBalance,
     this.coinMedalRank,
+    this.cityName,
   });
 }

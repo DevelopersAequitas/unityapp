@@ -8,15 +8,15 @@ import 'package:sizer/sizer.dart';
 class BottomNavBar extends StatefulWidget {
   final int currentIndex;
   final Function(int) onTap;
-  final int? requestsCount; // Add badge count for My Peers
-  final int? meetingRequestsCount; // Add badge count for Meetings
+  final int? requestsCount;
+  final int? alertsCount;
 
   const BottomNavBar({
     super.key,
     required this.currentIndex,
     required this.onTap,
     this.requestsCount,
-    this.meetingRequestsCount,
+    this.alertsCount,
   });
 
   @override
@@ -54,92 +54,137 @@ class _BottomNavBarState extends State<BottomNavBar>
 
   @override
   Widget build(BuildContext context) {
-    // Responsive dimensions using Sizer
-    final double barHeight = 9.2.h;
-    final double iconSize = 15.sp;
-    final double centerButtonSize = 5.5.h;
-    final double horizontalPadding = 4.w;
+    // Tighter dimensions for ultra-space management
+    final double barHeight = 6.2.h;
+    final double iconSize = 18.sp;
+    final Color activeColor = AppColor.buttonbackgroundcolor;
+    final Color inactiveColor = Colors.grey.shade600;
 
-    return RepaintBoundary(
-      child: Container(
-        decoration: BoxDecoration(
-          color: Colors.white,
-          border: Border(
-            top: BorderSide(
-              color: Colors.black.withOpacity(0.05),
-              width: 1,
-            ),
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.08),
+            blurRadius: 15,
+            offset: const Offset(0, -2),
           ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.03),
-              blurRadius: 10,
-              offset: const Offset(0, -5),
-            ),
-          ],
-        ),
-        child: SafeArea(
-          top: false,
-          child: Container(
-            height: barHeight,
-            padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                Expanded(
-                  child: _buildNavItem(
+        ],
+      ),
+      child: SafeArea(
+        top: false,
+        child: SizedBox(
+          height: barHeight,
+          child: Stack(
+            clipBehavior: Clip.none,
+            alignment: Alignment.center,
+            children: [
+              Row(
+                children: [
+                  _buildNavItem(
                     activeIcon: Iconsax.home_25,
                     inactiveIcon: Iconsax.home_2,
                     label: 'Home',
                     index: 0,
+                    isActive: widget.currentIndex == 0,
+                    activeColor: activeColor,
+                    inactiveColor: inactiveColor,
                     iconSize: iconSize,
                   ),
-                ),
-                SizedBox(width: 1.w),
-                Expanded(
-                  child: _buildNavItem(
+                  _buildNavItem(
                     activeIcon: Iconsax.people5,
                     inactiveIcon: Iconsax.people,
                     label: 'My Peers',
                     index: 1,
+                    isActive: widget.currentIndex == 1,
+                    activeColor: activeColor,
+                    inactiveColor: inactiveColor,
                     iconSize: iconSize,
                     badgeCount: widget.requestsCount,
                   ),
-                ),
-                SizedBox(width: 2.w),
-                _buildCenterButton(centerButtonSize: centerButtonSize),
-                SizedBox(width: 2.w),
-                Expanded(
-                  child: _buildNavItem(
+                  const Spacer(), // Space for center button
+                  _buildNavItem(
                     iconWidget: SvgPicture.asset(
                       'assets/circlelogo.svg',
                       width: iconSize,
                       height: iconSize,
                       colorFilter: ColorFilter.mode(
-                        widget.currentIndex == 3
-                            ? AppColor.buttonbackgroundcolor
-                            : Colors.grey.shade600,
+                        widget.currentIndex == 3 ? activeColor : inactiveColor,
                         BlendMode.srcIn,
                       ),
                     ),
                     label: 'My Circle',
                     index: 3,
+                    isActive: widget.currentIndex == 3,
+                    activeColor: activeColor,
+                    inactiveColor: inactiveColor,
                     iconSize: iconSize,
                   ),
-                ),
-                SizedBox(width: 1.w),
-                Expanded(
-                  child: _buildNavItem(
+                  _buildNavItem(
                     activeIcon: Iconsax.magic_star5,
                     inactiveIcon: Iconsax.magic_star,
                     label: 'Highlight',
                     index: 4,
+                    isActive: widget.currentIndex == 4,
+                    activeColor: activeColor,
+                    inactiveColor: inactiveColor,
                     iconSize: iconSize,
+                    badgeCount: widget.alertsCount,
                   ),
+                ],
+              ),
+
+              // Animated "Impact" Center Button
+              Positioned(
+                top: -2.5.h,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    GestureDetector(
+                      onTap: () => widget.onTap(2),
+                      child: ScaleTransition(
+                        scale: _centerScale,
+                        child: RotationTransition(
+                          turns: _centerRotation,
+                          child: Container(
+                            width: 6.8.h,
+                            height: 6.8.h,
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              shape: BoxShape.circle,
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black.withValues(alpha: 0.15),
+                                  blurRadius: 15,
+                                  offset: const Offset(0, 5),
+                                ),
+                              ],
+                            ),
+                            child: ClipOval(
+                              child: Image.asset(
+                                'assets/colaboration.png',
+                                fit: BoxFit.cover,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      'Impact',
+                      style: AppTypography.labelSmall.copyWith(
+                        color: widget.currentIndex == 2
+                            ? activeColor
+                            : inactiveColor,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 8.5.sp,
+                      ),
+                    ),
+                  ],
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),
@@ -152,159 +197,70 @@ class _BottomNavBarState extends State<BottomNavBar>
     Widget? iconWidget,
     required String label,
     required int index,
+    required bool isActive,
+    required Color activeColor,
+    required Color inactiveColor,
     required double iconSize,
     int? badgeCount,
   }) {
-    final isActive = widget.currentIndex == index;
-    assert(
-      (activeIcon == null && inactiveIcon == null) != (iconWidget == null),
-      'Provide either activeIcon/inactiveIcon or iconWidget',
-    );
-
-    Widget iconElement =
-        iconWidget ??
-        Icon(
-          isActive ? activeIcon : inactiveIcon,
-          color: isActive
-              ? AppColor.buttonbackgroundcolor
-              : Colors.grey.shade600,
-          size: iconSize,
-        );
-
-    // Add Badge if badgeCount exists
-    if (badgeCount != null && badgeCount > 0) {
-      iconElement = Stack(
-        clipBehavior: Clip.none,
-        children: [
-          iconElement,
-          Positioned(
-            right: -6,
-            top: -4,
-            child: Container(
-              padding: const EdgeInsets.all(4),
-              decoration: const BoxDecoration(
-                color: Colors.red,
-                shape: BoxShape.circle,
-              ),
-              child: Text(
-                badgeCount > 99 ? '99+' : badgeCount.toString(),
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 10,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ),
-          ),
-        ],
-      );
-    }
-
-    return Material(
-      color: Colors.transparent,
+    return Expanded(
       child: InkWell(
         onTap: () => widget.onTap(index),
-        borderRadius: BorderRadius.circular(1.5.h),
-        splashColor: AppColor.buttonbackgroundcolor.withValues(alpha: 0.1),
-        highlightColor: AppColor.buttonbackgroundcolor.withValues(alpha: 0.05),
-        child: Container(
-          padding: EdgeInsets.symmetric(vertical: 1.h, horizontal: 1.w),
-          decoration: BoxDecoration(
-            color: isActive ? Colors.grey.shade100 : Colors.transparent,
-            borderRadius: BorderRadius.circular(1.5.h),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              iconElement,
-              SizedBox(height: 0.5.h),
-              Flexible(
-                child: Text(
-                  label,
-                  style: AppTypography.bottomNavLabel.copyWith(
-                    fontWeight: isActive ? FontWeight.w600 : FontWeight.w500,
-                    color: isActive
-                        ? AppColor.buttonbackgroundcolor
-                        : Colors.grey.shade600,
-                    letterSpacing: 0.1,
-                    height: 1.0,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.center,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildCenterButton({required double centerButtonSize}) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          margin: EdgeInsets.only(bottom: 0.35.h),
-          child: Material(
-            color: Colors.transparent,
-            elevation: 0,
-            child: InkWell(
-              onTap: () => widget.onTap(2),
-              borderRadius: BorderRadius.circular(centerButtonSize / 2),
-              splashColor: AppColor.buttonbackgroundcolor.withOpacity(0.2),
-              highlightColor: AppColor.buttonbackgroundcolor.withOpacity(0.1),
-              child: ScaleTransition(
-                scale: _centerScale,
-                child: RotationTransition(
-                  turns: _centerRotation,
-                  child: Container(
-                    width: centerButtonSize,
-                    height: centerButtonSize,
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      shape: BoxShape.circle,
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withOpacity(0.1),
-                          blurRadius: 1.5.h,
-                          offset: Offset(0, 0.5.h),
-                          spreadRadius: 0,
-                        ),
-                        BoxShadow(
-                          color: Colors.black.withOpacity(0.05),
-                          blurRadius: 0.8.h,
-                          offset: Offset(0, 0.25.h),
-                          spreadRadius: 0,
-                        ),
-                      ],
+        splashColor: Colors.transparent,
+        highlightColor: Colors.transparent,
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.end,
+          children: [
+            Stack(
+              clipBehavior: Clip.none,
+              children: [
+                iconWidget ??
+                    Icon(
+                      isActive ? activeIcon : inactiveIcon,
+                      color: isActive ? activeColor : inactiveColor,
+                      size: iconSize,
                     ),
-                    child: ClipOval(
-                      child: Image.asset(
-                        'assets/colaboration.png',
-                        fit: BoxFit.cover,
+                if (badgeCount != null && badgeCount > 0)
+                  Positioned(
+                    right: -8,
+                    top: -2,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 5,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFEF4444),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: Colors.white, width: 1.5),
+                      ),
+                      child: Text(
+                        badgeCount > 99 ? '99+' : badgeCount.toString(),
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 8,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
                     ),
                   ),
-                ),
-              ),
+              ],
             ),
-          ),
+            const SizedBox(height: 0.5),
+            Text(
+              label,
+              style: AppTypography.labelSmall.copyWith(
+                color: isActive ? activeColor : inactiveColor,
+                fontWeight: isActive ? FontWeight.w700 : FontWeight.w500,
+                fontSize: 10.sp,
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+            const SizedBox(height: 2),
+          ],
         ),
-        Text(
-          'Impact',
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          textAlign: TextAlign.center,
-          style: AppTypography.bottomNavLabel.copyWith(
-            fontWeight: FontWeight.w600,
-            color: AppColor.buttonbackgroundcolor,
-            height: 1.0,
-          ),
-        ),
-      ],
+      ),
     );
   }
 }

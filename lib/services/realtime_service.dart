@@ -115,7 +115,7 @@ class RealtimeService {
       final channel = client.subscribeToPrivateChannel(channelName);
       _chatChannels[chatId] = channel;
 
-      channel.bind('chat.typing', (String eventName, dynamic data) {
+      final callback = (String eventName, dynamic data) {
         try {
           dynamic payload = data;
           if (payload is String) {
@@ -123,9 +123,9 @@ class RealtimeService {
           }
           if (payload is! Map<String, dynamic>) return;
 
-          final chatIdValue = payload['chat_id']?.toString() ?? '';
-          final userIdValue = payload['user_id']?.toString() ?? '';
-          final rawTyping = payload['is_typing'];
+          final chatIdValue = (payload['chat_id'] ?? payload['chatId'])?.toString() ?? '';
+          final userIdValue = (payload['user_id'] ?? payload['userId'])?.toString() ?? '';
+          final rawTyping = payload['is_typing'] ?? payload['isTyping'] ?? payload['typing'];
           final isTyping = rawTyping is bool
               ? rawTyping
               : rawTyping is int
@@ -146,7 +146,10 @@ class RealtimeService {
         } catch (_) {
           // Ignore malformed events to keep UI stable.
         }
-      });
+      };
+
+      channel.bind('chat.typing', callback);
+      channel.bind('typing', callback);
     } catch (_) {
       // Ignore subscription errors; chat still works without typing.
     }

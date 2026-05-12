@@ -1,16 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:unity/features/leadership_chat/data/datasources/leadership_chat_remote_datasource.dart';
-import 'package:unity/features/leadership_chat/data/repositories_impl/leadership_chat_repository_impl.dart';
 import 'package:unity/features/leadership_chat/presentation/bloc/leadership_circles_bloc.dart';
 import 'package:unity/features/leadership_chat/presentation/screens/leadership_chat_screen.dart';
 import 'package:unity/models/circle_model.dart';
-import 'package:unity/services/api_service.dart';
-import 'package:unity/services/circle_service.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/widgets/shimmer_widget.dart';
-import 'package:unity/features/leadership_chat/data/datasources/leadership_chat_cache_service.dart';
 
 class LeadershipCircleListScreen extends StatelessWidget {
   const LeadershipCircleListScreen({super.key});
@@ -135,7 +130,7 @@ class _LeadershipCircleItem extends StatelessWidget {
         width: 56,
         height: 56,
         decoration: BoxDecoration(
-          color: AppColor.primary.withOpacity(0.1),
+          color: AppColor.primary.withValues(alpha: 0.1),
           shape: BoxShape.circle,
         ),
         child: ClipOval(
@@ -187,23 +182,6 @@ class _LeadershipCircleItem extends StatelessWidget {
       },
     );
   }
-
-  Color _getBannerColor(String colorName) {
-    switch (colorName.toLowerCase()) {
-      case 'purple':
-        return const Color(0xFF8B5CF6);
-      case 'orange':
-        return const Color(0xFFF59E0B);
-      case 'green':
-        return const Color(0xFF10B981);
-      case 'blue':
-        return const Color(0xFF3B82F6);
-      case 'red':
-        return const Color(0xFFEF4444);
-      default:
-        return const Color(0xFF6366F1);
-    }
-  }
 }
 
 Widget _buildLoadingState(BuildContext context) {
@@ -246,7 +224,7 @@ Widget _buildEmptyState(BuildContext context) {
         Icon(
           Icons.lock_person_rounded,
           size: 64,
-          color: AppColor.primary.withOpacity(0.2),
+          color: AppColor.primary.withValues(alpha: 0.2),
         ),
         const SizedBox(height: 16),
         Text('No Leadership Access', style: AppTypography.bodyLarge.semiBold),

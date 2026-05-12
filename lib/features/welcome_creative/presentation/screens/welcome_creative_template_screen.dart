@@ -9,8 +9,6 @@ import 'package:flutter/material.dart';
 import 'package:unity/features/welcome_creative/presentation/widgets/welcome_creative_card.dart';
 import 'package:unity/shared_widgets/shared_app_bar.dart';
 import 'package:unity/theme/color/app_color.dart';
-import 'package:unity/theme/typography/app_typography.dart';
-
 /// WelcomeCreativeTemplateScreen — Shows the welcome creative for the
 /// user's specific membership tier with a subtle celebration effect.
 ///
@@ -210,118 +208,6 @@ class _WelcomeCreativeTemplateScreenState
           ),
         ],
       ),
-    );
-  }
-
-  // ── How it works ──────────────────────────────────────────────────
-
-  Widget _buildHowItWorksSection() {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColor.borderLight),
-        boxShadow: [
-          BoxShadow(
-            color: AppColor.shadowLight,
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(
-                Icons.info_outline_rounded,
-                color: AppColor.primary,
-                size: 20,
-              ),
-              const SizedBox(width: 8),
-              Text(
-                'How It Works',
-                style: AppTypography.label.copyWith(
-                  color: AppColor.textHeading,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          _buildStep(
-            '1',
-            'New user signs up',
-            'Gets a 3-day free trial as a Free Peer.',
-          ),
-          const SizedBox(height: 10),
-          _buildStep(
-            '2',
-            'Trial ends',
-            'User continues as a Free Peer with limited access.',
-          ),
-          const SizedBox(height: 10),
-          _buildStep(
-            '3',
-            'User upgrades',
-            'Purchases Unity Peer or Chartered Peer membership.',
-          ),
-          const SizedBox(height: 10),
-          _buildStep(
-            '4',
-            'Welcome creative appears',
-            'This card celebrates their upgrade in the community.',
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildStep(String number, String title, String subtitle) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Container(
-          width: 24,
-          height: 24,
-          decoration: BoxDecoration(
-            color: AppColor.primary.withValues(alpha: 0.1),
-            shape: BoxShape.circle,
-          ),
-          alignment: Alignment.center,
-          child: Text(
-            number,
-            style: AppTypography.captionSmall.copyWith(
-              color: AppColor.primary,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                title,
-                style: AppTypography.labelMedium.copyWith(
-                  fontWeight: FontWeight.w600,
-                  color: AppColor.textPrimary,
-                ),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                subtitle,
-                style: AppTypography.captionSmall.copyWith(
-                  color: AppColor.textTertiary,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
     );
   }
 

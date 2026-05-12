@@ -33,7 +33,9 @@ class _SplashScreenState extends State<SplashScreen> {
 
   Future<void> _initializeApp() async {
     try {
-      await _checkForceUpdate();
+      final needsUpdate = await _checkForceUpdate();
+      // If force update is required, stop here — don't proceed to the app
+      if (needsUpdate) return;
       if (mounted) {
         await _checkAuthAndNavigate();
       }
@@ -105,10 +107,13 @@ class _SplashScreenState extends State<SplashScreen> {
     }
   }
 
-  Future<void> _checkForceUpdate() async {
+  /// Returns true if force update screen was shown (app should stop)
+  Future<bool> _checkForceUpdate() async {
     try {
       final updateInfo = await VersionCheckService.getUpdateInfo();
       final currentVersion = await VersionCheckService.getCurrentVersion();
+
+      debugPrint('Force update check: installed=$currentVersion, latest=${updateInfo?.latestVersion}, required=${updateInfo?.isForceUpdateRequired}');
 
       if (updateInfo != null && updateInfo.isForceUpdateRequired && mounted) {
         Navigator.of(context).pushAndRemoveUntil(
@@ -122,10 +127,12 @@ class _SplashScreenState extends State<SplashScreen> {
           ),
           (Route<dynamic> route) => false,
         );
+        return true; // Force update screen shown, stop app flow
       }
     } catch (e) {
       debugPrint('Error checking for force update: $e');
     }
+    return false; // No update needed, continue normally
   }
 
   Future<void> _preloadChatCache() async {
@@ -182,12 +189,12 @@ class _SplashScreenState extends State<SplashScreen> {
                 .shimmer(
                   delay: 1500.ms,
                   duration: 1000.ms,
-                  color: Colors.blue.withOpacity(0.05),
+                  color: Colors.blue.withValues(alpha: 0.05),
                 ),
 
             const SizedBox(height: 28),
 
-            // "Floating" Reveal for Slogan
+            // "Floating" Reveal for Slogan 
             Text(
                   "",
                   style: TextStyle(

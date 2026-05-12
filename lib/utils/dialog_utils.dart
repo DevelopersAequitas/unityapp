@@ -21,7 +21,7 @@ class DialogUtils {
       context: effectiveContext,
       barrierDismissible: true,
       barrierLabel: 'Logout',
-      barrierColor: Colors.black.withOpacity(0.6),
+      barrierColor: Colors.black.withValues(alpha: 0.6),
       transitionDuration: const Duration(milliseconds: 400),
       pageBuilder: (dialogContext, anim1, anim2) {
         return Dialog(
@@ -42,7 +42,7 @@ class DialogUtils {
                       width: 72,
                       height: 72,
                       decoration: BoxDecoration(
-                        color: AppColor.error.withOpacity(0.1),
+                        color: AppColor.error.withValues(alpha: 0.1),
                         shape: BoxShape.circle,
                       ),
                       child: Icon(
@@ -175,5 +175,41 @@ class DialogUtils {
   // Helper for material page route
   static MaterialPageRoute materialPageRoute(Widget screen) {
     return MaterialPageRoute(builder: (context) => screen);
+  }
+
+  /// Shows a dialog asking the user to enable location or grant permission
+  static void showPermissionDialog({
+    required BuildContext context,
+    required String title,
+    required String message,
+    required String buttonLabel,
+    required VoidCallback onButtonPressed,
+  }) {
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Text(title, style: AppTypography.h3.bold),
+        content: Text(message, style: AppTypography.bodyMedium),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              Navigator.pop(context);
+              onButtonPressed();
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColor.primary,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+            ),
+            child: Text(buttonLabel, style: const TextStyle(color: Colors.white)),
+          ),
+        ],
+      ),
+    );
   }
 }

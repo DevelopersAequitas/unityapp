@@ -1,18 +1,16 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity/features/leaderboard/presentation/bloc/leaderboard_bloc.dart';
 import 'package:unity/features/leaderboard/presentation/bloc/leaderboard_event.dart';
 import 'package:unity/features/leaderboard/presentation/bloc/leaderboard_state.dart';
-import 'package:unity/features/leaderboard/presentation/widgets/leaderboard_list_item.dart';
-import 'package:unity/features/leaderboard/presentation/widgets/top_three_podium.dart';
-import 'package:unity/screen/coins_screen.dart';
+import 'package:unity/features/leaderboard/presentation/screens/how_to_earn_coins_screen.dart';
 import 'package:unity/shared_widgets/shared_app_bar.dart';
 import 'package:unity/theme/color/app_color.dart';
-import 'package:unity/theme/typography/app_typography.dart';
-import 'package:iconsax/iconsax.dart';
-import 'package:unity/features/leaderboard/presentation/screens/coin_history_screen.dart';
+import 'package:intl/intl.dart';
 import 'package:unity/services/auth_storage.dart';
+import 'package:unity/features/profile/presentation/screens/member_profile_screen.dart';
+import 'package:unity/features/profile/presentation/screens/profile_screen.dart';
+import 'package:unity/widgets/peer_details_tile.dart';
 
 class LeaderboardScreen extends StatefulWidget {
   const LeaderboardScreen({super.key});
@@ -41,10 +39,80 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
     }
   }
 
+  void _navigateToProfile(String userId) {
+    if (userId == _currentUserId) {
+      Navigator.push(
+        context,
+        MaterialPageRoute(builder: (context) => const ProfileScreen()),
+      );
+    } else {
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (context) => MemberProfileScreen(memberId: userId),
+        ),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    const Color bgStart = Color(0xFFF3F5FF);
+    const Color bgEnd = Colors.white;
+
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: bgEnd,
+      appBar: SharedAppBar(
+        backgroundColor: bgStart,
+        elevation: 0,
+        leading: IconButton(
+          icon: const Icon(
+            Icons.arrow_back_ios_new,
+            color: Colors.black,
+            size: 20,
+          ),
+          onPressed: () => Navigator.pop(context),
+        ),
+        title: const Text(
+          "Leaderboard",
+          style: TextStyle(
+            color: Colors.black,
+            fontWeight: FontWeight.bold,
+            fontSize: 18,
+          ),
+        ),
+        actions: [
+          Padding(
+            padding: const EdgeInsets.only(right: 12.0),
+            child: OutlinedButton.icon(
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => const HowToEarnCoinsScreen(),
+                  ),
+                );
+              },
+              icon: Image.asset('assets/coin.png', width: 18, height: 18),
+              label: const Text(
+                "Coin Rules",
+                style: TextStyle(
+                  color: Color(0xFF4A56A7),
+                  fontWeight: FontWeight.bold,
+                  fontSize: 12,
+                ),
+              ),
+              style: OutlinedButton.styleFrom(
+                side: const BorderSide(color: Color(0xFF4A56A7), width: 1.5),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+              ),
+            ),
+          ),
+        ],
+      ),
       body: BlocBuilder<LeaderboardBloc, LeaderboardState>(
         builder: (context, state) {
           if (state is LeaderboardLoading) {
@@ -62,254 +130,210 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
                   ),
                   const SizedBox(height: 16),
                   ElevatedButton(
-                    onPressed: () {
-                      context.read<LeaderboardBloc>().add(
-                        FetchCoinLeaderboard(),
-                      );
-                    },
+                    onPressed: () => context.read<LeaderboardBloc>().add(
+                      FetchCoinLeaderboard(),
+                    ),
                     child: const Text('Retry'),
                   ),
                 ],
               ),
             );
           } else if (state is LeaderboardLoaded) {
-            final topThree = state.members.take(3).toList();
-            final others = state.members.skip(3).toList();
+            final members = state.members;
+            final topThree = [
+              members.length > 1 ? members[1] : null, // 2nd
+              members.isNotEmpty ? members[0] : null, // 1st
+              members.length > 2 ? members[2] : null, // 3rd
+            ];
+            final listData = members.skip(3).toList();
 
-            return RefreshIndicator(
-              onRefresh: () async {
-                context.read<LeaderboardBloc>().add(FetchCoinLeaderboard());
-              },
-              child: CustomScrollView(
-                physics: const BouncingScrollPhysics(),
-                slivers: [
-                  // Sticky Collapsing Header
-                  SliverAppBar(
-                    expandedHeight: 400, // Increased to fit the title and podium
-                    pinned: true,
-                    backgroundColor: const Color(0xFF0047AB),
-                    elevation: 8,
-                    shadowColor: Colors.black.withOpacity(0.2),
-                    shape: const RoundedRectangleBorder(
-                      borderRadius: BorderRadius.vertical(
-                        bottom: Radius.circular(32),
+            return Container(
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [bgStart, bgEnd],
+                ),
+              ),
+              child: RefreshIndicator(
+                onRefresh: () async =>
+                    context.read<LeaderboardBloc>().add(FetchCoinLeaderboard()),
+                child: CustomScrollView(
+                  slivers: [
+                    SliverToBoxAdapter(
+                      child: PodiumWidget(
+                        topThree: topThree,
+                        onUserTap: _navigateToProfile,
                       ),
                     ),
-                    leading: IconButton(
-                      icon: const Icon(Icons.arrow_back, color: Colors.white),
-                      onPressed: () => Navigator.pop(context),
-                    ),
-                    actions: [
-                      IconButton(
-                        icon: const Icon(Iconsax.timer_1, color: Colors.white),
-                        onPressed: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) => const CoinsScreen(),
-                            ),
-                          );
-                        },
-                      ),
-                      const SizedBox(width: 8),
-                    ],
-                    flexibleSpace: FlexibleSpaceBar(
-                      centerTitle: true,
-                      title: LayoutBuilder(
-                        builder: (context, constraints) {
-                          final double percentage =
-                              (constraints.maxHeight - kToolbarHeight) /
-                              (380 - kToolbarHeight);
-                          final bool isCollapsed = percentage < 0.2;
-
-                          return isCollapsed
-                              ? Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    const Text(
-                                      'TOP 3',
-                                      style: TextStyle(
-                                        color: Colors.white,
-                                        fontWeight: FontWeight.w900,
-                                        fontSize: 12,
-                                        letterSpacing: 1,
-                                      ),
-                                    ),
-                                    const SizedBox(width: 12),
-                                    // Mini avatars for top 3
-                                    Row(
-                                      children: topThree
-                                          .map(
-                                            (m) => Padding(
-                                              padding:
-                                                  const EdgeInsets.symmetric(
-                                                    horizontal: 2,
-                                                  ),
-                                              child: Container(
-                                                decoration: BoxDecoration(
-                                                  shape: BoxShape.circle,
-                                                  border: Border.all(
-                                                    color: Colors.white,
-                                                    width: 1,
-                                                  ),
-                                                ),
-                                                child: CircleAvatar(
-                                                  radius: 12,
-                                                  backgroundImage:
-                                                      m.profilePhotoUrl != null
-                                                      ? NetworkImage(
-                                                          m.profilePhotoUrl!,
-                                                        )
-                                                      : null,
-                                                  backgroundColor:
-                                                      Colors.white24,
-                                                ),
-                                              ),
-                                            ),
-                                          )
-                                          .toList(),
-                                    ),
-                                  ],
-                                ).animate().fadeIn(duration: 300.ms)
-                              : const SizedBox.shrink();
-                        },
-                      ),
-                      background: ClipRRect(
-                        borderRadius: const BorderRadius.vertical(
-                          bottom: Radius.circular(32),
-                        ),
-                        child: Container(
-                          decoration: const BoxDecoration(
-                            gradient: LinearGradient(
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
-                              colors: [
-                                Color(0xFF001F3F),
-                                Color(0xFF0047AB),
-                                Color(0xFF0074D9),
-                              ],
-                            ),
-                          ),
-                          child: Padding(
-                            padding: const EdgeInsets.only(top: 90, bottom: 10),
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                const Text(
-                                  'TOP COMMUNITY BUILDERS',
-                                  style: TextStyle(
-                                    color: Colors.white70,
-                                    fontWeight: FontWeight.w900,
-                                    fontSize: 12,
-                                    letterSpacing: 4,
+                    SliverList(
+                      delegate: SliverChildBuilderDelegate((context, index) {
+                        final user = listData[index];
+                        return Column(
+                          children: [
+                            PeerDetailsTile(
+                              member: user,
+                              onTap: () => _navigateToProfile(user.id),
+                              action: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Image.asset(
+                                    'assets/coin.png',
+                                    width: 20,
+                                    height: 20,
                                   ),
-                                ),
-                                const SizedBox(height: 16),
-                                TopThreePodium(
-                                  topThree: topThree,
-                                  currentUserId: _currentUserId,
-                                )
-                                    .animate()
-                                    .fadeIn(duration: 800.ms)
-                                    .scale(
-                                      begin: const Offset(0.8, 0.8),
-                                      duration: 800.ms,
-                                      curve: Curves.easeOutBack,
-                                    )
-                                    .slideY(
-                                      begin: 0.2,
-                                      end: 0,
-                                      duration: 800.ms,
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    NumberFormat.decimalPattern().format(
+                                      user.coinsBalance,
                                     ),
-                              ],
+                                    style: const TextStyle(
+                                      color: Color(0xFF4A56A7),
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 14,
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
-                          ),
-                        ),
-                      ),
+                            if (index < listData.length - 1)
+                              const Divider(
+                                height: 1,
+                                color: Color(0xFFF1F1F1),
+                              ),
+                          ],
+                        );
+                      }, childCount: listData.length),
                     ),
-                  ),
-
-                  // List Section Background "Sheet"
-                  SliverToBoxAdapter(
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 24,
-                        vertical: 24,
-                      ),
-                      decoration: const BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.only(
-                          topLeft: Radius.circular(40),
-                          topRight: Radius.circular(40),
-                        ),
-                      ),
-                      child: Row(
-                        children: [
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'COMMUNITY BUILDERS',
-                                style: TextStyle(
-                                  fontWeight: FontWeight.w900,
-                                  color: AppColor.textHeading,
-                                  letterSpacing: 1.5,
-                                  fontSize: 18,
-                                ),
-                              ),
-                              Container(
-                                height: 3,
-                                width: 40,
-                                decoration: BoxDecoration(
-                                  color: AppColor.primary,
-                                  borderRadius: BorderRadius.circular(2),
-                                ),
-                              ),
-                            ],
-                          ),
-                          const Spacer(),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 6,
-                            ),
-                            decoration: BoxDecoration(
-                              color: AppColor.primary.withOpacity(0.05),
-                              borderRadius: BorderRadius.circular(20),
-                            ),
-                            child: Text(
-                              '${state.members.length} Total',
-                              style: AppTypography.caption.copyWith(
-                                fontWeight: FontWeight.w800,
-                                color: AppColor.primary,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-
-                  // List section
-                  SliverList(
-                    delegate: SliverChildBuilderDelegate((context, index) {
-                      return LeaderboardListItem(member: others[index])
-                          .animate(delay: (index * 80).ms)
-                          .fadeIn(duration: 500.ms)
-                          .slideY(begin: 0.1, end: 0, curve: Curves.easeOutQuad)
-                          .scale(
-                            begin: const Offset(0.95, 0.95),
-                            end: const Offset(1, 1),
-                          );
-                    }, childCount: others.length),
-                  ),
-                  const SliverToBoxAdapter(child: SizedBox(height: 40)),
-                ],
+                    const SliverToBoxAdapter(child: SizedBox(height: 40)),
+                  ],
+                ),
               ),
             );
           }
           return const SizedBox.shrink();
         },
+      ),
+    );
+  }
+}
+
+class PodiumWidget extends StatelessWidget {
+  final List<dynamic> topThree;
+  final Function(String) onUserTap;
+  const PodiumWidget({
+    super.key,
+    required this.topThree,
+    required this.onUserTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.only(top: 20),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          if (topThree[0] != null)
+            _buildPodiumColumn(
+              topThree[0],
+              100,
+              const Color(0xFFFDD835),
+            ), // 2nd
+          const SizedBox(width: 4),
+          if (topThree[1] != null)
+            _buildPodiumColumn(
+              topThree[1],
+              140,
+              const Color(0xFFFFEB3B),
+              isFirst: true,
+            ), // 1st
+          const SizedBox(width: 4),
+          if (topThree[2] != null)
+            _buildPodiumColumn(topThree[2], 85, const Color(0xFFFFD600)), // 3rd
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPodiumColumn(
+    dynamic user,
+    double height,
+    Color blockColor, {
+    bool isFirst = false,
+  }) {
+    return GestureDetector(
+      onTap: () => onUserTap(user.id),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          CircleAvatar(
+            radius: isFirst ? 45 : 38,
+            backgroundColor: Colors.grey[300],
+            backgroundImage: user.profilePhotoUrl != null
+                ? NetworkImage(user.profilePhotoUrl!)
+                : null,
+            child: user.profilePhotoUrl == null
+                ? Text(
+                    user.displayName[0],
+                    style: TextStyle(fontSize: isFirst ? 30 : 24),
+                  )
+                : null,
+          ),
+          const SizedBox(height: 8),
+          SizedBox(
+            width: isFirst ? 100 : 80,
+            child: Text(
+              user.displayName.toUpperCase(),
+              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 11),
+              textAlign: TextAlign.center,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Image.asset('assets/coin.png', width: 18, height: 18),
+              const SizedBox(width: 2),
+              Text(
+                NumberFormat.decimalPattern().format(user.coinsBalance),
+                style: const TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Container(
+            width: 105,
+            height: height,
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [blockColor, blockColor.withOpacity(0.8)],
+              ),
+              borderRadius: const BorderRadius.only(
+                topLeft: Radius.circular(8),
+                topRight: Radius.circular(8),
+              ),
+            ),
+            child: Center(
+              child: Text(
+                "${user.rank}",
+                style: TextStyle(
+                  fontSize: isFirst ? 60 : 45,
+                  fontWeight: FontWeight.w900,
+                  color: Colors.black.withOpacity(0.15),
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

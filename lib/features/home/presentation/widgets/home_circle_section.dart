@@ -5,6 +5,7 @@ import 'package:unity/bloc/my_circles/my_circles_state.dart';
 import 'package:unity/models/circle_model.dart';
 import 'package:unity/models/profile_model.dart';
 import 'package:unity/widgets/animated_rank_avatar.dart';
+import 'package:unity/widgets/user_status_avatar.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/screen/create_post_screen.dart';
@@ -58,7 +59,8 @@ class HomeCircleSection extends StatelessWidget {
           children: [
             Stack(
               children: [
-                AnimatedRankAvatar(
+                UserStatusAvatar(
+                  userId: profile?.id ?? '',
                   avatarUrl: profile?.avatar ?? '',
                   userName: profile?.fullName ?? 'User',
                   size: 68,

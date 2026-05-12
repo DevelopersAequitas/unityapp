@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter/services.dart';
 import 'package:sizer/sizer.dart';
+import 'package:unity/core/services/zoho_asap_service.dart';
 import 'package:unity/services/deep_link_service.dart';
 
 import 'package:unity/firebase_options.dart';
@@ -12,7 +14,7 @@ import 'package:unity/http_overrides_stub.dart'
 import 'package:unity/screen/splash_screen.dart';
 import 'package:unity/app_bloc_providers.dart';
 
-/// Global navigator key so we can show in‑app notification banners and
+/// Global navigator key so we can show in‑app notfication banners and
 /// navigate to screens from anywhere (including FCM listeners).
 final GlobalKey<NavigatorState> rootNavigatorKey = GlobalKey<NavigatorState>();
 
@@ -27,8 +29,22 @@ void main() async {
   http_overrides.initHttpOverrides();
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
+
+  // Set default System UI Overlay (Status Bar)
+  SystemChrome.setSystemUIOverlayStyle(
+    const SystemUiOverlayStyle(
+      statusBarColor: Colors.white,
+      statusBarIconBrightness: Brightness.dark,
+      statusBarBrightness: Brightness.light,
+    ),
+  );
+
   // DeepLinkService is a singleton — initialise once here, before runApp.
   DeepLinkService.instance.init();
+
+  // Initialize Zoho ASAP SDK configuration (without await to prevent blocking app startup)
+  ZohoAsapService.initialize();
+
   runApp(const MyApp());
 }
 
@@ -44,7 +60,17 @@ class MyApp extends StatelessWidget {
           child: MaterialApp(
             debugShowCheckedModeBanner: false,
             title: 'Unity App',
-            theme: ThemeData(useMaterial3: true, fontFamily: 'Libre_Franklin'),
+            theme: ThemeData(
+              useMaterial3: true,
+              fontFamily: 'Libre_Franklin',
+              appBarTheme: const AppBarTheme(
+                systemOverlayStyle: SystemUiOverlayStyle(
+                  statusBarColor: Colors.white,
+                  statusBarIconBrightness: Brightness.dark,
+                  statusBarBrightness: Brightness.light,
+                ),
+              ),
+            ),
             navigatorKey: rootNavigatorKey,
             builder: (context, child) {
               return MediaQuery(

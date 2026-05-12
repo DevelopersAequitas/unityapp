@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'package:flutter/material.dart';
+import 'package:unity/core/constants/api_endpoints.dart';
 import 'package:unity/models/circle_model.dart';
 import 'package:unity/services/api_service.dart';
 import 'package:unity/services/auth_storage.dart';
@@ -101,31 +103,88 @@ class CircleService {
   /// Returns the list of circles from `items[].circle`.
   Future<List<CircleModel>> fetchMyCircles() async {
     try {
-      final response = await _apiService.get('/my-circles', requiresAuth: true);
+      final response = await _apiService.get(ApiEndpoints.myCircles, requiresAuth: true);
 
       if (response.statusCode == 200 || response.statusCode == 201) {
         final dynamic decoded = jsonDecode(response.body);
-        final dynamic root =
-            decoded is Map<String, dynamic> ? (decoded['data'] ?? decoded) : decoded;
-        final dynamic itemsDynamic = root is Map<String, dynamic> ? root['items'] : root;
-        final List<dynamic> items =
-            (itemsDynamic as List<dynamic>?) ?? const <dynamic>[];
+        
+        // Handle variations in response structure
+        final dynamic root = decoded is Map<String, dynamic> 
+            ? (decoded['data'] ?? decoded['items'] ?? decoded) 
+            : decoded;
+            
+        // Aggressively find the list of items
+        List<dynamic> items = [];
+        if (root is List) {
+          items = root;
+        } else if (root is Map<String, dynamic>) {
+          // Check common keys for lists
+          final possibleList = root['items'] ?? root['data'] ?? root['circles'] ?? root['list'];
+          if (possibleList is List) {
+            items = possibleList;
+          } else {
+            // If still not found, check if any value is a list
+            for (final value in root.values) {
+              if (value is List) {
+                items = value;
+                break;
+              }
+            }
+          }
+        }
 
         final circles = <CircleModel>[];
         for (final item in items) {
           if (item is! Map<String, dynamic>) continue;
-          final circleJson = item['circle'];
-          if (circleJson is! Map<String, dynamic>) continue;
+          
+          // Try to get circle data directly from item, or from nested 'circle' key
+          final Map<String, dynamic>? circleJson = (item.containsKey('circle') && item['circle'] is Map<String, dynamic>)
+              ? item['circle'] as Map<String, dynamic>
+              : item;
 
-          final mapped = _mapCircleFromJsonSafe(circleJson);
-          if (mapped != null) {
-            circles.add(mapped);
+          if (circleJson != null) {
+            final mapped = _mapCircleFromJsonSafe(circleJson);
+            if (mapped != null) {
+              circles.add(mapped);
+            }
           }
         }
         return circles;
       }
-    } catch (_) {
-      // Ignore and fall through to empty list.
+    } catch (e) {
+      print('Error fetching my circles: $e');
+    }
+    return const <CircleModel>[];
+  }
+
+  Future<List<CircleModel>> fetchMyLeadershipCircles() async {
+    try {
+      final response = await _apiService.get(ApiEndpoints.myLeadershipCircles, requiresAuth: true);
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        final dynamic decoded = jsonDecode(response.body);
+        final dynamic root = decoded is Map<String, dynamic> ? (decoded['data'] ?? decoded) : decoded;
+        
+        final dynamic itemsDynamic = root is Map<String, dynamic> ? root['items'] : root;
+        final List<dynamic> items = (itemsDynamic as List<dynamic>?) ?? const <dynamic>[];
+
+        final circles = <CircleModel>[];
+        for (final item in items) {
+          if (item is! Map<String, dynamic>) continue;
+          
+          final circleJson = item['circle'] as Map<String, dynamic>?;
+          if (circleJson != null) {
+            final mapped = _mapCircleFromJsonSafe(circleJson);
+            if (mapped != null) {
+              // Mark as leadership member since it's from this endpoint
+              circles.add(mapped.copyWith(isLeadershipMember: true));
+            }
+          }
+        }
+        return circles;
+      }
+    } catch (e) {
+      debugPrint('Error fetching leadership circles: $e');
     }
     return const <CircleModel>[];
   }
@@ -523,6 +582,8 @@ class CircleService {
                   '')
               .toString();
 
+
+
       final bool isJoined =
           json['is_member'] == true ||
           (json['member_status']?.toString().toLowerCase() == 'approved');
@@ -571,6 +632,20 @@ class CircleService {
         stage: (json['circle_stage'] ?? json['stage'] ?? '').toString(),
         ranking: rankingJson is Map<String, dynamic> ? (rankingJson['rank'] ?? '').toString() : (json['ranking'] ?? '').toString(),
         medalRank: (json['medal_rank'] ?? json['rank'] ?? '').toString(),
+        isLeadershipMember: (json['current_user']?['is_leadership_member'] == true || 
+            json['current_user']?['is_leadership_member']?.toString() == '1' ||
+            json['current_user']?['is_director'] == true ||
+            json['current_user']?['is_director']?.toString() == '1' ||
+            json['current_user']?['is_founder'] == true ||
+            json['current_user']?['is_founder']?.toString() == '1' ||
+            json['is_leadership_member'] == true ||
+            json['is_leadership_member']?.toString() == '1' ||
+            json['is_leader'] == true ||
+            json['is_leader']?.toString() == '1'),
+        categories: (json['categories'] as List<dynamic>?)
+                ?.whereType<Map<String, dynamic>>()
+                .toList() ??
+            const [],
       );
     } catch (_) {
       return null;

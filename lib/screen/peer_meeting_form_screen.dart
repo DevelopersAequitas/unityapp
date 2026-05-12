@@ -14,7 +14,7 @@ import 'package:unity/features/home/presentation/screens/home_screen.dart';
 import 'package:unity/screen/my_connections_screen.dart';
 import 'package:unity/screen/create_post_screen.dart';
 import 'package:unity/screen/my_activity_screen.dart';
-import 'package:unity/screen/latest_updates_screen.dart';
+import 'package:unity/features/highlights/presentation/screens/highlights_screen.dart';
 import 'dart:convert';
 import 'package:intl/intl.dart';
 import 'package:unity/shared_widgets/shared_app_bar.dart';
@@ -554,7 +554,7 @@ class _PeerMeetingFormScreenState extends State<PeerMeetingFormScreen> {
       //         Navigator.pushReplacement(
       //           context,
       //           MaterialPageRoute(
-      //             builder: (context) => const LatestUpdatesScreen(),
+      //             builder: (context) => const HighlightsScreen(),
       //           ),
       //         );
       //         break;
@@ -667,7 +667,9 @@ class _PeerMeetingFormScreenState extends State<PeerMeetingFormScreen> {
                   color: AppColor.primaryUltraLight,
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(
-                    color: AppColor.buttonbackgroundcolor.withOpacity(0.3),
+                    color: AppColor.buttonbackgroundcolor.withValues(
+                      alpha: 0.3,
+                    ),
                   ),
                 ),
                 child: Row(
@@ -726,7 +728,7 @@ class _PeerMeetingFormScreenState extends State<PeerMeetingFormScreen> {
               border: Border.all(color: AppColor.borderLight),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withOpacity(0.1),
+                  color: Colors.black.withValues(alpha: 0.1),
                   blurRadius: 10,
                   offset: const Offset(0, 4),
                 ),

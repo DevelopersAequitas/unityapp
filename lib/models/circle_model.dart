@@ -34,6 +34,8 @@ class CircleModel {
   final String? lastMessage;
   final DateTime? lastMessageTime;
   final int unreadCount;
+  final bool isLeadershipMember;
+  final List<Map<String, dynamic>> categories;
 
   CircleModel({
     required this.id,
@@ -71,6 +73,8 @@ class CircleModel {
     this.lastMessage,
     this.lastMessageTime,
     this.unreadCount = 0,
+    this.isLeadershipMember = false,
+    this.categories = const [],
   });
 
   CircleModel copyWith({
@@ -109,6 +113,8 @@ class CircleModel {
     String? lastMessage,
     DateTime? lastMessageTime,
     int? unreadCount,
+    bool? isLeadershipMember,
+    List<Map<String, dynamic>>? categories,
   }) {
     return CircleModel(
       id: id ?? this.id,
@@ -147,6 +153,8 @@ class CircleModel {
       lastMessage: lastMessage ?? this.lastMessage,
       lastMessageTime: lastMessageTime ?? this.lastMessageTime,
       unreadCount: unreadCount ?? this.unreadCount,
+      isLeadershipMember: isLeadershipMember ?? this.isLeadershipMember,
+      categories: categories ?? this.categories,
     );
   }
 }

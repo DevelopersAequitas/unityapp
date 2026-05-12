@@ -3,6 +3,7 @@ import '../../domain/usecases/notification_usecases.dart';
 import 'notification_event.dart';
 import 'notification_state.dart';
 import 'package:unity/services/event_bus_service.dart';
+import '../../domain/entities/notification_item.dart';
 
 class NotificationBloc extends Bloc<NotificationEvent, NotificationState> {
   final GetNotificationsUseCase getNotificationsUseCase;
@@ -19,6 +20,7 @@ class NotificationBloc extends Bloc<NotificationEvent, NotificationState> {
     on<FetchNotificationsEvent>(_onFetchNotifications);
     on<MarkNotificationAsReadEvent>(_onMarkAsRead);
     on<MarkAllNotificationsAsReadEvent>(_onMarkAllAsRead);
+    on<MarkNotificationsByChatIdEvent>(_onMarkByChatId);
     on<ClearAllNotificationsEvent>(_onClearAll);
   }
 
@@ -29,8 +31,8 @@ class NotificationBloc extends Bloc<NotificationEvent, NotificationState> {
     emit(NotificationLoading());
     try {
       final notifications = await getNotificationsUseCase.execute();
-      
-      emit(NotificationsLoaded(notifications));
+      final unreadOnly = notifications.where((n) => !n.isRead).toList();
+      emit(NotificationsLoaded(unreadOnly));
     } catch (e) {
       emit(NotificationError(e.toString()));
     }
@@ -44,11 +46,12 @@ class NotificationBloc extends Bloc<NotificationEvent, NotificationState> {
       await markAllNotificationsAsReadUseCase.execute();
       // Re-fetch to update UI
       final notifications = await getNotificationsUseCase.execute();
-      
+      final unreadOnly = notifications.where((n) => !n.isRead).toList();
+
       // Signal HomeBloc to refresh counts
       EventBusService.instance.emit(AppEvent(AppEventType.refreshAll));
-      
-      emit(NotificationsLoaded(notifications));
+
+      emit(NotificationsLoaded(unreadOnly));
     } catch (e) {
       // Silently handle error
     }
@@ -62,13 +65,61 @@ class NotificationBloc extends Bloc<NotificationEvent, NotificationState> {
       await markNotificationAsReadUseCase.execute(event.id);
       // Re-fetch to update UI
       final notifications = await getNotificationsUseCase.execute();
-      
+      final unreadOnly = notifications.where((n) => !n.isRead).toList();
+
       // Signal HomeBloc to refresh counts
       EventBusService.instance.emit(AppEvent(AppEventType.refreshAll));
-      
-      emit(NotificationsLoaded(notifications));
+
+      emit(NotificationsLoaded(unreadOnly));
     } catch (e) {
       // Silently handle error or emit error
+    }
+  }
+
+  Future<void> _onMarkByChatId(
+    MarkNotificationsByChatIdEvent event,
+    Emitter<NotificationState> emit,
+  ) async {
+    List<NotificationItem> currentNotifications = [];
+
+    if (state is NotificationsLoaded) {
+      currentNotifications = (state as NotificationsLoaded).notifications;
+    } else {
+      try {
+        currentNotifications = await getNotificationsUseCase.execute();
+      } catch (_) {
+        return;
+      }
+    }
+
+    final toMark = currentNotifications.where((n) {
+      final chatId = n.payload['chat_id']?.toString();
+      return !n.isRead && chatId == event.chatId;
+    }).toList();
+
+    if (toMark.isEmpty) {
+      if (state is! NotificationsLoaded) {
+        final unreadOnly = currentNotifications.where((n) => !n.isRead).toList();
+        emit(NotificationsLoaded(unreadOnly));
+      }
+      return;
+    }
+
+    try {
+      for (final n in toMark) {
+        await markNotificationAsReadUseCase.execute(n.id);
+      }
+
+      // Re-fetch to update UI
+      final notifications = await getNotificationsUseCase.execute();
+      final unreadOnly = notifications.where((n) => !n.isRead).toList();
+
+      // Signal HomeBloc to refresh counts
+      EventBusService.instance.emit(AppEvent(AppEventType.refreshAll));
+
+      emit(NotificationsLoaded(unreadOnly));
+    } catch (e) {
+      // Silently handle
     }
   }
 
@@ -79,10 +130,10 @@ class NotificationBloc extends Bloc<NotificationEvent, NotificationState> {
     emit(NotificationLoading());
     try {
       await clearAllNotificationsUseCase.execute();
-      
+
       // Signal HomeBloc to refresh counts
       EventBusService.instance.emit(AppEvent(AppEventType.refreshAll));
-      
+
       emit(const NotificationsLoaded([]));
       emit(const NotificationActionSuccess('Notifications cleared'));
     } catch (e) {

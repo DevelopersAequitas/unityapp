@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 import 'package:video_player/video_player.dart';
+import 'package:chewie/chewie.dart';
 import 'package:unity/utils/media_url_utils.dart';
 import 'package:visibility_detector/visibility_detector.dart';
 
@@ -36,6 +37,7 @@ class _OptimizedVideoPlayerState extends State<OptimizedVideoPlayer> {
   static const double _playVisibilityThreshold = 0.6;
 
   VideoPlayerController? _controller;
+  ChewieController? _chewieController;
   File? _fallbackVideoFile;
   bool _isInitializing = false;
   bool _isDownloadingFallback = false;
@@ -182,11 +184,27 @@ class _OptimizedVideoPlayerState extends State<OptimizedVideoPlayer> {
     setState(() {
       _controller = controller;
       _isInitializing = false;
+      
+      _chewieController = ChewieController(
+        videoPlayerController: controller,
+        aspectRatio: controller.value.aspectRatio,
+        autoPlay: widget.autoPlay && _isVisible,
+        looping: widget.loop,
+        allowMuting: true,
+        showControls: true,
+        autoInitialize: true,
+        placeholder: _buildPlaceholder(),
+        errorBuilder: (context, errorMessage) => _buildErrorOverlay(),
+        // Configure controls behavior
+        hideControlsTimer: const Duration(seconds: 3),
+        materialProgressColors: ChewieProgressColors(
+          playedColor: Colors.blue,
+          handleColor: Colors.blue,
+          backgroundColor: Colors.white24,
+          bufferedColor: Colors.white38,
+        ),
+      );
     });
-
-    if (widget.autoPlay && _isVisible) {
-      await controller.play();
-    }
   }
 
   bool _shouldTryLocalFallback(Object error) {
@@ -301,8 +319,9 @@ class _OptimizedVideoPlayerState extends State<OptimizedVideoPlayer> {
     _isVisible = nowVisible;
 
     final controller = _controller;
+    final chewie = _chewieController;
 
-    if (controller == null) {
+    if (controller == null || chewie == null) {
       if (nowVisible && widget.autoPlay) {
         await _initAndMaybePlay();
       }
@@ -311,11 +330,11 @@ class _OptimizedVideoPlayerState extends State<OptimizedVideoPlayer> {
 
     if (nowVisible) {
       if (!controller.value.isPlaying) {
-        await controller.play();
+        chewie.play();
       }
     } else {
       if (controller.value.isPlaying) {
-        await controller.pause();
+        chewie.pause();
       }
     }
 
@@ -335,6 +354,9 @@ class _OptimizedVideoPlayerState extends State<OptimizedVideoPlayer> {
   }
 
   void _disposeController() {
+    _chewieController?.dispose();
+    _chewieController = null;
+    
     final c = _controller;
     _controller = null;
     c?.dispose();
@@ -395,7 +417,7 @@ class _OptimizedVideoPlayerState extends State<OptimizedVideoPlayer> {
                           width: 1,
                         ),
                         borderRadius: BorderRadius.circular(8),
-                        color: Colors.red.withOpacity(0.1),
+                        color: Colors.red.withValues(alpha: 0.1),
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -473,7 +495,138 @@ class _OptimizedVideoPlayerState extends State<OptimizedVideoPlayer> {
           child: Icon(
             _isMuted ? Icons.volume_off : Icons.volume_up,
             color: Colors.white,
+            size: 20,
           ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildPlayPauseOverlay() {
+    final controller = _controller;
+    if (controller == null) return const SizedBox.shrink();
+
+    return Center(
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          // Skip Backward
+          _buildControlButton(
+            icon: Icons.replay_10_rounded,
+            onTap: () {
+              final newPos =
+                  controller.value.position - const Duration(seconds: 10);
+              controller.seekTo(
+                newPos < Duration.zero ? Duration.zero : newPos,
+              );
+            },
+          ),
+          const SizedBox(width: 32),
+          // Play/Pause
+          _buildControlButton(
+            icon: controller.value.isPlaying ? Icons.pause : Icons.play_arrow,
+            size: 48,
+            onTap: () {
+              setState(() {
+                controller.value.isPlaying
+                    ? controller.pause()
+                    : controller.play();
+              });
+            },
+          ),
+          const SizedBox(width: 32),
+          // Skip Forward
+          _buildControlButton(
+            icon: Icons.forward_10_rounded,
+            onTap: () {
+              final newPos =
+                  controller.value.position + const Duration(seconds: 10);
+              controller.seekTo(newPos);
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildControlButton({
+    required IconData icon,
+    required VoidCallback onTap,
+    double size = 32,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: Colors.black26,
+          shape: BoxShape.circle,
+        ),
+        child: Icon(icon, color: Colors.white, size: size),
+      ),
+    );
+  }
+
+  Widget _buildBottomScrim() {
+    return Positioned(
+      left: 0,
+      right: 0,
+      bottom: 0,
+      height: 60,
+      child: Container(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.bottomCenter,
+            end: Alignment.topCenter,
+            colors: [Colors.black54, Colors.transparent],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildTimeLabels() {
+    final controller = _controller;
+    if (controller == null || !controller.value.isInitialized)
+      return const SizedBox.shrink();
+
+    return Positioned(
+      left: 10,
+      bottom: 12,
+      child: Text(
+        '${_formatDuration(controller.value.position)} / ${_formatDuration(controller.value.duration)}',
+        style: const TextStyle(
+          color: Colors.white,
+          fontSize: 12,
+          fontWeight: FontWeight.w500,
+        ),
+      ),
+    );
+  }
+
+  String _formatDuration(Duration duration) {
+    String twoDigits(int n) => n.toString().padLeft(2, '0');
+    final minutes = twoDigits(duration.inMinutes.remainder(60));
+    final seconds = twoDigits(duration.inSeconds.remainder(60));
+    return '$minutes:$seconds';
+  }
+
+  Widget _buildProgressBar() {
+    final controller = _controller;
+    if (controller == null || !controller.value.isInitialized)
+      return const SizedBox.shrink();
+
+    return Positioned(
+      left: 0,
+      right: 0,
+      bottom: 0,
+      child: VideoProgressIndicator(
+        controller,
+        allowScrubbing: true,
+        colors: const VideoProgressColors(
+          playedColor: Colors.blue,
+          bufferedColor: Colors.white24,
+          backgroundColor: Colors.transparent,
         ),
       ),
     );
@@ -508,33 +661,15 @@ class _OptimizedVideoPlayerState extends State<OptimizedVideoPlayer> {
             child: Stack(
               fit: StackFit.expand,
               children: [
-                if (controller == null)
+                if (_controller == null || _chewieController == null)
                   _buildPlaceholder()
-                else if (controller.value.isInitialized)
-                  GestureDetector(
-                    onTap: _toggleMute,
-                    child: ClipRect(
-                      child: FittedBox(
-                        fit: BoxFit.cover,
-                        child: SizedBox(
-                          width: controller.value.size.width,
-                          height: controller.value.size.height,
-                          child: Transform.scale(
-                            scale: 1.01, // 🔥 key fix
-                            child: VideoPlayer(controller),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
+                else if (_controller!.value.isInitialized)
+                  Chewie(controller: _chewieController!)
+                else
+                  _buildPlaceholder(),
 
                 if (_isInitializing) _buildLoadingOverlay(),
                 if (_hasError) _buildErrorOverlay(),
-
-                if (controller != null &&
-                    controller.value.isInitialized &&
-                    !_hasError)
-                  _buildMuteButton(),
               ],
             ),
           );

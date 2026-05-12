@@ -15,7 +15,7 @@ import 'package:unity/features/home/presentation/screens/home_screen.dart';
 import 'package:unity/screen/my_connections_screen.dart';
 import 'package:unity/screen/create_post_screen.dart';
 import 'package:unity/screen/my_activity_screen.dart';
-import 'package:unity/screen/latest_updates_screen.dart';
+import 'package:unity/features/highlights/presentation/screens/highlights_screen.dart';
 import 'dart:convert';
 import 'package:intl/intl.dart';
 import 'package:unity/shared_widgets/shared_app_bar.dart';
@@ -532,12 +532,7 @@ class _ReferralPassedFormScreenState extends State<ReferralPassedFormScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.grey.shade100,
-      appBar: SharedAppBar(
-       
-        title: Text(
-          'Submit a Referral',
-           ),
-      ),
+      appBar: SharedAppBar(title: Text('Submit a Referral')),
       body: Form(
         key: _formKey,
         child: SingleChildScrollView(
@@ -750,7 +745,7 @@ class _ReferralPassedFormScreenState extends State<ReferralPassedFormScreen> {
       //         Navigator.pushReplacement(
       //           context,
       //           MaterialPageRoute(
-      //             builder: (context) => const LatestUpdatesScreen(),
+      //             builder: (context) => const HighlightsScreen(),
       //           ),
       //         );
       //         break;
@@ -983,7 +978,7 @@ class _ReferralPassedFormScreenState extends State<ReferralPassedFormScreen> {
               border: Border.all(color: Colors.grey.shade300),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withOpacity(0.1),
+                  color: Colors.black.withValues(alpha: 0.1),
                   blurRadius: 8,
                   offset: const Offset(0, 4),
                 ),

@@ -9,6 +9,7 @@ import 'package:unity/widgets/custom_button.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/shared_widgets/shared_app_bar.dart';
+import 'package:unity/shared_widgets/auth_terms_conditions_widget.dart';
 
 /// RegisterScreen - User registration screen
 ///
@@ -299,7 +300,7 @@ class _RegisterScreenNewState extends State<RegisterScreenNew> {
                   CustomTextField(
                     controller: _emailController,
                     label: "Email Address",
-                    hint: "you@example.com",
+                    hint: "Enter your email",
                     keyboardType: TextInputType.emailAddress,
                     validator: _validateEmail,
                     focusNode: _emailFocus,
@@ -404,6 +405,8 @@ class _RegisterScreenNewState extends State<RegisterScreenNew> {
                   ),
 
                   SizedBox(height: screenHeight * 0.02),
+
+                  const AuthTermsConditionsWidget(),
                 ],
               ),
             ),

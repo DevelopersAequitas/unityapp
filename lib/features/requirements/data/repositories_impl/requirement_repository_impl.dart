@@ -45,4 +45,9 @@ class RequirementRepositoryImpl implements RequirementRepository {
   Future<void> fulfillRequirement(String id, String message) {
     return remoteDataSource.fulfillRequirement(id, message);
   }
+
+  @override
+  Future<Requirement> getRequirementById(String id) {
+    return remoteDataSource.getRequirementById(id);
+  }
 }

@@ -12,7 +12,7 @@ class ImpactHistoryListItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dateStr = DateFormat('dd MMM, yyyy').format(item.createdAt);
-    
+
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       padding: const EdgeInsets.all(16),
@@ -22,7 +22,7 @@ class ImpactHistoryListItem extends StatelessWidget {
         border: Border.all(color: AppColor.borderLight, width: 1),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.03),
+            color: Colors.black.withValues(alpha: 0.03),
             blurRadius: 8,
             offset: const Offset(0, 4),
           ),
@@ -35,7 +35,7 @@ class ImpactHistoryListItem extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-              color: AppColor.primary.withOpacity(0.1),
+              color: AppColor.primary.withValues(alpha: 0.1),
               shape: BoxShape.circle,
             ),
             child: const Icon(
@@ -45,7 +45,7 @@ class ImpactHistoryListItem extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 16),
-          
+
           // Content
           Expanded(
             child: Column(

@@ -1,10 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:iconsax/iconsax.dart';
-import 'package:sizer/sizer.dart';
 import 'package:unity/models/post_model.dart';
-import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
-import 'package:unity/shared_widgets/primary_pill_button.dart';
 
 class PostCardActions extends StatelessWidget {
   final PostModel post;
@@ -27,7 +24,7 @@ class PostCardActions extends StatelessWidget {
       child: Row(
         children: [
           _buildLikeButton(),
-          const SizedBox(width: 20),
+          const SizedBox(width: 16),
           _buildCommentButton(),
           const Spacer(),
           _buildShareButton(),
@@ -44,15 +41,16 @@ class PostCardActions extends StatelessWidget {
         children: [
           Icon(
             post.isLiked ? Iconsax.heart5 : Iconsax.heart,
-            color: post.isLiked ? Colors.red : Colors.grey.shade400,
-            size: 22,
+            color: post.isLiked ? Colors.red : Colors.black,
+            size: 24,
           ),
-          const SizedBox(width: 6),
+          const SizedBox(width: 3),
           Text(
             '${post.likes}',
             style: AppTypography.labelMedium.copyWith(
-              color: Colors.grey.shade700,
-              fontWeight: FontWeight.w700,
+              color: Colors.black,
+              fontWeight: FontWeight.w600,
+              fontSize: 16,
             ),
           ),
         ],
@@ -66,13 +64,14 @@ class PostCardActions extends StatelessWidget {
       borderRadius: BorderRadius.circular(20),
       child: Row(
         children: [
-          Icon(Iconsax.message, color: Colors.amber.shade400, size: 20),
-          const SizedBox(width: 6),
+          Icon(Iconsax.message, color: Colors.black, size: 24),
+          const SizedBox(width: 3),
           Text(
             '${post.comments}',
             style: AppTypography.labelMedium.copyWith(
-              color: Colors.grey.shade700,
-              fontWeight: FontWeight.w700,
+              color: Colors.black,
+              fontWeight: FontWeight.w600,
+              fontSize: 16,
             ),
           ),
         ],
@@ -81,16 +80,22 @@ class PostCardActions extends StatelessWidget {
   }
 
   Widget _buildShareButton() {
-    return PrimaryPillButton(
-      hasElevation: false,
-      label: 'Share Post',
-      onPressed: onShare,
-      padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      textStyle: TextStyle(
-        fontSize: 13,
-        color: AppColor.background,
-        fontFamily: 'Libre_Franklin',
-        fontWeight: FontWeight.w500,
+    return InkWell(
+      onTap: onShare,
+      borderRadius: BorderRadius.circular(20),
+      child: Row(
+        children: [
+          Icon(Icons.share_outlined, color: Colors.black, size: 24),
+          // const SizedBox(width: 3),
+          // Text(
+          //   '${post.comments}',
+          //   style: AppTypography.labelMedium.copyWith(
+          //     color: Colors.black,
+          //     fontWeight: FontWeight.w600,
+          //     fontSize: 16,
+          //   ),
+          // ),
+        ],
       ),
     );
   }

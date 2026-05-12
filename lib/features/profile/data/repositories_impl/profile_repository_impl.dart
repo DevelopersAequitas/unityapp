@@ -21,7 +21,10 @@ class ProfileRepositoryImpl implements ProfileRepository {
   }
 
   @override
-  Future<List<PostModel>> getUserPosts(String id, {bool isOwnProfile = false}) async {
+  Future<List<PostModel>> getUserPosts(
+    String id, {
+    bool isOwnProfile = false,
+  }) async {
     return await remoteDataSource.getUserPosts(id, isOwnProfile: isOwnProfile);
   }
 
@@ -51,6 +54,11 @@ class ProfileRepositoryImpl implements ProfileRepository {
   }
 
   @override
+  Future<int> getMyFollowersCount() async {
+    return await remoteDataSource.getMyFollowersCount();
+  }
+
+  @override
   Future<void> updateProfile({
     required String firstName,
     required String lastName,
@@ -70,6 +78,43 @@ class ProfileRepositoryImpl implements ProfileRepository {
     String? website,
     String? profilePhotoId,
     String? coverPhotoId,
+    String? businessType,
+    String? state,
+    String? country,
+    String? preferredLanguage,
+    String? businessSubCategory,
+    String? companyType,
+    int? yearOfEstablishment,
+    String? annualRevenueRange,
+    String? numberOfEmployees,
+    String? gstNumber,
+    String? businessWebsite,
+    String? superpower,
+    List<String>? iCanHelpWith,
+    List<String>? iAmLookingFor,
+    List<String>? businessKeywords,
+    String? productsServicesOffered,
+    String? secondaryMobile,
+    String? linkedinProfile,
+    String? instagramHandle,
+    String? twitterHandle,
+    String? facebookProfile,
+    String? youtubeChannel,
+    String? otherWebsite,
+    String? contactVisibility,
+    String? businessAddress,
+    String? businessCity,
+    String? businessState,
+    String? businessPincode,
+    String? businessCountry,
+    double? googleMapsLatitude,
+    double? googleMapsLongitude,
+    List<String>? industriesOfInterest,
+    List<String>? collaborationGoals,
+    String? preferredMeetingFormat,
+    bool? willingToMentor,
+    bool? openToCrossCityCollaboration,
+    bool? openToSpeakingAtEvents,
   }) async {
     await remoteDataSource.updateProfile(
       firstName: firstName,
@@ -90,6 +135,43 @@ class ProfileRepositoryImpl implements ProfileRepository {
       website: website,
       profilePhotoId: profilePhotoId,
       coverPhotoId: coverPhotoId,
+      businessType: businessType,
+      state: state,
+      country: country,
+      preferredLanguage: preferredLanguage,
+      businessSubCategory: businessSubCategory,
+      companyType: companyType,
+      yearOfEstablishment: yearOfEstablishment,
+      annualRevenueRange: annualRevenueRange,
+      numberOfEmployees: numberOfEmployees,
+      gstNumber: gstNumber,
+      businessWebsite: businessWebsite,
+      superpower: superpower,
+      iCanHelpWith: iCanHelpWith,
+      iAmLookingFor: iAmLookingFor,
+      businessKeywords: businessKeywords,
+      productsServicesOffered: productsServicesOffered,
+      secondaryMobile: secondaryMobile,
+      linkedinProfile: linkedinProfile,
+      instagramHandle: instagramHandle,
+      twitterHandle: twitterHandle,
+      facebookProfile: facebookProfile,
+      youtubeChannel: youtubeChannel,
+      otherWebsite: otherWebsite,
+      contactVisibility: contactVisibility,
+      businessAddress: businessAddress,
+      businessCity: businessCity,
+      businessState: businessState,
+      businessPincode: businessPincode,
+      businessCountry: businessCountry,
+      googleMapsLatitude: googleMapsLatitude,
+      googleMapsLongitude: googleMapsLongitude,
+      industriesOfInterest: industriesOfInterest,
+      collaborationGoals: collaborationGoals,
+      preferredMeetingFormat: preferredMeetingFormat,
+      willingToMentor: willingToMentor,
+      openToCrossCityCollaboration: openToCrossCityCollaboration,
+      openToSpeakingAtEvents: openToSpeakingAtEvents,
     );
   }
 
@@ -106,5 +188,45 @@ class ProfileRepositoryImpl implements ProfileRepository {
   @override
   ProfileEntity? getCachedProfile() {
     return remoteDataSource.getCachedProfile();
+  }
+
+  @override
+  Future<void> updateOnlineStatus(bool isOnline) async {
+    await remoteDataSource.updateOnlineStatus(isOnline);
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> getConnectionsOnlineStatus() async {
+    return await remoteDataSource.getConnectionsOnlineStatus();
+  }
+
+  @override
+  Future<void> followUser(String userId) async {
+    await remoteDataSource.followUser(userId);
+  }
+
+  @override
+  Future<void> connectUser(String userId) async {
+    await remoteDataSource.connectUser(userId);
+  }
+
+  @override
+  Future<void> blockUser(String userId) async {
+    await remoteDataSource.blockUser(userId);
+  }
+
+  @override
+  Future<void> unblockUser(String userId) async {
+    await remoteDataSource.unblockUser(userId);
+  }
+
+  @override
+  Future<void> removeConnection(String userId) async {
+    await remoteDataSource.removeConnection(userId);
+  }
+
+  @override
+  Future<void> cancelConnectionRequest(String userId) async {
+    await remoteDataSource.cancelConnectionRequest(userId);
   }
 }

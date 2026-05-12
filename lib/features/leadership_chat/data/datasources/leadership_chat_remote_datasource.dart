@@ -16,11 +16,12 @@ abstract class LeadershipChatRemoteDataSource {
     String text, {
     List<File>? files,
   });
-  Future<void> deleteMessages(
+  Future<void> deleteMessage(
     String circleId,
-    List<String> messageIds, {
+    String messageId, {
     bool forEveryone = false,
   });
+  Future<void> markAsRead(String circleId);
   Future<Map<String, dynamic>> getLeadershipMembers(String circleId);
 }
 
@@ -207,21 +208,29 @@ class LeadershipChatRemoteDataSourceImpl
   }
 
   @override
-  Future<void> deleteMessages(
+  Future<void> deleteMessage(
     String circleId,
-    List<String> messageIds, {
+    String messageId, {
     bool forEveryone = false,
   }) async {
+    final endpoint = forEveryone ? 'delete-for-everyone' : 'delete-for-me';
     final response = await _apiService.post(
-      '/circles/$circleId/leadership-chat/messages/delete',
-      body: {
-        'message_ids': messageIds,
-        'delete_for_everyone': forEveryone ? 1 : 0,
-      },
+      '/circles/$circleId/leadership-chat/messages/$messageId/$endpoint',
       requiresAuth: true,
     );
     if (response.statusCode != 200 && response.statusCode != 201) {
-      throw Exception('Failed to delete messages');
+      throw Exception('Failed to delete message');
+    }
+  }
+
+  @override
+  Future<void> markAsRead(String circleId) async {
+    final response = await _apiService.post(
+      '/circles/$circleId/leadership-chat/messages/read',
+      requiresAuth: true,
+    );
+    if (response.statusCode != 200 && response.statusCode != 201) {
+      throw Exception('Failed to mark messages as read');
     }
   }
 

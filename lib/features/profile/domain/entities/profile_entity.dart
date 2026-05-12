@@ -12,17 +12,73 @@ class ProfileEntity {
   final int connections;
   final int badges;
   final bool isOwnProfile;
-  
+  final bool isFollowing;
+  final String? email;
+  final String? phone;
+  final bool emailPrivacy;
+  final bool phonePrivacy;
+
+  // New professional fields
   final String? firstName;
   final String? lastName;
   final String? companyName;
   final String? designation;
+  final String? businessType;
   final String? about;
   final String? gender;
   final DateTime? dob;
   final int? experienceYears;
   final String? experienceSummary;
-  final String? cityId;
+  final String? city;
+  final String? state;
+  final String? country;
+  final String? preferredLanguage;
+  
+  // Business details
+  final String? businessLogoId;
+  final String? businessCategoryId;
+  final String? businessSubCategory;
+  final String? companyType;
+  final int? yearOfEstablishment;
+  final String? annualRevenueRange;
+  final String? numberOfEmployees;
+  final String? gstNumber;
+  final String? businessWebsite;
+  
+  // Professional Details
+  final String? superpower;
+  final List<String> iCanHelpWith;
+  final List<String> iAmLookingFor;
+  final List<String> businessKeywords;
+  final String? productsServicesOffered;
+  final String? secondaryMobile;
+  
+  // Social/Contact Visibility
+  final String? linkedinProfile;
+  final String? instagramHandle;
+  final String? twitterHandle;
+  final String? facebookProfile;
+  final String? youtubeChannel;
+  final String? otherWebsite;
+  final String? contactVisibility;
+  
+  // Business Address
+  final String? businessAddress;
+  final String? businessCity;
+  final String? businessState;
+  final String? businessPincode;
+  final String? businessCountry;
+  final double? googleMapsLatitude;
+  final double? googleMapsLongitude;
+  
+  // Interests/Goals
+  final List<String> industriesOfInterest;
+  final List<String> collaborationGoals;
+  final String? preferredMeetingFormat;
+  final bool willingToMentor;
+  final bool openToCrossCityCollaboration;
+  final bool openToSpeakingAtEvents;
+  
   final List<String> skills;
   final List<String> interests;
   final ProfileSocialLinks? socialLinks;
@@ -38,7 +94,10 @@ class ProfileEntity {
   final List<String> rewards;
   final List<String> goals;
   final List<String> achievements;
-  final List<String> businessKeywords;
+  final int connectionsCount;
+  final int followersCount;
+  final int meetingsDoneCount;
+  final String? connectionStatus;
 
   ProfileEntity({
     required this.id,
@@ -52,16 +111,56 @@ class ProfileEntity {
     required this.connections,
     required this.badges,
     this.isOwnProfile = true,
+    this.isFollowing = false,
     this.firstName,
     this.lastName,
     this.companyName,
     this.designation,
+    this.businessType,
     this.about,
     this.gender,
     this.dob,
     this.experienceYears,
     this.experienceSummary,
-    this.cityId,
+    this.city,
+    this.state,
+    this.country,
+    this.preferredLanguage,
+    this.businessLogoId,
+    this.businessCategoryId,
+    this.businessSubCategory,
+    this.companyType,
+    this.yearOfEstablishment,
+    this.annualRevenueRange,
+    this.numberOfEmployees,
+    this.gstNumber,
+    this.businessWebsite,
+    this.superpower,
+    this.iCanHelpWith = const [],
+    this.iAmLookingFor = const [],
+    this.businessKeywords = const [],
+    this.productsServicesOffered,
+    this.secondaryMobile,
+    this.linkedinProfile,
+    this.instagramHandle,
+    this.twitterHandle,
+    this.facebookProfile,
+    this.youtubeChannel,
+    this.otherWebsite,
+    this.contactVisibility,
+    this.businessAddress,
+    this.businessCity,
+    this.businessState,
+    this.businessPincode,
+    this.businessCountry,
+    this.googleMapsLatitude,
+    this.googleMapsLongitude,
+    this.industriesOfInterest = const [],
+    this.collaborationGoals = const [],
+    this.preferredMeetingFormat,
+    this.willingToMentor = false,
+    this.openToCrossCityCollaboration = false,
+    this.openToSpeakingAtEvents = false,
     this.skills = const [],
     this.interests = const [],
     this.socialLinks,
@@ -77,7 +176,14 @@ class ProfileEntity {
     this.rewards = const [],
     this.goals = const [],
     this.achievements = const [],
-    this.businessKeywords = const [],
+    this.connectionsCount = 0,
+    this.followersCount = 0,
+    this.meetingsDoneCount = 0,
+    this.connectionStatus,
+    this.email,
+    this.phone,
+    this.emailPrivacy = false,
+    this.phonePrivacy = false,
   });
 
   bool get isComplete {
@@ -99,7 +205,7 @@ class ProfileEntity {
   int get completionPercentage {
     int completed = 0;
     int total = 10;
-    
+
     if (firstName != null && firstName!.isNotEmpty) completed++;
     if (lastName != null && lastName!.isNotEmpty) completed++;
     if (companyName != null && companyName!.isNotEmpty) completed++;
@@ -110,7 +216,7 @@ class ProfileEntity {
     if (experienceYears != null) completed++;
     if (experienceSummary != null && experienceSummary!.isNotEmpty) completed++;
     if (skills.isNotEmpty || interests.isNotEmpty) completed++;
-    
+
     return ((completed / total) * 100).round();
   }
 
@@ -126,16 +232,56 @@ class ProfileEntity {
     int? connections,
     int? badges,
     bool? isOwnProfile,
+    bool? isFollowing,
     String? firstName,
     String? lastName,
     String? companyName,
     String? designation,
+    String? businessType,
     String? about,
     String? gender,
     DateTime? dob,
     int? experienceYears,
     String? experienceSummary,
-    String? cityId,
+    String? city,
+    String? state,
+    String? country,
+    String? preferredLanguage,
+    String? businessLogoId,
+    String? businessCategoryId,
+    String? businessSubCategory,
+    String? companyType,
+    int? yearOfEstablishment,
+    String? annualRevenueRange,
+    String? numberOfEmployees,
+    String? gstNumber,
+    String? businessWebsite,
+    String? superpower,
+    List<String>? iCanHelpWith,
+    List<String>? iAmLookingFor,
+    List<String>? businessKeywords,
+    String? productsServicesOffered,
+    String? secondaryMobile,
+    String? linkedinProfile,
+    String? instagramHandle,
+    String? twitterHandle,
+    String? facebookProfile,
+    String? youtubeChannel,
+    String? otherWebsite,
+    String? contactVisibility,
+    String? businessAddress,
+    String? businessCity,
+    String? businessState,
+    String? businessPincode,
+    String? businessCountry,
+    double? googleMapsLatitude,
+    double? googleMapsLongitude,
+    List<String>? industriesOfInterest,
+    List<String>? collaborationGoals,
+    String? preferredMeetingFormat,
+    bool? willingToMentor,
+    bool? openToCrossCityCollaboration,
+    bool? openToSpeakingAtEvents,
     List<String>? skills,
     List<String>? interests,
     ProfileSocialLinks? socialLinks,
@@ -151,7 +297,14 @@ class ProfileEntity {
     List<String>? rewards,
     List<String>? goals,
     List<String>? achievements,
-    List<String>? businessKeywords,
+    int? connectionsCount,
+    int? followersCount,
+    int? meetingsDoneCount,
+    String? connectionStatus,
+    String? email,
+    String? phone,
+    bool? emailPrivacy,
+    bool? phonePrivacy,
   }) {
     return ProfileEntity(
       id: id ?? this.id,
@@ -165,16 +318,56 @@ class ProfileEntity {
       connections: connections ?? this.connections,
       badges: badges ?? this.badges,
       isOwnProfile: isOwnProfile ?? this.isOwnProfile,
+      isFollowing: isFollowing ?? this.isFollowing,
       firstName: firstName ?? this.firstName,
       lastName: lastName ?? this.lastName,
       companyName: companyName ?? this.companyName,
       designation: designation ?? this.designation,
+      businessType: businessType ?? this.businessType,
       about: about ?? this.about,
       gender: gender ?? this.gender,
       dob: dob ?? this.dob,
       experienceYears: experienceYears ?? this.experienceYears,
       experienceSummary: experienceSummary ?? this.experienceSummary,
-      cityId: cityId ?? this.cityId,
+      city: city ?? this.city,
+      state: state ?? this.state,
+      country: country ?? this.country,
+      preferredLanguage: preferredLanguage ?? this.preferredLanguage,
+      businessLogoId: businessLogoId ?? this.businessLogoId,
+      businessCategoryId: businessCategoryId ?? this.businessCategoryId,
+      businessSubCategory: businessSubCategory ?? this.businessSubCategory,
+      companyType: companyType ?? this.companyType,
+      yearOfEstablishment: yearOfEstablishment ?? this.yearOfEstablishment,
+      annualRevenueRange: annualRevenueRange ?? this.annualRevenueRange,
+      numberOfEmployees: numberOfEmployees ?? this.numberOfEmployees,
+      gstNumber: gstNumber ?? this.gstNumber,
+      businessWebsite: businessWebsite ?? this.businessWebsite,
+      superpower: superpower ?? this.superpower,
+      iCanHelpWith: iCanHelpWith ?? this.iCanHelpWith,
+      iAmLookingFor: iAmLookingFor ?? this.iAmLookingFor,
+      businessKeywords: businessKeywords ?? this.businessKeywords,
+      productsServicesOffered: productsServicesOffered ?? this.productsServicesOffered,
+      secondaryMobile: secondaryMobile ?? this.secondaryMobile,
+      linkedinProfile: linkedinProfile ?? this.linkedinProfile,
+      instagramHandle: instagramHandle ?? this.instagramHandle,
+      twitterHandle: twitterHandle ?? this.twitterHandle,
+      facebookProfile: facebookProfile ?? this.facebookProfile,
+      youtubeChannel: youtubeChannel ?? this.youtubeChannel,
+      otherWebsite: otherWebsite ?? this.otherWebsite,
+      contactVisibility: contactVisibility ?? this.contactVisibility,
+      businessAddress: businessAddress ?? this.businessAddress,
+      businessCity: businessCity ?? this.businessCity,
+      businessState: businessState ?? this.businessState,
+      businessPincode: businessPincode ?? this.businessPincode,
+      businessCountry: businessCountry ?? this.businessCountry,
+      googleMapsLatitude: googleMapsLatitude ?? this.googleMapsLatitude,
+      googleMapsLongitude: googleMapsLongitude ?? this.googleMapsLongitude,
+      industriesOfInterest: industriesOfInterest ?? this.industriesOfInterest,
+      collaborationGoals: collaborationGoals ?? this.collaborationGoals,
+      preferredMeetingFormat: preferredMeetingFormat ?? this.preferredMeetingFormat,
+      willingToMentor: willingToMentor ?? this.willingToMentor,
+      openToCrossCityCollaboration: openToCrossCityCollaboration ?? this.openToCrossCityCollaboration,
+      openToSpeakingAtEvents: openToSpeakingAtEvents ?? this.openToSpeakingAtEvents,
       skills: skills ?? this.skills,
       interests: interests ?? this.interests,
       socialLinks: socialLinks ?? this.socialLinks,
@@ -190,7 +383,14 @@ class ProfileEntity {
       rewards: rewards ?? this.rewards,
       goals: goals ?? this.goals,
       achievements: achievements ?? this.achievements,
-      businessKeywords: businessKeywords ?? this.businessKeywords,
+      connectionsCount: connectionsCount ?? this.connectionsCount,
+      followersCount: followersCount ?? this.followersCount,
+      meetingsDoneCount: meetingsDoneCount ?? this.meetingsDoneCount,
+      connectionStatus: connectionStatus ?? this.connectionStatus,
+      email: email ?? this.email,
+      phone: phone ?? this.phone,
+      emailPrivacy: emailPrivacy ?? this.emailPrivacy,
+      phonePrivacy: phonePrivacy ?? this.phonePrivacy,
     );
   }
 }

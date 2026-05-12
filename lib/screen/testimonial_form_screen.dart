@@ -12,7 +12,7 @@ import 'package:unity/features/home/presentation/screens/home_screen.dart';
 import 'package:unity/screen/my_connections_screen.dart';
 import 'package:unity/screen/create_post_screen.dart';
 import 'package:unity/screen/my_activity_screen.dart';
-import 'package:unity/screen/latest_updates_screen.dart';
+import 'package:unity/features/highlights/presentation/screens/highlights_screen.dart';
 import 'package:image_picker/image_picker.dart';
 import 'dart:io';
 import 'dart:convert';
@@ -637,8 +637,8 @@ class _TestimonialFormScreenState extends State<TestimonialFormScreen> {
                         color: AppColor.primaryUltraLight,
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(
-                          color: AppColor.buttonbackgroundcolor.withOpacity(
-                            0.3,
+                          color: AppColor.buttonbackgroundcolor.withValues(
+                            alpha: 0.3,
                           ),
                         ),
                       ),
@@ -671,10 +671,10 @@ class _TestimonialFormScreenState extends State<TestimonialFormScreen> {
                       margin: EdgeInsets.only(top: isSmallScreen ? 8.0 : 12.0),
                       padding: EdgeInsets.all(isSmallScreen ? 10.0 : 12.0),
                       decoration: BoxDecoration(
-                        color: Colors.green.withOpacity(0.1),
+                        color: Colors.green.withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(
-                          color: Colors.green.withOpacity(0.3),
+                          color: Colors.green.withValues(alpha: 0.3),
                         ),
                       ),
                       child: Row(
@@ -706,8 +706,8 @@ class _TestimonialFormScreenState extends State<TestimonialFormScreen> {
                       ),
                       boxShadow: [
                         BoxShadow(
-                          color: AppColor.buttonbackgroundcolor.withOpacity(
-                            0.25,
+                          color: AppColor.buttonbackgroundcolor.withValues(
+                            alpha: 0.25,
                           ),
                           blurRadius: 10,
                           offset: const Offset(0, 4),
@@ -800,7 +800,7 @@ class _TestimonialFormScreenState extends State<TestimonialFormScreen> {
       //         Navigator.pushReplacement(
       //           context,
       //           MaterialPageRoute(
-      //             builder: (context) => const LatestUpdatesScreen(),
+      //             builder: (context) => const HighlightsScreen(),
       //           ),
       //         );
       //         break;
@@ -821,7 +821,7 @@ class _TestimonialFormScreenState extends State<TestimonialFormScreen> {
         Container(
           padding: EdgeInsets.all(isSmallScreen ? 6.0 : 8.0),
           decoration: BoxDecoration(
-            color: AppColor.buttonbackgroundcolor.withOpacity(0.1),
+            color: AppColor.buttonbackgroundcolor.withValues(alpha: 0.1),
             borderRadius: BorderRadius.circular(10),
           ),
           child: Icon(
@@ -1016,7 +1016,7 @@ class _TestimonialFormScreenState extends State<TestimonialFormScreen> {
               border: Border.all(color: AppColor.borderLight),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withOpacity(0.1),
+                  color: Colors.black.withValues(alpha: 0.1),
                   blurRadius: 8,
                   offset: const Offset(0, 4),
                 ),
@@ -1049,7 +1049,7 @@ class _TestimonialFormScreenState extends State<TestimonialFormScreen> {
                     decoration: BoxDecoration(
                       border: Border(
                         bottom: BorderSide(
-                          color: AppColor.borderLight.withOpacity(0.5),
+                          color: AppColor.borderLight.withValues(alpha: 0.5),
                           width: index < _filteredMembers.length - 1 ? 1 : 0,
                         ),
                       ),
@@ -1139,7 +1139,7 @@ class _TestimonialFormScreenState extends State<TestimonialFormScreen> {
               border: Border.all(color: AppColor.borderLight),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withOpacity(0.1),
+                  color: Colors.black.withValues(alpha: 0.1),
                   blurRadius: 8,
                   offset: const Offset(0, 4),
                 ),
@@ -1244,7 +1244,7 @@ class _TestimonialFormScreenState extends State<TestimonialFormScreen> {
                     right: closeButtonPadding,
                     child: Container(
                       decoration: BoxDecoration(
-                        color: Colors.black.withOpacity(0.6),
+                        color: Colors.black.withValues(alpha: 0.6),
                         shape: BoxShape.circle,
                       ),
                       child: IconButton(

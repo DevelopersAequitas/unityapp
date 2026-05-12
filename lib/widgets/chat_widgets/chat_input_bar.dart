@@ -21,6 +21,7 @@ class ChatInputBar extends StatelessWidget {
   final bool isBlockedByMe;
   final bool hasBlockedMe;
   final VoidCallback onUnblock;
+  final ValueChanged<String>? onTextChanged;
 
   const ChatInputBar({
     super.key,
@@ -42,6 +43,7 @@ class ChatInputBar extends StatelessWidget {
     this.isBlockedByMe = false,
     this.hasBlockedMe = false,
     required this.onUnblock,
+    this.onTextChanged,
   });
 
   static const _inputBarBg = Colors.transparent;
@@ -52,7 +54,11 @@ class ChatInputBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (isBlockedByMe) {
-      return _buildBlockedBar(context, 'You blocked this contact. Unblock to send message.', onUnblock);
+      return _buildBlockedBar(
+        context,
+        'You blocked this contact. Unblock to send message.',
+        onUnblock,
+      );
     }
 
     if (hasBlockedMe) {
@@ -93,7 +99,7 @@ class ChatInputBar extends StatelessWidget {
                     borderRadius: BorderRadius.circular(28),
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.black.withOpacity(0.05),
+                        color: Colors.black.withValues(alpha: 0.05),
                         blurRadius: 10,
                         offset: const Offset(0, 4),
                       ),
@@ -130,14 +136,21 @@ class ChatInputBar extends StatelessWidget {
                                 .withColor(_textPrimary)
                                 .copyWith(fontSize: 16),
                             decoration: InputDecoration(
-                              hintText: hasFiles ? 'Add a caption...' : 'Message',
-                              hintStyle: AppTypography.inputHint.withColor(_textMuted).copyWith(fontSize: 16),
+                              hintText: hasFiles
+                                  ? 'Add a caption...'
+                                  : 'Message',
+                              hintStyle: AppTypography.inputHint
+                                  .withColor(_textMuted)
+                                  .copyWith(fontSize: 16),
                               border: InputBorder.none,
                               enabledBorder: InputBorder.none,
                               focusedBorder: InputBorder.none,
                               isDense: true,
-                              contentPadding: const EdgeInsets.symmetric(vertical: 10),
+                              contentPadding: const EdgeInsets.symmetric(
+                                vertical: 10,
+                              ),
                             ),
+                            onChanged: onTextChanged,
                           ),
                         ),
                       ),
@@ -178,7 +191,7 @@ class ChatInputBar extends StatelessWidget {
                   color: _sendGreen,
                   boxShadow: [
                     BoxShadow(
-                      color: _sendGreen.withOpacity(0.3),
+                      color: _sendGreen.withValues(alpha: 0.3),
                       blurRadius: 8,
                       offset: const Offset(0, 4),
                     ),
@@ -206,7 +219,11 @@ class ChatInputBar extends StatelessWidget {
     );
   }
 
-  Widget _buildBlockedBar(BuildContext context, String message, VoidCallback? onTap) {
+  Widget _buildBlockedBar(
+    BuildContext context,
+    String message,
+    VoidCallback? onTap,
+  ) {
     return Container(
       padding: EdgeInsets.only(
         left: 12,
@@ -338,7 +355,9 @@ class ChatInputBar extends StatelessWidget {
             borderRadius: BorderRadius.circular(30),
             boxShadow: [
               BoxShadow(
-                color: isCancelled ? Colors.red.withOpacity(0.1) : Colors.black.withOpacity(0.05),
+                color: isCancelled
+                    ? Colors.red.withValues(alpha: 0.1)
+                    : Colors.black.withValues(alpha: 0.05),
                 blurRadius: 10,
                 offset: const Offset(0, 4),
               ),
@@ -386,13 +405,13 @@ class ChatInputBar extends StatelessWidget {
                       shape: BoxShape.circle,
                       color: _sendGreen,
                     ),
-                  child: Center(
-                    child: Icon(
-                      Icons.stop_circle_rounded,
-                      color: Colors.white,
-                      size: 24,
+                    child: Center(
+                      child: Icon(
+                        Icons.stop_circle_rounded,
+                        color: Colors.white,
+                        size: 24,
+                      ),
                     ),
-                  ),
                   ),
                 ),
               ),

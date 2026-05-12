@@ -11,6 +11,7 @@ class ImpactMemberModel extends ImpactMember {
     required super.lifeImpactedCount,
     required super.coinsBalance,
     super.coinMedalRank,
+    super.cityName,
   });
 
   factory ImpactMemberModel.fromJson(Map<String, dynamic> json) {
@@ -24,6 +25,7 @@ class ImpactMemberModel extends ImpactMember {
       lifeImpactedCount: json['life_impacted_count'] ?? 0,
       coinsBalance: json['coins_balance'] ?? 0,
       coinMedalRank: json['coin_medal_rank'],
+      cityName: json['city']?['name']?.toString() ?? json['city_name']?.toString(),
     );
   }
 }

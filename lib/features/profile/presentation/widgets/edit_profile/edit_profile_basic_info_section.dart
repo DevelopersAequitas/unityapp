@@ -3,7 +3,7 @@ import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/widgets/custom_textfield.dart';
 import 'package:iconsax/iconsax.dart';
-import 'package:sizer/sizer.dart'; 
+import 'package:sizer/sizer.dart';
 import 'package:flutter_typeahead/flutter_typeahead.dart';
 import 'package:country_state_city/country_state_city.dart' as csc;
 
@@ -14,6 +14,8 @@ class EditProfileBasicInfoSection extends StatelessWidget {
   final TextEditingController designationController;
   final TextEditingController aboutController;
   final TextEditingController cityController;
+  final TextEditingController stateController;
+  final TextEditingController countryController;
   final String? selectedGender;
   final Function(String) onGenderChanged;
 
@@ -25,6 +27,8 @@ class EditProfileBasicInfoSection extends StatelessWidget {
     required this.designationController,
     required this.aboutController,
     required this.cityController,
+    required this.stateController,
+    required this.countryController,
     this.selectedGender,
     required this.onGenderChanged,
   });
@@ -71,8 +75,7 @@ class EditProfileBasicInfoSection extends StatelessWidget {
         _buildGenderOption('Male', 'male'),
         _buildGenderOption('Female', 'female'),
         _buildGenderOption('Other', 'other'),
-        SizedBox(height: 3.h),
-        _buildSectionLabel('City', Iconsax.location),
+        _buildSectionLabel('Location', Iconsax.location),
         SizedBox(height: 1.5.h),
         TypeAheadField<csc.City>(
           controller: cityController,
@@ -92,7 +95,7 @@ class EditProfileBasicInfoSection extends StatelessWidget {
             return CustomTextField(
               controller: controller,
               focusNode: focusNode,
-              label: '',
+              label: 'City',
               hint: 'Search city...',
               prefixIcon: const Icon(Iconsax.location, size: 20),
             );
@@ -109,7 +112,9 @@ class EditProfileBasicInfoSection extends StatelessWidget {
             );
           },
           onSelected: (city) {
-            cityController.text = '${city.name}, ${city.countryCode}';
+            cityController.text = city.name;
+            stateController.text = city.stateCode;
+            countryController.text = city.countryCode;
           },
           debounceDuration: const Duration(milliseconds: 500),
           emptyBuilder: (context) => Padding(
@@ -126,6 +131,26 @@ class EditProfileBasicInfoSection extends StatelessWidget {
             child: child,
           ),
         ),
+        SizedBox(height: 2.h),
+        Row(
+          children: [
+            Expanded(
+              child: CustomTextField(
+                controller: stateController,
+                label: 'State',
+                hint: 'State',
+              ),
+            ),
+            SizedBox(width: 3.w),
+            Expanded(
+              child: CustomTextField(
+                controller: countryController,
+                label: 'Country',
+                hint: 'Country',
+              ),
+            ),
+          ],
+        ),
       ],
     );
   }
@@ -135,10 +160,12 @@ class EditProfileBasicInfoSection extends StatelessWidget {
       children: [
         Icon(icon, color: AppColor.buttonbackgroundcolor, size: 18.sp),
         SizedBox(width: 2.w),
-        Text(
-          label,
-          style: AppTypography.titleSmall.medium.withColor(
-            AppColor.headingtext,
+        Expanded(
+          child: Text(
+            label,
+            style: AppTypography.titleSmall.medium.withColor(
+              AppColor.headingtext,
+            ),
           ),
         ),
       ],
@@ -172,9 +199,13 @@ class EditProfileBasicInfoSection extends StatelessWidget {
               size: 18.sp,
             ),
             SizedBox(width: 3.w),
-            Text(
-              label,
-              style: isSelected ? AppTypography.body.bold : AppTypography.body,
+            Expanded(
+              child: Text(
+                label,
+                style: isSelected
+                    ? AppTypography.body.bold
+                    : AppTypography.body,
+              ),
             ),
           ],
         ),

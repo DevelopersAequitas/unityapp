@@ -10,9 +10,7 @@ import 'package:unity/features/home/presentation/widgets/post_card/post_card.dar
 import 'package:unity/widgets/shimmer_widget.dart';
 import 'package:unity/models/post_model.dart';
 import 'package:unity/models/profile_model.dart';
-import 'home_whats_on_your_mind_card.dart';
 import 'home_stats_cards.dart';
-import 'package:unity/screen/create_post_screen.dart';
 import 'package:unity/shared_widgets/app_snackbar.dart';
 
 class HomeFeed extends StatefulWidget {
@@ -219,22 +217,6 @@ class HomeFeedState extends State<HomeFeed> {
         const SizedBox(height: 24),
         _buildContentBlockShimmer(),
       ],
-    );
-  }
-
-  Widget _buildTopAvatarsShimmer() {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-        children: List.generate(5, (index) {
-          return const ShimmerContainer(
-            width: 64,
-            height: 64,
-            borderRadius: 32,
-          );
-        }),
-      ),
     );
   }
 

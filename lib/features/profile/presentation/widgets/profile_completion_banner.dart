@@ -27,14 +27,14 @@ class ProfileCompletionBanner extends StatelessWidget {
         borderRadius: BorderRadius.circular(radius),
         boxShadow: [
           BoxShadow(
-            color: AppColor.primary.withOpacity(0.15),
+            color: AppColor.primary.withValues(alpha: 0.15),
             blurRadius: 20,
             offset: const Offset(0, 10),
             spreadRadius: 2,
           ),
         ],
         border: Border.all(
-          color: AppColor.primary.withOpacity(0.1),
+          color: AppColor.primary.withValues(alpha: 0.1),
           width: 1.5,
         ),
       ),
@@ -54,7 +54,7 @@ class ProfileCompletionBanner extends StatelessWidget {
                 top: 10,
               ),
               decoration: BoxDecoration(
-                color: AppColor.primary.withOpacity(0.1),
+                color: AppColor.primary.withValues(alpha: 0.1),
                 shape: BoxShape.circle,
               ),
               child: Text(

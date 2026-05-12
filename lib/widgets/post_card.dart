@@ -3,7 +3,7 @@
 // import 'package:iconsax/iconsax.dart';
 // import 'package:cached_network_image/cached_network_image.dart';
 // import 'package:unity/models/post_model.dart';
-// import 'package:unity/screen/member_profile_screen.dart';
+// import 'package:unity/features/profile/presentation/screens/member_profile_screen.dart';
 // import 'package:unity/theme/color/app_color.dart';
 // import 'package:unity/theme/avatar/app_avatar_sizes.dart';
 // import 'package:unity/theme/typography/app_typography.dart';
@@ -100,7 +100,7 @@
 //         ),
 //         boxShadow: [
 //           BoxShadow(
-//             color: Colors.black.withOpacity(0.06),
+//             color: Colors.black.withValues(alpha: 0.06),
 //             blurRadius: 20,
 //             offset: const Offset(0, 0),
 //             spreadRadius: 1,
@@ -186,7 +186,7 @@
 //                       color: Colors.white,
 //                       surfaceTintColor: Colors.white,
 //                       elevation: 6,
-//                       shadowColor: Colors.black.withOpacity(0.1),
+//                       shadowColor: Colors.black.withValues(alpha: 0.1),
 //                       shape: RoundedRectangleBorder(
 //                         borderRadius: BorderRadius.circular(16),
 //                         side: BorderSide(color: AppColor.borderLight, width: 1),

@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:unity/constants/app_assets.dart';
 import 'package:unity/screen/login_screen.dart';
-import 'package:unity/screen/register_screen.dart';
+import 'package:unity/features/auth/presentation/screens/register_screen.dart';
 import 'package:unity/screen/auth_guard.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
+import 'package:unity/shared_widgets/auth_terms_conditions_widget.dart';
 
 /// WelcomeScreen - Guest screen that redirects logged-in users to HomeScreen
 /// 
@@ -67,9 +68,11 @@ class WelcomeScreen extends StatelessWidget {
                         ),
                       ),
                       onPressed: () {
-                        Navigator.pushReplacement(
+                        Navigator.push<void>(
                           context,
-                          MaterialPageRoute(builder: (context) => LoginScreen()),
+                          MaterialPageRoute<void>(
+                            builder: (context) => const LoginScreen(),
+                          ),
                         );
                       },
                       child: Text(
@@ -93,9 +96,11 @@ class WelcomeScreen extends StatelessWidget {
                         ),
                       ),
                       onPressed: () {
-                        Navigator.pushReplacement(
+                        Navigator.push<void>(
                           context,
-                          MaterialPageRoute(builder: (context) => RegisterScreen()),
+                          MaterialPageRoute<void>(
+                            builder: (context) => const RegisterScreen(),
+                          ),
                         );
                       },
                       child: Text(
@@ -105,6 +110,7 @@ class WelcomeScreen extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 40),
+                  const AuthTermsConditionsWidget(),
                 ],
               ),
             ),

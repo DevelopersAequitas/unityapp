@@ -15,6 +15,7 @@ class LeadershipChatBloc extends Bloc<LeadershipChatEvent, LeadershipChatState> 
   final SendLeadershipMessage _sendMessage;
   final DeleteLeadershipMessages _deleteMessages;
   final GetLeadershipMembership _getMembership;
+  final MarkLeadershipMessagesAsRead _markAsRead;
   final VoiceRecordingService _voiceService;
   final LeadershipChatCacheService _cacheService;
   final AuthStorage _authStorage = AuthStorage();
@@ -28,12 +29,14 @@ class LeadershipChatBloc extends Bloc<LeadershipChatEvent, LeadershipChatState> 
     required SendLeadershipMessage sendMessage,
     required DeleteLeadershipMessages deleteMessages,
     required GetLeadershipMembership getMembership,
+    required MarkLeadershipMessagesAsRead markAsRead,
     required VoiceRecordingService voiceService,
     required LeadershipChatCacheService cacheService,
   }) : _getMessages = getMessages,
        _sendMessage = sendMessage,
        _deleteMessages = deleteMessages,
        _getMembership = getMembership,
+       _markAsRead = markAsRead,
        _voiceService = voiceService,
        _cacheService = cacheService,
        super(LeadershipChatInitial()) {
@@ -50,6 +53,7 @@ class LeadershipChatBloc extends Bloc<LeadershipChatEvent, LeadershipChatState> 
     on<LeadershipVoiceRecordingCancelledEvent>(_onRecordingCancelled);
     on<LeadershipVoiceRecordingDurationUpdatedEvent>(_onRecordingTimerUpdated);
     on<LoadMoreLeadershipMessagesEvent>(_onLoadMoreMessages);
+    on<MarkLeadershipMessagesReadEvent>(_onMarkAsRead);
   }
 
   @override
@@ -77,16 +81,26 @@ class LeadershipChatBloc extends Bloc<LeadershipChatEvent, LeadershipChatState> 
 
     try {
       final membersData = await _getMembership(event.circleId);
-      final currentUser = membersData['current_user'] ?? membersData;
-      final bool isLeadershipMember = currentUser['is_leadership_member'] == true || 
-                                       currentUser['is_leadership_member']?.toString() == '1' ||
-                                       membersData['is_leadership_member'] == true ||
-                                       membersData['is_leadership_member']?.toString() == '1';
+      final currentUser = membersData['current_user'] ?? membersData['user'] ?? membersData['member'] ?? membersData;
+      
+      final bool isLeadershipMember = 
+          currentUser['is_leadership_member'] == true || 
+          currentUser['is_leadership_member']?.toString() == '1' ||
+          currentUser['is_director'] == true ||
+          currentUser['is_director']?.toString() == '1' ||
+          currentUser['is_founder'] == true ||
+          currentUser['is_founder']?.toString() == '1' ||
+          membersData['is_leadership_member'] == true ||
+          membersData['is_leadership_member']?.toString() == '1';
                                        
-      final bool canSendMessage = currentUser['can_send_message'] == true || 
-                                  currentUser['can_send_message']?.toString() == '1' ||
-                                  membersData['can_send_message'] == true ||
-                                  membersData['can_send_message']?.toString() == '1';
+      final bool canSendMessage = 
+          currentUser['can_send_message'] == true || 
+          currentUser['can_send_message']?.toString() == '1' ||
+          currentUser['is_leadership_member'] == true ||
+          currentUser['is_director'] == true ||
+          currentUser['is_founder'] == true ||
+          membersData['can_send_message'] == true ||
+          membersData['can_send_message']?.toString() == '1';
 
       _currentUserId ??= (currentUser['id'] ?? membersData['id'] ?? membersData['user_id'] ?? await _authStorage.getUserId())?.toString();
 
@@ -131,6 +145,9 @@ class LeadershipChatBloc extends Bloc<LeadershipChatEvent, LeadershipChatState> 
       if (cachedMessages.isEmpty) {
         _startPolling(event.circleId);
       }
+      
+      // Auto mark as read
+      add(MarkLeadershipMessagesReadEvent(circleId: event.circleId));
     } catch (e) {
       if (state is! LeadershipChatLoaded) {
         emit(LeadershipChatError(e.toString()));
@@ -336,5 +353,11 @@ class LeadershipChatBloc extends Bloc<LeadershipChatEvent, LeadershipChatState> 
     _pollingTimer = Timer.periodic(const Duration(seconds: 3), (_) {
       add(PollLeadershipMessagesEvent(circleId: circleId));
     });
+  }
+
+  Future<void> _onMarkAsRead(MarkLeadershipMessagesReadEvent event, Emitter<LeadershipChatState> emit) async {
+    try {
+      await _markAsRead(event.circleId);
+    } catch (_) {}
   }
 }

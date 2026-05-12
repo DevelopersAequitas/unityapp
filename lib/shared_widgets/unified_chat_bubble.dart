@@ -3,6 +3,7 @@ import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/widgets/rank_badge_widget.dart';
 import 'package:unity/widgets/voice_message_player.dart';
+import 'package:unity/widgets/user_status_avatar.dart';
 
 enum ChatAttachmentType { image, video, voice, file }
 
@@ -23,6 +24,7 @@ class UnifiedChatBubble extends StatelessWidget {
   final String content;
   final String time;
   final bool isMine;
+  final String? senderId;
   final String? senderName;
   final String? senderAvatar;
   final String? senderMedal;
@@ -44,6 +46,7 @@ class UnifiedChatBubble extends StatelessWidget {
     required this.content,
     required this.time,
     required this.isMine,
+    this.senderId,
     this.senderName,
     this.senderAvatar,
     this.senderMedal,
@@ -80,7 +83,7 @@ class UnifiedChatBubble extends StatelessWidget {
       onTap: isSelectionMode ? onSelectionTap : onTap,
       child: Container(
         color: isSelected
-            ? AppColor.primary.withOpacity(0.08)
+            ? AppColor.primary.withValues(alpha: 0.08)
             : Colors.transparent,
         padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 12),
         child: Row(
@@ -154,7 +157,7 @@ class UnifiedChatBubble extends StatelessWidget {
                       ),
                       boxShadow: [
                         BoxShadow(
-                          color: Colors.black.withOpacity(0.04),
+                          color: Colors.black.withValues(alpha: 0.04),
                           blurRadius: 4,
                           offset: const Offset(0, 2),
                         ),
@@ -231,6 +234,16 @@ class UnifiedChatBubble extends StatelessWidget {
   }
 
   Widget _buildAvatar() {
+    if (senderId != null && senderAvatar != null) {
+      return UserStatusAvatar(
+        userId: senderId!,
+        avatarUrl: senderAvatar!,
+        userName: senderName,
+        size: 34,
+        showRank: false,
+      );
+    }
+
     return Container(
       width: 34,
       height: 34,
@@ -240,7 +253,7 @@ class UnifiedChatBubble extends StatelessWidget {
         border: Border.all(color: Colors.white, width: 2),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.1),
+            color: Colors.black.withValues(alpha: 0.1),
             blurRadius: 4,
             offset: const Offset(0, 2),
           ),
@@ -314,7 +327,7 @@ class UnifiedChatBubble extends StatelessWidget {
       case ChatAttachmentType.file:
         return Container(
           padding: const EdgeInsets.all(12),
-          color: Colors.black.withOpacity(0.05),
+          color: Colors.black.withValues(alpha: 0.05),
           child: Row(
             children: [
               const Icon(Icons.insert_drive_file, color: AppColor.primary),
