@@ -87,6 +87,9 @@ class ProfileModel extends ProfileEntity {
     super.phone,
     super.emailPrivacy = false,
     super.phonePrivacy = false,
+    super.media = const [],
+    super.coinsBalance = 0,
+    super.lifeImpactedCount = 0,
   });
 
   factory ProfileModel.fromJson(
@@ -182,7 +185,10 @@ class ProfileModel extends ProfileEntity {
     }
 
     List<CircleJoinEntity> joinedCircles = const [];
-    final circlesRaw = forDates['joined_circles'] ?? forDates['circles'];
+    final circlesRaw =
+        forDates['circle_memberships'] ??
+        forDates['joined_circles'] ??
+        forDates['circles'];
     if (circlesRaw is List) {
       joinedCircles = circlesRaw
           .map((e) {
@@ -197,6 +203,7 @@ class ProfileModel extends ProfileEntity {
                 id:
                     (circleMap['id'] ??
                             circleMap['circle_id'] ??
+                            entryMap['circle_id'] ??
                             entryMap['id'] ??
                             '')
                         .toString(),
@@ -224,11 +231,11 @@ class ProfileModel extends ProfileEntity {
                     ) ??
                     DateTime.now(),
                 endsAt: parseApiDateTime(
-                  entryMap['ends_at'] ??
-                      entryMap['expires_at'] ??
+                  entryMap['expires_at'] ??
+                      entryMap['ends_at'] ??
                       entryMap['expiry_at'] ??
-                      circleMap['ends_at'] ??
-                      circleMap['expires_at'],
+                      circleMap['expires_at'] ??
+                      circleMap['ends_at'],
                 ),
               );
             }
@@ -274,11 +281,22 @@ class ProfileModel extends ProfileEntity {
     }
 
     List<String> collaborationGoals = _parseList(
-      profileData['collaboration_goals'] ?? profileData['collaboration_preferences'],
+      profileData['collaboration_goals'] ??
+          profileData['collaboration_preferences'],
     );
     List<String> industriesOfInterest = _parseList(
-      profileData['industries_of_interest'] ?? profileData['interested_industries'],
+      profileData['industries_of_interest'] ??
+          profileData['interested_industries'],
     );
+
+    List<ProfileMediaEntity> media = [];
+    final mediaRaw = profileData['media'];
+    if (mediaRaw is List) {
+      media = mediaRaw
+          .whereType<Map<String, dynamic>>()
+          .map((e) => ProfileMediaEntity.fromJson(e))
+          .toList();
+    }
 
     return ProfileModel(
       id: profileData['id']?.toString() ?? '1',
@@ -311,30 +329,39 @@ class ProfileModel extends ProfileEntity {
       dob: dob,
       experienceYears: experienceYears,
       experienceSummary: experienceSummary,
-      city: profileData['city'] is Map ? profileData['city']['name']?.toString() : profileData['city']?.toString(),
-      state: profileData['state'] is Map ? profileData['state']['name']?.toString() : profileData['state']?.toString(),
-      country: profileData['country'] is Map ? profileData['country']['name']?.toString() : profileData['country']?.toString(),
+      city: profileData['city'] is Map
+          ? profileData['city']['name']?.toString()
+          : profileData['city']?.toString(),
+      state: profileData['state'] is Map
+          ? profileData['state']['name']?.toString()
+          : profileData['state']?.toString(),
+      country: profileData['country'] is Map
+          ? profileData['country']['name']?.toString()
+          : profileData['country']?.toString(),
       preferredLanguage: profileData['preferred_language']?.toString(),
-      
+
       businessLogoId: profileData['business_logo_id']?.toString(),
       businessCategoryId: profileData['business_category_id']?.toString(),
       businessSubCategory: profileData['business_sub_category']?.toString(),
       companyType: profileData['company_type']?.toString(),
-      yearOfEstablishment: profileData['year_of_establishment'] is int 
-          ? profileData['year_of_establishment'] 
-          : int.tryParse(profileData['year_of_establishment']?.toString() ?? ''),
+      yearOfEstablishment: profileData['year_of_establishment'] is int
+          ? profileData['year_of_establishment']
+          : int.tryParse(
+              profileData['year_of_establishment']?.toString() ?? '',
+            ),
       annualRevenueRange: profileData['annual_revenue_range']?.toString(),
       numberOfEmployees: profileData['number_of_employees']?.toString(),
       gstNumber: profileData['gst_number']?.toString(),
       businessWebsite: profileData['business_website']?.toString(),
-      
+
       superpower: profileData['superpower']?.toString(),
       iCanHelpWith: _parseList(profileData['i_can_help_with']),
       iAmLookingFor: _parseList(profileData['i_am_looking_for']),
       businessKeywords: businessKeywords,
-      productsServicesOffered: profileData['products_services_offered']?.toString(),
+      productsServicesOffered: profileData['products_services_offered']
+          ?.toString(),
       secondaryMobile: profileData['secondary_mobile']?.toString(),
-      
+
       linkedinProfile: profileData['linkedin_profile']?.toString(),
       instagramHandle: profileData['instagram_handle']?.toString(),
       twitterHandle: profileData['twitter_handle']?.toString(),
@@ -342,25 +369,36 @@ class ProfileModel extends ProfileEntity {
       youtubeChannel: profileData['youtube_channel']?.toString(),
       otherWebsite: profileData['other_website']?.toString(),
       contactVisibility: profileData['contact_visibility']?.toString(),
-      
+
       businessAddress: profileData['business_address']?.toString(),
       businessCity: profileData['business_city']?.toString(),
       businessState: profileData['business_state']?.toString(),
       businessPincode: profileData['business_pincode']?.toString(),
       businessCountry: profileData['business_country']?.toString(),
-      googleMapsLatitude: profileData['google_maps_latitude'] is num 
-          ? (profileData['google_maps_latitude'] as num).toDouble() 
-          : double.tryParse(profileData['google_maps_latitude']?.toString() ?? ''),
-      googleMapsLongitude: profileData['google_maps_longitude'] is num 
-          ? (profileData['google_maps_longitude'] as num).toDouble() 
-          : double.tryParse(profileData['google_maps_longitude']?.toString() ?? ''),
-      
+      googleMapsLatitude: profileData['google_maps_latitude'] is num
+          ? (profileData['google_maps_latitude'] as num).toDouble()
+          : double.tryParse(
+              profileData['google_maps_latitude']?.toString() ?? '',
+            ),
+      googleMapsLongitude: profileData['google_maps_longitude'] is num
+          ? (profileData['google_maps_longitude'] as num).toDouble()
+          : double.tryParse(
+              profileData['google_maps_longitude']?.toString() ?? '',
+            ),
+
       industriesOfInterest: industriesOfInterest,
       collaborationGoals: collaborationGoals,
-      preferredMeetingFormat: profileData['preferred_meeting_format']?.toString(),
-      willingToMentor: profileData['willing_to_mentor'] == 1 || profileData['willing_to_mentor'] == true,
-      openToCrossCityCollaboration: profileData['open_to_cross_city_collaboration'] == 1 || profileData['open_to_cross_city_collaboration'] == true,
-      openToSpeakingAtEvents: profileData['open_to_speaking_at_events'] == 1 || profileData['open_to_speaking_at_events'] == true,
+      preferredMeetingFormat: profileData['preferred_meeting_format']
+          ?.toString(),
+      willingToMentor:
+          profileData['willing_to_mentor'] == 1 ||
+          profileData['willing_to_mentor'] == true,
+      openToCrossCityCollaboration:
+          profileData['open_to_cross_city_collaboration'] == 1 ||
+          profileData['open_to_cross_city_collaboration'] == true,
+      openToSpeakingAtEvents:
+          profileData['open_to_speaking_at_events'] == 1 ||
+          profileData['open_to_speaking_at_events'] == true,
 
       skills: skills,
       interests: interests,
@@ -386,28 +424,46 @@ class ProfileModel extends ProfileEntity {
       goals: goals,
       achievements: achievements,
       isFollowing: profileData['is_following'] ?? false,
-      connectionsCount:
-          profileData['connections_count'] is int
-              ? profileData['connections_count']
-              : (int.tryParse(profileData['connections_count']?.toString() ?? '0') ??
-                  (profileData['connections'] is int
-                      ? profileData['connections']
-                      : 0)),
-      followersCount:
-          profileData['followers_count'] is int
-              ? profileData['followers_count']
-              : (int.tryParse(profileData['followers_count']?.toString() ?? '0') ?? 0),
-      meetingsDoneCount:
-          profileData['meetings_done_count'] is int
-              ? profileData['meetings_done_count']
-              : (int.tryParse(profileData['meetings_done_count']?.toString() ?? '0') ?? 0),
+      connectionsCount: profileData['connections_count'] is int
+          ? profileData['connections_count']
+          : (int.tryParse(
+                  profileData['connections_count']?.toString() ?? '0',
+                ) ??
+                (profileData['connections'] is int
+                    ? profileData['connections']
+                    : 0)),
+      followersCount: profileData['followers_count'] is int
+          ? profileData['followers_count']
+          : (int.tryParse(profileData['followers_count']?.toString() ?? '0') ??
+                0),
+      meetingsDoneCount: profileData['meetings_done_count'] is int
+          ? profileData['meetings_done_count']
+          : (int.tryParse(
+                  profileData['meetings_done_count']?.toString() ?? '0',
+                ) ??
+                0),
+      coinsBalance: profileData['coins_balance'] is int
+          ? profileData['coins_balance']
+          : (int.tryParse(profileData['coins_balance']?.toString() ?? '0') ??
+                0),
+      lifeImpactedCount: profileData['life_impacted_count'] is int
+          ? profileData['life_impacted_count']
+          : (int.tryParse(
+                  profileData['life_impacted_count']?.toString() ?? '0',
+                ) ??
+                0),
       connectionStatus:
           profileData['connection_status']?.toString() ??
           profileData['connectionStatus']?.toString(),
       email: profileData['email']?.toString(),
       phone: profileData['phone']?.toString(),
-      emailPrivacy: profileData['email_privacy'] == 1 || profileData['email_privacy'] == true,
-      phonePrivacy: profileData['mobile_privacy'] == 1 || profileData['mobile_privacy'] == true,
+      emailPrivacy:
+          profileData['email_privacy'] == 1 ||
+          profileData['email_privacy'] == true,
+      phonePrivacy:
+          profileData['mobile_privacy'] == 1 ||
+          profileData['mobile_privacy'] == true,
+      media: media,
     );
   }
 

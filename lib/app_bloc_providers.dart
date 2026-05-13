@@ -16,7 +16,6 @@ import 'package:unity/features/auth/presentation/bloc/register_bloc.dart' as new
 import 'package:unity/features/profile/domain/usecases/get_my_followers_count_usecase.dart';
 import 'package:unity/features/profile/domain/usecases/update_online_status_usecase.dart';
 import 'package:unity/services/auth_api_service.dart';
-import 'package:unity/services/auth_service.dart';
 import 'package:unity/services/storage_service.dart';
 import 'package:unity/services/api_service.dart';
 import 'package:unity/services/chat_cache_service.dart';
@@ -88,6 +87,7 @@ import 'package:unity/features/impact/presentation/bloc/gratitude_script_bloc.da
 
 import 'package:unity/features/geo_nearby/data/datasources/geo_nearby_remote_data_source.dart';
 import 'package:unity/features/geo_nearby/data/repositories_impl/geo_nearby_repository_impl.dart';
+import 'package:unity/features/geo_nearby/domain/usecases/get_directions_usecase.dart';
 import 'package:unity/features/geo_nearby/domain/usecases/get_nearby_peers_usecase.dart';
 import 'package:unity/features/geo_nearby/domain/usecases/toggle_geo_visibility_usecase.dart';
 import 'package:unity/features/geo_nearby/domain/usecases/update_location_usecase.dart';
@@ -109,6 +109,7 @@ List<BlocProvider> get appBlocProviders => [
         getNearbyPeersUseCase: GetNearbyPeersUseCase(repository),
         updateLocationUseCase: UpdateLocationUseCase(repository),
         toggleGeoVisibilityUseCase: ToggleGeoVisibilityUseCase(repository),
+        getDirectionsUseCase: GetDirectionsUseCase(repository),
         locationService: LocationService(),
       )..add(InitializeGeoNearbyEvent());
     },

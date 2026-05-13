@@ -23,20 +23,13 @@ class _GeoMapViewState extends State<GeoMapView> {
       Completer<GoogleMapController>();
   final Map<String, BitmapDescriptor> _customMarkers = {};
   bool _isGeneratingMarkers = false;
-  Offset? _infoCardOffset;
 
   Future<void> _updateInfoCardPosition(LatLng position) async {
     final GoogleMapController controller = await _controller.future;
-    final ScreenCoordinate screenCoordinate = await controller
-        .getScreenCoordinate(position);
+    await controller.getScreenCoordinate(position);
 
     if (mounted) {
-      setState(() {
-        _infoCardOffset = Offset(
-          screenCoordinate.x.toDouble(),
-          screenCoordinate.y.toDouble(),
-        );
-      });
+      setState(() {});
     }
   }
 
@@ -189,13 +182,34 @@ class _GeoMapViewState extends State<GeoMapView> {
 
           // Trigger marker generation for new peers
           _generateMarkers(state.peers);
+
+          _moveCamera(
+            state.userPosition?.latitude ?? 23.0225,
+            state.userPosition?.longitude ?? 72.5714,
+          );
         }
       },
       builder: (context, state) {
         Set<Marker> markers = {};
         Set<Circle> circles = {};
+        Set<Polyline> polylines = {};
 
         if (state is GeoNearbySuccess) {
+          // Polylines for Directions
+          if (state.isShowingDirections && state.polylinePoints.isNotEmpty) {
+            polylines.add(
+              Polyline(
+                polylineId: const PolylineId('directions'),
+                points: state.polylinePoints,
+                color: AppColor.primary,
+                width: 5,
+                jointType: JointType.round,
+                startCap: Cap.roundCap,
+                endCap: Cap.roundCap,
+              ),
+            );
+          }
+
           // User Marker
           if (state.userPosition != null) {
             markers.add(
@@ -213,23 +227,27 @@ class _GeoMapViewState extends State<GeoMapView> {
             );
 
             // 10 KM Radius Circle
-            circles.add(
-              Circle(
-                circleId: const CircleId('radius_10km'),
-                center: LatLng(
-                  state.userPosition!.latitude,
-                  state.userPosition!.longitude,
+            if (!state.isShowingDirections) {
+              circles.add(
+                Circle(
+                  circleId: const CircleId('radius_10km'),
+                  center: LatLng(
+                    state.userPosition!.latitude,
+                    state.userPosition!.longitude,
+                  ),
+                  radius: 10000, // 10 KM in meters
+                  fillColor: AppColor.primary.withValues(alpha: 0.1),
+                  strokeColor: AppColor.primary.withValues(alpha: 0.5),
+                  strokeWidth: 2,
                 ),
-                radius: 10000, // 10 KM in meters
-                fillColor: AppColor.primary.withValues(alpha: 0.1),
-                strokeColor: AppColor.primary.withValues(alpha: 0.5),
-                strokeWidth: 2,
-              ),
-            );
+              );
+            }
           }
 
           // Peer Markers
           for (var peer in state.peers) {
+            _generateMarkers(state.peers);
+
             markers.add(
               Marker(
                 markerId: MarkerId(peer.id),
@@ -270,6 +288,7 @@ class _GeoMapViewState extends State<GeoMapView> {
           ),
           markers: markers,
           circles: circles,
+          polylines: const {},
           myLocationEnabled: false, // We use our own marker
           myLocationButtonEnabled: false,
           zoomControlsEnabled: false,
@@ -284,11 +303,13 @@ class _GeoMapViewState extends State<GeoMapView> {
     );
   }
 
-  Future<void> _moveCamera(double lat, double lng, {double zoom = 14}) async {
+  Future<void> _moveCamera(double lat, double lng,
+      {double zoom = 14, double tilt = 0, double bearing = 0}) async {
     final GoogleMapController controller = await _controller.future;
     controller.animateCamera(
       CameraUpdate.newCameraPosition(
-        CameraPosition(target: LatLng(lat, lng), zoom: zoom),
+        CameraPosition(
+            target: LatLng(lat, lng), zoom: zoom, tilt: tilt, bearing: bearing),
       ),
     );
   }

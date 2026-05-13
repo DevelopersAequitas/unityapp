@@ -31,6 +31,9 @@ import 'package:unity/features/profile/domain/entities/profile_entity.dart';
 import 'package:unity/widgets/profile_share_card.dart';
 import 'package:unity/widgets/profile_modern_share_card.dart';
 import 'package:unity/widgets/full_screen_image_viewer.dart';
+import 'package:unity/features/profile/presentation/widgets/member_profile_intro_video.dart';
+import 'package:unity/features/profile/presentation/widgets/profile_posts_grid.dart';
+import 'package:unity/features/post_detail/presentation/screens/post_detail_screen.dart';
 
 class MemberProfileScreen extends StatefulWidget {
   final String memberId;
@@ -52,7 +55,7 @@ class MemberProfileScreen extends StatefulWidget {
 
 class _MemberProfileScreenState extends State<MemberProfileScreen> {
   final GlobalKey _shareKey = GlobalKey();
-  int _selectedTemplateIndex = 0;
+  final int _selectedTemplateIndex = 0;
   bool _isDownloading = false;
 
   @override
@@ -61,11 +64,13 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
 
     return BlocProvider<ProfileBloc>(
       create: (context) => ProfileBloc.create()
-        ..add(LoadProfileEvent(
-          isOwnProfile: false,
-          userId: widget.memberId,
-          initialIsFollowing: widget.initialIsFollowing,
-        )),
+        ..add(
+          LoadProfileEvent(
+            isOwnProfile: false,
+            userId: widget.memberId,
+            initialIsFollowing: widget.initialIsFollowing,
+          ),
+        ),
       child: BlocBuilder<ProfileBloc, ProfileState>(
         builder: (context, state) {
           String title = widget.displayName ?? 'Member Profile';
@@ -76,12 +81,25 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
             appBarActions = [_buildMemberActionMenu(context, state.profile)];
           }
 
-          return Scaffold(
-            backgroundColor: Colors.white,
+          return Container(
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  Color(0xFFDDE4FF), // More pronounced light indigo
+                  Color(0xFFFFF1F1), // More pronounced light rose
+                ],
+              ),
+            ),
+            child: Scaffold(
+              backgroundColor: Colors.transparent,
             appBar: SharedAppBar(
               titleText: title,
               canShowBack: true,
               actions: appBarActions,
+              isTransparent: true,
+              useRoundedCorners: false,
             ),
             bottomNavigationBar: _buildStickyActions(context, state, scaleFor),
             body: Stack(
@@ -109,18 +127,19 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
                 _buildBody(context, state, scaleFor),
                 if (_isDownloading)
                   Container(
-                    color: Colors.black.withOpacity(0.3),
+                    color: Colors.black.withValues(alpha: 0.3),
                     child: const Center(
                       child: CircularProgressIndicator(color: Colors.white),
                     ),
                   ),
               ],
             ),
-          );
-        },
-      ),
-    );
-  }
+          ),
+        );
+      },
+    ),
+  );
+}
 
   Widget _buildBody(
     BuildContext context,
@@ -211,14 +230,49 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  MemberProfileIntroVideo(
+                    member: member,
+                    scaleFor: scaleFor,
+                  ),
                   MemberProfileBasicInfo(
                     member: member,
                     connectionStatus: member.connectionStatus ?? 'none',
                   ),
-                  MemberProfileStats(member: member),
+                  MemberProfileStats(
+                    member: member,
+                    postsCount: state.posts.length,
+                  ),
                   MemberProfileExperience(member: member),
                   MemberProfileSkillsInterests(member: member),
                   MemberProfileSocialLinks(socialLinks: member.socialLinks),
+                  SizedBox(height: scaleFor(24)),
+                  Text(
+                    'Posts',
+                    style: TextStyle(
+                      fontSize: scaleFor(18),
+                      fontWeight: FontWeight.w800,
+                      color: AppColor.textHeading,
+                    ),
+                  ),
+                  SizedBox(height: scaleFor(16)),
+                  ProfilePostsGrid(
+                    posts: state.posts,
+                    isLoading: state.isLoadingPosts,
+                    scaleFor: scaleFor,
+                    onPostTap: (post) {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => PostDetailScreen(
+                            post: post,
+                            currentUserId: member.id,
+                            currentUserDisplayName: member.fullName,
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                  SizedBox(height: scaleFor(40)),
                 ],
               ),
             ),
@@ -470,10 +524,11 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
         );
       }
     } catch (e) {
-      if (mounted)
+      if (mounted) {
         ScaffoldMessenger.of(
           context,
         ).showSnackBar(SnackBar(content: Text('Error: $e')));
+      }
     } finally {
       if (mounted) setState(() => _isDownloading = false);
     }
@@ -493,10 +548,11 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
         XFile(file.path),
       ], text: 'Connect with ${profile.fullName} on Peers Global Unity!');
     } catch (e) {
-      if (mounted)
+      if (mounted) {
         ScaffoldMessenger.of(
           context,
         ).showSnackBar(SnackBar(content: Text('Error: $e')));
+      }
     } finally {
       if (mounted) setState(() => _isDownloading = false);
     }
@@ -542,15 +598,17 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
     try {
       final chatService = ChatService();
       final chat = await chatService.createOrGetChatWithUser(widget.memberId);
-      if (context.mounted)
+      if (context.mounted) {
         Navigator.of(
           context,
         ).push(MaterialPageRoute(builder: (context) => ChatScreen(chat: chat)));
+      }
     } catch (e) {
-      if (context.mounted)
+      if (context.mounted) {
         ScaffoldMessenger.of(
           context,
         ).showSnackBar(SnackBar(content: Text('Error: $e')));
+      }
     }
   }
 
@@ -644,7 +702,9 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
       onTap: () {
         if (member.isFollowing) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('You are already following this user')),
+            const SnackBar(
+              content: Text('You are already following this user'),
+            ),
           );
           return;
         }
@@ -656,7 +716,7 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
       isLoading: state.isActionLoading,
       backgroundColor: Colors.white,
       textColor: AppColor.buttonbackgroundcolor,
-      borderColor: AppColor.buttonbackgroundcolor.withOpacity(0.5),
+      borderColor: AppColor.buttonbackgroundcolor.withValues(alpha: 0.5),
       width: member.isFollowing ? scaleFor(110) : scaleFor(90),
     );
   }

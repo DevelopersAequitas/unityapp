@@ -18,19 +18,23 @@ class GeoNearbyScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: SharedAppBar(
-        titleText: 'Peers Nearby',
+        titleText: 'Nearby Peers',
         canShowBack: true,
         actions: [
           BlocBuilder<GeoNearbyBloc, GeoNearbyState>(
             builder: (context, state) {
-              final isVisible = state is GeoNearbySuccess ? state.isVisible : true;
+              final isVisible = state is GeoNearbySuccess
+                  ? state.isVisible
+                  : true;
               return IconButton(
                 icon: Icon(
                   isVisible ? Icons.visibility : Icons.visibility_off,
                   color: isVisible ? AppColor.primary : AppColor.textSecondary,
                 ),
                 onPressed: () {
-                  context.read<GeoNearbyBloc>().add(ToggleVisibilityEvent(!isVisible));
+                  context.read<GeoNearbyBloc>().add(
+                    ToggleVisibilityEvent(!isVisible),
+                  );
                 },
                 tooltip: 'Geo Visibility',
               );
@@ -56,12 +60,18 @@ class GeoNearbyScreen extends StatelessWidget {
           if (state is GeoNearbyPermissionDenied) {
             DialogUtils.showPermissionDialog(
               context: context,
-              title: state.isServiceDisabled ? 'Location Services Disabled' : 'Location Permission Required',
+              title: state.isServiceDisabled
+                  ? 'Location Services Disabled'
+                  : 'Location Permission Required',
               message: state.message,
-              buttonLabel: state.isServiceDisabled ? 'Enable GPS' : 'Open Settings',
+              buttonLabel: state.isServiceDisabled
+                  ? 'Enable GPS'
+                  : 'Open Settings',
               onButtonPressed: () {
                 if (state.isServiceDisabled) {
-                  context.read<GeoNearbyBloc>().add(OpenLocationSettingsEvent());
+                  context.read<GeoNearbyBloc>().add(
+                    OpenLocationSettingsEvent(),
+                  );
                 } else {
                   context.read<GeoNearbyBloc>().add(OpenSettingsEvent());
                 }
@@ -79,13 +89,17 @@ class GeoNearbyScreen extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       Icon(
-                        state.isServiceDisabled ? Icons.location_off : Icons.lock_person,
+                        state.isServiceDisabled
+                            ? Icons.location_off
+                            : Icons.lock_person,
                         size: 64,
                         color: AppColor.textTertiary,
                       ),
                       const SizedBox(height: 24),
                       Text(
-                        state.isServiceDisabled ? 'GPS is Off' : 'Permission Denied',
+                        state.isServiceDisabled
+                            ? 'GPS is Off'
+                            : 'Permission Denied',
                         style: AppTypography.h3.bold,
                       ),
                       const SizedBox(height: 12),
@@ -98,24 +112,40 @@ class GeoNearbyScreen extends StatelessWidget {
                       ElevatedButton(
                         onPressed: () {
                           if (state.isServiceDisabled) {
-                            context.read<GeoNearbyBloc>().add(OpenLocationSettingsEvent());
+                            context.read<GeoNearbyBloc>().add(
+                              OpenLocationSettingsEvent(),
+                            );
                           } else {
-                            context.read<GeoNearbyBloc>().add(OpenSettingsEvent());
+                            context.read<GeoNearbyBloc>().add(
+                              OpenSettingsEvent(),
+                            );
                           }
                         },
                         style: ElevatedButton.styleFrom(
                           backgroundColor: AppColor.primary,
-                          padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 12),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 32,
+                            vertical: 12,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
                         ),
                         child: Text(
-                          state.isServiceDisabled ? 'Enable GPS' : 'Open Settings',
-                          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                          state.isServiceDisabled
+                              ? 'Enable GPS'
+                              : 'Open Settings',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
                       ),
                       TextButton(
                         onPressed: () {
-                          context.read<GeoNearbyBloc>().add(InitializeGeoNearbyEvent());
+                          context.read<GeoNearbyBloc>().add(
+                            InitializeGeoNearbyEvent(),
+                          );
                         },
                         child: const Text('Try Again'),
                       ),
@@ -128,12 +158,8 @@ class GeoNearbyScreen extends StatelessWidget {
             return Stack(
               children: [
                 // Map fills the background
-                const Positioned.fill(
-                  child: GeoMapView(),
-                ),
-                
-                // Floating List Toggle or Overlay could go here if needed
-                
+                const Positioned.fill(child: GeoMapView()),
+
                 // Draggable Bottom Sheet for the list
                 DraggableScrollableSheet(
                   initialChildSize: 0.4,

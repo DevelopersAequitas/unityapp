@@ -327,7 +327,9 @@ class _HighlightsScreenState extends State<HighlightsScreen> {
         onTap: () {
           Navigator.push(
             context,
-            MaterialPageRoute(builder: (context) => const GratitudeScriptScreen()),
+            MaterialPageRoute(
+              builder: (context) => const GratitudeScriptScreen(),
+            ),
           );
         },
       ),
@@ -508,7 +510,7 @@ class _HighlightsScreenState extends State<HighlightsScreen> {
             circleComingSoonItems,
             aiComingSoonItems,
           ),
-          SizedBox(height: scaleFor(24)),
+          SizedBox(height: scaleFor(100)),
         ],
       ),
     );

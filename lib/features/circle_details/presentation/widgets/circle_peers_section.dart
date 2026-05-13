@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import '../../domain/entities/circle_details_entity.dart';
-import '../screens/circle_members_screen.dart';
+import '../../../circles/presentation/screens/circle_members_screen.dart';
 import 'circle_member_row.dart';
 
 class CirclePeersSection extends StatelessWidget {
@@ -33,15 +33,15 @@ class CirclePeersSection extends StatelessWidget {
             ),
             TextButton(
               onPressed: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => CircleMembersScreen(
-                      members: members,
-                      isJoined: circle.isJoined,
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => CircleMembersScreen(
+                        circleId: circle.id,
+                        isJoined: circle.isJoined,
+                      ),
                     ),
-                  ),
-                );
+                  );
               },
               child: Text(
                 'See all',
@@ -53,6 +53,7 @@ class CirclePeersSection extends StatelessWidget {
         const SizedBox(height: 16),
         if (members.isNotEmpty)
           CircleMembersAvatarRow(
+            circleId: circle.id,
             members: members,
             totalCount: circle.memberCount,
             isJoined: circle.isJoined,

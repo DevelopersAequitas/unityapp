@@ -41,7 +41,7 @@ abstract class ProfileRemoteDataSource {
     String? website,
     String? profilePhotoId,
     String? coverPhotoId,
-    
+
     // New fields
     String? businessType,
     String? state,
@@ -80,6 +80,7 @@ abstract class ProfileRemoteDataSource {
     bool? willingToMentor,
     bool? openToCrossCityCollaboration,
     bool? openToSpeakingAtEvents,
+    List<ProfileMediaEntity>? media,
   });
   Future<String> uploadFile(File file);
   Future<File?> downloadImageFromUrl(String url);
@@ -141,42 +142,48 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
   @override
   Future<ProfileModel> getMemberDetail(String id) async {
     final detail = await _connectionService.getMemberDetail(id);
-    
+
     String? status = detail.connectionStatus;
-    
+
     // If status is not provided by the main detail API, perform thorough checks like the legacy screen did
     if (status == null || status.isEmpty || status == 'none') {
       try {
         // 1. Check if connected
         final connections = await _connectionService.getMyConnections();
         final isConnected = connections.any((conn) => conn.id == id);
-        
+
         if (isConnected) {
           status = 'connected';
         } else {
           // 2. Check if received request
           final requests = await _connectionService.getConnectionRequests();
           final hasReceived = requests.any((req) => req.requester.id == id);
-          
+
           if (hasReceived) {
             status = 'pending';
           } else {
             // 3. Check if sent request
-            final sentResponse = await _apiService.get('/connections/sent', requiresAuth: true);
-            if (sentResponse.statusCode == 200 || sentResponse.statusCode == 201) {
+            final sentResponse = await _apiService.get(
+              '/connections/sent',
+              requiresAuth: true,
+            );
+            if (sentResponse.statusCode == 200 ||
+                sentResponse.statusCode == 201) {
               final sentData = jsonDecode(sentResponse.body);
               List<dynamic> sentItems = [];
               if (sentData is Map && sentData.containsKey('data')) {
                 final d = sentData['data'];
-                if (d is List) sentItems = d;
-                else if (d is Map && d.containsKey('items')) sentItems = d['items'] as List;
+                if (d is List)
+                  sentItems = d;
+                else if (d is Map && d.containsKey('items'))
+                  sentItems = d['items'] as List;
                 else if (d is Map && d.containsKey('data')) {
                   if (d['data'] is List) sentItems = d['data'] as List;
                 }
               } else if (sentData is List) {
                 sentItems = sentData;
               }
-              
+
               final hasSent = sentItems.any((item) {
                 if (item is Map) {
                   final addressee = item['addressee'];
@@ -190,7 +197,7 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
                 }
                 return false;
               });
-              
+
               if (hasSent) {
                 status = 'pending';
               }
@@ -212,7 +219,7 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
       connections: detail.connectionsCount,
       badges: detail.connectionsCount,
       isOwnProfile: false,
-      isFollowing: detail.isFollowing,
+      isFollowing: detail.isFollowing || status == 'pending',
       socialLinks: detail.socialLinks != null
           ? ProfileSocialLinks(
               facebook: detail.socialLinks!.facebook,
@@ -251,6 +258,7 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
       preferredLanguage: detail.preferredLanguage,
       businessSubCategory: detail.businessSubCategory,
       companyType: detail.companyType,
+      media: detail.media,
       yearOfEstablishment: detail.yearOfEstablishment,
       annualRevenueRange: detail.annualRevenueRange,
       numberOfEmployees: detail.numberOfEmployees,
@@ -290,10 +298,6 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
       final items = result['data']?['items'] as List<dynamic>? ?? [];
       return items
           .map((item) => PostModel.fromJson(item as Map<String, dynamic>))
-          .where(
-            (post) =>
-                post.type == PostType.image || post.type == PostType.video,
-          )
           .toList();
     }
     return [];
@@ -428,6 +432,7 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
     bool? willingToMentor,
     bool? openToCrossCityCollaboration,
     bool? openToSpeakingAtEvents,
+    List<ProfileMediaEntity>? media,
   }) async {
     final result = await _profileService.updateProfile(
       firstName: firstName,
@@ -485,6 +490,7 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
       willingToMentor: willingToMentor,
       openToCrossCityCollaboration: openToCrossCityCollaboration,
       openToSpeakingAtEvents: openToSpeakingAtEvents,
+      media: media,
     );
 
     if (result['success'] != true) {

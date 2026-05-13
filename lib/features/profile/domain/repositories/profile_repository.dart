@@ -71,6 +71,7 @@ abstract class ProfileRepository {
     bool? willingToMentor,
     bool? openToCrossCityCollaboration,
     bool? openToSpeakingAtEvents,
+    List<ProfileMediaEntity>? media,
   });
   Future<String> uploadFile(File file);
   Future<File?> downloadImageFromUrl(String url);

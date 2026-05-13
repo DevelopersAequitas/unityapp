@@ -109,12 +109,49 @@ class PeerDetailsTile extends StatelessWidget {
   dynamic _getProp(dynamic obj, String propName) {
     try {
       if (obj == null) return null;
-      // Use NoSuchMethodError or similar check if needed, but for simplicity:
-      // We can use a map approach if obj is a map, or reflection if allowed (not in Flutter)
-      // Since we know the types, we can use if-else or just catch the error.
 
-      // ConnectionModel / RequestModel use 'name', 'avatar'
-      // MemberListItem uses 'displayName', 'profilePhotoUrl'
+      // Handle Map objects (for direct JSON data)
+      if (obj is Map<String, dynamic>) {
+        final user = (obj['user'] is Map) ? obj['user'] as Map<String, dynamic> : null;
+        if (propName == 'displayName') {
+          return user?['name'] ?? user?['display_name'] ?? obj['name'] ?? obj['display_name'];
+        }
+        if (propName == 'profilePhotoUrl') {
+          return user?['profile_photo_url'] ?? user?['avatar'] ?? obj['profile_photo_url'] ?? obj['avatar'];
+        }
+        if (propName == 'companyName') {
+          return user?['company_name'] ?? user?['company'] ?? obj['company_name'] ?? obj['company'];
+        }
+        if (propName == 'designation') {
+          return user?['designation'] ?? obj['designation'];
+        }
+        if (propName == 'cityName') {
+          return user?['city_name'] ?? user?['city'] ?? obj['city_name'] ?? obj['city'];
+        }
+        if (propName == 'category') {
+          final cats = user?['categories'] ?? obj['categories'];
+          if (cats is List && cats.isNotEmpty) {
+            final List<String> paths = [];
+            for (var cat in cats) {
+              if (cat is Map) {
+                final List<String> segments = [];
+                final l1 = cat['level1_category'];
+                if (l1 is Map && l1['name'] != null) segments.add(l1['name'].toString());
+                final l2 = cat['level2_category'];
+                if (l2 is Map && l2['name'] != null) segments.add(l2['name'].toString());
+                final l3 = cat['level3_category'];
+                if (l3 is Map && l3['name'] != null) segments.add(l3['name'].toString());
+                final l4 = cat['level4_category'];
+                if (l4 is Map && l4['name'] != null) segments.add(l4['name'].toString());
+                if (segments.isNotEmpty) paths.add(segments.join(' > '));
+              }
+            }
+            if (paths.isNotEmpty) return paths.join('\n');
+          }
+          return user?['category'] ?? obj['category'];
+        }
+        return user?[propName] ?? obj[propName];
+      }
 
       if (propName == 'displayName') {
         try {
@@ -165,10 +202,6 @@ class PeerDetailsTile extends StatelessWidget {
         }
       }
 
-      // Fallback for other properties
-      final mirror = obj.toString(); // Just to trigger a check
-      // This is hacky. Better approach is to check type.
-
       if (propName == 'rank') {
         try {
           return obj.rank;
@@ -186,6 +219,13 @@ class PeerDetailsTile extends StatelessWidget {
       if (propName == 'medalRank') {
         try {
           return obj.medalRank;
+        } catch (_) {
+          return null;
+        }
+      }
+      if (propName == 'designation') {
+        try {
+          return obj.designation;
         } catch (_) {
           return null;
         }
@@ -210,6 +250,11 @@ class PeerDetailsTile extends StatelessWidget {
     final company = _getProp(member, 'companyName');
     if (company != null && company.toString().isNotEmpty) {
       parts.add(company.toString());
+    }
+
+    final designation = _getProp(member, 'designation');
+    if (designation != null && designation.toString().isNotEmpty) {
+      parts.add(designation.toString());
     }
 
     final category = _getProp(member, 'category');

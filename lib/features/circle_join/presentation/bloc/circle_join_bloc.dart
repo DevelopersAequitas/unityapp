@@ -187,16 +187,16 @@ class CircleJoinBloc extends Bloc<CircleJoinEvent, CircleJoinState> {
     });
 
     on<SubmitJoinEvent>((event, emit) async {
-      emit(state.copyWith(isSubmitting: true));
-      final success = await _repository.submitJoinRequest(
+      emit(state.copyWith(isSubmitting: true, error: null));
+      final error = await _repository.submitJoinRequest(
         circleId: event.circleId,
         reasonForJoining: event.reason,
         level4CategoryId: state.selectedRole?.id,
       );
-      if (success) {
+      if (error == null) {
         emit(state.copyWith(isSubmitting: false, isSuccess: true));
       } else {
-        emit(state.copyWith(isSubmitting: false, error: 'Failed to submit join request.'));
+        emit(state.copyWith(isSubmitting: false, error: error));
       }
     });
   }

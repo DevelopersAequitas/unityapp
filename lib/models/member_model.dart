@@ -166,6 +166,7 @@ class MemberDetail {
   final bool willingToMentor;
   final bool openToCrossCityCollaboration;
   final bool openToSpeakingAtEvents;
+  final List<ProfileMediaEntity> media;
 
   MemberDetail({
     required this.id,
@@ -236,6 +237,7 @@ class MemberDetail {
     this.willingToMentor = false,
     this.openToCrossCityCollaboration = false,
     this.openToSpeakingAtEvents = false,
+    this.media = const [],
   });
 
   factory MemberDetail.fromJson(Map<String, dynamic> json) {
@@ -409,6 +411,12 @@ class MemberDetail {
       willingToMentor: json['willing_to_mentor'] == 1 || json['willing_to_mentor'] == true,
       openToCrossCityCollaboration: json['open_to_cross_city_collaboration'] == 1 || json['open_to_cross_city_collaboration'] == true,
       openToSpeakingAtEvents: json['open_to_speaking_at_events'] == 1 || json['open_to_speaking_at_events'] == true,
+      media: (json['media'] is List)
+          ? (json['media'] as List)
+              .whereType<Map<String, dynamic>>()
+              .map((e) => ProfileMediaEntity.fromJson(e))
+              .toList()
+          : const [],
     );
   }
 }

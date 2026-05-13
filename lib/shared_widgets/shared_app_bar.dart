@@ -134,7 +134,6 @@ class SharedAppBar extends StatelessWidget implements PreferredSizeWidget {
     return BlocBuilder<CoinBloc, CoinState>(
       builder: (context, coinState) {
         final w = MediaQuery.sizeOf(context).width;
-        final compact = w < 380;
         final ultraCompact = w < 370;
 
         int coinsBalance = 0;

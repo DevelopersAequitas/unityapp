@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:unity/features/profile/domain/entities/profile_entity.dart';
 import 'package:unity/features/profile/domain/usecases/get_my_followers_count_usecase.dart';
 import 'package:unity/features/profile/domain/usecases/get_profile_usecase.dart';
 import 'package:unity/features/profile/domain/usecases/get_user_posts_usecase.dart';
@@ -123,11 +124,19 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
     ToggleFollowEvent event,
     Emitter<ProfileState> emit,
   ) async {
+    print('DEBUG: ProfileBloc ToggleFollowEvent for userId: ${event.userId}');
     final currentState = state;
     final isTargetingCurrentProfile = currentState is ProfileSuccess && currentState.profile.id == event.userId;
 
+    // If already following, do nothing to avoid accidental unfollow (as requested: "only follow things not un follow")
+    if (isTargetingCurrentProfile && currentState.profile.isFollowing) {
+      print('DEBUG: Profile already followed, ignoring toggle follow event');
+      return;
+    }
+
     // Only proceed with optimistic update if targeting current profile and not already following
     if (isTargetingCurrentProfile && !currentState.profile.isFollowing) {
+      print('DEBUG: Performing optimistic follow update in ProfileBloc');
       final updatedProfile = currentState.profile.copyWith(
         isFollowing: true,
         followersCount: currentState.profile.followersCount + 1,
@@ -136,12 +145,15 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
     }
 
     try {
+      print('DEBUG: Calling Follow API from ProfileBloc for ${event.userId}');
       await followUserUseCase(event.userId);
+      print('DEBUG: Follow API success in ProfileBloc');
       final s = state;
       if (isTargetingCurrentProfile && s is ProfileSuccess) {
         emit(s.copyWith(isActionLoading: false));
       }
     } catch (e) {
+      print('DEBUG: Follow API FAILED in ProfileBloc: $e');
       final s = state;
       if (isTargetingCurrentProfile && s is ProfileSuccess) {
         emit(s.copyWith(isActionLoading: false));
@@ -341,9 +353,21 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
         final circles = await getJoinedCirclesUseCase();
         if (state is ProfileSuccess) {
           final currentState = state as ProfileSuccess;
+          
+          // Merge circles to avoid overwriting detailed date info from the profile API
+          final existingCircles = currentState.profile.joinedCircles;
+          final List<CircleJoinEntity> mergedCircles = List.from(existingCircles);
+          
+          for (final newCircle in circles) {
+            final exists = mergedCircles.any((c) => c.id == newCircle.id);
+            if (!exists) {
+              mergedCircles.add(newCircle);
+            }
+          }
+
           emit(
             currentState.copyWith(
-              profile: currentState.profile.copyWith(joinedCircles: circles),
+              profile: currentState.profile.copyWith(joinedCircles: mergedCircles),
             ),
           );
         }

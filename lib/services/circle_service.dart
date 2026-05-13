@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:unity/core/constants/api_endpoints.dart';
-import 'package:unity/models/circle_model.dart';
+import '../models/circle_model.dart';
 import 'package:unity/services/api_service.dart';
 import 'package:unity/services/auth_storage.dart';
 
@@ -16,7 +16,8 @@ class CircleService {
   final ApiService _apiService;
   final AuthStorage _authStorage = AuthStorage();
 
-  CircleService({ApiService? apiService}) : _apiService = apiService ?? ApiService();
+  CircleService({ApiService? apiService})
+    : _apiService = apiService ?? ApiService();
 
   /// Fetches the full circles directory (all pages).
   ///
@@ -38,13 +39,15 @@ class CircleService {
           requiresAuth: true,
         );
 
-        if (!(response.statusCode == 200 || response.statusCode == 201)) break;
-
+        if (response.statusCode != 200 && response.statusCode != 201) break;
         final dynamic decoded = jsonDecode(response.body);
-        final dynamic root =
-            decoded is Map<String, dynamic> ? (decoded['data'] ?? decoded) : decoded;
+        final dynamic root = decoded is Map<String, dynamic>
+            ? (decoded['data'] ?? decoded)
+            : decoded;
 
-        final dynamic itemsDynamic = root is Map<String, dynamic> ? root['items'] : root;
+        final dynamic itemsDynamic = root is Map<String, dynamic>
+            ? root['items']
+            : root;
         final List<dynamic> items =
             (itemsDynamic as List<dynamic>?) ?? const <dynamic>[];
 
@@ -62,9 +65,14 @@ class CircleService {
         if (root is Map<String, dynamic>) {
           final pagination = root['pagination'];
           if (pagination is Map<String, dynamic>) {
-            final current = _parseInt(pagination['current_page'] ?? pagination['page']);
-            lastPage = _parseInt(pagination['last_page'] ?? pagination['total_pages']);
-            final nextUrl = (pagination['next_page_url'] ?? pagination['next']).toString();
+            final current = _parseInt(
+              pagination['current_page'] ?? pagination['page'],
+            );
+            lastPage = _parseInt(
+              pagination['last_page'] ?? pagination['total_pages'],
+            );
+            final nextUrl = (pagination['next_page_url'] ?? pagination['next'])
+                .toString();
 
             if (lastPage != null) {
               page = (current ?? page) + 1;
@@ -103,23 +111,30 @@ class CircleService {
   /// Returns the list of circles from `items[].circle`.
   Future<List<CircleModel>> fetchMyCircles() async {
     try {
-      final response = await _apiService.get(ApiEndpoints.myCircles, requiresAuth: true);
+      final response = await _apiService.get(
+        ApiEndpoints.myCircles,
+        requiresAuth: true,
+      );
 
       if (response.statusCode == 200 || response.statusCode == 201) {
+        _logLongString(
+          'CircleService: fetchMyCircles response: ${response.body}',
+        );
         final dynamic decoded = jsonDecode(response.body);
-        
+
         // Handle variations in response structure
-        final dynamic root = decoded is Map<String, dynamic> 
-            ? (decoded['data'] ?? decoded['items'] ?? decoded) 
+        final dynamic root = decoded is Map<String, dynamic>
+            ? (decoded['data'] ?? decoded['items'] ?? decoded)
             : decoded;
-            
+
         // Aggressively find the list of items
         List<dynamic> items = [];
         if (root is List) {
           items = root;
         } else if (root is Map<String, dynamic>) {
           // Check common keys for lists
-          final possibleList = root['items'] ?? root['data'] ?? root['circles'] ?? root['list'];
+          final possibleList =
+              root['items'] ?? root['data'] ?? root['circles'] ?? root['list'];
           if (possibleList is List) {
             items = possibleList;
           } else {
@@ -136,16 +151,20 @@ class CircleService {
         final circles = <CircleModel>[];
         for (final item in items) {
           if (item is! Map<String, dynamic>) continue;
-          
+
           // Try to get circle data directly from item, or from nested 'circle' key
-          final Map<String, dynamic>? circleJson = (item.containsKey('circle') && item['circle'] is Map<String, dynamic>)
+          final Map<String, dynamic>? circleJson =
+              (item.containsKey('circle') &&
+                  item['circle'] is Map<String, dynamic>)
               ? item['circle'] as Map<String, dynamic>
               : item;
 
           if (circleJson != null) {
-            final mapped = _mapCircleFromJsonSafe(circleJson);
+            final CircleModel? mapped = _mapCircleFromJsonSafe(circleJson);
             if (mapped != null) {
-              circles.add(mapped);
+              // Pass the role from the membership item
+              final String? role = item['role']?.toString();
+              circles.add(mapped.copyWith(currentUserRole: role));
             }
           }
         }
@@ -159,19 +178,27 @@ class CircleService {
 
   Future<List<CircleModel>> fetchMyLeadershipCircles() async {
     try {
-      final response = await _apiService.get(ApiEndpoints.myLeadershipCircles, requiresAuth: true);
+      final response = await _apiService.get(
+        ApiEndpoints.myLeadershipCircles,
+        requiresAuth: true,
+      );
 
       if (response.statusCode == 200 || response.statusCode == 201) {
         final dynamic decoded = jsonDecode(response.body);
-        final dynamic root = decoded is Map<String, dynamic> ? (decoded['data'] ?? decoded) : decoded;
-        
-        final dynamic itemsDynamic = root is Map<String, dynamic> ? root['items'] : root;
-        final List<dynamic> items = (itemsDynamic as List<dynamic>?) ?? const <dynamic>[];
+        final dynamic root = decoded is Map<String, dynamic>
+            ? (decoded['data'] ?? decoded)
+            : decoded;
+
+        final dynamic itemsDynamic = root is Map<String, dynamic>
+            ? root['items']
+            : root;
+        final List<dynamic> items =
+            (itemsDynamic as List<dynamic>?) ?? const <dynamic>[];
 
         final circles = <CircleModel>[];
         for (final item in items) {
           if (item is! Map<String, dynamic>) continue;
-          
+
           final circleJson = item['circle'] as Map<String, dynamic>?;
           if (circleJson != null) {
             final mapped = _mapCircleFromJsonSafe(circleJson);
@@ -215,8 +242,7 @@ class CircleService {
       // Our parsing below already supports this shape:
       // - it unwraps `data`
       // - then reads `items`.
-      final response =
-          await _apiService.get('/circles', requiresAuth: true);
+      final response = await _apiService.get('/circles', requiresAuth: true);
 
       if (response.statusCode == 200 || response.statusCode == 201) {
         final dynamic decoded = jsonDecode(response.body);
@@ -225,8 +251,9 @@ class CircleService {
             ? (decoded['data'] ?? decoded)
             : decoded;
 
-        final dynamic itemsDynamic =
-            root is Map<String, dynamic> ? root['items'] : root;
+        final dynamic itemsDynamic = root is Map<String, dynamic>
+            ? root['items']
+            : root;
 
         final List<dynamic> items =
             (itemsDynamic as List<dynamic>?) ?? const <dynamic>[];
@@ -252,8 +279,10 @@ class CircleService {
   /// Fetch full details for a single circle by id.
   Future<CircleModel?> fetchCircleDetails(String id) async {
     try {
-      final response =
-          await _apiService.get('/circles/$id', requiresAuth: true);
+      final response = await _apiService.get(
+        '/circles/$id',
+        requiresAuth: true,
+      );
 
       if (response.statusCode == 200 || response.statusCode == 201) {
         final dynamic decoded = jsonDecode(response.body);
@@ -306,10 +335,15 @@ class CircleService {
   /// Fetch circle package details.
   Future<CirclePackage?> fetchCirclePackage(String circleId) async {
     try {
-      final response = await _apiService.get('/circles/$circleId/package', requiresAuth: true);
+      final response = await _apiService.get(
+        '/circles/$circleId/package',
+        requiresAuth: true,
+      );
       if (response.statusCode == 200 || response.statusCode == 201) {
         final dynamic decoded = jsonDecode(response.body);
-        final dynamic data = decoded is Map<String, dynamic> ? (decoded['data'] ?? decoded) : decoded;
+        final dynamic data = decoded is Map<String, dynamic>
+            ? (decoded['data'] ?? decoded)
+            : decoded;
 
         if (data is Map<String, dynamic>) {
           return CirclePackage(
@@ -319,8 +353,11 @@ class CircleService {
             addonName: (data['addon_name'] ?? '').toString(),
             amount: (data['amount'] ?? '').toString(),
             currency: (data['currency'] ?? '').toString(),
-            durationMonths: int.tryParse(data['duration_months']?.toString() ?? '12') ?? 12,
-            joinable: data['joinable'] == true || data['joinable']?.toString().toLowerCase() == 'true',
+            durationMonths:
+                int.tryParse(data['duration_months']?.toString() ?? '12') ?? 12,
+            joinable:
+                data['joinable'] == true ||
+                data['joinable']?.toString().toLowerCase() == 'true',
           );
         }
       }
@@ -334,11 +371,17 @@ class CircleService {
   Future<String?> createCircleCheckoutUrl(String circleId) async {
     try {
       // First try GET (as browser testing worked)
-      var response = await _apiService.get('/billing/circle-checkout/$circleId', requiresAuth: true);
+      var response = await _apiService.get(
+        '/billing/circle-checkout/$circleId',
+        requiresAuth: true,
+      );
 
       // If the endpoint is strictly POST and returning 404 or 405 for GET, fallback to POST
       if (response.statusCode != 200 && response.statusCode != 201) {
-        response = await _apiService.post('/billing/circle-checkout/$circleId', requiresAuth: true);
+        response = await _apiService.post(
+          '/billing/circle-checkout/$circleId',
+          requiresAuth: true,
+        );
       }
 
       print('Circle Checkout Response Status: ${response.statusCode}');
@@ -353,12 +396,13 @@ class CircleService {
           if (data is Map<String, dynamic>) {
             // Prefer explicit checkout URL keys but gracefully fall back
             // to a few common alternatives.
-            final rawUrl = (data['checkout_url'] ??
-                    data['hostedpage_url'] ??
-                    data['url'] ??
-                    data['payment_url'])
-                ?.toString()
-                .trim();
+            final rawUrl =
+                (data['checkout_url'] ??
+                        data['hostedpage_url'] ??
+                        data['url'] ??
+                        data['payment_url'])
+                    ?.toString()
+                    .trim();
 
             if (rawUrl != null && rawUrl.isNotEmpty) {
               return rawUrl;
@@ -389,10 +433,7 @@ class CircleService {
       final response = await _apiService.post(
         '/circle-join-requests',
         requiresAuth: true,
-        body: {
-          'circle_id': circleId,
-          'reason_for_joining': reasonForJoining,
-        },
+        body: {'circle_id': circleId, 'reason_for_joining': reasonForJoining},
       );
 
       if (response.statusCode == 200 || response.statusCode == 201) {
@@ -418,7 +459,7 @@ class CircleService {
   /// - `status` starting with `pending_` (e.g. `pending_cd_approval`)
   ///
   /// Returns `true` if such a request exists, otherwise `false`.
-   Future<bool> hasActiveJoinRequestForCircle(String circleId) async {
+  Future<bool> hasActiveJoinRequestForCircle(String circleId) async {
     try {
       final response = await _apiService.get(
         '/circle-join-requests/my',
@@ -427,10 +468,12 @@ class CircleService {
 
       if (response.statusCode == 200 || response.statusCode == 201) {
         final dynamic decoded = jsonDecode(response.body);
-        final dynamic data =
-            decoded is Map<String, dynamic> ? (decoded['data'] ?? decoded) : decoded;
-        final dynamic itemsDynamic =
-            data is Map<String, dynamic> ? data['items'] : data;
+        final dynamic data = decoded is Map<String, dynamic>
+            ? (decoded['data'] ?? decoded)
+            : decoded;
+        final dynamic itemsDynamic = data is Map<String, dynamic>
+            ? data['items']
+            : data;
         final List<dynamic> items =
             (itemsDynamic as List<dynamic>?) ?? const <dynamic>[];
 
@@ -465,10 +508,12 @@ class CircleService {
 
       if (response.statusCode == 200 || response.statusCode == 201) {
         final dynamic decoded = jsonDecode(response.body);
-        final dynamic data =
-            decoded is Map<String, dynamic> ? (decoded['data'] ?? decoded) : decoded;
-        final dynamic itemsDynamic =
-            data is Map<String, dynamic> ? data['items'] : data;
+        final dynamic data = decoded is Map<String, dynamic>
+            ? (decoded['data'] ?? decoded)
+            : decoded;
+        final dynamic itemsDynamic = data is Map<String, dynamic>
+            ? data['items']
+            : data;
         final List<dynamic> items =
             (itemsDynamic as List<dynamic>?) ?? const <dynamic>[];
 
@@ -491,15 +536,13 @@ class CircleService {
       if (id.isEmpty) return null;
 
       final String circleId = (json['circle_id'] ?? '').toString();
-      final String reasonForJoining =
-          (json['reason_for_joining'] ?? '').toString();
+      final String reasonForJoining = (json['reason_for_joining'] ?? '')
+          .toString();
       final String status = (json['status'] ?? '').toString();
-      final String statusLabel =
-          (json['status_label'] ?? '').toString();
-      final String displayStatus =
-          (json['display_status'] ?? statusLabel).toString();
-      final String paymentStatus =
-          (json['payment_status'] ?? '').toString();
+      final String statusLabel = (json['status_label'] ?? '').toString();
+      final String displayStatus = (json['display_status'] ?? statusLabel)
+          .toString();
+      final String paymentStatus = (json['payment_status'] ?? '').toString();
 
       final String requestedAtRaw =
           (json['requested_at'] ?? json['created_at'] ?? '').toString();
@@ -537,21 +580,20 @@ class CircleService {
       final id = (json['id'] ?? json['circle_id'] ?? '').toString();
       if (id.isEmpty) return null;
 
-      final String name =
-          (json['name'] ?? json['title'] ?? 'Circle').toString();
+      final String name = (json['name'] ?? json['title'] ?? 'Circle')
+          .toString();
 
       // Prefer explicit tagline fields, otherwise derive a meaningful subtitle
       // from city + type or fall back to description.
-      String tagline =
-          (json['tagline'] ?? json['subtitle'] ?? '').toString();
+      String tagline = (json['tagline'] ?? json['subtitle'] ?? '').toString();
 
       final dynamic cityJson = json['city'];
       final String cityName = cityJson is Map<String, dynamic>
           ? (cityJson['name'] ?? '').toString()
           : '';
       final String type = (json['type'] ?? '').toString();
-      final String description =
-          (json['description'] ?? json['details'] ?? '').toString();
+      final String description = (json['description'] ?? json['details'] ?? '')
+          .toString();
 
       if (tagline.isEmpty) {
         final List<String> parts = [];
@@ -571,7 +613,8 @@ class CircleService {
           (json['banner_color'] ?? json['color'] ?? 'purple').toString();
       final String icon = (json['icon'] ?? 'project').toString();
 
-      final int memberCount = _parseInt(json['member_count']) ??
+      final int memberCount =
+          _parseInt(json['member_count']) ??
           _parseInt(json['members_count']) ??
           _parseInt(json['members']) ??
           0;
@@ -582,8 +625,6 @@ class CircleService {
                   '')
               .toString();
 
-
-
       final bool isJoined =
           json['is_member'] == true ||
           (json['member_status']?.toString().toLowerCase() == 'approved');
@@ -593,7 +634,9 @@ class CircleService {
       final dynamic dedJson = json['ded'] ?? json['industry_director'];
       final dynamic rankingJson = json['circle_ranking'];
       final dynamic cityObj = json['city'];
-      final List<dynamic> industryTags = json['industry_tags'] is List ? json['industry_tags'] : [];
+      final List<dynamic> industryTags = json['industry_tags'] is List
+          ? json['industry_tags']
+          : [];
 
       return CircleModel(
         id: id,
@@ -610,29 +653,56 @@ class CircleService {
         isJoined: isJoined,
         type: (json['type'] ?? '').toString(),
         country: (json['country'] ?? '').toString(),
-        industryTag: industryTags.isNotEmpty ? industryTags.join(', ') : (json['industry_tag'] ?? json['industry'] ?? '').toString(),
+        industryTag: industryTags.isNotEmpty
+            ? industryTags.join(', ')
+            : (json['industry_tag'] ?? json['industry'] ?? '').toString(),
         launchDate: (json['launch_date'] ?? '').toString(),
         meetingDate: (json['meeting_date'] ?? '').toString(),
         meetingRepeat: (json['meeting_repeat'] ?? '').toString(),
-        cityState: cityObj is Map<String, dynamic> 
-            ? '${cityObj['name'] ?? ''}, ${cityObj['state'] ?? ''}' 
+        cityState: cityObj is Map<String, dynamic>
+            ? '${cityObj['name'] ?? ''}, ${cityObj['state'] ?? ''}'
             : (json['city_state'] ?? json['location'] ?? '').toString(),
         cityName: cityObj is Map<String, dynamic>
             ? (cityObj['name'] ?? '').toString()
-            : (json['city_state'] ?? json['location'] ?? '').toString().split(',').first.trim(),
-        founderName: founderJson is Map<String, dynamic> ? (founderJson['display_name'] ?? founderJson['name'] ?? '') : (json['founder_name'] ?? '').toString(),
-        founderCity: founderJson is Map<String, dynamic> ? (founderJson['city'] ?? '') : (json['founder_city'] ?? '').toString(),
-        founderCompany: founderJson is Map<String, dynamic> ? (founderJson['company_name'] ?? '') : (json['founder_company'] ?? '').toString(),
-        directorName: directorJson is Map<String, dynamic> ? (directorJson['name'] ?? directorJson['display_name'] ?? '') : (json['director_name'] ?? '').toString(),
-        directorCity: directorJson is Map<String, dynamic> ? (directorJson['city'] ?? '') : (json['director_city'] ?? '').toString(),
-        directorCompany: directorJson is Map<String, dynamic> ? (directorJson['company_name'] ?? '') : (json['director_company'] ?? '').toString(),
-        industryDirectorName: dedJson is Map<String, dynamic> ? (dedJson['name'] ?? dedJson['display_name'] ?? '') : (json['industry_director_name'] ?? '').toString(),
-        industryDirectorCity: dedJson is Map<String, dynamic> ? (dedJson['city'] ?? '') : (json['industry_director_city'] ?? '').toString(),
-        industryDirectorCompany: dedJson is Map<String, dynamic> ? (dedJson['company_name'] ?? '') : (json['industry_director_company'] ?? '').toString(),
+            : (json['city_state'] ?? json['location'] ?? '')
+                  .toString()
+                  .split(',')
+                  .first
+                  .trim(),
+        founderName: founderJson is Map<String, dynamic>
+            ? (founderJson['display_name'] ?? founderJson['name'] ?? '')
+            : (json['founder_name'] ?? '').toString(),
+        founderCity: founderJson is Map<String, dynamic>
+            ? (founderJson['city'] ?? '')
+            : (json['founder_city'] ?? '').toString(),
+        founderCompany: founderJson is Map<String, dynamic>
+            ? (founderJson['company_name'] ?? '')
+            : (json['founder_company'] ?? '').toString(),
+        directorName: directorJson is Map<String, dynamic>
+            ? (directorJson['name'] ?? directorJson['display_name'] ?? '')
+            : (json['director_name'] ?? '').toString(),
+        directorCity: directorJson is Map<String, dynamic>
+            ? (directorJson['city'] ?? '')
+            : (json['director_city'] ?? '').toString(),
+        directorCompany: directorJson is Map<String, dynamic>
+            ? (directorJson['company_name'] ?? '')
+            : (json['director_company'] ?? '').toString(),
+        industryDirectorName: dedJson is Map<String, dynamic>
+            ? (dedJson['name'] ?? dedJson['display_name'] ?? '')
+            : (json['industry_director_name'] ?? '').toString(),
+        industryDirectorCity: dedJson is Map<String, dynamic>
+            ? (dedJson['city'] ?? '')
+            : (json['industry_director_city'] ?? '').toString(),
+        industryDirectorCompany: dedJson is Map<String, dynamic>
+            ? (dedJson['company_name'] ?? '')
+            : (json['industry_director_company'] ?? '').toString(),
         stage: (json['circle_stage'] ?? json['stage'] ?? '').toString(),
-        ranking: rankingJson is Map<String, dynamic> ? (rankingJson['rank'] ?? '').toString() : (json['ranking'] ?? '').toString(),
+        ranking: rankingJson is Map<String, dynamic>
+            ? (rankingJson['rank'] ?? '').toString()
+            : (json['ranking'] ?? '').toString(),
         medalRank: (json['medal_rank'] ?? json['rank'] ?? '').toString(),
-        isLeadershipMember: (json['current_user']?['is_leadership_member'] == true || 
+        isLeadershipMember:
+            (json['current_user']?['is_leadership_member'] == true ||
             json['current_user']?['is_leadership_member']?.toString() == '1' ||
             json['current_user']?['is_director'] == true ||
             json['current_user']?['is_director']?.toString() == '1' ||
@@ -642,7 +712,8 @@ class CircleService {
             json['is_leadership_member']?.toString() == '1' ||
             json['is_leader'] == true ||
             json['is_leader']?.toString() == '1'),
-        categories: (json['categories'] as List<dynamic>?)
+        categories:
+            (json['categories'] as List<dynamic>?)
                 ?.whereType<Map<String, dynamic>>()
                 .toList() ??
             const [],
@@ -662,10 +733,8 @@ class CircleService {
 
       final String name = (user['name'] ?? '').toString();
 
-      final String designation =
-          (user['designation'] ?? '').toString().trim();
-      final String company =
-          (user['company_name'] ?? '').toString().trim();
+      final String designation = (user['designation'] ?? '').toString().trim();
+      final String company = (user['company_name'] ?? '').toString().trim();
 
       String username = '';
       if (designation.isNotEmpty && company.isNotEmpty) {
@@ -676,8 +745,7 @@ class CircleService {
         username = company;
       }
 
-      final String avatar =
-          (user['profile_photo_url'] ?? '').toString();
+      final String avatar = (user['profile_photo_url'] ?? '').toString();
 
       final String? role = json['role']?.toString();
       final String? bio = user['membership_status']?.toString();
@@ -707,108 +775,114 @@ class CircleService {
   }
 
   List<CircleModel> get _sampleCircles => [
-        CircleModel(
-          id: '1',
-          name: 'Design Enthusiasts',
-          tagline: 'For creative minds',
-          bannerColor: 'purple',
-          icon: 'design',
-          memberCount: 12,
-          activityFrequency: '2/month',
-          description: 'A community for design lovers to share ideas, critique work, and stay updated on the latest trends in UI/UX and product design.',
-          activities: const [],
-          members: const [],
-          leaders: const [],
-          type: 'Professional',
-          country: 'India',
-          industryTag: 'Design & Tech',
-          launchDate: '12 Jan 2024',
-          meetingDate: 'Every Second Friday',
-          meetingRepeat: 'Monthly',
-          cityState: 'Ahmedabad, Gujarat',
-          founderName: 'Rajesh Sharma',
-          founderCity: 'Ahmedabad',
-          founderCompany: 'DesignLabs',
-          directorName: 'Amit Patel',
-          directorCity: 'Ahmedabad',
-          directorCompany: 'UnityApp',
-          industryDirectorName: 'Sanjay Varma',
-          industryDirectorCity: 'Mumbai',
-          industryDirectorCompany: 'CreativeCorp',
-          stage: 'Active',
-          ranking: 'Top Tier',
-        ),
-        CircleModel(
-          id: '2',
-          name: 'BuildCON Ahmedabad',
-          tagline: 'Ahmedabad • Private',
-          bannerColor: 'orange',
-          icon: 'flame',
-          memberCount: 22,
-          activityFrequency: 'Weekly',
-          description: 'The premier construction and infrastructure development circle for professionals in Ahmedabad.',
-          activities: const [],
-          members: const [],
-          leaders: const [],
-          type: 'Business',
-          country: 'India',
-          industryTag: 'Construction',
-          launchDate: '01 March 2023',
-          meetingDate: 'Every Wednesday',
-          meetingRepeat: 'Weekly',
-          cityState: 'Ahmedabad, Gujarat',
-          founderName: 'Vijay Rupani',
-          founderCity: 'Ahmedabad',
-          founderCompany: 'BuildWell Ltd',
-          directorName: 'Karan Shah',
-          directorCity: 'Ahmedabad',
-          directorCompany: 'UnityApp',
-          industryDirectorName: 'Hitesh Chauhan',
-          industryDirectorCity: 'Surat',
-          industryDirectorCompany: 'InfraGroup',
-          stage: 'Growth',
-          ranking: 'Platinum',
-        ),
-        CircleModel(
-          id: '3',
-          name: 'Weekend Warriors',
-          tagline: 'Adventure awaits',
-          bannerColor: 'green',
-          icon: 'nature',
-          memberCount: 23,
-          activityFrequency: '4/month',
-          description: 'Outdoor activities and adventures',
-          activities: const [],
-          members: const [],
-          leaders: const [],
-        ),
-        CircleModel(
-          id: '4',
-          name: 'Side-Project Hustlers',
-          tagline: 'Building on the side',
-          bannerColor: 'dark',
-          icon: 'project',
-          memberCount: 15,
-          activityFrequency: '3/month',
-          description: 'For side project enthusiasts',
-          activities: const [],
-          members: const [],
-          leaders: const [],
-        ),
-        CircleModel(
-          id: '5',
-          name: 'Book Lovers Unite',
-          tagline: 'Passionate readers community',
-          bannerColor: 'purple',
-          icon: 'book',
-          memberCount: 124,
-          activityFrequency: '2/month',
-          description:
-              'A vibrant community for passionate readers to connect and share insights.',
-          activities: const [],
-          members: const [],
-          leaders: const [],
-        ),
-      ];
-}
+    CircleModel(
+      id: '1',
+      name: 'Design Enthusiasts',
+      tagline: 'For creative minds',
+      bannerColor: 'purple',
+      icon: 'design',
+      memberCount: 12,
+      activityFrequency: '2/month',
+      description:
+          'A community for design lovers to share ideas, critique work, and stay updated on the latest trends in UI/UX and product design.',
+      activities: const [],
+      members: const [],
+      leaders: const [],
+      type: 'Professional',
+      country: 'India',
+      industryTag: 'Design & Tech',
+      launchDate: '12 Jan 2024',
+      meetingDate: 'Every Second Friday',
+      meetingRepeat: 'Monthly',
+      cityState: 'Ahmedabad, Gujarat',
+      founderName: 'Rajesh Sharma',
+      founderCity: 'Ahmedabad',
+      founderCompany: 'DesignLabs',
+      directorName: 'Amit Patel',
+      directorCity: 'Ahmedabad',
+      directorCompany: 'UnityApp',
+      industryDirectorName: 'Sanjay Varma',
+      industryDirectorCity: 'Mumbai',
+      industryDirectorCompany: 'CreativeCorp',
+      stage: 'Active',
+      ranking: 'Top Tier',
+    ),
+    CircleModel(
+      id: '2',
+      name: 'BuildCON Ahmedabad',
+      tagline: 'Ahmedabad • Private',
+      bannerColor: 'orange',
+      icon: 'flame',
+      memberCount: 22,
+      activityFrequency: 'Weekly',
+      description:
+          'The premier construction and infrastructure development circle for professionals in Ahmedabad.',
+      activities: const [],
+      members: const [],
+      leaders: const [],
+      type: 'Business',
+      country: 'India',
+      industryTag: 'Construction',
+      launchDate: '01 March 2023',
+      meetingDate: 'Every Wednesday',
+      meetingRepeat: 'Weekly',
+      cityState: 'Ahmedabad, Gujarat',
+      founderName: 'Vijay Rupani',
+      founderCity: 'Ahmedabad',
+      founderCompany: 'BuildWell Ltd',
+      directorName: 'Karan Shah',
+      directorCity: 'Ahmedabad',
+      directorCompany: 'UnityApp',
+      industryDirectorName: 'Hitesh Chauhan',
+      industryDirectorCity: 'Surat',
+      industryDirectorCompany: 'InfraGroup',
+      stage: 'Growth',
+      ranking: 'Platinum',
+    ),
+    CircleModel(
+      id: '3',
+      name: 'Weekend Warriors',
+      tagline: 'Adventure awaits',
+      bannerColor: 'green',
+      icon: 'nature',
+      memberCount: 23,
+      activityFrequency: '4/month',
+      description: 'Outdoor activities and adventures',
+      activities: const [],
+      members: const [],
+      leaders: const [],
+    ),
+    CircleModel(
+      id: '4',
+      name: 'Side-Project Hustlers',
+      tagline: 'Building on the side',
+      bannerColor: 'dark',
+      icon: 'project',
+      memberCount: 15,
+      activityFrequency: '3/month',
+      description: 'For side project enthusiasts',
+      activities: const [],
+      members: const [],
+      leaders: const [],
+    ),
+    CircleModel(
+      id: '5',
+      name: 'Book Lovers Unite',
+      tagline: 'Passionate readers community',
+      bannerColor: 'purple',
+      icon: 'book',
+      memberCount: 124,
+      activityFrequency: '2/month',
+      description:
+          'A vibrant community for passionate readers to connect and share insights.',
+      activities: const [],
+      members: const [],
+      leaders: const [],
+    ),
+  ];
 
+  void _logLongString(String text) {
+    final pattern = RegExp('.{1,800}');
+    pattern.allMatches(text).forEach((match) => debugPrint(match.group(0)));
+  }
+}

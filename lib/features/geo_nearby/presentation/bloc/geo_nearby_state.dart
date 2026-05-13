@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:unity/features/geo_nearby/domain/entities/geo_peer.dart';
 
 abstract class GeoNearbyState extends Equatable {
@@ -28,6 +29,9 @@ class GeoNearbySuccess extends GeoNearbyState {
   final GeoPeer? selectedPeer;
   final bool isVisible;
   final String? errorMessage;
+  final List<LatLng> polylinePoints;
+  final bool isShowingDirections;
+  final bool isNavigating;
 
   const GeoNearbySuccess({
     this.peers = const [],
@@ -35,6 +39,9 @@ class GeoNearbySuccess extends GeoNearbyState {
     this.selectedPeer,
     this.isVisible = true,
     this.errorMessage,
+    this.polylinePoints = const [],
+    this.isShowingDirections = false,
+    this.isNavigating = false,
   });
 
   GeoNearbySuccess copyWith({
@@ -43,16 +50,24 @@ class GeoNearbySuccess extends GeoNearbyState {
     GeoPeer? selectedPeer,
     bool? isVisible,
     String? errorMessage,
+    List<LatLng>? polylinePoints,
+    bool? isShowingDirections,
+    bool? isNavigating,
   }) {
     return GeoNearbySuccess(
       peers: peers ?? this.peers,
       userPosition: userPosition ?? this.userPosition,
-      selectedPeer: selectedPeer == null && this.selectedPeer != null ? this.selectedPeer : selectedPeer ?? this.selectedPeer,
+      selectedPeer: selectedPeer == null && this.selectedPeer != null
+          ? this.selectedPeer
+          : selectedPeer ?? this.selectedPeer,
       isVisible: isVisible ?? this.isVisible,
       errorMessage: errorMessage,
+      polylinePoints: polylinePoints ?? this.polylinePoints,
+      isShowingDirections: isShowingDirections ?? this.isShowingDirections,
+      isNavigating: isNavigating ?? this.isNavigating,
     );
   }
-  
+
   // Custom copyWith to allow setting selectedPeer to null
   GeoNearbySuccess clearSelection() {
     return GeoNearbySuccess(
@@ -61,11 +76,23 @@ class GeoNearbySuccess extends GeoNearbyState {
       selectedPeer: null,
       isVisible: isVisible,
       errorMessage: errorMessage,
+      polylinePoints: const [],
+      isShowingDirections: false,
+      isNavigating: false,
     );
   }
 
   @override
-  List<Object?> get props => [peers, userPosition, selectedPeer, isVisible, errorMessage];
+  List<Object?> get props => [
+        peers,
+        userPosition,
+        selectedPeer,
+        isVisible,
+        errorMessage,
+        polylinePoints,
+        isShowingDirections,
+        isNavigating,
+      ];
 }
 
 class GeoNearbyError extends GeoNearbyState {

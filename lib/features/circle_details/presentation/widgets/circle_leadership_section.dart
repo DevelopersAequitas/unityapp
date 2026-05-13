@@ -36,6 +36,15 @@ class CircleLeadershipSection extends StatelessWidget {
           city: circle.industryDirectorCity,
           company: circle.industryDirectorCompany,
         ),
+        if (circle.dedName.isNotEmpty) ...[
+          const Divider(height: 32),
+          CircleLeadershipDetail(
+            role: 'DED',
+            name: circle.dedName,
+            city: circle.dedCity,
+            company: circle.dedCompany,
+          ),
+        ],
       ],
     );
   }

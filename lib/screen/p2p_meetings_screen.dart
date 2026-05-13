@@ -21,7 +21,6 @@ class P2PMeetingsScreen extends StatefulWidget {
 
 class _P2PMeetingsScreenState extends State<P2PMeetingsScreen>
     with SingleTickerProviderStateMixin {
-  int _currentIndex = 3;
   late TabController _tabController;
   final TextEditingController _searchController = TextEditingController();
 
@@ -344,77 +343,6 @@ class _P2PMeetingsScreenState extends State<P2PMeetingsScreen>
     }
   }
 
-  P2PMeetingModel? _mapToMeetingModel(
-    Map<String, dynamic> item,
-    String currentUserId,
-  ) {
-    try {
-      final id = item['id']?.toString() ?? '';
-      final meetingDateStr = item['meeting_date']?.toString() ?? '';
-      final createdAtStr = item['created_at']?.toString() ?? '';
-
-      DateTime? meetingDate;
-      try {
-        meetingDate = DateTime.parse(meetingDateStr);
-      } catch (e) {
-        meetingDate = DateTime.now();
-      }
-
-      DateTime? createdAt;
-      try {
-        createdAt = DateTime.parse(createdAtStr);
-      } catch (e) {
-        createdAt = DateTime.now();
-      }
-
-      // Get peer user information
-      final peerUser = item['peer_user'] ?? item['user'] ?? {};
-      String peerUserId = '';
-      String peerUserName = 'Unknown';
-      String? peerDisplayName;
-      String? peerAvatar;
-
-      if (peerUser is Map<String, dynamic>) {
-        peerUserId = peerUser['id']?.toString() ?? '';
-        peerUserName = peerUser['username']?.toString() ?? 'Unknown';
-        peerDisplayName = peerUser['display_name']?.toString();
-        peerAvatar =
-            peerUser['profile_photo_url']?.toString() ??
-            peerUser['avatar']?.toString();
-      } else {
-        // Fallback: try direct fields
-        peerUserId = item['peer_user_id']?.toString() ?? '';
-      }
-
-      // Determine if initiated by current user
-      // Assuming the API includes user_id field for the initiator
-      final initiatorUserId =
-          item['user_id']?.toString() ?? item['created_by']?.toString() ?? '';
-      final isInitiatedByMe = initiatorUserId == currentUserId;
-
-      final avatar =
-          (peerAvatar != null &&
-              peerAvatar.isNotEmpty &&
-              peerAvatar.startsWith('http'))
-          ? peerAvatar
-          : defaultUserImage;
-
-      return P2PMeetingModel(
-        id: id,
-        peerUserId: peerUserId,
-        peerUserName: peerUserName,
-        peerDisplayName: peerDisplayName,
-        peerAvatar: avatar,
-        meetingDate: meetingDate,
-        meetingPlace: item['meeting_place']?.toString() ?? '',
-        remarks: item['remarks']?.toString() ?? '',
-        createdAt: createdAt,
-        isInitiatedByMe: isInitiatedByMe,
-      );
-    } catch (e) {
-      return null;
-    }
-  }
 
   List<P2PMeetingModel> _getFilteredInitiatedMeetings() {
     if (_searchController.text.isEmpty) {

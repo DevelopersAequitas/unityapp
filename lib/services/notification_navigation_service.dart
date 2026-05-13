@@ -1,16 +1,15 @@
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
+import 'package:unity/features/peers/presentation/screens/my_peers_screen.dart';
 
 import 'package:unity/main.dart' show rootNavigatorKey;
 import 'package:unity/models/chat_models.dart';
 import 'package:unity/screen/chat_screen.dart';
-import 'package:unity/screen/my_connections_screen.dart';
-import 'package:unity/screen/p2p_meetings_screen.dart';
 import 'package:unity/features/meetings/presentation/screens/meeting_schedule_screen.dart';
 import 'package:unity/features/notifications/presentation/screens/notification_screen.dart';
 import 'package:unity/screen/business_deals_screen.dart';
 import 'package:unity/screen/referrals_screen.dart';
-import 'package:unity/screen/circle_join_requests_screen.dart';
+import 'package:unity/features/circle_details/presentation/screens/circle_join_requests_screen.dart';
 import 'package:unity/screen/testimonials_screen.dart';
 import 'package:unity/features/requirements/presentation/screens/my_requirements_screen.dart';
 import 'package:unity/screen/register_visitor_history_screen.dart';
@@ -73,12 +72,13 @@ class NotificationNavigationService {
     // The backend typically sends one or more of these keys:
     //   type, notification_type, activity_type, notifiable_type
     final type = (data['type'] ?? '').toString().toLowerCase();
-    final notificationType =
-        (data['notification_type'] ?? '').toString().toLowerCase();
-    final activityType =
-        (data['activity_type'] ?? '').toString().toLowerCase();
-    final notifiableType =
-        (data['notifiable_type'] ?? '').toString().toLowerCase();
+    final notificationType = (data['notification_type'] ?? '')
+        .toString()
+        .toLowerCase();
+    final activityType = (data['activity_type'] ?? '').toString().toLowerCase();
+    final notifiableType = (data['notifiable_type'] ?? '')
+        .toString()
+        .toLowerCase();
 
     // Helper to check if any field contains a keyword.
     bool anyContains(String keyword) =>
@@ -100,22 +100,12 @@ class NotificationNavigationService {
       if (notificationType.contains('accepted')) {
         // "Connection Accepted" → open Connections tab (index 3)
         navigator.push(
-          MaterialPageRoute(
-            builder: (_) => const MyConnectionsScreen(
-              initialTabIndex: 3,
-              showOnlyConnections: true,
-            ),
-          ),
+          MaterialPageRoute(builder: (_) => const MyPeersScreen()),
         );
       } else {
         // "Connection Request" or generic → open Requests tab (index 2)
         navigator.push(
-          MaterialPageRoute(
-            builder: (_) => const MyConnectionsScreen(
-              initialTabIndex: 2,
-              showOnlyConnections: true,
-            ),
-          ),
+          MaterialPageRoute(builder: (_) => const MyPeersScreen()),
         );
       }
       return;
@@ -176,9 +166,7 @@ class NotificationNavigationService {
     // --- 9. Visitor Registration ---
     if (anyContains('visitor') || anyContains('register_visitor')) {
       navigator.push(
-        MaterialPageRoute(
-          builder: (_) => const RegisterVisitorHistoryScreen(),
-        ),
+        MaterialPageRoute(builder: (_) => const RegisterVisitorHistoryScreen()),
       );
       return;
     }
@@ -202,11 +190,13 @@ class NotificationNavigationService {
     Map<String, dynamic> data,
   ) async {
     final chatId = data['chat_id']?.toString();
-    final senderId = data['sender_id']?.toString() ??
-        data['user_id']?.toString();
+    final senderId =
+        data['sender_id']?.toString() ?? data['user_id']?.toString();
 
     if (chatId == null && senderId == null) {
-      debugPrint('[FCM-Nav] No chat_id or sender_id found, opening Notifications.');
+      debugPrint(
+        '[FCM-Nav] No chat_id or sender_id found, opening Notifications.',
+      );
       navigator.push(
         MaterialPageRoute(builder: (_) => const NotificationScreen()),
       );

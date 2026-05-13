@@ -115,6 +115,7 @@ class ProfileRepositoryImpl implements ProfileRepository {
     bool? willingToMentor,
     bool? openToCrossCityCollaboration,
     bool? openToSpeakingAtEvents,
+    List<ProfileMediaEntity>? media,
   }) async {
     await remoteDataSource.updateProfile(
       firstName: firstName,
@@ -172,6 +173,7 @@ class ProfileRepositoryImpl implements ProfileRepository {
       willingToMentor: willingToMentor,
       openToCrossCityCollaboration: openToCrossCityCollaboration,
       openToSpeakingAtEvents: openToSpeakingAtEvents,
+      media: media,
     );
   }
 

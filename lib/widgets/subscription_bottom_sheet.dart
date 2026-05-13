@@ -559,11 +559,7 @@ class _PlanCard extends StatelessWidget {
     // Has paise – keep two decimals.
     return '₹ ${plan.price.toStringAsFixed(2)}';
   }
-
-  String get _displayName {
-    return plan.name;
-  }
-
+  
   String get _durationText {
     final lowerName = plan.name.toLowerCase();
     if (lowerName.contains('1-month')) return '1 Month';
