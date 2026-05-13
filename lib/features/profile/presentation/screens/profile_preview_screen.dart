@@ -83,69 +83,63 @@ class ProfilePreviewScreen extends StatelessWidget {
                   Stack(
                     clipBehavior: Clip.none,
                     children: [
-                      Positioned.fill(
-                        child: Align(
-                          alignment: Alignment.topCenter,
-                          child: SizedBox(
-                            height: 22.h,
-                            width: double.infinity,
-                            child: DecoratedBox(
-                              decoration: BoxDecoration(
-                                gradient: LinearGradient(
-                                  begin: Alignment.centerLeft,
-                                  end: Alignment.centerRight,
-                                  colors: [
-                                    const Color(0xFFE8E4F5),
-                                    const Color(0xFFFFF4DC),
-                                  ],
-                                ),
-                              ),
+                      Positioned(
+                        left: 0,
+                        right: 0,
+                        top: 0,
+                        height: 22.h,
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.centerLeft,
+                              end: Alignment.centerRight,
+                              colors: [
+                                const Color(0xFFE8E4F5),
+                                const Color(0xFFFFF4DC),
+                              ],
                             ),
                           ),
                         ),
                       ),
                       Padding(
-                        padding: EdgeInsets.only(top: 1.5.h, bottom: 2.h),
-                        child: Transform.translate(
-                          offset: Offset(0, -0.8.h),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              _avatar(initials),
-                              SizedBox(height: 1.2.h),
-                              _membershipBadge(membershipLabel),
-                              SizedBox(height: 1.5.h),
-                              Text(
-                                fullName.toUpperCase(),
-                                textAlign: TextAlign.left,
-                                style: AppTypography.headingMedium.copyWith(
-                                  fontSize: 16.sp,
-                                  fontWeight: FontWeight.w800,
-                                  color: AppColor.black,
-                                  letterSpacing: 0.5,
-                                ),
+                        padding: EdgeInsets.only(top: 1.h, bottom: 2.h),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            _avatar(initials),
+                            SizedBox(height: 1.2.h),
+                            _membershipBadge(membershipLabel),
+                            SizedBox(height: 1.5.h),
+                            Text(
+                              fullName.toUpperCase(),
+                              textAlign: TextAlign.left,
+                              style: AppTypography.headingMedium.copyWith(
+                                fontSize: 16.sp,
+                                fontWeight: FontWeight.w800,
+                                color: AppColor.black,
+                                letterSpacing: 0.5,
                               ),
-                              if (location.isNotEmpty) ...[
-                                SizedBox(height: 0.8.h),
-                                Text(
-                                  location,
-                                  textAlign: TextAlign.left,
-                                  style: AppTypography.bodyMedium.copyWith(
-                                    color: _mutedGrey,
-                                    fontWeight: FontWeight.w400,
-                                  ),
-                                ),
-                              ],
-                              SizedBox(height: 1.h),
+                            ),
+                            if (location.isNotEmpty) ...[
+                              SizedBox(height: 0.8.h),
                               Text(
-                                bio,
+                                location,
                                 textAlign: TextAlign.left,
                                 style: AppTypography.bodyMedium.copyWith(
-                                  color: _mutedGrey.withValues(alpha: 0.95),
+                                  color: _mutedGrey,
+                                  fontWeight: FontWeight.w400,
                                 ),
                               ),
                             ],
-                          ),
+                            SizedBox(height: 1.h),
+                            Text(
+                              bio,
+                              textAlign: TextAlign.left,
+                              style: AppTypography.bodyMedium.copyWith(
+                                color: _mutedGrey.withValues(alpha: 0.95),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ],
@@ -215,32 +209,34 @@ class ProfilePreviewScreen extends StatelessWidget {
     );
   }
 
-  /// Orange pill — shows API `membership_status` (e.g. `free_peer`, `Unity Peer`).
+  /// Orange pill — shows API `membership_status` (e.g. `free_peer`).
   Widget _membershipBadge(String membershipStatusText) {
-    return Container(
-      padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 0.6.h),
-      decoration: BoxDecoration(
-        color: _badgeOrange,
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(Icons.perm_identity, color: Colors.white, size: 15.sp),
-          SizedBox(width: 1.5.w),
-          Flexible(
-            child: Text(
-              membershipStatusText,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: AppTypography.caption.copyWith(
-                color: Colors.white,
-                fontWeight: FontWeight.w600,
-                fontSize: 11.sp,
+    return ConstrainedBox(
+      constraints: BoxConstraints(maxWidth: 88.w),
+      child: Container(
+        padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 0.6.h),
+        decoration: BoxDecoration(
+          color: _badgeOrange,
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Row(
+          children: [
+            Icon(Icons.perm_identity, color: Colors.white, size: 15.sp),
+            SizedBox(width: 1.5.w),
+            Expanded(
+              child: Text(
+                membershipStatusText,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: AppTypography.caption.copyWith(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w600,
+                  fontSize: 11.sp,
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -406,7 +402,10 @@ class ProfilePreviewScreen extends StatelessWidget {
   String _bioLine(String name) {
     final about = (profile.about ?? '').trim();
     if (about.isNotEmpty) return about;
-    if (name != '—') return 'Hello, I am $name.';
+    if (name != '—') {
+      final n = name.toUpperCase();
+      return 'Hello, I am $n.';
+    }
     return 'Hello, I am…';
   }
 
