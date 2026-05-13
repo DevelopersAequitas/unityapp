@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:unity/features/collaborations/presentation/screens/find_build_collaborations_screen.dart';
 import 'package:unity/features/requirements/presentation/screens/my_requirements_screen.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
@@ -9,7 +10,6 @@ import 'package:unity/screen/business_deals_screen.dart';
 import 'package:unity/screen/p2p_meetings_screen.dart';
 import 'package:unity/screen/referrals_screen.dart';
 import 'package:unity/screen/testimonials_screen.dart';
-import 'package:unity/screen/find_build_collaborations_screen.dart';
 import 'package:unity/screen/claim_your_coin_screen.dart';
 import 'package:unity/screen/register_visitor_form_screen.dart';
 import 'package:unity/screen/add_impect_screen.dart';
@@ -31,12 +31,23 @@ Future<void> showActivitiesBottomSheet(BuildContext context) async {
       final bottomInset = mediaQuery.padding.bottom;
       final maxSheetHeight = screenHeight * 0.75;
 
-      final crossSpacing = (screenWidth * 0.018).clamp(5.0, 8.0);
+      double scaleFor(double base) {
+        final isSmallPhone = screenWidth < 360;
+        final isTablet = screenWidth >= 600 && screenWidth < 900;
+        final isLargeScreen = screenWidth >= 900;
+
+        if (isSmallPhone) return base * 0.85;
+        if (isLargeScreen) return base * 1.2;
+        if (isTablet) return base * 1.1;
+        return base;
+      }
+
+      final isFree = AccessControlService.isFreePeer;
+      final allowedTitles = {'Referral', 'Testimonial'};
 
       Future<void> onActivityTap(_ActivityDefinition activity) async {
         await AccessControlService.refreshFromServerIfPossible();
         if (AccessControlService.isFreePeer) {
-          final allowedTitles = {'Referral', 'Testimonial'};
           if (!allowedTitles.contains(activity.title)) {
             Navigator.of(sheetContext).pop();
             await showSubscriptionBottomSheet(context);
@@ -58,81 +69,96 @@ Future<void> showActivitiesBottomSheet(BuildContext context) async {
         });
       }
 
+      final itemWidth = (screenWidth - scaleFor(32)) / 3;
+      final itemHeight = itemWidth / 0.95;
+
       final activityGrid = Padding(
-        padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-        child: GridView.builder(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: 3,
-            mainAxisSpacing: crossSpacing,
-            crossAxisSpacing: crossSpacing,
-            childAspectRatio: 0.92,
-          ),
-          itemCount: _activities.length,
-          itemBuilder: (context, index) {
+        padding: EdgeInsets.symmetric(horizontal: scaleFor(16)),
+        child: Wrap(
+          children: List.generate(_activities.length, (index) {
             final activity = _activities[index];
-            return _ActivityCard(
-              icon: activity.icon,
-              title: activity.title,
-              gradientColors: activity.gradientColors,
-              assetIconPath: activity.assetIconPath,
-              onTap: () => onActivityTap(activity),
+            final isLocked = isFree && !allowedTitles.contains(activity.title);
+
+            return SizedBox(
+              width: itemWidth,
+              height: itemHeight,
+              child: _ActivityCard(
+                scaleFor: scaleFor,
+                icon: activity.icon,
+                title: activity.title,
+                gradientColors: activity.gradientColors,
+                assetIconPath: activity.assetIconPath,
+                isLocked: isLocked,
+                onTap: () => onActivityTap(activity),
+              ),
             );
-          },
+          }),
         ),
       );
 
       return ClipRRect(
         borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-        child: Material(
-          color: Colors.white,
+        child: Container(
+          decoration: const BoxDecoration(
+            color: Colors.white,
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [Colors.white, Color(0xFFF8FAFC)],
+            ),
+          ),
           child: ConstrainedBox(
             constraints: BoxConstraints(maxHeight: maxSheetHeight),
-            child: ListView(
-              shrinkWrap: true,
-              physics: const ClampingScrollPhysics(),
-              padding: EdgeInsets.only(bottom: bottomInset),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
               children: [
+                // Handle bar
                 Padding(
-                  padding: const EdgeInsets.only(top: 12, bottom: 4),
-                  child: Center(
-                    child: Container(
-                      width: 48,
-                      height: 4,
-                      decoration: BoxDecoration(
-                        color: Colors.grey.shade300,
-                        borderRadius: BorderRadius.circular(999),
-                      ),
+                  padding: const EdgeInsets.only(top: 12, bottom: 8),
+                  child: Container(
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: Colors.grey.shade300,
+                      borderRadius: BorderRadius.circular(2),
                     ),
                   ),
                 ),
+                // Header
                 Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 20,
-                    vertical: 8,
+                  padding: EdgeInsets.symmetric(
+                    horizontal: scaleFor(20),
+                    vertical: scaleFor(12),
                   ),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
-                        'Collabration Activities',
-                        style: AppTypography.title.bold.withColor(
-                          AppColor.textHeading,
-                        ),
+                        'Collaboration Activities',
+                        style: AppTypography.title.bold
+                            .withColor(AppColor.textHeading)
+                            .copyWith(fontSize: scaleFor(18)),
                       ),
                       IconButton(
-                        icon: const Icon(
-                          Icons.close,
-                          color: AppColor.textPrimary,
+                        visualDensity: VisualDensity.compact,
+                        icon: Icon(
+                          Icons.close_rounded,
+                          color: AppColor.textTertiary,
+                          size: scaleFor(22),
                         ),
                         onPressed: () => Navigator.of(sheetContext).pop(),
                       ),
                     ],
                   ),
                 ),
-                const SizedBox(height: 12),
-                activityGrid,
+                Flexible(
+                  child: ListView(
+                    shrinkWrap: true,
+                    physics: const BouncingScrollPhysics(),
+                    padding: EdgeInsets.only(bottom: bottomInset + 32),
+                    children: [activityGrid],
+                  ),
+                ),
               ],
             ),
           ),
@@ -170,7 +196,7 @@ const List<_ActivityDefinition> _activities = [
   ),
   _ActivityDefinition(
     icon: Icons.add_circle_outline,
-    title: 'Find & Build Collaborations',
+    title: 'Collaborations',
     gradientColors: [Color(0xFF2563EB), Color(0xFF7C3AED)],
     screen: FindBuildCollaborationsScreen(),
     refreshCoins: false,
@@ -211,8 +237,8 @@ const List<_ActivityDefinition> _activities = [
     refreshCoins: true,
   ),
   _ActivityDefinition(
-    icon: Icons.circle, // fallback, asset will be used
-    title: 'Claim Your Coin',
+    icon: Icons.circle,
+    title: 'Claim Coin',
     gradientColors: [Color(0xFF10B981), Color(0xFF22C55E)],
     screen: ClaimYourCoinScreen(),
     refreshCoins: true,
@@ -220,7 +246,7 @@ const List<_ActivityDefinition> _activities = [
   ),
   _ActivityDefinition(
     icon: Icons.person_pin_circle_rounded,
-    title: 'Register A Visitor',
+    title: 'Visitor Register',
     gradientColors: [Color(0xFF10B981), Color(0xFF059669)],
     screen: RegisterVisitorFormScreen(),
     refreshCoins: true,
@@ -228,113 +254,104 @@ const List<_ActivityDefinition> _activities = [
 ];
 
 class _ActivityCard extends StatelessWidget {
+  final double Function(double) scaleFor;
   final IconData icon;
   final String title;
   final List<Color> gradientColors;
   final VoidCallback onTap;
   final String? assetIconPath;
+  final bool isLocked;
 
   const _ActivityCard({
+    required this.scaleFor,
     required this.icon,
     required this.title,
     required this.gradientColors,
     required this.onTap,
+    required this.isLocked,
     this.assetIconPath,
   });
 
   @override
   Widget build(BuildContext context) {
-    final mediaQuery = MediaQuery.of(context);
-    final width = mediaQuery.size.width;
-    double scale(double base) => base * (width / 375).clamp(0.82, 1.02);
+    final effectiveColors = isLocked
+        ? [
+            AppColor.textTertiary.withValues(alpha: 0.15),
+            AppColor.textTertiary.withValues(alpha: 0.25),
+          ]
+        : gradientColors;
 
-    final double iconContainerSize = assetIconPath != null
-        ? scale(28)
-        : scale(26);
-    final double assetPadding = assetIconPath != null ? 0 : scale(3);
-    final double iconSize = scale(22).clamp(20, 24);
-    final double titleFontSize = scale(11).clamp(11, 12);
+    final effectiveIcon = isLocked ? Icons.lock_outline_rounded : icon;
+    final titleColor = isLocked ? AppColor.textSecondary : AppColor.textHeading;
 
     return Material(
       color: Colors.transparent,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(scale(11)),
-        splashColor: gradientColors[0].withValues(alpha: 0.15),
-        highlightColor: gradientColors[0].withValues(alpha: 0.08),
-        child: Padding(
-          padding: EdgeInsets.all(scale(1)),
-          child: Container(
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(scale(11)),
-              border: Border.all(
-                color: Colors.grey.shade100.withValues(alpha: 0.7),
-                width: 1,
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.02),
-                  blurRadius: scale(8),
-                  offset: Offset(0, scale(2)),
+        borderRadius: BorderRadius.circular(scaleFor(14)),
+        splashColor: effectiveColors[0].withValues(alpha: 0.1),
+        highlightColor: effectiveColors[0].withValues(alpha: 0.05),
+        child: Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Container(
+                width: scaleFor(52),
+                height: scaleFor(52),
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: effectiveColors,
+                  ),
+                  borderRadius: BorderRadius.circular(scaleFor(10)),
+                  boxShadow: isLocked
+                      ? null
+                      : [
+                          BoxShadow(
+                            color: effectiveColors[0].withValues(alpha: 0.2),
+                            blurRadius: scaleFor(10),
+                            offset: const Offset(0, 4),
+                          ),
+                        ],
                 ),
-              ],
-            ),
-            child: Padding(
-              padding: EdgeInsets.symmetric(
-                horizontal: scale(3),
-                vertical: scale(4),
-              ),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  Container(
-                    width: iconContainerSize,
-                    height: iconContainerSize,
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: gradientColors,
+                child: isLocked
+                    ? Icon(
+                        Icons.lock_outline_rounded,
+                        color: AppColor.textTertiary,
+                        size: scaleFor(24),
+                      )
+                    : assetIconPath != null
+                    ? Padding(
+                        padding: EdgeInsets.all(scaleFor(8)),
+                        child: Image.asset(assetIconPath!, fit: BoxFit.contain),
+                      )
+                    : Icon(
+                        effectiveIcon,
+                        color: Colors.white,
+                        size: scaleFor(26),
                       ),
-                      borderRadius: BorderRadius.circular(scale(8)),
-                      boxShadow: [
-                        BoxShadow(
-                          color: gradientColors[0].withValues(alpha: 0.16),
-                          blurRadius: scale(7),
-                          offset: Offset(0, scale(2)),
-                        ),
-                      ],
-                    ),
-                    child: assetIconPath != null
-                        ? Padding(
-                            padding: EdgeInsets.all(assetPadding),
-                            child: Image.asset(
-                              assetIconPath!,
-                              fit: BoxFit.contain,
-                            ),
-                          )
-                        : Icon(icon, color: Colors.white, size: iconSize),
-                  ),
-                  SizedBox(height: scale(6)),
-                  Text(
-                    title,
-                    textAlign: TextAlign.center,
-                    style: AppTypography.labelMedium.copyWith(
-                      fontWeight: FontWeight.w400,
-                      color: AppColor.textHeading,
-                      letterSpacing: -0.2,
-                      fontSize: titleFontSize,
-                      height: 1.12,
-                    ),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ],
               ),
-            ),
+              SizedBox(height: scaleFor(8)),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4.0),
+                child: Text(
+                  title,
+                  textAlign: TextAlign.center,
+                  style: AppTypography.labelMedium.copyWith(
+                    fontWeight: isLocked ? FontWeight.w400 : FontWeight.w600,
+                    color: titleColor,
+                    letterSpacing: -0.2,
+                    fontSize: scaleFor(13),
+                    height: 1.15,
+                  ),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ],
           ),
         ),
       ),

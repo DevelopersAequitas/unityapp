@@ -99,7 +99,8 @@ class CircleJoinRepositoryImpl implements CircleJoinRepository {
             categoriesDynamic = data['level4_categories'];
             isLevel4 = true;
           } else {
-            categoriesDynamic = data['available_categories'] ??
+            categoriesDynamic =
+                data['available_categories'] ??
                 data['categories'] ??
                 data['circle_categories'];
           }
@@ -111,21 +112,24 @@ class CircleJoinRepositoryImpl implements CircleJoinRepository {
       }
 
       if (categoriesDynamic is List) {
-        return categoriesDynamic.whereType<Map<String, dynamic>>().map<CircleCategoryEntity>((e) {
-          final model = CircleCategoryModel.fromJson(e);
-          if (isLevel4 && model.level == 0) {
-            // Force level 4 if we found it in the level4_categories list
-            return CircleCategoryModel(
-              id: model.id,
-              name: model.name,
-              slug: model.slug,
-              circleKey: model.circleKey,
-              level: 4,
-              children: model.children,
-            );
-          }
-          return model as CircleCategoryEntity;
-        }).toList();
+        return categoriesDynamic
+            .whereType<Map<String, dynamic>>()
+            .map<CircleCategoryEntity>((e) {
+              final model = CircleCategoryModel.fromJson(e);
+              if (isLevel4 && model.level == 0) {
+                // Force level 4 if we found it in the level4_categories list
+                return CircleCategoryModel(
+                  id: model.id,
+                  name: model.name,
+                  slug: model.slug,
+                  circleKey: model.circleKey,
+                  level: 4,
+                  children: model.children,
+                );
+              }
+              return model as CircleCategoryEntity;
+            })
+            .toList();
       }
     } catch (e) {
       debugPrint('Error parsing categories: $e');
@@ -134,7 +138,7 @@ class CircleJoinRepositoryImpl implements CircleJoinRepository {
   }
 
   @override
-  Future<bool> submitJoinRequest({
+  Future<String?> submitJoinRequest({
     required String circleId,
     required String reasonForJoining,
     int? level4CategoryId,
@@ -155,14 +159,34 @@ class CircleJoinRepositoryImpl implements CircleJoinRepository {
         body: body,
       );
 
+      final dynamic decoded = jsonDecode(response.body);
       if (response.statusCode == 200 || response.statusCode == 201) {
-        final dynamic decoded = jsonDecode(response.body);
         if (decoded is Map<String, dynamic>) {
-          return decoded['success'] == true || decoded['status'] == 'success';
+          final isSuccess =
+              decoded['success'] == true || decoded['status'] == 'success';
+          return isSuccess ? null : (decoded['message'] ?? 'Submission failed');
         }
-        return false;
+        return 'Invalid response from server';
+      } else {
+        if (decoded is Map<String, dynamic>) {
+          // Check for specific validation errors as requested by the user
+          if (decoded['errors'] != null &&
+              decoded['errors'] is Map<String, dynamic>) {
+            final errors = decoded['errors'] as Map<String, dynamic>;
+            // Take the first error message found in the errors map
+            for (var key in errors.keys) {
+              final errorList = errors[key];
+              if (errorList is List && errorList.isNotEmpty) {
+                return errorList.first.toString();
+              }
+            }
+          }
+          return decoded['message'] ?? 'Validation failed';
+        }
+        return 'Server error: ${response.statusCode}';
       }
-    } catch (_) {}
-    return false;
+    } catch (e) {
+      return 'An unexpected error occurred: $e';
+    }
   }
 }

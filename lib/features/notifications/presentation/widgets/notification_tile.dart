@@ -16,129 +16,105 @@ class NotificationTile extends StatelessWidget {
     required this.onLongPress,
   });
 
-  String _formatDate(String? iso) {
-    if (iso == null || iso.trim().isEmpty) return '—';
+  String _formatTime(String? iso) {
+    if (iso == null || iso.trim().isEmpty) return '';
     try {
       final dt = DateTime.parse(iso).toLocal();
-      return DateFormat('dd, MMM, yyyy').format(dt);
+      return DateFormat('hh:mm a').format(dt);
     } catch (_) {
-      return iso;
+      return '';
     }
-  }
-
-  IconData _getIcon() {
-    if (item.isMessage) return Icons.chat_bubble_outline_rounded;
-    if (item.isMeetingNotification) return Icons.calendar_today_rounded;
-    final type = item.type.toLowerCase();
-    if (type.contains('connection')) return Icons.person_add_outlined;
-    if (type.contains('circle')) return Icons.group_outlined;
-    if (type.contains('business')) return Icons.business_center_outlined;
-    if (type.contains('referral')) return Icons.card_giftcard_rounded;
-    return Icons.notifications_none_rounded;
-  }
-
-  Color _getIconColor() {
-    if (item.isMessage) return Colors.blue;
-    if (item.isMeetingNotification) return Colors.orange;
-    final type = item.type.toLowerCase();
-    if (type.contains('connection')) return Colors.teal;
-    if (type.contains('circle')) return Colors.purple;
-    return AppColor.primary;
   }
 
   @override
   Widget build(BuildContext context) {
-    final iconColor = _getIconColor();
+    final Color blueAccent = const Color(0xFF3F51B5);
+    final bool isUnread = !item.isRead;
 
     return InkWell(
       onTap: onTap,
       onLongPress: onLongPress,
-      borderRadius: BorderRadius.circular(14),
       child: Container(
-        margin: const EdgeInsets.only(bottom: 8),
-        padding: const EdgeInsets.all(12),
+        margin: const EdgeInsets.only(bottom: 12),
+        padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: item.isRead ? Colors.white : iconColor.withValues(alpha: 0.04),
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(
-            color: item.isRead
-                ? AppColor.cardBorder
-                : iconColor.withValues(alpha: 0.1),
-          ),
-          boxShadow: item.isRead
-              ? null
-              : [
-                  BoxShadow(
-                    color: iconColor.withValues(alpha: 0.05),
-                    blurRadius: 10,
-                    offset: const Offset(0, 4),
-                  ),
-                ],
-        ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: iconColor.withValues(alpha: 0.1),
-                shape: BoxShape.circle,
-              ),
-              child: Icon(_getIcon(), color: iconColor, size: 20),
+          color: isUnread ? const Color(0xFFF0F3FF) : Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.03),
+              blurRadius: 10,
+              offset: const Offset(0, 4),
             ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
+          ],
+        ),
+        child: Stack(
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Icon Container
+                Container(
+                  width: 48,
+                  height: 48,
+                  decoration: const BoxDecoration(
+                    color: Colors.white,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Center(
+                    child: Icon(
+                      Icons.notifications_active,
+                      color: blueAccent,
+                      size: 24,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 16),
+                // Content
+                Expanded(
+                  child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Expanded(
-                        child: Text(
-                          item.title,
-                          style: AppTypography.titleSmall.copyWith(
-                            color: AppColor.textHeading,
-                            fontWeight: item.isRead
-                                ? FontWeight.w500
-                                : FontWeight.w700,
-                            fontSize: 14,
-                          ),
+                      Text(
+                        item.title,
+                        style: AppTypography.bodyLarge.semiBold.copyWith(
+                          color: AppColor.textPrimary,
+                          fontSize: 15,
                         ),
                       ),
-                      const SizedBox(width: 8),
+                      const SizedBox(height: 6),
                       Text(
-                        _formatDate(item.createdAt),
-                        style: AppTypography.captionSmall.withColor(
+                        item.body,
+                        style: AppTypography.bodyMedium.withColor(
                           AppColor.textSecondary,
                         ),
-                        textAlign: TextAlign.right,
                       ),
-                      if (!item.isRead) ...[
-                        const SizedBox(width: 6),
-                        Container(
-                          width: 6,
-                          height: 6,
-                          decoration: BoxDecoration(
-                            color: iconColor,
-                            shape: BoxShape.circle,
-                          ),
+                      const SizedBox(height: 12),
+                      Text(
+                        _formatTime(item.createdAt),
+                        style: AppTypography.bodySmall.withColor(
+                          AppColor.textSecondary.withValues(alpha: 0.7),
                         ),
-                      ],
+                      ),
                     ],
                   ),
-                  const SizedBox(height: 4),
-                  Text(
-                    item.body,
-                    style: AppTypography.bodySmall
-                        .withColor(AppColor.textSecondary)
-                        .copyWith(height: 1.3),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ],
-              ),
+                ),
+              ],
             ),
+            // Unread dot
+            if (isUnread)
+              Positioned(
+                top: 0,
+                right: 0,
+                child: Container(
+                  width: 8,
+                  height: 8,
+                  decoration: const BoxDecoration(
+                    color: Colors.red,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+              ),
           ],
         ),
       ),

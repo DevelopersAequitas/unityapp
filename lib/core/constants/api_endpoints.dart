@@ -2,6 +2,7 @@ class ApiEndpoints {
   ApiEndpoints._();
 
   static const String baseUrl = 'https://peersunity.com/api/v1';
+  static const String googleMapsApiKey = 'AIzaSyA8U8rrNjyb8mESEltLkwXysxUXn6gVPQ4';
 
   // Auth
   static const String login = '/login';
@@ -70,4 +71,9 @@ class ApiEndpoints {
   static const String updateLocation = '/geo/update-location';
   static const String geoVisibility = '/geo/visibility';
   static const String nearbyPeers = '/geo/nearby-peers';
+
+  // Collaborations
+  static const String industriesTree = '/industries/tree';
+  static const String collaborationTypes = '/collaboration-types';
+  static const String collaborations = '/collaborations';
 }

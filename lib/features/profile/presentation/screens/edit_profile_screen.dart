@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:unity/core/constants/api_endpoints.dart';
 import 'package:unity/features/profile/presentation/bloc/edit_profile_bloc.dart';
 import 'package:unity/features/profile/presentation/widgets/edit_profile/edit_profile_business_section.dart';
 import 'package:unity/features/profile/presentation/widgets/edit_profile/edit_profile_images_section.dart';
@@ -9,6 +10,8 @@ import 'package:unity/features/profile/presentation/widgets/edit_profile/edit_pr
 import 'package:unity/features/profile/presentation/widgets/edit_profile/edit_profile_skills_interests_section.dart';
 import 'package:unity/features/profile/presentation/widgets/edit_profile/edit_profile_social_links_section.dart';
 import 'package:unity/features/profile/presentation/widgets/edit_profile/edit_profile_professional_goals_section.dart';
+import 'package:unity/features/profile/presentation/widgets/edit_profile/edit_profile_intro_video_section.dart';
+import 'package:unity/features/profile/domain/entities/profile_entity.dart';
 import 'package:unity/features/profile/domain/usecases/update_profile_usecase.dart';
 import 'package:unity/features/profile/domain/usecases/upload_profile_file_usecase.dart';
 import 'package:unity/features/profile/domain/usecases/download_image_usecase.dart';
@@ -54,7 +57,7 @@ class _EditProfileForm extends StatefulWidget {
 
 class _EditProfileFormState extends State<_EditProfileForm> {
   final _formKey = GlobalKey<FormState>();
-  
+
   // Controllers
   late TextEditingController _firstNameController;
   late TextEditingController _lastNameController;
@@ -70,7 +73,7 @@ class _EditProfileFormState extends State<_EditProfileForm> {
   late TextEditingController _facebookController;
   late TextEditingController _instagramController;
   late TextEditingController _websiteController;
-  
+
   // New Business Controllers
   late TextEditingController _businessTypeController;
   late TextEditingController _businessSubCategoryController;
@@ -100,23 +103,25 @@ class _EditProfileFormState extends State<_EditProfileForm> {
   late List<String> _businessKeywords;
   late List<String> _industriesOfInterest;
   late List<String> _collaborationGoals;
-  
+
   String? _selectedGender;
   String? _preferredLanguage;
   String? _contactVisibility;
   DateTime? _selectedDate;
-  
+
   // Toggles
   bool _willingToMentor = false;
   bool _openToCrossCityCollaboration = false;
   bool _openToSpeakingAtEvents = false;
-  
+
   // Image State
   File? _selectedProfileImage;
   File? _selectedCoverImage;
   String? _selectedDefaultCoverUrl;
   String? _profilePhotoId;
   String? _coverPhotoId;
+  String? _introVideoId;
+  File? _selectedIntroVideo;
 
   final ImagePicker _picker = ImagePicker();
 
@@ -133,28 +138,52 @@ class _EditProfileFormState extends State<_EditProfileForm> {
     _companyNameController = TextEditingController(text: p.companyName);
     _designationController = TextEditingController(text: p.designation);
     _aboutController = TextEditingController(text: p.about);
-    _experienceYearsController = TextEditingController(text: p.experienceYears?.toString() ?? '');
-    _experienceSummaryController = TextEditingController(text: p.experienceSummary);
+    _experienceYearsController = TextEditingController(
+      text: p.experienceYears?.toString() ?? '',
+    );
+    _experienceSummaryController = TextEditingController(
+      text: p.experienceSummary,
+    );
     _cityController = TextEditingController(text: p.city ?? p.location);
     _stateController = TextEditingController(text: p.state);
     _countryController = TextEditingController(text: p.country);
-    _linkedinController = TextEditingController(text: p.socialLinks?.linkedin ?? p.linkedinProfile);
-    _facebookController = TextEditingController(text: p.socialLinks?.facebook ?? p.facebookProfile);
-    _instagramController = TextEditingController(text: p.socialLinks?.instagram ?? p.instagramHandle);
-    _websiteController = TextEditingController(text: p.socialLinks?.website ?? p.otherWebsite);
+    _linkedinController = TextEditingController(
+      text: p.socialLinks?.linkedin ?? p.linkedinProfile,
+    );
+    _facebookController = TextEditingController(
+      text: p.socialLinks?.facebook ?? p.facebookProfile,
+    );
+    _instagramController = TextEditingController(
+      text: p.socialLinks?.instagram ?? p.instagramHandle,
+    );
+    _websiteController = TextEditingController(
+      text: p.socialLinks?.website ?? p.otherWebsite,
+    );
 
     _businessTypeController = TextEditingController(text: p.businessType);
-    _businessSubCategoryController = TextEditingController(text: p.businessSubCategory);
+    _businessSubCategoryController = TextEditingController(
+      text: p.businessSubCategory,
+    );
     _companyTypeController = TextEditingController(text: p.companyType);
-    _yearOfEstablishmentController = TextEditingController(text: p.yearOfEstablishment?.toString() ?? '');
-    _annualRevenueRangeController = TextEditingController(text: p.annualRevenueRange);
-    _numberOfEmployeesController = TextEditingController(text: p.numberOfEmployees);
+    _yearOfEstablishmentController = TextEditingController(
+      text: p.yearOfEstablishment?.toString() ?? '',
+    );
+    _annualRevenueRangeController = TextEditingController(
+      text: p.annualRevenueRange,
+    );
+    _numberOfEmployeesController = TextEditingController(
+      text: p.numberOfEmployees,
+    );
     _gstNumberController = TextEditingController(text: p.gstNumber);
     _businessWebsiteController = TextEditingController(text: p.businessWebsite);
     _superpowerController = TextEditingController(text: p.superpower);
-    _productsServicesOfferedController = TextEditingController(text: p.productsServicesOffered);
+    _productsServicesOfferedController = TextEditingController(
+      text: p.productsServicesOffered,
+    );
     _secondaryMobileController = TextEditingController(text: p.secondaryMobile);
-    _preferredMeetingFormatController = TextEditingController(text: p.preferredMeetingFormat);
+    _preferredMeetingFormatController = TextEditingController(
+      text: p.preferredMeetingFormat,
+    );
     _twitterHandleController = TextEditingController(text: p.twitterHandle);
     _youtubeChannelController = TextEditingController(text: p.youtubeChannel);
     _businessAddressController = TextEditingController(text: p.businessAddress);
@@ -175,13 +204,16 @@ class _EditProfileFormState extends State<_EditProfileForm> {
     _preferredLanguage = p.preferredLanguage;
     _contactVisibility = p.contactVisibility;
     _selectedDate = p.dob;
-    
+
     _willingToMentor = p.willingToMentor;
     _openToCrossCityCollaboration = p.openToCrossCityCollaboration;
     _openToSpeakingAtEvents = p.openToSpeakingAtEvents;
 
     _profilePhotoId = p.profilePhotoId;
     _coverPhotoId = p.coverPhotoId;
+
+    final introMedia = p.media.where((m) => m.type == 'video').firstOrNull;
+    _introVideoId = introMedia?.id;
   }
 
   @override
@@ -228,13 +260,17 @@ class _EditProfileFormState extends State<_EditProfileForm> {
 
     final croppedFile = await ImageCropper().cropImage(
       sourcePath: pickedFile.path,
-      aspectRatio: isProfile ? const CropAspectRatio(ratioX: 1, ratioY: 1) : const CropAspectRatio(ratioX: 16, ratioY: 4),
+      aspectRatio: isProfile
+          ? const CropAspectRatio(ratioX: 1, ratioY: 1)
+          : const CropAspectRatio(ratioX: 16, ratioY: 4),
       uiSettings: [
         AndroidUiSettings(
           toolbarTitle: 'Crop Image',
           toolbarColor: AppColor.buttonbackgroundcolor,
           toolbarWidgetColor: Colors.white,
-          initAspectRatio: isProfile ? CropAspectRatioPreset.square : CropAspectRatioPreset.ratio16x9,
+          initAspectRatio: isProfile
+              ? CropAspectRatioPreset.square
+              : CropAspectRatioPreset.ratio16x9,
           lockAspectRatio: true,
         ),
         IOSUiSettings(title: 'Crop Image'),
@@ -254,73 +290,102 @@ class _EditProfileFormState extends State<_EditProfileForm> {
         }
       });
       if (mounted) {
-        context.read<EditProfileBloc>().add(UploadImageEvent(file: file, isProfilePhoto: isProfile));
+        context.read<EditProfileBloc>().add(
+          UploadImageEvent(file: file, isProfilePhoto: isProfile),
+        );
       }
+    }
+  }
+
+  Future<void> _pickVideo() async {
+    final pickedFile = await _picker.pickVideo(source: ImageSource.gallery);
+    if (pickedFile == null) return;
+
+    final file = File(pickedFile.path);
+    setState(() {
+      _selectedIntroVideo = file;
+      _introVideoId = null;
+    });
+    if (mounted) {
+      context.read<EditProfileBloc>().add(
+        UploadImageEvent(file: file, isProfilePhoto: false),
+      ); // We'll repurpose this or add a new event
     }
   }
 
   void _submit() {
     if (!_formKey.currentState!.validate()) return;
-    
-    context.read<EditProfileBloc>().add(SubmitProfileEvent(
-      firstName: _firstNameController.text.trim(),
-      lastName: _lastNameController.text.trim(),
-      companyName: _companyNameController.text.trim(),
-      designation: _designationController.text.trim(),
-      about: _aboutController.text.trim(),
-      gender: _selectedGender ?? '',
-      dob: _selectedDate ?? DateTime.now(),
-      experienceYears: int.tryParse(_experienceYearsController.text) ?? 0,
-      experienceSummary: _experienceSummaryController.text.trim(),
-      city: _cityController.text.trim(),
-      skills: _skills,
-      interests: _interests,
-      linkedin: _linkedinController.text.trim(),
-      facebook: _facebookController.text.trim(),
-      instagram: _instagramController.text.trim(),
-      website: _websiteController.text.trim(),
-      profilePhotoId: _profilePhotoId,
-      coverPhotoId: _coverPhotoId,
-      
-      // New fields
-      businessType: _businessTypeController.text.trim(),
-      state: _stateController.text.trim(),
-      country: _countryController.text.trim(),
-      preferredLanguage: _preferredLanguage,
-      businessSubCategory: _businessSubCategoryController.text.trim(),
-      companyType: _companyTypeController.text.trim(),
-      yearOfEstablishment: int.tryParse(_yearOfEstablishmentController.text),
-      annualRevenueRange: _annualRevenueRangeController.text.trim(),
-      numberOfEmployees: _numberOfEmployeesController.text.trim(),
-      gstNumber: _gstNumberController.text.trim(),
-      businessWebsite: _businessWebsiteController.text.trim(),
-      superpower: _superpowerController.text.trim(),
-      iCanHelpWith: _iCanHelpWith,
-      iAmLookingFor: _iAmLookingFor,
-      businessKeywords: _businessKeywords,
-      productsServicesOffered: _productsServicesOfferedController.text.trim(),
-      secondaryMobile: _secondaryMobileController.text.trim(),
-      linkedinProfile: _linkedinController.text.trim(),
-      instagramHandle: _instagramController.text.trim(),
-      twitterHandle: _twitterHandleController.text.trim(),
-      facebookProfile: _facebookController.text.trim(),
-      youtubeChannel: _youtubeChannelController.text.trim(),
-      otherWebsite: _websiteController.text.trim(),
-      contactVisibility: _contactVisibility ?? 'connections',
-      businessAddress: _businessAddressController.text.trim(),
-      businessCity: _businessCityController.text.trim(),
-      businessState: _businessStateController.text.trim(),
-      businessPincode: _businessPincodeController.text.trim(),
-      businessCountry: _businessCountryController.text.trim(),
-      googleMapsLatitude: widget.profile.googleMapsLatitude,
-      googleMapsLongitude: widget.profile.googleMapsLongitude,
-      industriesOfInterest: _industriesOfInterest,
-      collaborationGoals: _collaborationGoals,
-      preferredMeetingFormat: _preferredMeetingFormatController.text.trim(),
-      willingToMentor: _willingToMentor,
-      openToCrossCityCollaboration: _openToCrossCityCollaboration,
-      openToSpeakingAtEvents: _openToSpeakingAtEvents,
-    ));
+
+    context.read<EditProfileBloc>().add(
+      SubmitProfileEvent(
+        firstName: _firstNameController.text.trim(),
+        lastName: _lastNameController.text.trim(),
+        companyName: _companyNameController.text.trim(),
+        designation: _designationController.text.trim(),
+        about: _aboutController.text.trim(),
+        gender: _selectedGender ?? '',
+        dob: _selectedDate ?? DateTime.now(),
+        experienceYears: int.tryParse(_experienceYearsController.text) ?? 0,
+        experienceSummary: _experienceSummaryController.text.trim(),
+        city: _cityController.text.trim(),
+        skills: _skills,
+        interests: _interests,
+        linkedin: _linkedinController.text.trim(),
+        facebook: _facebookController.text.trim(),
+        instagram: _instagramController.text.trim(),
+        website: _websiteController.text.trim(),
+        profilePhotoId: _profilePhotoId,
+        coverPhotoId: _coverPhotoId,
+        media: _introVideoId != null
+            ? [
+                ProfileMediaEntity(
+                  id: _introVideoId!,
+                  type: 'video',
+                  url: '${ApiEndpoints.baseUrl}/files/$_introVideoId',
+                ),
+              ]
+            : [],
+
+        // New fields
+        businessType: _businessTypeController.text.trim(),
+        state: _stateController.text.trim(),
+        country: _countryController.text.trim(),
+        preferredLanguage: _preferredLanguage,
+        businessSubCategory: _businessSubCategoryController.text.trim(),
+        companyType: _companyTypeController.text.trim(),
+        yearOfEstablishment: int.tryParse(_yearOfEstablishmentController.text),
+        annualRevenueRange: _annualRevenueRangeController.text.trim(),
+        numberOfEmployees: _numberOfEmployeesController.text.trim(),
+        gstNumber: _gstNumberController.text.trim(),
+        businessWebsite: _businessWebsiteController.text.trim(),
+        superpower: _superpowerController.text.trim(),
+        iCanHelpWith: _iCanHelpWith,
+        iAmLookingFor: _iAmLookingFor,
+        businessKeywords: _businessKeywords,
+        productsServicesOffered: _productsServicesOfferedController.text.trim(),
+        secondaryMobile: _secondaryMobileController.text.trim(),
+        linkedinProfile: _linkedinController.text.trim(),
+        instagramHandle: _instagramController.text.trim(),
+        twitterHandle: _twitterHandleController.text.trim(),
+        facebookProfile: _facebookController.text.trim(),
+        youtubeChannel: _youtubeChannelController.text.trim(),
+        otherWebsite: _websiteController.text.trim(),
+        contactVisibility: _contactVisibility ?? 'connections',
+        businessAddress: _businessAddressController.text.trim(),
+        businessCity: _businessCityController.text.trim(),
+        businessState: _businessStateController.text.trim(),
+        businessPincode: _businessPincodeController.text.trim(),
+        businessCountry: _businessCountryController.text.trim(),
+        googleMapsLatitude: widget.profile.googleMapsLatitude,
+        googleMapsLongitude: widget.profile.googleMapsLongitude,
+        industriesOfInterest: _industriesOfInterest,
+        collaborationGoals: _collaborationGoals,
+        preferredMeetingFormat: _preferredMeetingFormatController.text.trim(),
+        willingToMentor: _willingToMentor,
+        openToCrossCityCollaboration: _openToCrossCityCollaboration,
+        openToSpeakingAtEvents: _openToSpeakingAtEvents,
+      ),
+    );
   }
 
   @override
@@ -336,11 +401,15 @@ class _EditProfileFormState extends State<_EditProfileForm> {
           setState(() {
             if (state.isProfilePhoto) {
               _profilePhotoId = state.fileId;
+            } else if (state.isProfilePhoto == false &&
+                _selectedIntroVideo != null) {
+              _introVideoId = state.fileId;
+              _selectedIntroVideo = null;
             } else {
               _coverPhotoId = state.fileId;
             }
           });
-          AppSnackBar.showSuccess(context, 'Image uploaded successfully');
+          AppSnackBar.showSuccess(context, 'Media uploaded successfully');
         } else if (state is ImageUploadError) {
           AppSnackBar.showError(context, state.message);
         }
@@ -351,9 +420,17 @@ class _EditProfileFormState extends State<_EditProfileForm> {
         bottomNavigationBar: _buildBottomBar(),
         body: BlocBuilder<EditProfileBloc, EditProfileState>(
           builder: (context, state) {
-            final isUploadingProfile = state is ImageUploading && state.isProfilePhoto;
-            final isUploadingCover = state is ImageUploading && !state.isProfilePhoto;
-            
+            final isUploadingProfile =
+                state is ImageUploading && state.isProfilePhoto;
+            final isUploadingCover =
+                state is ImageUploading &&
+                !state.isProfilePhoto &&
+                _selectedIntroVideo == null;
+            final isUploadingVideo =
+                state is ImageUploading &&
+                !state.isProfilePhoto &&
+                _selectedIntroVideo != null;
+
             return SingleChildScrollView(
               padding: EdgeInsets.fromLTRB(4.w, 2.h, 4.w, 15.h),
               child: Form(
@@ -368,8 +445,21 @@ class _EditProfileFormState extends State<_EditProfileForm> {
                       selectedDefaultCoverUrl: _selectedDefaultCoverUrl,
                       isUploadingProfile: isUploadingProfile,
                       isUploadingCover: isUploadingCover,
-                      onPickProfileImage: () => _showSourceDialog(isProfile: true),
-                      onPickCoverImage: () => _showSourceDialog(isProfile: false),
+                      onPickProfileImage: () =>
+                          _showSourceDialog(isProfile: true),
+                      onPickCoverImage: () =>
+                          _showSourceDialog(isProfile: false),
+                    ),
+                    SizedBox(height: 4.h),
+                    EditProfileIntroVideoSection(
+                      introVideoId: _introVideoId,
+                      selectedIntroVideo: _selectedIntroVideo,
+                      isUploading: isUploadingVideo,
+                      onPickVideo: _pickVideo,
+                      onRemoveVideo: () => setState(() {
+                        _introVideoId = null;
+                        _selectedIntroVideo = null;
+                      }),
                     ),
                     SizedBox(height: 4.h),
                     EditProfileBasicInfoSection(
@@ -382,15 +472,19 @@ class _EditProfileFormState extends State<_EditProfileForm> {
                       stateController: _stateController,
                       countryController: _countryController,
                       selectedGender: _selectedGender,
-                      onGenderChanged: (v) => setState(() => _selectedGender = v),
+                      onGenderChanged: (v) =>
+                          setState(() => _selectedGender = v),
                     ),
                     SizedBox(height: 4.h),
                     EditProfileBusinessSection(
                       businessTypeController: _businessTypeController,
-                      businessSubCategoryController: _businessSubCategoryController,
+                      businessSubCategoryController:
+                          _businessSubCategoryController,
                       companyTypeController: _companyTypeController,
-                      yearOfEstablishmentController: _yearOfEstablishmentController,
-                      annualRevenueRangeController: _annualRevenueRangeController,
+                      yearOfEstablishmentController:
+                          _yearOfEstablishmentController,
+                      annualRevenueRangeController:
+                          _annualRevenueRangeController,
                       numberOfEmployeesController: _numberOfEmployeesController,
                       gstNumberController: _gstNumberController,
                       businessWebsiteController: _businessWebsiteController,
@@ -401,29 +495,44 @@ class _EditProfileFormState extends State<_EditProfileForm> {
                     SizedBox(height: 4.h),
                     EditProfileProfessionalGoalsSection(
                       superpowerController: _superpowerController,
-                      productsServicesOfferedController: _productsServicesOfferedController,
-                      preferredMeetingFormatController: _preferredMeetingFormatController,
+                      productsServicesOfferedController:
+                          _productsServicesOfferedController,
+                      preferredMeetingFormatController:
+                          _preferredMeetingFormatController,
                       iCanHelpWith: _iCanHelpWith,
                       iAmLookingFor: _iAmLookingFor,
                       businessKeywords: _businessKeywords,
                       industriesOfInterest: _industriesOfInterest,
                       collaborationGoals: _collaborationGoals,
                       willingToMentor: _willingToMentor,
-                      openToCrossCityCollaboration: _openToCrossCityCollaboration,
+                      openToCrossCityCollaboration:
+                          _openToCrossCityCollaboration,
                       openToSpeakingAtEvents: _openToSpeakingAtEvents,
                       onAddHelp: (s) => setState(() => _iCanHelpWith.add(s)),
-                      onRemoveHelp: (i) => setState(() => _iCanHelpWith.removeAt(i)),
-                      onAddLookingFor: (s) => setState(() => _iAmLookingFor.add(s)),
-                      onRemoveLookingFor: (i) => setState(() => _iAmLookingFor.removeAt(i)),
-                      onAddKeyword: (s) => setState(() => _businessKeywords.add(s)),
-                      onRemoveKeyword: (i) => setState(() => _businessKeywords.removeAt(i)),
-                      onAddIndustry: (s) => setState(() => _industriesOfInterest.add(s)),
-                      onRemoveIndustry: (i) => setState(() => _industriesOfInterest.removeAt(i)),
-                      onAddGoal: (s) => setState(() => _collaborationGoals.add(s)),
-                      onRemoveGoal: (i) => setState(() => _collaborationGoals.removeAt(i)),
-                      onWillingToMentorChanged: (v) => setState(() => _willingToMentor = v),
-                      onOpenToCrossCityChanged: (v) => setState(() => _openToCrossCityCollaboration = v),
-                      onOpenToSpeakingChanged: (v) => setState(() => _openToSpeakingAtEvents = v),
+                      onRemoveHelp: (i) =>
+                          setState(() => _iCanHelpWith.removeAt(i)),
+                      onAddLookingFor: (s) =>
+                          setState(() => _iAmLookingFor.add(s)),
+                      onRemoveLookingFor: (i) =>
+                          setState(() => _iAmLookingFor.removeAt(i)),
+                      onAddKeyword: (s) =>
+                          setState(() => _businessKeywords.add(s)),
+                      onRemoveKeyword: (i) =>
+                          setState(() => _businessKeywords.removeAt(i)),
+                      onAddIndustry: (s) =>
+                          setState(() => _industriesOfInterest.add(s)),
+                      onRemoveIndustry: (i) =>
+                          setState(() => _industriesOfInterest.removeAt(i)),
+                      onAddGoal: (s) =>
+                          setState(() => _collaborationGoals.add(s)),
+                      onRemoveGoal: (i) =>
+                          setState(() => _collaborationGoals.removeAt(i)),
+                      onWillingToMentorChanged: (v) =>
+                          setState(() => _willingToMentor = v),
+                      onOpenToCrossCityChanged: (v) =>
+                          setState(() => _openToCrossCityCollaboration = v),
+                      onOpenToSpeakingChanged: (v) =>
+                          setState(() => _openToSpeakingAtEvents = v),
                     ),
                     SizedBox(height: 4.h),
                     EditProfileExperienceSection(
@@ -439,7 +548,8 @@ class _EditProfileFormState extends State<_EditProfileForm> {
                       onAddSkill: (s) => setState(() => _skills.add(s)),
                       onRemoveSkill: (i) => setState(() => _skills.removeAt(i)),
                       onAddInterest: (s) => setState(() => _interests.add(s)),
-                      onRemoveInterest: (i) => setState(() => _interests.removeAt(i)),
+                      onRemoveInterest: (i) =>
+                          setState(() => _interests.removeAt(i)),
                     ),
                     SizedBox(height: 4.h),
                     EditProfileSocialLinksSection(
@@ -450,7 +560,8 @@ class _EditProfileFormState extends State<_EditProfileForm> {
                       youtubeController: _youtubeChannelController,
                       websiteController: _websiteController,
                       contactVisibility: _contactVisibility,
-                      onVisibilityChanged: (v) => setState(() => _contactVisibility = v),
+                      onVisibilityChanged: (v) =>
+                          setState(() => _contactVisibility = v),
                     ),
                   ],
                 ),
@@ -474,11 +585,25 @@ class _EditProfileFormState extends State<_EditProfileForm> {
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColor.buttonbackgroundcolor,
                 minimumSize: Size(double.infinity, 6.h),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(1.5.h)),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(1.5.h),
+                ),
               ),
               child: isLoading
-                  ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2, valueColor: AlwaysStoppedAnimation(Colors.white)))
-                  : Text('Save Changes', style: AppTypography.titleSmall.semiBold.withColor(Colors.white)),
+                  ? const SizedBox(
+                      height: 20,
+                      width: 20,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        valueColor: AlwaysStoppedAnimation(Colors.white),
+                      ),
+                    )
+                  : Text(
+                      'Save Changes',
+                      style: AppTypography.titleSmall.semiBold.withColor(
+                        Colors.white,
+                      ),
+                    ),
             ),
           ),
         );
@@ -492,9 +617,31 @@ class _EditProfileFormState extends State<_EditProfileForm> {
       builder: (context) => SafeArea(
         child: Wrap(
           children: [
-            ListTile(leading: const Icon(Icons.camera_alt), title: const Text('Camera'), onTap: () { Navigator.pop(context); _pickImage(ImageSource.camera, isProfile: isProfile); }),
-            ListTile(leading: const Icon(Icons.photo_library), title: const Text('Gallery'), onTap: () { Navigator.pop(context); _pickImage(ImageSource.gallery, isProfile: isProfile); }),
-            if (!isProfile) ListTile(leading: const Icon(Icons.image), title: const Text('Default Covers'), onTap: () { Navigator.pop(context); _showDefaultCoverSelection(); }),
+            ListTile(
+              leading: const Icon(Icons.camera_alt),
+              title: const Text('Camera'),
+              onTap: () {
+                Navigator.pop(context);
+                _pickImage(ImageSource.camera, isProfile: isProfile);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_library),
+              title: const Text('Gallery'),
+              onTap: () {
+                Navigator.pop(context);
+                _pickImage(ImageSource.gallery, isProfile: isProfile);
+              },
+            ),
+            if (!isProfile)
+              ListTile(
+                leading: const Icon(Icons.image),
+                title: const Text('Default Covers'),
+                onTap: () {
+                  Navigator.pop(context);
+                  _showDefaultCoverSelection();
+                },
+              ),
           ],
         ),
       ),
@@ -528,12 +675,23 @@ class _EditProfileFormState extends State<_EditProfileForm> {
                       _selectedCoverImage = null;
                       _coverPhotoId = null;
                     });
-                    context.read<EditProfileBloc>().add(DownloadAndUploadImageEvent(url: defaultCovers[index], isProfilePhoto: false));
+                    context.read<EditProfileBloc>().add(
+                      DownloadAndUploadImageEvent(
+                        url: defaultCovers[index],
+                        isProfilePhoto: false,
+                      ),
+                    );
                   },
                   child: Container(
                     width: 40.w,
                     margin: EdgeInsets.only(right: 3.w),
-                    decoration: BoxDecoration(borderRadius: BorderRadius.circular(1.h), image: DecorationImage(image: NetworkImage(defaultCovers[index]), fit: BoxFit.cover)),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(1.h),
+                      image: DecorationImage(
+                        image: NetworkImage(defaultCovers[index]),
+                        fit: BoxFit.cover,
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -550,7 +708,14 @@ class _EditProfileFormState extends State<_EditProfileForm> {
       initialDate: _selectedDate ?? DateTime(2000),
       firstDate: DateTime(1950),
       lastDate: DateTime.now(),
-      builder: (context, child) => Theme(data: Theme.of(context).copyWith(colorScheme: const ColorScheme.light(primary: AppColor.buttonbackgroundcolor)), child: child!),
+      builder: (context, child) => Theme(
+        data: Theme.of(context).copyWith(
+          colorScheme: const ColorScheme.light(
+            primary: AppColor.buttonbackgroundcolor,
+          ),
+        ),
+        child: child!,
+      ),
     );
     if (picked != null) setState(() => _selectedDate = picked);
   }

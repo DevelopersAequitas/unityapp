@@ -1,12 +1,15 @@
 import 'dart:convert';
+import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:unity/core/constants/api_endpoints.dart';
 import 'package:unity/features/geo_nearby/data/models/geo_peer_model.dart';
 import 'package:unity/services/api_service.dart';
+import 'package:http/http.dart' as http;
 
 abstract class GeoNearbyRemoteDataSource {
   Future<void> updateLocation(double latitude, double longitude);
   Future<void> toggleVisibility(bool isVisible);
   Future<List<GeoPeerModel>> getNearbyPeers(double radiusKm, int limit);
+  Future<List<LatLng>> getDirections(LatLng origin, LatLng destination);
 }
 
 class GeoNearbyRemoteDataSourceImpl implements GeoNearbyRemoteDataSource {
@@ -71,6 +74,70 @@ class GeoNearbyRemoteDataSourceImpl implements GeoNearbyRemoteDataSource {
       print('Fetch peers error: $e');
       return [];
     }
+  }
+
+  @override
+  Future<List<LatLng>> getDirections(LatLng origin, LatLng destination) async {
+    try {
+      final url = 'https://maps.googleapis.com/maps/api/directions/json?'
+          'origin=${origin.latitude},${origin.longitude}'
+          '&destination=${destination.latitude},${destination.longitude}'
+          '&mode=driving'
+          '&key=${ApiEndpoints.googleMapsApiKey}';
+
+      final response = await http.get(Uri.parse(url));
+      print('Directions API Status: ${response.statusCode}');
+
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        print('Directions API Body Status: ${data['status']}');
+        if (data['status'] == 'OK') {
+          final polyline = data['routes'][0]['overview_polyline']['points'];
+          final points = _decodePolyline(polyline);
+          print('Successfully decoded ${points.length} road points');
+          return points;
+        } else {
+          print('Directions API Error: ${data['status']}');
+          if (data['error_message'] != null) {
+            print('Error Message: ${data['error_message']}');
+          }
+        }
+      }
+      return [];
+    } catch (e) {
+      print('Get directions error: $e');
+      return [];
+    }
+  }
+
+  List<LatLng> _decodePolyline(String encoded) {
+    List<LatLng> points = [];
+    int index = 0, len = encoded.length;
+    int lat = 0, lng = 0;
+
+    while (index < len) {
+      int b, shift = 0, result = 0;
+      do {
+        b = encoded.codeUnitAt(index++) - 63;
+        result |= (b & 0x1f) << shift;
+        shift += 5;
+      } while (b >= 0x20);
+      int dlat = ((result & 1) != 0 ? ~(result >> 1) : (result >> 1));
+      lat += dlat;
+
+      shift = 0;
+      result = 0;
+      do {
+        b = encoded.codeUnitAt(index++) - 63;
+        result |= (b & 0x1f) << shift;
+        shift += 5;
+      } while (b >= 0x20);
+      int dlng = ((result & 1) != 0 ? ~(result >> 1) : (result >> 1));
+      lng += dlng;
+
+      points.add(LatLng(lat / 1E5, lng / 1E5));
+    }
+    return points;
   }
 }
 

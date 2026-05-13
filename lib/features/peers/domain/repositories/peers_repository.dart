@@ -12,4 +12,6 @@ abstract class PeersRepository {
   Future<void> blockPeer(String userId);
   Future<void> unblockPeer(String userId);
   Future<Set<String>> getBlockedUserIds();
+  Future<String?> getCurrentUserId();
+  Future<Set<String>> getFollowingUserIds();
 }

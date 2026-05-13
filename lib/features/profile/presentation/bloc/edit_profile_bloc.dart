@@ -2,6 +2,7 @@ import 'dart:io';
 import 'package:equatable/equatable.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:unity/features/profile/domain/entities/profile_entity.dart';
 import 'package:unity/features/profile/domain/usecases/update_profile_usecase.dart';
 import 'package:unity/features/profile/domain/usecases/upload_profile_file_usecase.dart';
 import 'package:unity/features/profile/domain/usecases/download_image_usecase.dart'; 
@@ -71,6 +72,7 @@ class SubmitProfileEvent extends EditProfileEvent {
   final bool willingToMentor;
   final bool openToCrossCityCollaboration;
   final bool openToSpeakingAtEvents;
+  final List<ProfileMediaEntity>? media;
 
   const SubmitProfileEvent({
     required this.firstName,
@@ -128,6 +130,7 @@ class SubmitProfileEvent extends EditProfileEvent {
     this.willingToMentor = false,
     this.openToCrossCityCollaboration = false,
     this.openToSpeakingAtEvents = false,
+    this.media,
   });
 
   @override
@@ -145,6 +148,7 @@ class SubmitProfileEvent extends EditProfileEvent {
     googleMapsLatitude, googleMapsLongitude, industriesOfInterest,
     collaborationGoals, preferredMeetingFormat, willingToMentor,
     openToCrossCityCollaboration, openToSpeakingAtEvents,
+    media,
   ];
 }
 
@@ -294,6 +298,7 @@ class EditProfileBloc extends Bloc<EditProfileEvent, EditProfileState> {
         willingToMentor: event.willingToMentor,
         openToCrossCityCollaboration: event.openToCrossCityCollaboration,
         openToSpeakingAtEvents: event.openToSpeakingAtEvents,
+        media: event.media,
       );
       debugPrint('✅ Profile updated successfully');
       emit(const EditProfileSuccess('Profile updated successfully!'));

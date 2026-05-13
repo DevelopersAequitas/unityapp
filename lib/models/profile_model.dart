@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+ import 'package:flutter/material.dart';
+import 'package:unity/features/profile/domain/entities/profile_entity.dart';
 
 class UserProfile {
   final String id;
@@ -79,6 +80,9 @@ class UserProfile {
   final SocialLinks? socialLinks;
   final String? profilePhotoId;
   final String? coverPhotoId;
+  final List<ProfileMediaEntity> media;
+  final int coinsBalance;
+  final int lifeImpactedCount;
   
   /// From API `membership_status` (e.g. `free_peer`, `member`).
   final String? membershipStatus;
@@ -164,6 +168,9 @@ class UserProfile {
     this.membershipEndsAt,
     this.medalRank,
     this.referralCode,
+    this.media = const [],
+    this.coinsBalance = 0,
+    this.lifeImpactedCount = 0,
   });
 
   // Check if profile is complete
@@ -273,6 +280,9 @@ class UserProfile {
     DateTime? membershipEndsAt,
     String? medalRank,
     String? referralCode,
+    List<ProfileMediaEntity>? media,
+    int? coinsBalance,
+    int? lifeImpactedCount,
   }) {
     return UserProfile(
       id: id ?? this.id,
@@ -345,6 +355,9 @@ class UserProfile {
       membershipEndsAt: membershipEndsAt ?? this.membershipEndsAt,
       medalRank: medalRank ?? this.medalRank,
       referralCode: referralCode ?? this.referralCode,
+      media: media ?? this.media,
+      coinsBalance: coinsBalance ?? this.coinsBalance,
+      lifeImpactedCount: lifeImpactedCount ?? this.lifeImpactedCount,
     );
   }
 }

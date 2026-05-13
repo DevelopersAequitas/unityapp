@@ -1,12 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
-import 'package:unity/widgets/bottom_nav_bar.dart';
-import 'package:unity/features/home/presentation/screens/home_screen.dart';
-import 'package:unity/screen/my_connections_screen.dart';
-import 'package:unity/screen/create_post_screen.dart';
-import 'package:unity/screen/my_activity_screen.dart';
-import 'package:unity/features/highlights/presentation/screens/highlights_screen.dart';
 import 'package:unity/shared_widgets/shared_app_bar.dart';
 
 class ReferralReceivedFormScreen extends StatefulWidget {

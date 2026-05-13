@@ -22,7 +22,6 @@ import 'package:unity/screen/event_gallery_screen.dart';
 import 'package:unity/screen/invoice_list_screen.dart';
 import 'package:unity/screen/settings_screen.dart';
 import 'package:unity/screen/event_videos_screen.dart';
-import 'package:unity/screen/timeline_feed_screen.dart';
 import 'package:unity/shared_widgets/shared_app_bar.dart';
 import 'package:unity/utils/dialog_utils.dart';
 import 'package:url_launcher/url_launcher.dart';

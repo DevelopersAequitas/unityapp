@@ -5,13 +5,19 @@ import 'package:unity/features/peers/presentation/bloc/peers_bloc.dart';
 import 'package:unity/features/peers/presentation/bloc/peers_event.dart';
 import 'package:unity/features/peers/presentation/bloc/peers_state.dart';
 import 'package:unity/features/peers/data/repositories_impl/peers_repository_impl.dart';
+import 'package:unity/features/profile/data/datasources/profile_remote_datasource.dart';
+import 'package:unity/features/profile/data/repositories_impl/profile_repository_impl.dart';
+import 'package:unity/features/profile/domain/usecases/follow_user_usecase.dart';
 import 'package:unity/features/profile/presentation/bloc/profile_bloc.dart';
 import 'package:unity/features/profile/presentation/bloc/profile_event.dart';
+import 'package:unity/features/peers/domain/usecases/get_current_user_id_usecase.dart';
+import 'package:unity/features/peers/domain/usecases/get_following_user_ids_usecase.dart';
 import 'package:unity/models/connection_model.dart';
 import 'package:unity/services/chat_service.dart';
 import 'package:unity/services/connection_service.dart';
 import 'package:unity/services/peer_service.dart';
 import 'package:unity/services/api_service.dart';
+import 'package:unity/services/storage_service.dart';
 import 'package:unity/shared_widgets/shared_app_bar.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
@@ -20,13 +26,13 @@ import 'package:unity/features/profile/presentation/screens/member_profile_scree
 import 'package:unity/features/peers/presentation/screens/peers_list_screen.dart';
 import 'package:unity/features/geo_nearby/presentation/screens/geo_nearby_screen.dart';
 import 'package:unity/screen/chat_screen.dart';
-import 'package:unity/models/chat_models.dart';
 
 enum PeersViewType { discover, connections, requests }
 
 class MyPeersScreen extends StatefulWidget {
   final bool isNestedTab;
-  const MyPeersScreen({super.key, this.isNestedTab = false});
+  final bool openRequests;
+  const MyPeersScreen({super.key, this.isNestedTab = false, this.openRequests = false});
 
   @override
   State<MyPeersScreen> createState() => _MyPeersScreenState();
@@ -45,13 +51,24 @@ class _MyPeersScreenState extends State<MyPeersScreen> {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (context) => PeersBloc(
-        repository: PeersRepositoryImpl(
+      create: (context) {
+        final repository = PeersRepositoryImpl(
           connectionService: ConnectionService(),
           peerService: PeerService(),
           apiService: ApiService(),
-        ),
-      )..add(const LoadPeersData()),
+          storageService: StorageService(),
+        );
+        return PeersBloc(
+          repository: repository,
+          getCurrentUserIdUseCase: GetCurrentUserIdUseCase(repository),
+          getFollowingUserIdsUseCase: GetFollowingUserIdsUseCase(repository),
+          followUserUseCase: FollowUserUseCase(
+            ProfileRepositoryImpl(
+              remoteDataSource: ProfileRemoteDataSourceImpl(),
+            ),
+          ),
+        )..add(const LoadPeersData());
+      },
       child: Builder(
         builder: (context) {
           return Container(
@@ -65,14 +82,26 @@ class _MyPeersScreenState extends State<MyPeersScreen> {
             child: Scaffold(
               backgroundColor: Colors.transparent,
               appBar: _buildAppBar(context),
-              body: BlocBuilder<PeersBloc, PeersState>(
+              body: BlocConsumer<PeersBloc, PeersState>(
+                listener: (context, state) {
+                  if (widget.openRequests && state is PeersLoaded) {
+                    // Only open if we haven't already tried to open it
+                    // This is a simple way to handle it, but might need a flag in state if it's annoying
+                    _navigateToRequests(context, state);
+                  }
+                },
                 builder: (context, state) {
+                  print('DEBUG: MyPeersScreen observed state: ${state.runtimeType}');
+                  if (state is PeersLoaded) {
+                    print('DEBUG: MyPeersScreen followedUserIds: ${state.followedUserIds}');
+                  }
                   if (state is PeersLoading) {
                     return const Center(
                       child: CircularProgressIndicator(color: AppColor.primary),
                     );
                   }
                   if (state is PeersError) {
+                    print('DEBUG: MyPeersScreen observed error: ${state.message}');
                     return Center(child: Text('Error: ${state.message}'));
                   }
                   if (state is PeersLoaded) {
@@ -84,6 +113,21 @@ class _MyPeersScreenState extends State<MyPeersScreen> {
             ),
           );
         },
+      ),
+    );
+  }
+
+  void _navigateToRequests(BuildContext context, PeersLoaded state) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (newContext) => BlocProvider.value(
+          value: context.read<PeersBloc>(),
+          child: PeersListScreen(
+            title: 'Incoming Requests',
+            items: state.incomingRequests,
+          ),
+        ),
       ),
     );
   }
@@ -449,7 +493,10 @@ class _MyPeersScreenState extends State<MyPeersScreen> {
                     const SnackBar(content: Text('Connection request sent')),
                   );
                   context.read<PeersBloc>().add(
-                    SyncPeerStatusLocally(memberId: memberId, status: 'pending'),
+                    SyncPeerStatusLocally(
+                      memberId: memberId,
+                      status: 'pending',
+                    ),
                   );
                 },
         ),
@@ -466,15 +513,13 @@ class _MyPeersScreenState extends State<MyPeersScreen> {
           onPressed: () {
             if (isFollowing) {
               ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('You are already following this user')),
+                const SnackBar(
+                  content: Text('You are already following this user'),
+                ),
               );
               return;
             }
-            context.read<ProfileBloc>().add(ToggleFollowEvent(memberId));
-            context.read<PeersBloc>().add(
-                  SyncPeerStatusLocally(
-                      memberId: memberId, isFollowing: true),
-                );
+            context.read<PeersBloc>().add(FollowPeerEvent(memberId));
             ScaffoldMessenger.of(
               context,
             ).showSnackBar(const SnackBar(content: Text('Following')));

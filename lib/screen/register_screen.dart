@@ -1,7 +1,3 @@
-import 'package:firebase_auth/firebase_auth.dart';
-import 'package:flutter/foundation.dart'
-    show kIsWeb, defaultTargetPlatform, TargetPlatform;
-import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity/bloc/auth/auth_bloc.dart';
@@ -16,7 +12,6 @@ import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/services/auth_api_service.dart';
 import 'package:unity/services/auth_storage.dart';
-import 'package:unity/services/firebase_phone_auth_service.dart';
 import 'package:unity/shared_widgets/shared_app_bar.dart';
 import 'package:unity/shared_widgets/auth_terms_conditions_widget.dart';
 
@@ -140,7 +135,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   // Adaptive breakpoints
   bool _isSmallPhone(double width) => width < 360;
-  bool _isPhone(double width) => width >= 360 && width < 600;
   bool _isTablet(double width) => width >= 600 && width < 900;
   bool _isDesktop(double width) => width >= 900;
   bool _isLandscape(double width, double height) => width > height;
@@ -153,7 +147,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
     final double textScaleFactor = mediaQuery.textScaleFactor.clamp(0.8, 1.2);
     final bool isLandscape = _isLandscape(w, h);
     final bool isSmallPhone = _isSmallPhone(w);
-    final bool isPhone = _isPhone(w);
     final bool isTablet = _isTablet(w);
     final bool isDesktop = _isDesktop(w);
     final double viewInsets = mediaQuery.viewInsets.bottom;
@@ -673,12 +666,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     bool isSmallPhone,
     double textScaleFactor,
   ) {
-    double getLabelFontSize() {
-      if (isDesktop) return 16;
-      if (isTablet) return 15;
-      if (isSmallPhone) return w * 0.035;
-      return w * 0.038;
-    }
+   
 
     return Text(
       text,
@@ -705,12 +693,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     String? Function(String?)? validator,
     bool enabled = true,
   }) {
-    double getFieldFontSize() {
-      if (isDesktop) return 17;
-      if (isTablet) return 16;
-      if (isSmallPhone) return w * 0.038;
-      return w * 0.042;
-    }
+    
 
     double getIconSize() {
       if (isDesktop) return 24;
@@ -809,13 +792,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
       if (isTablet) return isLandscape ? 52 : 56;
       if (isSmallPhone) return h * 0.058;
       return h * 0.065;
-    }
-
-    double getButtonFontSize() {
-      if (isDesktop) return 19;
-      if (isTablet) return 18;
-      if (isSmallPhone) return w * 0.044;
-      return w * 0.048;
     }
 
     double getBorderRadius() {

@@ -22,4 +22,8 @@ class StorageService {
   Future<void> clearAuth() async {
     await _authStorage.clearToken();
   }
+
+  Future<String?> getUserId() async {
+    return _authStorage.getUserId();
+  }
 }

@@ -98,10 +98,9 @@ class EditProfileSocialLinksSection extends StatelessWidget {
 
   Widget _buildVisibilityDropdown() {
     final options = [
-      {'value': 'connections', 'label': 'Connections Only'},
       {'value': 'everyone', 'label': 'Everyone'},
-      {'value': 'members', 'label': 'Members Only'},
-      {'value': 'only_me', 'label': 'Only Me'},
+      {'value': 'connections', 'label': 'Circle Only'},
+      {'value': 'hidden', 'label': 'Hidden'},
     ];
 
     return Column(

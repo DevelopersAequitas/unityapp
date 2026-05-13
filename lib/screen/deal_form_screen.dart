@@ -11,7 +11,6 @@ import 'package:unity/services/access_control_service.dart';
 import 'dart:convert';
 import 'package:intl/intl.dart';
 import 'package:unity/shared_widgets/shared_app_bar.dart';
-import 'package:unity/features/highlights/presentation/screens/highlights_screen.dart';
 
 class DealFormScreen extends StatefulWidget {
   const DealFormScreen({super.key});

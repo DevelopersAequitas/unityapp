@@ -48,31 +48,61 @@ class ProfilePostsGrid extends StatelessWidget {
 
   Widget _buildPostItem(PostModel post) {
     final bool isVideo = post.type == PostType.video;
-    final url = isVideo ? post.imageUrl : post.imageUrl;
+    final url = post.imageUrl;
 
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        if (url != null)
-          Image.network(
-            url,
-            fit: BoxFit.cover,
-            errorBuilder: (_, __, ___) =>
-                Container(color: Colors.grey.shade200),
-          )
-        else
-          Container(color: Colors.grey.shade200),
-        if (isVideo)
-          const Positioned(
-            top: 8,
-            right: 8,
-            child: Icon(
-              Icons.play_circle_outline,
-              color: Colors.white,
-              size: 20,
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.grey.shade100,
+        border: Border.all(color: Colors.grey.shade200, width: 0.5),
+      ),
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          if (url != null && url.isNotEmpty)
+            Image.network(
+              url,
+              fit: BoxFit.cover,
+              errorBuilder: (_, __, ___) => _buildTextFallback(post.content),
+            )
+          else
+            _buildTextFallback(post.content),
+          if (isVideo)
+            Positioned(
+              top: scaleFor(8),
+              right: scaleFor(8),
+              child: Container(
+                padding: const EdgeInsets.all(4),
+                decoration: BoxDecoration(
+                  color: Colors.black.withValues(alpha: 0.3),
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.play_circle_outline,
+                  color: Colors.white,
+                  size: 16,
+                ),
+              ),
             ),
-          ),
-      ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTextFallback(String content) {
+    return Container(
+      padding: EdgeInsets.all(scaleFor(8)),
+      alignment: Alignment.center,
+      child: Text(
+        content,
+        maxLines: 4,
+        overflow: TextOverflow.ellipsis,
+        textAlign: TextAlign.center,
+        style: TextStyle(
+          fontSize: scaleFor(10),
+          color: AppColor.textSecondary,
+          fontWeight: FontWeight.w400,
+        ),
+      ),
     );
   }
 

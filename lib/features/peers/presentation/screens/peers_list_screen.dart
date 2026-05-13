@@ -280,11 +280,16 @@ class _PeersListScreenState extends State<PeersListScreen> {
                           )
                         : null,
                     onTap: () {
+                      final bool? isFollowing = (state is PeersLoaded)
+                          ? state.followedUserIds.contains(memberId)
+                          : null;
                       Navigator.push(
                         context,
                         MaterialPageRoute(
-                          builder: (context) =>
-                              MemberProfileScreen(memberId: memberId),
+                          builder: (context) => MemberProfileScreen(
+                            memberId: memberId,
+                            initialIsFollowing: isFollowing,
+                          ),
                         ),
                       );
                     },

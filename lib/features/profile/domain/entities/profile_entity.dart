@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:equatable/equatable.dart';
 
 class ProfileEntity {
   final String id;
@@ -98,6 +99,9 @@ class ProfileEntity {
   final int followersCount;
   final int meetingsDoneCount;
   final String? connectionStatus;
+  final List<ProfileMediaEntity> media;
+  final int coinsBalance;
+  final int lifeImpactedCount;
 
   ProfileEntity({
     required this.id,
@@ -184,6 +188,9 @@ class ProfileEntity {
     this.phone,
     this.emailPrivacy = false,
     this.phonePrivacy = false,
+    this.media = const [],
+    this.coinsBalance = 0,
+    this.lifeImpactedCount = 0,
   });
 
   bool get isComplete {
@@ -305,6 +312,9 @@ class ProfileEntity {
     String? phone,
     bool? emailPrivacy,
     bool? phonePrivacy,
+    List<ProfileMediaEntity>? media,
+    int? coinsBalance,
+    int? lifeImpactedCount,
   }) {
     return ProfileEntity(
       id: id ?? this.id,
@@ -391,8 +401,40 @@ class ProfileEntity {
       phone: phone ?? this.phone,
       emailPrivacy: emailPrivacy ?? this.emailPrivacy,
       phonePrivacy: phonePrivacy ?? this.phonePrivacy,
+      media: media ?? this.media,
+      coinsBalance: coinsBalance ?? this.coinsBalance,
+      lifeImpactedCount: lifeImpactedCount ?? this.lifeImpactedCount,
     );
   }
+}
+
+class ProfileMediaEntity extends Equatable {
+  final String id;
+  final String url;
+  final String type;
+
+  const ProfileMediaEntity({
+    required this.id,
+    required this.url,
+    required this.type,
+  });
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'url': url,
+    'type': type,
+  };
+
+  factory ProfileMediaEntity.fromJson(Map<String, dynamic> json) {
+    return ProfileMediaEntity(
+      id: json['id']?.toString() ?? '',
+      url: json['url']?.toString() ?? '',
+      type: json['type']?.toString() ?? 'video',
+    );
+  }
+
+  @override
+  List<Object?> get props => [id, url, type];
 }
 
 class CircleJoinEntity {

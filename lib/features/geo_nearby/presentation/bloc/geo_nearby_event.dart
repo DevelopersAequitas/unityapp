@@ -43,6 +43,18 @@ class SelectPeerEvent extends GeoNearbyEvent {
   List<Object?> get props => [peer];
 }
 
+class GetDirectionsEvent extends GeoNearbyEvent {
+  final GeoPeer peer;
+  const GetDirectionsEvent(this.peer);
+
+  @override
+  List<Object?> get props => [peer];
+}
+
+class ClearDirectionsEvent extends GeoNearbyEvent {}
+
+class StartNavigationEvent extends GeoNearbyEvent {}
+
 class OpenSettingsEvent extends GeoNearbyEvent {}
 
 class OpenLocationSettingsEvent extends GeoNearbyEvent {}

@@ -27,8 +27,12 @@ class CircleDetailsEntity extends Equatable {
   final String industryDirectorName;
   final String industryDirectorCity;
   final String industryDirectorCompany;
+  final String dedName;
+  final String dedCity;
+  final String dedCompany;
   final String stage;
   final String ranking;
+  final String rankingTitle;
   final List<CircleMemberEntity> members;
   final List<CircleCategoryEntity> categories;
 
@@ -58,8 +62,12 @@ class CircleDetailsEntity extends Equatable {
     this.industryDirectorName = '',
     this.industryDirectorCity = '',
     this.industryDirectorCompany = '',
+    this.dedName = '',
+    this.dedCity = '',
+    this.dedCompany = '',
     this.stage = '',
     this.ranking = '',
+    this.rankingTitle = '',
     this.members = const [],
     this.categories = const [],
   });
@@ -91,8 +99,12 @@ class CircleDetailsEntity extends Equatable {
         industryDirectorName,
         industryDirectorCity,
         industryDirectorCompany,
+        dedName,
+        dedCity,
+        dedCompany,
         stage,
         ranking,
+        rankingTitle,
         members,
         categories,
       ];
@@ -123,8 +135,12 @@ class CircleDetailsEntity extends Equatable {
     String? industryDirectorName,
     String? industryDirectorCity,
     String? industryDirectorCompany,
+    String? dedName,
+    String? dedCity,
+    String? dedCompany,
     String? stage,
     String? ranking,
+    String? rankingTitle,
     List<CircleMemberEntity>? members,
     List<CircleCategoryEntity>? categories,
   }) {
@@ -154,8 +170,12 @@ class CircleDetailsEntity extends Equatable {
       industryDirectorName: industryDirectorName ?? this.industryDirectorName,
       industryDirectorCity: industryDirectorCity ?? this.industryDirectorCity,
       industryDirectorCompany: industryDirectorCompany ?? this.industryDirectorCompany,
+      dedName: dedName ?? this.dedName,
+      dedCity: dedCity ?? this.dedCity,
+      dedCompany: dedCompany ?? this.dedCompany,
       stage: stage ?? this.stage,
       ranking: ranking ?? this.ranking,
+      rankingTitle: rankingTitle ?? this.rankingTitle,
       members: members ?? this.members,
       categories: categories ?? this.categories,
     );
@@ -170,6 +190,9 @@ class CircleMemberEntity extends Equatable {
   final String? city;
   final String? role;
   final String? bio;
+  final String? designation;
+  final String? companyName;
+  final String? category;
 
   const CircleMemberEntity({
     required this.id,
@@ -179,8 +202,12 @@ class CircleMemberEntity extends Equatable {
     this.city,
     this.role,
     this.bio,
+    this.designation,
+    this.companyName,
+    this.category,
   });
 
   @override
-  List<Object?> get props => [id, name, username, avatar, city, role, bio];
+  List<Object?> get props =>
+      [id, name, username, avatar, city, role, bio, designation, companyName, category];
 }

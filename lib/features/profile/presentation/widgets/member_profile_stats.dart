@@ -4,10 +4,12 @@ import 'package:unity/features/profile/presentation/widgets/profile_info_row.dar
 
 class MemberProfileStats extends StatelessWidget {
   final ProfileEntity member;
+  final int? postsCount;
 
   const MemberProfileStats({
     super.key,
     required this.member,
+    this.postsCount,
   });
 
   @override
@@ -16,9 +18,10 @@ class MemberProfileStats extends StatelessWidget {
     final hasConnections = member.connectionsCount > 0;
     final hasFollowers = member.followersCount > 0;
     final hasMeetings = member.meetingsDoneCount > 0;
+    final hasPosts = (postsCount ?? 0) > 0;
     final hasRank = member.medalRank != null && member.medalRank!.isNotEmpty;
 
-    if (!hasConnections && !hasFollowers && !hasMeetings && !hasRank) {
+    if (!hasConnections && !hasFollowers && !hasMeetings && !hasRank && !hasPosts) {
       return const SizedBox.shrink();
     }
 
@@ -29,6 +32,12 @@ class MemberProfileStats extends StatelessWidget {
           ProfileInfoRow(
             icon: Icons.people_outline,
             value: '${member.connectionsCount} Connections',
+            showDivider: hasFollowers || hasMeetings || hasRank || hasPosts,
+          ),
+        if (hasPosts)
+          ProfileInfoRow(
+            icon: Icons.grid_view_outlined,
+            value: '$postsCount Posts',
             showDivider: hasFollowers || hasMeetings || hasRank,
           ),
         if (hasFollowers)

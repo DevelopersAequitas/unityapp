@@ -31,8 +31,7 @@ class AppSnackBar {
         icon = Icons.warning_amber_rounded;
         break;
       case SnackBarType.info:
-      default:
-        backgroundColor = AppColor.buttonbackgroundcolor;
+      backgroundColor = AppColor.buttonbackgroundcolor;
         icon = Icons.info_outline;
         break;
     }
