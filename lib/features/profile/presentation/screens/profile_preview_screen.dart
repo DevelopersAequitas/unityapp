@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:sizer/sizer.dart';
 import 'package:unity/models/profile_model.dart';
@@ -7,32 +5,27 @@ import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-/// Compact “card” profile preview — cover, membership, avatar, work, contact.
+/// Compact “card” profile preview — matches shared design (gradient header,
+/// initials avatar, work row, contact circles).
 class ProfilePreviewScreen extends StatelessWidget {
   final UserProfile profile;
   final String? phone;
   final String? email;
-  /// Newly picked cover file (not yet uploaded).
-  final File? localCoverFile;
-  /// Default cover URL while user selected a preset before save.
-  final String? pendingCoverUrl;
 
   const ProfilePreviewScreen({
     super.key,
     required this.profile,
     this.phone,
     this.email,
-    this.localCoverFile,
-    this.pendingCoverUrl,
   });
 
   static const Color _initialsNavy = Color(0xFF2E3A8C);
   static const Color _badgeOrange = Color(0xFFFF5722);
+  static const Color _contactBlue = Color(0xFF007AFF);
   static const Color _whatsappGreen = Color(0xFF25D366);
   static const Color _mutedGrey = Color(0xFF808080);
   static const Color _workIconGrey = Color(0xFFE8E8E8);
   static const Color _briefcaseGrey = Color(0xFF424242);
-  static const Color _avatarBorder = Color(0xFFE0E0E0);
 
   @override
   Widget build(BuildContext context) {
@@ -46,13 +39,16 @@ class ProfilePreviewScreen extends StatelessWidget {
 
     return Scaffold(
       backgroundColor: Colors.white,
-      body: SafeArea(
-        child: SingleChildScrollView(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Padding(
-                padding: EdgeInsets.symmetric(horizontal: 4.w),
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Material(
+            color: Colors.white,
+            elevation: 0,
+            child: SafeArea(
+              bottom: false,
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(0.5.w, 0, 2.w, 0.8.h),
                 child: Row(
                   children: [
                     IconButton(
@@ -76,156 +72,109 @@ class ProfilePreviewScreen extends StatelessWidget {
                   ],
                 ),
               ),
-              SizedBox(height: 1.h),
-              _coverBanner(context),
-              Padding(
-                padding: EdgeInsets.fromLTRB(4.w, 1.2.h, 4.w, 4.h),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _membershipBadge(context, membershipLabel),
-                    SizedBox(height: 1.5.h),
-                    _avatar(initials),
-                    SizedBox(height: 1.5.h),
-                    Text(
-                      fullName.toUpperCase(),
-                      textAlign: TextAlign.left,
-                      style: AppTypography.headingMedium.copyWith(
-                        fontSize: 16.sp,
-                        fontWeight: FontWeight.w800,
-                        color: AppColor.black,
-                        letterSpacing: 0.5,
+            ),
+          ),
+          Expanded(
+            child: SingleChildScrollView(
+              padding: EdgeInsets.fromLTRB(4.w, 0, 4.w, 4.h),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      Positioned.fill(
+                        child: Align(
+                          alignment: Alignment.topCenter,
+                          child: SizedBox(
+                            height: 22.h,
+                            width: double.infinity,
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                gradient: LinearGradient(
+                                  begin: Alignment.centerLeft,
+                                  end: Alignment.centerRight,
+                                  colors: [
+                                    const Color(0xFFE8E4F5),
+                                    const Color(0xFFFFF4DC),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
                       ),
-                    ),
-                    if (location.isNotEmpty) ...[
-                      SizedBox(height: 0.8.h),
-                      Text(
-                        location,
-                        textAlign: TextAlign.left,
-                        style: AppTypography.bodyMedium.copyWith(
-                          color: _mutedGrey,
-                          fontWeight: FontWeight.w400,
+                      Padding(
+                        padding: EdgeInsets.only(top: 1.5.h, bottom: 2.h),
+                        child: Transform.translate(
+                          offset: Offset(0, -0.8.h),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              _avatar(initials),
+                              SizedBox(height: 1.2.h),
+                              _membershipBadge(membershipLabel),
+                              SizedBox(height: 1.5.h),
+                              Text(
+                                fullName.toUpperCase(),
+                                textAlign: TextAlign.left,
+                                style: AppTypography.headingMedium.copyWith(
+                                  fontSize: 16.sp,
+                                  fontWeight: FontWeight.w800,
+                                  color: AppColor.black,
+                                  letterSpacing: 0.5,
+                                ),
+                              ),
+                              if (location.isNotEmpty) ...[
+                                SizedBox(height: 0.8.h),
+                                Text(
+                                  location,
+                                  textAlign: TextAlign.left,
+                                  style: AppTypography.bodyMedium.copyWith(
+                                    color: _mutedGrey,
+                                    fontWeight: FontWeight.w400,
+                                  ),
+                                ),
+                              ],
+                              SizedBox(height: 1.h),
+                              Text(
+                                bio,
+                                textAlign: TextAlign.left,
+                                style: AppTypography.bodyMedium.copyWith(
+                                  color: _mutedGrey.withValues(alpha: 0.95),
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ],
-                    SizedBox(height: 1.h),
-                    Text(
-                      bio,
-                      textAlign: TextAlign.left,
-                      style: AppTypography.bodyMedium.copyWith(
-                        color: _mutedGrey.withValues(alpha: 0.95),
-                      ),
+                  ),
+                  SizedBox(height: 2.h),
+                  Text(
+                    'Work Details',
+                    style: AppTypography.titleSmall.bold.copyWith(
+                      color: AppColor.black,
+                      fontSize: 14.sp,
                     ),
-                    SizedBox(height: 3.h),
-                    Text(
-                      'Work Details',
-                      style: AppTypography.titleSmall.bold.copyWith(
-                        color: AppColor.black,
-                        fontSize: 14.sp,
-                      ),
+                  ),
+                  SizedBox(height: 1.5.h),
+                  _workRow(designation, company),
+                  SizedBox(height: 3.h),
+                  Text(
+                    'Contact',
+                    style: AppTypography.titleSmall.bold.copyWith(
+                      color: AppColor.black,
+                      fontSize: 14.sp,
                     ),
-                    SizedBox(height: 1.5.h),
-                    _workRow(designation, company),
-                    SizedBox(height: 3.h),
-                    Text(
-                      'Contact',
-                      style: AppTypography.titleSmall.bold.copyWith(
-                        color: AppColor.black,
-                        fontSize: 14.sp,
-                      ),
-                    ),
-                    SizedBox(height: 2.h),
-                    _contactRow(context),
-                  ],
-                ),
+                  ),
+                  SizedBox(height: 2.h),
+                  _contactRow(context),
+                ],
               ),
-            ],
+            ),
           ),
-        ),
-      ),
-    );
-  }
-
-  static const double _coverTopRadius = 16;
-  /// Wide banner (~16:5.5) so less vertical crop; matches edit-profile cover crop.
-  static const double _coverAspect = 16 / 5.5;
-
-  Widget _coverBanner(BuildContext context) {
-    final clip = const BorderRadius.vertical(
-      top: Radius.circular(_coverTopRadius),
-    );
-
-    return Padding(
-      padding: EdgeInsets.symmetric(horizontal: 4.w),
-      child: ClipRRect(
-        borderRadius: clip,
-        clipBehavior: Clip.antiAlias,
-        child: AspectRatio(
-          aspectRatio: _coverAspect,
-          child: _coverImageContent(context),
-        ),
-      ),
-    );
-  }
-
-  /// Fills the clipped banner; top-aligned cover so headlines stay visible.
-  Widget _coverImageContent(BuildContext context) {
-    if (localCoverFile != null) {
-      return Image.file(
-        localCoverFile!,
-        fit: BoxFit.cover,
-        alignment: Alignment.topCenter,
-        filterQuality: FilterQuality.medium,
-      );
-    }
-
-    final pending = pendingCoverUrl?.trim() ?? '';
-    if (pending.isNotEmpty && pending.startsWith('http')) {
-      return Image.network(
-        pending,
-        fit: BoxFit.cover,
-        alignment: Alignment.topCenter,
-        filterQuality: FilterQuality.medium,
-        errorBuilder: (_, _, _) => _coverPlaceholderFill(),
-      );
-    }
-
-    final cover = profile.coverPhotoId?.trim() ?? '';
-    if (cover.isNotEmpty) {
-      if (cover.startsWith('http')) {
-        return Image.network(
-          cover,
-          fit: BoxFit.cover,
-          alignment: Alignment.topCenter,
-          filterQuality: FilterQuality.medium,
-          errorBuilder: (_, _, _) => _coverPlaceholderFill(),
-        );
-      }
-      return Image.asset(
-        cover,
-        fit: BoxFit.cover,
-        alignment: Alignment.topCenter,
-        filterQuality: FilterQuality.medium,
-        errorBuilder: (_, _, _) => _coverPlaceholderFill(),
-      );
-    }
-
-    return _coverPlaceholderFill();
-  }
-
-  Widget _coverPlaceholderFill() {
-    return Container(
-      width: double.infinity,
-      height: double.infinity,
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.centerLeft,
-          end: Alignment.centerRight,
-          colors: [
-            Color(0xFFE8E4F5),
-            Color(0xFFFFF4DC),
-          ],
-        ),
+        ],
       ),
     );
   }
@@ -241,7 +190,6 @@ class ProfilePreviewScreen extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: _avatarBorder, width: 1),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.06),
@@ -267,48 +215,32 @@ class ProfilePreviewScreen extends StatelessWidget {
     );
   }
 
-  Widget _membershipBadge(BuildContext context, String label) {
-    final maxW = MediaQuery.sizeOf(context).width - 8.w;
-    final textStyle = AppTypography.caption.copyWith(
-      color: Colors.white,
-      fontWeight: FontWeight.w700,
-      fontSize: 11.sp,
-      height: 1.25,
-    );
-
-    return Align(
-      alignment: Alignment.centerLeft,
-      child: ConstrainedBox(
-        constraints: BoxConstraints(maxWidth: maxW),
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: _badgeOrange,
-            borderRadius: BorderRadius.circular(22),
-          ),
-          child: Padding(
-            padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 0.75.h),
-            child: Text.rich(
-              TextSpan(
-                style: textStyle,
-                children: [
-                  WidgetSpan(
-                    alignment: PlaceholderAlignment.middle,
-                    child: Icon(
-                      Icons.badge_outlined,
-                      color: Colors.white,
-                      size: 16.sp,
-                    ),
-                  ),
-                  const TextSpan(text: ' '),
-                  TextSpan(text: label),
-                ],
+  /// Orange pill — shows API `membership_status` (e.g. `free_peer`, `Unity Peer`).
+  Widget _membershipBadge(String membershipStatusText) {
+    return Container(
+      padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 0.6.h),
+      decoration: BoxDecoration(
+        color: _badgeOrange,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.perm_identity, color: Colors.white, size: 15.sp),
+          SizedBox(width: 1.5.w),
+          Flexible(
+            child: Text(
+              membershipStatusText,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: AppTypography.caption.copyWith(
+                color: Colors.white,
+                fontWeight: FontWeight.w600,
+                fontSize: 11.sp,
               ),
-              maxLines: 4,
-              softWrap: true,
-              overflow: TextOverflow.clip,
             ),
           ),
-        ),
+        ],
       ),
     );
   }
@@ -383,7 +315,7 @@ class ProfilePreviewScreen extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.spaceEvenly,
       children: [
         _contactOrb(
-          color: _initialsNavy,
+          color: _contactBlue,
           icon: Icons.phone_rounded,
           onTap: p.isEmpty ? () => _toast(context, 'No phone on profile') : () => _launchUri(Uri.parse('tel:$p')),
         ),
@@ -393,7 +325,7 @@ class ProfilePreviewScreen extends StatelessWidget {
           onTap: p.isEmpty ? () => _toast(context, 'No phone for WhatsApp') : () => _launchUri(Uri.parse('https://wa.me/$p')),
         ),
         _contactOrb(
-          color: _initialsNavy,
+          color: _contactBlue,
           icon: Icons.mail_rounded,
           onTap: em.isEmpty ? () => _toast(context, 'No email on profile') : () => _launchUri(Uri.parse('mailto:$em')),
         ),
@@ -478,11 +410,11 @@ class ProfilePreviewScreen extends StatelessWidget {
     return 'Hello, I am…';
   }
 
-  /// Displays API `membership_status` (underscores → spaces; no Visitor/Member relabel).
+  /// Raw `membership_status` from profile (trimmed); em dash if missing.
   String _membershipStatusDisplay() {
     final raw = (profile.membershipStatus ?? '').trim();
     if (raw.isEmpty) return '—';
-    return raw.replaceAll('_', ' ');
+    return raw;
   }
 
   String _digitsOnly(String? raw) {
