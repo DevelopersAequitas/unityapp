@@ -160,7 +160,11 @@ class PeerDetailsTile extends StatelessWidget {
           try {
             return obj.name;
           } catch (_) {
-            return null;
+            try {
+              return obj.fullName;
+            } catch (_) {
+              return null;
+            }
           }
         }
       }
@@ -194,9 +198,13 @@ class PeerDetailsTile extends StatelessWidget {
             return obj.city;
           } catch (_) {
             try {
-              return obj.description;
+              return obj.location;
             } catch (_) {
-              return null;
+              try {
+                return obj.description;
+              } catch (_) {
+                return null;
+              }
             }
           }
         }

@@ -33,6 +33,7 @@ import 'package:unity/widgets/profile_modern_share_card.dart';
 import 'package:unity/widgets/full_screen_image_viewer.dart';
 import 'package:unity/features/profile/presentation/widgets/member_profile_intro_video.dart';
 import 'package:unity/features/profile/presentation/widgets/profile_posts_grid.dart';
+import 'package:unity/features/profile/presentation/screens/followers_list_screen.dart';
 import 'package:unity/features/post_detail/presentation/screens/post_detail_screen.dart';
 
 class MemberProfileScreen extends StatefulWidget {
@@ -94,52 +95,57 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
             ),
             child: Scaffold(
               backgroundColor: Colors.transparent,
-            appBar: SharedAppBar(
-              titleText: title,
-              canShowBack: true,
-              actions: appBarActions,
-              isTransparent: true,
-              useRoundedCorners: false,
-            ),
-            bottomNavigationBar: _buildStickyActions(context, state, scaleFor),
-            body: Stack(
-              children: [
-                if (state is ProfileSuccess)
-                  Positioned(
-                    left: -9999,
-                    child: RepaintBoundary(
-                      key: _shareKey,
-                      child: Padding(
-                        padding: const EdgeInsets.all(40.0),
-                        child: _selectedTemplateIndex == 0
-                            ? ProfileShareCard(
-                                profile: state.profile,
-                                connectionsOverride: state.totalConnections,
-                                isSimplified: true,
-                              )
-                            : ProfileModernShareCard(
-                                profile: state.profile,
-                                connectionsOverride: state.totalConnections,
-                              ),
+              extendBodyBehindAppBar: false,
+              appBar: SharedAppBar(
+                titleText: title.toUpperCase(),
+                canShowBack: true,
+                actions: appBarActions,
+                isTransparent: true,
+                useRoundedCorners: false,
+              ),
+              bottomNavigationBar: _buildStickyActions(
+                context,
+                state,
+                scaleFor,
+              ),
+              body: Stack(
+                children: [
+                  if (state is ProfileSuccess)
+                    Positioned(
+                      left: -9999,
+                      child: RepaintBoundary(
+                        key: _shareKey,
+                        child: Padding(
+                          padding: const EdgeInsets.all(40.0),
+                          child: _selectedTemplateIndex == 0
+                              ? ProfileShareCard(
+                                  profile: state.profile,
+                                  connectionsOverride: state.totalConnections,
+                                  isSimplified: true,
+                                )
+                              : ProfileModernShareCard(
+                                  profile: state.profile,
+                                  connectionsOverride: state.totalConnections,
+                                ),
+                        ),
                       ),
                     ),
-                  ),
-                _buildBody(context, state, scaleFor),
-                if (_isDownloading)
-                  Container(
-                    color: Colors.black.withValues(alpha: 0.3),
-                    child: const Center(
-                      child: CircularProgressIndicator(color: Colors.white),
+                  _buildBody(context, state, scaleFor),
+                  if (_isDownloading)
+                    Container(
+                      color: Colors.black.withValues(alpha: 0.3),
+                      child: const Center(
+                        child: CircularProgressIndicator(color: Colors.white),
+                      ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
-          ),
-        );
-      },
-    ),
-  );
-}
+          );
+        },
+      ),
+    );
+  }
 
   Widget _buildBody(
     BuildContext context,
@@ -217,7 +223,7 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
             Container(
               width: double.infinity,
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: Colors.transparent,
                 borderRadius: BorderRadius.only(
                   topLeft: Radius.circular(scaleFor(24)),
                   topRight: Radius.circular(scaleFor(24)),
@@ -230,10 +236,7 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  MemberProfileIntroVideo(
-                    member: member,
-                    scaleFor: scaleFor,
-                  ),
+                  MemberProfileIntroVideo(member: member, scaleFor: scaleFor),
                   MemberProfileBasicInfo(
                     member: member,
                     connectionStatus: member.connectionStatus ?? 'none',
@@ -241,6 +244,17 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
                   MemberProfileStats(
                     member: member,
                     postsCount: state.posts.length,
+                    onFollowersTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => FollowersListScreen(
+                            userId: member.id,
+                            userName: member.fullName,
+                          ),
+                        ),
+                      );
+                    },
                   ),
                   MemberProfileExperience(member: member),
                   MemberProfileSkillsInterests(member: member),
@@ -622,10 +636,17 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
     return Container(
       padding: EdgeInsets.all(scaleFor(16)),
       decoration: BoxDecoration(
-        color: Colors.white,
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            Color(0xFFDDE4FF), // Light indigo
+            Color(0xFFFFF1F1), // Light rose
+          ],
+        ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.black.withValues(alpha: 0.05),
             blurRadius: 10,
             offset: const Offset(0, -5),
           ),

@@ -1,4 +1,6 @@
 import 'dart:io';
+import 'package:unity/features/profile/domain/entities/activity_summary_entity.dart';
+import 'package:unity/features/profile/domain/entities/follower_entity.dart';
 import 'package:unity/features/profile/domain/entities/profile_entity.dart';
 import 'package:unity/features/profile/domain/repositories/profile_repository.dart';
 import 'package:unity/features/profile/data/datasources/profile_remote_datasource.dart';
@@ -18,6 +20,11 @@ class ProfileRepositoryImpl implements ProfileRepository {
   @override
   Future<ProfileEntity> getMemberDetail(String id) async {
     return await remoteDataSource.getMemberDetail(id);
+  }
+
+  @override
+  Future<ActivitySummaryEntity> getActivitySummary(String userId) async {
+    return await remoteDataSource.getActivitySummary(userId);
   }
 
   @override
@@ -230,5 +237,10 @@ class ProfileRepositoryImpl implements ProfileRepository {
   @override
   Future<void> cancelConnectionRequest(String userId) async {
     await remoteDataSource.cancelConnectionRequest(userId);
+  }
+
+  @override
+  Future<FollowerResponseEntity> getFollowers(String userId) async {
+    return await remoteDataSource.getFollowers(userId);
   }
 }

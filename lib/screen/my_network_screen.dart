@@ -8,6 +8,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:unity/models/referral_system_models.dart';
 import 'package:unity/services/api_service.dart';
 import 'package:sizer/sizer.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:convert';
 
 class MyNetworkScreen extends StatefulWidget {
@@ -44,6 +45,17 @@ class _MyNetworkScreenState extends State<MyNetworkScreen> {
       _isLoading = true;
       _errorMessage = null;
     });
+
+    // Try to load cached code immediately from SharedPreferences
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final cachedCode = prefs.getString('referral_code');
+      if (cachedCode != null && cachedCode.isNotEmpty) {
+        setState(() {
+          _cachedCode = cachedCode;
+        });
+      }
+    } catch (_) {}
 
     try {
       // 1. Load Stats
@@ -88,6 +100,11 @@ class _MyNetworkScreenState extends State<MyNetworkScreen> {
         if (data['success'] == true && data['data'] != null) {
           _cachedCode = data['data']['referral_code'];
           _cachedLink = data['data']['referral_link'];
+          
+          if (_cachedCode != null) {
+            final prefs = await SharedPreferences.getInstance();
+            await prefs.setString('referral_code', _cachedCode!);
+          }
         }
       }
     } catch (e) {

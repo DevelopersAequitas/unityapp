@@ -32,7 +32,13 @@ enum PeersViewType { discover, connections, requests }
 class MyPeersScreen extends StatefulWidget {
   final bool isNestedTab;
   final bool openRequests;
-  const MyPeersScreen({super.key, this.isNestedTab = false, this.openRequests = false});
+  final bool openConnections;
+  const MyPeersScreen({
+    super.key,
+    this.isNestedTab = false,
+    this.openRequests = false,
+    this.openConnections = false,
+  });
 
   @override
   State<MyPeersScreen> createState() => _MyPeersScreenState();
@@ -84,16 +90,22 @@ class _MyPeersScreenState extends State<MyPeersScreen> {
               appBar: _buildAppBar(context),
               body: BlocConsumer<PeersBloc, PeersState>(
                 listener: (context, state) {
-                  if (widget.openRequests && state is PeersLoaded) {
-                    // Only open if we haven't already tried to open it
-                    // This is a simple way to handle it, but might need a flag in state if it's annoying
-                    _navigateToRequests(context, state);
+                  if (state is PeersLoaded) {
+                    if (widget.openRequests) {
+                      _navigateToRequests(context, state);
+                    } else if (widget.openConnections) {
+                      _navigateToConnections(context, state);
+                    }
                   }
                 },
                 builder: (context, state) {
-                  print('DEBUG: MyPeersScreen observed state: ${state.runtimeType}');
+                  print(
+                    'DEBUG: MyPeersScreen observed state: ${state.runtimeType}',
+                  );
                   if (state is PeersLoaded) {
-                    print('DEBUG: MyPeersScreen followedUserIds: ${state.followedUserIds}');
+                    print(
+                      'DEBUG: MyPeersScreen followedUserIds: ${state.followedUserIds}',
+                    );
                   }
                   if (state is PeersLoading) {
                     return const Center(
@@ -101,7 +113,9 @@ class _MyPeersScreenState extends State<MyPeersScreen> {
                     );
                   }
                   if (state is PeersError) {
-                    print('DEBUG: MyPeersScreen observed error: ${state.message}');
+                    print(
+                      'DEBUG: MyPeersScreen observed error: ${state.message}',
+                    );
                     return Center(child: Text('Error: ${state.message}'));
                   }
                   if (state is PeersLoaded) {
@@ -126,6 +140,21 @@ class _MyPeersScreenState extends State<MyPeersScreen> {
           child: PeersListScreen(
             title: 'Incoming Requests',
             items: state.incomingRequests,
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _navigateToConnections(BuildContext context, PeersLoaded state) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (newContext) => BlocProvider.value(
+          value: context.read<PeersBloc>(),
+          child: PeersListScreen(
+            title: 'My Connections',
+            items: state.connections,
           ),
         ),
       ),
@@ -464,7 +493,7 @@ class _MyPeersScreenState extends State<MyPeersScreen> {
   }) {
     if (isConnected) {
       return IconButton(
-        icon: const Icon(Iconsax.message, size: 22),
+        icon: const Icon(Iconsax.message5, size: 22),
         color: AppColor.primary,
         tooltip: 'Message',
         constraints: const BoxConstraints(),

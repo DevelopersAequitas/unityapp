@@ -102,6 +102,7 @@ class ProfileEntity {
   final List<ProfileMediaEntity> media;
   final int coinsBalance;
   final int lifeImpactedCount;
+  final String? category;
 
   ProfileEntity({
     required this.id,
@@ -191,6 +192,7 @@ class ProfileEntity {
     this.media = const [],
     this.coinsBalance = 0,
     this.lifeImpactedCount = 0,
+    this.category,
   });
 
   bool get isComplete {
@@ -315,6 +317,7 @@ class ProfileEntity {
     List<ProfileMediaEntity>? media,
     int? coinsBalance,
     int? lifeImpactedCount,
+    String? category,
   }) {
     return ProfileEntity(
       id: id ?? this.id,
@@ -404,6 +407,7 @@ class ProfileEntity {
       media: media ?? this.media,
       coinsBalance: coinsBalance ?? this.coinsBalance,
       lifeImpactedCount: lifeImpactedCount ?? this.lifeImpactedCount,
+      category: category ?? this.category,
     );
   }
 }

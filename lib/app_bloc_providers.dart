@@ -12,7 +12,10 @@ import 'package:unity/features/auth/data/repositories_impl/auth_repository_impl.
 import 'package:unity/features/auth/domain/usecases/register_usecase.dart';
 import 'package:unity/features/auth/domain/usecases/get_main_categories_use_case.dart';
 import 'package:unity/features/auth/domain/usecases/get_sub_categories_use_case.dart';
-import 'package:unity/features/auth/presentation/bloc/register_bloc.dart' as new_auth;
+import 'package:unity/features/auth/presentation/bloc/register_bloc.dart'
+    as new_auth;
+import 'package:unity/features/profile/domain/usecases/get_activity_summary_usecase.dart';
+import 'package:unity/features/profile/domain/usecases/get_followers_usecase.dart';
 import 'package:unity/features/profile/domain/usecases/get_my_followers_count_usecase.dart';
 import 'package:unity/features/profile/domain/usecases/update_online_status_usecase.dart';
 import 'package:unity/services/auth_api_service.dart';
@@ -206,6 +209,8 @@ List<BlocProvider> get appBlocProviders => [
       final dataSource = ProfileRemoteDataSourceImpl();
       final repository = ProfileRepositoryImpl(remoteDataSource: dataSource);
       return ProfileBloc(
+        getActivitySummaryUseCase: GetActivitySummaryUseCase(repository),
+        getFollowersUseCase: GetFollowersUseCase(repository),
         getProfileUseCase: GetProfileUseCase(repository),
         getUserPostsUseCase: GetUserPostsUseCase(repository),
         getMemberDetailUseCase: GetMemberDetailUseCase(repository),
@@ -223,7 +228,9 @@ List<BlocProvider> get appBlocProviders => [
         blockUserUseCase: BlockUserUseCase(repository),
         unblockUserUseCase: UnblockUserUseCase(repository),
         removeConnectionUseCase: RemoveConnectionUseCase(repository),
-        cancelConnectionRequestUseCase: CancelConnectionRequestUseCase(repository),
+        cancelConnectionRequestUseCase: CancelConnectionRequestUseCase(
+          repository,
+        ),
       );
     },
   ),

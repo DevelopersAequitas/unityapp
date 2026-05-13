@@ -28,7 +28,7 @@ class HomeStatsCards extends StatelessWidget {
               isLeft: true,
               title: 'Lives Impacted',
               value: NumberFormat.decimalPattern('en_us').format(livesImpacted),
-              icon: Iconsax.people,
+              icon: Icons.workspace_premium_rounded,
               color: AppColor.buttonbackgroundcolor,
               onTap: () => Navigator.push(
                 context,
@@ -98,9 +98,9 @@ class HomeStatsCards extends StatelessWidget {
                       width: 36,
                       height: 36,
                       decoration: BoxDecoration(
-                        color: imagePath != null
-                            ? Colors.transparent
-                            : color.withValues(alpha: 0.1),
+                        // color: imagePath != null
+                        //     ? Colors.transparent
+                        //     : color.withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(10),
                       ),
                       alignment: Alignment.center,

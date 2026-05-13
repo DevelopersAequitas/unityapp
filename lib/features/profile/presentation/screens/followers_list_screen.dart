@@ -1,0 +1,136 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:unity/features/profile/presentation/bloc/profile_bloc.dart';
+import 'package:unity/features/profile/presentation/bloc/profile_event.dart';
+import 'package:unity/features/profile/presentation/bloc/profile_state.dart';
+import 'package:unity/features/profile/presentation/screens/member_profile_screen.dart';
+import 'package:unity/theme/color/app_color.dart';
+import 'package:unity/shared_widgets/shared_app_bar.dart';
+import 'package:unity/widgets/peer_details_tile.dart';
+import 'package:iconsax/iconsax.dart';
+
+class FollowersListScreen extends StatefulWidget {
+  final String userId;
+  final String userName;
+
+  const FollowersListScreen({
+    super.key,
+    required this.userId,
+    required this.userName,
+  });
+
+  @override
+  State<FollowersListScreen> createState() => _FollowersListScreenState();
+}
+
+class _FollowersListScreenState extends State<FollowersListScreen> {
+  @override
+  void initState() {
+    super.initState();
+    // Trigger fetch when the screen opens
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      context.read<ProfileBloc>().add(FetchFollowersEvent(widget.userId));
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            Color(0xFFDDE4FF), // Light indigo
+            Color(0xFFFFF1F1), // Light rose
+          ],
+        ),
+      ),
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: const SharedAppBar(
+          titleText: 'Followers',
+          isTransparent: true,
+          useRoundedCorners: false,
+        ),
+        body: BlocBuilder<ProfileBloc, ProfileState>(
+          builder: (context, state) {
+            if (state is ProfileLoading ||
+                (state is ProfileSuccess &&
+                    state.isLoadingFollowers &&
+                    state.followers.isEmpty)) {
+              return const Center(child: CircularProgressIndicator());
+            }
+
+            if (state is ProfileSuccess) {
+              final followers = state.followers;
+
+              if (followers.isEmpty) {
+                return Center(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        Iconsax.user_tick,
+                        size: 64,
+                        color: AppColor.textTertiary.withValues(alpha: 0.5),
+                      ),
+                      const SizedBox(height: 16),
+                      Text(
+                        'No followers yet',
+                        style: TextStyle(
+                          color: AppColor.textTertiary,
+                          fontSize: 16,
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              }
+
+              return RefreshIndicator(
+                onRefresh: () async {
+                  context.read<ProfileBloc>().add(
+                    FetchFollowersEvent(widget.userId),
+                  );
+                },
+                child: ListView.separated(
+                  padding: const EdgeInsets.symmetric(vertical: 16),
+                  itemCount: followers.length,
+                  separatorBuilder: (context, index) => const Divider(
+                    height: 16,
+                    indent: 70,
+                    color: Colors.transparent,
+                  ),
+                  itemBuilder: (context, index) {
+                    final follower = followers[index];
+                    final user = follower.user;
+
+                    return PeerDetailsTile(
+                      member: user,
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) =>
+                                MemberProfileScreen(memberId: user.id),
+                          ),
+                        );
+                      },
+                    );
+                  },
+                ),
+              );
+            }
+
+            if (state is ProfileError) {
+              return Center(child: Text(state.message));
+            }
+
+            return const SizedBox.shrink();
+          },
+        ),
+      ),
+    );
+  }
+}

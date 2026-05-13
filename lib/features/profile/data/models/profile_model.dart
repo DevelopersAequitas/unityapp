@@ -90,6 +90,7 @@ class ProfileModel extends ProfileEntity {
     super.media = const [],
     super.coinsBalance = 0,
     super.lifeImpactedCount = 0,
+    super.category,
   });
 
   factory ProfileModel.fromJson(
@@ -129,6 +130,27 @@ class ProfileModel extends ProfileEntity {
         profileData['experience_summary']?.toString() ??
         profileData['experienceDescription']?.toString() ??
         profileData['experience_description']?.toString();
+    
+    String? categoryName;
+    final categories = profileData['categories'] ?? json['categories'];
+    if (categories is List && categories.isNotEmpty) {
+      final List<String> paths = [];
+      for (var cat in categories) {
+        if (cat is Map) {
+          final List<String> segments = [];
+          final l1 = cat['level1_category'];
+          if (l1 is Map && l1['name'] != null) segments.add(l1['name'].toString());
+          final l2 = cat['level2_category'];
+          if (l2 is Map && l2['name'] != null) segments.add(l2['name'].toString());
+          final l3 = cat['level3_category'];
+          if (l3 is Map && l3['name'] != null) segments.add(l3['name'].toString());
+          final l4 = cat['level4_category'];
+          if (l4 is Map && l4['name'] != null) segments.add(l4['name'].toString());
+          if (segments.isNotEmpty) paths.add(segments.join(' > '));
+        }
+      }
+      if (paths.isNotEmpty) categoryName = paths.join('\n');
+    }
 
     List<String> _parseList(dynamic raw) {
       if (raw is List) {
@@ -464,6 +486,7 @@ class ProfileModel extends ProfileEntity {
           profileData['mobile_privacy'] == 1 ||
           profileData['mobile_privacy'] == true,
       media: media,
+      category: categoryName ?? profileData['category']?.toString(),
     );
   }
 

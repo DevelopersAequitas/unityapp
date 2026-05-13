@@ -5,11 +5,13 @@ import 'package:unity/features/profile/presentation/widgets/profile_info_row.dar
 class MemberProfileStats extends StatelessWidget {
   final ProfileEntity member;
   final int? postsCount;
+  final VoidCallback? onFollowersTap;
 
   const MemberProfileStats({
     super.key,
     required this.member,
     this.postsCount,
+    this.onFollowersTap,
   });
 
   @override
@@ -45,6 +47,7 @@ class MemberProfileStats extends StatelessWidget {
             icon: Icons.person_add_outlined,
             value: '${member.followersCount} Followers',
             showDivider: hasMeetings || hasRank,
+            onTap: onFollowersTap,
           ),
         if (hasMeetings)
           ProfileInfoRow(

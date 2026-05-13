@@ -99,3 +99,19 @@ class CancelConnectionRequestEvent extends ProfileEvent {
   @override
   List<Object?> get props => [userId];
 }
+
+class FetchFollowersEvent extends ProfileEvent {
+  final String userId;
+  const FetchFollowersEvent(this.userId);
+
+  @override
+  List<Object?> get props => [userId];
+}
+
+class FetchActivitySummaryEvent extends ProfileEvent {
+  final String userId;
+  const FetchActivitySummaryEvent(this.userId);
+
+  @override
+  List<Object?> get props => [userId];
+}

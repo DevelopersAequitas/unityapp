@@ -822,4 +822,35 @@ class ProfileService {
   //     };
   //   }
   // }
+
+  /// Fetches followers count and list for a specific user.
+  ///
+  /// API Endpoint: GET http://peersunity.com/api/v1/users/{userId}/followers/count
+  Future<Map<String, dynamic>> getFollowers(String userId) async {
+    try {
+      final response = await _apiService.get(
+        ApiEndpoints.userFollowersCount(userId),
+        requiresAuth: true,
+      );
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        final data = jsonDecode(response.body);
+        return {
+          'success': true,
+          'data': data,
+          'message': 'Followers fetched successfully',
+        };
+      }
+
+      return {
+        'success': false,
+        'message': _apiService.extractErrorMessage(response),
+      };
+    } catch (e) {
+      return {
+        'success': false,
+        'message': 'Network error. Please check your connection.',
+      };
+    }
+  }
 }

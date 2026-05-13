@@ -1,5 +1,7 @@
 import 'dart:async';
+import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:unity/features/profile/domain/entities/activity_summary_entity.dart';
 import 'package:unity/features/profile/domain/entities/profile_entity.dart';
 import 'package:unity/features/profile/domain/usecases/get_my_followers_count_usecase.dart';
 import 'package:unity/features/profile/domain/usecases/get_profile_usecase.dart';
@@ -17,6 +19,9 @@ import 'package:unity/features/profile/domain/usecases/block_user_usecase.dart';
 import 'package:unity/features/profile/domain/usecases/unblock_user_usecase.dart';
 import 'package:unity/features/profile/domain/usecases/remove_connection_usecase.dart';
 import 'package:unity/features/profile/domain/usecases/cancel_connection_request_usecase.dart';
+import 'package:unity/features/profile/domain/usecases/get_followers_usecase.dart';
+import 'package:unity/features/profile/domain/usecases/get_activity_summary_usecase.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:unity/features/profile/presentation/bloc/profile_event.dart';
 import 'package:unity/features/profile/presentation/bloc/profile_state.dart';
 import 'package:unity/features/profile/data/datasources/profile_remote_datasource.dart';
@@ -42,8 +47,11 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
       blockUserUseCase: BlockUserUseCase(repository),
       unblockUserUseCase: UnblockUserUseCase(repository),
       removeConnectionUseCase: RemoveConnectionUseCase(repository),
-      cancelConnectionRequestUseCase:
-          CancelConnectionRequestUseCase(repository),
+      cancelConnectionRequestUseCase: CancelConnectionRequestUseCase(
+        repository,
+      ),
+      getFollowersUseCase: GetFollowersUseCase(repository),
+      getActivitySummaryUseCase: GetActivitySummaryUseCase(repository),
     );
   }
 
@@ -63,6 +71,8 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
   final UnblockUserUseCase unblockUserUseCase;
   final RemoveConnectionUseCase removeConnectionUseCase;
   final CancelConnectionRequestUseCase cancelConnectionRequestUseCase;
+  final GetFollowersUseCase getFollowersUseCase;
+  final GetActivitySummaryUseCase getActivitySummaryUseCase;
 
   ProfileBloc({
     required this.getProfileUseCase,
@@ -81,6 +91,8 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
     required this.unblockUserUseCase,
     required this.removeConnectionUseCase,
     required this.cancelConnectionRequestUseCase,
+    required this.getFollowersUseCase,
+    required this.getActivitySummaryUseCase,
   }) : super(ProfileInitial()) {
     on<LoadProfileEvent>(_onLoadProfile);
     on<RefreshMembershipEvent>(_onRefreshMembership);
@@ -93,6 +105,8 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
     on<RemoveConnectionEvent>(_onRemoveConnection);
     on<CancelConnectionRequestEvent>(_onCancelConnectionRequest);
     on<SetInitialFollowStatus>(_onSetInitialFollowStatus);
+    on<FetchFollowersEvent>(_onFetchFollowers);
+    on<FetchActivitySummaryEvent>(_onFetchActivitySummary);
   }
 
   void _onSetInitialFollowStatus(
@@ -101,9 +115,13 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
   ) {
     final currentState = state;
     if (currentState is ProfileSuccess) {
-      emit(currentState.copyWith(
-        profile: currentState.profile.copyWith(isFollowing: event.isFollowing),
-      ));
+      emit(
+        currentState.copyWith(
+          profile: currentState.profile.copyWith(
+            isFollowing: event.isFollowing,
+          ),
+        ),
+      );
     }
   }
 
@@ -124,36 +142,46 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
     ToggleFollowEvent event,
     Emitter<ProfileState> emit,
   ) async {
-    print('DEBUG: ProfileBloc ToggleFollowEvent for userId: ${event.userId}');
+    debugPrint(
+      'DEBUG: ProfileBloc ToggleFollowEvent for userId: ${event.userId}',
+    );
     final currentState = state;
-    final isTargetingCurrentProfile = currentState is ProfileSuccess && currentState.profile.id == event.userId;
+    final isTargetingCurrentProfile =
+        currentState is ProfileSuccess &&
+        currentState.profile.id == event.userId;
 
     // If already following, do nothing to avoid accidental unfollow (as requested: "only follow things not un follow")
     if (isTargetingCurrentProfile && currentState.profile.isFollowing) {
-      print('DEBUG: Profile already followed, ignoring toggle follow event');
+      debugPrint(
+        'DEBUG: Profile already followed, ignoring toggle follow event',
+      );
       return;
     }
 
     // Only proceed with optimistic update if targeting current profile and not already following
     if (isTargetingCurrentProfile && !currentState.profile.isFollowing) {
-      print('DEBUG: Performing optimistic follow update in ProfileBloc');
+      debugPrint('DEBUG: Performing optimistic follow update in ProfileBloc');
       final updatedProfile = currentState.profile.copyWith(
         isFollowing: true,
         followersCount: currentState.profile.followersCount + 1,
       );
-      emit(currentState.copyWith(profile: updatedProfile, isActionLoading: true));
+      emit(
+        currentState.copyWith(profile: updatedProfile, isActionLoading: true),
+      );
     }
 
     try {
-      print('DEBUG: Calling Follow API from ProfileBloc for ${event.userId}');
+      debugPrint(
+        'DEBUG: Calling Follow API from ProfileBloc for ${event.userId}',
+      );
       await followUserUseCase(event.userId);
-      print('DEBUG: Follow API success in ProfileBloc');
+      debugPrint('DEBUG: Follow API success in ProfileBloc');
       final s = state;
       if (isTargetingCurrentProfile && s is ProfileSuccess) {
         emit(s.copyWith(isActionLoading: false));
       }
     } catch (e) {
-      print('DEBUG: Follow API FAILED in ProfileBloc: $e');
+      debugPrint('DEBUG: Follow API FAILED in ProfileBloc: $e');
       final s = state;
       if (isTargetingCurrentProfile && s is ProfileSuccess) {
         emit(s.copyWith(isActionLoading: false));
@@ -166,7 +194,9 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
     Emitter<ProfileState> emit,
   ) async {
     final currentState = state;
-    final isTargetingCurrentProfile = currentState is ProfileSuccess && currentState.profile.id == event.userId;
+    final isTargetingCurrentProfile =
+        currentState is ProfileSuccess &&
+        currentState.profile.id == event.userId;
 
     if (isTargetingCurrentProfile) {
       final updatedProfile = currentState.profile.copyWith(
@@ -177,7 +207,7 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
 
     try {
       await connectUserUseCase(event.userId);
-      
+
       final s = state;
       if (isTargetingCurrentProfile && s is ProfileSuccess) {
         final detail = await getMemberDetailUseCase(event.userId);
@@ -205,7 +235,9 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
           add(const LoadProfileEvent(isOwnProfile: true));
         }
       }
-    } catch (e) {}
+    } catch (e) {
+      emit(ProfileError(e.toString()));
+    }
   }
 
   Future<void> _onUnblockUser(
@@ -222,7 +254,9 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
           add(const LoadProfileEvent(isOwnProfile: true));
         }
       }
-    } catch (e) {}
+    } catch (e) {
+      emit(ProfileError(e.toString()));
+    }
   }
 
   Future<void> _onRemoveConnection(
@@ -239,7 +273,9 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
           add(const LoadProfileEvent(isOwnProfile: true));
         }
       }
-    } catch (e) {}
+    } catch (e) {
+      emit(ProfileError(e.toString()));
+    }
   }
 
   Future<void> _onCancelConnectionRequest(
@@ -256,7 +292,9 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
           add(const LoadProfileEvent(isOwnProfile: true));
         }
       }
-    } catch (e) {}
+    } catch (e) {
+      emit(ProfileError(e.toString()));
+    }
   }
 
   Future<void> _onLoadProfile(
@@ -264,16 +302,33 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
     Emitter<ProfileState> emit,
   ) async {
     try {
+      // 0. Try to get referral code from persistent storage early
+      final prefs = await SharedPreferences.getInstance();
+      String? persistentCode = prefs.getString('referral_code');
+
       // 1. Try to show cached data immediately for "Instant-On" experience
       if (event.isOwnProfile && event.providedProfile == null) {
         final cached = getCachedProfileUseCase();
         if (cached != null) {
+          final currentState = state;
+          String? existingCode;
+          ActivitySummaryEntity? existingSummary;
+          if (currentState is ProfileSuccess && currentState.profile.id == cached.id) {
+            existingCode = currentState.referralCode;
+            existingSummary = currentState.activitySummary;
+          }
+          
+          // Use persistent code if no state code
+          existingCode ??= persistentCode;
+
           emit(
             ProfileSuccess(
               profile: cached,
               isLoadingPosts: true,
               isLoadingConnections: true,
               isLoadingFollowers: true,
+              referralCode: cached.referralCode ?? existingCode,
+              activitySummary: existingSummary,
             ),
           );
         } else {
@@ -305,12 +360,25 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
         profile = profile.copyWith(isFollowing: event.initialIsFollowing!);
       }
 
+      final currentState = state;
+      String? existingCode;
+      ActivitySummaryEntity? existingSummary;
+      if (currentState is ProfileSuccess && currentState.profile.id == profile.id) {
+        existingCode = currentState.referralCode;
+        existingSummary = currentState.activitySummary;
+      }
+      
+      // Use persistent code if no state code
+      existingCode ??= persistentCode;
+
       emit(
         ProfileSuccess(
           profile: profile,
           isLoadingPosts: true,
           isLoadingConnections: event.isOwnProfile,
           isLoadingFollowers: event.isOwnProfile,
+          referralCode: profile.referralCode ?? existingCode,
+          activitySummary: existingSummary,
         ),
       );
 
@@ -338,12 +406,13 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
           );
         }
 
-        final followersCount = await getMyFollowersCountUseCase();
+        final followersResponse = await getFollowersUseCase(profile.id);
         if (state is ProfileSuccess) {
           final currentState = state as ProfileSuccess;
           emit(
             currentState.copyWith(
-              totalFollowers: followersCount,
+              totalFollowers: followersResponse.followersCount,
+              followers: followersResponse.followers,
               isLoadingFollowers: false,
             ),
           );
@@ -353,11 +422,13 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
         final circles = await getJoinedCirclesUseCase();
         if (state is ProfileSuccess) {
           final currentState = state as ProfileSuccess;
-          
+
           // Merge circles to avoid overwriting detailed date info from the profile API
           final existingCircles = currentState.profile.joinedCircles;
-          final List<CircleJoinEntity> mergedCircles = List.from(existingCircles);
-          
+          final List<CircleJoinEntity> mergedCircles = List.from(
+            existingCircles,
+          );
+
           for (final newCircle in circles) {
             final exists = mergedCircles.any((c) => c.id == newCircle.id);
             if (!exists) {
@@ -367,13 +438,22 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
 
           emit(
             currentState.copyWith(
-              profile: currentState.profile.copyWith(joinedCircles: mergedCircles),
+              profile: currentState.profile.copyWith(
+                joinedCircles: mergedCircles,
+              ),
             ),
           );
         }
 
-        // Fetch referral code
-        add(const LoadReferralEvent());
+        // Fetch referral code if not already present
+        if (state is ProfileSuccess && (state as ProfileSuccess).referralCode == null) {
+          add(const LoadReferralEvent());
+        }
+
+        // Fetch activity summary if not already present
+        if (state is ProfileSuccess && (state as ProfileSuccess).activitySummary == null) {
+          add(FetchActivitySummaryEvent(profile.id));
+        }
       } else {
         // For others, fetch richer details
         final detail = await getMemberDetailUseCase(profile.id);
@@ -417,16 +497,62 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
     if (state is! ProfileSuccess) return;
     final currentState = state as ProfileSuccess;
 
+    // Skip if already loaded and not null
+    if (currentState.referralCode != null && currentState.referralCode!.isNotEmpty) {
+      return;
+    }
+
     try {
       String? code = await getReferralCodeUseCase();
-      if (code == null) {
-        // If no code exists, try generating one
-        code = await generateReferralCodeUseCase();
-      }
+      code ??= await generateReferralCodeUseCase();
 
       if (code != null) {
         emit(currentState.copyWith(referralCode: code));
       }
     } catch (_) {}
+  }
+
+  Future<void> _onFetchFollowers(
+    FetchFollowersEvent event,
+    Emitter<ProfileState> emit,
+  ) async {
+    final currentState = state;
+    if (currentState is ProfileSuccess) {
+      emit(currentState.copyWith(isLoadingFollowers: true));
+      try {
+        final followersResponse = await getFollowersUseCase(event.userId);
+        emit(
+          currentState.copyWith(
+            followers: followersResponse.followers,
+            totalFollowers: followersResponse.followersCount,
+            isLoadingFollowers: false,
+          ),
+        );
+      } catch (e) {
+        emit(currentState.copyWith(isLoadingFollowers: false));
+      }
+    }
+  }
+
+  Future<void> _onFetchActivitySummary(
+    FetchActivitySummaryEvent event,
+    Emitter<ProfileState> emit,
+  ) async {
+    final currentState = state;
+    if (currentState is ProfileSuccess) {
+      emit(currentState.copyWith(isLoadingActivitySummary: true));
+      try {
+        final summary = await getActivitySummaryUseCase(event.userId);
+        emit(
+          currentState.copyWith(
+            activitySummary: summary,
+            isLoadingActivitySummary: false,
+          ),
+        );
+      } catch (e) {
+        debugPrint('Error fetching activity summary for ${event.userId}: $e');
+        emit(currentState.copyWith(isLoadingActivitySummary: false));
+      }
+    }
   }
 }

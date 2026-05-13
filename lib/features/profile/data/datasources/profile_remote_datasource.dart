@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'dart:convert';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:unity/services/profile_service.dart';
 import 'package:unity/services/post_service.dart';
 import 'package:unity/services/connection_service.dart';
@@ -8,9 +9,11 @@ import 'package:unity/services/api_service.dart';
 import 'package:unity/services/circle_service.dart';
 import 'package:unity/services/peer_service.dart';
 import 'package:unity/features/profile/data/models/profile_model.dart';
+import 'package:unity/features/profile/data/models/follower_model.dart';
 import 'package:unity/features/profile/domain/entities/profile_entity.dart';
 import 'package:unity/models/post_model.dart';
 import 'package:unity/models/connection_model.dart';
+import 'package:unity/features/profile/data/models/activity_summary_model.dart';
 
 abstract class ProfileRemoteDataSource {
   Future<ProfileModel> getProfile();
@@ -93,6 +96,8 @@ abstract class ProfileRemoteDataSource {
   Future<void> unblockUser(String userId);
   Future<void> removeConnection(String userId);
   Future<void> cancelConnectionRequest(String userId);
+  Future<FollowerResponseModel> getFollowers(String userId);
+  Future<ActivitySummaryModel> getActivitySummary(String userId);
 }
 
 class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
@@ -131,6 +136,13 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
     if (result['success'] == true) {
       final model = ProfileModel.fromJson(result['data'], isOwnProfile: true);
       _cachedProfile = model;
+      
+      // Persist referral code if present
+      if (model.referralCode != null && model.referralCode!.isNotEmpty) {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setString('referral_code', model.referralCode!);
+      }
+      
       return model;
     }
     throw Exception('Failed to fetch profile: ${result['error']}');
@@ -326,6 +338,16 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
 
   @override
   Future<String?> getReferralCode() async {
+    // 1. Try persistent cache first for immediate return
+    final prefs = await SharedPreferences.getInstance();
+    final cached = prefs.getString('referral_code');
+    if (cached != null && cached.isNotEmpty) {
+      // Return cached but still trigger refresh in background if needed
+      // (Optional: implement background refresh logic)
+      return cached;
+    }
+
+    // 2. Fetch from API
     final response = await _apiService.post(
       '/referrals/generate',
       body: {},
@@ -334,11 +356,17 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
     if (response.statusCode == 200 || response.statusCode == 201) {
       final data = jsonDecode(response.body);
       final payload = data['data'];
+      String? code;
       if (payload is Map) {
-        return payload['referral_code']?.toString() ??
+        code = payload['referral_code']?.toString() ??
             payload['code']?.toString();
       } else if (payload != null) {
-        return payload.toString();
+        code = payload.toString();
+      }
+      
+      if (code != null && code.isNotEmpty) {
+        await prefs.setString('referral_code', code);
+        return code;
       }
     }
     return null;
@@ -569,5 +597,26 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
   @override
   Future<void> cancelConnectionRequest(String userId) async {
     await _connectionService.cancelConnectionRequestByMemberId(userId);
+  }
+
+  @override
+  Future<FollowerResponseModel> getFollowers(String userId) async {
+    final result = await _profileService.getFollowers(userId);
+    if (result['success'] == true) {
+      return FollowerResponseModel.fromJson(result['data']);
+    }
+    throw Exception(result['message'] ?? 'Failed to fetch followers');
+  }
+
+  @override
+  Future<ActivitySummaryModel> getActivitySummary(String userId) async {
+    final response = await _apiService.get(
+      '/users/$userId/activity-summary',
+      requiresAuth: true,
+    );
+    if (response.statusCode == 200 || response.statusCode == 201) {
+      return ActivitySummaryModel.fromJson(jsonDecode(response.body));
+    }
+    throw Exception('Failed to fetch activity summary');
   }
 }
