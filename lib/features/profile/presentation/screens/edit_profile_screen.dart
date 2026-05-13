@@ -15,13 +15,32 @@ import 'package:unity/features/profile/domain/usecases/download_image_usecase.da
 import 'package:unity/features/profile/data/repositories_impl/profile_repository_impl.dart';
 import 'package:unity/features/profile/data/datasources/profile_remote_datasource.dart';
 import 'package:unity/models/profile_model.dart';
-import 'package:unity/shared_widgets/shared_app_bar.dart';
 import 'package:unity/shared_widgets/app_snackbar.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:image_cropper/image_cropper.dart';
 import 'package:sizer/sizer.dart';
+import 'package:iconsax/iconsax.dart';
+import 'package:url_launcher/url_launcher.dart';
+import 'package:unity/utils/dialog_utils.dart';
+import 'package:unity/features/profile/presentation/bloc/profile_bloc.dart';
+import 'package:unity/features/profile/presentation/bloc/profile_state.dart';
+import 'package:unity/features/profile/presentation/screens/profile_preview_screen.dart';
+
+/// Pale lavender (top) → warm cream (bottom), aligned with Profile Settings reference UI.
+BoxDecoration get _profileSettingsGradientDecoration => const BoxDecoration(
+      gradient: LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [
+          Color(0xFFEDE8F5),
+          Color(0xFFF7F2FB),
+          Color(0xFFFFF8F1),
+        ],
+        stops: [0.0, 0.42, 1.0],
+      ),
+    );
 
 class EditProfileScreen extends StatelessWidget {
   final UserProfile profile;
@@ -329,7 +348,9 @@ class _EditProfileFormState extends State<_EditProfileForm> {
       listener: (context, state) {
         if (state is EditProfileSuccess) {
           AppSnackBar.showSuccess(context, state.message);
-          Navigator.pop(context, true);
+          final nav = Navigator.of(context);
+          if (nav.canPop()) nav.pop(true);
+          if (nav.canPop()) nav.pop(true);
         } else if (state is EditProfileError) {
           AppSnackBar.showError(context, state.message);
         } else if (state is ImageUploadSuccess) {
@@ -346,45 +367,381 @@ class _EditProfileFormState extends State<_EditProfileForm> {
         }
       },
       child: Scaffold(
-        backgroundColor: Colors.white,
-        appBar: const SharedAppBar(titleText: 'Edit Profile'),
-        bottomNavigationBar: _buildBottomBar(),
-        body: BlocBuilder<EditProfileBloc, EditProfileState>(
-          builder: (context, state) {
-            final isUploadingProfile = state is ImageUploading && state.isProfilePhoto;
-            final isUploadingCover = state is ImageUploading && !state.isProfilePhoto;
-            
-            return SingleChildScrollView(
-              padding: EdgeInsets.fromLTRB(4.w, 2.h, 4.w, 15.h),
-              child: Form(
-                key: _formKey,
+        backgroundColor: Colors.transparent,
+        body: Container(
+          width: double.infinity,
+          height: double.infinity,
+          decoration: _profileSettingsGradientDecoration,
+          child: SafeArea(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _buildProfileSettingsHeader(context),
+                Expanded(
+                  child: SingleChildScrollView(
+                    padding: EdgeInsets.fromLTRB(4.w, 1.h, 4.w, 4.h),
+                    child: _buildProfileSettingsHub(context),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _openProfilePreview(BuildContext context) {
+    final fn = _firstNameController.text.trim();
+    final ln = _lastNameController.text.trim();
+    final mergedName = '$fn $ln'.trim().isEmpty ? widget.profile.fullName : '$fn $ln'.trim();
+
+    var snapshot = widget.profile.copyWith(
+      firstName: fn.isEmpty ? widget.profile.firstName : fn,
+      lastName: ln.isEmpty ? widget.profile.lastName : ln,
+      fullName: mergedName,
+      companyName: _companyNameController.text.trim().isEmpty ? widget.profile.companyName : _companyNameController.text.trim(),
+      designation: _designationController.text.trim().isEmpty ? widget.profile.designation : _designationController.text.trim(),
+      about: _aboutController.text.trim().isEmpty ? widget.profile.about : _aboutController.text.trim(),
+      city: _cityController.text.trim().isEmpty ? widget.profile.city : _cityController.text.trim(),
+      state: _stateController.text.trim().isEmpty ? widget.profile.state : _stateController.text.trim(),
+      country: _countryController.text.trim().isEmpty ? widget.profile.country : _countryController.text.trim(),
+      secondaryMobile: _secondaryMobileController.text.trim().isEmpty ? widget.profile.secondaryMobile : _secondaryMobileController.text.trim(),
+    );
+
+    String? phone;
+    String? email;
+    try {
+      final st = context.read<ProfileBloc>().state;
+      if (st is ProfileSuccess) {
+        phone = st.profile.phone;
+        email = st.profile.email;
+        final ms = st.profile.membershipStatus?.trim();
+        if (ms != null && ms.isNotEmpty) {
+          snapshot = snapshot.copyWith(membershipStatus: ms);
+        }
+      }
+    } catch (_) {}
+
+    final dial = (phone != null && phone.trim().isNotEmpty)
+        ? phone.trim()
+        : (snapshot.secondaryMobile ?? '').trim();
+
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => ProfilePreviewScreen(
+          profile: snapshot.copyWith(
+            coverPhotoId: _coverPhotoId ?? snapshot.coverPhotoId,
+          ),
+          localCoverFile: _selectedCoverImage,
+          pendingCoverUrl: _selectedDefaultCoverUrl,
+          phone: dial.isEmpty ? null : dial,
+          email: email,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildProfileSettingsHeader(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.fromLTRB(1.w, 0.5.h, 3.w, 1.5.h),
+      child: Row(
+        children: [
+          IconButton(
+            icon: Icon(Icons.arrow_back_ios_new_rounded, color: AppColor.textHeading, size: 20),
+            onPressed: () => Navigator.pop(context),
+            padding: EdgeInsets.zero,
+            constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
+          ),
+          Expanded(
+            child: Text(
+              'Profile Settings',
+              style: AppTypography.headingLarge.copyWith(
+                fontSize: 18.sp,
+                fontWeight: FontWeight.w700,
+                color: AppColor.black,
+              ),
+            ),
+          ),
+          OutlinedButton.icon(
+            onPressed: () => _openProfilePreview(context),
+            icon: Icon(Iconsax.eye, size: 16, color: AppColor.black),
+            label: Text(
+              'Preview Profile',
+              style: AppTypography.bodyMedium.semiBold.copyWith(color: AppColor.black),
+            ),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: AppColor.black,
+              side: const BorderSide(color: AppColor.black, width: 1),
+              padding: EdgeInsets.symmetric(horizontal: 2.w, vertical: 0.4.h),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildProfileSettingsHub(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _profileSectionTitle('App Profile'),
+        SizedBox(height: 1.h),
+        _profileSettingsCard(
+          children: [
+            _ProfileSettingsTile(
+              icon: Iconsax.user_edit,
+              label: 'Personal Details',
+              showImportantBadge: true,
+              onTap: () => _openPersonalDetails(context),
+            ),
+            _ProfileSettingsTile(
+              icon: Iconsax.briefcase,
+              label: 'Work Details',
+              showImportantBadge: true,
+              onTap: () => _openWorkDetails(context),
+            ),
+          ],
+        ),
+        SizedBox(height: 2.h),
+        _profileSettingsCard(
+          children: [
+            _ProfileSettingsTile(
+              icon: Iconsax.diamonds,
+              label: 'Manage Interests',
+              showImportantBadge: true,
+              onTap: () => _openManageInterests(context),
+            ),
+            _ProfileSettingsTile(
+              icon: Iconsax.eye_slash,
+              label: 'Manage Privacy',
+              showImportantBadge: false,
+              onTap: () => _openManagePrivacy(context),
+            ),
+          ],
+        ),
+        SizedBox(height: 2.5.h),
+        _profileSectionTitle('Account Settings'),
+        SizedBox(height: 1.h),
+        _profileSettingsCard(
+          children: [
+            _ProfileSettingsTile(
+              icon: Iconsax.language_square,
+              label: 'Change Language',
+              showImportantBadge: false,
+              leading: _languageAlphabetLeading(),
+              onTap: () => _openChangeLanguage(context),
+            ),
+            _ProfileSettingsTile(
+              icon: Iconsax.document_text,
+              label: 'T&C',
+              showImportantBadge: false,
+              onTap: () => _launchExternalUrl('https://peersglobal.com/terms-conditions/'),
+            ),
+            _ProfileSettingsTile(
+              icon: Iconsax.shield_tick,
+              label: 'Privacy Policy',
+              showImportantBadge: false,
+              onTap: () => _launchExternalUrl('https://peersglobal.com/privacy-policy/'),
+            ),
+            _ProfileSettingsTile(
+              icon: Iconsax.trash,
+              label: 'Delete Profile',
+              showImportantBadge: false,
+              onTap: () => _showDeleteProfileDialog(context),
+            ),
+          ],
+        ),
+        SizedBox(height: 2.h),
+        _profileSettingsCard(
+          children: [
+            _ProfileSettingsTile(
+              icon: Iconsax.logout,
+              label: 'Logout',
+              showImportantBadge: false,
+              onTap: () => DialogUtils.showLogoutDialog(context),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  /// “A / अ” — matches reference; uses brand primary like other menu icons.
+  Widget _languageAlphabetLeading() {
+    return Container(
+      width: 44,
+      height: 44,
+      decoration: const BoxDecoration(
+        shape: BoxShape.circle,
+        color: AppColor.primaryUltraLight,
+      ),
+      alignment: Alignment.center,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.baseline,
+        textBaseline: TextBaseline.alphabetic,
+        children: [
+          Text(
+            'A',
+            style: TextStyle(
+              fontSize: 14.sp,
+              fontWeight: FontWeight.w800,
+              color: AppColor.primary,
+              height: 1,
+            ),
+          ),
+          SizedBox(width: 0.8.w),
+          Text(
+            'अ',
+            style: TextStyle(
+              fontSize: 12.5.sp,
+              fontWeight: FontWeight.w700,
+              color: AppColor.primary,
+              height: 1,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _profileSectionTitle(String title) {
+    return Text(
+      title,
+      style: AppTypography.headingMedium.copyWith(
+        color: AppColor.black,
+        fontWeight: FontWeight.w700,
+      ),
+    );
+  }
+
+  Widget _profileSettingsCard({required List<Widget> children}) {
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: AppColor.shadowLight.withValues(alpha: 0.12),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        children: [
+          for (int i = 0; i < children.length; i++) ...[
+            children[i],
+            if (i < children.length - 1)
+              Divider(height: 1, thickness: 1, color: AppColor.divider.withValues(alpha: 0.85)),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Future<void> _launchExternalUrl(String url) async {
+    final uri = Uri.parse(url);
+    if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) {
+      if (mounted) AppSnackBar.showError(context, 'Could not open link');
+    }
+  }
+
+  void _showDeleteProfileDialog(BuildContext context) {
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('Delete Profile', style: AppTypography.titleSmall.bold),
+        content: Text(
+          'To delete your account, please contact support through Help & Support in the menu.',
+          style: AppTypography.bodyMedium,
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('OK')),
+        ],
+      ),
+    );
+  }
+
+  void _openPersonalDetails(BuildContext context) {
+    final bloc = context.read<EditProfileBloc>();
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (ctx) => BlocProvider.value(
+          value: bloc,
+          child: _EditProfileSectionScaffold(
+            title: 'Personal Details',
+            bottomBar: _buildBottomBar(),
+            child: BlocBuilder<EditProfileBloc, EditProfileState>(
+              builder: (context, state) {
+                final isUploadingProfile = state is ImageUploading && state.isProfilePhoto;
+                final isUploadingCover = state is ImageUploading && !state.isProfilePhoto;
+                return Form(
+                  key: _formKey,
+                  child: SingleChildScrollView(
+                    padding: EdgeInsets.fromLTRB(4.w, 1.h, 4.w, 12.h),
+                    child: Column(
+                      children: [
+                        EditProfileImagesSection(
+                          selectedProfileImage: _selectedProfileImage,
+                          profilePhotoUrl: widget.profile.avatar,
+                          selectedCoverImage: _selectedCoverImage,
+                          coverPhotoUrl: widget.profile.coverPhotoId,
+                          selectedDefaultCoverUrl: _selectedDefaultCoverUrl,
+                          isUploadingProfile: isUploadingProfile,
+                          isUploadingCover: isUploadingCover,
+                          onPickProfileImage: () => _showSourceDialog(isProfile: true),
+                          onPickCoverImage: () => _showSourceDialog(isProfile: false),
+                        ),
+                        SizedBox(height: 4.h),
+                        EditProfileBasicInfoSection(
+                          firstNameController: _firstNameController,
+                          lastNameController: _lastNameController,
+                          companyNameController: _companyNameController,
+                          designationController: _designationController,
+                          aboutController: _aboutController,
+                          cityController: _cityController,
+                          stateController: _stateController,
+                          countryController: _countryController,
+                          selectedGender: _selectedGender,
+                          onGenderChanged: (v) => setState(() => _selectedGender = v),
+                        ),
+                        SizedBox(height: 4.h),
+                        EditProfileExperienceSection(
+                          yearsController: _experienceYearsController,
+                          summaryController: _experienceSummaryController,
+                          selectedDate: _selectedDate,
+                          onSelectDate: () => _selectDate(context),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _openWorkDetails(BuildContext context) {
+    final bloc = context.read<EditProfileBloc>();
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (ctx) => BlocProvider.value(
+          value: bloc,
+          child: _EditProfileSectionScaffold(
+            title: 'Work Details',
+            bottomBar: _buildBottomBar(),
+            child: Form(
+              key: _formKey,
+              child: SingleChildScrollView(
+                padding: EdgeInsets.fromLTRB(4.w, 1.h, 4.w, 12.h),
                 child: Column(
                   children: [
-                    EditProfileImagesSection(
-                      selectedProfileImage: _selectedProfileImage,
-                      profilePhotoUrl: widget.profile.avatar,
-                      selectedCoverImage: _selectedCoverImage,
-                      coverPhotoUrl: widget.profile.coverPhotoId,
-                      selectedDefaultCoverUrl: _selectedDefaultCoverUrl,
-                      isUploadingProfile: isUploadingProfile,
-                      isUploadingCover: isUploadingCover,
-                      onPickProfileImage: () => _showSourceDialog(isProfile: true),
-                      onPickCoverImage: () => _showSourceDialog(isProfile: false),
-                    ),
-                    SizedBox(height: 4.h),
-                    EditProfileBasicInfoSection(
-                      firstNameController: _firstNameController,
-                      lastNameController: _lastNameController,
-                      companyNameController: _companyNameController,
-                      designationController: _designationController,
-                      aboutController: _aboutController,
-                      cityController: _cityController,
-                      stateController: _stateController,
-                      countryController: _countryController,
-                      selectedGender: _selectedGender,
-                      onGenderChanged: (v) => setState(() => _selectedGender = v),
-                    ),
-                    SizedBox(height: 4.h),
                     EditProfileBusinessSection(
                       businessTypeController: _businessTypeController,
                       businessSubCategoryController: _businessSubCategoryController,
@@ -425,38 +782,138 @@ class _EditProfileFormState extends State<_EditProfileForm> {
                       onOpenToCrossCityChanged: (v) => setState(() => _openToCrossCityCollaboration = v),
                       onOpenToSpeakingChanged: (v) => setState(() => _openToSpeakingAtEvents = v),
                     ),
-                    SizedBox(height: 4.h),
-                    EditProfileExperienceSection(
-                      yearsController: _experienceYearsController,
-                      summaryController: _experienceSummaryController,
-                      selectedDate: _selectedDate,
-                      onSelectDate: () => _selectDate(context),
-                    ),
-                    SizedBox(height: 4.h),
-                    EditProfileSkillsInterestsSection(
-                      skills: _skills,
-                      interests: _interests,
-                      onAddSkill: (s) => setState(() => _skills.add(s)),
-                      onRemoveSkill: (i) => setState(() => _skills.removeAt(i)),
-                      onAddInterest: (s) => setState(() => _interests.add(s)),
-                      onRemoveInterest: (i) => setState(() => _interests.removeAt(i)),
-                    ),
-                    SizedBox(height: 4.h),
-                    EditProfileSocialLinksSection(
-                      linkedinController: _linkedinController,
-                      facebookController: _facebookController,
-                      instagramController: _instagramController,
-                      twitterController: _twitterHandleController,
-                      youtubeController: _youtubeChannelController,
-                      websiteController: _websiteController,
-                      contactVisibility: _contactVisibility,
-                      onVisibilityChanged: (v) => setState(() => _contactVisibility = v),
-                    ),
                   ],
                 ),
               ),
-            );
-          },
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _openManageInterests(BuildContext context) {
+    final bloc = context.read<EditProfileBloc>();
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (ctx) => BlocProvider.value(
+          value: bloc,
+          child: _EditProfileSectionScaffold(
+            title: 'Manage Interests',
+            bottomBar: _buildBottomBar(),
+            child: Form(
+              key: _formKey,
+              child: SingleChildScrollView(
+                padding: EdgeInsets.fromLTRB(4.w, 1.h, 4.w, 12.h),
+                child: EditProfileSkillsInterestsSection(
+                  skills: _skills,
+                  interests: _interests,
+                  onAddSkill: (s) => setState(() => _skills.add(s)),
+                  onRemoveSkill: (i) => setState(() => _skills.removeAt(i)),
+                  onAddInterest: (s) => setState(() => _interests.add(s)),
+                  onRemoveInterest: (i) => setState(() => _interests.removeAt(i)),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _openManagePrivacy(BuildContext context) {
+    final bloc = context.read<EditProfileBloc>();
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (ctx) => BlocProvider.value(
+          value: bloc,
+          child: _EditProfileSectionScaffold(
+            title: 'Manage Privacy',
+            bottomBar: _buildBottomBar(),
+            child: Form(
+              key: _formKey,
+              child: SingleChildScrollView(
+                padding: EdgeInsets.fromLTRB(4.w, 1.h, 4.w, 12.h),
+                child: EditProfileSocialLinksSection(
+                  linkedinController: _linkedinController,
+                  facebookController: _facebookController,
+                  instagramController: _instagramController,
+                  twitterController: _twitterHandleController,
+                  youtubeController: _youtubeChannelController,
+                  websiteController: _websiteController,
+                  contactVisibility: _contactVisibility,
+                  onVisibilityChanged: (v) => setState(() => _contactVisibility = v),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _openChangeLanguage(BuildContext context) {
+    final bloc = context.read<EditProfileBloc>();
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (ctx) => BlocProvider.value(
+          value: bloc,
+          child: _EditProfileSectionScaffold(
+            title: 'Change Language',
+            bottomBar: _buildBottomBar(),
+            child: Form(
+              key: _formKey,
+              child: SingleChildScrollView(
+                padding: EdgeInsets.fromLTRB(4.w, 2.h, 4.w, 12.h),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Preferred language',
+                      style: AppTypography.titleSmall.bold.copyWith(color: AppColor.textHeading),
+                    ),
+                    SizedBox(height: 2.h),
+                    ...[
+                      _languageOptionTile(context, 'English', 'english'),
+                      _languageOptionTile(context, 'Hindi', 'hindi'),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _languageOptionTile(BuildContext context, String label, String value) {
+    final raw = (_preferredLanguage ?? '').trim().toLowerCase();
+    final selected = raw == value ||
+        raw == label.toLowerCase() ||
+        (raw.isEmpty && value == 'english');
+    return Padding(
+      padding: EdgeInsets.only(bottom: 1.h),
+      child: Material(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: () => setState(() => _preferredLanguage = value),
+          child: Padding(
+            padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.8.h),
+            child: Row(
+              children: [
+                Icon(
+                  selected ? Icons.radio_button_checked : Icons.radio_button_off,
+                  color: selected ? AppColor.primary : AppColor.textTertiary,
+                  size: 22,
+                ),
+                SizedBox(width: 3.w),
+                Expanded(child: Text(label, style: AppTypography.bodyLarge.copyWith(color: AppColor.textHeading))),
+              ],
+            ),
+          ),
         ),
       ),
     );
@@ -553,5 +1010,136 @@ class _EditProfileFormState extends State<_EditProfileForm> {
       builder: (context, child) => Theme(data: Theme.of(context).copyWith(colorScheme: const ColorScheme.light(primary: AppColor.buttonbackgroundcolor)), child: child!),
     );
     if (picked != null) setState(() => _selectedDate = picked);
+  }
+}
+
+/// Inner screens opened from the Profile Settings hub — matches gradient shell & layout.
+class _EditProfileSectionScaffold extends StatelessWidget {
+  final String title;
+  final Widget child;
+  final Widget bottomBar;
+
+  const _EditProfileSectionScaffold({
+    required this.title,
+    required this.child,
+    required this.bottomBar,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.transparent,
+      body: Container(
+        width: double.infinity,
+        height: double.infinity,
+        decoration: _profileSettingsGradientDecoration,
+        child: SafeArea(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: EdgeInsets.fromLTRB(1.w, 0.5.h, 3.w, 1.h),
+                child: Row(
+                  children: [
+                    IconButton(
+                      icon: Icon(Icons.arrow_back_ios_new_rounded, color: AppColor.textHeading, size: 20),
+                      onPressed: () => Navigator.pop(context),
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
+                    ),
+                    Expanded(
+                      child: Text(
+                        title,
+                        style: AppTypography.headingLarge.copyWith(
+                          fontSize: 18.sp,
+                          fontWeight: FontWeight.w700,
+                          color: AppColor.black,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Expanded(child: child),
+              bottomBar,
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ProfileSettingsTile extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  final bool showImportantBadge;
+  final Widget? leading;
+
+  const _ProfileSettingsTile({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.showImportantBadge = false,
+    this.leading,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: EdgeInsets.symmetric(horizontal: 3.5.w, vertical: 1.6.h),
+          child: Row(
+            children: [
+              SizedBox(
+                width: 44,
+                height: 44,
+                child: leading ??
+                    Container(
+                      decoration: const BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: AppColor.primaryUltraLight,
+                      ),
+                      alignment: Alignment.center,
+                      child: Icon(icon, color: AppColor.primary, size: 22),
+                    ),
+              ),
+              SizedBox(width: 3.5.w),
+              Expanded(
+                child: Text(
+                  label,
+                  style: AppTypography.bodyLarge.copyWith(
+                    color: AppColor.black,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ),
+              if (showImportantBadge) ...[
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFE53935),
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: Text(
+                    'Important',
+                    style: AppTypography.caption.copyWith(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+                SizedBox(width: 2.w),
+              ],
+              Icon(Iconsax.arrow_right_3, size: 18, color: AppColor.iconSecondary),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }
