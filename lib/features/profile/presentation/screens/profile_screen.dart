@@ -18,6 +18,7 @@ import 'package:unity/features/profile/presentation/widgets/profile_referral_sec
 import 'package:unity/features/profile/presentation/widgets/profile_membership_row.dart';
 import 'package:unity/features/profile/presentation/widgets/profile_connection_buttons.dart';
 import 'package:unity/features/profile/presentation/widgets/profile_circles_section.dart';
+import 'package:unity/shared_widgets/primary_pill_button.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/shared_widgets/shared_app_bar.dart';
 import 'package:unity/features/profile/presentation/screens/edit_profile_screen.dart';
@@ -130,27 +131,30 @@ class _ProfileScreenState extends State<ProfileScreen>
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(16),
             ),
-            title: const Text('Profile Incomplete'),
+            title: const Text(
+              'Your Peers Are Looking For You',
+              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 20),
+            ),
             content: const Text(
-              'Your profile is not yet complete. A complete profile helps you connect better with peers. Would you like to complete it now or exit anyway?',
+              'A complete profile helps the right entrepreneurs find you, trust you, and collaborate with you. It takes 2 minutes — and it could change your next business conversation.',
+              style: TextStyle(fontWeight: FontWeight.w200, fontSize: 16),
             ),
             actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(context, false),
-                child: Text(
-                  'Complete Profile',
-                  style: TextStyle(
-                    color: AppColor.primary,
-                    fontWeight: FontWeight.bold,
+              Row(
+                children: [
+                  PrimaryPillButton(
+                    onPressed: () => Navigator.pop(context, false),
+                    label: 'Complete Now',
                   ),
-                ),
-              ),
-              TextButton(
-                onPressed: () => Navigator.pop(context, true),
-                child: const Text(
-                  'Exit Anyway',
-                  style: TextStyle(color: Colors.red),
-                ),
+                  Spacer(),
+                  TextButton(
+                    onPressed: () => Navigator.pop(context, true),
+                    child: const Text(
+                      'Later',
+                      style: TextStyle(color: AppColor.textSecondary),
+                    ),
+                  ),
+                ],
               ),
             ],
           ),

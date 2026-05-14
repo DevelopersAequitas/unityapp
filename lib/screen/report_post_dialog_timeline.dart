@@ -51,48 +51,48 @@ class _ReportPostDialogTimelineState extends State<ReportPostDialogTimeline> {
         requiresAuth: true,
       );
 
-      print('Report reasons response status: ${response.statusCode}');
-      print('Report reasons response body: ${response.body}');
+      debugPrint('Report reasons response status: ${response.statusCode}');
+      debugPrint('Report reasons response body: ${response.body}');
 
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
-        print('Decoded data: $data');
-        print('Data type: ${data.runtimeType}');
+        debugPrint('Decoded data: $data');
+        debugPrint('Data type: ${data.runtimeType}');
 
         // Handle different API response structures
         List<dynamic> reasonsList = [];
 
         if (data is Map) {
-          print('Data is a Map');
+          debugPrint('Data is a Map');
           // Try to get items from data['data']['items']
           if (data['data'] is Map && data['data']['items'] is List) {
             reasonsList = data['data']['items'];
-            print('Found data[data][items] as List: $reasonsList');
+            debugPrint('Found data[data][items] as List: $reasonsList');
           } else if (data['data'] is List) {
             reasonsList = data['data'];
-            print('Found data[data] as List: $reasonsList');
+            debugPrint('Found data[data] as List: $reasonsList');
           } else if (data['reasons'] is List) {
             reasonsList = data['reasons'];
-            print('Found data[reasons] as List: $reasonsList');
+            debugPrint('Found data[reasons] as List: $reasonsList');
           }
         } else if (data is List) {
           reasonsList = data;
-          print('Data is already a List: $reasonsList');
+          debugPrint('Data is already a List: $reasonsList');
         }
 
-        print('Final reasonsList: $reasonsList');
+        debugPrint('Final reasonsList: $reasonsList');
 
         final reasons = reasonsList
             .map((item) {
               if (item is Map) {
-                return Map<String, dynamic>.from(item as Map);
+                return Map<String, dynamic>.from(item);
               }
               return <String, dynamic>{};
             })
             .where((item) => item.isNotEmpty)
             .toList();
 
-        print('Processed reasons: $reasons');
+        debugPrint('Processed reasons: $reasons');
 
         setState(() {
           _reportReasons = reasons;
@@ -106,7 +106,7 @@ class _ReportPostDialogTimelineState extends State<ReportPostDialogTimeline> {
         });
       }
     } catch (e) {
-      print('Error loading report reasons: $e');
+      debugPrint('Error loading report reasons: $e');
       setState(() {
         _errorMessage = 'Error loading report reasons: $e';
         _isLoading = false;
