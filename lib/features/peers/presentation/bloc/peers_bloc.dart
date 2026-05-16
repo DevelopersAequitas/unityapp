@@ -81,7 +81,7 @@ class PeersBloc extends Bloc<PeersEvent, PeersState> {
         currentState.followedUserIds,
       );
       updatedFollowedUserIds.add(event.memberId);
-      
+
       emit(
         currentState.copyWith(
           sentRequests: updatedSentRequests,
@@ -89,18 +89,11 @@ class PeersBloc extends Bloc<PeersEvent, PeersState> {
         ),
       );
     } else {
-      emit(
-        currentState.copyWith(
-          sentRequests: updatedSentRequests,
-        ),
-      );
+      emit(currentState.copyWith(sentRequests: updatedSentRequests));
     }
   }
 
-  void _onDismissMatch(
-    DismissMatchEvent event,
-    Emitter<PeersState> emit,
-  ) {
+  void _onDismissMatch(DismissMatchEvent event, Emitter<PeersState> emit) {
     // We don't remove from matches list here to avoid UI jumping in Swiper.
     // The card is already swiped away visually.
     // On next full reload/pagination, it will be filtered out.
@@ -127,7 +120,9 @@ class PeersBloc extends Bloc<PeersEvent, PeersState> {
           final currentUserId = await getCurrentUserIdUseCase();
           var filteredInitialList = initialList;
           if (currentUserId != null) {
-            filteredInitialList = initialList.where((m) => m.id != currentUserId).toList();
+            filteredInitialList = initialList
+                .where((m) => m.id != currentUserId)
+                .toList();
           }
           emit(
             PeersLoaded(
@@ -204,7 +199,7 @@ class PeersBloc extends Bloc<PeersEvent, PeersState> {
       // Locally filter discover members for matches (>= 50%) and exclude existing connections
       final matches = discoverMembers.where((m) {
         return m.profileMatch != null &&
-            m.profileMatch!.percentage >= 10 &&
+            m.profileMatch!.percentage >= 50 &&
             !excludedIds.contains(m.id);
       }).toList();
 
@@ -310,7 +305,8 @@ class PeersBloc extends Bloc<PeersEvent, PeersState> {
     }
 
     final filteredResults = currentState.discoverMembers.where((m) {
-      if (currentState.currentUserId != null && m.id == currentState.currentUserId) {
+      if (currentState.currentUserId != null &&
+          m.id == currentState.currentUserId) {
         return false;
       }
       final name = m.displayName.toLowerCase();
@@ -321,10 +317,7 @@ class PeersBloc extends Bloc<PeersEvent, PeersState> {
     }).toList();
 
     emit(
-      currentState.copyWith(
-        isSearching: false,
-        searchResults: filteredResults,
-      ),
+      currentState.copyWith(isSearching: false, searchResults: filteredResults),
     );
   }
 

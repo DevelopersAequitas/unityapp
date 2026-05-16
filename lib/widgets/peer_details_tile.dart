@@ -154,7 +154,7 @@ class PeerDetailsTile extends StatelessWidget {
 
             // Action Buttons
             Padding(
-              padding: const EdgeInsets.only(left: 16, right: 16, bottom: 10),
+              padding: const EdgeInsets.only(left: 8, right: 8, bottom: 8),
               child: Row(
                 children: [
                   if (action != null)
@@ -166,7 +166,7 @@ class PeerDetailsTile extends StatelessWidget {
                         onPressed: onMessageTap ?? onConnectTap,
                         icon: (onMessageTap != null || isConnected)
                             ? Icons.message_outlined
-                            : Icons.person_add_alt_1,
+                            : Icons.person_add,
                         label:
                             connectButtonText ??
                             ((onMessageTap != null || isConnected)
@@ -382,7 +382,7 @@ class _MatchBorderPainter extends CustomPainter {
 
     // Background light border
     final bgPaint = Paint()
-      ..color = color.withOpacity(0.1)
+      ..color = color.withValues(alpha: 0.1)
       ..style = PaintingStyle.stroke
       ..strokeWidth = strokeWidth;
     canvas.drawRRect(rrect, bgPaint);
@@ -472,10 +472,12 @@ dynamic _getProp(dynamic obj, String propName) {
           final List<String> segments = [];
           final cat = cats.first;
           if (cat is Map) {
-            if (cat['level1_category']?['name'] != null)
+            if (cat['level1_category']?['name'] != null) {
               segments.add(cat['level1_category']['name'].toString());
-            if (cat['level2_category']?['name'] != null)
+            }
+            if (cat['level2_category']?['name'] != null) {
               segments.add(cat['level2_category']['name'].toString());
+            }
           }
           if (segments.isNotEmpty) return segments.join(' > ');
         }

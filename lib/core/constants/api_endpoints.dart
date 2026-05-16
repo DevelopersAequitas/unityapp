@@ -10,6 +10,7 @@ class ApiEndpoints {
   static const String logout = '/logout';
   static const String profile = '/profile';
   static const String pushTokens = '/push-tokens';
+  static const String pushTokenRegistration = '/user/push-token';
   static const String circleCategories = '/circle-categories';
   static String subCategories(int id) => '/circle-categories/$id';
 

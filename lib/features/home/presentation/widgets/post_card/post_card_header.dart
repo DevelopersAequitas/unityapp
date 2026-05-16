@@ -82,7 +82,7 @@ class PostCardHeader extends StatelessWidget {
               style: AppTypography.listTitle.copyWith(
                 fontWeight: FontWeight.w500,
                 color: AppColor.headingtext,
-                fontSize: 18,
+                fontSize: 16,
               ),
               overflow: TextOverflow.ellipsis,
             ),

@@ -4,6 +4,8 @@ import 'dart:convert';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:device_info_plus/device_info_plus.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 
 import 'package:unity/services/api_service.dart';
 import 'package:unity/services/auth_storage.dart';
@@ -37,9 +39,26 @@ class PushNotificationService {
   final AuthStorage _authStorage = AuthStorage();
   final FlutterLocalNotificationsPlugin _localNotificationsPlugin =
       FlutterLocalNotificationsPlugin();
+  
+  /// Flag to prevent recursive loops during forced token regeneration.
+  bool _isRegenerating = false;
 
-  /// Returns a stable device identifier for this app install (stored in SharedPreferences).
-  Future<String> _getOrCreateDeviceId() async {
+  /// Returns a stable device identifier for this app install.
+  Future<String> _getDeviceId() async {
+    try {
+      final deviceInfo = DeviceInfoPlugin();
+      if (Platform.isAndroid) {
+        final androidInfo = await deviceInfo.androidInfo;
+        return androidInfo.id;
+      } else if (Platform.isIOS) {
+        final iosInfo = await deviceInfo.iosInfo;
+        return iosInfo.identifierForVendor ?? 'unknown_ios';
+      }
+    } catch (e) {
+      debugPrint('[FCM] Error getting device ID: $e');
+    }
+    
+    // Fallback to legacy method if device_info_plus fails
     final prefs = await SharedPreferences.getInstance();
     String? deviceId = prefs.getString(_deviceIdKey);
     if (deviceId == null || deviceId.isEmpty) {
@@ -50,19 +69,47 @@ class PushNotificationService {
     return deviceId;
   }
 
+  Future<String> _getAppVersion() async {
+    try {
+      final packageInfo = await PackageInfo.fromPlatform();
+      return packageInfo.version;
+    } catch (e) {
+      debugPrint('[FCM] Error getting app version: $e');
+      return '1.0.0';
+    }
+  }
+
   String _getPlatform() {
     if (Platform.isAndroid) return 'android';
     if (Platform.isIOS) return 'ios';
     return 'unknown';
   }
 
-  /// Sends the FCM token to the backend (https://peersunity.com/api/v1/push-tokens).
-  /// Only call when user is logged in (auth token present).
+  /// Sends the FCM token to BOTH backend endpoints as requested.
+  /// 1. /user/push-token (includes app_version)
+  /// 2. /push-tokens (central endpoint)
   Future<void> _sendTokenToBackend(String fcmToken) async {
     try {
-      final deviceId = await _getOrCreateDeviceId();
+      final deviceId = await _getDeviceId();
       final platform = _getPlatform();
-      final response = await _apiService.post(
+      final appVersion = await _getAppVersion();
+
+      debugPrint('[FCM] Sending token to backend endpoints...');
+
+      // API 1: Registration for the version table
+      final response1 = await _apiService.post(
+        ApiEndpoints.pushTokenRegistration,
+        body: {
+          'token': fcmToken,
+          'platform': platform,
+          'device_id': deviceId,
+          'app_version': appVersion,
+        },
+        requiresAuth: true,
+      );
+
+      // API 2: Central push token registration
+      final response2 = await _apiService.post(
         ApiEndpoints.pushTokens,
         body: {
           'token': fcmToken,
@@ -71,31 +118,67 @@ class PushNotificationService {
         },
         requiresAuth: true,
       );
-      if (response.statusCode == 200 || response.statusCode == 201) {
-        debugPrint('[FCM] Push token saved successfully on backend.');
+
+      if ((response1.statusCode == 200 || response1.statusCode == 201) &&
+          (response2.statusCode == 200 || response2.statusCode == 201)) {
+        debugPrint('✅ [FCM] SUCCESS: Token registered on BOTH backend endpoints.');
       } else {
         debugPrint(
-          '[FCM] Push token API error: ${response.statusCode} ${response.body}',
+          '⚠️ [FCM] PARTIAL SUCCESS/ERROR: '
+          'API 1 (/user/push-token): ${response1.statusCode}, '
+          'API 2 (/push-tokens): ${response2.statusCode}'
         );
+        debugPrint('Response 1: ${response1.body}');
+        debugPrint('Response 2: ${response2.body}');
       }
     } catch (e, st) {
-      debugPrint('[FCM] Failed to send push token to backend: $e');
+      debugPrint('❌ [FCM] CRITICAL: Failed to send push token to backend: $e');
       debugPrint('[FCM] $st');
     }
   }
 
-  /// Sends the current FCM token to the backend if the user is logged in.
-  /// Call this after login/register success so the backend associates the device with the user.
+  /// Sends a FRESH FCM token to the backend if the user is logged in.
+  /// Force generates a new token on every call as requested.
   Future<void> sendTokenToBackendIfLoggedIn() async {
     final authToken = await _authStorage.getToken();
     if (authToken == null || authToken.isEmpty) return;
+    if (_isRegenerating) return; // Prevent recursive calls
     
+    _isRegenerating = true;
     try {
+      debugPrint('[FCM] Starting forced token regeneration...');
+      
+      // 1. Force generate a new token by deleting the current one
+      try {
+        await _messaging.deleteToken();
+        debugPrint('[FCM] Current token deleted to force regeneration.');
+        // Small delay to ensure internal cleanup is complete
+        await Future.delayed(const Duration(milliseconds: 500));
+      } catch (e) {
+        debugPrint('[FCM] Note: deleteToken failed: $e');
+      }
+
+      // 2. Obtain the new token
       final fcmToken = await _messaging.getToken();
-      if (fcmToken == null || fcmToken.isEmpty) return;
+      if (fcmToken == null || fcmToken.isEmpty) {
+        debugPrint('[FCM] Failed to obtain new FCM token.');
+        return;
+      }
+      
+      debugPrint('[FCM] New token generated: $fcmToken');
+      
+      // 3. Send to both backend endpoints
       await _sendTokenToBackend(fcmToken);
     } catch (e) {
-      debugPrint('[FCM] Error sending token to backend: $e');
+      debugPrint('[FCM] Error in token regeneration flow: $e');
+      
+      // Fallback: Try sending whatever token is currently available
+      try {
+        final currentToken = await _messaging.getToken();
+        if (currentToken != null) await _sendTokenToBackend(currentToken);
+      } catch (_) {}
+    } finally {
+      _isRegenerating = false;
     }
   }
 
@@ -196,23 +279,24 @@ class PushNotificationService {
     // 1.5. On iOS, ensure APNS token is available before getting FCM token.
     await _ensureAPNSTokenAvailable();
 
-    // 2. Get the current FCM device token and send to backend if logged in.
+    // 2. Initial token check - we don't force send here anymore to avoid 
+    // potential races with SplashScreen or AuthBloc. Registration is now 
+    // handled explicitly by SplashScreen on launch and AuthBloc on login.
     try {
       final String? token = await _messaging.getToken();
       if (token != null) {
         debugPrint('[FCM] Initial device token: $token');
-        await sendTokenToBackendIfLoggedIn();
-      } else {
-        debugPrint('[FCM] No FCM token returned (token is null).');
       }
     } catch (e) {
-      debugPrint('[FCM] Error getting FCM token: $e');
+      debugPrint('[FCM] Error getting initial FCM token: $e');
     }
 
-    // 3. Subscribe to token refresh events and re-send token to backend.
+    // 3. Subscribe to token refresh events and update backend.
+    // We only send the new token here, we do NOT trigger another regeneration loop.
     _messaging.onTokenRefresh.listen((String newToken) {
-      debugPrint('[FCM] Token refreshed: $newToken');
-      sendTokenToBackendIfLoggedIn();
+      if (_isRegenerating) return; // Ignore if we are already in a forced flow
+      debugPrint('[FCM] Token naturally refreshed: $newToken');
+      _sendTokenToBackend(newToken);
     });
 
     // 4. Listen for foreground messages.

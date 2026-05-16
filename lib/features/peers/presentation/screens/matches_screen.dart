@@ -327,7 +327,7 @@ class _MatchesScreenState extends State<MatchesScreen> {
                       Expanded(
                         child: Text(
                           member.displayName.toUpperCase(),
-                          style: TextStyle(color: Colors.white, fontSize: 18),
+                          style: TextStyle(color: Colors.white, fontSize: 16),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -353,7 +353,7 @@ class _MatchesScreenState extends State<MatchesScreen> {
                       member.companyName!,
                       style: TextStyle(
                         color: Colors.white.withValues(alpha: 0.8),
-                        fontSize: 13,
+                        fontSize: 14,
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -380,14 +380,7 @@ class _MatchesScreenState extends State<MatchesScreen> {
   }
 
   Widget _buildInfoTag(String text) {
-    return Container(
-      // padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      // decoration: BoxDecoration(
-      //   color: Colors.white.withValues(alpha: 0.15),
-      //   borderRadius: BorderRadius.circular(6),
-      // ),
-      child: Text(text, style: TextStyle(color: Colors.white, fontSize: 12)),
-    );
+    return Text(text, style: TextStyle(color: Colors.white, fontSize: 13));
   }
 
   Widget _buildPlaceholderImage(MemberListItem member) {
