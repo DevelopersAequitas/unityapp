@@ -447,23 +447,26 @@ class _EditProfileFormState extends State<_EditProfileForm> {
   }
 
   Widget _buildProfileSettingsHub(BuildContext context) {
+    final pct = _profileCompletionPercentage();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _profileSectionTitle('App Profile'),
+        _ProfileStrengthCard(completionPercentage: pct),
+        SizedBox(height: 2.h),
+        _profileSectionTitle('My Profile'),
         SizedBox(height: 1.h),
         _profileSettingsCard(
           children: [
             _ProfileSettingsTile(
               icon: Iconsax.user_edit,
-              label: 'Personal Details',
-              showImportantBadge: true,
+              label: 'My Identity',
+              showImportantBadge: false,
               onTap: () => _openPersonalDetails(context),
             ),
             _ProfileSettingsTile(
               icon: Iconsax.briefcase,
-              label: 'Work Details',
-              showImportantBadge: true,
+              label: ' My Business',
+              showImportantBadge: false,
               onTap: () => _openWorkDetails(context),
             ),
           ],
@@ -473,13 +476,13 @@ class _EditProfileFormState extends State<_EditProfileForm> {
           children: [
             _ProfileSettingsTile(
               icon: Iconsax.diamonds,
-              label: 'Manage Interests',
-              showImportantBadge: true,
+              label: 'My Preferences',
+              showImportantBadge: false,
               onTap: () => _openManageInterests(context),
             ),
             _ProfileSettingsTile(
               icon: Iconsax.eye_slash,
-              label: 'Manage Privacy',
+              label: ' Privacy & Visibility',
               showImportantBadge: false,
               onTap: () => _openManagePrivacy(context),
             ),
@@ -520,6 +523,25 @@ class _EditProfileFormState extends State<_EditProfileForm> {
         ),
       ],
     );
+  }
+
+  /// Same rules as [UserProfile.completionPercentage], using current form values
+  /// so the bar matches saved profile when unchanged and updates as you edit.
+  int _profileCompletionPercentage() {
+    int completed = 0;
+    const total = 10;
+    if (_firstNameController.text.trim().isNotEmpty) completed++;
+    if (_lastNameController.text.trim().isNotEmpty) completed++;
+    if (_companyNameController.text.trim().isNotEmpty) completed++;
+    if (_designationController.text.trim().isNotEmpty) completed++;
+    if (_aboutController.text.trim().isNotEmpty) completed++;
+    if (_selectedGender != null) completed++;
+    if (_selectedDate != null) completed++;
+    final years = int.tryParse(_experienceYearsController.text.trim());
+    if (years != null) completed++;
+    if (_experienceSummaryController.text.trim().isNotEmpty) completed++;
+    if (_skills.isNotEmpty || _interests.isNotEmpty) completed++;
+    return ((completed / total) * 100).round().clamp(0, 100);
   }
 
   Widget _profileSectionTitle(String title) {
@@ -568,9 +590,9 @@ class _EditProfileFormState extends State<_EditProfileForm> {
     }
   }
 
-  void _openPersonalDetails(BuildContext context) {
+  Future<void> _openPersonalDetails(BuildContext context) async {
     final bloc = context.read<EditProfileBloc>();
-    Navigator.of(context).push(
+    await Navigator.of(context).push<void>(
       MaterialPageRoute<void>(
         builder: (ctx) => BlocProvider.value(
           value: bloc,
@@ -633,11 +655,12 @@ class _EditProfileFormState extends State<_EditProfileForm> {
         ),
       ),
     );
+    if (mounted) setState(() {});
   }
 
-  void _openWorkDetails(BuildContext context) {
+  Future<void> _openWorkDetails(BuildContext context) async {
     final bloc = context.read<EditProfileBloc>();
-    Navigator.of(context).push(
+    await Navigator.of(context).push<void>(
       MaterialPageRoute<void>(
         builder: (ctx) => BlocProvider.value(
           value: bloc,
@@ -716,11 +739,12 @@ class _EditProfileFormState extends State<_EditProfileForm> {
         ),
       ),
     );
+    if (mounted) setState(() {});
   }
 
-  void _openManageInterests(BuildContext context) {
+  Future<void> _openManageInterests(BuildContext context) async {
     final bloc = context.read<EditProfileBloc>();
-    Navigator.of(context).push(
+    await Navigator.of(context).push<void>(
       MaterialPageRoute<void>(
         builder: (ctx) => BlocProvider.value(
           value: bloc,
@@ -746,11 +770,12 @@ class _EditProfileFormState extends State<_EditProfileForm> {
         ),
       ),
     );
+    if (mounted) setState(() {});
   }
 
-  void _openManagePrivacy(BuildContext context) {
+  Future<void> _openManagePrivacy(BuildContext context) async {
     final bloc = context.read<EditProfileBloc>();
-    Navigator.of(context).push(
+    await Navigator.of(context).push<void>(
       MaterialPageRoute<void>(
         builder: (ctx) => BlocProvider.value(
           value: bloc,
@@ -778,6 +803,7 @@ class _EditProfileFormState extends State<_EditProfileForm> {
         ),
       ),
     );
+    if (mounted) setState(() {});
   }
 
   Widget _buildBottomBar() {
@@ -928,6 +954,128 @@ class _EditProfileFormState extends State<_EditProfileForm> {
   }
 }
 
+/// Profile strength summary — matches hub card styling; bar uses brand primary tones.
+class _ProfileStrengthCard extends StatelessWidget {
+  final int completionPercentage;
+
+  const _ProfileStrengthCard({required this.completionPercentage});
+
+  @override
+  Widget build(BuildContext context) {
+    final pct = completionPercentage.clamp(0, 100);
+    final t = pct / 100.0;
+
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.fromLTRB(4.w, 1.8.h, 4.w, 1.6.h),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: AppColor.shadowLight.withValues(alpha: 0.12),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                'Profile strength',
+                style: AppTypography.bodyLarge.copyWith(
+                  color: AppColor.textHeading,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              Text(
+                '$pct%',
+                style: AppTypography.bodyLarge.copyWith(
+                  color: AppColor.primary,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ],
+          ),
+          SizedBox(height: 1.2.h),
+          LayoutBuilder(
+            builder: (context, c) {
+              final h = 10.0;
+              final w = (c.maxWidth * t).clamp(0.0, c.maxWidth);
+              return Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Container(
+                    width: c.maxWidth,
+                    height: h,
+                    decoration: BoxDecoration(
+                      color: AppColor.primaryUltraLight,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                  ),
+                  if (w > 0)
+                    Container(
+                      width: w,
+                      height: h,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(999),
+                        gradient: const LinearGradient(
+                          colors: [
+                            AppColor.primaryDark,
+                            AppColor.primary,
+                            AppColor.primaryLight,
+                          ],
+                        ),
+                      ),
+                    ),
+                ],
+              );
+            },
+          ),
+          SizedBox(height: 1.h),
+          Text(
+            'Complete your profile to help peers find and collaborate with you',
+            style: AppTypography.caption.copyWith(
+              color: AppColor.textSecondary,
+              height: 1.35,
+            ),
+          ),
+          SizedBox(height: 1.4.h),
+          Container(
+            width: double.infinity,
+            padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 1.2.h),
+            decoration: BoxDecoration(
+              color: AppColor.primaryUltraLight,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(Icons.smartphone_rounded, color: AppColor.primary, size: 20),
+                SizedBox(width: 2.5.w),
+                Expanded(
+                  child: Text(
+                    'Complete 100% to earn 1,000 Peers Global Coins',
+                    style: AppTypography.caption.copyWith(
+                      color: AppColor.primaryDark,
+                      fontWeight: FontWeight.w600,
+                      height: 1.35,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 /// Inner screens opened from the Profile Settings hub — matches gradient shell & layout.
 class _EditProfileSectionScaffold extends StatelessWidget {
   final String title;
@@ -997,14 +1145,12 @@ class _ProfileSettingsTile extends StatelessWidget {
   final String label;
   final VoidCallback onTap;
   final bool showImportantBadge;
-  final Widget? leading;
 
   const _ProfileSettingsTile({
     required this.icon,
     required this.label,
     required this.onTap,
     this.showImportantBadge = false,
-    this.leading,
   });
 
   @override
@@ -1020,16 +1166,14 @@ class _ProfileSettingsTile extends StatelessWidget {
               SizedBox(
                 width: 44,
                 height: 44,
-                child:
-                    leading ??
-                    Container(
-                      decoration: const BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: AppColor.primaryUltraLight,
-                      ),
-                      alignment: Alignment.center,
-                      child: Icon(icon, color: AppColor.primary, size: 22),
-                    ),
+                child: Container(
+                  decoration: const BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: AppColor.primaryUltraLight,
+                  ),
+                  alignment: Alignment.center,
+                  child: Icon(icon, color: AppColor.primary, size: 22),
+                ),
               ),
               SizedBox(width: 3.5.w),
               Expanded(
