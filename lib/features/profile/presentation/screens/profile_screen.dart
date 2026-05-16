@@ -331,6 +331,11 @@ class _ProfileScreenState extends State<ProfileScreen>
 
   Widget _buildProfileContent(BuildContext context, ProfileSuccess state) {
     final profile = state.profile;
+    final mediaPosts = state.posts.where((post) {
+      final hasImage = post.imageUrl != null && post.imageUrl!.isNotEmpty;
+      final hasVideo = post.videoUrl != null && post.videoUrl!.isNotEmpty;
+      return hasImage || hasVideo;
+    }).toList();
 
     return RefreshIndicator(
       onRefresh: () async {
@@ -351,7 +356,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                   companyName: profile.companyName,
                   completionPercentage: profile.completionPercentage,
                   medalRank: profile.medalRank,
-                  posts: profile.posts,
+                  posts: mediaPosts.length,
                   connections: state.totalConnections,
                   followers: state.totalFollowers,
                   badges: profile.badges,
@@ -480,7 +485,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                           ),
                           SizedBox(height: _scaleFor(16)),
                           ProfilePostsGrid(
-                            posts: state.posts,
+                            posts: mediaPosts,
                             isLoading: state.isLoadingPosts,
                             scaleFor: _scaleFor,
                             onPostTap: (post) {

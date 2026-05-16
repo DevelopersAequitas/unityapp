@@ -48,7 +48,10 @@ class NearbyPeersList extends StatelessWidget {
               return Column(
                 children: [
                   Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 8,
+                    ),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
@@ -83,7 +86,11 @@ class NearbyPeersList extends StatelessWidget {
                 if (state is GeoNearbySuccess) {
                   // State 1: Peer Selected (Show Preview)
                   if (state.selectedPeer != null) {
-                    return _buildPeerPreview(context, state, state.selectedPeer!);
+                    return _buildPeerPreview(
+                      context,
+                      state,
+                      state.selectedPeer!,
+                    );
                   }
 
                   // State 3: Standard List
@@ -117,7 +124,6 @@ class NearbyPeersList extends StatelessWidget {
                       final peer = state.peers[index];
                       return PeerDetailsTile(
                         member: peer,
-                        showRank: false,
                         action: Container(
                           padding: const EdgeInsets.symmetric(
                             horizontal: 8,
@@ -169,7 +175,11 @@ class NearbyPeersList extends StatelessWidget {
     );
   }
 
-  Widget _buildPeerPreview(BuildContext context, GeoNearbySuccess state, GeoPeer peer) {
+  Widget _buildPeerPreview(
+    BuildContext context,
+    GeoNearbySuccess state,
+    GeoPeer peer,
+  ) {
     return SingleChildScrollView(
       controller: scrollController,
       padding: const EdgeInsets.all(20),
@@ -264,14 +274,18 @@ class NearbyPeersList extends StatelessWidget {
                 child: PrimaryPillButton(
                   onPressed: () async {
                     if (state.userPosition == null) return;
-                    
-                    final url = 'https://www.google.com/maps/dir/?api=1'
+
+                    final url =
+                        'https://www.google.com/maps/dir/?api=1'
                         '&origin=${state.userPosition!.latitude},${state.userPosition!.longitude}'
                         '&destination=${peer.latitude},${peer.longitude}'
                         '&travelmode=driving';
-                    
+
                     if (await canLaunchUrl(Uri.parse(url))) {
-                      await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+                      await launchUrl(
+                        Uri.parse(url),
+                        mode: LaunchMode.externalApplication,
+                      );
                     }
                   },
                   label: 'Get Directions',
@@ -283,5 +297,4 @@ class NearbyPeersList extends StatelessWidget {
       ),
     );
   }
-
 }

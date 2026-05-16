@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import '../../domain/entities/collaboration.dart';
 import '../../domain/entities/collaboration_type.dart';
 import '../../domain/entities/industry.dart';
 
@@ -34,6 +35,26 @@ class CollaborationsSubmitting extends CollaborationsDataLoaded {
 }
 
 class CollaborationSubmitted extends CollaborationsState {}
+
+class CollaborationHistoryLoaded extends CollaborationsState {
+  final List<Collaboration> collaborations;
+
+  const CollaborationHistoryLoaded({
+    required this.collaborations,
+  });
+
+  @override
+  List<Object?> get props => [collaborations];
+}
+
+class CollaborationSuccess extends CollaborationsState {
+  final String message;
+
+  const CollaborationSuccess(this.message);
+
+  @override
+  List<Object?> get props => [message];
+}
 
 class CollaborationsError extends CollaborationsState {
   final String message;

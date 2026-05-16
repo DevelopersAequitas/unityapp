@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:iconsax/iconsax.dart';
+import 'package:unity/features/peers/presentation/bloc/peers_bloc.dart';
+import 'package:unity/features/peers/presentation/bloc/peers_event.dart';
+import 'package:unity/features/peers/presentation/bloc/peers_state.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
+import 'package:unity/features/profile/presentation/screens/profile_screen.dart';
 import 'package:unity/features/profile/presentation/screens/member_profile_screen.dart';
 import 'package:unity/shared_widgets/shared_app_bar.dart';
 import 'package:unity/services/api_service.dart';
@@ -33,15 +37,16 @@ class CircleMembersScreen extends StatelessWidget {
           getCircleMembersUseCase: GetCircleMembersUseCase(repository),
         )..add(FetchCircleMembersEvent(circleId));
       },
-      child: _CircleMembersView(isJoined: isJoined),
+      child: _CircleMembersView(circleId: circleId, isJoined: isJoined),
     );
   }
 }
 
 class _CircleMembersView extends StatefulWidget {
+  final String circleId;
   final bool isJoined;
 
-  const _CircleMembersView({required this.isJoined});
+  const _CircleMembersView({required this.circleId, required this.isJoined});
 
   @override
   State<_CircleMembersView> createState() => _CircleMembersViewState();
@@ -56,8 +61,8 @@ class _CircleMembersViewState extends State<_CircleMembersView> {
     super.initState();
     _searchController.addListener(() {
       context.read<CircleMembersBloc>().add(
-            SearchCircleMembersEvent(_searchController.text),
-          );
+        SearchCircleMembersEvent(_searchController.text),
+      );
     });
   }
 
@@ -81,8 +86,9 @@ class _CircleMembersViewState extends State<_CircleMembersView> {
                 autofocus: true,
                 decoration: InputDecoration(
                   hintText: 'Search members...',
-                  hintStyle: AppTypography.bodyMedium
-                      .copyWith(color: AppColor.textTertiary),
+                  hintStyle: AppTypography.bodyMedium.copyWith(
+                    color: AppColor.textTertiary,
+                  ),
                   border: InputBorder.none,
                 ),
                 style: AppTypography.bodyMedium,
@@ -123,43 +129,76 @@ class _CircleMembersViewState extends State<_CircleMembersView> {
                     return Center(
                       child: Text(
                         'No members found',
-                        style: AppTypography.bodyMedium
-                            .copyWith(color: AppColor.textTertiary),
+                        style: AppTypography.bodyMedium.copyWith(
+                          color: AppColor.textTertiary,
+                        ),
                       ),
                     );
                   }
-                  return ListView.separated(
-                    padding: const EdgeInsets.symmetric(vertical: 8),
-                    itemCount: state.filteredMembers.length,
-                    separatorBuilder: (context, index) => Divider(
-                      height: 1,
-                      color: Colors.grey.shade100,
-                      indent: 88,
-                    ),
-                    itemBuilder: (context, index) {
-                      final member = state.filteredMembers[index];
-                      return CircleMemberTile(
-                        member: member,
-                        onTap: () {
-                          if (!widget.isJoined) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text(
-                                    'Join the circle to view member profiles.'),
-                                backgroundColor: AppColor.buttonbackgroundcolor,
-                              ),
-                            );
-                            return;
-                          }
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) => MemberProfileScreen(
-                                memberId: member.id,
-                              ),
-                            ),
+                  return BlocBuilder<PeersBloc, PeersState>(
+                    builder: (context, peersState) {
+                      final currentUserId = (peersState is PeersLoaded)
+                          ? peersState.currentUserId
+                          : null;
+
+                      return RefreshIndicator(
+                        onRefresh: () async {
+                          context.read<CircleMembersBloc>().add(
+                            FetchCircleMembersEvent(widget.circleId),
+                          );
+                          context.read<PeersBloc>().add(
+                            const LoadPeersData(forceRefresh: true),
                           );
                         },
+                        child: ListView.separated(
+                          padding: const EdgeInsets.symmetric(vertical: 8),
+                          itemCount: state.filteredMembers.length,
+                          separatorBuilder: (context, index) => Divider(
+                            height: 1,
+                            color: Colors.grey.shade100,
+                            indent: 88,
+                          ),
+                          itemBuilder: (context, index) {
+                            final member = state.filteredMembers[index];
+                            return CircleMemberTile(
+                              member: member,
+                              onTap: () {
+                                if (member.id == currentUserId) {
+                                  Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (context) => const ProfileScreen(
+                                        isOwnProfile: true,
+                                      ),
+                                    ),
+                                  );
+                                  return;
+                                }
+
+                                if (!widget.isJoined) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(
+                                      content: Text(
+                                        'Join the circle to view member profiles.',
+                                      ),
+                                      backgroundColor:
+                                          AppColor.buttonbackgroundcolor,
+                                    ),
+                                  );
+                                  return;
+                                }
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (context) => MemberProfileScreen(
+                                      memberId: member.id,
+                                    ),
+                                  ),
+                                );
+                              },
+                            );
+                          },
+                        ),
                       );
                     },
                   );

@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:unity/services/api_service.dart';
 import 'package:unity/models/member_model.dart';
+import 'package:unity/models/profile_match_model.dart';
 
 class ConnectionService {
   final ApiService _apiService = ApiService();
@@ -9,7 +10,7 @@ class ConnectionService {
   /// Get all members
   Future<List<MemberListItem>> getAllMembers({
     int page = 1,
-    int limit = 20,
+    int limit = 15,
   }) async {
     try {
       final response = await _apiService.get(
@@ -18,13 +19,34 @@ class ConnectionService {
       );
 
       if (response.statusCode == 200 || response.statusCode == 201) {
-        if (page == 1) {
-          final prefs = await SharedPreferences.getInstance();
-          await prefs.setString('cached_all_members', response.body);
-        }
-
         final data = jsonDecode(response.body);
         List<dynamic> items = _extractItems(data);
+
+        // Incremental caching logic
+        final prefs = await SharedPreferences.getInstance();
+        const cacheKey = 'peers_discovery_cache_v2';
+
+        print(
+          '\x1B[33m[DEBUG] ConnectionService: Loaded ${items.length} members from API (Page: $page)\x1B[0m',
+        );
+
+        if (page == 1) {
+          await prefs.setString(cacheKey, response.body);
+        } else {
+          final cached = prefs.getString(cacheKey);
+          if (cached != null) {
+            final cachedData = jsonDecode(cached);
+            final cachedItems = _extractItems(cachedData);
+            // Merge new items
+            final newItems = [...cachedItems, ...items];
+            await prefs.setString(
+              cacheKey,
+              jsonEncode({
+                'data': {'items': newItems},
+              }),
+            );
+          }
+        }
 
         final members = items.map((item) {
           if (item is Map<String, dynamic>) {
@@ -42,9 +64,10 @@ class ConnectionService {
                     ? item['city']['name']?.toString()
                     : item['city']?.toString(),
                 profilePhotoUrl: item['profile_photo_url']?.toString(),
-                medalRank: item['medal_rank']?.toString() ?? 
-                           item['rank']?.toString() ?? 
-                           item['medalRank']?.toString(),
+                medalRank:
+                    item['medal_rank']?.toString() ??
+                    item['rank']?.toString() ??
+                    item['medalRank']?.toString(),
               );
             }
           }
@@ -76,7 +99,7 @@ class ConnectionService {
                     displayName:
                         item['display_name']?.toString() ??
                         '${item['first_name'] ?? ''} ${item['last_name'] ?? ''}'
-                            .trim() 
+                            .trim(),
                   );
                 }
               }
@@ -87,6 +110,85 @@ class ConnectionService {
       }
       throw Exception('Error loading members: $e');
     }
+  }
+
+  /// Search members
+  Future<List<MemberListItem>> searchMembers(String query) async {
+    try {
+      final response = await _apiService.get('/members', requiresAuth: true);
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        final data = jsonDecode(response.body);
+        List<dynamic> items = _extractItems(data);
+
+        return items.map((item) {
+          if (item is Map<String, dynamic>) {
+            try {
+              return MemberListItem.fromJson(item);
+            } catch (e) {
+              return MemberListItem(
+                id: item['id']?.toString() ?? '',
+                displayName:
+                    item['display_name']?.toString() ??
+                    '${item['first_name'] ?? ''} ${item['last_name'] ?? ''}'
+                        .trim(),
+                companyName: item['company_name']?.toString(),
+                city: item['city'] is Map
+                    ? item['city']['name']?.toString()
+                    : item['city']?.toString(),
+                profilePhotoUrl: item['profile_photo_url']?.toString(),
+                medalRank:
+                    item['medal_rank']?.toString() ??
+                    item['rank']?.toString() ??
+                    item['medalRank']?.toString(),
+              );
+            }
+          }
+          throw Exception('Invalid item format: item is not a Map');
+        }).toList();
+      } else {
+        return [];
+      }
+    } catch (e) {
+      print('Error searching members: $e');
+      return [];
+    }
+  }
+
+  /// Get cached members
+  Future<List<MemberListItem>> getCachedMembers() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      const cacheKey = 'peers_discovery_cache_v2';
+      final cached = prefs.getString(cacheKey);
+      if (cached != null) {
+        final data = jsonDecode(cached);
+        List<dynamic> items = _extractItems(data);
+        print(
+          '\x1B[33m[DEBUG] ConnectionService: Retrieved ${items.length} members from cache\x1B[0m',
+        );
+        return items
+            .map((item) {
+              if (item is Map<String, dynamic>) {
+                try {
+                  return MemberListItem.fromJson(item);
+                } catch (_) {
+                  return MemberListItem(
+                    id: item['id']?.toString() ?? '',
+                    displayName:
+                        item['display_name']?.toString() ??
+                        '${item['first_name'] ?? ''} ${item['last_name'] ?? ''}'
+                            .trim(),
+                  );
+                }
+              }
+              return null;
+            })
+            .whereType<MemberListItem>()
+            .toList();
+      }
+    } catch (_) {}
+    return [];
   }
 
   /// Get single member details
@@ -331,9 +433,10 @@ class ConnectionService {
                 }
               }
 
-              final medalRank = userData['medal_rank']?.toString() ?? 
-                               userData['rank']?.toString() ?? 
-                               userData['medalRank']?.toString();
+              final medalRank =
+                  userData['medal_rank']?.toString() ??
+                  userData['rank']?.toString() ??
+                  userData['medalRank']?.toString();
 
               return MemberListItem(
                 id: id,
@@ -439,6 +542,7 @@ class ConnectionUser {
   final String? companyName;
   final String? city;
   final String? medalRank;
+  final ProfileMatchModel? profileMatch;
 
   ConnectionUser({
     required this.id,
@@ -449,6 +553,7 @@ class ConnectionUser {
     this.companyName,
     this.city,
     this.medalRank,
+    this.profileMatch,
   });
 
   factory ConnectionUser.fromJson(Map<String, dynamic> json) {
@@ -458,11 +563,20 @@ class ConnectionUser {
       firstName: json['first_name']?.toString() ?? '',
       lastName: json['last_name']?.toString() ?? '',
       profilePhotoUrl: json['profile_photo_url']?.toString(),
-      companyName: json['company_name']?.toString() ?? json['company']?.toString(),
-      city: json['city'] is Map ? json['city']['name']?.toString() : json['city']?.toString(),
-      medalRank: json['medal_rank']?.toString() ?? 
-                 json['rank']?.toString() ?? 
-                 json['medalRank']?.toString(),
+      companyName:
+          json['company_name']?.toString() ?? json['company']?.toString(),
+      city: json['city'] is Map
+          ? json['city']['name']?.toString()
+          : json['city']?.toString(),
+      medalRank:
+          json['medal_rank']?.toString() ??
+          json['rank']?.toString() ??
+          json['medalRank']?.toString(),
+      profileMatch: json['profile_match'] != null
+          ? ProfileMatchModel.fromJson(
+              json['profile_match'] as Map<String, dynamic>,
+            )
+          : null,
     );
   }
 }
@@ -474,6 +588,7 @@ class ConnectionRequest {
   final DateTime createdAt;
   final ConnectionUser requester;
   final ConnectionUser addressee;
+  final ProfileMatchModel? profileMatch;
 
   ConnectionRequest({
     required this.id,
@@ -482,6 +597,7 @@ class ConnectionRequest {
     required this.createdAt,
     required this.requester,
     required this.addressee,
+    this.profileMatch,
   });
 
   factory ConnectionRequest.fromJson(Map<String, dynamic> json) {
@@ -500,6 +616,11 @@ class ConnectionRequest {
       addressee: json['addressee'] != null
           ? ConnectionUser.fromJson(json['addressee'] as Map<String, dynamic>)
           : throw Exception('Addressee is required'),
+      profileMatch: json['profile_match'] != null
+          ? ProfileMatchModel.fromJson(
+              json['profile_match'] as Map<String, dynamic>,
+            )
+          : null,
     );
   }
 }

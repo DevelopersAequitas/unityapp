@@ -18,3 +18,16 @@ class SubmitCollaborationEvent extends CollaborationsEvent {
   @override
   List<Object?> get props => [params];
 }
+
+class FetchCollaborationHistoryEvent extends CollaborationsEvent {
+  const FetchCollaborationHistoryEvent();
+}
+
+class AcceptCollaborationEvent extends CollaborationsEvent {
+  final String collaborationId;
+
+  const AcceptCollaborationEvent(this.collaborationId);
+
+  @override
+  List<Object?> get props => [collaborationId];
+}

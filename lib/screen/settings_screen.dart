@@ -44,23 +44,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (mounted) setState(() => _loading = false);
   }
 
-  void _showSnackBar(
-    String message, {
-    Duration duration = const Duration(seconds: 3),
-    VoidCallback? action,
-    String actionLabel = 'Open settings',
-  }) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        duration: duration,
-        action: action != null
-            ? SnackBarAction(label: actionLabel, onPressed: action)
-            : null,
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(

@@ -1,3 +1,5 @@
+import 'package:unity/models/profile_match_model.dart';
+
 class ConnectionModel {
   final String id;
   final String name;
@@ -7,6 +9,7 @@ class ConnectionModel {
   final String? position;
   final String? company;
   final String? medalRank;
+  final ProfileMatchModel? profileMatch;
 
   ConnectionModel({
     required this.id,
@@ -17,6 +20,7 @@ class ConnectionModel {
     this.position,
     this.company,
     this.medalRank,
+    this.profileMatch,
   });
 }
 
@@ -30,6 +34,7 @@ class ConnectionRequestModel {
   final String? company;
   final String? city;
   final String memberId; // ID of the requester
+  final ProfileMatchModel? profileMatch;
 
   ConnectionRequestModel({
     required this.id,
@@ -41,6 +46,7 @@ class ConnectionRequestModel {
     this.medalRank,
     this.company,
     this.city,
+    this.profileMatch,
   });
 }
 
@@ -53,6 +59,7 @@ class SentRequestModel {
   final String memberId; // ID of the member who received the request (addressee)
   final String? companyName; // Company name of the addressee
   final String? medalRank;
+  final ProfileMatchModel? profileMatch;
 
   SentRequestModel({
     required this.id,
@@ -63,6 +70,7 @@ class SentRequestModel {
     required this.memberId,
     this.companyName,
     this.medalRank,
+    this.profileMatch,
   });
 }
 

@@ -19,25 +19,31 @@ class ProfilePostsGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final filteredPosts = posts.where((post) {
+      final hasImage = post.imageUrl != null && post.imageUrl!.isNotEmpty;
+      final hasVideo = post.videoUrl != null && post.videoUrl!.isNotEmpty;
+      return hasImage || hasVideo;
+    }).toList();
+
     if (isLoading) {
       return _buildShimmerGrid();
     }
 
-    if (posts.isEmpty) {
+    if (filteredPosts.isEmpty) {
       return _buildEmptyState();
     }
 
     return GridView.builder(
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
-      itemCount: posts.length,
+      itemCount: filteredPosts.length,
       gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
         crossAxisCount: 3,
         crossAxisSpacing: scaleFor(2),
         mainAxisSpacing: scaleFor(2),
       ),
       itemBuilder: (context, index) {
-        final post = posts[index];
+        final post = filteredPosts[index];
         return GestureDetector(
           onTap: () => onPostTap(post),
           child: _buildPostItem(post),

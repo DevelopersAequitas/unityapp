@@ -91,3 +91,11 @@ class FollowPeerEvent extends PeersEvent {
   @override
   List<Object?> get props => [userId];
 }
+
+class DismissMatchEvent extends PeersEvent {
+  final String memberId;
+  const DismissMatchEvent(this.memberId);
+
+  @override
+  List<Object?> get props => [memberId];
+}

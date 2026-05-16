@@ -10,6 +10,8 @@ import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/shared_widgets/shared_app_bar.dart';
 import 'package:unity/widgets/peer_details_tile.dart';
 import 'package:unity/features/profile/presentation/screens/member_profile_screen.dart';
+import 'package:unity/services/chat_service.dart';
+import 'package:unity/screen/chat_screen.dart';
 
 class PeersListScreen extends StatefulWidget {
   final String title;
@@ -64,7 +66,11 @@ class _PeersListScreenState extends State<PeersListScreen> {
           try {
             return obj.name;
           } catch (_) {
-            return null;
+            try {
+              return obj.fullName;
+            } catch (_) {
+              return null;
+            }
           }
         }
       }
@@ -85,6 +91,17 @@ class _PeersListScreenState extends State<PeersListScreen> {
         } catch (_) {
           try {
             return obj.company;
+          } catch (_) {
+            return null;
+          }
+        }
+      }
+      if (propName == 'designation') {
+        try {
+          return obj.designation;
+        } catch (_) {
+          try {
+            return obj.position;
           } catch (_) {
             return null;
           }
@@ -114,6 +131,13 @@ class _PeersListScreenState extends State<PeersListScreen> {
           } catch (_) {
             return null;
           }
+        }
+      }
+      if (propName == 'profileMatch') {
+        try {
+          return obj.profileMatch;
+        } catch (_) {
+          return null;
         }
       }
       return null;
@@ -234,47 +258,90 @@ class _PeersListScreenState extends State<PeersListScreen> {
                     memberId = item.id;
                   }
 
+                  // final profileMatch =
+                  //     _getProp(item, 'profileMatch') as ProfileMatchModel?;
+
+                  final isConnected = widget.title == 'My Connections' || 
+                                     ((state is PeersLoaded) && state.connections.any((c) => c.id == memberId));
+
                   return PeerDetailsTile(
                     member: item,
-                    showRank: false,
+                    isConnected: isConnected,
+                    connectButtonText: widget.title == 'My Connections'
+                        ? 'Message'
+                        : 'Connect',
+                    onConnectTap: widget.title == 'My Connections'
+                        ? () => _openChat(context, memberId)
+                        : null,
+                    onViewProfileTap: () {
+                      // Navigate to profile
+                      final bool? isFollowing = (state is PeersLoaded)
+                          ? state.followedUserIds.contains(memberId)
+                          : null;
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => MemberProfileScreen(
+                            memberId: memberId,
+                            initialIsFollowing: isFollowing,
+                          ),
+                        ),
+                      );
+                    },
                     action: item is ConnectionRequestModel
                         ? Row(
-                            mainAxisSize: MainAxisSize.min,
                             children: [
-                              IconButton(
-                                icon: const Icon(
-                                  Iconsax.tick_circle,
-                                  color: Colors.green,
-                                ),
-                                onPressed: () {
-                                  setState(() {
-                                    _filteredItems.remove(item);
-                                  });
-                                  context.read<PeersBloc>().add(
-                                    AcceptConnectionRequestEvent(
-                                      requestId: item.id,
-                                      requesterId: item.memberId,
+                              Expanded(
+                                child: ElevatedButton.icon(
+                                  onPressed: () {
+                                    setState(() {
+                                      _filteredItems.remove(item);
+                                    });
+                                    context.read<PeersBloc>().add(
+                                      AcceptConnectionRequestEvent(
+                                        requestId: item.id,
+                                        requesterId: item.memberId,
+                                      ),
+                                    );
+                                  },
+                                  icon: const Icon(
+                                    Icons.check_circle_outline,
+                                    size: 18,
+                                  ),
+                                  label: const Text('Accept'),
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: AppColor.primary,
+                                    foregroundColor: Colors.white,
+                                    elevation: 0,
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: 12,
                                     ),
-                                  );
-                                },
-                                constraints: const BoxConstraints(),
-                                padding: const EdgeInsets.all(4),
-                              ),
-                              IconButton(
-                                icon: const Icon(
-                                  Iconsax.close_circle,
-                                  color: Colors.red,
+                                    shape: const StadiumBorder(),
+                                  ),
                                 ),
-                                onPressed: () {
-                                  setState(() {
-                                    _filteredItems.remove(item);
-                                  });
-                                  context.read<PeersBloc>().add(
-                                    DeclineConnectionRequestEvent(item.id),
-                                  );
-                                },
-                                constraints: const BoxConstraints(),
-                                padding: const EdgeInsets.all(4),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: OutlinedButton.icon(
+                                  onPressed: () {
+                                    setState(() {
+                                      _filteredItems.remove(item);
+                                    });
+                                    context.read<PeersBloc>().add(
+                                      DeclineConnectionRequestEvent(item.id),
+                                    );
+                                  },
+                                  icon: const Icon(Icons.close, size: 18),
+                                  label: const Text('Decline'),
+                                  style: OutlinedButton.styleFrom(
+                                    foregroundColor: Colors.red,
+                                    side: const BorderSide(color: Colors.red),
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: 12,
+                                    ),
+                                    shape: const StadiumBorder(),
+                                  ),
+                                ),
                               ),
                             ],
                           )
@@ -301,5 +368,24 @@ class _PeersListScreenState extends State<PeersListScreen> {
         ),
       ),
     );
+  }
+
+  Future<void> _openChat(BuildContext context, String memberId) async {
+    try {
+      final chatService = ChatService();
+      final chat = await chatService.createOrGetChatWithUser(memberId);
+      if (context.mounted) {
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (context) => ChatScreen(chat: chat)),
+        );
+      }
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Error opening chat: $e')));
+      }
+    }
   }
 }

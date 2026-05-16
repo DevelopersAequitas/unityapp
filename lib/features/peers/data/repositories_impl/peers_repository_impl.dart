@@ -7,6 +7,7 @@ import 'package:unity/services/connection_service.dart';
 import 'package:unity/services/peer_service.dart';
 import 'package:unity/services/api_service.dart';
 import 'package:unity/services/storage_service.dart';
+import 'package:unity/models/profile_match_model.dart';
 
 class PeersRepositoryImpl implements PeersRepository {
   final ConnectionService connectionService;
@@ -22,8 +23,18 @@ class PeersRepositoryImpl implements PeersRepository {
   });
 
   @override
-  Future<List<MemberListItem>> getDiscoverPeers({int page = 1}) async {
-    return await connectionService.getAllMembers(page: page);
+  Future<List<MemberListItem>> getDiscoverPeers({int page = 1, int? limit}) async {
+    return await connectionService.getAllMembers(page: page, limit: limit ?? 15);
+  }
+
+  @override
+  Future<List<MemberListItem>> searchPeers(String query) async {
+    return await connectionService.searchMembers(query);
+  }
+
+  @override
+  Future<List<MemberListItem>> getCachedDiscoverPeers() async {
+    return await connectionService.getCachedMembers();
   }
 
   @override
@@ -37,6 +48,7 @@ class PeersRepositoryImpl implements PeersRepository {
         company: m.companyName,
         description: m.city,
         medalRank: m.medalRank,
+        profileMatch: m.profileMatch,
       );
     }).toList();
   }
@@ -55,6 +67,7 @@ class PeersRepositoryImpl implements PeersRepository {
         medalRank: req.requester.medalRank,
         company: req.requester.companyName,
         city: req.requester.city,
+        profileMatch: req.profileMatch,
       );
     }).toList();
   }
@@ -91,6 +104,11 @@ class PeersRepositoryImpl implements PeersRepository {
           memberId: member['id']?.toString() ?? '',
           companyName: member['company_name']?.toString(),
           medalRank: member['medal_rank']?.toString(),
+          profileMatch: item['profile_match'] != null
+              ? ProfileMatchModel.fromJson(
+                  item['profile_match'] as Map<String, dynamic>,
+                )
+              : null,
         );
       }).toList();
     }

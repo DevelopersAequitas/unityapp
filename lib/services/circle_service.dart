@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:unity/core/constants/api_endpoints.dart';
 import '../models/circle_model.dart';
 import 'package:unity/services/api_service.dart';
-import 'package:unity/services/auth_storage.dart';
 
 /// Service responsible for fetching Circle data for both the Home screen
 /// "circle features" row and the full Circles feed.
@@ -14,7 +13,6 @@ import 'package:unity/services/auth_storage.dart';
 /// development or if the API is not yet available.
 class CircleService {
   final ApiService _apiService;
-  final AuthStorage _authStorage = AuthStorage();
 
   CircleService({ApiService? apiService})
     : _apiService = apiService ?? ApiService();
@@ -153,25 +151,23 @@ class CircleService {
           if (item is! Map<String, dynamic>) continue;
 
           // Try to get circle data directly from item, or from nested 'circle' key
-          final Map<String, dynamic>? circleJson =
+          final Map<String, dynamic> circleJson =
               (item.containsKey('circle') &&
                   item['circle'] is Map<String, dynamic>)
               ? item['circle'] as Map<String, dynamic>
               : item;
 
-          if (circleJson != null) {
-            final CircleModel? mapped = _mapCircleFromJsonSafe(circleJson);
-            if (mapped != null) {
-              // Pass the role from the membership item
-              final String? role = item['role']?.toString();
-              circles.add(mapped.copyWith(currentUserRole: role));
-            }
+          final CircleModel? mapped = _mapCircleFromJsonSafe(circleJson);
+          if (mapped != null) {
+            // Pass the role from the membership item
+            final String? role = item['role']?.toString();
+            circles.add(mapped.copyWith(currentUserRole: role));
           }
-        }
+                }
         return circles;
       }
     } catch (e) {
-      print('Error fetching my circles: $e');
+      debugPrint('Error fetching my circles: $e');
     }
     return const <CircleModel>[];
   }
@@ -384,8 +380,8 @@ class CircleService {
         );
       }
 
-      print('Circle Checkout Response Status: ${response.statusCode}');
-      print('Circle Checkout Response Body: ${response.body}');
+      debugPrint('Circle Checkout Response Status: ${response.statusCode}');
+      debugPrint('Circle Checkout Response Body: ${response.body}');
 
       if (response.statusCode == 200 || response.statusCode == 201) {
         final dynamic decoded = jsonDecode(response.body);
@@ -411,7 +407,7 @@ class CircleService {
         }
       }
     } catch (e) {
-      print('Error parsing checkout url: $e');
+      debugPrint('Error parsing checkout url: $e');
     }
     return null;
   }
@@ -420,8 +416,7 @@ class CircleService {
   ///
   /// Calls `/circle-join-requests` with:
   /// {
-  ///   "circle_id": "<circleId>",
-  ///   "reason_for_joining": "<reason>"
+  ///   
   /// }
   ///
   /// Returns `true` if the request was submitted successfully, otherwise `false`.

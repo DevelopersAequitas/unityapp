@@ -77,4 +77,6 @@ class ApiEndpoints {
   static const String industriesTree = '/industries/tree';
   static const String collaborationTypes = '/collaboration-types';
   static const String collaborations = '/collaborations';
+  static const String collaborationHistory = '/collaborations/history';
+  static String acceptCollaboration(String id) => '/collaborations/$id/accept';
 }

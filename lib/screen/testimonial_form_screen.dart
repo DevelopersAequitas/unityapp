@@ -2,17 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
-import 'package:unity/widgets/bottom_nav_bar.dart';
 import 'package:unity/services/api_service.dart';
 import 'package:unity/services/auth_storage.dart';
 import 'package:unity/services/profile_service.dart';
 import 'package:unity/bloc/coin/coin_bloc.dart';
 import 'package:unity/bloc/coin/coin_event.dart';
-import 'package:unity/features/home/presentation/screens/home_screen.dart';
-import 'package:unity/screen/my_connections_screen.dart';
-import 'package:unity/screen/create_post_screen.dart';
-import 'package:unity/screen/my_activity_screen.dart';
-import 'package:unity/features/highlights/presentation/screens/highlights_screen.dart';
 import 'package:image_picker/image_picker.dart';
 import 'dart:io';
 import 'dart:convert';
@@ -560,8 +554,6 @@ class _TestimonialFormScreenState extends State<TestimonialFormScreen> {
         ? 24.0
         : (isVerySmallScreen ? 8.0 : (isSmallScreen ? 12.0 : 16.0));
     final verticalPadding = isSmallScreen ? 12.0 : 20.0;
-    final headerFontSize = isSmallScreen ? 16.0 : (isTablet ? 20.0 : 18.0);
-    final bodyFontSize = isSmallScreen ? 12.0 : (isTablet ? 14.0 : 13.0);
 
     return Scaffold(
       backgroundColor: AppColor.background,
@@ -844,7 +836,6 @@ class _TestimonialFormScreenState extends State<TestimonialFormScreen> {
 
   Widget _buildThankYouToDropdown(bool isSmallScreen, bool isTablet) {
     final isVerySmallScreen = MediaQuery.of(context).size.width < 340;
-    final fontSize = isSmallScreen ? 14.0 : (isTablet ? 16.0 : 15.0);
     final borderRadius = isSmallScreen ? 12.0 : 16.0;
     final padding = isVerySmallScreen
         ? 10.0
@@ -1208,8 +1199,6 @@ class _TestimonialFormScreenState extends State<TestimonialFormScreen> {
     final height = isSmallScreen ? 140.0 : (isTablet ? 220.0 : 180.0);
     final iconSize = isSmallScreen ? 32.0 : (isTablet ? 48.0 : 40.0);
     final iconPadding = isSmallScreen ? 12.0 : (isTablet ? 20.0 : 16.0);
-    final titleFontSize = isSmallScreen ? 13.0 : (isTablet ? 16.0 : 15.0);
-    final subtitleFontSize = isSmallScreen ? 11.0 : 12.0;
     final closeButtonSize = isSmallScreen ? 18.0 : 20.0;
     final closeButtonPadding = isSmallScreen ? 6.0 : 10.0;
 

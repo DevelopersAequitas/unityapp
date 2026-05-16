@@ -65,8 +65,9 @@ class CircleDetailsModel extends CircleDetailsEntity {
           return val.toString();
         }
       }
-      if (data is String && data.isNotEmpty && data.toLowerCase() != 'null')
+      if (data is String && data.isNotEmpty && data.toLowerCase() != 'null') {
         return data;
+      }
       return null;
     }
 

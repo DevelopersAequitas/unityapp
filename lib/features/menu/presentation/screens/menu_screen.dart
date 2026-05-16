@@ -14,6 +14,7 @@ import 'package:unity/features/menu/presentation/widgets/menu_item_tile.dart';
 import 'package:unity/features/menu/presentation/widgets/menu_social_section.dart';
 import 'package:unity/features/profile/presentation/bloc/profile_bloc.dart';
 import 'package:unity/features/profile/presentation/bloc/profile_state.dart';
+import 'package:unity/features/collaborations/presentation/screens/collaboration_history_screen.dart';
 import 'package:unity/features/welcome_creative/presentation/screens/welcome_creative_template_screen.dart';
 import 'package:unity/screen/ask_form_screen.dart';
 import 'package:unity/screen/blocked_users_screen.dart';
@@ -136,6 +137,12 @@ class MenuScreen extends StatelessWidget {
                         icon: Iconsax.info_circle,
                         title: 'Help & Support',
                         onTap: () => ZohoAsapService.showHome(),
+                      ),
+                      MenuItemTile(
+                        icon: Iconsax.link,
+                        title: 'Collaborations',
+                        onTap: () =>
+                            _navigate(context, const CollaborationHistoryScreen()),
                       ),
                       MenuItemTile(
                         icon: Iconsax.logout,

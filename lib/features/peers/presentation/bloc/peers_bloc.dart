@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity/features/peers/domain/repositories/peers_repository.dart';
 import 'package:unity/features/peers/presentation/bloc/peers_event.dart';
@@ -34,9 +35,10 @@ class PeersBloc extends Bloc<PeersEvent, PeersState> {
     on<UnblockPeerEvent>(_onUnblockPeer);
     on<SyncPeerStatusLocally>(_onSyncPeerStatusLocally);
     on<FollowPeerEvent>(_onFollowPeer);
+    on<DismissMatchEvent>(_onDismissMatch);
 
     _eventSubscription = EventBusService.instance.eventStream.listen((event) {
-      if (event.type == AppEventType.newConnectionRequest || 
+      if (event.type == AppEventType.newConnectionRequest ||
           event.type == AppEventType.refreshAll) {
         add(const LoadPeersData(forceRefresh: true));
       }
@@ -50,50 +52,107 @@ class PeersBloc extends Bloc<PeersEvent, PeersState> {
     if (state is! PeersLoaded) return;
     final currentState = state as PeersLoaded;
 
-    List<SentRequestModel> updatedSentRequests = List.from(currentState.sentRequests);
-    
+    List<SentRequestModel> updatedSentRequests = List.from(
+      currentState.sentRequests,
+    );
+
     if (event.status == 'pending') {
       // Check if already in sentRequests
-      final exists = updatedSentRequests.any((r) => r.memberId == event.memberId);
+      final exists = updatedSentRequests.any(
+        (r) => r.memberId == event.memberId,
+      );
       if (!exists) {
         // Add a dummy sent request to mark as pending in UI
-        updatedSentRequests.add(SentRequestModel(
-          id: 'temp_${DateTime.now().millisecondsSinceEpoch}',
-          name: '', 
-          avatar: '',
-          status: 'Pending',
-          timestamp: DateTime.now(),
-          memberId: event.memberId,
-        ));
+        updatedSentRequests.add(
+          SentRequestModel(
+            id: 'temp_${DateTime.now().millisecondsSinceEpoch}',
+            name: '',
+            avatar: '',
+            status: 'Pending',
+            timestamp: DateTime.now(),
+            memberId: event.memberId,
+          ),
+        );
       }
     }
 
     if (event.isFollowing == true) {
-      Set<String> updatedFollowedUserIds = Set.from(currentState.followedUserIds);
+      Set<String> updatedFollowedUserIds = Set.from(
+        currentState.followedUserIds,
+      );
       updatedFollowedUserIds.add(event.memberId);
-      emit(currentState.copyWith(
-        sentRequests: updatedSentRequests,
-        followedUserIds: updatedFollowedUserIds,
-      ));
+      
+      emit(
+        currentState.copyWith(
+          sentRequests: updatedSentRequests,
+          followedUserIds: updatedFollowedUserIds,
+        ),
+      );
     } else {
-      emit(currentState.copyWith(
-        sentRequests: updatedSentRequests,
-      ));
+      emit(
+        currentState.copyWith(
+          sentRequests: updatedSentRequests,
+        ),
+      );
     }
+  }
+
+  void _onDismissMatch(
+    DismissMatchEvent event,
+    Emitter<PeersState> emit,
+  ) {
+    // We don't remove from matches list here to avoid UI jumping in Swiper.
+    // The card is already swiped away visually.
+    // On next full reload/pagination, it will be filtered out.
   }
 
   Future<void> _onLoadPeersData(
     LoadPeersData event,
     Emitter<PeersState> emit,
   ) async {
-    print('DEBUG: Loading Peers Data (forceRefresh: ${event.forceRefresh})');
+    debugPrint(
+      'DEBUG: Loading Peers Data (forceRefresh: ${event.forceRefresh})',
+    );
     if (!event.forceRefresh && state is PeersLoaded) return;
 
-    emit(PeersLoading());
+    // 1. Initial Load from Cache
+    if (!event.forceRefresh && state is PeersInitial) {
+      try {
+        final cachedMembers = await repository.getCachedDiscoverPeers();
+        if (cachedMembers.isNotEmpty) {
+          final initialList = cachedMembers.take(100).toList();
+          debugPrint(
+            '\x1B[33m[DEBUG] PeersBloc: Initial load from cache trimmed to ${initialList.length} items\x1B[0m',
+          );
+          final currentUserId = await getCurrentUserIdUseCase();
+          var filteredInitialList = initialList;
+          if (currentUserId != null) {
+            filteredInitialList = initialList.where((m) => m.id != currentUserId).toList();
+          }
+          emit(
+            PeersLoaded(
+              discoverMembers: filteredInitialList,
+              connections: const [],
+              incomingRequests: const [],
+              sentRequests: const [],
+              blockedUserIds: const {},
+              currentUserId: currentUserId,
+              hasMoreDiscover: cachedMembers.length > 100,
+              isLoadingMore: false,
+              discoverPage: 1,
+            ),
+          );
+        }
+      } catch (_) {}
+    }
+
+    if (event.forceRefresh || state is PeersInitial) {
+      emit(PeersLoading());
+    }
 
     try {
       final results = await Future.wait([
-        repository.getDiscoverPeers(page: 1),
+        repository.getDiscoverPeers(page: 1, limit: 100),
         repository.getMyConnections(),
         repository.getIncomingRequests(),
         repository.getSentRequests(),
@@ -103,11 +162,15 @@ class PeersBloc extends Bloc<PeersEvent, PeersState> {
 
       final currentUserId = await getCurrentUserIdUseCase();
 
-      List<MemberListItem> discoverMembers = (results[0] as List).cast<MemberListItem>();
-      List<ConnectionModel> connections = (results[1] as List).cast<ConnectionModel>();
+      List<MemberListItem> discoverMembers = (results[0] as List)
+          .cast<MemberListItem>();
+      List<ConnectionModel> connections = (results[1] as List)
+          .cast<ConnectionModel>();
 
       if (currentUserId != null) {
-        discoverMembers = discoverMembers.where((m) => m.id != currentUserId).toList();
+        discoverMembers = discoverMembers
+            .where((m) => m.id != currentUserId)
+            .toList();
         connections = connections.where((c) => c.id != currentUserId).toList();
       }
 
@@ -124,18 +187,47 @@ class PeersBloc extends Bloc<PeersEvent, PeersState> {
         }
       }
 
-      print('DEBUG: Merged Followed IDs (including sent requests): $mergedFollowedIds');
+      final existingConnectionIds = connections.map((c) => c.id).toSet();
+      final incomingRequests = (results[2] as List)
+          .cast<ConnectionRequestModel>();
+      final incomingIds = incomingRequests.map((r) => r.memberId).toSet();
+      final sentIds = sentRequests.map((r) => r.memberId).toSet();
 
-      emit(PeersLoaded(
-        discoverMembers: discoverMembers,
-        connections: connections,
-        incomingRequests: (results[2] as List).cast<ConnectionRequestModel>(),
-        sentRequests: sentRequests,
-        blockedUserIds: blocked,
-        followedUserIds: mergedFollowedIds,
-        discoverPage: 1,
-        hasMoreDiscover: (results[0] as List).length >= 20,
-      ));
+      final excludedIds = {
+        if (currentUserId != null) currentUserId,
+        ...existingConnectionIds,
+        ...incomingIds,
+        ...sentIds,
+        ...blocked,
+      };
+
+      // Locally filter discover members for matches (>= 50%) and exclude existing connections
+      final matches = discoverMembers.where((m) {
+        return m.profileMatch != null &&
+            m.profileMatch!.percentage >= 10 &&
+            !excludedIds.contains(m.id);
+      }).toList();
+
+      debugPrint('DEBUG: Locally derived matches (>= 50%): ${matches.length}');
+
+      debugPrint(
+        'DEBUG: Merged Followed IDs (including sent requests): $mergedFollowedIds',
+      );
+
+      emit(
+        PeersLoaded(
+          discoverMembers: discoverMembers,
+          connections: connections,
+          incomingRequests: (results[2] as List).cast<ConnectionRequestModel>(),
+          sentRequests: sentRequests,
+          matches: matches,
+          blockedUserIds: blocked,
+          followedUserIds: mergedFollowedIds,
+          discoverPage: 1,
+          hasMoreDiscover: (results[0] as List).length >= 100,
+          currentUserId: currentUserId,
+        ),
+      );
     } catch (e) {
       emit(PeersError(e.toString()));
     }
@@ -147,26 +239,60 @@ class PeersBloc extends Bloc<PeersEvent, PeersState> {
   ) async {
     if (state is! PeersLoaded) return;
     final currentState = state as PeersLoaded;
-    if (!currentState.hasMoreDiscover) return;
+    if (!currentState.hasMoreDiscover || currentState.isLoadingMore) return;
+
+    emit(currentState.copyWith(isLoadingMore: true));
 
     final nextPage = currentState.discoverPage + 1;
 
     try {
-      final newMembers = await repository.getDiscoverPeers(page: nextPage);
+      final newMembers = await repository.getDiscoverPeers(
+        page: nextPage,
+        limit: 100,
+      );
       final currentUserId = await getCurrentUserIdUseCase();
       var filteredNewMembers = newMembers;
       if (currentUserId != null) {
-        filteredNewMembers = newMembers.where((m) => m.id != currentUserId).toList();
+        filteredNewMembers = newMembers
+            .where((m) => m.id != currentUserId)
+            .toList();
       }
 
-      emit(currentState.copyWith(
-        discoverMembers: [...currentState.discoverMembers, ...filteredNewMembers],
-        discoverPage: nextPage,
-        hasMoreDiscover: newMembers.length >= 20,
-      ));
+      final existingIds = {
+        ...currentState.connections.map((c) => c.id),
+        ...currentState.incomingRequests.map((r) => r.memberId),
+        ...currentState.sentRequests.map((r) => r.memberId),
+        ...currentState.blockedUserIds,
+      };
+
+      // Update matches from new members as well, excluding existing connections
+      final newMatches = filteredNewMembers.where((m) {
+        return m.profileMatch != null &&
+            m.profileMatch!.percentage >= 50 &&
+            !existingIds.contains(m.id);
+      }).toList();
+
+      debugPrint(
+        '\x1B[33m[DEBUG] PeersBloc: Appending ${filteredNewMembers.length} new members (Total: ${currentState.discoverMembers.length + filteredNewMembers.length})\x1B[0m',
+      );
+
+      emit(
+        currentState.copyWith(
+          discoverMembers: [
+            ...currentState.discoverMembers,
+            ...filteredNewMembers,
+          ],
+          matches: [...currentState.matches, ...newMatches],
+          discoverPage: nextPage,
+          hasMoreDiscover: newMembers.length >= 100,
+          isLoadingMore: false,
+        ),
+      );
     } catch (e) {
       // Keep existing data but show error
-      emit(currentState.copyWith(errorMessage: e.toString()));
+      emit(
+        currentState.copyWith(errorMessage: e.toString(), isLoadingMore: false),
+      );
     }
   }
 
@@ -174,9 +300,32 @@ class PeersBloc extends Bloc<PeersEvent, PeersState> {
     SearchPeers event,
     Emitter<PeersState> emit,
   ) async {
-    // Current implementation uses local search in UI for connections
-    // For discover, it might need API search. 
-    // For now, we rely on the UI filtering for connections.
+    if (state is! PeersLoaded) return;
+    final currentState = state as PeersLoaded;
+
+    final query = event.query.trim();
+    if (query.isEmpty) {
+      emit(currentState.copyWith(isSearching: false, searchResults: []));
+      return;
+    }
+
+    final filteredResults = currentState.discoverMembers.where((m) {
+      if (currentState.currentUserId != null && m.id == currentState.currentUserId) {
+        return false;
+      }
+      final name = m.displayName.toLowerCase();
+      final company = (m.companyName ?? '').toLowerCase();
+      final city = (m.city ?? '').toLowerCase();
+      final q = query.toLowerCase();
+      return name.contains(q) || company.contains(q) || city.contains(q);
+    }).toList();
+
+    emit(
+      currentState.copyWith(
+        isSearching: false,
+        searchResults: filteredResults,
+      ),
+    );
   }
 
   Future<void> _onAcceptConnectionRequest(
@@ -258,36 +407,42 @@ class PeersBloc extends Bloc<PeersEvent, PeersState> {
     FollowPeerEvent event,
     Emitter<PeersState> emit,
   ) async {
-    print('DEBUG: FollowPeerEvent for userId: ${event.userId}');
+    debugPrint('DEBUG: FollowPeerEvent for userId: ${event.userId}');
     if (state is! PeersLoaded) {
-      print('DEBUG: State is not PeersLoaded, ignoring follow event');
+      debugPrint('DEBUG: State is not PeersLoaded, ignoring follow event');
       return;
     }
     final currentState = state as PeersLoaded;
 
     // Check if already following (Follow-only logic)
     if (currentState.followedUserIds.contains(event.userId)) {
-      print('DEBUG: User already followed, ignoring follow event');
+      debugPrint('DEBUG: User already followed, ignoring follow event');
       return;
     }
 
     // Optimistic update
-    print('DEBUG: Performing optimistic follow update for ${event.userId}');
-    final updatedFollowed = Set<String>.from(currentState.followedUserIds)..add(event.userId);
+    debugPrint(
+      'DEBUG: Performing optimistic follow update for ${event.userId}',
+    );
+    final updatedFollowed = Set<String>.from(currentState.followedUserIds)
+      ..add(event.userId);
     emit(currentState.copyWith(followedUserIds: updatedFollowed));
 
     try {
-      print('DEBUG: Calling Follow API for ${event.userId}');
+      debugPrint('DEBUG: Calling Follow API for ${event.userId}');
       await followUserUseCase(event.userId);
-      print('DEBUG: Follow API success for ${event.userId}');
+      debugPrint('DEBUG: Follow API success for ${event.userId}');
     } catch (e) {
-      print('DEBUG: Follow API FAILED for ${event.userId}: $e');
+      debugPrint('DEBUG: Follow API FAILED for ${event.userId}: $e');
       // Rollback on error
-      final rollbackFollowed = Set<String>.from(currentState.followedUserIds)..remove(event.userId);
-      emit(currentState.copyWith(
-        followedUserIds: rollbackFollowed,
-        errorMessage: 'Failed to follow user: $e',
-      ));
+      final rollbackFollowed = Set<String>.from(currentState.followedUserIds)
+        ..remove(event.userId);
+      emit(
+        currentState.copyWith(
+          followedUserIds: rollbackFollowed,
+          errorMessage: 'Failed to follow user: $e',
+        ),
+      );
     }
   }
 

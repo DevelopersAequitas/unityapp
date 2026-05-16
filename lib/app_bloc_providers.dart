@@ -97,6 +97,12 @@ import 'package:unity/features/geo_nearby/domain/usecases/update_location_usecas
 import 'package:unity/features/geo_nearby/presentation/bloc/geo_nearby_bloc.dart';
 import 'package:unity/features/geo_nearby/presentation/bloc/geo_nearby_event.dart';
 import 'package:unity/services/location_service.dart';
+import 'package:unity/features/peers/presentation/bloc/peers_bloc.dart';
+import 'package:unity/features/peers/presentation/bloc/peers_event.dart';
+import 'package:unity/features/peers/data/repositories_impl/peers_repository_impl.dart';
+import 'package:unity/features/peers/domain/usecases/get_current_user_id_usecase.dart';
+import 'package:unity/features/peers/domain/usecases/get_following_user_ids_usecase.dart';
+import 'package:unity/services/peer_service.dart';
 
 /// All application-level [BlocProvider]s in one place.
 ///
@@ -302,6 +308,24 @@ List<BlocProvider> get appBlocProviders => [
       final dataSource = ImpactRemoteDataSourceImpl(apiService);
       final repository = ImpactRepositoryImpl(dataSource);
       return GratitudeScriptBloc(impactRepository: repository);
+    },
+  ),
+  BlocProvider<PeersBloc>(
+    create: (context) {
+      final repository = PeersRepositoryImpl(
+        connectionService: ConnectionService(),
+        peerService: PeerService(),
+        apiService: ApiService(),
+        storageService: StorageService(),
+      );
+      return PeersBloc(
+        repository: repository,
+        getCurrentUserIdUseCase: GetCurrentUserIdUseCase(repository),
+        getFollowingUserIdsUseCase: GetFollowingUserIdsUseCase(repository),
+        followUserUseCase: FollowUserUseCase(
+          ProfileRepositoryImpl(remoteDataSource: ProfileRemoteDataSourceImpl()),
+        ),
+      )..add(const LoadPeersData());
     },
   ),
 ];

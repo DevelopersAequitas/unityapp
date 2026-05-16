@@ -9,7 +9,7 @@ import 'package:intl/intl.dart';
 import 'package:unity/services/auth_storage.dart';
 import 'package:unity/features/profile/presentation/screens/member_profile_screen.dart';
 import 'package:unity/features/profile/presentation/screens/profile_screen.dart';
-import 'package:unity/widgets/peer_details_tile.dart';
+import 'package:unity/widgets/peer_details_leaderboard_tile.dart';
 
 class ImpactLeaderboardScreen extends StatefulWidget {
   const ImpactLeaderboardScreen({super.key});
@@ -149,8 +149,9 @@ class _ImpactLeaderboardScreenState extends State<ImpactLeaderboardScreen> {
                           final user = listData[index];
                           return Column(
                             children: [
-                              PeerDetailsTile(
+                              PeerDetailsLeaderboardTile(
                                 member: user,
+                                rank: index + 4,
                                 onTap: () => _navigateToProfile(user.id),
                                 action: Text(
                                   "${NumberFormat.decimalPattern().format(user.lifeImpactedCount)} Impact",

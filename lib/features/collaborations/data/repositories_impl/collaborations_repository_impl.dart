@@ -1,4 +1,5 @@
 import '../../domain/entities/collaboration_params.dart';
+import '../../domain/entities/collaboration.dart';
 import '../../domain/entities/collaboration_type.dart';
 import '../../domain/entities/industry.dart';
 import '../../domain/repositories/collaborations_repository.dart';
@@ -22,5 +23,15 @@ class CollaborationsRepositoryImpl implements CollaborationsRepository {
   @override
   Future<void> submitCollaboration(CollaborationParams params) {
     return remoteDataSource.submitCollaboration(params);
+  }
+
+  @override
+  Future<List<Collaboration>> getCollaborationHistory() {
+    return remoteDataSource.getCollaborationHistory();
+  }
+
+  @override
+  Future<void> acceptCollaboration(String collaborationId) {
+    return remoteDataSource.acceptCollaboration(collaborationId);
   }
 }

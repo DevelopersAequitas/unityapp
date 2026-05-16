@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity/features/collaborations/data/datasources/collaborations_remote_data_source.dart';
 import 'package:unity/features/collaborations/data/repositories_impl/collaborations_repository_impl.dart';
+import 'package:unity/features/collaborations/domain/usecases/accept_collaboration_usecase.dart';
+import 'package:unity/features/collaborations/domain/usecases/get_collaboration_history_usecase.dart';
 import 'package:unity/features/collaborations/domain/usecases/get_collaboration_types_usecase.dart';
 import 'package:unity/features/collaborations/domain/usecases/get_industries_tree_usecase.dart';
 import 'package:unity/features/collaborations/domain/usecases/submit_collaboration_usecase.dart';
@@ -27,6 +29,8 @@ class FindBuildCollaborationsScreen extends StatelessWidget {
           getIndustriesTree: GetIndustriesTreeUseCase(repository),
           getCollaborationTypes: GetCollaborationTypesUseCase(repository),
           submitCollaboration: SubmitCollaborationUseCase(repository),
+          getCollaborationHistory: GetCollaborationHistoryUseCase(repository),
+          acceptCollaboration: AcceptCollaborationUseCase(repository),
         )..add(LoadCollaborationsInitialData());
       },
       child: Container(

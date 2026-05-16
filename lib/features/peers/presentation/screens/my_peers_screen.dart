@@ -1,23 +1,14 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:iconsax/iconsax.dart';
 import 'package:unity/features/peers/presentation/bloc/peers_bloc.dart';
 import 'package:unity/features/peers/presentation/bloc/peers_event.dart';
 import 'package:unity/features/peers/presentation/bloc/peers_state.dart';
-import 'package:unity/features/peers/data/repositories_impl/peers_repository_impl.dart';
-import 'package:unity/features/profile/data/datasources/profile_remote_datasource.dart';
-import 'package:unity/features/profile/data/repositories_impl/profile_repository_impl.dart';
-import 'package:unity/features/profile/domain/usecases/follow_user_usecase.dart';
 import 'package:unity/features/profile/presentation/bloc/profile_bloc.dart';
 import 'package:unity/features/profile/presentation/bloc/profile_event.dart';
-import 'package:unity/features/peers/domain/usecases/get_current_user_id_usecase.dart';
-import 'package:unity/features/peers/domain/usecases/get_following_user_ids_usecase.dart';
 import 'package:unity/models/connection_model.dart';
 import 'package:unity/services/chat_service.dart';
-import 'package:unity/services/connection_service.dart';
-import 'package:unity/services/peer_service.dart';
-import 'package:unity/services/api_service.dart';
-import 'package:unity/services/storage_service.dart';
 import 'package:unity/shared_widgets/shared_app_bar.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
@@ -26,6 +17,9 @@ import 'package:unity/features/profile/presentation/screens/member_profile_scree
 import 'package:unity/features/peers/presentation/screens/peers_list_screen.dart';
 import 'package:unity/features/geo_nearby/presentation/screens/geo_nearby_screen.dart';
 import 'package:unity/screen/chat_screen.dart';
+import 'package:unity/features/peers/presentation/screens/matches_screen.dart';
+
+import 'package:unity/widgets/shimmer/peer_list_shimmer.dart';
 
 enum PeersViewType { discover, connections, requests }
 
@@ -46,88 +40,136 @@ class MyPeersScreen extends StatefulWidget {
 
 class _MyPeersScreenState extends State<MyPeersScreen> {
   final TextEditingController _searchController = TextEditingController();
+  final ScrollController _scrollController = ScrollController();
   bool _isSearching = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollController.addListener(_onScroll);
+  }
+
+  Timer? _searchDebounce;
+  String _lastSearchQuery = '';
+  bool _isSearchingUI = false;
+
+  void _onSearchChanged() {
+    final query = _searchController.text.trim();
+    if (query == _lastSearchQuery) return;
+
+    if (_searchDebounce?.isActive ?? false) _searchDebounce!.cancel();
+
+    if (query.isEmpty) {
+      _lastSearchQuery = '';
+      setState(() {
+        _isSearchingUI = false;
+      });
+      context.read<PeersBloc>().add(const SearchPeers(''));
+      return;
+    }
+
+    // Set UI state to searching immediately
+    if (!_isSearchingUI) {
+      setState(() {
+        _isSearchingUI = true;
+      });
+    }
+
+    _searchDebounce = Timer(const Duration(milliseconds: 700), () {
+      if (!mounted) return;
+      _lastSearchQuery = query;
+      debugPrint(
+        '\x1B[33m[DEBUG] MyPeersScreen: Triggering search for "$query"\x1B[0m',
+      );
+      context.read<PeersBloc>().add(SearchPeers(query));
+
+      // Reset local flag once the event is sent,
+      // the Bloc's isSearching will take over from here.
+      setState(() {
+        _isSearchingUI = false;
+      });
+    });
+  }
 
   @override
   void dispose() {
     _searchController.dispose();
+    _scrollController.dispose();
     super.dispose();
+  }
+
+  void _onScroll() {
+    if (_isBottom) {
+      context.read<PeersBloc>().add(LoadMoreDiscoverPeers());
+    }
+  }
+
+  bool get _isBottom {
+    if (!_scrollController.hasClients) return false;
+    final maxScroll = _scrollController.position.maxScrollExtent;
+    final currentScroll = _scrollController.offset;
+    return currentScroll >= (maxScroll - 50); // Trigger 50 pixels before bottom
   }
 
   @override
   Widget build(BuildContext context) {
-    return BlocProvider(
-      create: (context) {
-        final repository = PeersRepositoryImpl(
-          connectionService: ConnectionService(),
-          peerService: PeerService(),
-          apiService: ApiService(),
-          storageService: StorageService(),
-        );
-        return PeersBloc(
-          repository: repository,
-          getCurrentUserIdUseCase: GetCurrentUserIdUseCase(repository),
-          getFollowingUserIdsUseCase: GetFollowingUserIdsUseCase(repository),
-          followUserUseCase: FollowUserUseCase(
-            ProfileRepositoryImpl(
-              remoteDataSource: ProfileRemoteDataSourceImpl(),
+    return Builder(
+      builder: (context) {
+        return Container(
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [Color(0xFFDDE4FF), Color(0xFFFFF1F1)],
             ),
           ),
-        )..add(const LoadPeersData());
-      },
-      child: Builder(
-        builder: (context) {
-          return Container(
-            decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [Color(0xFFDDE4FF), Color(0xFFFFF1F1)],
-              ),
-            ),
-            child: Scaffold(
-              backgroundColor: Colors.transparent,
-              appBar: _buildAppBar(context),
-              body: BlocConsumer<PeersBloc, PeersState>(
-                listener: (context, state) {
-                  if (state is PeersLoaded) {
-                    if (widget.openRequests) {
-                      _navigateToRequests(context, state);
-                    } else if (widget.openConnections) {
-                      _navigateToConnections(context, state);
-                    }
+          child: Scaffold(
+            backgroundColor: Colors.transparent,
+            appBar: _buildAppBar(context),
+            body: BlocConsumer<PeersBloc, PeersState>(
+              listener: (context, state) {
+                if (state is PeersLoaded) {
+                  if (widget.openRequests) {
+                    _navigateToRequests(context, state);
+                  } else if (widget.openConnections) {
+                    _navigateToConnections(context, state);
                   }
-                },
-                builder: (context, state) {
-                  print(
-                    'DEBUG: MyPeersScreen observed state: ${state.runtimeType}',
+                }
+              },
+              builder: (context, state) {
+                debugPrint(
+                  'DEBUG: MyPeersScreen observed state: ${state.runtimeType}',
+                );
+                if (state is PeersLoaded) {
+                  debugPrint(
+                    'DEBUG: MyPeersScreen followedUserIds: ${state.followedUserIds}',
                   );
-                  if (state is PeersLoaded) {
-                    print(
-                      'DEBUG: MyPeersScreen followedUserIds: ${state.followedUserIds}',
-                    );
-                  }
-                  if (state is PeersLoading) {
-                    return const Center(
-                      child: CircularProgressIndicator(color: AppColor.primary),
-                    );
-                  }
-                  if (state is PeersError) {
-                    print(
-                      'DEBUG: MyPeersScreen observed error: ${state.message}',
-                    );
-                    return Center(child: Text('Error: ${state.message}'));
-                  }
-                  if (state is PeersLoaded) {
-                    return _buildContent(context, state);
-                  }
-                  return const SizedBox.shrink();
-                },
-              ),
+                }
+                if (state is PeersLoading) {
+                  return const SingleChildScrollView(
+                    child: Column(
+                      children: [
+                        SizedBox(height: 16),
+                        PeerListShimmer(itemCount: 5),
+                      ],
+                    ),
+                  );
+                }
+                if (state is PeersError) {
+                  debugPrint(
+                    'DEBUG: MyPeersScreen observed error: ${state.message}',
+                  );
+                  return Center(child: Text('Error: ${state.message}'));
+                }
+                if (state is PeersLoaded) {
+                  return _buildContent(context, state);
+                }
+                return const SizedBox.shrink();
+              },
             ),
-          );
-        },
-      ),
+          ),
+        );
+      },
     );
   }
 
@@ -177,7 +219,7 @@ class _MyPeersScreenState extends State<MyPeersScreen> {
                 border: InputBorder.none,
               ),
               onChanged: (value) {
-                setState(() {});
+                _onSearchChanged();
               },
             )
           : null,
@@ -209,6 +251,7 @@ class _MyPeersScreenState extends State<MyPeersScreen> {
         context.read<PeersBloc>().add(const LoadPeersData(forceRefresh: true));
       },
       child: CustomScrollView(
+        controller: _scrollController,
         slivers: [
           SliverToBoxAdapter(
             child: Padding(
@@ -279,9 +322,15 @@ class _MyPeersScreenState extends State<MyPeersScreen> {
           color: const Color(0xFF8B5CF6),
           isSelected: false,
           onTap: () {
-            ScaffoldMessenger.of(
+            Navigator.push(
               context,
-            ).showSnackBar(const SnackBar(content: Text('Upcoming Feature')));
+              MaterialPageRoute(
+                builder: (newContext) => BlocProvider.value(
+                  value: context.read<PeersBloc>(),
+                  child: const MatchesScreen(),
+                ),
+              ),
+            );
           },
         ),
         // if (state.incomingRequests.isNotEmpty)
@@ -396,26 +445,32 @@ class _MyPeersScreenState extends State<MyPeersScreen> {
 
   Widget _buildList(PeersLoaded state) {
     final query = _searchController.text.trim().toLowerCase();
-    List<dynamic> items = state.discoverMembers;
+    List<dynamic> items;
+
+    final connectedIds = state.connections.map((c) => c.id).toSet();
 
     if (query.isNotEmpty) {
-      items = items.where((item) {
-        // Use the same _getProp logic or similar to extract name for filtering
-        final name =
-            (_getProp(item, 'displayName') ?? _getProp(item, 'name') ?? '')
-                .toString()
-                .toLowerCase();
-        final company = (_getProp(item, 'companyName') ?? '')
-            .toString()
-            .toLowerCase();
-        final city = (_getProp(item, 'cityName') ?? '')
-            .toString()
-            .toLowerCase();
-
-        return name.contains(query) ||
-            company.contains(query) ||
-            city.contains(query);
-      }).toList();
+      if (_isSearchingUI || state.isSearching) {
+        return const SliverToBoxAdapter(
+          child: Padding(
+            padding: EdgeInsets.symmetric(vertical: 16),
+            child: PeerListShimmer(itemCount: 5),
+          ),
+        );
+      }
+      items = state.searchResults;
+    } else {
+      // Filter out all "interacted" peers from the discovery list
+      final excludedIds = {
+        if (state.currentUserId != null) state.currentUserId,
+        ...state.connections.map((c) => c.id),
+        ...state.incomingRequests.map((r) => r.memberId),
+        ...state.sentRequests.map((r) => r.memberId),
+        ...state.blockedUserIds,
+      };
+      items = state.discoverMembers
+          .where((m) => !excludedIds.contains(m.id))
+          .toList();
     }
 
     if (items.isEmpty) {
@@ -432,12 +487,22 @@ class _MyPeersScreenState extends State<MyPeersScreen> {
       );
     }
 
-    final connectedIds = state.connections.map((c) => c.id).toSet();
     final sentRequestIds = state.sentRequests.map((r) => r.memberId).toSet();
     final followedIds = state.followedUserIds;
 
     return SliverList(
       delegate: SliverChildBuilderDelegate((context, index) {
+        if (index >= items.length) {
+          return state.isLoadingMore
+              ? const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 20),
+                  child: Center(
+                    child: CircularProgressIndicator(color: AppColor.primary),
+                  ),
+                )
+              : const SizedBox.shrink();
+        }
+
         final item = items[index];
         String memberId = '';
         if (item is ConnectionModel) {
@@ -455,15 +520,38 @@ class _MyPeersScreenState extends State<MyPeersScreen> {
 
         return PeerDetailsTile(
           member: item,
-          showRank: false,
-          action: _buildPeerActions(
-            context,
-            memberId: memberId,
-            isConnected: isConnected,
-            isPending: isPending,
-            isFollowing: followedIds.contains(memberId),
-          ),
+          isConnected: isConnected,
+          isFollowing: followedIds.contains(memberId),
+          connectButtonText: isPending
+              ? 'Pending'
+              : (isConnected ? 'Message' : 'Connect'),
+          onConnectTap: isPending
+              ? null
+              : () {
+                  context.read<ProfileBloc>().add(ConnectUserEvent(memberId));
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Connection request sent')),
+                  );
+                  context.read<PeersBloc>().add(
+                    SyncPeerStatusLocally(
+                      memberId: memberId,
+                      status: 'pending',
+                    ),
+                  );
+                },
+          onMessageTap: isConnected ? () => _openChat(context, memberId) : null,
+          onFollowTap: followedIds.contains(memberId)
+              ? null
+              : () {
+                  context.read<PeersBloc>().add(FollowPeerEvent(memberId));
+                  ScaffoldMessenger.of(
+                    context,
+                  ).showSnackBar(const SnackBar(content: Text('Following')));
+                },
           onTap: () {
+            debugPrint(
+              '\x1B[33m[DEBUG] MyPeersScreen: Tapped peer with ID: $memberId\x1B[0m',
+            );
             final peersBloc = context.read<PeersBloc>();
             Navigator.push(
               context,
@@ -480,81 +568,7 @@ class _MyPeersScreenState extends State<MyPeersScreen> {
             );
           },
         );
-      }, childCount: items.length),
-    );
-  }
-
-  Widget _buildPeerActions(
-    BuildContext context, {
-    required String memberId,
-    required bool isConnected,
-    required bool isPending,
-    required bool isFollowing,
-  }) {
-    if (isConnected) {
-      return IconButton(
-        icon: const Icon(Iconsax.message5, size: 22),
-        color: AppColor.primary,
-        tooltip: 'Message',
-        constraints: const BoxConstraints(),
-        padding: const EdgeInsets.all(6),
-        onPressed: () => _openChat(context, memberId),
-      );
-    }
-
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        IconButton(
-          icon: Icon(
-            isPending ? Iconsax.timer : Icons.handshake_outlined,
-            size: 22,
-          ),
-          color: isPending ? AppColor.textSecondary : AppColor.primary,
-          tooltip: isPending ? 'Request Sent' : 'Connect',
-          constraints: const BoxConstraints(),
-          padding: const EdgeInsets.all(6),
-          onPressed: isPending
-              ? null
-              : () {
-                  context.read<ProfileBloc>().add(ConnectUserEvent(memberId));
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Connection request sent')),
-                  );
-                  context.read<PeersBloc>().add(
-                    SyncPeerStatusLocally(
-                      memberId: memberId,
-                      status: 'pending',
-                    ),
-                  );
-                },
-        ),
-        const SizedBox(width: 4),
-        IconButton(
-          icon: Icon(
-            isFollowing ? Iconsax.user_tick : Iconsax.user_add,
-            size: 22,
-          ),
-          color: isFollowing ? Colors.green : AppColor.primaryLight,
-          tooltip: isFollowing ? 'Following' : 'Follow',
-          constraints: const BoxConstraints(),
-          padding: const EdgeInsets.all(6),
-          onPressed: () {
-            if (isFollowing) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('You are already following this user'),
-                ),
-              );
-              return;
-            }
-            context.read<PeersBloc>().add(FollowPeerEvent(memberId));
-            ScaffoldMessenger.of(
-              context,
-            ).showSnackBar(const SnackBar(content: Text('Following')));
-          },
-        ),
-      ],
+      }, childCount: items.length + (state.hasMoreDiscover ? 1 : 0)),
     );
   }
 
@@ -577,71 +591,93 @@ class _MyPeersScreenState extends State<MyPeersScreen> {
     }
   }
 
-  dynamic _getProp(dynamic obj, String propName) {
-    try {
-      if (obj == null) return null;
-      if (propName == 'displayName') {
-        try {
-          return obj.displayName;
-        } catch (_) {
-          try {
-            return obj.name;
-          } catch (_) {
-            return null;
-          }
-        }
-      }
-      if (propName == 'name') {
-        try {
-          return obj.name;
-        } catch (_) {
-          try {
-            return obj.displayName;
-          } catch (_) {
-            return null;
-          }
-        }
-      }
-      if (propName == 'companyName') {
-        try {
-          return obj.companyName;
-        } catch (_) {
-          try {
-            return obj.company;
-          } catch (_) {
-            return null;
-          }
-        }
-      }
-      if (propName == 'cityName') {
-        try {
-          return obj.cityName;
-        } catch (_) {
-          try {
-            return obj.city;
-          } catch (_) {
-            try {
-              return obj.description;
-            } catch (_) {
-              return null;
-            }
-          }
-        }
-      }
-      if (propName == 'id') {
-        try {
-          return obj.id;
-        } catch (_) {
-          try {
-            return obj.memberId;
-          } catch (_) {
-            return null;
-          }
-        }
-      }
-      return null;
-    } catch (e) {
-      return null;
-    }
-  }
+  // dynamic _getProp(dynamic obj, String propName) {
+  //   try {
+  //     if (obj == null) return null;
+  //     if (propName == 'displayName') {
+  //       try {
+  //         return obj.displayName;
+  //       } catch (_) {
+  //         try {
+  //           return obj.name;
+  //         } catch (_) {
+  //           try {
+  //             return obj.fullName;
+  //           } catch (_) {
+  //             return null;
+  //           }
+  //         }
+  //       }
+  //     }
+  //     if (propName == 'name') {
+  //       try {
+  //         return obj.name;
+  //       } catch (_) {
+  //         try {
+  //           return obj.displayName;
+  //         } catch (_) {
+  //           return null;
+  //         }
+  //       }
+  //     }
+  //     if (propName == 'companyName') {
+  //       try {
+  //         return obj.companyName;
+  //       } catch (_) {
+  //         try {
+  //           return obj.company;
+  //         } catch (_) {
+  //           return null;
+  //         }
+  //       }
+  //     }
+  //     if (propName == 'designation') {
+  //       try {
+  //         return obj.designation;
+  //       } catch (_) {
+  //         try {
+  //           return obj.position;
+  //         } catch (_) {
+  //           return null;
+  //         }
+  //       }
+  //     }
+  //     if (propName == 'cityName') {
+  //       try {
+  //         return obj.cityName;
+  //       } catch (_) {
+  //         try {
+  //           return obj.city;
+  //         } catch (_) {
+  //           try {
+  //             return obj.description;
+  //           } catch (_) {
+  //             return null;
+  //           }
+  //         }
+  //       }
+  //     }
+  //     if (propName == 'id') {
+  //       try {
+  //         return obj.id;
+  //       } catch (_) {
+  //         try {
+  //           return obj.memberId;
+  //         } catch (_) {
+  //           return null;
+  //         }
+  //       }
+  //     }
+  //     if (propName == 'profileMatch') {
+  //       try {
+  //         return obj.profileMatch;
+  //       } catch (_) {
+  //         return null;
+  //       }
+  //     }
+  //     return null;
+  //   } catch (e) {
+  //     return null;
+  //   }
+  // }
 }

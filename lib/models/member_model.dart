@@ -1,6 +1,7 @@
 import 'package:unity/utils/membership_api_dates.dart';
 import 'package:unity/utils/string_utils.dart';
 import 'package:unity/features/profile/domain/entities/profile_entity.dart';
+import 'package:unity/models/profile_match_model.dart';
 
 class CityModel {
   final String? id;
@@ -34,6 +35,9 @@ class MemberListItem {
   final String? city;
   final String? profilePhotoUrl;
   final String? medalRank;
+  final ProfileMatchModel? profileMatch;
+  final String? designation;
+  final String? category;
 
   MemberListItem({
     required this.id,
@@ -42,6 +46,9 @@ class MemberListItem {
     this.city,
     this.profilePhotoUrl,
     this.medalRank,
+    this.profileMatch,
+    this.designation,
+    this.category,
   });
 
   factory MemberListItem.fromJson(Map<String, dynamic> json) {
@@ -91,6 +98,16 @@ class MemberListItem {
           json['medal_rank']?.toString() ??
           json['rank']?.toString() ??
           json['medalRank']?.toString(),
+      profileMatch: json['profile_match'] != null
+          ? ProfileMatchModel.fromJson(
+              json['profile_match'] as Map<String, dynamic>,
+            )
+          : null,
+      designation: json['designation']?.toString() ?? json['professional_summary']?.toString(),
+      category: json['category']?.toString() ?? 
+               json['business_type']?.toString() ?? 
+               json['business_sub_category']?.toString() ??
+               json['industry']?.toString(),
     );
   }
 }
@@ -136,6 +153,7 @@ class MemberDetail {
   final String? experienceSummary;
   final bool isFollowing;
   final String? connectionStatus;
+  final ProfileMatchModel? profileMatch;
   
   // New fields
   final String? state;
@@ -238,6 +256,7 @@ class MemberDetail {
     this.openToCrossCityCollaboration = false,
     this.openToSpeakingAtEvents = false,
     this.media = const [],
+    this.profileMatch,
   });
 
   factory MemberDetail.fromJson(Map<String, dynamic> json) {
@@ -417,6 +436,11 @@ class MemberDetail {
               .map((e) => ProfileMediaEntity.fromJson(e))
               .toList()
           : const [],
+      profileMatch: json['profile_match'] != null
+          ? ProfileMatchModel.fromJson(
+              json['profile_match'] as Map<String, dynamic>,
+            )
+          : null,
     );
   }
 }

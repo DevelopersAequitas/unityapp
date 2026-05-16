@@ -10,15 +10,19 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:file_saver/file_saver.dart';
 import 'package:iconsax/iconsax.dart';
+import 'package:unity/features/post_detail/presentation/screens/post_detail_screen.dart';
 import 'package:unity/features/profile/presentation/bloc/profile_bloc.dart';
 import 'package:unity/features/profile/presentation/bloc/profile_event.dart';
 import 'package:unity/features/profile/presentation/bloc/profile_state.dart';
+import 'package:unity/features/profile/presentation/screens/followers_list_screen.dart';
 import 'package:unity/features/profile/presentation/widgets/member_profile_header.dart';
 import 'package:unity/features/profile/presentation/widgets/member_profile_basic_info.dart';
+import 'package:unity/features/profile/presentation/widgets/member_profile_intro_video.dart';
 import 'package:unity/features/profile/presentation/widgets/member_profile_stats.dart';
 import 'package:unity/features/profile/presentation/widgets/member_profile_experience.dart';
 import 'package:unity/features/profile/presentation/widgets/member_profile_skills_interests.dart';
 import 'package:unity/features/profile/presentation/widgets/member_profile_social_links.dart';
+import 'package:unity/features/profile/presentation/widgets/profile_posts_grid.dart';
 import 'package:unity/shared_widgets/shared_app_bar.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/utils/scale_utils.dart';
@@ -31,10 +35,6 @@ import 'package:unity/features/profile/domain/entities/profile_entity.dart';
 import 'package:unity/widgets/profile_share_card.dart';
 import 'package:unity/widgets/profile_modern_share_card.dart';
 import 'package:unity/widgets/full_screen_image_viewer.dart';
-import 'package:unity/features/profile/presentation/widgets/member_profile_intro_video.dart';
-import 'package:unity/features/profile/presentation/widgets/profile_posts_grid.dart';
-import 'package:unity/features/profile/presentation/screens/followers_list_screen.dart';
-import 'package:unity/features/post_detail/presentation/screens/post_detail_screen.dart';
 
 class MemberProfileScreen extends StatefulWidget {
   final String memberId;
@@ -176,6 +176,11 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
 
     if (state is ProfileSuccess) {
       final member = state.profile;
+      final mediaPosts = state.posts.where((post) {
+        final hasImage = post.imageUrl != null && post.imageUrl!.isNotEmpty;
+        final hasVideo = post.videoUrl != null && post.videoUrl!.isNotEmpty;
+        return hasImage || hasVideo;
+      }).toList();
 
       return SingleChildScrollView(
         child: Column(
@@ -243,7 +248,7 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
                   ),
                   MemberProfileStats(
                     member: member,
-                    postsCount: state.posts.length,
+                    postsCount: mediaPosts.length,
                     onFollowersTap: () {
                       Navigator.push(
                         context,
@@ -270,7 +275,7 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
                   ),
                   SizedBox(height: scaleFor(16)),
                   ProfilePostsGrid(
-                    posts: state.posts,
+                    posts: mediaPosts,
                     isLoading: state.isLoadingPosts,
                     scaleFor: scaleFor,
                     onPostTap: (post) {

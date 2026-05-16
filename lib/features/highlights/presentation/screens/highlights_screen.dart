@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:unity/features/collaborations/presentation/bloc/collaborations_event.dart';
 import 'package:unity/features/highlights/domain/entities/highlight_definition.dart';
 import 'package:unity/features/highlights/presentation/widgets/highlight_grid_card.dart';
 import 'package:unity/screen/chat_list_screen.dart';
@@ -15,6 +16,18 @@ import 'package:unity/screen/my_network_screen.dart';
 import 'package:unity/features/impact/presentation/screens/gratitude_script_screen.dart';
 import 'package:iconsax/iconsax.dart';
 import 'package:unity/features/requirements/presentation/screens/incompleted_requirements_screen.dart';
+import 'package:unity/features/collaborations/presentation/screens/incompleted_collaborations_screen.dart';
+import 'package:unity/features/collaborations/presentation/widgets/latest_collaborations_widget.dart';
+import 'package:unity/features/collaborations/presentation/bloc/collaborations_bloc.dart';
+import 'package:unity/features/collaborations/data/datasources/collaborations_remote_data_source.dart';
+import 'package:unity/features/collaborations/data/repositories_impl/collaborations_repository_impl.dart';
+import 'package:unity/features/collaborations/domain/usecases/get_collaboration_types_usecase.dart';
+import 'package:unity/features/collaborations/domain/usecases/get_industries_tree_usecase.dart';
+import 'package:unity/features/collaborations/domain/usecases/submit_collaboration_usecase.dart';
+import 'package:unity/features/collaborations/domain/usecases/get_collaboration_history_usecase.dart';
+import 'package:unity/features/collaborations/domain/usecases/accept_collaboration_usecase.dart';
+import 'package:unity/services/api_service.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
 class HighlightsScreen extends StatefulWidget {
   final bool isNestedTab;
@@ -25,6 +38,30 @@ class HighlightsScreen extends StatefulWidget {
 }
 
 class _HighlightsScreenState extends State<HighlightsScreen> {
+  late CollaborationsBloc _collaborationsBloc;
+
+  @override
+  void initState() {
+    super.initState();
+    final repository = CollaborationsRepositoryImpl(
+      CollaborationsRemoteDataSource(ApiService()),
+    );
+    _collaborationsBloc = CollaborationsBloc(
+      getIndustriesTree: GetIndustriesTreeUseCase(repository),
+      getCollaborationTypes: GetCollaborationTypesUseCase(repository),
+      submitCollaboration: SubmitCollaborationUseCase(repository),
+      getCollaborationHistory: GetCollaborationHistoryUseCase(repository),
+      acceptCollaboration: AcceptCollaborationUseCase(repository),
+    );
+    // Removed automatic fetch to comply with "manual reload instead of direct shows"
+  }
+
+  @override
+  void dispose() {
+    _collaborationsBloc.close();
+    super.dispose();
+  }
+
   Future<bool> _onWillPop() async {
     if (context.mounted && !widget.isNestedTab) {
       Navigator.pushAndRemoveUntil(
@@ -312,7 +349,7 @@ class _HighlightsScreenState extends State<HighlightsScreen> {
       HighlightDefinition(
         icon: Icons.people_rounded,
         title: 'My Referrals',
-        gradientColors: const [Color(0xFF6366F1), Color(0xFF4F46E5)],
+        gradientColors: [AppColor.primary, AppColor.primaryLight],
         onTap: () {
           Navigator.push(
             context,
@@ -321,9 +358,9 @@ class _HighlightsScreenState extends State<HighlightsScreen> {
         },
       ),
       HighlightDefinition(
-        icon: Iconsax.heart,
+        icon: Iconsax.heart5,
         title: 'Gratitude Script',
-        gradientColors: const [Color(0xFFF43F5E), Color(0xFFE11D48)],
+        gradientColors: [AppColor.primary, AppColor.primaryLight],
         onTap: () {
           Navigator.push(
             context,
@@ -336,7 +373,7 @@ class _HighlightsScreenState extends State<HighlightsScreen> {
       HighlightDefinition(
         icon: Icons.forum_rounded,
         title: 'Circle chat',
-        gradientColors: const [Color(0xFF6366F1), Color(0xFF8B5CF6)],
+        gradientColors: [AppColor.primary, AppColor.primaryLight],
         onTap: () {
           Navigator.push(
             context,
@@ -349,7 +386,7 @@ class _HighlightsScreenState extends State<HighlightsScreen> {
       HighlightDefinition(
         icon: Icons.assignment_rounded,
         title: 'Requirement',
-        gradientColors: const [Color(0xFF10B981), Color(0xFF059669)],
+        gradientColors: [AppColor.primary, AppColor.primaryLight],
         onTap: () {
           Navigator.push(
             context,
@@ -360,42 +397,55 @@ class _HighlightsScreenState extends State<HighlightsScreen> {
         },
       ),
       HighlightDefinition(
+        icon: Icons.link_rounded,
+        title: 'Collaborations',
+        gradientColors: [AppColor.primary, AppColor.primaryLight],
+        onTap: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => const IncompletedCollaborationsScreen(),
+            ),
+          );
+        },
+      ),
+      HighlightDefinition(
         icon: Icons.leaderboard_rounded,
         title: 'Leadership role',
-        gradientColors: const [Color(0xFF6366F1), Color(0xFF8B5CF6)],
+        gradientColors: [AppColor.primary, AppColor.primaryLight],
         onTap: _openLeadershipInterestOptions,
       ),
       HighlightDefinition(
         icon: Icons.person_add_rounded,
         title: 'Recommend a peer',
-        gradientColors: const [Color(0xFF0EA5E9), Color(0xFF06B6D4)],
+        gradientColors: [AppColor.primary, AppColor.primaryLight],
         onTap: _openRecommendPeerOptions,
       ),
       HighlightDefinition(
         icon: Icons.school_rounded,
         title: 'Become a mentor',
-        gradientColors: const [Color(0xFF7C3AED), Color(0xFFA855F7)],
+        gradientColors: [AppColor.primary, AppColor.primaryLight],
         onTap: () =>
             _launchExternalUrl('https://peersglobal.com/become-a-mentor/'),
       ),
       HighlightDefinition(
         icon: Icons.mic_rounded,
         title: 'Become a speaker',
-        gradientColors: const [Color(0xFFEC4899), Color(0xFFF43F5E)],
+        gradientColors: [AppColor.primary, AppColor.primaryLight],
         onTap: () =>
             _launchExternalUrl('https://peersglobal.com/become-a-speaker/'),
       ),
       HighlightDefinition(
         icon: Icons.handshake_rounded,
         title: 'Partner with us',
-        gradientColors: const [Color(0xFF14B8A6), Color(0xFF0D9488)],
+        gradientColors: [AppColor.primary, AppColor.primaryLight],
         onTap: () =>
             _launchExternalUrl('https://peersglobal.com/partner-with-us/'),
       ),
       HighlightDefinition(
         icon: Icons.article_rounded,
         title: 'Share your SME story',
-        gradientColors: const [Color(0xFFF59E0B), Color(0xFFD97706)],
+        gradientColors: [AppColor.primary, AppColor.primaryLight],
         onTap: () => _launchExternalUrl(
           'https://docs.google.com/forms/d/e/1FAIpQLScK3L0G9tUslszQ-bu4WT_ITQ0ntbtQbeURHYV9704RH0ux9A/viewform',
         ),
@@ -403,7 +453,7 @@ class _HighlightsScreenState extends State<HighlightsScreen> {
       HighlightDefinition(
         icon: Icons.workspace_premium_rounded,
         title: 'Leadership certificate',
-        gradientColors: const [Color(0xFF2563EB), Color(0xFF1D4ED8)],
+        gradientColors: [AppColor.primary, AppColor.primaryLight],
         onTap: () => _launchExternalUrl(
           'https://peersglobal.com/leadership-certification/',
         ),
@@ -411,7 +461,7 @@ class _HighlightsScreenState extends State<HighlightsScreen> {
       HighlightDefinition(
         icon: Icons.emoji_events_rounded,
         title: 'Entrepreneur certificate',
-        gradientColors: const [Color(0xFFCA8A04), Color(0xFFEAB308)],
+        gradientColors: [AppColor.primary, AppColor.primaryLight],
         onTap: () => _launchExternalUrl(
           'https://peersglobal.com/entrepreneur-certification/',
         ),
@@ -422,28 +472,28 @@ class _HighlightsScreenState extends State<HighlightsScreen> {
       HighlightDefinition(
         icon: Icons.lock_rounded,
         title: 'Personal dashboard',
-        gradientColors: const [Color(0xFF0EA5E9), Color(0xFF06B6D4)],
+        gradientColors: [AppColor.primary, AppColor.primaryLight],
         locked: true,
         onTap: _showComingSoonMessage,
       ),
       HighlightDefinition(
         icon: Icons.lock_rounded,
         title: 'Leaderboard',
-        gradientColors: const [Color(0xFFEC4899), Color(0xFFF43F5E)],
+        gradientColors: [AppColor.primary, AppColor.primaryLight],
         locked: true,
         onTap: _showComingSoonMessage,
       ),
       HighlightDefinition(
         icon: Icons.lock_rounded,
         title: 'Relationship builder',
-        gradientColors: const [Color(0xFF14B8A6), Color(0xFF0D9488)],
+        gradientColors: [AppColor.primary, AppColor.primaryLight],
         locked: true,
         onTap: _showComingSoonMessage,
       ),
       HighlightDefinition(
         icon: Icons.lock_rounded,
         title: 'Events & meetups',
-        gradientColors: const [Color(0xFFF59E0B), Color(0xFFD97706)],
+        gradientColors: [AppColor.primary, AppColor.primaryLight],
         locked: true,
         onTap: _showComingSoonMessage,
       ),
@@ -460,58 +510,70 @@ class _HighlightsScreenState extends State<HighlightsScreen> {
       HighlightDefinition(
         icon: Icons.lock_rounded,
         title: 'Peers Global Genie',
-        gradientColors: const [Color(0xFF2563EB), Color(0xFF7C3AED)],
+        gradientColors: [AppColor.primary, AppColor.primaryLight],
         locked: true,
         onTap: _showComingSoonMessage,
       ),
       HighlightDefinition(
         icon: Icons.lock_rounded,
         title: 'Collaboration Match AI - Genie',
-        gradientColors: const [Color(0xFF0891B2), Color(0xFF2563EB)],
+        gradientColors: [AppColor.primary, AppColor.primaryLight],
         locked: true,
         onTap: _showComingSoonMessage,
       ),
       HighlightDefinition(
         icon: Icons.lock_rounded,
         title: 'Business Advisor AI - Genie',
-        gradientColors: const [Color(0xFFCA8A04), Color(0xFFEA580C)],
+        gradientColors: [AppColor.primary, AppColor.primaryLight],
         locked: true,
         onTap: _showComingSoonMessage,
       ),
       HighlightDefinition(
         icon: Icons.lock_rounded,
         title: 'Follow-Up AI - Genie',
-        gradientColors: const [Color(0xFFDB2777), Color(0xFF9333EA)],
+        gradientColors: [AppColor.primary, AppColor.primaryLight],
         locked: true,
         onTap: _showComingSoonMessage,
       ),
       HighlightDefinition(
         icon: Icons.lock_rounded,
         title: 'Global Expansion AI - Genie',
-        gradientColors: const [Color(0xFF059669), Color(0xFF0D9488)],
+        gradientColors: [AppColor.primary, AppColor.primaryLight],
         locked: true,
         onTap: _showComingSoonMessage,
       ),
     ];
 
-    return SingleChildScrollView(
-      padding: EdgeInsets.fromLTRB(
-        scaleFor(16),
-        scaleFor(0), // No top padding
-        scaleFor(16),
-        scaleFor(0),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _buildHighlightsWrap(scaleFor, highlightItems),
-          _buildUpcomingSection(
-            scaleFor,
-            circleComingSoonItems,
-            aiComingSoonItems,
-          ),
-          SizedBox(height: scaleFor(100)),
-        ],
+    return RefreshIndicator(
+      onRefresh: () async {
+        _collaborationsBloc.add(const FetchCollaborationHistoryEvent());
+        // Add other refreshes here if needed
+      },
+      child: SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: EdgeInsets.fromLTRB(
+          scaleFor(16),
+          scaleFor(0), // No top padding
+          scaleFor(16),
+          scaleFor(0),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _buildHighlightsWrap(scaleFor, highlightItems),
+            const SizedBox(height: 24),
+            BlocProvider.value(
+              value: _collaborationsBloc,
+              child: const LatestCollaborationsWidget(),
+            ),
+            _buildUpcomingSection(
+              scaleFor,
+              circleComingSoonItems,
+              aiComingSoonItems,
+            ),
+            SizedBox(height: scaleFor(100)),
+          ],
+        ),
       ),
     );
   }

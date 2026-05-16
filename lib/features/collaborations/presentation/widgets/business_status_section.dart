@@ -26,7 +26,7 @@ class BusinessStatusSection extends StatelessWidget {
         DropdownButtonFormField<String>(
           isExpanded: true,
           decoration: const InputDecoration(labelText: 'Business Stage'),
-          value: selectedBusinessStage,
+          initialValue: selectedBusinessStage,
           items: businessStageOptions
               .map((opt) => DropdownMenuItem(value: opt.value, child: Text(opt.label)))
               .toList(),
@@ -37,7 +37,7 @@ class BusinessStatusSection extends StatelessWidget {
         DropdownButtonFormField<String>(
           isExpanded: true,
           decoration: const InputDecoration(labelText: 'Years in Operation'),
-          value: selectedYearsInOperation,
+          initialValue: selectedYearsInOperation,
           items: yearsInOperationOptions
               .map((opt) => DropdownMenuItem(value: opt.value, child: Text(opt.label)))
               .toList(),
@@ -48,7 +48,7 @@ class BusinessStatusSection extends StatelessWidget {
         DropdownButtonFormField<String>(
           isExpanded: true,
           decoration: const InputDecoration(labelText: 'Urgency'),
-          value: selectedUrgency,
+          initialValue: selectedUrgency,
           items: urgencyOptions
               .map((opt) => DropdownMenuItem(value: opt.value, child: Text(opt.label)))
               .toList(),

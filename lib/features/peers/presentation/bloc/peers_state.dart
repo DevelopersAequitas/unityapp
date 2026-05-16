@@ -15,60 +15,84 @@ class PeersLoading extends PeersState {}
 
 class PeersLoaded extends PeersState {
   final List<MemberListItem> discoverMembers;
+  final List<MemberListItem> searchResults;
+  final List<MemberListItem> matches;
   final List<ConnectionModel> connections;
   final List<ConnectionRequestModel> incomingRequests;
   final List<SentRequestModel> sentRequests;
   final Set<String> blockedUserIds;
   final Set<String> followedUserIds;
   final bool hasMoreDiscover;
+  final bool isLoadingMore;
+  final bool isSearching;
   final int discoverPage;
+  final String? currentUserId;
   final String? errorMessage;
 
   const PeersLoaded({
     required this.discoverMembers,
+    this.searchResults = const [],
+    this.matches = const [],
     required this.connections,
     required this.incomingRequests,
     required this.sentRequests,
     required this.blockedUserIds,
     this.followedUserIds = const {},
     this.hasMoreDiscover = true,
+    this.isLoadingMore = false,
+    this.isSearching = false,
     this.discoverPage = 1,
+    this.currentUserId,
     this.errorMessage,
   });
 
   @override
   List<Object?> get props => [
         discoverMembers,
+        searchResults,
+        matches,
         connections,
         incomingRequests,
         sentRequests,
         blockedUserIds,
         followedUserIds,
         hasMoreDiscover,
+        isLoadingMore,
+        isSearching,
         discoverPage,
+        currentUserId,
         errorMessage,
       ];
 
   PeersLoaded copyWith({
     List<MemberListItem>? discoverMembers,
+    List<MemberListItem>? searchResults,
+    List<MemberListItem>? matches,
     List<ConnectionModel>? connections,
     List<ConnectionRequestModel>? incomingRequests,
     List<SentRequestModel>? sentRequests,
     Set<String>? blockedUserIds,
     Set<String>? followedUserIds,
     bool? hasMoreDiscover,
+    bool? isLoadingMore,
+    bool? isSearching,
     int? discoverPage,
     String? errorMessage,
   }) {
     return PeersLoaded(
       discoverMembers: discoverMembers ?? this.discoverMembers,
+      searchResults: searchResults ?? this.searchResults,
+      matches: matches ?? this.matches,
       connections: connections ?? this.connections,
       incomingRequests: incomingRequests ?? this.incomingRequests,
       sentRequests: sentRequests ?? this.sentRequests,
       blockedUserIds: blockedUserIds ?? this.blockedUserIds,
       followedUserIds: followedUserIds ?? this.followedUserIds,
       hasMoreDiscover: hasMoreDiscover ?? this.hasMoreDiscover,
+      isLoadingMore: isLoadingMore ?? this.isLoadingMore,
+      isSearching: isSearching ?? this.isSearching,
       discoverPage: discoverPage ?? this.discoverPage,
+      currentUserId: currentUserId ?? this.currentUserId,
       errorMessage: errorMessage ?? this.errorMessage,
     );
   }

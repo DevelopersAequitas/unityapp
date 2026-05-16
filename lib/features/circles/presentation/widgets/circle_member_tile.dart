@@ -1,5 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:iconsax/iconsax.dart';
 import 'package:unity/features/circle_details/domain/entities/circle_details_entity.dart';
+import 'package:unity/features/peers/presentation/bloc/peers_bloc.dart';
+import 'package:unity/features/peers/presentation/bloc/peers_event.dart';
+import 'package:unity/features/peers/presentation/bloc/peers_state.dart';
+import 'package:unity/features/profile/presentation/bloc/profile_bloc.dart';
+import 'package:unity/features/profile/presentation/bloc/profile_event.dart';
+import 'package:unity/screen/chat_screen.dart';
+import 'package:unity/services/chat_service.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/widgets/user_status_avatar.dart';
@@ -43,31 +53,47 @@ class CircleMemberTile extends StatelessWidget {
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                   ),
-                  // const SizedBox(height: 2),
+
                   if (member.companyName != null &&
                       member.companyName!.isNotEmpty)
                     _buildIconRow(
-                      Icons.business_center_outlined,
                       member.companyName!,
                       fontWeight: FontWeight.w500,
                     ),
                   if (member.designation != null &&
                       member.designation!.isNotEmpty)
-                    _buildIconRow(Icons.work_outline, member.designation!),
+                    _buildIconRow(member.designation!),
                   if (member.category != null && member.category!.isNotEmpty)
-                    _buildIconRow(Icons.category_outlined, member.category!),
+                    _buildIconRow(member.category!),
                   if (member.city != null && member.city!.isNotEmpty)
-                    _buildIconRow(Icons.location_on_outlined, member.city!),
+                    _buildIconRow(member.city!),
                 ],
               ),
             ),
-            const Padding(
-              padding: EdgeInsets.only(top: 16),
-              child: Icon(
-                Icons.chevron_right,
-                color: AppColor.textTertiary,
-                size: 20,
-              ),
+            BlocBuilder<PeersBloc, PeersState>(
+              builder: (context, state) {
+                if (state is PeersLoaded) {
+                  if (state.currentUserId == member.id) {
+                    return const SizedBox.shrink();
+                  }
+                  final isConnected = state.connections.any(
+                    (c) => c.id == member.id,
+                  );
+                  final isPending = state.sentRequests.any(
+                    (r) => r.memberId == member.id,
+                  );
+                  final isFollowing = state.followedUserIds.contains(member.id);
+
+                  return _buildPeerActions(
+                    context,
+                    memberId: member.id,
+                    isConnected: isConnected,
+                    isPending: isPending,
+                    isFollowing: isFollowing,
+                  );
+                }
+                return const SizedBox.shrink();
+              },
             ),
           ],
         ),
@@ -75,17 +101,105 @@ class CircleMemberTile extends StatelessWidget {
     );
   }
 
-  Widget _buildIconRow(IconData icon, String text, {FontWeight? fontWeight}) {
+  Widget _buildPeerActions(
+    BuildContext context, {
+    required String memberId,
+    required bool isConnected,
+    required bool isPending,
+    required bool isFollowing,
+  }) {
+    if (isConnected) {
+      return IconButton(
+        icon: const Icon(Iconsax.message5, size: 22),
+        color: AppColor.primary,
+        tooltip: 'Message',
+        constraints: const BoxConstraints(),
+        padding: const EdgeInsets.all(6),
+        onPressed: () => _openChat(context, memberId),
+      );
+    }
+
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        IconButton(
+          icon: Icon(
+            isPending ? Iconsax.timer : Icons.handshake_outlined,
+            size: 22,
+          ),
+          color: isPending ? AppColor.textSecondary : AppColor.primary,
+          tooltip: isPending ? 'Request Sent' : 'Connect',
+          constraints: const BoxConstraints(),
+          padding: const EdgeInsets.all(6),
+          onPressed: isPending
+              ? null
+              : () {
+                  context.read<ProfileBloc>().add(ConnectUserEvent(memberId));
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Connection request sent')),
+                  );
+                  context.read<PeersBloc>().add(
+                    SyncPeerStatusLocally(
+                      memberId: memberId,
+                      status: 'pending',
+                    ),
+                  );
+                },
+        ),
+        const SizedBox(width: 4),
+        IconButton(
+          icon: Icon(
+            isFollowing ? Iconsax.user_tick : Iconsax.user_add,
+            size: 22,
+          ),
+          color: isFollowing ? Colors.green : AppColor.primaryLight,
+          tooltip: isFollowing ? 'Following' : 'Follow',
+          constraints: const BoxConstraints(),
+          padding: const EdgeInsets.all(6),
+          onPressed: () {
+            if (isFollowing) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text('You are already following this user'),
+                ),
+              );
+              return;
+            }
+            context.read<PeersBloc>().add(FollowPeerEvent(memberId));
+            ScaffoldMessenger.of(
+              context,
+            ).showSnackBar(const SnackBar(content: Text('Following')));
+          },
+        ),
+      ],
+    );
+  }
+
+  Future<void> _openChat(BuildContext context, String memberId) async {
+    try {
+      final chatService = ChatService();
+      final chat = await chatService.createOrGetChatWithUser(memberId);
+      if (context.mounted) {
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (context) => ChatScreen(chat: chat)),
+        );
+      }
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Error opening chat: $e')));
+      }
+    }
+  }
+
+  Widget _buildIconRow(String text, {FontWeight? fontWeight}) {
     return Padding(
       padding: const EdgeInsets.only(top: 0),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Padding(
-            padding: const EdgeInsets.only(top: 2),
-            child: Icon(icon, size: 13, color: AppColor.textBody),
-          ),
-          const SizedBox(width: 8),
           Expanded(
             child: Text(
               text,
