@@ -1,0 +1,6 @@
+- Added follower count and followers list support to profiles.
+- Integrated tinder-style interactive matchmaking swipe features.
+- Implemented collaboration request lists with a seamless accept flow.
+- Added comprehensive user activity summary statistics in profiles.
+- Enhanced profile screens to support peer intro video visibility controls.
+- Implemented real-time geo-mapping with Google Maps redirection and UI updates.

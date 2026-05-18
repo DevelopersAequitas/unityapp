@@ -438,6 +438,18 @@ class ConnectionService {
                   userData['rank']?.toString() ??
                   userData['medalRank']?.toString();
 
+              int? lifeImpactedCount;
+              if (userData['life_impacted_count'] != null) {
+                if (userData['life_impacted_count'] is num) {
+                  lifeImpactedCount = (userData['life_impacted_count'] as num)
+                      .toInt();
+                } else {
+                  lifeImpactedCount = int.tryParse(
+                    userData['life_impacted_count'].toString(),
+                  );
+                }
+              }
+
               return MemberListItem(
                 id: id,
                 displayName: displayName,
@@ -445,6 +457,7 @@ class ConnectionService {
                 city: city,
                 profilePhotoUrl: profilePhotoUrl,
                 medalRank: medalRank,
+                lifeImpactedCount: lifeImpactedCount,
               );
             } catch (e) {
               rethrow;

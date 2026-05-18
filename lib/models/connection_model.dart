@@ -10,6 +10,7 @@ class ConnectionModel {
   final String? company;
   final String? medalRank;
   final ProfileMatchModel? profileMatch;
+  final int? lifeImpactedCount;
 
   ConnectionModel({
     required this.id,
@@ -21,6 +22,7 @@ class ConnectionModel {
     this.company,
     this.medalRank,
     this.profileMatch,
+    this.lifeImpactedCount,
   });
 }
 
@@ -56,7 +58,8 @@ class SentRequestModel {
   final String avatar;
   final String status; // "Pending", "Accepted", "Declined"
   final DateTime timestamp;
-  final String memberId; // ID of the member who received the request (addressee)
+  final String
+  memberId; // ID of the member who received the request (addressee)
   final String? companyName; // Company name of the addressee
   final String? medalRank;
   final ProfileMatchModel? profileMatch;
@@ -95,4 +98,3 @@ class RecommendationModel {
     this.medalRank,
   });
 }
-

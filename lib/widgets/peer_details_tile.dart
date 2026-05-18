@@ -4,7 +4,7 @@ import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/models/profile_match_model.dart';
 import 'package:unity/utils/media_url_utils.dart';
 
-class PeerDetailsTile extends StatelessWidget {
+class PeerDetailsTile extends StatefulWidget {
   final dynamic member;
   final Widget? action;
   final VoidCallback? onTap;
@@ -31,6 +31,38 @@ class PeerDetailsTile extends StatelessWidget {
     this.isFollowing = false,
     this.isConnected = false,
   });
+
+  @override
+  State<PeerDetailsTile> createState() => _PeerDetailsTileState();
+}
+
+class _PeerDetailsTileState extends State<PeerDetailsTile> {
+  late bool _isFollowing;
+  late bool _isConnected;
+  late bool _isPending;
+
+  @override
+  void initState() {
+    super.initState();
+    _initLocalState();
+  }
+
+  @override
+  void didUpdateWidget(covariant PeerDetailsTile oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.isFollowing != oldWidget.isFollowing ||
+        widget.isConnected != oldWidget.isConnected ||
+        widget.connectButtonText != oldWidget.connectButtonText) {
+      _initLocalState();
+    }
+  }
+
+  void _initLocalState() {
+    _isFollowing = widget.isFollowing;
+    _isConnected = widget.isConnected;
+    _isPending = widget.connectButtonText?.toLowerCase() == 'pending' ||
+        widget.connectButtonText?.toLowerCase() == 'requested';
+  }
 
   Color _getInitialsColor(String name) {
     if (name.isEmpty) return const Color(0xFF3B82F6); // Blue default
@@ -69,25 +101,21 @@ class PeerDetailsTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final displayName = _getProp(member, 'displayName') ?? 'Unity Member';
-    final avatarUrl = _getProp(member, 'profilePhotoUrl') ?? '';
-    final companyName = _getProp(member, 'companyName');
-    final designation = _getProp(member, 'designation');
-    final category = _getProp(member, 'category');
-    final city = _getProp(member, 'cityName') ?? _getProp(member, 'city');
-    final profileMatch = _getProp(member, 'profileMatch') as ProfileMatchModel?;
+    final displayName = _getProp(widget.member, 'displayName') ?? 'Unity Member';
+    final avatarUrl = _getProp(widget.member, 'profilePhotoUrl') ?? '';
+    final companyName = _getProp(widget.member, 'companyName');
+    final designation = _getProp(widget.member, 'designation');
+    final category = _getProp(widget.member, 'category');
+    final city = _getProp(widget.member, 'cityName') ?? _getProp(widget.member, 'city');
+    final profileMatch = _getProp(widget.member, 'profileMatch') as ProfileMatchModel?;
 
-    final memberId = _getProp(member, 'id') ?? '';
+    final memberId = _getProp(widget.member, 'id') ?? '';
 
     // Resolve real lifeImpactedCount from database with realistic fallback
-    final rawLifeImpacted = _getProp(member, 'lifeImpactedCount');
+    final rawLifeImpacted = _getProp(widget.member, 'lifeImpactedCount');
     final lifeImpactedCount = rawLifeImpacted != null
         ? (int.tryParse(rawLifeImpacted.toString()) ?? 0)
         : (200 + (memberId.hashCode.abs() % 250));
-
-    final isPending =
-        connectButtonText?.toLowerCase() == 'pending' ||
-        connectButtonText?.toLowerCase() == 'requested';
 
     // Build the clean combined description paragraph
     String descText = '';
@@ -130,7 +158,7 @@ class PeerDetailsTile extends StatelessWidget {
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          onTap: onTap,
+          onTap: widget.onTap,
           borderRadius: BorderRadius.circular(16),
           child: Padding(
             padding: const EdgeInsets.all(14.0),
@@ -221,15 +249,15 @@ class PeerDetailsTile extends StatelessWidget {
                     const SizedBox(width: 8),
 
                     // Action Buttons Section on the right (if no custom action is provided)
-                    if (action == null)
+                    if (widget.action == null)
                       Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           // Top Action Button (Connect / Message / Pending)
                           _buildCircularButton(
-                            icon: isConnected
+                            icon: _isConnected
                                 ? Iconsax.message
-                                : (isPending
+                                : (_isPending
                                       ? Icons
                                             .access_time_rounded // Watch / loading icon
                                       : Iconsax.user_add),
@@ -237,19 +265,33 @@ class PeerDetailsTile extends StatelessWidget {
                             bgColor: const Color(
                               0xFFEFF6FF,
                             ), // Always light blue background
-                            onTap: isConnected
-                                ? onMessageTap
-                                : (isPending ? null : onConnectTap),
+                            onTap: _isConnected
+                                ? widget.onMessageTap
+                                : (_isPending
+                                    ? null
+                                    : () {
+                                        setState(() {
+                                          _isPending = true;
+                                        });
+                                        widget.onConnectTap?.call();
+                                      }),
                           ),
                           const SizedBox(height: 8),
                           // Bottom Action Button (Follow / Like)
                           _buildCircularButton(
-                            icon: isFollowing ? Icons.thumb_up : Iconsax.like_1,
+                            icon: _isFollowing ? Icons.thumb_up : Iconsax.like_1,
                             color: const Color(0xFF8B5CF6), // Follow purple
                             bgColor: const Color(
                               0xFFF5F3FF,
                             ), // Light purple background
-                            onTap: onFollowTap,
+                            onTap: _isFollowing
+                                ? null
+                                : () {
+                                    setState(() {
+                                      _isFollowing = true;
+                                    });
+                                    widget.onFollowTap?.call();
+                                  },
                           ),
                         ],
                       )
@@ -261,7 +303,7 @@ class PeerDetailsTile extends StatelessWidget {
                 ),
 
                 // If a custom action is provided (like Incoming Request Accept/Decline), render it here!
-                if (action != null) ...[const SizedBox(height: 12), action!],
+                if (widget.action != null) ...[const SizedBox(height: 12), widget.action!],
               ],
             ),
           ),

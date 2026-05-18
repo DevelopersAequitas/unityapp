@@ -221,6 +221,15 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
       }
     }
 
+    bool isFollowing = detail.isFollowing;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final locallyFollowed = prefs.getStringList('locally_followed_ids') ?? [];
+      if (locallyFollowed.contains(id)) {
+        isFollowing = true;
+      }
+    } catch (_) {}
+
     return ProfileModel(
       id: detail.id,
       fullName: detail.displayName,
@@ -231,7 +240,7 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
       connections: detail.connectionsCount,
       badges: detail.connectionsCount,
       isOwnProfile: false,
-      isFollowing: detail.isFollowing || status == 'pending',
+      isFollowing: isFollowing,
       socialLinks: detail.socialLinks != null
           ? ProfileSocialLinks(
               facebook: detail.socialLinks!.facebook,

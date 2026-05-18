@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:unity/features/peers/domain/repositories/peers_repository.dart';
 import 'package:unity/features/peers/presentation/bloc/peers_event.dart';
 import 'package:unity/features/peers/presentation/bloc/peers_state.dart';
@@ -81,6 +82,17 @@ class PeersBloc extends Bloc<PeersEvent, PeersState> {
         currentState.followedUserIds,
       );
       updatedFollowedUserIds.add(event.memberId);
+
+      SharedPreferences.getInstance().then((prefs) {
+        final followedList = prefs.getStringList('locally_followed_ids') ?? [];
+        if (!followedList.contains(event.memberId)) {
+          followedList.add(event.memberId);
+          prefs.setStringList('locally_followed_ids', followedList);
+          debugPrint('DEBUG: Saved follow user ID ${event.memberId} to locally_followed_ids from SyncPeerStatusLocally');
+        }
+      }).catchError((e) {
+        debugPrint('DEBUG: Error saving followed ID from SyncPeerStatusLocally: $e');
+      });
 
       emit(
         currentState.copyWith(

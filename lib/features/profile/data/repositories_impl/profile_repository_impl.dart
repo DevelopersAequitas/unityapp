@@ -1,4 +1,6 @@
 import 'dart:io';
+import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:unity/features/profile/domain/entities/activity_summary_entity.dart';
 import 'package:unity/features/profile/domain/entities/follower_entity.dart';
 import 'package:unity/features/profile/domain/entities/profile_entity.dart';
@@ -212,6 +214,17 @@ class ProfileRepositoryImpl implements ProfileRepository {
   @override
   Future<void> followUser(String userId) async {
     await remoteDataSource.followUser(userId);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final followedList = prefs.getStringList('locally_followed_ids') ?? [];
+      if (!followedList.contains(userId)) {
+        followedList.add(userId);
+        await prefs.setStringList('locally_followed_ids', followedList);
+        debugPrint('DEBUG: Saved follow user ID $userId to locally_followed_ids');
+      }
+    } catch (e) {
+      debugPrint('DEBUG: Error saving followed ID locally: $e');
+    }
   }
 
   @override

@@ -96,6 +96,7 @@ class AuthStorage {
     await _secureStorage.delete(key: _tokenKey);
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_tokenKey);
+    await prefs.remove('locally_followed_ids');
     await prefs.setBool(_isLoggedInKey, false);
   }
 

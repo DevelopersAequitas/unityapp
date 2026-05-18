@@ -432,7 +432,6 @@ class _MyPeersScreenState extends State<MyPeersScreen> {
         _buildActionCard(
           icon: Iconsax.profile_2user,
           label: 'Connects',
-          badgeCount: state.incomingRequests.length,
           onTap: () {
             Navigator.push(
               context,
@@ -440,8 +439,8 @@ class _MyPeersScreenState extends State<MyPeersScreen> {
                 builder: (newContext) => BlocProvider.value(
                   value: context.read<PeersBloc>(),
                   child: PeersListScreen(
-                    title: 'Incoming Requests',
-                    items: state.incomingRequests,
+                    title: 'My Connections',
+                    items: state.connections,
                   ),
                 ),
               ),
@@ -464,13 +463,20 @@ class _MyPeersScreenState extends State<MyPeersScreen> {
           },
         ),
         _buildActionCard(
-          icon: Icons.bookmark_border_rounded,
-          label: 'Bookmarks',
+          icon: Iconsax.user_add,
+          label: 'Requests',
+          badgeCount: state.incomingRequests.length,
           onTap: () {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text('Bookmarks feature coming soon!'),
-                behavior: SnackBarBehavior.floating,
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (newContext) => BlocProvider.value(
+                  value: context.read<PeersBloc>(),
+                  child: PeersListScreen(
+                    title: 'Incoming Requests',
+                    items: state.incomingRequests,
+                  ),
+                ),
               ),
             );
           },

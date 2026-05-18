@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:unity/features/peers/domain/repositories/peers_repository.dart';
 import 'package:unity/models/member_model.dart';
 import 'package:unity/models/connection_model.dart';
@@ -49,6 +50,7 @@ class PeersRepositoryImpl implements PeersRepository {
         description: m.city,
         medalRank: m.medalRank,
         profileMatch: m.profileMatch,
+        lifeImpactedCount: m.lifeImpactedCount,
       );
     }).toList();
   }
@@ -194,6 +196,20 @@ class PeersRepositoryImpl implements PeersRepository {
             .where((id) => id.isNotEmpty)
             .toSet();
         debugPrint('DEBUG: Final followedUserIds Set: $ids');
+
+        // Retrieve locally followed/pending IDs and merge them
+        try {
+          final prefs = await SharedPreferences.getInstance();
+          final locallyFollowed = prefs.getStringList('locally_followed_ids') ?? [];
+          if (locallyFollowed.isNotEmpty) {
+            debugPrint('DEBUG: Merging locally followed/pending IDs: $locallyFollowed');
+            ids.addAll(locallyFollowed);
+          }
+        } catch (e) {
+          debugPrint('DEBUG: Error reading locally followed IDs: $e');
+        }
+
+        debugPrint('DEBUG: Final followedUserIds Set (after merge): $ids');
         return ids;
       }
     } catch (e) {
