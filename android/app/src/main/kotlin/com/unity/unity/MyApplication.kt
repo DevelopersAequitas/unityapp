@@ -7,7 +7,6 @@ import com.zoho.desk.asap.common.ZDPortalConfiguration
 import com.zoho.desk.asap.common.utils.ZDPThemeType
 import com.zoho.desk.asap.configuration.zohodesk_portal_configuration.ZohodeskPortalConfigurationPlugin
 import com.zoho.desk.asap.configuration.zohodesk_portal_configuration.ZDPTheme
-import com.zoho.pagesense.android.PageSense
 
 class MyApplication : Application() {
     override fun onCreate() {
@@ -15,9 +14,6 @@ class MyApplication : Application() {
         
         val sdkInstance = ZohoDeskPortalSDK.getInstance(applicationContext)
         sdkInstance.initDesk(60038755039L, "edbsn4e3e91b7832e3c5ed567ee846dcce59bad9c8ed53fc6c01822649ed3a9f5c983", ZohoDeskPortalSDK.DataCenter.IN)
-
-        // Initialize Zoho PageSense SDK
-        PageSense.init(this, "peersglobal:2d260dbbe0ad40d8b96a51cb044d7806:1:IN")
 
         // Custom theme configuration via Plugin Bridge
         val theme = ZDPTheme.Builder(true) // true for Light theme

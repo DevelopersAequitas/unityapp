@@ -120,9 +120,6 @@ dependencies {
     // Zoho Desk ASAP SDK
     implementation("com.zoho.desk:asap:4.6.8")
     
-    // Zoho PageSense SDK
-    implementation("com.zoho.pagesense:pagesense:1.1.2")
-
     // Glide for image caching and lazy loading
     implementation("com.github.bumptech.glide:glide:4.16.0")
     annotationProcessor("com.github.bumptech.glide:compiler:4.16.0")
