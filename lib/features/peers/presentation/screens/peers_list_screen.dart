@@ -30,16 +30,33 @@ class _PeersListScreenState extends State<PeersListScreen> {
   @override
   void initState() {
     super.initState();
-    _filteredItems = widget.items;
+    final peersState = context.read<PeersBloc>().state;
+    final currentUserId = (peersState is PeersLoaded)
+        ? peersState.currentUserId
+        : null;
+    _filteredItems = widget.items.where((item) {
+      final memberId = _getProp(item, 'id');
+      return memberId != currentUserId;
+    }).toList();
   }
 
   void _filterItems(String query) {
+    final peersState = context.read<PeersBloc>().state;
+    final currentUserId = (peersState is PeersLoaded)
+        ? peersState.currentUserId
+        : null;
     setState(() {
       if (query.isEmpty) {
-        _filteredItems = widget.items;
+        _filteredItems = widget.items.where((item) {
+          final memberId = _getProp(item, 'id');
+          return memberId != currentUserId;
+        }).toList();
       } else {
         final q = query.toLowerCase();
         _filteredItems = widget.items.where((item) {
+          final memberId = _getProp(item, 'id');
+          if (memberId == currentUserId) return false;
+
           final name =
               (_getProp(item, 'displayName') ?? _getProp(item, 'name') ?? '')
                   .toString()
@@ -159,7 +176,7 @@ class _PeersListScreenState extends State<PeersListScreen> {
       child: Scaffold(
         backgroundColor: Colors.transparent,
         appBar: SharedAppBar(
-          isTransparent: true,
+          // isTransparent: true,
           useRoundedCorners: false,
           titleText: _isSearching ? null : widget.title,
           title: _isSearching
@@ -208,10 +225,14 @@ class _PeersListScreenState extends State<PeersListScreen> {
                 );
               }
               setState(() {
+                final currentUserId = state.currentUserId;
                 // Update based on which list we are showing
                 if (widget.title == 'Incoming Requests') {
                   final oldLength = _filteredItems.length;
-                  _filteredItems = state.incomingRequests;
+                  _filteredItems = state.incomingRequests.where((item) {
+                    final memberId = _getProp(item, 'id');
+                    return memberId != currentUserId;
+                  }).toList();
                   if (oldLength > _filteredItems.length) {
                     ScaffoldMessenger.of(context).showSnackBar(
                       const SnackBar(
@@ -221,7 +242,10 @@ class _PeersListScreenState extends State<PeersListScreen> {
                     );
                   }
                 } else if (widget.title == 'My Connections') {
-                  _filteredItems = state.connections;
+                  _filteredItems = state.connections.where((item) {
+                    final memberId = _getProp(item, 'id');
+                    return memberId != currentUserId;
+                  }).toList();
                 }
                 // Re-apply search filter if searching
                 if (_isSearching && _searchController.text.isNotEmpty) {
@@ -261,8 +285,10 @@ class _PeersListScreenState extends State<PeersListScreen> {
                   // final profileMatch =
                   //     _getProp(item, 'profileMatch') as ProfileMatchModel?;
 
-                  final isConnected = widget.title == 'My Connections' || 
-                                     ((state is PeersLoaded) && state.connections.any((c) => c.id == memberId));
+                  final isConnected =
+                      widget.title == 'My Connections' ||
+                      ((state is PeersLoaded) &&
+                          state.connections.any((c) => c.id == memberId));
 
                   return PeerDetailsTile(
                     member: item,

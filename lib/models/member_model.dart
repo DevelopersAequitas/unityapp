@@ -38,6 +38,7 @@ class MemberListItem {
   final ProfileMatchModel? profileMatch;
   final String? designation;
   final String? category;
+  final int? lifeImpactedCount;
 
   MemberListItem({
     required this.id,
@@ -49,6 +50,7 @@ class MemberListItem {
     this.profileMatch,
     this.designation,
     this.category,
+    this.lifeImpactedCount,
   });
 
   factory MemberListItem.fromJson(Map<String, dynamic> json) {
@@ -88,6 +90,15 @@ class MemberListItem {
         json['avatar']?.toString() ??
         json['photo_url']?.toString();
 
+    int? lifeImpactedCount;
+    if (json['life_impacted_count'] != null) {
+      if (json['life_impacted_count'] is num) {
+        lifeImpactedCount = (json['life_impacted_count'] as num).toInt();
+      } else {
+        lifeImpactedCount = int.tryParse(json['life_impacted_count'].toString());
+      }
+    }
+
     return MemberListItem(
       id: json['id']?.toString() ?? '',
       displayName: displayName,
@@ -108,6 +119,7 @@ class MemberListItem {
                json['business_type']?.toString() ?? 
                json['business_sub_category']?.toString() ??
                json['industry']?.toString(),
+      lifeImpactedCount: lifeImpactedCount,
     );
   }
 }

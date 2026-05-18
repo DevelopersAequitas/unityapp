@@ -2,11 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 import 'package:photo_view/photo_view.dart';
+import 'package:unity/features/home/presentation/widgets/post_card/optimized_video_player.dart';
 import 'package:unity/features/leadership_chat/domain/entities/leadership_message.dart';
 import 'package:unity/features/leadership_chat/presentation/bloc/leadership_chat_bloc.dart';
 import 'package:unity/features/leadership_chat/presentation/bloc/leadership_chat_event.dart';
 import 'package:unity/shared_widgets/unified_chat_bubble.dart';
-import 'package:unity/widgets/optimized_video_player.dart';
 
 class LeadershipMessageBubble extends StatelessWidget {
   final LeadershipMessage message;

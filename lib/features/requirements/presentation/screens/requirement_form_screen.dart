@@ -228,10 +228,13 @@ class _RequirementFormScreenState extends State<RequirementFormScreen> {
                               .take(10)
                               .toList();
                         },
+                        autoFlipDirection: true,
+                        constraints: const BoxConstraints(maxHeight: 200),
                         builder: (context, controller, focusNode) {
                           return TextFormField(
                             controller: controller,
                             focusNode: focusNode,
+                            scrollPadding: const EdgeInsets.only(bottom: 220),
                             decoration: InputDecoration(
                               hintText: 'Search city (Required)',
                               filled: true,
@@ -258,6 +261,13 @@ class _RequirementFormScreenState extends State<RequirementFormScreen> {
                           padding: EdgeInsets.all(16),
                           child: Text('No city found'),
                         ),
+                        decorationBuilder: (context, child) => Material(
+                          type: MaterialType.card,
+                          color: Colors.white,
+                          elevation: 4,
+                          borderRadius: BorderRadius.circular(12),
+                          child: child,
+                        ),
                       ),
                     ],
                   ),
@@ -276,6 +286,8 @@ class _RequirementFormScreenState extends State<RequirementFormScreen> {
                           : Text('Submit', style: AppTypography.button.withColor(Colors.white)),
                     ),
                   ),
+                  if (MediaQuery.of(context).viewInsets.bottom > 0)
+                    const SizedBox(height: 180),
                 ],
               ),
             ),

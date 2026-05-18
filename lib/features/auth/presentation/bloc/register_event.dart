@@ -71,3 +71,11 @@ class FetchSubCategories extends RegisterEvent {
   @override
   List<Object?> get props => [mainCategoryId];
 }
+
+class InitializeReferralCode extends RegisterEvent {
+  final String referralCode;
+  const InitializeReferralCode(this.referralCode);
+
+  @override
+  List<Object?> get props => [referralCode];
+}

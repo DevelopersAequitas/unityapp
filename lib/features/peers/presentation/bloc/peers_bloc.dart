@@ -199,7 +199,7 @@ class PeersBloc extends Bloc<PeersEvent, PeersState> {
       // Locally filter discover members for matches (>= 50%) and exclude existing connections
       final matches = discoverMembers.where((m) {
         return m.profileMatch != null &&
-            m.profileMatch!.percentage >= 50 &&
+            m.profileMatch!.percentage >= 10 &&
             !excludedIds.contains(m.id);
       }).toList();
 
@@ -263,7 +263,7 @@ class PeersBloc extends Bloc<PeersEvent, PeersState> {
       // Update matches from new members as well, excluding existing connections
       final newMatches = filteredNewMembers.where((m) {
         return m.profileMatch != null &&
-            m.profileMatch!.percentage >= 50 &&
+            m.profileMatch!.percentage >= 10 &&
             !existingIds.contains(m.id);
       }).toList();
 

@@ -20,6 +20,7 @@ class CustomTextField extends StatefulWidget {
   final TextCapitalization textCapitalization;
   final Widget? prefixIcon;
   final Widget? suffixIcon;
+  final EdgeInsets scrollPadding;
 
   const CustomTextField({
     super.key,
@@ -36,6 +37,7 @@ class CustomTextField extends StatefulWidget {
     this.textCapitalization = TextCapitalization.none,
     this.prefixIcon,
     this.suffixIcon,
+    this.scrollPadding = const EdgeInsets.all(20.0),
   });
 
   @override
@@ -76,6 +78,7 @@ class _CustomTextFieldState extends State<CustomTextField> {
           onFieldSubmitted: widget.onSubmitted,
           maxLines: widget.maxLines,
           enabled: widget.enabled,
+          scrollPadding: widget.scrollPadding,
           decoration: InputDecoration(
             hintText: widget.hint,
             prefixIcon: widget.prefixIcon,

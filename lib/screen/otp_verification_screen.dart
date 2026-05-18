@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:unity/screen/reset_password_screen.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/shared_widgets/shared_app_bar.dart';
@@ -85,15 +84,15 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
           });
 
           // Navigate to reset password screen
-          Navigator.pushReplacement(
-            context,
-            MaterialPageRoute(
-              builder: (context) => ResetPasswordScreen(
-                email: widget.email,
-                otp: _otpController.text.trim(),
-              ),
-            ),
-          );
+          // Navigator.pushReplacement(
+          //   context,
+          //   MaterialPageRoute(
+          //     builder: (context) => ResetPasswordScreen(
+          //       email: widget.email,
+          //       otp: _otpController.text.trim(),
+          //     ),
+          //   ),
+          // );
         }
       } catch (e) {
         if (mounted) {

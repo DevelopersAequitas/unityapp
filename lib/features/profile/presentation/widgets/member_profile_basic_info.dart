@@ -80,8 +80,10 @@ class MemberProfileBasicInfo extends StatelessWidget {
         if (member.businessType != null && member.businessType!.isNotEmpty)
           ProfileInfoRow(
             icon: Icons.category,
-            value:
-                '${member.businessType} (${member.businessSubCategory ?? ""})',
+            value: (member.businessSubCategory != null &&
+                    member.businessSubCategory!.trim().isNotEmpty)
+                ? '${member.businessType} (${member.businessSubCategory})'
+                : member.businessType!,
             showDivider: true,
           ),
 

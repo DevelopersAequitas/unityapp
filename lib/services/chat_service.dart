@@ -83,8 +83,8 @@ class ChatService {
 
       // Sort like WhatsApp: most recent conversation at the top.
       chats.sort((a, b) {
-        final aTime = a.lastMessageAt ?? a.updatedAt ?? a.createdAt;
-        final bTime = b.lastMessageAt ?? b.updatedAt ?? b.createdAt;
+        final aTime = a.lastMessageAt ?? a.updatedAt;
+        final bTime = b.lastMessageAt ?? b.updatedAt;
         return bTime.compareTo(aTime);
       });
 
@@ -98,7 +98,7 @@ class ChatService {
   /// Create (or fetch existing) one-to-one chat with another user.
   ///
   /// POST /chats
-  /// body: { "user_id": "<other user id>" }
+  /// body: { "user_id": "other user id" }
   Future<Chat> createOrGetChatWithUser(String otherUserId) async {
     final response = await _apiService.post(
       '/chats',

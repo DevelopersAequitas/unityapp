@@ -82,10 +82,13 @@ class _CircleRequestFormMigratedState extends State<CircleRequestFormMigrated> {
 
                     return TypeAheadField<CircleEntity>(
                       controller: _typeAheadController,
+                      autoFlipDirection: true,
+                      constraints: const BoxConstraints(maxHeight: 200),
                       builder: (context, controller, focusNode) {
                         return TextFormField(
                           controller: controller,
                           focusNode: focusNode,
+                          scrollPadding: const EdgeInsets.only(bottom: 220),
                           decoration: _inputDecoration(
                             'Search circles by name or city...',
                           ),
@@ -124,6 +127,13 @@ class _CircleRequestFormMigratedState extends State<CircleRequestFormMigrated> {
                           'No circles found',
                           style: AppTypography.bodySmall,
                         ),
+                      ),
+                      decorationBuilder: (context, child) => Material(
+                        type: MaterialType.card,
+                        color: Colors.white,
+                        elevation: 4,
+                        borderRadius: BorderRadius.circular(12),
+                        child: child,
                       ),
                     );
                   },
@@ -177,6 +187,8 @@ class _CircleRequestFormMigratedState extends State<CircleRequestFormMigrated> {
                           },
                         ),
                 ),
+                if (MediaQuery.of(context).viewInsets.bottom > 0)
+                  SizedBox(height: scaleFor(180)),
                 SizedBox(height: scaleFor(40)),
               ],
             ),
@@ -246,7 +258,7 @@ class _CircleRequestFormMigratedState extends State<CircleRequestFormMigrated> {
         ),
         SizedBox(height: scaleFor(8)),
         DropdownButtonFormField<CircleCategoryEntity>(
-          value: value,
+          initialValue: value,
           decoration: _inputDecoration('Choose $label'),
           items: items.map((e) {
             return DropdownMenuItem(

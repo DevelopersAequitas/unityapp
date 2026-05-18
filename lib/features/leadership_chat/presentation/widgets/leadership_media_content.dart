@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:photo_view/photo_view.dart';
+import 'package:unity/features/home/presentation/widgets/post_card/optimized_video_player.dart';
 import 'package:unity/features/leadership_chat/domain/entities/leadership_message.dart';
 import 'package:unity/theme/typography/app_typography.dart';
-import 'package:unity/widgets/optimized_video_player.dart';
 import 'package:unity/widgets/voice_message_player.dart';
 
 class LeadershipMediaContent extends StatelessWidget {

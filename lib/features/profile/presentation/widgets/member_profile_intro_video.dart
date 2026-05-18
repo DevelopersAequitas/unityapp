@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:unity/features/home/presentation/widgets/post_card/optimized_video_player.dart';
 import 'package:unity/features/profile/domain/entities/profile_entity.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
-import 'package:unity/widgets/optimized_video_player.dart';
 
 class MemberProfileIntroVideo extends StatelessWidget {
   final ProfileEntity member;
