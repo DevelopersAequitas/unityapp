@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity/features/home/presentation/bloc/home_event.dart';
 import 'package:unity/features/home/presentation/screens/home_screen.dart';
+import 'package:unity/features/home/presentation/widgets/home_feed.dart';
 import 'package:unity/features/home/presentation/bloc/home_bloc.dart';
 import 'package:unity/features/home/presentation/bloc/home_state.dart';
 import 'package:unity/bloc/post_feed/post_feed_bloc.dart';
@@ -60,6 +61,7 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
   late HomeBloc _homeBloc;
   late ProfileBloc _profileBloc;
 
+  final GlobalKey<HomeFeedState> _homeFeedKey = GlobalKey<HomeFeedState>();
   late final List<Widget> _screens;
 
   @override
@@ -69,7 +71,7 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
     WidgetsBinding.instance.addObserver(this);
 
     _screens = [
-      HomeScreen(isNestedTab: true),
+      HomeScreen(isNestedTab: true, feedKey: _homeFeedKey),
       const MyPeersScreen(isNestedTab: true),
       const SizedBox.shrink(), // Index 2 is the exact placeholder for the Plus icon
       BlocProvider(
@@ -290,6 +292,9 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
     if (index == 2) {
       showActivitiesBottomSheet(context);
       return;
+    }
+    if (index == 0 && _currentIndex == 0) {
+      _homeFeedKey.currentState?.scrollToTop();
     }
     setState(() {
       _currentIndex = index;
