@@ -36,9 +36,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final double keyboardHeight = View.of(context).viewInsets.bottom;
-    final bool keyboardVisible = keyboardHeight > 0;
-
     return BlocListener<RegisterBloc, RegisterState>(
       listener: (context, state) {
         if (state.status == RegisterStatus.success) {
@@ -70,13 +67,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
         body: SafeArea(
           child: SingleChildScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
-            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-            padding: EdgeInsets.only(
-              left: 24.0,
-              right: 24.0,
-              top: 24.0,
-              bottom: 24.0 + (keyboardVisible ? (keyboardHeight + 0.0) : 0.0),
-            ),
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.manual,
+            padding: const EdgeInsets.all(24.0),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
