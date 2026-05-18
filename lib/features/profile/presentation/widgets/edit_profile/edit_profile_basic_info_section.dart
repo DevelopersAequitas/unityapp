@@ -91,6 +91,8 @@ class EditProfileBasicInfoSection extends StatelessWidget {
                 .take(10)
                 .toList();
           },
+          autoFlipDirection: true,
+          constraints: const BoxConstraints(maxHeight: 200),
           builder: (context, controller, focusNode) {
             return CustomTextField(
               controller: controller,
@@ -98,6 +100,7 @@ class EditProfileBasicInfoSection extends StatelessWidget {
               label: 'City',
               hint: 'Search city...',
               prefixIcon: const Icon(Iconsax.location, size: 20),
+              scrollPadding: const EdgeInsets.only(bottom: 220),
             );
           },
           itemBuilder: (context, city) {
@@ -126,6 +129,7 @@ class EditProfileBasicInfoSection extends StatelessWidget {
           ),
           decorationBuilder: (context, child) => Material(
             type: MaterialType.card,
+            color: Colors.white,
             elevation: 4,
             borderRadius: BorderRadius.circular(1.2.h),
             child: child,

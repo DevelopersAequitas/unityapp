@@ -205,7 +205,7 @@ class _MyPeersScreenState extends State<MyPeersScreen> {
 
   PreferredSizeWidget _buildAppBar(BuildContext context) {
     return SharedAppBar(
-      isTransparent: true,
+      // isTransparent: true,
       useRoundedCorners: false,
       title: _isSearching
           ? TextField(

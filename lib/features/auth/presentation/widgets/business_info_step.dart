@@ -7,7 +7,6 @@ import 'package:unity/widgets/custom_textfield.dart';
 import 'package:unity/shared_widgets/primary_pill_button.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
-import 'package:flutter_typeahead/flutter_typeahead.dart';
 import 'package:unity/features/auth/data/models/category_model.dart';
 
 class BusinessInfoStep extends StatefulWidget {
@@ -62,6 +61,27 @@ class _BusinessInfoStepState extends State<BusinessInfoStep> {
     }
   }
 
+  void _showSearchableSelectionBottomSheet({
+    required String title,
+    required bool isSubCategory,
+    required List<CategoryModel> items,
+    required void Function(CategoryModel) onSelected,
+  }) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (context) {
+        return _SearchBottomSheet(
+          title: title,
+          isSubCategory: isSubCategory,
+          items: items,
+          onSelected: onSelected,
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return BlocBuilder<RegisterBloc, RegisterState>(
@@ -75,26 +95,30 @@ class _BusinessInfoStepState extends State<BusinessInfoStep> {
                 controller: _businessNameController,
                 label: 'Business Name',
                 hint: 'Enter your business name',
-                validator: (value) => value?.isEmpty ?? true
-                    ? 'Business name is required'
-                    : null,
+                validator: (value) =>
+                    value?.isEmpty ?? true ? 'Business name is required' : null,
               ),
               const SizedBox(height: 16),
-              _buildDropdownLabel('Main Business Category'),
-              const SizedBox(height: 8),
-              _buildSearchableDropdown(
+              _buildSelectionField(
+                label: 'Main Business Category',
+                hint: 'Select Main Category',
                 controller: _mainCategoryController,
-                hint: 'Search Main Category',
-                suggestions: state.mainCategories,
-                onSelected: (category) {
-                  setState(() {
-                    _selectedMainCategory = category;
-                    _mainCategoryController.text = category.name;
-                    _selectedSubCategory = null;
-                    _subCategoryController.clear();
-                  });
-                  context.read<RegisterBloc>().add(
-                    FetchSubCategories(category.id),
+                onTap: () {
+                  _showSearchableSelectionBottomSheet(
+                    title: 'Select Main Business Category',
+                    isSubCategory: false,
+                    items: state.mainCategories,
+                    onSelected: (category) {
+                      setState(() {
+                        _selectedMainCategory = category;
+                        _mainCategoryController.text = category.name;
+                        _selectedSubCategory = null;
+                        _subCategoryController.clear();
+                      });
+                      context.read<RegisterBloc>().add(
+                        FetchSubCategories(category.id),
+                      );
+                    },
                   );
                 },
                 validator: (val) => _selectedMainCategory == null
@@ -102,20 +126,25 @@ class _BusinessInfoStepState extends State<BusinessInfoStep> {
                     : null,
               ),
               const SizedBox(height: 16),
-              _buildDropdownLabel('Sub Business Category'),
-              const SizedBox(height: 8),
-              _buildSearchableDropdown(
-                controller: _subCategoryController,
+              _buildSelectionField(
+                label: 'Sub Business Category',
                 hint: _selectedMainCategory == null
                     ? 'Select Main Category first'
-                    : 'Search Sub Category',
-                suggestions: state.subCategories,
+                    : 'Select Sub Category',
+                controller: _subCategoryController,
                 enabled: _selectedMainCategory != null,
-                onSelected: (category) {
-                  setState(() {
-                    _selectedSubCategory = category;
-                    _subCategoryController.text = category.name;
-                  });
+                onTap: () {
+                  _showSearchableSelectionBottomSheet(
+                    title: 'Select Sub Business Category',
+                    isSubCategory: true,
+                    items: state.subCategories,
+                    onSelected: (category) {
+                      setState(() {
+                        _selectedSubCategory = category;
+                        _subCategoryController.text = category.name;
+                      });
+                    },
+                  );
                 },
                 validator: (val) => _selectedSubCategory == null
                     ? 'Sub category is required'
@@ -171,85 +200,250 @@ class _BusinessInfoStepState extends State<BusinessInfoStep> {
     );
   }
 
-  Widget _buildSearchableDropdown({
-    required TextEditingController controller,
+  Widget _buildSelectionField({
+    required String label,
     required String hint,
-    required List<CategoryModel> suggestions,
-    required void Function(CategoryModel) onSelected,
+    required TextEditingController controller,
+    required void Function() onTap,
     String? Function(String?)? validator,
     bool enabled = true,
   }) {
-    return TypeAheadField<CategoryModel>(
-      controller: controller,
-      suggestionsCallback: (search) {
-        if (!enabled) return [];
-        return suggestions
-            .where(
-              (cat) => cat.name.toLowerCase().contains(search.toLowerCase()),
-            )
-            .toList();
-      },
-      builder: (context, ctrl, focusNode) {
-        return TextFormField(
-          controller: ctrl,
-          focusNode: focusNode,
-          enabled: enabled,
-          decoration: InputDecoration(
-            hintText: hint,
-            hintStyle: AppTypography.inputHint.withColor(Colors.grey.shade400),
-            filled: true,
-            fillColor: enabled ? Colors.white : Colors.grey.shade100,
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: 16,
-              vertical: 16,
-            ),
-            suffixIcon: const Icon(Icons.arrow_drop_down, color: Colors.grey),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(10),
-              borderSide: BorderSide(color: Colors.grey.shade300),
-            ),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(10),
-              borderSide: BorderSide(color: Colors.grey.shade300, width: 1.5),
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(10),
-              borderSide: const BorderSide(
-                color: AppColor.buttonbackgroundcolor,
-                width: 2,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _buildDropdownLabel(label),
+        const SizedBox(height: 8),
+        GestureDetector(
+          onTap: enabled ? onTap : null,
+          child: AbsorbPointer(
+            child: TextFormField(
+              controller: controller,
+              enabled: enabled,
+              readOnly: true,
+              style: AppTypography.body,
+              decoration: InputDecoration(
+                hintText: hint,
+                hintStyle: AppTypography.inputHint.withColor(
+                  Colors.grey.shade400,
+                ),
+                filled: true,
+                fillColor: enabled ? Colors.white : Colors.grey.shade100,
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 16,
+                ),
+                suffixIcon: const Icon(
+                  Icons.arrow_drop_down,
+                  color: Colors.grey,
+                ),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(10),
+                  borderSide: BorderSide(color: Colors.grey.shade300),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(10),
+                  borderSide: BorderSide(
+                    color: Colors.grey.shade300,
+                    width: 1.5,
+                  ),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(10),
+                  borderSide: const BorderSide(
+                    color: AppColor.buttonbackgroundcolor,
+                    width: 2,
+                  ),
+                ),
+                disabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(10),
+                  borderSide: BorderSide(color: Colors.grey.shade200),
+                ),
               ),
-            ),
-            disabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(10),
-              borderSide: BorderSide(color: Colors.grey.shade200),
+              validator: validator,
             ),
           ),
-          validator: validator,
-        );
-      },
-      itemBuilder: (context, category) {
+        ),
+      ],
+    );
+  }
+}
+
+class _SearchBottomSheet extends StatefulWidget {
+  final String title;
+  final bool isSubCategory;
+  final List<CategoryModel> items;
+  final void Function(CategoryModel) onSelected;
+
+  const _SearchBottomSheet({
+    required this.title,
+    required this.isSubCategory,
+    required this.items,
+    required this.onSelected,
+  });
+
+  @override
+  State<_SearchBottomSheet> createState() => _SearchBottomSheetState();
+}
+
+class _SearchBottomSheetState extends State<_SearchBottomSheet> {
+  late List<CategoryModel> _filteredItems;
+  final TextEditingController _searchController = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    _filteredItems = widget.items;
+    _searchController.addListener(_onSearchChanged);
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  void _onSearchChanged() {
+    final query = _searchController.text.toLowerCase();
+    setState(() {
+      _filteredItems = widget.items
+          .where((item) => item.name.toLowerCase().contains(query))
+          .toList();
+    });
+  }
+
+  Widget _buildList(List<CategoryModel> filtered) {
+    if (filtered.isEmpty) {
+      return Center(
+        child: Text(
+          'No results found',
+          style: AppTypography.body.copyWith(color: Colors.grey),
+        ),
+      );
+    }
+    return ListView.builder(
+      itemCount: filtered.length,
+      itemBuilder: (context, index) {
+        final item = filtered[index];
         return Container(
-          decoration: const BoxDecoration(
-            color: Colors.white,
-            border: Border(bottom: BorderSide(color: Color(0xFFEEEEEE))),
+          margin: const EdgeInsets.only(bottom: 8),
+          decoration: BoxDecoration(
+            color: Colors.grey.shade50,
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: Colors.grey.shade100),
           ),
           child: ListTile(
-            title: Text(category.name, style: AppTypography.body),
-            dense: true,
+            title: Text(
+              item.name,
+              style: AppTypography.body.copyWith(fontWeight: FontWeight.w500),
+            ),
+            trailing: const Icon(
+              Icons.chevron_right,
+              color: Colors.grey,
+              size: 18,
+            ),
+            onTap: () {
+              widget.onSelected(item);
+              Navigator.pop(context);
+            },
           ),
         );
       },
-      onSelected: onSelected,
-      emptyBuilder: (context) => Container(
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: const BoxDecoration(
         color: Colors.white,
-        padding: const EdgeInsets.all(16),
-        child: Text('No category found', style: AppTypography.body),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
-      decorationBuilder: (context, child) => Material(
-        type: MaterialType.card,
-        elevation: 4,
-        borderRadius: BorderRadius.circular(10),
-        child: child,
+      padding: EdgeInsets.only(
+        left: 20,
+        right: 20,
+        top: 16,
+        bottom: MediaQuery.of(context).viewInsets.bottom + 24,
+      ),
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.of(context).size.height * 0.7,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Center(
+            child: Container(
+              width: 40,
+              height: 4,
+              decoration: BoxDecoration(
+                color: Colors.grey.shade300,
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+          ),
+          const SizedBox(height: 16),
+          Text(
+            widget.title,
+            style: AppTypography.titleSmall.medium.copyWith(
+              color: AppColor.headingtext,
+              fontSize: 18,
+            ),
+          ),
+          const SizedBox(height: 16),
+          TextField(
+            controller: _searchController,
+            decoration: InputDecoration(
+              hintText: 'Search...',
+              prefixIcon: const Icon(Icons.search, color: Colors.grey),
+              filled: true,
+              fillColor: Colors.grey.shade50,
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 16,
+                vertical: 12,
+              ),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: BorderSide(color: Colors.grey.shade200),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: BorderSide(color: Colors.grey.shade200),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: const BorderSide(
+                  color: AppColor.buttonbackgroundcolor,
+                  width: 1.5,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 16),
+          Expanded(
+            child: widget.isSubCategory
+                ? BlocBuilder<RegisterBloc, RegisterState>(
+                    builder: (context, blocState) {
+                      final query = _searchController.text.toLowerCase();
+                      final filtered = blocState.subCategories
+                          .where(
+                            (item) => item.name.toLowerCase().contains(query),
+                          )
+                          .toList();
+
+                      if (blocState.subCategories.isEmpty) {
+                        return const Center(
+                          child: CircularProgressIndicator(
+                            color: AppColor.buttonbackgroundcolor,
+                          ),
+                        );
+                      }
+
+                      return _buildList(filtered);
+                    },
+                  )
+                : _buildList(_filteredItems),
+          ),
+        ],
       ),
     );
   }

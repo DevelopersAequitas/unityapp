@@ -17,11 +17,17 @@ class RegisterBloc extends Bloc<RegisterEvent, RegisterState> {
   }) : super(RegisterState.initial()) {
     on<UpdatePersonalInfo>(_onUpdatePersonalInfo);
     on<UpdateBusinessInfo>(_onUpdateBusinessInfo);
+    on<InitializeReferralCode>(_onInitializeReferralCode);
     on<NextStep>(_onNextStep);
     on<PreviousStep>(_onPreviousStep);
     on<SubmitRegistration>(_onSubmitRegistration);
     on<FetchMainCategories>(_onFetchMainCategories);
     on<FetchSubCategories>(_onFetchSubCategories);
+  }
+
+  void _onInitializeReferralCode(InitializeReferralCode event, Emitter<RegisterState> emit) {
+    final updatedParams = state.params.copyWith(referralCode: event.referralCode);
+    emit(state.copyWith(params: updatedParams));
   }
 
   void _onUpdatePersonalInfo(UpdatePersonalInfo event, Emitter<RegisterState> emit) {

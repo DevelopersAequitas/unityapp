@@ -60,31 +60,33 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
   late HomeBloc _homeBloc;
   late ProfileBloc _profileBloc;
 
-  List<Widget> get _screens => [
-    HomeScreen(isNestedTab: true),
-    const MyPeersScreen(isNestedTab: true),
-    const SizedBox.shrink(), // Index 2 is the exact placeholder for the Plus icon
-    BlocProvider(
-      create: (context) {
-        final repository = CircleRepositoryImpl(
-          CircleRemoteDataSourceImpl(ApiService()),
-        );
-        return CirclesBloc(
-          getMyCirclesUseCase: GetMyCirclesUseCase(repository),
-          getMyJoinRequestsUseCase: GetMyJoinRequestsUseCase(repository),
-          getAllCirclesUseCase: GetAllCirclesUseCase(repository),
-        );
-      },
-      child: const CirclesScreen(isNestedTab: true),
-    ),
-    const HighlightsScreen(isNestedTab: true),
-  ];
+  late final List<Widget> _screens;
 
   @override
   void initState() {
     super.initState();
     _currentIndex = widget.initialIndex;
     WidgetsBinding.instance.addObserver(this);
+
+    _screens = [
+      HomeScreen(isNestedTab: true),
+      const MyPeersScreen(isNestedTab: true),
+      const SizedBox.shrink(), // Index 2 is the exact placeholder for the Plus icon
+      BlocProvider(
+        create: (context) {
+          final repository = CircleRepositoryImpl(
+            CircleRemoteDataSourceImpl(ApiService()),
+          );
+          return CirclesBloc(
+            getMyCirclesUseCase: GetMyCirclesUseCase(repository),
+            getMyJoinRequestsUseCase: GetMyJoinRequestsUseCase(repository),
+            getAllCirclesUseCase: GetAllCirclesUseCase(repository),
+          );
+        },
+        child: const CirclesScreen(isNestedTab: true),
+      ),
+      const HighlightsScreen(isNestedTab: true),
+    ];
 
     // Capture blocs to use in dispose safely
     _homeBloc = context.read<HomeBloc>();
@@ -344,6 +346,7 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
             floatingActionButton: _currentIndex == 0
                 ? ExpandablePostFAB(
                     onTap: () async {
+                      final postFeedBloc = context.read<PostFeedBloc>();
                       final result = await Navigator.push(
                         context,
                         MaterialPageRoute(
@@ -351,9 +354,7 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
                         ),
                       );
                       if (result == true && mounted) {
-                        context.read<PostFeedBloc>().add(
-                          const RefreshPostsEvent(),
-                        );
+                        postFeedBloc.add(const RefreshPostsEvent());
                       }
                     },
                   )

@@ -100,7 +100,7 @@ class HomeStatsCards extends StatelessWidget {
                         // color: imagePath != null
                         //     ? Colors.transparent
                         //     : color.withValues(alpha: 0.1),
-                        borderRadius: BorderRadius.circular(10),
+                        borderRadius: BorderRadius.circular(12),
                       ),
                       alignment: Alignment.center,
                       child: imagePath != null

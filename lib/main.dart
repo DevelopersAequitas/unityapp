@@ -53,37 +53,42 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Sizer(
-      builder: (context, orientation, deviceType) {
-        return MultiBlocProvider(
-          providers: appBlocProviders,
-          child: MaterialApp(
-            debugShowCheckedModeBanner: false,
-            title: 'Unity App',
-            theme: ThemeData(
-              useMaterial3: true,
-              fontFamily: 'Libre_Franklin',
-              appBarTheme: const AppBarTheme(
-                systemOverlayStyle: SystemUiOverlayStyle(
-                  statusBarColor: Colors.white,
-                  statusBarIconBrightness: Brightness.dark,
-                  statusBarBrightness: Brightness.light,
+    return MediaQuery(
+      data: MediaQueryData.fromView(View.of(context)).copyWith(
+        textScaler: TextScaler.noScaling,
+      ),
+      child: Sizer(
+        builder: (context, orientation, deviceType) {
+          return MultiBlocProvider(
+            providers: appBlocProviders,
+            child: MaterialApp(
+              debugShowCheckedModeBanner: false,
+              title: 'Unity App',
+              theme: ThemeData(
+                useMaterial3: true,
+                fontFamily: 'Libre_Franklin',
+                appBarTheme: const AppBarTheme(
+                  systemOverlayStyle: SystemUiOverlayStyle(
+                    statusBarColor: Colors.white,
+                    statusBarIconBrightness: Brightness.dark,
+                    statusBarBrightness: Brightness.light,
+                  ),
                 ),
               ),
+              navigatorKey: rootNavigatorKey,
+              builder: (context, child) {
+                return MediaQuery(
+                  data: MediaQuery.of(
+                    context,
+                  ).copyWith(textScaler: TextScaler.noScaling),
+                  child: child!,
+                );
+              },
+              home: const SplashScreen(),
             ),
-            navigatorKey: rootNavigatorKey,
-            builder: (context, child) {
-              return MediaQuery(
-                data: MediaQuery.of(
-                  context,
-                ).copyWith(textScaler: TextScaler.noScaling),
-                child: child!,
-              );
-            },
-            home: const SplashScreen(),
-          ),
-        );
-      },
+          );
+        },
+      ),
     );
   }
 }
