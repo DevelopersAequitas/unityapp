@@ -173,14 +173,7 @@ class PeersBloc extends Bloc<PeersEvent, PeersState> {
       final sentRequests = (results[3] as List).cast<SentRequestModel>();
       final blocked = results[4] as Set<String>;
 
-      // Merge IDs from sent requests into followedUserIds for UI consistency
-      // As requested: "check to whom request sent already for those users shows following"
       final mergedFollowedIds = Set<String>.from(followedIds);
-      for (var req in sentRequests) {
-        if (req.memberId.isNotEmpty) {
-          mergedFollowedIds.add(req.memberId);
-        }
-      }
 
       final existingConnectionIds = connections.map((c) => c.id).toSet();
       final incomingRequests = (results[2] as List)
