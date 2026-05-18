@@ -82,6 +82,7 @@ class MyApp extends StatelessWidget {
                 ),
               ),
               navigatorKey: rootNavigatorKey,
+              navigatorObservers: [FirebaseAnalyticsService.observer],
               builder: (context, child) {
                 return MediaQuery(
                   data: MediaQuery.of(
