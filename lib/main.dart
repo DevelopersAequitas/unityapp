@@ -6,6 +6,8 @@ import 'package:flutter/services.dart';
 import 'package:sizer/sizer.dart';
 import 'package:unity/core/services/zoho_asap_service.dart';
 import 'package:unity/services/deep_link_service.dart';
+import 'package:unity/services/crashlytics_service.dart';
+import 'package:unity/services/firebase_analytics_service.dart';
 
 import 'package:unity/firebase_options.dart';
 import 'package:unity/http_overrides_stub.dart'
@@ -28,6 +30,10 @@ void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   http_overrides.initHttpOverrides();
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  
+  // Initialize Crashlytics error handlers
+  CrashlyticsService.initialize();
+
   FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
 
   // Set default System UI Overlay (Status Bar)
@@ -72,6 +78,7 @@ class MyApp extends StatelessWidget {
               ),
             ),
             navigatorKey: rootNavigatorKey,
+            navigatorObservers: [FirebaseAnalyticsService.observer],
             builder: (context, child) {
               return MediaQuery(
                 data: MediaQuery.of(

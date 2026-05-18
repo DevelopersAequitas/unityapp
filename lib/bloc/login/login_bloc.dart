@@ -6,6 +6,9 @@ import 'package:unity/services/auth_api_service.dart';
 import 'package:unity/services/auth_storage.dart';
 import 'package:unity/services/access_control_service.dart';
 import 'package:unity/utils/token_helper.dart';
+import 'package:unity/services/page_sense_service.dart';
+import 'package:unity/services/firebase_analytics_service.dart';
+import 'package:unity/services/crashlytics_service.dart';
 
 /// LoginBloc - Business Logic Component for Login
 /// 
@@ -121,13 +124,30 @@ class LoginBloc extends Bloc<LoginEvent, LoginState> {
           // Save User ID if available
           final userData = result['data']?['user'] ?? result['data']?['data']?['user'] ?? result['data']?['data'];
           if (userData != null && userData['id'] != null) {
-            await _authStorage.saveUserId(userData['id'].toString());
+            final userIdStr = userData['id'].toString();
+            await _authStorage.saveUserId(userIdStr);
+            FirebaseAnalyticsService.setUserId(userIdStr);
+            CrashlyticsService.setUserId(userIdStr);
           }
 
           emit(LoginSuccess(
             data: result['data'] ?? {'user': {'email': trimmedEmail}},
             token: finalToken,
           ));
+
+          // Track User Login Event and Info for demo user
+          final user = result['data']?['user'] ?? result['data']?['data']?['user'] ?? result['data']?['data'];
+          if (user != null) {
+            PageSenseService.addUserInfo(
+              email: trimmedEmail,
+              firstName: user['name'] ?? user['first_name'] ?? 'Demo User',
+              phone: user['phone'],
+            );
+          } else {
+            PageSenseService.addUserInfo(email: trimmedEmail);
+          }
+          PageSenseService.addEvent('User_Login', attributes: {'email': trimmedEmail});
+          FirebaseAnalyticsService.logLogin(loginMethod: 'otp_demo');
         } else {
           // If we couldn't get real token, emit failure
           emit(const LoginFailure('Unable to authenticate demo account. Please contact support.'));
@@ -237,7 +257,10 @@ class LoginBloc extends Bloc<LoginEvent, LoginState> {
         // Save User ID if available
         final userData = result['data']?['user'] ?? result['data']?['data']?['user'] ?? result['data']?['data'];
         if (userData != null && userData['id'] != null) {
-          await _authStorage.saveUserId(userData['id'].toString());
+          final userIdStr = userData['id'].toString();
+          await _authStorage.saveUserId(userIdStr);
+          FirebaseAnalyticsService.setUserId(userIdStr);
+          CrashlyticsService.setUserId(userIdStr);
         }
 
         // Emit success state with token
@@ -245,6 +268,20 @@ class LoginBloc extends Bloc<LoginEvent, LoginState> {
           data: result['data'],
           token: finalToken,
         ));
+
+        // Track User Login Event and Info
+        final user = result['data']?['user'] ?? result['data']?['data']?['user'] ?? result['data']?['data'];
+        if (user != null) {
+          PageSenseService.addUserInfo(
+            email: event.email.trim(),
+            firstName: user['name'] ?? user['first_name'] ?? '',
+            phone: user['phone'] ?? '',
+          );
+        } else {
+          PageSenseService.addUserInfo(email: event.email.trim());
+        }
+        PageSenseService.addEvent('User_Login', attributes: {'email': event.email.trim()});
+        FirebaseAnalyticsService.logLogin(loginMethod: 'otp');
       } else {
         // Emit failure state with error message
         emit(LoginFailure(result['message'] ?? 'OTP verification failed'));
