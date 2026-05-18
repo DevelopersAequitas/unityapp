@@ -7,6 +7,7 @@ import 'package:unity/features/peers/presentation/bloc/peers_event.dart';
 import 'package:unity/features/peers/presentation/bloc/peers_state.dart';
 import 'package:unity/features/profile/presentation/bloc/profile_bloc.dart';
 import 'package:unity/features/profile/presentation/bloc/profile_event.dart';
+import 'package:unity/features/profile/presentation/bloc/profile_state.dart';
 import 'package:unity/models/connection_model.dart';
 import 'package:unity/services/chat_service.dart';
 import 'package:unity/shared_widgets/shared_app_bar.dart';
@@ -18,8 +19,13 @@ import 'package:unity/features/peers/presentation/screens/peers_list_screen.dart
 import 'package:unity/features/geo_nearby/presentation/screens/geo_nearby_screen.dart';
 import 'package:unity/screen/chat_screen.dart';
 import 'package:unity/features/peers/presentation/screens/matches_screen.dart';
-
 import 'package:unity/widgets/shimmer/peer_list_shimmer.dart';
+import 'package:unity/utils/media_url_utils.dart';
+import 'package:unity/features/profile/presentation/screens/profile_screen.dart';
+import 'package:unity/features/leaderboard/presentation/screens/leaderboard_screen.dart';
+import 'package:unity/screen/chat_list_screen.dart';
+import 'package:unity/features/home/presentation/bloc/home_bloc.dart';
+import 'package:unity/features/home/presentation/bloc/home_event.dart';
 
 enum PeersViewType { discover, connections, requests }
 
@@ -205,43 +211,170 @@ class _MyPeersScreenState extends State<MyPeersScreen> {
 
   PreferredSizeWidget _buildAppBar(BuildContext context) {
     return SharedAppBar(
-      // isTransparent: true,
       useRoundedCorners: false,
+      automaticallyImplyLeading: false,
       title: _isSearching
-          ? TextField(
-              controller: _searchController,
-              autofocus: true,
-              style: AppTypography.bodyLarge.copyWith(
-                color: AppColor.textPrimary,
+          ? Container(
+              height: 40,
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: const Color(0xFFF1F5F9), width: 1.2),
               ),
-              decoration: const InputDecoration(
-                hintText: 'Search...',
-                border: InputBorder.none,
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: Row(
+                children: [
+                  const Icon(
+                    Iconsax.search_normal_1,
+                    color: Colors.grey,
+                    size: 16,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: TextField(
+                      controller: _searchController,
+                      autofocus: true,
+                      style: const TextStyle(
+                        fontSize: 14,
+                        color: Color(0xFF1E293B),
+                      ),
+                      decoration: const InputDecoration(
+                        hintText: 'Search peers...',
+                        border: InputBorder.none,
+                        isDense: true,
+                        contentPadding: EdgeInsets.symmetric(vertical: 8),
+                      ),
+                      onChanged: (value) {
+                        _onSearchChanged();
+                      },
+                    ),
+                  ),
+                  GestureDetector(
+                    onTap: () {
+                      setState(() {
+                        _searchController.clear();
+                        context.read<PeersBloc>().add(const SearchPeers(''));
+                        _isSearching = false;
+                      });
+                    },
+                    child: const Icon(
+                      Icons.close,
+                      color: Colors.grey,
+                      size: 18,
+                    ),
+                  ),
+                ],
               ),
-              onChanged: (value) {
-                _onSearchChanged();
-              },
             )
-          : null,
-      titleText: _isSearching ? null : 'My Peers',
-      actions: [
-        IconButton(
-          icon: Icon(
-            _isSearching ? Iconsax.close_circle : Iconsax.search_normal_1,
-            color: AppColor.textPrimary,
-          ),
-          onPressed: () {
-            setState(() {
-              if (_isSearching) {
-                _searchController.clear();
-                _isSearching = false;
-              } else {
-                _isSearching = true;
-              }
-            });
-          },
-        ),
-      ],
+          : const Text(
+              'My Peers',
+              style: TextStyle(
+                fontSize: 20,
+                // fontWeight: FontWeight.w800,
+                color: Color(0xFF1E293B),
+              ),
+            ),
+      actions: _isSearching
+          ? null
+          : [
+              IconButton(
+                icon: const Icon(
+                  Iconsax.search_normal_1,
+                  color: Color(0xFF64748B),
+                  size: 20,
+                ),
+                onPressed: () {
+                  setState(() {
+                    _isSearching = true;
+                  });
+                },
+              ),
+              IconButton(
+                icon: const Icon(
+                  Iconsax.cup,
+                  color: Color(0xFF3B82F6), // Vibrant blue trophy
+                  size: 20,
+                ),
+                onPressed: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => const LeaderboardScreen(),
+                    ),
+                  );
+                },
+              ),
+              const SizedBox(width: 4),
+              // User Avatar
+              BlocBuilder<ProfileBloc, ProfileState>(
+                builder: (context, state) {
+                  String avatarUrl = '';
+                  String name = 'Unity';
+                  if (state is ProfileSuccess) {
+                    avatarUrl = state.profile.avatar;
+                    name = state.profile.fullName;
+                  }
+                  final resolvedUrl = MediaUrlUtils.resolveMediaUrl(avatarUrl);
+                  final hasImage =
+                      resolvedUrl.isNotEmpty &&
+                      !resolvedUrl.contains('peersuser.png') &&
+                      (resolvedUrl.startsWith('http') ||
+                          resolvedUrl.startsWith('assets/'));
+
+                  String initials = '?';
+                  if (name.isNotEmpty) {
+                    final parts = name.trim().split(RegExp(r'\s+'));
+                    if (parts.length > 1) {
+                      initials = (parts[0][0] + parts[parts.length - 1][0])
+                          .toUpperCase();
+                    } else {
+                      initials = parts[0][0].toUpperCase();
+                    }
+                  }
+
+                  return GestureDetector(
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) =>
+                              const ProfileScreen(isOwnProfile: true),
+                        ),
+                      );
+                    },
+                    child: Container(
+                      margin: const EdgeInsets.only(right: 16),
+                      width: 32,
+                      height: 32,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFEEF2FF),
+                        shape: BoxShape.circle,
+                        image: hasImage
+                            ? DecorationImage(
+                                image: resolvedUrl.startsWith('http')
+                                    ? NetworkImage(resolvedUrl)
+                                    : AssetImage(resolvedUrl) as ImageProvider,
+                                fit: BoxFit.cover,
+                              )
+                            : null,
+                      ),
+                      child: !hasImage
+                          ? Center(
+                              child: Text(
+                                initials,
+                                style: const TextStyle(
+                                  color: Color(0xFF3B82F6),
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            )
+                          : null,
+                    ),
+                  );
+                },
+              ),
+            ],
     );
   }
 
@@ -260,9 +393,8 @@ class _MyPeersScreenState extends State<MyPeersScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   _buildQuickActions(context, state),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 18),
                   _buildSectionHeader(),
-                  // const SizedBox(height: 12),
                 ],
               ),
             ),
@@ -280,65 +412,26 @@ class _MyPeersScreenState extends State<MyPeersScreen> {
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
       crossAxisCount: 2,
-      mainAxisSpacing: 12,
-      crossAxisSpacing: 12,
-      childAspectRatio: 3.4,
+      mainAxisSpacing: 14,
+      crossAxisSpacing: 14,
+      childAspectRatio: 3.2,
       children: [
         _buildActionCard(
-          icon: Iconsax.location5,
-          label: 'Near Me',
-          color: const Color(0xFF6366F1),
-          isSelected: false,
-          onTap: () {
-            Navigator.push(
+          icon: Icons.chat_bubble_outline_rounded,
+          label: 'Messages',
+          onTap: () async {
+            await Navigator.push(
               context,
-              MaterialPageRoute(builder: (context) => const GeoNearbyScreen()),
+              MaterialPageRoute(builder: (context) => const ChatListScreen()),
             );
+            if (context.mounted) {
+              context.read<HomeBloc>().add(const FetchHomeStats(silent: true));
+            }
           },
         ),
         _buildActionCard(
-          icon: Icons.person_add,
+          icon: Iconsax.profile_2user,
           label: 'Connects',
-          color: const Color(0xFF3B82F6),
-          isSelected: false,
-          onTap: () {
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (newContext) => BlocProvider.value(
-                  value: context.read<PeersBloc>(),
-                  child: PeersListScreen(
-                    title: 'My Connections',
-                    items: state.connections,
-                  ),
-                ),
-              ),
-            );
-          },
-        ),
-        _buildActionCard(
-          icon: Icons.people,
-          label: 'Matches',
-          color: const Color(0xFF8B5CF6),
-          isSelected: false,
-          onTap: () {
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (newContext) => BlocProvider.value(
-                  value: context.read<PeersBloc>(),
-                  child: const MatchesScreen(),
-                ),
-              ),
-            );
-          },
-        ),
-        // if (state.incomingRequests.isNotEmpty)
-        _buildActionCard(
-          icon: Iconsax.document5,
-          label: 'Requests',
-          color: const Color(0xFF64748B),
-          isSelected: false,
           badgeCount: state.incomingRequests.length,
           onTap: () {
             Navigator.push(
@@ -355,6 +448,33 @@ class _MyPeersScreenState extends State<MyPeersScreen> {
             );
           },
         ),
+        _buildActionCard(
+          icon: Icons.handshake_outlined,
+          label: 'Matches',
+          onTap: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (newContext) => BlocProvider.value(
+                  value: context.read<PeersBloc>(),
+                  child: const MatchesScreen(),
+                ),
+              ),
+            );
+          },
+        ),
+        _buildActionCard(
+          icon: Icons.bookmark_border_rounded,
+          label: 'Bookmarks',
+          onTap: () {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('Bookmarks feature coming soon!'),
+                behavior: SnackBarBehavior.floating,
+              ),
+            );
+          },
+        ),
       ],
     );
   }
@@ -362,69 +482,90 @@ class _MyPeersScreenState extends State<MyPeersScreen> {
   Widget _buildActionCard({
     required IconData icon,
     required String label,
-    required Color color,
-    required bool isSelected,
     required VoidCallback onTap,
     int? badgeCount,
   }) {
-    return Container(
-      decoration: BoxDecoration(
-        color: isSelected ? color : Colors.white,
-        borderRadius: BorderRadius.circular(8),
-        // boxShadow: [
-        //   BoxShadow(
-        //     color: color.withOpacity(0.1),
-        //     blurRadius: 10,
-        //     offset: const Offset(0, 4),
-        //   ),
-        // ],
-        border: isSelected ? null : Border.all(color: Colors.white, width: 1.5),
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(12),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12.0),
-            child: Row(
-              children: [
-                Icon(icon, color: isSelected ? Colors.white : color, size: 24),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    label,
-                    style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 16,
-                      color: isSelected ? Colors.white : AppColor.textPrimary,
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Container(
+          height: double
+              .infinity, // Crucial: forces card to take full height of GridView cell, preventing compression!
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(16), // Premium stadium border!
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(
+                  alpha: 0.025,
+                ), // Soft premium drop shadow
+                blurRadius: 10,
+                offset: const Offset(0, 4),
+              ),
+            ],
+          ),
+          child: Material(
+            color: Colors.transparent,
+            child: InkWell(
+              onTap: onTap,
+              borderRadius: BorderRadius.circular(30),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                child: Row(
+                  children: [
+                    Icon(
+                      icon,
+                      color: const Color(0xFF3B82F6), // Vibrant blue icons
+                      size: 18,
                     ),
-                  ),
-                ),
-                if (badgeCount != null && badgeCount > 0)
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 6,
-                      vertical: 2,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Colors.red,
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Text(
-                      '$badgeCount',
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 10,
-                        fontWeight: FontWeight.bold,
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        label,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w600,
+                          fontSize: 14,
+                          color: Color(0xFF1E293B), // Slate 800
+                          letterSpacing: 0.1,
+                        ),
                       ),
                     ),
-                  ),
-              ],
+                  ],
+                ),
+              ),
             ),
           ),
         ),
-      ),
+        if (badgeCount != null && badgeCount > 0)
+          Positioned(
+            right: 8,
+            top: 2,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+              decoration: BoxDecoration(
+                color: const Color(
+                  0xFFEF4444,
+                ), // Vibrant red notification badge
+                borderRadius: BorderRadius.circular(10),
+                boxShadow: [
+                  BoxShadow(
+                    color: const Color(0xFFEF4444).withOpacity(0.3),
+                    blurRadius: 6,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
+              ),
+              child: Text(
+                '$badgeCount',
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 9.5,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+          ),
+      ],
     );
   }
 
@@ -432,11 +573,42 @@ class _MyPeersScreenState extends State<MyPeersScreen> {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(
+        const Text(
           'All Peers',
-          style: AppTypography.h3.copyWith(
-            fontWeight: FontWeight.w800,
-            color: AppColor.textHeading,
+          style: TextStyle(
+            fontSize: 20,
+            // fontWeight: FontWeight.w800,
+            color: Color(0xFF1E293B), // Slate 800
+          ),
+        ),
+        GestureDetector(
+          onTap: () {
+            setState(() {
+              _isSearching = true;
+            });
+          },
+          child: Container(
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(
+              color: Colors.white,
+              shape: BoxShape.circle,
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.03),
+                  blurRadius: 8,
+                  offset: const Offset(0, 2),
+                ),
+              ],
+              border: Border.all(color: const Color(0xFFF1F5F9), width: 1.2),
+            ),
+            child: const Center(
+              child: Icon(
+                Iconsax.search_normal_1,
+                color: Color(0xFF3B82F6), // Blue search
+                size: 16,
+              ),
+            ),
           ),
         ),
       ],
@@ -465,7 +637,8 @@ class _MyPeersScreenState extends State<MyPeersScreen> {
         if (state.currentUserId != null) state.currentUserId,
         ...state.connections.map((c) => c.id),
         ...state.incomingRequests.map((r) => r.memberId),
-        ...state.sentRequests.map((r) => r.memberId),
+        // Keep sent requests visible in the discover list as requested by the user:
+        // ...state.sentRequests.map((r) => r.memberId),
         ...state.blockedUserIds,
       };
       items = state.discoverMembers
@@ -523,7 +696,7 @@ class _MyPeersScreenState extends State<MyPeersScreen> {
           isConnected: isConnected,
           isFollowing: followedIds.contains(memberId),
           connectButtonText: isPending
-              ? 'Pending'
+              ? 'Requested'
               : (isConnected ? 'Message' : 'Connect'),
           onConnectTap: isPending
               ? null
