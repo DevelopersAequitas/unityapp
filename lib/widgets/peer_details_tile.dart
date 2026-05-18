@@ -145,7 +145,7 @@ class PeerDetailsTile extends StatelessWidget {
                     const SizedBox(width: 12),
 
                     // Info Section
-                    Flexible(
+                    Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         mainAxisAlignment: MainAxisAlignment.start,
@@ -189,7 +189,6 @@ class PeerDetailsTile extends StatelessWidget {
                             ],
                           ),
                           const SizedBox(height: 2),
-
                           // Location text (e.g. Mumbai, India)
                           if (cityText.isNotEmpty) ...[
                             Text(
