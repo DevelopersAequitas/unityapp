@@ -2,6 +2,7 @@ class ApiEndpoints {
   ApiEndpoints._();
 
   static const String baseUrl = 'https://peersunity.com/api/v1';
+  static const String googleMapsApiKey = 'AIzaSyA8U8rrNjyb8mESEltLkwXysxUXn6gVPQ4';
 
   // Auth
   static const String login = '/login';
@@ -9,6 +10,7 @@ class ApiEndpoints {
   static const String logout = '/logout';
   static const String profile = '/profile';
   static const String pushTokens = '/push-tokens';
+  static const String pushTokenRegistration = '/user/push-token';
   static const String circleCategories = '/circle-categories';
   static String subCategories(int id) => '/circle-categories/$id';
 
@@ -19,6 +21,7 @@ class ApiEndpoints {
 
   // Follow
   static String followUser(String userId) => '/users/$userId/follow';
+  static String userFollowersCount(String userId) => '/users/$userId/followers/count';
   static const String myFollowing = '/me/following';
   static const String myFollowers = '/me/followers';
 
@@ -70,4 +73,11 @@ class ApiEndpoints {
   static const String updateLocation = '/geo/update-location';
   static const String geoVisibility = '/geo/visibility';
   static const String nearbyPeers = '/geo/nearby-peers';
+
+  // Collaborations
+  static const String industriesTree = '/industries/tree';
+  static const String collaborationTypes = '/collaboration-types';
+  static const String collaborations = '/collaborations';
+  static const String collaborationHistory = '/collaborations/history';
+  static String acceptCollaboration(String id) => '/collaborations/$id/accept';
 }

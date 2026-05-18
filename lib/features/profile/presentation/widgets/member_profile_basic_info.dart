@@ -19,21 +19,21 @@ class MemberProfileBasicInfo extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     double scaleFor(double val) => ScaleUtils.scaleByHeight(context, val);
-    
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         // Name
         ProfileInfoRow(
-          icon: Icons.person_outline,
-          value: member.fullName,
+          icon: Icons.person,
+          value: member.fullName.toUpperCase(),
           showDivider: true,
         ),
 
         // Company
         if (member.companyName != null && member.companyName!.isNotEmpty)
           ProfileInfoRow(
-            icon: Icons.business_outlined,
+            icon: Icons.business,
             value: member.companyName!,
             showDivider: true,
           ),
@@ -41,7 +41,7 @@ class MemberProfileBasicInfo extends StatelessWidget {
         // Designation
         if (member.designation != null && member.designation!.isNotEmpty)
           ProfileInfoRow(
-            icon: Icons.work_outline,
+            icon: Icons.work,
             value: member.designation!,
             showDivider: true,
           ),
@@ -50,7 +50,7 @@ class MemberProfileBasicInfo extends StatelessWidget {
         if (member.email != null && member.email!.isNotEmpty)
           if (!member.emailPrivacy || connectionStatus == 'connected')
             ProfileInfoRow(
-              icon: Icons.email_outlined,
+              icon: Icons.email,
               value: (connectionStatus == 'connected' && !member.emailPrivacy)
                   ? member.email!
                   : _maskEmail(member.email!),
@@ -61,7 +61,7 @@ class MemberProfileBasicInfo extends StatelessWidget {
         if (member.phone != null && member.phone!.isNotEmpty)
           if (!member.phonePrivacy || connectionStatus == 'connected')
             ProfileInfoRow(
-              icon: Icons.phone_outlined,
+              icon: Icons.phone,
               value: (connectionStatus == 'connected' && !member.phonePrivacy)
                   ? member.phone!
                   : _maskPhone(member.phone!),
@@ -71,7 +71,7 @@ class MemberProfileBasicInfo extends StatelessWidget {
         // City/Location
         if (member.location != null && member.location!.isNotEmpty)
           ProfileInfoRow(
-            icon: Icons.location_on_outlined,
+            icon: Icons.location_on,
             value: member.location!,
             showDivider: true,
           ),
@@ -79,15 +79,18 @@ class MemberProfileBasicInfo extends StatelessWidget {
         // Business Type
         if (member.businessType != null && member.businessType!.isNotEmpty)
           ProfileInfoRow(
-            icon: Icons.category_outlined,
-            value: '${member.businessType} (${member.businessSubCategory ?? ""})',
+            icon: Icons.category,
+            value: (member.businessSubCategory != null &&
+                    member.businessSubCategory!.trim().isNotEmpty)
+                ? '${member.businessType} (${member.businessSubCategory})'
+                : member.businessType!,
             showDivider: true,
           ),
 
         // Superpower
         if (member.superpower != null && member.superpower!.isNotEmpty)
           ProfileInfoRow(
-            icon: Icons.bolt_outlined,
+            icon: Icons.bolt,
             value: member.superpower!,
             showDivider: true,
           ),
@@ -101,7 +104,8 @@ class MemberProfileBasicInfo extends StatelessWidget {
           ),
 
         // Revenue Range
-        if (member.annualRevenueRange != null && member.annualRevenueRange!.isNotEmpty)
+        if (member.annualRevenueRange != null &&
+            member.annualRevenueRange!.isNotEmpty)
           ProfileInfoRow(
             icon: Icons.payments_outlined,
             value: 'Revenue: ${member.annualRevenueRange}',
@@ -109,7 +113,8 @@ class MemberProfileBasicInfo extends StatelessWidget {
           ),
 
         // Number of Employees
-        if (member.numberOfEmployees != null && member.numberOfEmployees!.isNotEmpty)
+        if (member.numberOfEmployees != null &&
+            member.numberOfEmployees!.isNotEmpty)
           ProfileInfoRow(
             icon: Icons.people_outline,
             value: '${member.numberOfEmployees} Employees',
@@ -146,7 +151,7 @@ class MemberProfileBasicInfo extends StatelessWidget {
             ],
           ),
         ],
-        
+
         const SizedBox(height: 16),
         Divider(height: 1, thickness: 1, color: Colors.grey.shade300),
         const SizedBox(height: 16),

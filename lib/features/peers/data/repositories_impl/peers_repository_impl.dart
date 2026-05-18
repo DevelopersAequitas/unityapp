@@ -1,25 +1,40 @@
 import 'dart:convert';
+import 'package:flutter/material.dart';
 import 'package:unity/features/peers/domain/repositories/peers_repository.dart';
 import 'package:unity/models/member_model.dart';
 import 'package:unity/models/connection_model.dart';
 import 'package:unity/services/connection_service.dart';
 import 'package:unity/services/peer_service.dart';
 import 'package:unity/services/api_service.dart';
+import 'package:unity/services/storage_service.dart';
+import 'package:unity/models/profile_match_model.dart';
 
 class PeersRepositoryImpl implements PeersRepository {
   final ConnectionService connectionService;
   final PeerService peerService;
   final ApiService apiService;
+  final StorageService storageService;
 
   PeersRepositoryImpl({
     required this.connectionService,
     required this.peerService,
     required this.apiService,
+    required this.storageService,
   });
 
   @override
-  Future<List<MemberListItem>> getDiscoverPeers({int page = 1}) async {
-    return await connectionService.getAllMembers(page: page);
+  Future<List<MemberListItem>> getDiscoverPeers({int page = 1, int? limit}) async {
+    return await connectionService.getAllMembers(page: page, limit: limit ?? 15);
+  }
+
+  @override
+  Future<List<MemberListItem>> searchPeers(String query) async {
+    return await connectionService.searchMembers(query);
+  }
+
+  @override
+  Future<List<MemberListItem>> getCachedDiscoverPeers() async {
+    return await connectionService.getCachedMembers();
   }
 
   @override
@@ -33,6 +48,7 @@ class PeersRepositoryImpl implements PeersRepository {
         company: m.companyName,
         description: m.city,
         medalRank: m.medalRank,
+        profileMatch: m.profileMatch,
       );
     }).toList();
   }
@@ -51,15 +67,20 @@ class PeersRepositoryImpl implements PeersRepository {
         medalRank: req.requester.medalRank,
         company: req.requester.companyName,
         city: req.requester.city,
+        profileMatch: req.profileMatch,
       );
     }).toList();
   }
 
   @override
   Future<List<SentRequestModel>> getSentRequests() async {
-    final response = await apiService.get('/connections/sent', requiresAuth: true);
+    final response = await apiService.get(
+      '/connections/sent',
+      requiresAuth: true,
+    );
     if (response.statusCode == 200 || response.statusCode == 201) {
       final data = jsonDecode(response.body);
+      debugPrint('DEBUG: Sent Requests Data: $data');
       List<dynamic> items = [];
       if (data is Map<String, dynamic> && data.containsKey('data')) {
         if (data['data'] is List) {
@@ -68,18 +89,26 @@ class PeersRepositoryImpl implements PeersRepository {
           items = data['data']['items'];
         }
       }
-      
+
       return items.map((item) {
         final member = item['addressee'] ?? item['member'] ?? {};
         return SentRequestModel(
           id: item['id']?.toString() ?? '',
           name: member['display_name']?.toString() ?? '',
-          avatar: member['profile_photo_url']?.toString() ?? 'assets/peersuser.png',
+          avatar:
+              member['profile_photo_url']?.toString() ?? 'assets/peersuser.png',
           status: item['status']?.toString() ?? 'Pending',
-          timestamp: DateTime.tryParse(item['created_at']?.toString() ?? '') ?? DateTime.now(),
+          timestamp:
+              DateTime.tryParse(item['created_at']?.toString() ?? '') ??
+              DateTime.now(),
           memberId: member['id']?.toString() ?? '',
           companyName: member['company_name']?.toString(),
           medalRank: member['medal_rank']?.toString(),
+          profileMatch: item['profile_match'] != null
+              ? ProfileMatchModel.fromJson(
+                  item['profile_match'] as Map<String, dynamic>,
+                )
+              : null,
         );
       }).toList();
     }
@@ -93,10 +122,13 @@ class PeersRepositoryImpl implements PeersRepository {
 
   @override
   Future<void> declineConnectionRequest(String requestId) async {
-    // There is no explicit decline method in ConnectionService found yet, 
+    // There is no explicit decline method in ConnectionService found yet,
     // but MyConnectionsScreen uses it? Wait, let's check again.
     // Actually, some APIs use DELETE on the connection request ID.
-    await apiService.delete('/connections/requests/$requestId', requiresAuth: true);
+    await apiService.delete(
+      '/connections/requests/$requestId',
+      requiresAuth: true,
+    );
   }
 
   @override
@@ -117,6 +149,56 @@ class PeersRepositoryImpl implements PeersRepository {
   @override
   Future<Set<String>> getBlockedUserIds() async {
     final blocked = await peerService.getBlockedPeers();
-    return blocked.map((item) => item['id']?.toString() ?? '').where((id) => id.isNotEmpty).toSet();
+    return blocked
+        .map((item) => item['id']?.toString() ?? '')
+        .where((id) => id.isNotEmpty)
+        .toSet();
+  }
+
+  @override
+  Future<String?> getCurrentUserId() async {
+    return await storageService.getUserId();
+  }
+
+  @override
+  Future<Set<String>> getFollowingUserIds() async {
+    try {
+      debugPrint('DEBUG: Fetching following list from /me/following');
+      final response = await apiService.get(
+        '/me/following',
+        requiresAuth: true,
+      );
+      debugPrint('DEBUG: Following List Response Status: ${response.statusCode}');
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        final data = json.decode(response.body);
+        debugPrint('DEBUG: Following List Data: $data');
+        List<dynamic> items = [];
+        if (data is Map && data.containsKey('data')) {
+          final d = data['data'];
+          if (d is List)
+            items = d;
+          else if (d is Map && d.containsKey('items'))
+            items = d['items'] as List;
+        } else if (data is List) {
+          items = data;
+        }
+
+        final ids = items
+            .map((item) {
+              // Robust parsing: check for nested user object or direct ID
+              final user = item['to_user'] ?? item['following_user'] ?? item['user'] ?? item;
+              final id = user['id']?.toString() ?? '';
+              debugPrint('DEBUG: Found following user ID: $id (from item: $item)');
+              return id;
+            })
+            .where((id) => id.isNotEmpty)
+            .toSet();
+        debugPrint('DEBUG: Final followedUserIds Set: $ids');
+        return ids;
+      }
+    } catch (e) {
+      debugPrint('Error fetching following list: $e');
+    }
+    return {};
   }
 }

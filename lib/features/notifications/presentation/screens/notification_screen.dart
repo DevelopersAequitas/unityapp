@@ -9,11 +9,13 @@ import 'package:unity/screen/chat_screen.dart';
 import 'package:unity/models/chat_models.dart';
 import 'package:unity/screen/business_deals_screen.dart';
 import 'package:unity/screen/referrals_screen.dart';
-import 'package:unity/screen/circle_join_requests_screen.dart';
+import 'package:unity/features/circle_details/presentation/screens/circle_join_requests_screen.dart';
 import 'package:unity/screen/register_visitor_history_screen.dart';
 import 'package:unity/screen/testimonials_screen.dart';
 import 'package:unity/features/requirements/presentation/screens/my_requirements_screen.dart';
 import 'package:unity/services/chat_service.dart';
+import 'package:unity/features/peers/presentation/screens/my_peers_screen.dart';
+import 'package:intl/intl.dart';
 import '../bloc/notification_bloc.dart';
 import '../bloc/notification_event.dart';
 import '../bloc/notification_state.dart';
@@ -158,6 +160,16 @@ class _NotificationScreenState extends State<NotificationScreen> {
         activityType.contains('circle')) {
       target = const CircleJoinRequestsScreen(initialTab: 1);
     }
+    // Direct match for connection/follow types
+    else if (notificationType.contains('connection') ||
+        itemTypeLower.contains('connection') ||
+        notifiableType.contains('connection') ||
+        activityType.contains('connection') ||
+        notificationType.contains('follow') ||
+        itemTypeLower.contains('follow') ||
+        activityType.contains('follow')) {
+      target = const MyPeersScreen(openRequests: true);
+    }
     // Match by activity_type
     else {
       if (activityType.contains('business_deal') ||
@@ -219,167 +231,222 @@ class _NotificationScreenState extends State<NotificationScreen> {
     );
   }
 
+  PreferredSizeWidget _buildAppBar(BuildContext context) {
+    return SharedAppBar(titleText: 'Notification', isTransparent: true);
+  }
+
+  Map<String, List<NotificationItem>> _groupNotificationsByDate(
+    List<NotificationItem> items,
+  ) {
+    final Map<String, List<NotificationItem>> grouped = {};
+    for (final item in items) {
+      final dateStr = _formatHeaderDate(item.createdAt);
+      if (!grouped.containsKey(dateStr)) {
+        grouped[dateStr] = [];
+      }
+      grouped[dateStr]!.add(item);
+    }
+    return grouped;
+  }
+
+  String _formatHeaderDate(String? iso) {
+    if (iso == null || iso.trim().isEmpty) return 'Recent';
+    try {
+      final dt = DateTime.parse(iso).toLocal();
+      return DateFormat('dd-MMM-yyyy').format(dt);
+    } catch (_) {
+      return 'Recent';
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColor.backgroundLight,
-      appBar: SharedAppBar(
-        title: Text(
-          'Notifications',
-          style: AppTypography.appBarTitle.withColor(AppColor.textHeading),
+    return Container(
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFFDDE4FF), Color(0xFFFFF1F1)],
         ),
-        actions: [
-          BlocBuilder<NotificationBloc, NotificationState>(
-            builder: (context, state) {
-              if (state is NotificationsLoaded &&
-                  state.notifications.any((n) => !n.isRead)) {
-                return TextButton.icon(
-                  onPressed: () {
-                    context.read<NotificationBloc>().add(
-                      MarkAllNotificationsAsReadEvent(),
-                    );
-                  },
-                  icon: const Icon(
-                    Icons.done_all,
-                    size: 18,
-                    color: AppColor.primary,
-                  ),
-                  label: Text(
-                    'Mark all',
-                    style: AppTypography.bodySmall.semiBold.withColor(
-                      AppColor.primary,
-                    ),
-                  ),
-                );
-              }
-              return const SizedBox.shrink();
-            },
-          ),
-          const SizedBox(width: 8),
-        ],
       ),
-      body: BlocConsumer<NotificationBloc, NotificationState>(
-        listener: (context, state) {
-          if (state is NotificationActionSuccess) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text(state.message),
-                behavior: SnackBarBehavior.floating,
-                backgroundColor: AppColor.primary,
-              ),
-            );
-          }
-        },
-        builder: (context, state) {
-          if (state is NotificationLoading && state is! NotificationsLoaded) {
-            return const Center(child: CircularProgressIndicator());
-          }
-
-          if (state is NotificationError && state is! NotificationsLoaded) {
-            return Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24.0),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    const Icon(
-                      Icons.error_outline,
-                      size: 48,
-                      color: Colors.redAccent,
-                    ),
-                    const SizedBox(height: 16),
-                    Text(
-                      'Could not load notifications',
-                      style: AppTypography.titleSmall,
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      state.message,
-                      style: AppTypography.bodySmall,
-                      textAlign: TextAlign.center,
-                    ),
-                    const SizedBox(height: 24),
-                    ElevatedButton(
-                      onPressed: _fetch,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColor.primary,
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 32,
-                          vertical: 12,
-                        ),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
-                      child: const Text('Retry'),
-                    ),
-                  ],
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: _buildAppBar(context),
+        body: BlocConsumer<NotificationBloc, NotificationState>(
+          listener: (context, state) {
+            if (state is NotificationActionSuccess) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(state.message),
+                  behavior: SnackBarBehavior.floating,
+                  backgroundColor: AppColor.primary,
                 ),
-              ),
-            );
-          }
+              );
+            }
+          },
+          builder: (context, state) {
+            if (state is NotificationLoading && state is! NotificationsLoaded) {
+              return const Center(child: CircularProgressIndicator());
+            }
 
-          if (state is NotificationsLoaded) {
-            final items = state.notifications;
-            if (items.isEmpty) {
+            if (state is NotificationError && state is! NotificationsLoaded) {
               return Center(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(24),
-                      decoration: BoxDecoration(
-                        color: Colors.grey.withValues(alpha: 0.1),
-                        shape: BoxShape.circle,
+                child: Padding(
+                  padding: const EdgeInsets.all(24.0),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Icon(
+                        Icons.error_outline,
+                        size: 48,
+                        color: Colors.redAccent,
                       ),
-                      child: Icon(
-                        Icons.notifications_none_rounded,
-                        size: 64,
-                        color: Colors.grey.shade400,
+                      const SizedBox(height: 16),
+                      Text(
+                        'Could not load notifications',
+                        style: AppTypography.titleSmall,
                       ),
-                    ),
-                    const SizedBox(height: 20),
-                    Text(
-                      'No notifications yet',
-                      style: AppTypography.titleSmall.withColor(
-                        Colors.grey.shade600,
+                      const SizedBox(height: 8),
+                      Text(
+                        state.message,
+                        style: AppTypography.bodySmall,
+                        textAlign: TextAlign.center,
                       ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      'We\'ll notify you when something important happens.',
-                      style: AppTypography.bodySmall.withColor(
-                        Colors.grey.shade500,
+                      const SizedBox(height: 24),
+                      ElevatedButton(
+                        onPressed: _fetch,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColor.primary,
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 32,
+                            vertical: 12,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                        child: const Text('Retry'),
                       ),
-                      textAlign: TextAlign.center,
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               );
             }
 
-            return RefreshIndicator(
-              onRefresh: () async => _fetch(),
-              color: AppColor.primary,
-              child: ListView.separated(
-                padding: const EdgeInsets.all(16),
-                itemCount: items.length,
-                separatorBuilder: (context, index) => const SizedBox(height: 4),
-                itemBuilder: (context, index) {
-                  final item = items[index];
-                  return NotificationTile(
-                    item: item,
-                    onTap: () => _openTarget(item),
-                    onLongPress: () => _showMarkAsReadOptions(item),
-                  );
-                },
-              ),
-            );
-          }
+            if (state is NotificationsLoaded) {
+              final items = state.notifications;
+              if (items.isEmpty) {
+                return _buildEmptyState();
+              }
 
-          return const SizedBox.shrink();
-        },
+              final grouped = _groupNotificationsByDate(items);
+              final dates = grouped.keys.toList();
+
+              return RefreshIndicator(
+                onRefresh: () async => _fetch(),
+                color: AppColor.primary,
+                child: ListView.builder(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  itemCount: dates.length,
+                  itemBuilder: (context, dateIndex) {
+                    final date = dates[dateIndex];
+                    final dateItems = grouped[date]!;
+                    final isFirst = dateIndex == 0;
+
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 16),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text(
+                                date,
+                                style: AppTypography.bodyLarge.bold.copyWith(
+                                  color: AppColor.textPrimary,
+                                  fontSize: 18,
+                                ),
+                              ),
+                              if (isFirst)
+                                GestureDetector(
+                                  onTap: () {
+                                    context.read<NotificationBloc>().add(
+                                      ClearAllNotificationsEvent(),
+                                    );
+                                  },
+                                  child: Row(
+                                    children: [
+                                      const Icon(
+                                        Icons.done_all,
+                                        size: 18,
+                                        color: Color(0xFF3F51B5),
+                                      ),
+                                      const SizedBox(width: 4),
+                                      Text(
+                                        'Clear All Notifications',
+                                        style: AppTypography.bodySmall.semiBold
+                                            .copyWith(
+                                              color: const Color(0xFF3F51B5),
+                                            ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                        ...dateItems.map(
+                          (item) => NotificationTile(
+                            item: item,
+                            onTap: () => _openTarget(item),
+                            onLongPress: () => _showMarkAsReadOptions(item),
+                          ),
+                        ),
+                      ],
+                    );
+                  },
+                ),
+              );
+            }
+
+            return const SizedBox.shrink();
+          },
+        ),
+      ),
+    );
+  }
+
+  Widget _buildEmptyState() {
+    return Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(24),
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.5),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(
+              Icons.notifications_none_rounded,
+              size: 64,
+              color: Colors.grey.shade400,
+            ),
+          ),
+          const SizedBox(height: 20),
+          Text(
+            'No notifications yet',
+            style: AppTypography.titleSmall.withColor(Colors.grey.shade600),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'We\'ll notify you when something important happens.',
+            style: AppTypography.bodySmall.withColor(Colors.grey.shade500),
+            textAlign: TextAlign.center,
+          ),
+        ],
       ),
     );
   }

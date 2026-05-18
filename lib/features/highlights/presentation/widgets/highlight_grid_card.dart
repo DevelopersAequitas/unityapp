@@ -32,7 +32,7 @@ class HighlightGridCard extends StatelessWidget {
             AppColor.textTertiary.withValues(alpha: 0.25),
           ]
         : gradientColors;
-    final effectiveIcon = locked ? Icons.lock_outline_rounded : icon;
+    final effectiveIcon = locked ? Icons.lock : icon;
     final titleColor = locked ? AppColor.textSecondary : AppColor.textHeading;
 
     final radius = BorderRadius.circular(scaleFor(14));

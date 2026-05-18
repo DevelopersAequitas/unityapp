@@ -83,3 +83,19 @@ class SyncPeerStatusLocally extends PeersEvent {
   @override
   List<Object?> get props => [memberId, status, isFollowing];
 }
+
+class FollowPeerEvent extends PeersEvent {
+  final String userId;
+  const FollowPeerEvent(this.userId);
+
+  @override
+  List<Object?> get props => [userId];
+}
+
+class DismissMatchEvent extends PeersEvent {
+  final String memberId;
+  const DismissMatchEvent(this.memberId);
+
+  @override
+  List<Object?> get props => [memberId];
+}

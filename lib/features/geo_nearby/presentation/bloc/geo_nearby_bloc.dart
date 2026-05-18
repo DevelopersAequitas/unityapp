@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:unity/features/geo_nearby/domain/usecases/get_directions_usecase.dart';
 import 'package:unity/features/geo_nearby/domain/usecases/get_nearby_peers_usecase.dart';
 import 'package:unity/features/geo_nearby/domain/usecases/toggle_geo_visibility_usecase.dart';
 import 'package:unity/features/geo_nearby/domain/usecases/update_location_usecase.dart';
@@ -12,14 +13,17 @@ class GeoNearbyBloc extends Bloc<GeoNearbyEvent, GeoNearbyState> {
   final GetNearbyPeersUseCase getNearbyPeersUseCase;
   final UpdateLocationUseCase updateLocationUseCase;
   final ToggleGeoVisibilityUseCase toggleGeoVisibilityUseCase;
+  final GetDirectionsUseCase getDirectionsUseCase;
   final LocationService locationService;
 
   StreamSubscription<Position>? _locationSubscription;
+  Position? _lastUpdatedPosition;
 
   GeoNearbyBloc({
     required this.getNearbyPeersUseCase,
     required this.updateLocationUseCase,
     required this.toggleGeoVisibilityUseCase,
+    required this.getDirectionsUseCase,
     required this.locationService,
   }) : super(GeoNearbyInitial()) {
     on<InitializeGeoNearbyEvent>(_onInitialize);
@@ -92,21 +96,44 @@ class GeoNearbyBloc extends Bloc<GeoNearbyEvent, GeoNearbyState> {
     UpdateUserLocationEvent event,
     Emitter<GeoNearbyState> emit,
   ) async {
-    try {
-      // Update backend
-      await updateLocationUseCase(event.position.latitude, event.position.longitude);
-      
-      if (state is GeoNearbySuccess) {
-        emit((state as GeoNearbySuccess).copyWith(userPosition: event.position));
-      } else {
-        emit(GeoNearbySuccess(userPosition: event.position));
+    // Always update local state so the map marker moves smoothly
+    if (state is GeoNearbySuccess) {
+      emit((state as GeoNearbySuccess).copyWith(userPosition: event.position));
+    } else {
+      emit(GeoNearbySuccess(userPosition: event.position));
+    }
+
+    // Update backend ONLY if moved more than 100 meters
+    bool shouldUpdateBackend = false;
+    if (_lastUpdatedPosition == null) {
+      shouldUpdateBackend = true;
+    } else {
+      final double distance = Geolocator.distanceBetween(
+        _lastUpdatedPosition!.latitude,
+        _lastUpdatedPosition!.longitude,
+        event.position.latitude,
+        event.position.longitude,
+      );
+      // Threshold check (100 meters)
+      if (distance >= 100) {
+        shouldUpdateBackend = true;
       }
-    } catch (e) {
-      // Even if update backend fails, we still want to show user location on map if possible
-      if (state is GeoNearbySuccess) {
-         emit((state as GeoNearbySuccess).copyWith(userPosition: event.position));
-      } else {
-         emit(GeoNearbySuccess(userPosition: event.position));
+    }
+
+    if (shouldUpdateBackend) {
+      try {
+        _lastUpdatedPosition = event.position;
+        print('Updating backend location and refreshing peers (moved 100m+)');
+        
+        await updateLocationUseCase(
+          event.position.latitude,
+          event.position.longitude,
+        );
+
+        // Also refresh the nearby peers list for the new location
+        add(const FetchNearbyPeersEvent());
+      } catch (e) {
+        // Silent fail for backend updates to avoid disrupting the UI
       }
     }
   }
@@ -139,6 +166,7 @@ class GeoNearbyBloc extends Bloc<GeoNearbyEvent, GeoNearbyState> {
       emit(currentState.copyWith(selectedPeer: event.peer));
     }
   }
+
 
   Future<void> _onOpenSettings(
     OpenSettingsEvent event,

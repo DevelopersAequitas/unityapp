@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity/features/auth/presentation/bloc/register_bloc.dart';
+import 'package:unity/features/auth/presentation/bloc/register_event.dart';
 import 'package:unity/features/auth/presentation/bloc/register_state.dart';
 import 'package:unity/features/auth/presentation/widgets/personal_info_step.dart';
 import 'package:unity/features/auth/presentation/widgets/business_info_step.dart';
@@ -10,8 +11,28 @@ import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/screen/main_layout_screen.dart';
 
-class RegisterScreen extends StatelessWidget {
-  const RegisterScreen({super.key});
+class RegisterScreen extends StatefulWidget {
+  final String? referralCode;
+  const RegisterScreen({super.key, this.referralCode});
+
+  @override
+  State<RegisterScreen> createState() => _RegisterScreenState();
+}
+
+class _RegisterScreenState extends State<RegisterScreen> {
+  @override
+  void initState() {
+    super.initState();
+    if (widget.referralCode != null && widget.referralCode!.isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          context.read<RegisterBloc>().add(
+            InitializeReferralCode(widget.referralCode!),
+          );
+        }
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -24,11 +45,15 @@ class RegisterScreen extends StatelessWidget {
             (route) => false,
           );
         } else if (state.status == RegisterStatus.error) {
-          AppSnackBar.showError(context, state.errorMessage ?? 'Registration failed');
+          AppSnackBar.showError(
+            context,
+            state.errorMessage ?? 'Registration failed',
+          );
         }
       },
       child: Scaffold(
         backgroundColor: Colors.white,
+        resizeToAvoidBottomInset: true,
         appBar: SharedAppBar(
           title: BlocBuilder<RegisterBloc, RegisterState>(
             builder: (context, state) {
@@ -41,6 +66,8 @@ class RegisterScreen extends StatelessWidget {
         ),
         body: SafeArea(
           child: SingleChildScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.manual,
             padding: const EdgeInsets.all(24.0),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -48,13 +75,14 @@ class RegisterScreen extends StatelessWidget {
                 _buildStepIndicator(),
                 const SizedBox(height: 32),
                 BlocBuilder<RegisterBloc, RegisterState>(
-                  buildWhen: (previous, current) => previous.currentStep != current.currentStep,
+                  buildWhen: (previous, current) =>
+                      previous.currentStep != current.currentStep,
                   builder: (context, state) {
                     return AnimatedSwitcher(
                       duration: const Duration(milliseconds: 300),
-                      child: state.currentStep == 0 
-                        ? const PersonalInfoStep(key: ValueKey('step0')) 
-                        : const BusinessInfoStep(key: ValueKey('step1')),
+                      child: state.currentStep == 0
+                          ? const PersonalInfoStep(key: ValueKey('step0'))
+                          : const BusinessInfoStep(key: ValueKey('step1')),
                     );
                   },
                 ),

@@ -19,25 +19,31 @@ class ProfilePostsGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final filteredPosts = posts.where((post) {
+      final hasImage = post.imageUrl != null && post.imageUrl!.isNotEmpty;
+      final hasVideo = post.videoUrl != null && post.videoUrl!.isNotEmpty;
+      return hasImage || hasVideo;
+    }).toList();
+
     if (isLoading) {
       return _buildShimmerGrid();
     }
 
-    if (posts.isEmpty) {
+    if (filteredPosts.isEmpty) {
       return _buildEmptyState();
     }
 
     return GridView.builder(
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
-      itemCount: posts.length,
+      itemCount: filteredPosts.length,
       gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
         crossAxisCount: 3,
         crossAxisSpacing: scaleFor(2),
         mainAxisSpacing: scaleFor(2),
       ),
       itemBuilder: (context, index) {
-        final post = posts[index];
+        final post = filteredPosts[index];
         return GestureDetector(
           onTap: () => onPostTap(post),
           child: _buildPostItem(post),
@@ -48,31 +54,61 @@ class ProfilePostsGrid extends StatelessWidget {
 
   Widget _buildPostItem(PostModel post) {
     final bool isVideo = post.type == PostType.video;
-    final url = isVideo ? post.imageUrl : post.imageUrl;
+    final url = post.imageUrl;
 
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        if (url != null)
-          Image.network(
-            url,
-            fit: BoxFit.cover,
-            errorBuilder: (_, __, ___) =>
-                Container(color: Colors.grey.shade200),
-          )
-        else
-          Container(color: Colors.grey.shade200),
-        if (isVideo)
-          const Positioned(
-            top: 8,
-            right: 8,
-            child: Icon(
-              Icons.play_circle_outline,
-              color: Colors.white,
-              size: 20,
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.grey.shade100,
+        border: Border.all(color: Colors.grey.shade200, width: 0.5),
+      ),
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          if (url != null && url.isNotEmpty)
+            Image.network(
+              url,
+              fit: BoxFit.cover,
+              errorBuilder: (_, __, ___) => _buildTextFallback(post.content),
+            )
+          else
+            _buildTextFallback(post.content),
+          if (isVideo)
+            Positioned(
+              top: scaleFor(8),
+              right: scaleFor(8),
+              child: Container(
+                padding: const EdgeInsets.all(4),
+                decoration: BoxDecoration(
+                  color: Colors.black.withValues(alpha: 0.3),
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.play_circle_outline,
+                  color: Colors.white,
+                  size: 16,
+                ),
+              ),
             ),
-          ),
-      ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTextFallback(String content) {
+    return Container(
+      padding: EdgeInsets.all(scaleFor(8)),
+      alignment: Alignment.center,
+      child: Text(
+        content,
+        maxLines: 4,
+        overflow: TextOverflow.ellipsis,
+        textAlign: TextAlign.center,
+        style: TextStyle(
+          fontSize: scaleFor(10),
+          color: AppColor.textSecondary,
+          fontWeight: FontWeight.w400,
+        ),
+      ),
     );
   }
 

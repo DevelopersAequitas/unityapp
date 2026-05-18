@@ -4,10 +4,11 @@ import 'package:unity/widgets/user_status_avatar.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/features/profile/presentation/screens/member_profile_screen.dart';
-import '../screens/circle_members_screen.dart';
+import '../../../circles/presentation/screens/circle_members_screen.dart';
 import '../../domain/entities/circle_details_entity.dart';
 
 class CircleMembersAvatarRow extends StatelessWidget {
+  final String circleId;
   final List<CircleMemberEntity> members;
   final int totalCount;
   final bool isJoined;
@@ -15,6 +16,7 @@ class CircleMembersAvatarRow extends StatelessWidget {
 
   const CircleMembersAvatarRow({
     super.key,
+    required this.circleId,
     required this.members,
     required this.totalCount,
     required this.isJoined,
@@ -35,7 +37,7 @@ class CircleMembersAvatarRow extends StatelessWidget {
       child: BackdropFilter(
         filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
         child: Container(
-          padding: const EdgeInsets.all(20),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 0),
           decoration: BoxDecoration(
             color: Colors.white.withValues(alpha: 0.9),
             borderRadius: BorderRadius.circular(24),
@@ -43,23 +45,23 @@ class CircleMembersAvatarRow extends StatelessWidget {
               color: AppColor.cardBorder.withValues(alpha: 0.5),
               width: 1.5,
             ),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.05),
-                blurRadius: 20,
-                offset: const Offset(0, 10),
-              ),
-            ],
+            // boxShadow: [
+            //   BoxShadow(
+            //     color: Colors.black.withValues(alpha: 0.05),
+            //     blurRadius: 20,
+            //     offset: const Offset(0, 10),
+            //   ),
+            // ],
           ),
           child: GridView.builder(
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
             gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
               crossAxisCount: 5,
-              crossAxisSpacing: 12,
-              mainAxisSpacing: 20,
+              crossAxisSpacing: 16,
+              mainAxisSpacing: 8,
               childAspectRatio:
-                  0.6, // Further reduced to 0.6 to ensure no overflow on any device scale
+                  0.5, // Further reduced to 0.6 to ensure no overflow on any device scale
             ),
             itemCount: count,
             itemBuilder: (context, index) {
@@ -72,7 +74,7 @@ class CircleMembersAvatarRow extends StatelessWidget {
                         context,
                         MaterialPageRoute(
                           builder: (context) => CircleMembersScreen(
-                            members: members,
+                            circleId: circleId,
                             isJoined: isJoined,
                           ),
                         ),

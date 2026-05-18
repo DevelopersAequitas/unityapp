@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:unity/screen/reset_password_screen.dart';
-import 'package:unity/services/api_service.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/shared_widgets/shared_app_bar.dart';
@@ -25,7 +23,6 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
 
   // State
   bool _isVerifying = false;
-  final ApiService _apiService = ApiService();
 
   @override
   void initState() {
@@ -45,7 +42,6 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
 
   // Adaptive breakpoints
   bool _isSmallPhone(double width) => width < 360;
-  bool _isPhone(double width) => width >= 360 && width < 600;
   bool _isTablet(double width) => width >= 600 && width < 900;
   bool _isDesktop(double width) => width >= 900;
   bool _isLandscape(double width, double height) => width > height;
@@ -88,15 +84,15 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
           });
 
           // Navigate to reset password screen
-          Navigator.pushReplacement(
-            context,
-            MaterialPageRoute(
-              builder: (context) => ResetPasswordScreen(
-                email: widget.email,
-                otp: _otpController.text.trim(),
-              ),
-            ),
-          );
+          // Navigator.pushReplacement(
+          //   context,
+          //   MaterialPageRoute(
+          //     builder: (context) => ResetPasswordScreen(
+          //       email: widget.email,
+          //       otp: _otpController.text.trim(),
+          //     ),
+          //   ),
+          // );
         }
       } catch (e) {
         if (mounted) {
@@ -267,19 +263,6 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
     bool isSmallPhone,
     double textScaleFactor,
   ) {
-    double getHeadingFontSize() {
-      if (isDesktop) return 36;
-      if (isTablet) return 32;
-      if (isSmallPhone) return w * 0.065;
-      return w * 0.07;
-    }
-
-    double getSubtitleFontSize() {
-      if (isDesktop) return 16;
-      if (isTablet) return 15;
-      if (isSmallPhone) return w * 0.035;
-      return w * 0.038;
-    }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.center,
@@ -309,14 +292,8 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
     bool isSmallPhone,
     double textScaleFactor,
   ) {
-    double getLabelFontSize() {
-      if (isDesktop) return 16;
-      if (isTablet) return 15;
-      if (isSmallPhone) return w * 0.035;
-      return w * 0.038;
-    }
-
-    return Align(
+  
+  return Align(
       alignment: Alignment.centerLeft,
       child: Text(
         text,
@@ -332,12 +309,6 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
     bool isSmallPhone,
     double textScaleFactor,
   ) {
-    double getInputFontSize() {
-      if (isDesktop) return 18;
-      if (isTablet) return 17;
-      if (isSmallPhone) return w * 0.042;
-      return w * 0.045;
-    }
 
     return TextFormField(
       controller: _otpController,
@@ -402,12 +373,6 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
     bool isSmallPhone,
     double textScaleFactor,
   ) {
-    double getLinkFontSize() {
-      if (isDesktop) return 15;
-      if (isTablet) return 14;
-      if (isSmallPhone) return w * 0.033;
-      return w * 0.035;
-    }
 
     return GestureDetector(
       onTap: () {
@@ -438,12 +403,6 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
     bool isSmallPhone,
     double textScaleFactor,
   ) {
-    double getButtonFontSize() {
-      if (isDesktop) return 18;
-      if (isTablet) return 18;
-      if (isSmallPhone) return w * 0.045;
-      return w * 0.048;
-    }
 
     double getButtonHeight() {
       if (isDesktop) return 56;

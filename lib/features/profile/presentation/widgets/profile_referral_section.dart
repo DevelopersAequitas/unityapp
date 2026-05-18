@@ -24,14 +24,14 @@ class ProfileReferralSection extends StatelessWidget {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
-        borderRadius: BorderRadius.circular(scaleFor(16)),
-        boxShadow: [
-          BoxShadow(
-            color: AppColor.primary.withValues(alpha: 0.3),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
+        borderRadius: BorderRadius.circular(scaleFor(12)),
+        // boxShadow: [
+        //   BoxShadow(
+        //     color: AppColor.primary.withValues(alpha: 0.3),
+        //     blurRadius: 10,
+        //     offset: const Offset(0, 4),
+        //   ),
+        // ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

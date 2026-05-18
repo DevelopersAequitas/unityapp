@@ -4,6 +4,7 @@ import 'post_card_header.dart';
 import 'post_card_content.dart';
 import 'post_card_media.dart';
 import 'post_card_actions.dart';
+import 'post_collaboration_info.dart';
 
 class PostCard extends StatelessWidget {
   final PostModel post;
@@ -62,6 +63,7 @@ class PostCard extends StatelessWidget {
             onDelete: onDelete,
           ),
           PostCardContent(content: post.content),
+          PostCollaborationInfo(post: post, currentUserId: currentUserId),
           const SizedBox(height: 4),
           PostCardMedia(post: post, onDoubleTap: _handleDoubleTap),
           const SizedBox(height: 8),

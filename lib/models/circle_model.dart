@@ -36,6 +36,7 @@ class CircleModel {
   final int unreadCount;
   final bool isLeadershipMember;
   final List<Map<String, dynamic>> categories;
+  final String? currentUserRole;
 
   CircleModel({
     required this.id,
@@ -75,6 +76,7 @@ class CircleModel {
     this.unreadCount = 0,
     this.isLeadershipMember = false,
     this.categories = const [],
+    this.currentUserRole,
   });
 
   CircleModel copyWith({
@@ -115,6 +117,7 @@ class CircleModel {
     int? unreadCount,
     bool? isLeadershipMember,
     List<Map<String, dynamic>>? categories,
+    String? currentUserRole,
   }) {
     return CircleModel(
       id: id ?? this.id,
@@ -155,7 +158,45 @@ class CircleModel {
       unreadCount: unreadCount ?? this.unreadCount,
       isLeadershipMember: isLeadershipMember ?? this.isLeadershipMember,
       categories: categories ?? this.categories,
+      currentUserRole: currentUserRole ?? this.currentUserRole,
     );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'name': name,
+      'tagline': tagline,
+      'banner_color': bannerColor,
+      'icon': icon,
+      'member_count': memberCount,
+      'activity_frequency': activityFrequency,
+      'description': description,
+      'is_joined': isJoined,
+      'type': type,
+      'country': country,
+      'industry_tag': industryTag,
+      'launch_date': launchDate,
+      'meeting_date': meetingDate,
+      'meeting_repeat': meetingRepeat,
+      'city_state': cityState,
+      'city_name': cityName,
+      'founder_name': founderName,
+      'founder_city': founderCity,
+      'founder_company': founderCompany,
+      'director_name': directorName,
+      'director_city': directorCity,
+      'director_company': directorCompany,
+      'industry_director_name': industryDirectorName,
+      'industry_director_city': industryDirectorCity,
+      'industry_director_company': industryDirectorCompany,
+      'stage': stage,
+      'medal_rank': medalRank,
+      'ranking': ranking,
+      'is_leadership_member': isLeadershipMember,
+      'categories': categories,
+      'current_user_role': currentUserRole,
+    };
   }
 }
 

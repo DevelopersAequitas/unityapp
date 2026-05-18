@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'dart:convert';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:unity/services/profile_service.dart';
 import 'package:unity/services/post_service.dart';
 import 'package:unity/services/connection_service.dart';
@@ -8,9 +9,11 @@ import 'package:unity/services/api_service.dart';
 import 'package:unity/services/circle_service.dart';
 import 'package:unity/services/peer_service.dart';
 import 'package:unity/features/profile/data/models/profile_model.dart';
+import 'package:unity/features/profile/data/models/follower_model.dart';
 import 'package:unity/features/profile/domain/entities/profile_entity.dart';
 import 'package:unity/models/post_model.dart';
 import 'package:unity/models/connection_model.dart';
+import 'package:unity/features/profile/data/models/activity_summary_model.dart';
 
 abstract class ProfileRemoteDataSource {
   Future<ProfileModel> getProfile();
@@ -41,7 +44,7 @@ abstract class ProfileRemoteDataSource {
     String? website,
     String? profilePhotoId,
     String? coverPhotoId,
-    
+
     // New fields
     String? businessType,
     String? state,
@@ -80,6 +83,7 @@ abstract class ProfileRemoteDataSource {
     bool? willingToMentor,
     bool? openToCrossCityCollaboration,
     bool? openToSpeakingAtEvents,
+    List<ProfileMediaEntity>? media,
   });
   Future<String> uploadFile(File file);
   Future<File?> downloadImageFromUrl(String url);
@@ -92,6 +96,8 @@ abstract class ProfileRemoteDataSource {
   Future<void> unblockUser(String userId);
   Future<void> removeConnection(String userId);
   Future<void> cancelConnectionRequest(String userId);
+  Future<FollowerResponseModel> getFollowers(String userId);
+  Future<ActivitySummaryModel> getActivitySummary(String userId);
 }
 
 class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
@@ -130,6 +136,13 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
     if (result['success'] == true) {
       final model = ProfileModel.fromJson(result['data'], isOwnProfile: true);
       _cachedProfile = model;
+      
+      // Persist referral code if present
+      if (model.referralCode != null && model.referralCode!.isNotEmpty) {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setString('referral_code', model.referralCode!);
+      }
+      
       return model;
     }
     throw Exception('Failed to fetch profile: ${result['error']}');
@@ -141,42 +154,48 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
   @override
   Future<ProfileModel> getMemberDetail(String id) async {
     final detail = await _connectionService.getMemberDetail(id);
-    
+
     String? status = detail.connectionStatus;
-    
+
     // If status is not provided by the main detail API, perform thorough checks like the legacy screen did
     if (status == null || status.isEmpty || status == 'none') {
       try {
         // 1. Check if connected
         final connections = await _connectionService.getMyConnections();
         final isConnected = connections.any((conn) => conn.id == id);
-        
+
         if (isConnected) {
           status = 'connected';
         } else {
           // 2. Check if received request
           final requests = await _connectionService.getConnectionRequests();
           final hasReceived = requests.any((req) => req.requester.id == id);
-          
+
           if (hasReceived) {
             status = 'pending';
           } else {
             // 3. Check if sent request
-            final sentResponse = await _apiService.get('/connections/sent', requiresAuth: true);
-            if (sentResponse.statusCode == 200 || sentResponse.statusCode == 201) {
+            final sentResponse = await _apiService.get(
+              '/connections/sent',
+              requiresAuth: true,
+            );
+            if (sentResponse.statusCode == 200 ||
+                sentResponse.statusCode == 201) {
               final sentData = jsonDecode(sentResponse.body);
               List<dynamic> sentItems = [];
               if (sentData is Map && sentData.containsKey('data')) {
                 final d = sentData['data'];
-                if (d is List) sentItems = d;
-                else if (d is Map && d.containsKey('items')) sentItems = d['items'] as List;
+                if (d is List)
+                  sentItems = d;
+                else if (d is Map && d.containsKey('items'))
+                  sentItems = d['items'] as List;
                 else if (d is Map && d.containsKey('data')) {
                   if (d['data'] is List) sentItems = d['data'] as List;
                 }
               } else if (sentData is List) {
                 sentItems = sentData;
               }
-              
+
               final hasSent = sentItems.any((item) {
                 if (item is Map) {
                   final addressee = item['addressee'];
@@ -190,7 +209,7 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
                 }
                 return false;
               });
-              
+
               if (hasSent) {
                 status = 'pending';
               }
@@ -212,7 +231,7 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
       connections: detail.connectionsCount,
       badges: detail.connectionsCount,
       isOwnProfile: false,
-      isFollowing: detail.isFollowing,
+      isFollowing: detail.isFollowing || status == 'pending',
       socialLinks: detail.socialLinks != null
           ? ProfileSocialLinks(
               facebook: detail.socialLinks!.facebook,
@@ -251,6 +270,7 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
       preferredLanguage: detail.preferredLanguage,
       businessSubCategory: detail.businessSubCategory,
       companyType: detail.companyType,
+      media: detail.media,
       yearOfEstablishment: detail.yearOfEstablishment,
       annualRevenueRange: detail.annualRevenueRange,
       numberOfEmployees: detail.numberOfEmployees,
@@ -290,10 +310,6 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
       final items = result['data']?['items'] as List<dynamic>? ?? [];
       return items
           .map((item) => PostModel.fromJson(item as Map<String, dynamic>))
-          .where(
-            (post) =>
-                post.type == PostType.image || post.type == PostType.video,
-          )
           .toList();
     }
     return [];
@@ -322,6 +338,16 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
 
   @override
   Future<String?> getReferralCode() async {
+    // 1. Try persistent cache first for immediate return
+    final prefs = await SharedPreferences.getInstance();
+    final cached = prefs.getString('referral_code');
+    if (cached != null && cached.isNotEmpty) {
+      // Return cached but still trigger refresh in background if needed
+      // (Optional: implement background refresh logic)
+      return cached;
+    }
+
+    // 2. Fetch from API
     final response = await _apiService.post(
       '/referrals/generate',
       body: {},
@@ -330,11 +356,17 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
     if (response.statusCode == 200 || response.statusCode == 201) {
       final data = jsonDecode(response.body);
       final payload = data['data'];
+      String? code;
       if (payload is Map) {
-        return payload['referral_code']?.toString() ??
+        code = payload['referral_code']?.toString() ??
             payload['code']?.toString();
       } else if (payload != null) {
-        return payload.toString();
+        code = payload.toString();
+      }
+      
+      if (code != null && code.isNotEmpty) {
+        await prefs.setString('referral_code', code);
+        return code;
       }
     }
     return null;
@@ -428,6 +460,7 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
     bool? willingToMentor,
     bool? openToCrossCityCollaboration,
     bool? openToSpeakingAtEvents,
+    List<ProfileMediaEntity>? media,
   }) async {
     final result = await _profileService.updateProfile(
       firstName: firstName,
@@ -485,6 +518,7 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
       willingToMentor: willingToMentor,
       openToCrossCityCollaboration: openToCrossCityCollaboration,
       openToSpeakingAtEvents: openToSpeakingAtEvents,
+      media: media,
     );
 
     if (result['success'] != true) {
@@ -563,5 +597,26 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
   @override
   Future<void> cancelConnectionRequest(String userId) async {
     await _connectionService.cancelConnectionRequestByMemberId(userId);
+  }
+
+  @override
+  Future<FollowerResponseModel> getFollowers(String userId) async {
+    final result = await _profileService.getFollowers(userId);
+    if (result['success'] == true) {
+      return FollowerResponseModel.fromJson(result['data']);
+    }
+    throw Exception(result['message'] ?? 'Failed to fetch followers');
+  }
+
+  @override
+  Future<ActivitySummaryModel> getActivitySummary(String userId) async {
+    final response = await _apiService.get(
+      '/users/$userId/activity-summary',
+      requiresAuth: true,
+    );
+    if (response.statusCode == 200 || response.statusCode == 201) {
+      return ActivitySummaryModel.fromJson(jsonDecode(response.body));
+    }
+    throw Exception('Failed to fetch activity summary');
   }
 }

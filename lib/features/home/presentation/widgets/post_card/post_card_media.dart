@@ -7,7 +7,7 @@ import 'package:unity/models/post_model.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'heart_animation.dart';
 import 'package:unity/widgets/full_screen_media_preview.dart';
-import 'package:unity/widgets/optimized_video_player.dart';
+import 'optimized_video_player.dart';
 
 class PostCardMedia extends StatefulWidget {
   final PostModel post;
@@ -103,6 +103,7 @@ class _PostCardMediaState extends State<PostCardMedia> {
 
   Widget _buildVideoMedia() {
     return OptimizedVideoPlayer(
+      key: ValueKey('post_video_${widget.post.id}'),
       videoUrl: widget.post.videoUrl!,
       aspectRatio: widget.post.aspectRatio,
       autoPlay: true,

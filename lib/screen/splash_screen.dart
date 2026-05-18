@@ -54,6 +54,8 @@ class _SplashScreenState extends State<SplashScreen> {
       await AccessControlService.loadFromStorage();
       _preloadChatCache();
       PushNotificationService.instance.init();
+      // Ensure push token is regenerated and sent to backend on every launch
+      PushNotificationService.instance.sendTokenToBackendIfLoggedIn();
 
       final token = await _authStorage.getToken();
       final hasValidToken =

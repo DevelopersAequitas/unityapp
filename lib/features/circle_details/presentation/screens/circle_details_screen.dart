@@ -168,7 +168,6 @@ class CircleDetailsScreen extends StatelessWidget {
     );
   }
 
-
   Future<void> _onJoinTap(
     BuildContext context,
     CircleDetailsEntity circle,

@@ -80,17 +80,17 @@ class PostCardHeader extends StatelessWidget {
             Text(
               resolvedName,
               style: AppTypography.listTitle.copyWith(
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w500,
                 color: AppColor.headingtext,
-                fontSize: 15,
+                fontSize: 16,
               ),
               overflow: TextOverflow.ellipsis,
             ),
             const SizedBox(height: 2),
             Text(
-              DateFormat('dd MMM yyyy').format(post.timestamp),
+              DateFormat('dd MMM yyyy, hh:mm a').format(post.timestamp),
               style: AppTypography.caption.copyWith(
-                color: Colors.grey.shade500,
+                color: Colors.grey.shade700,
                 fontSize: 11,
               ),
             ),

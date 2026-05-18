@@ -1,3 +1,4 @@
+import 'package:unity/features/profile/domain/entities/profile_entity.dart';
 import 'package:unity/features/profile/domain/repositories/profile_repository.dart';
 
 class UpdateProfileUseCase {
@@ -63,6 +64,7 @@ class UpdateProfileUseCase {
     bool? willingToMentor,
     bool? openToCrossCityCollaboration,
     bool? openToSpeakingAtEvents,
+    List<ProfileMediaEntity>? media,
   }) async {
     return await repository.updateProfile(
       firstName: firstName,
@@ -120,6 +122,7 @@ class UpdateProfileUseCase {
       willingToMentor: willingToMentor,
       openToCrossCityCollaboration: openToCrossCityCollaboration,
       openToSpeakingAtEvents: openToSpeakingAtEvents,
+      media: media,
     );
   }
 }

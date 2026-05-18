@@ -2,19 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/theme/avatar/app_avatar_sizes.dart';
-import 'package:unity/widgets/bottom_nav_bar.dart';
 import 'package:unity/shared_widgets/shared_app_bar.dart';
 import 'package:unity/widgets/shimmer_widget.dart';
 import 'package:unity/models/testimonial_model.dart';
 import 'package:unity/services/api_service.dart';
 import 'package:unity/services/auth_storage.dart';
 import 'package:unity/screen/testimonial_form_screen.dart';
-import 'package:unity/screen/my_activity_screen.dart';
-import 'package:unity/features/home/presentation/screens/home_screen.dart';
-import 'package:unity/screen/my_connections_screen.dart';
-import 'package:unity/features/highlights/presentation/screens/highlights_screen.dart';
-import 'package:unity/screen/create_post_screen.dart';
-import 'package:unity/widgets/activities_bottom_sheet.dart';
 import 'dart:convert';
 
 class TestimonialsScreen extends StatefulWidget {
@@ -26,7 +19,6 @@ class TestimonialsScreen extends StatefulWidget {
 
 class _TestimonialsScreenState extends State<TestimonialsScreen>
     with SingleTickerProviderStateMixin {
-  int _currentIndex = 3;
   late TabController _tabController;
   final TextEditingController _searchController = TextEditingController();
 
@@ -37,9 +29,6 @@ class _TestimonialsScreenState extends State<TestimonialsScreen>
   bool _isLoadingReceived = false;
   String? _errorMessage;
   final ApiService _apiService = ApiService();
-
-  // Default user image path
-  static const String defaultUserImage = 'assets/peersuser.png';
 
   @override
   void initState() {

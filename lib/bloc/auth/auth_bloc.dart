@@ -3,6 +3,7 @@ import 'package:unity/bloc/auth/auth_event.dart';
 import 'package:unity/bloc/auth/auth_state.dart';
 import 'package:unity/services/storage_service.dart';
 import 'package:unity/services/access_control_service.dart';
+import 'package:unity/services/push_notification_service.dart';
 
 class AuthBloc extends Bloc<AuthEvent, AuthState> {
   final StorageService storageService;
@@ -42,6 +43,9 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
   ) async {
     await storageService.saveToken(event.token);
     emit(AuthAuthenticated(event.token));
+
+    // Register push token with backend after successful login
+    PushNotificationService.instance.sendTokenToBackendIfLoggedIn();
   }
 
   Future<void> _onAuthLoggedOut(

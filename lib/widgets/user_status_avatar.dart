@@ -12,6 +12,12 @@ class UserStatusAvatar extends StatelessWidget {
   final double size;
   final bool showRank;
   final int? completionPercentage;
+  // City, Company and designation of the user
+  final String? city;
+  final String? company;
+  final String? designation;
+  final Color? backgroundColor;
+  final Color? initialsTextColor;
 
   const UserStatusAvatar({
     super.key,
@@ -22,6 +28,11 @@ class UserStatusAvatar extends StatelessWidget {
     this.size = 80,
     this.showRank = true,
     this.completionPercentage,
+    this.city,
+    this.company,
+    this.designation,
+    this.backgroundColor,
+    this.initialsTextColor,
   });
 
   @override
@@ -35,6 +46,7 @@ class UserStatusAvatar extends StatelessWidget {
         final showOnline = (userId != state.myUserId) && isOnline;
         
         return AnimatedRankAvatar(
+          
           avatarUrl: avatarUrl,
           userName: userName,
           medalRank: medalRank,
@@ -42,6 +54,11 @@ class UserStatusAvatar extends StatelessWidget {
           showRank: showRank,
           completionPercentage: completionPercentage ?? 0,
           isOnline: showOnline,
+          city: city,
+          company: company,
+          designation: designation,
+          backgroundColor: backgroundColor,
+          initialsTextColor: initialsTextColor,
         );
       },
     );

@@ -1,9 +1,11 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
+
 void main() {
   final libDir = Directory('lib');
   if (!libDir.existsSync()) {
-    print('No lib directory');
+    debugPrint('No lib directory');
     return;
   }
 
@@ -42,8 +44,8 @@ void main() {
     }
   }
 
-  print('Potentially unused files (${unusedFiles.length}):');
+  debugPrint('Potentially unused files (${unusedFiles.length}):');
   for (final file in unusedFiles) {
-    print(file);
+    debugPrint(file);
   }
 }

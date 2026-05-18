@@ -18,6 +18,7 @@ class ProfileHeader extends StatelessWidget {
   final int connections;
   final int followers;
   final int badges;
+  final int referrals;
   final double horizontalPadding;
   final double Function(double) scaleFor;
   final bool isLoadingConnections;
@@ -25,6 +26,8 @@ class ProfileHeader extends StatelessWidget {
   final VoidCallback? onEditProfile;
   final VoidCallback? onShareProfile;
   final VoidCallback? onAvatarTap;
+  final VoidCallback? onFollowersTap;
+  final VoidCallback? onConnectionsTap;
   final String? location;
 
   const ProfileHeader({
@@ -42,6 +45,7 @@ class ProfileHeader extends StatelessWidget {
     required this.connections,
     required this.followers,
     required this.badges,
+    this.referrals = 0,
     required this.horizontalPadding,
     required this.scaleFor,
     this.isLoadingConnections = false,
@@ -49,6 +53,8 @@ class ProfileHeader extends StatelessWidget {
     this.onEditProfile,
     this.onShareProfile,
     this.onAvatarTap,
+    this.onFollowersTap,
+    this.onConnectionsTap,
   });
 
   double get _coverBandHeight => scaleFor(100);
@@ -102,37 +108,50 @@ class ProfileHeader extends StatelessWidget {
                       Expanded(
                         child: Container(
                           margin: EdgeInsets.only(bottom: scaleFor(8)),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
                             children: [
-                              _buildStatItem(
-                                'Posts',
-                                NumberFormat.decimalPattern(
-                                  'en_us',
-                                ).format(posts),
-                              ),
-                              _buildDivider(),
-                              _buildStatItem(
-                                'Connections',
-                                isLoadingConnections
-                                    ? '...'
-                                    : NumberFormat.decimalPattern(
+                              // First Row: Posts, Connections, Followers, Badges
+                              Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
+                                  _buildStatItem(
+                                    'Posts',
+                                    NumberFormat.decimalPattern(
+                                      'en_us',
+                                    ).format(posts),
+                                  ),
+                                  _buildDivider(),
+                                  GestureDetector(
+                                    onTap: onConnectionsTap,
+                                    child: _buildStatItem(
+                                      'Connections',
+                                      isLoadingConnections
+                                          ? '...'
+                                          : NumberFormat.decimalPattern(
+                                              'en_us',
+                                            ).format(connections),
+                                    ),
+                                  ),
+                                  _buildDivider(),
+                                  GestureDetector(
+                                    onTap: onFollowersTap,
+                                    child: _buildStatItem(
+                                      'Followers',
+                                      NumberFormat.decimalPattern(
                                         'en_us',
-                                      ).format(connections),
-                              ),
-                              _buildDivider(),
-                              _buildStatItem(
-                                'Followers',
-                                NumberFormat.decimalPattern(
-                                  'en_us',
-                                ).format(followers),
-                              ),
-                              _buildDivider(),
-                              _buildStatItem(
-                                'Badges',
-                                NumberFormat.decimalPattern(
-                                  'en_us',
-                                ).format(badges),
+                                      ).format(followers),
+                                    ),
+                                  ),
+                                  _buildDivider(),
+                                  _buildStatItem(
+                                    'Badges',
+                                    NumberFormat.decimalPattern(
+                                      'en_us',
+                                    ).format(badges),
+                                  ),
+                                ],
                               ),
                             ],
                           ),

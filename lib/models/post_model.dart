@@ -133,6 +133,29 @@ String? _resolveProfilePhotoUrl(Map<String, dynamic> userLike) {
   return null;
 }
 
+class AcceptedBy {
+  final String id;
+  final String name;
+  final String? companyName;
+  final String? city;
+
+  AcceptedBy({
+    required this.id,
+    required this.name,
+    this.companyName,
+    this.city,
+  });
+
+  factory AcceptedBy.fromJson(Map<String, dynamic> json) {
+    return AcceptedBy(
+      id: json['id']?.toString() ?? '',
+      name: json['name']?.toString() ?? '',
+      companyName: json['company_name']?.toString(),
+      city: json['city']?.toString(),
+    );
+  }
+}
+
 class PostModel {
   final String id;
   final String userId;
@@ -149,6 +172,8 @@ class PostModel {
   final bool isLiked;
   final List<CommentModel> commentList;
   final String? medalRank;
+  final List<String> tags;
+  final AcceptedBy? acceptedBy;
 
   final double? mediaWidth;
   final double? mediaHeight;
@@ -171,6 +196,8 @@ class PostModel {
     this.medalRank,
     this.mediaWidth,
     this.mediaHeight,
+    this.tags = const [],
+    this.acceptedBy,
   });
 
   double get aspectRatio {
@@ -267,6 +294,10 @@ class PostModel {
       medalRank: medalRank,
       mediaWidth: mediaWidth,
       mediaHeight: mediaHeight,
+      tags: (json['tags'] as List<dynamic>?)?.map((e) => e.toString()).toList() ?? [],
+      acceptedBy: json['accepted_by'] != null && json['accepted_by'] is Map<String, dynamic>
+          ? AcceptedBy.fromJson(json['accepted_by'] as Map<String, dynamic>)
+          : null,
     );
   }
 
@@ -286,6 +317,8 @@ class PostModel {
     bool? isLiked,
     List<CommentModel>? commentList,
     String? medalRank,
+    List<String>? tags,
+    AcceptedBy? acceptedBy,
   }) {
     return PostModel(
       id: id ?? this.id,
@@ -303,6 +336,8 @@ class PostModel {
       isLiked: isLiked ?? this.isLiked,
       commentList: commentList ?? this.commentList,
       medalRank: medalRank ?? this.medalRank,
+      tags: tags ?? this.tags,
+      acceptedBy: acceptedBy ?? this.acceptedBy,
     );
   }
 

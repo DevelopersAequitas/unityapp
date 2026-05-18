@@ -10,7 +10,7 @@ import 'package:intl/intl.dart';
 import 'package:unity/services/auth_storage.dart';
 import 'package:unity/features/profile/presentation/screens/member_profile_screen.dart';
 import 'package:unity/features/profile/presentation/screens/profile_screen.dart';
-import 'package:unity/widgets/peer_details_tile.dart';
+import 'package:unity/widgets/peer_details_leaderboard_tile.dart';
 
 class LeaderboardScreen extends StatefulWidget {
   const LeaderboardScreen({super.key});
@@ -171,8 +171,9 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
                         final user = listData[index];
                         return Column(
                           children: [
-                            PeerDetailsTile(
+                            PeerDetailsLeaderboardTile(
                               member: user,
+                              rank: index + 4,
                               onTap: () => _navigateToProfile(user.id),
                               action: Row(
                                 mainAxisSize: MainAxisSize.min,

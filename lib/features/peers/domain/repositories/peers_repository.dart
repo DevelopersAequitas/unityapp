@@ -2,7 +2,9 @@ import 'package:unity/models/member_model.dart';
 import 'package:unity/models/connection_model.dart';
 
 abstract class PeersRepository {
-  Future<List<MemberListItem>> getDiscoverPeers({int page = 1});
+  Future<List<MemberListItem>> getDiscoverPeers({int page = 1, int? limit});
+  Future<List<MemberListItem>> searchPeers(String query);
+  Future<List<MemberListItem>> getCachedDiscoverPeers();
   Future<List<ConnectionModel>> getMyConnections();
   Future<List<ConnectionRequestModel>> getIncomingRequests();
   Future<List<SentRequestModel>> getSentRequests();
@@ -12,4 +14,6 @@ abstract class PeersRepository {
   Future<void> blockPeer(String userId);
   Future<void> unblockPeer(String userId);
   Future<Set<String>> getBlockedUserIds();
+  Future<String?> getCurrentUserId();
+  Future<Set<String>> getFollowingUserIds();
 }

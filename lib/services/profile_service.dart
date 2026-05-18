@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
+import 'package:unity/features/profile/domain/entities/profile_entity.dart';
 import 'package:unity/services/api_service.dart';
 import 'package:unity/core/constants/api_endpoints.dart';
 import 'package:unity/services/auth_storage.dart';
@@ -67,6 +68,8 @@ class ProfileService {
       if (profileResponse.statusCode == 200 ||
           profileResponse.statusCode == 201) {
         final profilePayload = jsonDecode(profileResponse.body);
+        print('\x1B[33m--- PROFILE RESPONSE ---\x1B[0m');
+        print('\x1B[33m$profilePayload\x1B[0m');
 
         // Extract user ID from profile payload
         // The API structure varies, but ID is usually under 'data' or root
@@ -82,6 +85,7 @@ class ProfileService {
         }
 
         final userId = profileData['id']?.toString();
+        print('\x1B[33mUSER ID: $userId\x1B[0m');
 
         // 2. Fetch enriched details from /members/{id} for rank and other info
         if (userId != null && userId.isNotEmpty && userId != '1') {
@@ -90,6 +94,10 @@ class ProfileService {
               '/members/$userId',
               requiresAuth: true,
             );
+
+            print('\x1B[33m--- MEMBER RESPONSE ($userId) ---\x1B[0m');
+            print('\x1B[33mSTATUS: ${memberResponse.statusCode}\x1B[0m');
+            print('\x1B[33mBODY: ${memberResponse.body}\x1B[0m');
 
             if (memberResponse.statusCode == 200 ||
                 memberResponse.statusCode == 201) {
@@ -110,9 +118,12 @@ class ProfileService {
             }
           } catch (e) {
             // Silently fail enriched fetch and return basic profile
-            print('Enriched profile fetch failed: $e');
+            print('\x1B[31mEnriched profile fetch failed: $e\x1B[0m');
           }
         }
+
+        print('\x1B[33m--- FINAL MERGED PROFILE DATA ---\x1B[0m');
+        print('\x1B[33m$profileData\x1B[0m');
 
         return {
           'success': true,
@@ -204,6 +215,7 @@ class ProfileService {
     bool? willingToMentor,
     bool? openToCrossCityCollaboration,
     bool? openToSpeakingAtEvents,
+    List<ProfileMediaEntity>? media,
   }) async {
     try {
       // Get token to verify user is authenticated
@@ -278,6 +290,7 @@ class ProfileService {
           if (instagram != null && instagram.isNotEmpty) 'instagram': instagram,
           if (website != null && website.isNotEmpty) 'website': website,
         },
+        if (media != null) 'media': media.map((m) => m.toJson()).toList(),
         // Add profile photo ID if provided
         if (profilePhotoId != null && profilePhotoId.isNotEmpty)
           'profile_photo_id': profilePhotoId,
@@ -736,11 +749,17 @@ class ProfileService {
 
   /// Sends a follow request for another user.
   Future<Map<String, dynamic>> followUser(String userId) async {
+    print('DEBUG: ProfileService.followUser called for userId: $userId');
     try {
+      final url = ApiEndpoints.followUser(userId);
+      print('DEBUG: POST Request to: $url');
       final response = await _apiService.post(
-        ApiEndpoints.followUser(userId),
+        url,
         requiresAuth: true,
       );
+
+      print('DEBUG: Follow API Response Status: ${response.statusCode}');
+      print('DEBUG: Follow API Response Body: ${response.body}');
 
       if (response.statusCode == 200 || response.statusCode == 201) {
         final data = jsonDecode(response.body);
@@ -752,12 +771,15 @@ class ProfileService {
         };
       }
 
+      final errorMsg = _apiService.extractErrorMessage(response);
+      print('DEBUG: Follow API Error Message: $errorMsg');
       return {
         'success': false,
         'status': false,
-        'message': _apiService.extractErrorMessage(response),
+        'message': errorMsg,
       };
     } catch (e) {
+      print('DEBUG: ProfileService.followUser EXCEPTION: $e');
       return {
         'success': false,
         'status': false,
@@ -800,4 +822,35 @@ class ProfileService {
   //     };
   //   }
   // }
+
+  /// Fetches followers count and list for a specific user.
+  ///
+  /// API Endpoint: GET http://peersunity.com/api/v1/users/{userId}/followers/count
+  Future<Map<String, dynamic>> getFollowers(String userId) async {
+    try {
+      final response = await _apiService.get(
+        ApiEndpoints.userFollowersCount(userId),
+        requiresAuth: true,
+      );
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        final data = jsonDecode(response.body);
+        return {
+          'success': true,
+          'data': data,
+          'message': 'Followers fetched successfully',
+        };
+      }
+
+      return {
+        'success': false,
+        'message': _apiService.extractErrorMessage(response),
+      };
+    } catch (e) {
+      return {
+        'success': false,
+        'message': 'Network error. Please check your connection.',
+      };
+    }
+  }
 }

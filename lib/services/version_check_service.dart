@@ -14,9 +14,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 class VersionCheckService {
   static const String _updateCheckCacheKey = 'last_version_check';
 
-  // TODO:
-  static const int _cacheExpiryMinutes = 1; // Cache for 60 minutes
-
   // API endpoint for version checking (backend endpoint)
   static const String _versionCheckEndpoint = '/app/version';
 
@@ -172,45 +169,6 @@ class VersionCheckService {
   }
 
   /// --- CACHE HELPERS ---
-
-  static Future<bool> _isCacheValid() async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final lastCheckTime = prefs.getInt(_updateCheckCacheKey);
-
-      // If cache doesn't exist, it's not valid
-      if (lastCheckTime == null) {
-        return false;
-      }
-
-      // Check if cache is still fresh (within last 60 minutes)
-      final now = DateTime.now().millisecondsSinceEpoch;
-      final cacheAge =
-          (now - lastCheckTime) ~/ (1000 * 60); // Convert to minutes
-
-      return cacheAge < _cacheExpiryMinutes;
-    } catch (e) {
-      print('Error checking cache validity: $e');
-      return false;
-    }
-  }
-
-  static Future<VersionUpdateModel?> _getCachedUpdate() async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final cachedJson = prefs.getString('${_updateCheckCacheKey}_data');
-
-      if (cachedJson != null) {
-        final json = jsonDecode(cachedJson);
-        if (json != null && json is Map<String, dynamic>) {
-          return VersionUpdateModel.fromJson(json);
-        }
-      }
-    } catch (e) {
-      print('Error reading cached update info: $e');
-    }
-    return null;
-  }
 
   static Future<void> _cacheUpdateInfo(VersionUpdateModel updateInfo) async {
     try {

@@ -27,7 +27,9 @@ class CircleAboutSection extends StatelessWidget {
         ),
         CircleDetailInfoRow(
           label: 'Ranking',
-          value: circle.ranking.isNotEmpty ? circle.ranking : 'N/A',
+          value: circle.ranking.isNotEmpty 
+            ? (circle.rankingTitle.isNotEmpty ? '${circle.ranking} (${circle.rankingTitle})' : circle.ranking)
+            : 'N/A',
         ),
         CircleDetailInfoRow(
           label: 'Launch Date',

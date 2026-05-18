@@ -6,7 +6,6 @@ import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/services/post_service.dart';
 import 'package:unity/bloc/post_feed/post_feed_bloc.dart';
 import 'package:unity/bloc/post_feed/post_feed_event.dart';
-import 'package:unity/widgets/animated_rank_avatar.dart';
 import 'package:unity/widgets/user_status_avatar.dart';
 
 class CommentBottomSheet extends StatefulWidget {
@@ -198,7 +197,6 @@ class _CommentBottomSheetState extends State<CommentBottomSheet> {
           // Profile picture
           GestureDetector(
             onTap: () {
-              // TODO: Navigate to user profile
             },
             child: UserStatusAvatar(
               userId: comment.userId,

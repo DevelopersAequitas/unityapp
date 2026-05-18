@@ -17,7 +17,8 @@ class ProfileMembershipRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dateFormat = DateFormat('MMM dd, yyyy');
-    final hasDates = profile.membershipStartsAt != null || profile.membershipEndsAt != null;
+    final hasDates =
+        profile.membershipStartsAt != null || profile.membershipEndsAt != null;
 
     return Container(
       padding: EdgeInsets.symmetric(
@@ -25,8 +26,8 @@ class ProfileMembershipRow extends StatelessWidget {
         vertical: scaleFor(hasDates ? 16 : 12),
       ),
       decoration: BoxDecoration(
-        color: AppColor.backgroundDark,
-        borderRadius: BorderRadius.circular(scaleFor(16)),
+        color: AppColor.background,
+        borderRadius: BorderRadius.circular(scaleFor(12)),
         border: Border.all(color: AppColor.borderLight),
       ),
       child: Column(
@@ -76,7 +77,8 @@ class ProfileMembershipRow extends StatelessWidget {
                       Icons.calendar_today_outlined,
                     ),
                   ),
-                if (profile.membershipStartsAt != null && profile.membershipEndsAt != null)
+                if (profile.membershipStartsAt != null &&
+                    profile.membershipEndsAt != null)
                   Container(
                     height: scaleFor(30),
                     width: 1,
@@ -100,7 +102,12 @@ class ProfileMembershipRow extends StatelessWidget {
     );
   }
 
-  Widget _buildDateInfo(String label, String date, IconData icon, {bool isExpiry = false}) {
+  Widget _buildDateInfo(
+    String label,
+    String date,
+    IconData icon, {
+    bool isExpiry = false,
+  }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [

@@ -16,6 +16,12 @@ class AnimatedRankAvatar extends StatelessWidget {
   final double size;
   final bool showRank;
   final bool isOnline;
+  // City, Company and designation of the user
+  final String? city;
+  final String? company;
+  final String? designation;
+  final Color? backgroundColor;
+  final Color? initialsTextColor;
 
   const AnimatedRankAvatar({
     super.key,
@@ -26,6 +32,11 @@ class AnimatedRankAvatar extends StatelessWidget {
     this.size = 80,
     this.showRank = true,
     this.isOnline = false,
+    this.city,
+    this.company,
+    this.designation,
+    this.backgroundColor,
+    this.initialsTextColor,
   });
 
   String _getResolvedUrl() {
@@ -58,7 +69,6 @@ class AnimatedRankAvatar extends StatelessWidget {
     if (t.startsWith('assets/')) return AssetImage(t);
     return null;
   }
-
 
   @override
   Widget build(BuildContext context) {
@@ -93,25 +103,21 @@ class AnimatedRankAvatar extends StatelessWidget {
             height: avatarRadius * 2,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: isDefault ? Colors.white : Colors.grey.shade100,
+              color:
+                  backgroundColor ??
+                  (isDefault ? Colors.white : AppColor.primary),
               image: !isDefault
                   ? DecorationImage(image: _resolveImage()!, fit: BoxFit.cover)
                   : null,
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.1),
-                  blurRadius: 10,
-                  offset: const Offset(0, 4),
-                ),
-              ],
             ),
             child: isDefault
                 ? Center(
                     child: Text(
                       initials,
                       style: TextStyle(
-                        color: AppColor.primary,
-                        fontSize: avatarRadius * (initials.length > 1 ? 0.6 : 0.8),
+                        color: initialsTextColor ?? AppColor.primary,
+                        fontSize:
+                            avatarRadius * (initials.length > 1 ? 0.6 : 0.8),
                         fontWeight: FontWeight.w800,
                       ),
                     ),

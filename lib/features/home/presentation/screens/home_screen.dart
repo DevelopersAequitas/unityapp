@@ -31,10 +31,11 @@ import 'package:unity/services/api_service.dart';
 
 class HomeScreen extends StatelessWidget {
   final bool isNestedTab;
+  final GlobalKey<HomeFeedState>? feedKey;
   final GlobalKey<HomeFeedState> _feedKey = GlobalKey<HomeFeedState>();
   final ApiService _apiService = ApiService();
 
-  HomeScreen({super.key, this.isNestedTab = false});
+  HomeScreen({super.key, this.isNestedTab = false, this.feedKey});
 
   void _handleLike(BuildContext context, PostModel post) {
     context.read<PostFeedBloc>().add(
@@ -248,7 +249,7 @@ class HomeScreen extends StatelessWidget {
                     extendBodyBehindAppBar: false,
                     appBar: const HomeAppBar(),
                     body: HomeFeed(
-                      key: _feedKey,
+                      key: feedKey ?? _feedKey,
                       profile: homeState.profile,
                       livesImpacted: homeState.totalImpactCount,
                       coins: coins,

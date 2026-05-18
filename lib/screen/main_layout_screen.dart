@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity/features/home/presentation/bloc/home_event.dart';
 import 'package:unity/features/home/presentation/screens/home_screen.dart';
+import 'package:unity/features/home/presentation/widgets/home_feed.dart';
 import 'package:unity/features/home/presentation/bloc/home_bloc.dart';
 import 'package:unity/features/home/presentation/bloc/home_state.dart';
 import 'package:unity/bloc/post_feed/post_feed_bloc.dart';
@@ -12,8 +13,15 @@ import 'package:unity/features/profile/presentation/bloc/user_status/user_status
 import 'package:unity/features/profile/presentation/bloc/user_status/user_status_event.dart';
 import 'package:unity/features/peers/presentation/screens/my_peers_screen.dart';
 import 'package:unity/features/profile/presentation/screens/profile_screen.dart';
-import 'package:unity/screen/feed_screen.dart';
+import 'package:unity/features/circles/presentation/screens/circles_screen.dart';
+import 'package:unity/features/circles/presentation/bloc/circles_bloc.dart';
+import 'package:unity/features/circles/data/repositories_impl/circle_repository_impl.dart';
+import 'package:unity/features/circles/data/datasources/circle_remote_data_source.dart';
+import 'package:unity/features/circles/domain/usecases/get_my_circles_usecase.dart';
+import 'package:unity/features/circles/domain/usecases/get_my_join_requests_usecase.dart';
+import 'package:unity/features/circles/domain/usecases/get_all_circles_usecase.dart';
 import 'package:unity/features/highlights/presentation/screens/highlights_screen.dart';
+import 'package:unity/services/api_service.dart';
 import 'package:unity/widgets/bottom_nav_bar.dart';
 import 'package:unity/widgets/activities_bottom_sheet.dart';
 import 'package:unity/widgets/home_drawer.dart';
@@ -48,20 +56,13 @@ class MainLayoutScreen extends StatefulWidget {
 class MainLayoutScreenState extends State<MainLayoutScreen>
     with WidgetsBindingObserver {
   late int _currentIndex;
-  int? _connectionsTabIndex;
-  bool? _connectionsShowOnly;
   StreamSubscription<AppEvent>? _eventSubscription;
   bool _hasShownWelcomeDialog = false;
   late HomeBloc _homeBloc;
   late ProfileBloc _profileBloc;
 
-  List<Widget> get _screens => [
-    HomeScreen(isNestedTab: true),
-    const MyPeersScreen(isNestedTab: true),
-    const SizedBox.shrink(), // Index 2 is the exact placeholder for the Plus icon
-    const FeedScreen(isNestedTab: true),
-    const HighlightsScreen(isNestedTab: true),
-  ];
+  final GlobalKey<HomeFeedState> _homeFeedKey = GlobalKey<HomeFeedState>();
+  late final List<Widget> _screens;
 
   @override
   void initState() {
@@ -69,16 +70,36 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
     _currentIndex = widget.initialIndex;
     WidgetsBinding.instance.addObserver(this);
 
+    _screens = [
+      HomeScreen(isNestedTab: true, feedKey: _homeFeedKey),
+      const MyPeersScreen(isNestedTab: true),
+      const SizedBox.shrink(), // Index 2 is the exact placeholder for the Plus icon
+      BlocProvider(
+        create: (context) {
+          final repository = CircleRepositoryImpl(
+            CircleRemoteDataSourceImpl(ApiService()),
+          );
+          return CirclesBloc(
+            getMyCirclesUseCase: GetMyCirclesUseCase(repository),
+            getMyJoinRequestsUseCase: GetMyJoinRequestsUseCase(repository),
+            getAllCirclesUseCase: GetAllCirclesUseCase(repository),
+          );
+        },
+        child: const CirclesScreen(isNestedTab: true),
+      ),
+      const HighlightsScreen(isNestedTab: true),
+    ];
+
     // Capture blocs to use in dispose safely
     _homeBloc = context.read<HomeBloc>();
     _profileBloc = context.read<ProfileBloc>();
 
     // Start real-time updates for counts
     _homeBloc.add(const StartAutoRefresh());
-    
+
     // Immediately fetch home stats (especially useful after login)
     _homeBloc.add(const FetchHomeStats(silent: false));
-    
+
     // Refresh posts feed immediately to ensure fresh content after login
     context.read<PostFeedBloc>().add(const RefreshPostsEvent());
 
@@ -111,14 +132,12 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
               Navigator.push(
                 context,
                 MaterialPageRoute(
-                  builder: (context) => const ProfileScreen(
-                    isOwnProfile: true,
-                  ),
+                  builder: (context) => const ProfileScreen(isOwnProfile: true),
                 ),
               ).then((result) {
-                // If they came back without completing (result != true), 
+                // If they came back without completing (result != true),
                 // we might want to re-trigger the check or allow it based on user requirement.
-                // The requirement says "from dialog it will go as well", so we just push again 
+                // The requirement says "from dialog it will go as well", so we just push again
                 // if they didn't complete and they are on a screen that requires it.
               });
             }
@@ -154,6 +173,7 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
       }
     });
   }
+
   void _showWelcomeDialogFromProfile(
     dynamic profile, // ProfileEntity
   ) async {
@@ -247,7 +267,9 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
       _homeBloc.add(const StartAutoRefresh());
       if (mounted) {
         context.read<PostFeedBloc>().add(const RefreshPostsEvent());
-        context.read<UserStatusBloc>().add(const UpdateMyStatus(isOnline: true));
+        context.read<UserStatusBloc>().add(
+          const UpdateMyStatus(isOnline: true),
+        );
         context.read<UserStatusBloc>().add(const FetchConnectionsStatus());
       }
       _homeBloc.add(const FetchHomeStats(silent: true));
@@ -271,6 +293,9 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
       showActivitiesBottomSheet(context);
       return;
     }
+    if (index == 0 && _currentIndex == 0) {
+      _homeFeedKey.currentState?.scrollToTop();
+    }
     setState(() {
       _currentIndex = index;
     });
@@ -279,10 +304,7 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
   void changeTab(int index, {int? connectionsTab, bool? connectionsShowOnly}) {
     setState(() {
       _currentIndex = index;
-      if (connectionsTab != null) _connectionsTabIndex = connectionsTab;
-      if (connectionsShowOnly != null) {
-        _connectionsShowOnly = connectionsShowOnly;
-      }
+      if (connectionsTab != null) if (connectionsShowOnly != null) {}
     });
   }
 
@@ -329,6 +351,7 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
             floatingActionButton: _currentIndex == 0
                 ? ExpandablePostFAB(
                     onTap: () async {
+                      final postFeedBloc = context.read<PostFeedBloc>();
                       final result = await Navigator.push(
                         context,
                         MaterialPageRoute(
@@ -336,9 +359,7 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
                         ),
                       );
                       if (result == true && mounted) {
-                        context.read<PostFeedBloc>().add(
-                          const RefreshPostsEvent(),
-                        );
+                        postFeedBloc.add(const RefreshPostsEvent());
                       }
                     },
                   )

@@ -5,6 +5,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:unity/bloc/circle_chat/circle_chat_bloc.dart';
 import 'package:unity/bloc/circle_chat/circle_chat_event.dart';
 import 'package:unity/bloc/circle_chat/circle_chat_state.dart';
+import 'package:unity/features/home/presentation/widgets/post_card/optimized_video_player.dart';
 import 'package:unity/models/circle_chat_models.dart';
 import 'package:unity/models/circle_model.dart';
 import 'package:unity/services/circle_chat_service.dart';
@@ -16,7 +17,6 @@ import 'package:unity/screen/image_editor_screen.dart';
 import 'package:unity/widgets/chat_widgets/chat_emoji_picker.dart';
 import 'package:unity/services/voice_recording_service.dart';
 import 'package:unity/services/circle_chat_cache_service.dart';
-import 'package:unity/widgets/optimized_video_player.dart';
 import 'package:photo_view/photo_view.dart';
 import 'package:unity/shared_widgets/unified_chat_bubble.dart';
 
