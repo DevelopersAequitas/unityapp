@@ -27,8 +27,8 @@ jobs:
           pod install
           cd ..
 
-      - name: Install Shorebird
-        run: dart pub global activate shorebird_cli
+      - name: Setup Shorebird
+        uses: shorebirdtech/setup-shorebird@v1
 
       - name: Shorebird Patch iOS
         env:
