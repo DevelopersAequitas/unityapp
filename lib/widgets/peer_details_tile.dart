@@ -148,11 +148,11 @@ class _PeerDetailsTileState extends State<PeerDetailsTile> {
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.02),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
+          // BoxShadow(
+          //   color: Colors.black.withOpacity(0.02),
+          //   blurRadius: 10,
+          //   offset: const Offset(0, 4),
+          // ),
         ],
         border: Border.all(
           color: const Color(0xFFF3F4F6), // Very light gray border

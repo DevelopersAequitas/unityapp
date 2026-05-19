@@ -6,9 +6,11 @@ import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:confetti/confetti.dart';
 import 'package:flutter/material.dart';
+import 'package:gal/gal.dart';
 import 'package:unity/features/welcome_creative/presentation/widgets/welcome_creative_card.dart';
 import 'package:unity/shared_widgets/shared_app_bar.dart';
 import 'package:unity/theme/color/app_color.dart';
+import 'package:unity/widgets/custom_button.dart';
 /// WelcomeCreativeTemplateScreen — Shows the welcome creative for the
 /// user's specific membership tier with a subtle celebration effect.
 ///
@@ -49,6 +51,7 @@ class _WelcomeCreativeTemplateScreenState
 
   final GlobalKey _cardKey = GlobalKey();
   bool _isSharing = false;
+  bool _isSaving = false;
 
   static const _confettiColors = [
     Color(0xFF0047AB),
@@ -108,23 +111,8 @@ class _WelcomeCreativeTemplateScreenState
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColor.backgroundLight,
-      appBar: SharedAppBar(
+      appBar: const SharedAppBar(
         titleText: 'Welcome Creative',
-        actions: [
-          IconButton(
-            onPressed: _isSharing ? null : _shareCreativeCard,
-            icon: _isSharing
-                ? const SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: AppColor.primary,
-                    ),
-                  )
-                : const Icon(Icons.share_outlined, color: AppColor.textPrimary),
-          ),
-        ],
       ),
       body: Stack(
         children: [
@@ -153,7 +141,36 @@ class _WelcomeCreativeTemplateScreenState
                     ),
                   ),
                 ),
-                const SizedBox(height: 28),
+                const SizedBox(height: 24),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 24.0),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: CustomButton(
+                          text: 'Save',
+                          icon: Icons.file_download_outlined,
+                          isLoading: _isSaving,
+                          onPressed: _isSharing ? null : _saveCreativeCard,
+                          backgroundColor: AppColor.buttonSecondary,
+                          textColor: AppColor.buttonSecondaryText,
+                        ),
+                      ),
+                      const SizedBox(width: 16),
+                      Expanded(
+                        child: CustomButton(
+                          text: 'Share',
+                          icon: Icons.share_outlined,
+                          isLoading: _isSharing,
+                          onPressed: _isSaving ? null : _shareCreativeCard,
+                          backgroundColor: AppColor.buttonPrimary,
+                          textColor: AppColor.textOnPrimary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 32),
                 // _buildHowItWorksSection(),
               ],
             ),
@@ -209,6 +226,69 @@ class _WelcomeCreativeTemplateScreenState
         ],
       ),
     );
+  }
+
+  /// Captures the WelcomeCreativeCard as an image and saves it to the gallery.
+  Future<void> _saveCreativeCard() async {
+    if (_isSaving) return;
+
+    setState(() => _isSaving = true);
+
+    try {
+      final RenderRepaintBoundary? boundary =
+          _cardKey.currentContext?.findRenderObject() as RenderRepaintBoundary?;
+
+      if (boundary == null) return;
+
+      // Allow animations to finish or frame to stabilize
+      await Future.delayed(const Duration(milliseconds: 100));
+
+      final ui.Image image = await boundary.toImage(pixelRatio: 3.0);
+      final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
+
+      if (byteData == null) return;
+
+      final buffer = byteData.buffer.asUint8List();
+
+      final directory = await getTemporaryDirectory();
+      final String fileName =
+          'Welcome_Creative_${DateTime.now().millisecondsSinceEpoch}.png';
+      final imagePath = '${directory.path}/$fileName';
+      final imageFile = File(imagePath);
+
+      await imageFile.writeAsBytes(buffer);
+
+      // Check and request gallery permission using gal library
+      final hasAccess = await Gal.hasAccess();
+      if (!hasAccess) {
+        await Gal.requestAccess();
+      }
+
+      await Gal.putImage(imagePath);
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Creative saved to gallery successfully!'),
+          backgroundColor: Colors.green,
+        ),
+      );
+    } catch (e) {
+      debugPrint('Error saving creative card: $e');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Failed to save creative: ${e.toString().replaceAll('Exception: ', '')}'),
+            backgroundColor: Colors.redAccent,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isSaving = false);
+      }
+    }
   }
 
   /// Captures the WelcomeCreativeCard as an image and shares it.

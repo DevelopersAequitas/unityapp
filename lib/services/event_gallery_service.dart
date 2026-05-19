@@ -128,7 +128,7 @@ class EventGalleryService {
   ///   'data': Map<String, dynamic> (event object with media[])
   /// }
   Future<Map<String, dynamic>> fetchEventGalleryDetail(String eventId) async {
-    try {
+    try {   
       final response = await _apiService.get(
         '/event-galleries/$eventId',
         requiresAuth: true,
