@@ -303,13 +303,22 @@ class _MatchesScreenState extends State<MatchesScreen> {
                         ),
                       ],
                     ),
-                    child: Text(
-                      '$matchPercentage%',
-                      style: AppTypography.bodySmall.copyWith(
-                        color: AppColor.textPrimary,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 12,
-                      ),
+                    child: Row(
+                      children: [
+                        const Icon(
+                          Icons.bolt,
+                          color: AppColor.textPrimary,
+                          size: 18,
+                        ),
+                        Text(
+                          '$matchPercentage%',
+                          style: AppTypography.bodySmall.copyWith(
+                            color: AppColor.textPrimary,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
@@ -319,7 +328,7 @@ class _MatchesScreenState extends State<MatchesScreen> {
 
           // Bottom portion: Details panel
           Padding(
-            padding: const EdgeInsets.all(16.0),
+            padding: const EdgeInsets.all(12.0),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -329,17 +338,17 @@ class _MatchesScreenState extends State<MatchesScreen> {
                     Flexible(
                       child: Text(
                         member.displayName.toUpperCase(),
-                        style: AppTypography.h3.copyWith(
-                          color: AppColor.textHeading,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 18,
+                        style: TextStyle(
+                          color: AppColor.textPrimary,
+                          fontWeight: FontWeight.w500,
+                          fontSize: 16,
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
-                    const SizedBox(width: 8),
-                    const Icon(Icons.person, color: Colors.amber, size: 18),
+                    const SizedBox(width: 10),
+                    const Icon(Icons.person, color: AppColor.primary, size: 18),
                     const SizedBox(width: 4),
                     Text(
                       (member.lifeImpactedCount ?? 0).toString(),
@@ -350,7 +359,7 @@ class _MatchesScreenState extends State<MatchesScreen> {
                     ),
                   ],
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: 0),
                 // City / Location
                 Text(
                   member.city ?? '',
@@ -360,7 +369,7 @@ class _MatchesScreenState extends State<MatchesScreen> {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 8),
 
                 // Job/Designation Info Container
                 Container(
@@ -394,11 +403,11 @@ class _MatchesScreenState extends State<MatchesScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              member.designation?.toUpperCase() ?? 'OWNER',
+                              member.companyName?.toUpperCase() ?? '',
                               style: AppTypography.bodySmall.copyWith(
-                                color: AppColor.textSecondary,
+                                color: AppColor.textPrimary,
                                 fontWeight: FontWeight.bold,
-                                fontSize: 10,
+                                fontSize: 13,
                                 letterSpacing: 0.5,
                               ),
                             ),
@@ -410,18 +419,17 @@ class _MatchesScreenState extends State<MatchesScreen> {
                                 children: [
                                   TextSpan(
                                     text:
-                                        member.companyName?.toUpperCase() ??
-                                        'ASIAAN CERAMIC',
+                                        member.designation?.toUpperCase() ?? '',
                                     style: AppTypography.bodyMedium.copyWith(
-                                      color: AppColor.textPrimary,
+                                      color: AppColor.textSecondary,
                                       fontWeight: FontWeight.bold,
-                                      fontSize: 13,
+                                      fontSize: 12,
                                     ),
                                   ),
                                   TextSpan(
                                     text: member.category != null
                                         ? ', ${member.category}'
-                                        : ', tile store',
+                                        : '',
                                     style: AppTypography.bodyMedium.copyWith(
                                       color: AppColor.textSecondary,
                                       fontSize: 13,
@@ -436,17 +444,17 @@ class _MatchesScreenState extends State<MatchesScreen> {
                     ],
                   ),
                 ),
-                const SizedBox(height: 12),
+                // const SizedBox(height: 12),
 
-                // Bio / Description Greeting
-                Text(
-                  'Hello, I am ${member.displayName.toUpperCase()}.',
-                  style: AppTypography.bodyMedium.copyWith(
-                    color: AppColor.textSecondary,
-                  ),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
+                // // Bio / Description Greeting
+                // Text(
+                //   'Hello, I am ${member.displayName.toUpperCase()}.',
+                //   style: AppTypography.bodyMedium.copyWith(
+                //     color: AppColor.textSecondary,
+                //   ),
+                //   maxLines: 2,
+                //   overflow: TextOverflow.ellipsis,
+                // ),
               ],
             ),
           ),

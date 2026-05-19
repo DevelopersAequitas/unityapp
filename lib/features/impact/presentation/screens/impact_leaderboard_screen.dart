@@ -15,7 +15,8 @@ class ImpactLeaderboardScreen extends StatefulWidget {
   const ImpactLeaderboardScreen({super.key});
 
   @override
-  State<ImpactLeaderboardScreen> createState() => _ImpactLeaderboardScreenState();
+  State<ImpactLeaderboardScreen> createState() =>
+      _ImpactLeaderboardScreenState();
 }
 
 class _ImpactLeaderboardScreenState extends State<ImpactLeaderboardScreen> {
@@ -67,12 +68,20 @@ class _ImpactLeaderboardScreenState extends State<ImpactLeaderboardScreen> {
         elevation: 0,
         scrolledUnderElevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new, color: Colors.black, size: 20),
+          icon: const Icon(
+            Icons.arrow_back_ios_new,
+            color: Colors.black,
+            size: 20,
+          ),
           onPressed: () => Navigator.pop(context),
         ),
         title: const Text(
           "Impact Leaderboard",
-          style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold, fontSize: 18),
+          style: TextStyle(
+            color: Colors.black,
+            fontWeight: FontWeight.bold,
+            fontSize: 18,
+          ),
         ),
         actions: [
           Padding(
@@ -81,17 +90,25 @@ class _ImpactLeaderboardScreenState extends State<ImpactLeaderboardScreen> {
               onPressed: () {
                 Navigator.push(
                   context,
-                  MaterialPageRoute(builder: (context) => const HowToEarnImpactScreen()),
+                  MaterialPageRoute(
+                    builder: (context) => const HowToEarnImpactScreen(),
+                  ),
                 );
               },
-              icon: const Icon(Icons.workspace_premium_rounded, size: 18, color: Color(0xFF4A56A7)),
+              icon: const Icon(Icons.person, color: AppColor.primary, size: 18),
               label: const Text(
                 "Impact Rules",
-                style: TextStyle(color: Color(0xFF4A56A7), fontWeight: FontWeight.bold, fontSize: 12),
+                style: TextStyle(
+                  color: Color(0xFF4A56A7),
+                  fontWeight: FontWeight.bold,
+                  fontSize: 12,
+                ),
               ),
               style: OutlinedButton.styleFrom(
                 side: const BorderSide(color: Color(0xFF4A56A7), width: 1.5),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
                 padding: const EdgeInsets.symmetric(horizontal: 12),
               ),
             ),
@@ -101,16 +118,23 @@ class _ImpactLeaderboardScreenState extends State<ImpactLeaderboardScreen> {
       body: BlocBuilder<ImpactLeaderboardBloc, ImpactLeaderboardState>(
         builder: (context, state) {
           if (state is ImpactLeaderboardLoading) {
-            return const Center(child: CircularProgressIndicator(color: AppColor.primary));
+            return const Center(
+              child: CircularProgressIndicator(color: AppColor.primary),
+            );
           } else if (state is ImpactLeaderboardError) {
             return Center(
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Text('Error: ${state.message}', style: const TextStyle(color: AppColor.error)),
+                  Text(
+                    'Error: ${state.message}',
+                    style: const TextStyle(color: AppColor.error),
+                  ),
                   const SizedBox(height: 16),
                   ElevatedButton(
-                    onPressed: () => context.read<ImpactLeaderboardBloc>().add(FetchImpactLeaderboard()),
+                    onPressed: () => context.read<ImpactLeaderboardBloc>().add(
+                      FetchImpactLeaderboard(),
+                    ),
                     child: const Text('Retry'),
                   ),
                 ],
@@ -134,7 +158,9 @@ class _ImpactLeaderboardScreenState extends State<ImpactLeaderboardScreen> {
                 ),
               ),
               child: RefreshIndicator(
-                onRefresh: () async => context.read<ImpactLeaderboardBloc>().add(FetchImpactLeaderboard()),
+                onRefresh: () async => context
+                    .read<ImpactLeaderboardBloc>()
+                    .add(FetchImpactLeaderboard()),
                 child: CustomScrollView(
                   slivers: [
                     SliverToBoxAdapter(
@@ -144,31 +170,31 @@ class _ImpactLeaderboardScreenState extends State<ImpactLeaderboardScreen> {
                       ),
                     ),
                     SliverList(
-                      delegate: SliverChildBuilderDelegate(
-                        (context, index) {
-                          final user = listData[index];
-                          return Column(
-                            children: [
-                              PeerDetailsLeaderboardTile(
-                                member: user,
-                                rank: index + 4,
-                                onTap: () => _navigateToProfile(user.id),
-                                action: Text(
-                                  "${NumberFormat.decimalPattern().format(user.lifeImpactedCount)} Impact",
-                                  style: const TextStyle(
-                                    color: Color(0xFF4A56A7),
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 14,
-                                  ),
+                      delegate: SliverChildBuilderDelegate((context, index) {
+                        final user = listData[index];
+                        return Column(
+                          children: [
+                            PeerDetailsLeaderboardTile(
+                              member: user,
+                              rank: index + 4,
+                              onTap: () => _navigateToProfile(user.id),
+                              action: Text(
+                                "${NumberFormat.decimalPattern().format(user.lifeImpactedCount)} Impact",
+                                style: const TextStyle(
+                                  color: Color(0xFF4A56A7),
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 14,
                                 ),
                               ),
-                              if (index < listData.length - 1)
-                                const Divider(height: 1, color: Color(0xFFF1F1F1)),
-                            ],
-                          );
-                        },
-                        childCount: listData.length,
-                      ),
+                            ),
+                            if (index < listData.length - 1)
+                              const Divider(
+                                height: 1,
+                                color: Color(0xFFF1F1F1),
+                              ),
+                          ],
+                        );
+                      }, childCount: listData.length),
                     ),
                     const SliverToBoxAdapter(child: SizedBox(height: 40)),
                   ],
@@ -186,7 +212,11 @@ class _ImpactLeaderboardScreenState extends State<ImpactLeaderboardScreen> {
 class ImpactPodiumWidget extends StatelessWidget {
   final List<dynamic> topThree;
   final Function(String) onUserTap;
-  const ImpactPodiumWidget({super.key, required this.topThree, required this.onUserTap});
+  const ImpactPodiumWidget({
+    super.key,
+    required this.topThree,
+    required this.onUserTap,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -197,17 +227,34 @@ class ImpactPodiumWidget extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.center,
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
-          if (topThree[0] != null) _buildPodiumColumn(topThree[0], 100, const Color(0xFFFDD835)), // 2nd
+          if (topThree[0] != null)
+            _buildPodiumColumn(
+              topThree[0],
+              100,
+              const Color(0xFFFDD835),
+            ), // 2nd
           const SizedBox(width: 4),
-          if (topThree[1] != null) _buildPodiumColumn(topThree[1], 140, const Color(0xFFFFEB3B), isFirst: true), // 1st
+          if (topThree[1] != null)
+            _buildPodiumColumn(
+              topThree[1],
+              140,
+              const Color(0xFFFFEB3B),
+              isFirst: true,
+            ), // 1st
           const SizedBox(width: 4),
-          if (topThree[2] != null) _buildPodiumColumn(topThree[2], 85, const Color(0xFFFFD600)), // 3rd
+          if (topThree[2] != null)
+            _buildPodiumColumn(topThree[2], 85, const Color(0xFFFFD600)), // 3rd
         ],
       ),
     );
   }
 
-  Widget _buildPodiumColumn(dynamic user, double height, Color blockColor, {bool isFirst = false}) {
+  Widget _buildPodiumColumn(
+    dynamic user,
+    double height,
+    Color blockColor, {
+    bool isFirst = false,
+  }) {
     return GestureDetector(
       onTap: () => onUserTap(user.id),
       child: Column(
@@ -216,8 +263,15 @@ class ImpactPodiumWidget extends StatelessWidget {
           CircleAvatar(
             radius: isFirst ? 45 : 38,
             backgroundColor: Colors.grey[300],
-            backgroundImage: user.profilePhotoUrl != null ? NetworkImage(user.profilePhotoUrl!) : null,
-            child: user.profilePhotoUrl == null ? Text(user.displayName[0], style: TextStyle(fontSize: isFirst ? 30 : 24)) : null,
+            backgroundImage: user.profilePhotoUrl != null
+                ? NetworkImage(user.profilePhotoUrl!)
+                : null,
+            child: user.profilePhotoUrl == null
+                ? Text(
+                    user.displayName[0],
+                    style: TextStyle(fontSize: isFirst ? 30 : 24),
+                  )
+                : null,
           ),
           const SizedBox(height: 8),
           SizedBox(
@@ -232,7 +286,11 @@ class ImpactPodiumWidget extends StatelessWidget {
           ),
           Text(
             "${NumberFormat.decimalPattern().format(user.lifeImpactedCount)} Impact",
-            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.black87),
+            style: const TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.bold,
+              color: Colors.black87,
+            ),
           ),
           const SizedBox(height: 12),
           Container(

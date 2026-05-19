@@ -60,6 +60,7 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
   bool _hasShownWelcomeDialog = false;
   late HomeBloc _homeBloc;
   late ProfileBloc _profileBloc;
+  late UserStatusBloc _userStatusBloc;
 
   final GlobalKey<HomeFeedState> _homeFeedKey = GlobalKey<HomeFeedState>();
   late final List<Widget> _screens;
@@ -93,6 +94,7 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
     // Capture blocs to use in dispose safely
     _homeBloc = context.read<HomeBloc>();
     _profileBloc = context.read<ProfileBloc>();
+    _userStatusBloc = context.read<UserStatusBloc>();
 
     // Start real-time updates for counts
     _homeBloc.add(const StartAutoRefresh());
@@ -255,7 +257,7 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
     _eventSubscription?.cancel();
     _homeBloc.add(const StopAutoRefresh());
     // Set offline status on dispose (best effort)
-    context.read<UserStatusBloc>().add(const UpdateMyStatus(isOnline: false));
+    _userStatusBloc.add(const UpdateMyStatus(isOnline: false));
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
