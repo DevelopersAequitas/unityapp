@@ -124,18 +124,18 @@ class CircleDetailsScreen extends StatelessWidget {
                     ),
                     SliverToBoxAdapter(
                       child: Padding(
-                        padding: EdgeInsets.all(padding),
+                        padding: EdgeInsets.all(12),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             CircleAboutSection(circle: circle),
-                            const SizedBox(height: 24),
+                            const SizedBox(height: 8),
                             CircleDescriptionSection(circle: circle),
-                            const SizedBox(height: 24),
+                            const SizedBox(height: 8),
                             CircleLogisticsSection(circle: circle),
-                            const SizedBox(height: 24),
+                            const SizedBox(height: 8),
                             CircleLeadershipSection(circle: circle),
-                            const SizedBox(height: 24),
+                            const SizedBox(height: 8),
                             CirclePeersSection(
                               circle: circle,
                               members: state.members,

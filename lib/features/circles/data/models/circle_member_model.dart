@@ -12,6 +12,7 @@ class CircleMemberModel extends CircleMemberEntity {
     super.designation,
     super.companyName,
     super.category,
+    super.lifeImpactedCount,
   });
 
   factory CircleMemberModel.fromJson(Map<String, dynamic> json) {
@@ -70,6 +71,19 @@ class CircleMemberModel extends CircleMemberEntity {
     final company = (user['company_name'] ?? json['company_name'] ?? '')
         .toString();
 
+    int? lifeImpactedCount;
+    final rawLifeImpacted = user['life_impacted_count'] ?? 
+                            user['lifeImpactedCount'] ?? 
+                            json['life_impacted_count'] ?? 
+                            json['lifeImpactedCount'];
+    if (rawLifeImpacted != null) {
+      if (rawLifeImpacted is num) {
+        lifeImpactedCount = rawLifeImpacted.toInt();
+      } else {
+        lifeImpactedCount = int.tryParse(rawLifeImpacted.toString());
+      }
+    }
+
     return CircleMemberModel(
       id: id,
       name: name,
@@ -81,6 +95,7 @@ class CircleMemberModel extends CircleMemberEntity {
       designation: designation,
       companyName: company,
       category: categoryName,
+      lifeImpactedCount: lifeImpactedCount,
     );
   }
 }

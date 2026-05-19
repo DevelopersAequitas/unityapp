@@ -392,7 +392,7 @@ class _MyPeersScreenState extends State<MyPeersScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   _buildQuickActions(context, state),
-                  const SizedBox(height: 18),
+                  const SizedBox(height: 8),
                   _buildSectionHeader(),
                 ],
               ),
@@ -411,9 +411,9 @@ class _MyPeersScreenState extends State<MyPeersScreen> {
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
       crossAxisCount: 2,
-      mainAxisSpacing: 14,
-      crossAxisSpacing: 14,
-      childAspectRatio: 3.2,
+      mainAxisSpacing: 8,
+      crossAxisSpacing: 8,
+      childAspectRatio: 3.4,
       children: [
         _buildActionCard(
           icon: Icons.chat_bubble_outline_rounded,
@@ -430,7 +430,7 @@ class _MyPeersScreenState extends State<MyPeersScreen> {
         ),
         _buildActionCard(
           icon: Iconsax.profile_2user,
-          label: 'Connects',
+          label: 'Connections',
           onTap: () {
             Navigator.push(
               context,

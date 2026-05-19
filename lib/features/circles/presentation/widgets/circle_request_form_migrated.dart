@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_typeahead/flutter_typeahead.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/shared_widgets/primary_pill_button.dart';
 import 'package:unity/features/circle_join/domain/entities/circle_category.dart';
+import 'package:unity/features/profile/presentation/bloc/profile_bloc.dart';
+import 'package:unity/features/profile/presentation/bloc/profile_state.dart';
 import '../bloc/circle_join_request_bloc.dart';
 import '../bloc/circles_bloc.dart';
 import '../bloc/circles_state.dart';
@@ -80,62 +81,32 @@ class _CircleRequestFormMigratedState extends State<CircleRequestFormMigrated> {
                       allCircles = circlesState.allCircles;
                     }
 
-                    return TypeAheadField<CircleEntity>(
+                    String? userCity;
+                    final profileState = context.read<ProfileBloc>().state;
+                    if (profileState is ProfileSuccess) {
+                      userCity = profileState.profile.city;
+                    }
+
+                    return TextFormField(
                       controller: _typeAheadController,
-                      autoFlipDirection: true,
-                      constraints: const BoxConstraints(maxHeight: 200),
-                      builder: (context, controller, focusNode) {
-                        return TextFormField(
-                          controller: controller,
-                          focusNode: focusNode,
-                          scrollPadding: const EdgeInsets.only(bottom: 220),
-                          decoration: _inputDecoration(
-                            'Search circles by name or city...',
-                          ),
-                          style: AppTypography.bodyMedium,
-                        );
-                      },
-                      suggestionsCallback: (pattern) {
-                        if (pattern.isEmpty) return allCircles;
-                        final query = pattern.toLowerCase();
-                        return allCircles.where((circle) {
-                          return circle.name.toLowerCase().contains(query) ||
-                              circle.cityName.toLowerCase().contains(query);
-                        }).toList();
-                      },
-                      itemBuilder: (context, circle) {
-                        return ListTile(
-                          title: Text(
-                            circle.name,
-                            style: AppTypography.bodyMedium.semiBold,
-                          ),
-                          subtitle: Text(
-                            circle.cityName,
-                            style: AppTypography.captionSmall,
-                          ),
-                        );
-                      },
-                      onSelected: (circle) {
-                        _typeAheadController.text = circle.name;
-                        FocusScope.of(context).unfocus();
-                        context.read<CircleJoinRequestBloc>().add(
-                          SelectCircleEvent(circle),
-                        );
-                      },
-                      emptyBuilder: (context) => Padding(
-                        padding: EdgeInsets.all(scaleFor(16)),
-                        child: Text(
-                          'No circles found',
-                          style: AppTypography.bodySmall,
+                      readOnly: true,
+                      onTap: () => _showCircleSelectionBottomSheet(
+                        context,
+                        allCircles,
+                        userCity,
+                      ),
+                      decoration: _inputDecoration(
+                        'Select a Circle...',
+                      ).copyWith(
+                        suffixIcon: const Icon(
+                          Icons.arrow_drop_down,
+                          color: AppColor.textSecondary,
                         ),
                       ),
-                      decorationBuilder: (context, child) => Material(
-                        type: MaterialType.card,
-                        color: Colors.white,
-                        elevation: 4,
-                        borderRadius: BorderRadius.circular(12),
-                        child: child,
-                      ),
+                      style: AppTypography.bodyMedium,
+                      validator: (v) => (v == null || v.trim().isEmpty)
+                          ? 'Please select a circle'
+                          : null,
                     );
                   },
                 ),
@@ -387,4 +358,194 @@ class _CircleRequestFormMigratedState extends State<CircleRequestFormMigrated> {
       ),
     );
   }
+
+  void _showCircleSelectionBottomSheet(
+    BuildContext context,
+    List<CircleEntity> allCircles,
+    String? userCity,
+  ) {
+    final cleanCity = userCity?.toLowerCase().trim();
+    final circleJoinRequestBloc = context.read<CircleJoinRequestBloc>();
+
+    // Sort circles: User's city circles first
+    final List<CircleEntity> sortedCircles = List.from(allCircles);
+    if (cleanCity != null && cleanCity.isNotEmpty) {
+      sortedCircles.sort((a, b) {
+        final aMatch = a.cityName.toLowerCase().trim() == cleanCity;
+        final bMatch = b.cityName.toLowerCase().trim() == cleanCity;
+        if (aMatch && !bMatch) return -1;
+        if (!aMatch && bMatch) return 1;
+        return 0;
+      });
+    }
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (modalContext) {
+        String searchQuery = '';
+        return BlocProvider.value(
+          value: circleJoinRequestBloc,
+          child: StatefulBuilder(
+            builder: (context, setModalState) {
+            // Filter based on search query
+            final filteredCircles = sortedCircles.where((circle) {
+              final query = searchQuery.toLowerCase().trim();
+              if (query.isEmpty) return true;
+              return circle.name.toLowerCase().contains(query) ||
+                  circle.cityName.toLowerCase().contains(query);
+            }).toList();
+
+            return Container(
+              constraints: BoxConstraints(
+                maxHeight: MediaQuery.of(context).size.height * 0.75,
+              ),
+              padding: EdgeInsets.only(
+                bottom: MediaQuery.of(context).viewInsets.bottom,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  // Drag handle
+                  const SizedBox(height: 12),
+                  Container(
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: Colors.grey.shade300,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    'Choose a Circle',
+                    style: AppTypography.label.bold.copyWith(
+                      color: AppColor.textPrimary,
+                      fontSize: 18,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  // Search bar
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: TextField(
+                      onChanged: (val) {
+                        setModalState(() {
+                          searchQuery = val;
+                        });
+                      },
+                      decoration: InputDecoration(
+                        hintText: 'Search circles by name or city...',
+                        prefixIcon: const Icon(Icons.search, color: AppColor.textSecondary),
+                        suffixIcon: searchQuery.isNotEmpty
+                            ? IconButton(
+                                icon: const Icon(Icons.clear, size: 20),
+                                onPressed: () {
+                                  setModalState(() {
+                                    searchQuery = '';
+                                  });
+                                },
+                              )
+                            : null,
+                        filled: true,
+                        fillColor: Colors.grey.shade50,
+                        contentPadding: const EdgeInsets.symmetric(vertical: 10),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(16),
+                          borderSide: BorderSide(color: Colors.grey.shade200),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(16),
+                          borderSide: BorderSide(color: Colors.grey.shade200),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(16),
+                          borderSide: const BorderSide(color: AppColor.primary, width: 1.5),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Divider(color: Colors.grey.shade200, height: 1),
+                  Flexible(
+                    child: filteredCircles.isEmpty
+                        ? Padding(
+                            padding: const EdgeInsets.all(32),
+                            child: Text(
+                              'No circles found',
+                              style: AppTypography.bodyMedium.copyWith(color: AppColor.textSecondary),
+                            ),
+                          )
+                        : ListView.builder(
+                            shrinkWrap: true,
+                            padding: const EdgeInsets.symmetric(vertical: 8),
+                            itemCount: filteredCircles.length,
+                            itemBuilder: (context, index) {
+                              final circle = filteredCircles[index];
+                              final isUserCityCircle = cleanCity != null &&
+                                  cleanCity.isNotEmpty &&
+                                  circle.cityName.toLowerCase().trim() == cleanCity;
+
+                              return ListTile(
+                                contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
+                                title: Row(
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        circle.name,
+                                        style: AppTypography.bodyMedium.semiBold.copyWith(
+                                          color: AppColor.textPrimary,
+                                        ),
+                                      ),
+                                    ),
+                                    if (isUserCityCircle) ...[
+                                      const SizedBox(width: 8),
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                        decoration: BoxDecoration(
+                                          color: AppColor.primary.withValues(alpha: 0.1),
+                                          borderRadius: BorderRadius.circular(8),
+                                        ),
+                                        child: const Text(
+                                          'In your city',
+                                          style: TextStyle(
+                                            fontSize: 10,
+                                            fontWeight: FontWeight.bold,
+                                            color: AppColor.primary,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                                subtitle: Text(
+                                  circle.cityName,
+                                  style: AppTypography.captionSmall.copyWith(
+                                    color: AppColor.textSecondary,
+                                  ),
+                                ),
+                                onTap: () {
+                                  _typeAheadController.text = circle.name;
+                                  context.read<CircleJoinRequestBloc>().add(
+                                    SelectCircleEvent(circle),
+                                  );
+                                  Navigator.pop(context);
+                                },
+                              );
+                            },
+                          ),
+                  ),
+                ],
+              ),
+            );
+          },
+        ),
+      );
+    },
+  );
+}
 }

@@ -193,6 +193,7 @@ class CircleMemberEntity extends Equatable {
   final String? designation;
   final String? companyName;
   final String? category;
+  final int? lifeImpactedCount;
 
   const CircleMemberEntity({
     required this.id,
@@ -205,9 +206,21 @@ class CircleMemberEntity extends Equatable {
     this.designation,
     this.companyName,
     this.category,
+    this.lifeImpactedCount,
   });
 
   @override
-  List<Object?> get props =>
-      [id, name, username, avatar, city, role, bio, designation, companyName, category];
+  List<Object?> get props => [
+        id,
+        name,
+        username,
+        avatar,
+        city,
+        role,
+        bio,
+        designation,
+        companyName,
+        category,
+        lifeImpactedCount,
+      ];
 }
