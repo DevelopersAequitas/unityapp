@@ -28,7 +28,7 @@ class _MatchesScreenState extends State<MatchesScreen> {
 
   // Debug flag to test/preview the tutorial overlay.
   // Set to true to force show on every screen load, false for standard persistence.
-  static const bool _debugTutorial = true;
+  static const bool _debugTutorial = false;
 
   @override
   void initState() {
