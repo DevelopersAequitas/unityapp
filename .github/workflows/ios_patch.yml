@@ -3,7 +3,7 @@ name: iOS Patch
 on:
   push:
     branches:
-      - main
+      - patch-release
 
 jobs: 
   ios-patch:
