@@ -226,7 +226,7 @@ class _AddImpectScreenState extends State<AddImpectScreen>
 
     try {
       _currentUserId = await _getCurrentUserId();
-      final response = await _apiService.get('/members', requiresAuth: true);
+      final response = await _apiService.get('/members?per_page=1000', requiresAuth: true);
 
       if (response.statusCode != 200 && response.statusCode != 201) {
         throw Exception(_apiService.extractErrorMessage(response));

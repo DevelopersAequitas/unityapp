@@ -44,14 +44,11 @@ class _PeerMeetingFormScreenState extends State<PeerMeetingFormScreen> {
 
   // Members list - will be populated from API
   List<Map<String, dynamic>> _members = [];
-  List<Map<String, dynamic>> _filteredMembers = [];
-  bool _showMemberSuggestions = false;
 
   @override
   void initState() {
     super.initState();
     _loadMembers();
-    _memberSearchController.addListener(_filterMembers);
 
     // Pre-fill data if provided
     if (widget.prefilledPeerName != null) {
@@ -84,29 +81,9 @@ class _PeerMeetingFormScreenState extends State<PeerMeetingFormScreen> {
       _selectedDate = null;
       _selectedPeerUserId = null;
       _selectedPeerUserName = null;
-      _showMemberSuggestions = false;
     });
     // Reset form validation state
     _formKey.currentState?.reset();
-  }
-
-  void _filterMembers() {
-    final query = _memberSearchController.text.toLowerCase();
-    setState(() {
-      if (query.isEmpty) {
-        _filteredMembers = _members;
-        _showMemberSuggestions = false;
-      } else {
-        _filteredMembers = _members.where((member) {
-          final displayName =
-              member['display_name']?.toString().toLowerCase() ?? '';
-          final businessType =
-              member['business_type']?.toString().toLowerCase() ?? '';
-          return displayName.contains(query) || businessType.contains(query);
-        }).toList();
-        _showMemberSuggestions = true;
-      }
-    });
   }
 
   /// Get current user ID
@@ -209,7 +186,6 @@ class _PeerMeetingFormScreenState extends State<PeerMeetingFormScreen> {
 
             setState(() {
               _members = validMembers;
-              _filteredMembers = validMembers;
               _isLoadingMembers = false;
             });
 
@@ -560,14 +536,105 @@ class _PeerMeetingFormScreenState extends State<PeerMeetingFormScreen> {
     return Text(title, style: AppTypography.label);
   }
 
+  String? _getMemberProp(Map<String, dynamic> member, String prop) {
+    final user = (member['user'] is Map)
+        ? member['user'] as Map<String, dynamic>
+        : null;
+    if (prop == 'displayName') {
+      return user?['name'] ??
+          user?['display_name'] ??
+          user?['full_name'] ??
+          member['name'] ??
+          member['display_name'] ??
+          member['full_name']?.toString();
+    }
+    if (prop == 'profilePhotoUrl') {
+      return user?['profile_photo_url'] ??
+          user?['avatar'] ??
+          member['profile_photo_url'] ??
+          member['avatar']?.toString();
+    }
+    if (prop == 'companyName') {
+      return user?['company_name'] ??
+          user?['company'] ??
+          member['company_name'] ??
+          member['company']?.toString();
+    }
+    if (prop == 'designation') {
+      return user?['designation'] ??
+          user?['position'] ??
+          member['designation'] ??
+          member['position'] ??
+          member['business_type']?.toString();
+    }
+    if (prop == 'cityName') {
+      final cityVal =
+          user?['city'] ??
+          member['city'] ??
+          user?['city_name'] ??
+          member['city_name'];
+      if (cityVal is Map) {
+        return cityVal['name']?.toString() ?? cityVal['city_name']?.toString();
+      }
+      return cityVal?.toString();
+    }
+    if (prop == 'category') {
+      final cats = user?['categories'] ?? member['categories'];
+      if (cats is List && cats.isNotEmpty) {
+        final List<String> segments = [];
+        final cat = cats.first;
+        if (cat is Map) {
+          if (cat['level1_category']?['name'] != null) {
+            segments.add(cat['level1_category']['name'].toString());
+          }
+          if (cat['level2_category']?['name'] != null) {
+            segments.add(cat['level2_category']['name'].toString());
+          }
+        }
+        if (segments.isNotEmpty) return segments.join(' > ');
+      }
+      return user?['category'] ?? member['category']?.toString();
+    }
+    return null;
+  }
+
+  void _showMemberSelectionBottomSheet() {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (context) {
+        return _MemberSelectionBottomSheet(
+          members: _members,
+          initialQuery: _memberSearchController.text,
+          onSelect: (selectedMember) {
+            setState(() {
+              _selectedPeerUserId = selectedMember['id']?.toString();
+              _selectedPeerUserName = _getMemberProp(
+                selectedMember,
+                'displayName',
+              );
+              _memberSearchController.text = _selectedPeerUserName ?? '';
+            });
+          },
+        );
+      },
+    );
+  }
+
   Widget _buildMemberSearchField() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         TextFormField(
           controller: _memberSearchController,
+          readOnly: true,
+          onTap: _showMemberSelectionBottomSheet,
           decoration: InputDecoration(
-            hintText: 'Search By Name To Find A Member...',
+            hintText: 'Select A Member To Meet With...',
             hintStyle: AppTypography.inputHint,
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
@@ -607,7 +674,6 @@ class _PeerMeetingFormScreenState extends State<PeerMeetingFormScreen> {
                         _selectedPeerUserId = null;
                         _selectedPeerUserName = null;
                         _memberSearchController.clear();
-                        _showMemberSuggestions = false;
                       });
                     },
                   )
@@ -622,13 +688,6 @@ class _PeerMeetingFormScreenState extends State<PeerMeetingFormScreen> {
                   )
                 : null,
           ),
-          onTap: () {
-            if (_memberSearchController.text.isEmpty) {
-              setState(() {
-                _showMemberSuggestions = true;
-              });
-            }
-          },
           validator: (value) {
             if (_selectedPeerUserId == null || _selectedPeerUserId!.isEmpty) {
               return 'Please select a member';
@@ -644,13 +703,11 @@ class _PeerMeetingFormScreenState extends State<PeerMeetingFormScreen> {
                 (m) => m['id']?.toString() == _selectedPeerUserId,
                 orElse: () => {},
               );
-              final profilePhotoUrl = selectedMember['profile_photo_url']
-                  ?.toString();
-              final isNetworkImage =
-                  profilePhotoUrl != null &&
-                  profilePhotoUrl.isNotEmpty &&
-                  (profilePhotoUrl.startsWith('http://') ||
-                      profilePhotoUrl.startsWith('https://'));
+              final profilePhotoUrl = _getMemberProp(
+                selectedMember,
+                'profilePhotoUrl',
+              );
+              final companyName = _getMemberProp(selectedMember, 'companyName');
 
               return Container(
                 margin: const EdgeInsets.only(top: 8),
@@ -666,12 +723,12 @@ class _PeerMeetingFormScreenState extends State<PeerMeetingFormScreen> {
                 ),
                 child: Row(
                   children: [
-                    CircleAvatar(
-                      radius: AppAvatarSizes.medium,
-                      backgroundColor: AppColor.primaryUltraLight,
-                      backgroundImage: isNetworkImage
-                          ? NetworkImage(profilePhotoUrl) as ImageProvider
-                          : const AssetImage('assets/peersuser.png'),
+                    AppAvatarSizes.createWithFallback(
+                      imageUrl: profilePhotoUrl,
+                      userName: _selectedPeerUserName,
+                      size: AppAvatarSizes.medium,
+                      backgroundColor: AppColor.primary,
+                      initialsTextColor: Colors.white,
                     ),
                     const SizedBox(width: 12),
                     Expanded(
@@ -679,18 +736,21 @@ class _PeerMeetingFormScreenState extends State<PeerMeetingFormScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            _selectedPeerUserName!,
-                            style: AppTypography.label.withColor(
-                              AppColor.buttonbackgroundcolor,
+                            _selectedPeerUserName!.toUpperCase(),
+                            style: TextStyle(
+                              color: AppColor.textPrimary,
+                              fontSize: 16,
+                              fontWeight: FontWeight.w500,
                             ),
                           ),
-                          if (selectedMember['company_name'] != null &&
-                              selectedMember['company_name']
-                                  .toString()
-                                  .isNotEmpty)
+                          if (companyName != null && companyName.isNotEmpty)
                             Text(
-                              selectedMember['company_name'].toString(),
-                              style: AppTypography.caption,
+                              companyName,
+                              style: TextStyle(
+                                color: AppColor.textSecondary,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w500,
+                              ),
                             ),
                         ],
                       ),
@@ -704,76 +764,6 @@ class _PeerMeetingFormScreenState extends State<PeerMeetingFormScreen> {
                 ),
               );
             },
-          ),
-        // Member suggestions dropdown
-        if (_showMemberSuggestions &&
-            _filteredMembers.isNotEmpty &&
-            _selectedPeerUserId == null)
-          Container(
-            margin: const EdgeInsets.only(top: 8),
-            constraints: BoxConstraints(
-              maxHeight: MediaQuery.of(context).size.height * 0.4,
-            ),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: AppColor.borderLight),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.1),
-                  blurRadius: 10,
-                  offset: const Offset(0, 4),
-                ),
-              ],
-            ),
-            child: ListView.builder(
-              shrinkWrap: true,
-              itemCount: _filteredMembers.length,
-              itemBuilder: (context, index) {
-                final member = _filteredMembers[index];
-                final displayName =
-                    member['display_name']?.toString() ?? 'Unknown';
-                final userId = member['id']?.toString() ?? '';
-                final companyName = member['company_name']?.toString();
-                final profilePhotoUrl = member['profile_photo_url']?.toString();
-                final isNetworkImage =
-                    profilePhotoUrl != null &&
-                    profilePhotoUrl.isNotEmpty &&
-                    (profilePhotoUrl.startsWith('http://') ||
-                        profilePhotoUrl.startsWith('https://'));
-
-                return ListTile(
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 8,
-                  ),
-                  leading: CircleAvatar(
-                    radius: AppAvatarSizes.medium,
-                    backgroundColor: AppColor.primaryUltraLight,
-                    backgroundImage: isNetworkImage
-                        ? NetworkImage(profilePhotoUrl) as ImageProvider
-                        : const AssetImage('assets/peersuser.png'),
-                  ),
-                  title: Text(
-                    displayName,
-                    style: AppTypography.listTitle.copyWith(
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  subtitle: companyName != null && companyName.isNotEmpty
-                      ? Text(companyName, style: AppTypography.listSubtitle)
-                      : null,
-                  onTap: () {
-                    setState(() {
-                      _selectedPeerUserId = userId;
-                      _selectedPeerUserName = displayName;
-                      _memberSearchController.text = displayName;
-                      _showMemberSuggestions = false;
-                    });
-                  },
-                );
-              },
-            ),
           ),
       ],
     );
@@ -916,6 +906,332 @@ class _PeerMeetingFormScreenState extends State<PeerMeetingFormScreen> {
           validator: validator,
         ),
       ],
+    );
+  }
+}
+
+class _MemberSelectionBottomSheet extends StatefulWidget {
+  final List<Map<String, dynamic>> members;
+  final String initialQuery;
+  final Function(Map<String, dynamic>) onSelect;
+
+  const _MemberSelectionBottomSheet({
+    required this.members,
+    required this.initialQuery,
+    required this.onSelect,
+  });
+
+  @override
+  State<_MemberSelectionBottomSheet> createState() =>
+      _MemberSelectionBottomSheetState();
+}
+
+class _MemberSelectionBottomSheetState
+    extends State<_MemberSelectionBottomSheet> {
+  late List<Map<String, dynamic>> _filteredMembers;
+  final TextEditingController _searchController = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    _filteredMembers = widget.members;
+    _searchController.addListener(_filterMembers);
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  void _filterMembers() {
+    final query = _searchController.text.toLowerCase().trim();
+    setState(() {
+      if (query.isEmpty) {
+        _filteredMembers = widget.members;
+      } else {
+        _filteredMembers = widget.members.where((member) {
+          final displayName =
+              _getMemberProp(member, 'displayName')?.toLowerCase() ?? '';
+          final companyName =
+              _getMemberProp(member, 'companyName')?.toLowerCase() ?? '';
+          final designation =
+              _getMemberProp(member, 'designation')?.toLowerCase() ?? '';
+          final cityName =
+              _getMemberProp(member, 'cityName')?.toLowerCase() ?? '';
+          final category =
+              _getMemberProp(member, 'category')?.toLowerCase() ?? '';
+
+          return displayName.contains(query) ||
+              companyName.contains(query) ||
+              designation.contains(query) ||
+              cityName.contains(query) ||
+              category.contains(query);
+        }).toList();
+      }
+    });
+  }
+
+  String? _getMemberProp(Map<String, dynamic> member, String prop) {
+    final user = (member['user'] is Map)
+        ? member['user'] as Map<String, dynamic>
+        : null;
+    if (prop == 'displayName') {
+      return user?['name'] ??
+          user?['display_name'] ??
+          user?['full_name'] ??
+          member['name'] ??
+          member['display_name'] ??
+          member['full_name']?.toString();
+    }
+    if (prop == 'profilePhotoUrl') {
+      return user?['profile_photo_url'] ??
+          user?['avatar'] ??
+          member['profile_photo_url'] ??
+          member['avatar']?.toString();
+    }
+    if (prop == 'companyName') {
+      return user?['company_name'] ??
+          user?['company'] ??
+          member['company_name'] ??
+          member['company']?.toString();
+    }
+    if (prop == 'designation') {
+      return user?['designation'] ??
+          user?['position'] ??
+          member['designation'] ??
+          member['position'] ??
+          member['business_type']?.toString();
+    }
+    if (prop == 'cityName') {
+      final cityVal =
+          user?['city'] ??
+          member['city'] ??
+          user?['city_name'] ??
+          member['city_name'];
+      if (cityVal is Map) {
+        return cityVal['name']?.toString() ?? cityVal['city_name']?.toString();
+      }
+      return cityVal?.toString();
+    }
+    if (prop == 'category') {
+      final cats = user?['categories'] ?? member['categories'];
+      if (cats is List && cats.isNotEmpty) {
+        final List<String> segments = [];
+        final cat = cats.first;
+        if (cat is Map) {
+          if (cat['level1_category']?['name'] != null) {
+            segments.add(cat['level1_category']['name'].toString());
+          }
+          if (cat['level2_category']?['name'] != null) {
+            segments.add(cat['level2_category']['name'].toString());
+          }
+        }
+        if (segments.isNotEmpty) return segments.join(' > ');
+      }
+      return user?['category'] ?? member['category']?.toString();
+    }
+    return null;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: MediaQuery.of(context).size.height * 0.85,
+      padding: EdgeInsets.only(
+        bottom: MediaQuery.of(context).viewInsets.bottom,
+      ),
+      child: Column(
+        children: [
+          // Drag Handle & Header
+          const SizedBox(height: 8),
+          Container(
+            width: 40,
+            height: 4,
+            decoration: BoxDecoration(
+              color: Colors.grey[300],
+              borderRadius: BorderRadius.circular(2),
+            ),
+          ),
+          const SizedBox(height: 16),
+          const Text(
+            'Select a Peer',
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.bold,
+              color: AppColor.textHeading,
+            ),
+          ),
+          const SizedBox(height: 16),
+
+          // Search Field
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16.0),
+            child: TextField(
+              controller: _searchController,
+              autofocus: true,
+              decoration: InputDecoration(
+                hintText: 'Search by Name, Company, City, Category...',
+                prefixIcon: const Icon(
+                  Icons.search,
+                  color: AppColor.iconSecondary,
+                ),
+                suffixIcon: _searchController.text.isNotEmpty
+                    ? IconButton(
+                        icon: const Icon(
+                          Icons.clear,
+                          color: AppColor.iconSecondary,
+                        ),
+                        onPressed: () => _searchController.clear(),
+                      )
+                    : null,
+                filled: true,
+                fillColor: AppColor.backgroundSecondary,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide.none,
+                ),
+                contentPadding: const EdgeInsets.symmetric(vertical: 12),
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+
+          // Members List
+          Expanded(
+            child: _filteredMembers.isEmpty
+                ? const Center(
+                    child: Text(
+                      'No members found',
+                      style: TextStyle(
+                        color: AppColor.textSecondary,
+                        fontSize: 15,
+                      ),
+                    ),
+                  )
+                : ListView.builder(
+                    itemCount: _filteredMembers.length,
+                    itemBuilder: (context, index) {
+                      final member = _filteredMembers[index];
+                      final displayName =
+                          _getMemberProp(member, 'displayName') ?? 'Unknown';
+                      final profilePhotoUrl = _getMemberProp(
+                        member,
+                        'profilePhotoUrl',
+                      );
+                      final companyName = _getMemberProp(member, 'companyName');
+                      final designation = _getMemberProp(member, 'designation');
+                      final cityName = _getMemberProp(member, 'cityName');
+                      final category = _getMemberProp(member, 'category');
+
+                      String desc = '';
+                      if (designation != null && designation.isNotEmpty) {
+                        desc += designation;
+                      }
+                      if (companyName != null && companyName.isNotEmpty) {
+                        if (desc.isNotEmpty) desc += ' at ';
+                        desc += companyName;
+                      }
+
+                      return InkWell(
+                        onTap: () {
+                          widget.onSelect(member);
+                          Navigator.pop(context);
+                        },
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 12,
+                          ),
+                          decoration: const BoxDecoration(
+                            border: Border(
+                              bottom: BorderSide(
+                                color: Color(0xFFF3F4F6),
+                                width: 1,
+                              ),
+                            ),
+                          ),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              AppAvatarSizes.createWithFallback(
+                                imageUrl: profilePhotoUrl,
+                                userName: displayName,
+                                size: AppAvatarSizes.medium,
+                                backgroundColor: AppColor.primary,
+                                initialsTextColor: Colors.white,
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      displayName.toUpperCase(),
+                                      style: TextStyle(
+                                        color: AppColor.textPrimary,
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 4),
+                                    if (desc.isNotEmpty)
+                                      Text(
+                                        desc,
+                                        style: TextStyle(
+                                          color: AppColor.textSecondary,
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.w500,
+                                        ),
+                                      ),
+                                    if (cityName != null &&
+                                        cityName.isNotEmpty) ...[
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        cityName,
+                                        style: TextStyle(
+                                          color: AppColor.textSecondary,
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.w500,
+                                        ),
+                                      ),
+                                    ],
+                                    if (category != null &&
+                                        category.isNotEmpty) ...[
+                                      const SizedBox(height: 4),
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 8,
+                                          vertical: 2,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: AppColor.primaryUltraLight,
+                                          borderRadius: BorderRadius.circular(
+                                            4,
+                                          ),
+                                        ),
+                                        child: Text(
+                                          category,
+                                          style: const TextStyle(
+                                            fontSize: 10,
+                                            fontWeight: FontWeight.w600,
+                                            color: AppColor.primary,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+          ),
+        ],
+      ),
     );
   }
 }

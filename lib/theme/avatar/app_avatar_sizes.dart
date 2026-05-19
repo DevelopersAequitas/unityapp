@@ -80,6 +80,7 @@ class AppAvatarSizes {
     double? size,
     Widget? child,
     Color? backgroundColor,
+    Color? initialsTextColor,
     String? userName,
   }) {
     final radius = size ?? medium;
@@ -89,6 +90,8 @@ class AppAvatarSizes {
       userName: userName,
       size: radius * 2,
       showRank: false,
+      backgroundColor: backgroundColor,
+      initialsTextColor: initialsTextColor,
     );
   }
 }

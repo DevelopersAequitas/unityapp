@@ -141,7 +141,7 @@ class _TestimonialFormScreenState extends State<TestimonialFormScreen> {
       _currentUserId = await _getCurrentUserId();
 
       final apiService = ApiService();
-      final response = await apiService.get('/members', requiresAuth: true);
+      final response = await apiService.get('/members?per_page=1000', requiresAuth: true);
 
       if (response.statusCode == 200 || response.statusCode == 201) {
         try {
