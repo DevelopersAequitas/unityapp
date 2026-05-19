@@ -16,7 +16,6 @@ import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/widgets/peer_details_tile.dart';
 import 'package:unity/features/profile/presentation/screens/member_profile_screen.dart';
 import 'package:unity/features/peers/presentation/screens/peers_list_screen.dart';
-import 'package:unity/features/geo_nearby/presentation/screens/geo_nearby_screen.dart';
 import 'package:unity/screen/chat_screen.dart';
 import 'package:unity/features/peers/presentation/screens/matches_screen.dart';
 import 'package:unity/widgets/shimmer/peer_list_shimmer.dart';

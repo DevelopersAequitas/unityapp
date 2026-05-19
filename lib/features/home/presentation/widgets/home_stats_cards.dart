@@ -27,8 +27,9 @@ class HomeStatsCards extends StatelessWidget {
               isLeft: true,
               title: 'Lives Impacted',
               value: NumberFormat.decimalPattern('en_us').format(livesImpacted),
-              icon: Icons.workspace_premium_rounded,
-              color: AppColor.buttonbackgroundcolor,
+              icon: Icons.person,
+
+              color: AppColor.primary,
               onTap: () => Navigator.push(
                 context,
                 MaterialPageRoute(

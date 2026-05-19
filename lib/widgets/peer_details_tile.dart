@@ -60,7 +60,8 @@ class _PeerDetailsTileState extends State<PeerDetailsTile> {
   void _initLocalState() {
     _isFollowing = widget.isFollowing;
     _isConnected = widget.isConnected;
-    _isPending = widget.connectButtonText?.toLowerCase() == 'pending' ||
+    _isPending =
+        widget.connectButtonText?.toLowerCase() == 'pending' ||
         widget.connectButtonText?.toLowerCase() == 'requested';
   }
 
@@ -101,13 +102,16 @@ class _PeerDetailsTileState extends State<PeerDetailsTile> {
 
   @override
   Widget build(BuildContext context) {
-    final displayName = _getProp(widget.member, 'displayName') ?? 'Unity Member';
+    final displayName =
+        _getProp(widget.member, 'displayName') ?? 'Unity Member';
     final avatarUrl = _getProp(widget.member, 'profilePhotoUrl') ?? '';
     final companyName = _getProp(widget.member, 'companyName');
     final designation = _getProp(widget.member, 'designation');
     final category = _getProp(widget.member, 'category');
-    final city = _getProp(widget.member, 'cityName') ?? _getProp(widget.member, 'city');
-    final profileMatch = _getProp(widget.member, 'profileMatch') as ProfileMatchModel?;
+    final city =
+        _getProp(widget.member, 'cityName') ?? _getProp(widget.member, 'city');
+    final profileMatch =
+        _getProp(widget.member, 'profileMatch') as ProfileMatchModel?;
 
     final memberId = _getProp(widget.member, 'id') ?? '';
 
@@ -201,9 +205,9 @@ class _PeerDetailsTileState extends State<PeerDetailsTile> {
                               ),
                               const SizedBox(width: 6),
                               const Icon(
-                                Icons.star,
-                                color: Color(0xFFF59E0B), // Amber-500
-                                size: 14,
+                                Icons.person,
+                                color: AppColor.primary,
+                                size: 18,
                               ),
                               const SizedBox(width: 2),
                               Text(
@@ -211,7 +215,7 @@ class _PeerDetailsTileState extends State<PeerDetailsTile> {
                                 style: const TextStyle(
                                   fontSize: 12.5,
                                   fontWeight: FontWeight.bold,
-                                  color: Color(0xFFF59E0B),
+                                  color: AppColor.primary,
                                 ),
                               ),
                             ],
@@ -268,18 +272,20 @@ class _PeerDetailsTileState extends State<PeerDetailsTile> {
                             onTap: _isConnected
                                 ? widget.onMessageTap
                                 : (_isPending
-                                    ? null
-                                    : () {
-                                        setState(() {
-                                          _isPending = true;
-                                        });
-                                        widget.onConnectTap?.call();
-                                      }),
+                                      ? null
+                                      : () {
+                                          setState(() {
+                                            _isPending = true;
+                                          });
+                                          widget.onConnectTap?.call();
+                                        }),
                           ),
                           const SizedBox(height: 8),
                           // Bottom Action Button (Follow / Like)
                           _buildCircularButton(
-                            icon: _isFollowing ? Icons.thumb_up : Iconsax.like_1,
+                            icon: _isFollowing
+                                ? Icons.thumb_up
+                                : Iconsax.like_1,
                             color: const Color(0xFF8B5CF6), // Follow purple
                             bgColor: const Color(
                               0xFFF5F3FF,
@@ -303,7 +309,10 @@ class _PeerDetailsTileState extends State<PeerDetailsTile> {
                 ),
 
                 // If a custom action is provided (like Incoming Request Accept/Decline), render it here!
-                if (widget.action != null) ...[const SizedBox(height: 12), widget.action!],
+                if (widget.action != null) ...[
+                  const SizedBox(height: 12),
+                  widget.action!,
+                ],
               ],
             ),
           ),
