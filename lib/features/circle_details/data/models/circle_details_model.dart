@@ -189,6 +189,7 @@ class CircleMemberModel extends CircleMemberEntity {
     super.designation,
     super.companyName,
     super.category,
+    super.lifeImpactedCount,
   });
 
   factory CircleMemberModel.fromJson(Map<String, dynamic> json) {
@@ -206,13 +207,17 @@ class CircleMemberModel extends CircleMemberEntity {
         if (cat is Map) {
           final List<String> segments = [];
           final l1 = cat['level1_category'];
-          if (l1 is Map && l1['name'] != null) segments.add(l1['name'].toString());
+          if (l1 is Map && l1['name'] != null)
+            segments.add(l1['name'].toString());
           final l2 = cat['level2_category'];
-          if (l2 is Map && l2['name'] != null) segments.add(l2['name'].toString());
+          if (l2 is Map && l2['name'] != null)
+            segments.add(l2['name'].toString());
           final l3 = cat['level3_category'];
-          if (l3 is Map && l3['name'] != null) segments.add(l3['name'].toString());
+          if (l3 is Map && l3['name'] != null)
+            segments.add(l3['name'].toString());
           final l4 = cat['level4_category'];
-          if (l4 is Map && l4['name'] != null) segments.add(l4['name'].toString());
+          if (l4 is Map && l4['name'] != null)
+            segments.add(l4['name'].toString());
           if (segments.isNotEmpty) paths.add(segments.join(' > '));
         }
       }
@@ -226,7 +231,8 @@ class CircleMemberModel extends CircleMemberEntity {
     String? findCity(dynamic data) {
       if (data == null) return null;
       if (data is Map) {
-        final val = data['name'] ??
+        final val =
+            data['name'] ??
             data['cityName'] ??
             data['city_name'] ??
             data['display_name'] ??
@@ -250,7 +256,8 @@ class CircleMemberModel extends CircleMemberEntity {
       return null;
     }
 
-    cityName = findCity(json['city']) ??
+    cityName =
+        findCity(json['city']) ??
         findCity(user['city']) ??
         findCity(profile != null ? profile['city'] : null) ??
         findCity(json['location']) ??
@@ -259,7 +266,8 @@ class CircleMemberModel extends CircleMemberEntity {
         findCity(json['city_name']) ??
         findCity(user['city_name']);
 
-    String? countryName = findCity(json['country']) ??
+    String? countryName =
+        findCity(json['country']) ??
         findCity(user['country']) ??
         findCity(profile != null ? profile['country'] : null);
 
@@ -281,11 +289,25 @@ class CircleMemberModel extends CircleMemberEntity {
             return word[0].toUpperCase() + word.substring(1).toLowerCase();
           })
           .join(' ');
-          
+
       if (cityName != null && cityName.isNotEmpty) {
         cityName = '$cityName, $countryName';
       } else {
         cityName = countryName;
+      }
+    }
+
+    int? lifeImpactedCount;
+    final rawLifeImpacted =
+        user['life_impacted_count'] ??
+        user['lifeImpactedCount'] ??
+        json['life_impacted_count'] ??
+        json['lifeImpactedCount'];
+    if (rawLifeImpacted != null) {
+      if (rawLifeImpacted is num) {
+        lifeImpactedCount = rawLifeImpacted.toInt();
+      } else {
+        lifeImpactedCount = int.tryParse(rawLifeImpacted.toString());
       }
     }
 
@@ -300,6 +322,7 @@ class CircleMemberModel extends CircleMemberEntity {
       designation: designation,
       companyName: company,
       category: categoryName,
+      lifeImpactedCount: lifeImpactedCount,
     );
   }
 }

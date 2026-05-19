@@ -165,7 +165,7 @@ class _PeerDetailsTileState extends State<PeerDetailsTile> {
           onTap: widget.onTap,
           borderRadius: BorderRadius.circular(16),
           child: Padding(
-            padding: const EdgeInsets.all(14.0),
+            padding: const EdgeInsets.all(8.0),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -191,15 +191,13 @@ class _PeerDetailsTileState extends State<PeerDetailsTile> {
                               Flexible(
                                 child: Text(
                                   displayName.toUpperCase(),
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 14,
                                     fontWeight: FontWeight.w500,
-                                    color: Color(
-                                      0xFF1E293B,
-                                    ), // Dark text slate-800
-                                    letterSpacing: 0.2,
+                                    color: AppColor.textPrimary,
+                                    // letterSpacing: 0.2,
                                   ),
-                                  maxLines: 1,
+                                  maxLines: 2,
                                   overflow: TextOverflow.ellipsis,
                                 ),
                               ),
@@ -213,8 +211,8 @@ class _PeerDetailsTileState extends State<PeerDetailsTile> {
                               Text(
                                 '$lifeImpactedCount',
                                 style: const TextStyle(
-                                  fontSize: 12.5,
-                                  fontWeight: FontWeight.bold,
+                                  fontSize: 13,
+                                  // fontWeight: FontWeight.bold,
                                   color: AppColor.primary,
                                 ),
                               ),
@@ -226,11 +224,11 @@ class _PeerDetailsTileState extends State<PeerDetailsTile> {
                             Text(
                               cityText,
                               style: const TextStyle(
-                                fontSize: 12,
+                                fontSize: 13,
                                 color: Color(0xFF64748B), // Slate-500
                                 fontWeight: FontWeight.w500,
                               ),
-                              maxLines: 1,
+                              maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                             ),
                             const SizedBox(height: 4),
@@ -240,11 +238,11 @@ class _PeerDetailsTileState extends State<PeerDetailsTile> {
                           Text(
                             descText,
                             style: const TextStyle(
-                              fontSize: 12,
+                              fontSize: 13,
                               color: Color(0xFF64748B),
-                              height: 1.35,
+                              // height: 1.35,
                             ),
-                            maxLines: 2,
+                            maxLines: 4,
                             overflow: TextOverflow.ellipsis,
                           ),
                         ],

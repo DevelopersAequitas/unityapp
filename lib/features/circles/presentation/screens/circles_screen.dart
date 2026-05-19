@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:iconsax/iconsax.dart';
+import 'package:unity/shared_widgets/shared_app_bar.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/screen/main_layout_screen.dart';
@@ -144,36 +145,27 @@ class _CirclesScreenState extends State<CirclesScreen>
   }
 
   PreferredSizeWidget _buildAppBar() {
-    return AppBar(
-      backgroundColor: AppColor.background,
-      elevation: 0,
-      title: _isSearching
-          ? _buildSearchField()
-          : Text(
-              'Circles',
-              style: AppTypography.h3.copyWith(
-                color: AppColor.textPrimary,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-      actions: [
-        // IconButton(
-        //   onPressed: () {
-        //     setState(() {
-        //       _isSearching = !_isSearching;
-        //       if (!_isSearching) {
-        //         _searchController.clear();
-        //       }
-        //     });
-        //   },
-        //   icon: Icon(
-        //     _isSearching ? Iconsax.close_circle : Iconsax.search_normal_1,
-        //     color: _isSearching ? AppColor.error : AppColor.textPrimary,
-        //     size: 24,
-        //   ),
-        // ),
-        const SizedBox(width: 8),
-      ],
+    return SharedAppBar(
+      useRoundedCorners: false,
+      titleText: 'Circles',
+      // actions: [
+      //   // IconButton(
+      //   //   onPressed: () {
+      //   //     setState(() {
+      //   //       _isSearching = !_isSearching;
+      //   //       if (!_isSearching) {
+      //   //         _searchController.clear();
+      //   //       }
+      //   //     });
+      //   //   },
+      //   //   icon: Icon(
+      //   //     _isSearching ? Iconsax.close_circle : Iconsax.search_normal_1,
+      //   //     color: _isSearching ? AppColor.error : AppColor.textPrimary,
+      //   //     size: 24,
+      //   //   ),
+      //   // ),
+      //   const SizedBox(width: 8),
+      // ],
     );
   }
 

@@ -38,11 +38,30 @@ target 'Runner' do
 end
 
 post_install do |installer|
+  # Fix Zoho CFBundleIdentifier Collision by removing duplicate nested ZIAMCryptKit frameworks
+  zdp_core_path = File.join(installer.sandbox.root, 'ZohoDeskPortalCore', 'ZohoDeskPortalCore.xcframework')
+  if Dir.exist?(zdp_core_path)
+    ['ios-arm64', 'ios-arm64_x86_64-simulator'].each do |arch|
+      nested_fw = File.join(zdp_core_path, arch, 'ZohoDeskPortalCore.framework', 'Frameworks', 'ZIAMCryptKit.framework')
+      if Dir.exist?(nested_fw)
+        puts "Deleting duplicate nested framework: #{nested_fw}"
+        FileUtils.rm_rf(nested_fw)
+      end
+    end
+    nested_fw_catalyst = File.join(zdp_core_path, 'ios-arm64_x86_64-maccatalyst', 'ZohoDeskPortalCore.framework', 'Versions', 'A', 'Frameworks', 'ZIAMCryptKit.framework')
+    if Dir.exist?(nested_fw_catalyst)
+      puts "Deleting duplicate nested catalyst framework: #{nested_fw_catalyst}"
+      FileUtils.rm_rf(nested_fw_catalyst)
+    end
+  end
+
   installer.pods_project.targets.each do |target|
     flutter_additional_ios_build_settings(target)
     
     # Ensure dSYM files are generated and preserved for all targets
     target.build_configurations.each do |config|
+      # Force deployment target to match 15.0
+      config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '15.0'
       # Preserve debugging symbols for all frameworks
       config.build_settings['GCC_GENERATE_DEBUGGING_SYMBOLS'] = 'YES'
       config.build_settings['DEBUG_INFORMATION_FORMAT'] = 'dwarf-with-dsym'

@@ -18,18 +18,18 @@ class CircleInfoSection extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(color: AppColor.cardBorder, width: 1),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
-            blurRadius: 16,
-            offset: const Offset(0, 4),
-          ),
-        ],
+        // boxShadow: [
+        //   BoxShadow(
+        //     color: Colors.black.withValues(alpha: 0.04),
+        //     blurRadius: 16,
+        //     offset: const Offset(0, 4),
+        //   ),
+        // ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -44,7 +44,7 @@ class CircleInfoSection extends StatelessWidget {
                 ),
                 child: Icon(icon, size: 20, color: AppColor.primary),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: 8),
               Text(
                 title,
                 style: AppTypography.titleSmall.copyWith(
@@ -54,7 +54,7 @@ class CircleInfoSection extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 8),
           ...children,
         ],
       ),
@@ -88,7 +88,7 @@ class CircleDetailInfoRow extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: 0),
           Expanded(
             child: Text(
               value,
@@ -131,20 +131,23 @@ class CircleLeadershipDetail extends StatelessWidget {
             letterSpacing: 0.5,
           ),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 0),
         Text(
-          name.isNotEmpty ? name : 'TBA',
-          style: AppTypography.titleSmall.copyWith(
-            color: AppColor.textHeading,
-            fontWeight: FontWeight.w600,
+          name.isNotEmpty ? name.toUpperCase() : '',
+          style: TextStyle(
+            color: AppColor.textPrimary,
+            fontWeight: FontWeight.w500,
+            fontSize: 16,
           ),
         ),
         if (company.isNotEmpty || city.isNotEmpty) ...[
           const SizedBox(height: 4),
           Text(
             '${company.isNotEmpty ? company : ''}${company.isNotEmpty && city.isNotEmpty ? ' • ' : ''}${city.isNotEmpty ? city : ''}',
-            style: AppTypography.bodySmall.copyWith(
+            style: TextStyle(
               color: AppColor.textSecondary,
+              fontWeight: FontWeight.w500,
+              fontSize: 14,
             ),
           ),
         ],

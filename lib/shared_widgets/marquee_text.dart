@@ -13,7 +13,7 @@ class MarqueeText extends StatefulWidget {
   const MarqueeText({
     super.key,
     required this.text,
-    required this.style,
+    required this.style,  
     this.scrollDuration = const Duration(milliseconds: 3000),
     this.pauseDuration = const Duration(milliseconds: 1500),
     this.stepOffset = 50.0,

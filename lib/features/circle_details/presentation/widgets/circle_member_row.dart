@@ -69,7 +69,10 @@ class CircleMembersAvatarRow extends StatelessWidget {
                       ),
                     );
                   },
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 4,
+                  ),
                   title: Text(
                     'View $remaining more members',
                     style: AppTypography.bodySmall.copyWith(
@@ -86,8 +89,12 @@ class CircleMembersAvatarRow extends StatelessWidget {
               }
               final member = members[index];
               final subtitleText = [
-                if (member.designation != null && member.designation!.isNotEmpty) member.designation!,
-                if (member.companyName != null && member.companyName!.isNotEmpty) member.companyName!,
+                if (member.designation != null &&
+                    member.designation!.isNotEmpty)
+                  member.designation!,
+                if (member.companyName != null &&
+                    member.companyName!.isNotEmpty)
+                  member.companyName!,
               ].join(' • ');
 
               return ListTile(
@@ -95,7 +102,9 @@ class CircleMembersAvatarRow extends StatelessWidget {
                   if (!isJoined) {
                     ScaffoldMessenger.of(context).showSnackBar(
                       const SnackBar(
-                        content: Text('Join the circle to view member profiles.'),
+                        content: Text(
+                          'Join the circle to view member profiles.',
+                        ),
                         backgroundColor: AppColor.buttonbackgroundcolor,
                       ),
                     );
@@ -104,11 +113,15 @@ class CircleMembersAvatarRow extends StatelessWidget {
                   Navigator.push(
                     context,
                     MaterialPageRoute(
-                      builder: (context) => MemberProfileScreen(memberId: member.id),
+                      builder: (context) =>
+                          MemberProfileScreen(memberId: member.id),
                     ),
                   );
                 },
-                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 8,
+                  vertical: 0,
+                ),
                 leading: UserStatusAvatar(
                   userId: member.id,
                   avatarUrl: member.avatar,
@@ -116,14 +129,40 @@ class CircleMembersAvatarRow extends StatelessWidget {
                   size: 44,
                   showRank: false,
                 ),
-                title: Text(
-                  member.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTypography.bodyMedium.copyWith(
-                    fontWeight: FontWeight.w700,
-                    color: AppColor.textHeading,
-                  ),
+                title: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Flexible(
+                      child: Text(
+                        member.name.toUpperCase(),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontWeight: FontWeight.w500,
+                          color: AppColor.textPrimary,
+                          fontSize: 16,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    if (member.lifeImpactedCount != null) ...[
+                      const Icon(
+                        Icons.person,
+                        color: AppColor.primary,
+                        size: 16,
+                      ),
+                      const SizedBox(width: 2),
+
+                      Text(
+                        '${member.lifeImpactedCount}',
+                        style: const TextStyle(
+                          fontSize: 13,
+                          // fontWeight: FontWeight.bold,
+                          color: AppColor.primary,
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
                 subtitle: Padding(
                   padding: const EdgeInsets.only(top: 4.0),
@@ -133,31 +172,47 @@ class CircleMembersAvatarRow extends StatelessWidget {
                       if (subtitleText.isNotEmpty)
                         Text(
                           subtitleText,
-                          maxLines: 1,
+                          maxLines: 2,
                           overflow: TextOverflow.ellipsis,
-                          style: AppTypography.labelSmall.copyWith(
-                            color: AppColor.textPrimary,
+                          style: TextStyle(
+                            color: AppColor.textSecondary,
                             fontWeight: FontWeight.w500,
+                            fontSize: 14,
                           ),
                         ),
-                      if (subtitleText.isNotEmpty && ((member.category != null && member.category!.isNotEmpty) || (member.city != null && member.city!.isNotEmpty)))
+                      if (subtitleText.isNotEmpty &&
+                          ((member.category != null &&
+                                  member.category!.isNotEmpty) ||
+                              (member.city != null && member.city!.isNotEmpty)))
                         const SizedBox(height: 2),
-                      if (member.category != null && member.category!.isNotEmpty)
+                      if (member.category != null &&
+                          member.category!.isNotEmpty)
                         Row(
                           children: [
                             Expanded(
                               child: Text(
-                                member.category!.replaceAll('\n', ' | '),
-                                maxLines: 1,
+                                member.category!
+                                    .split('\n')
+                                    .map((path) => path
+                                        .split(RegExp(r'\s*>\s*'))
+                                        .last
+                                        .trim())
+                                    .where((s) => s.isNotEmpty)
+                                    .join(' | '),
+                                maxLines: 4,
                                 overflow: TextOverflow.ellipsis,
-                                style: AppTypography.captionSmall.copyWith(
+                                style: TextStyle(
                                   color: AppColor.textSecondary,
+                                  fontSize: 13,
                                 ),
                               ),
                             ),
                           ],
                         ),
-                      if (member.category != null && member.category!.isNotEmpty && member.city != null && member.city!.isNotEmpty)
+                      if (member.category != null &&
+                          member.category!.isNotEmpty &&
+                          member.city != null &&
+                          member.city!.isNotEmpty)
                         const SizedBox(height: 2),
                       if (member.city != null && member.city!.isNotEmpty)
                         Row(
@@ -165,10 +220,11 @@ class CircleMembersAvatarRow extends StatelessWidget {
                             Expanded(
                               child: Text(
                                 member.city!,
-                                maxLines: 1,
+                                maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
-                                style: AppTypography.captionSmall.copyWith(
+                                style: TextStyle(
                                   color: AppColor.textSecondary,
+                                  fontSize: 13,
                                 ),
                               ),
                             ),

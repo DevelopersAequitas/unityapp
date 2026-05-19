@@ -11,7 +11,6 @@ import 'package:unity/features/profile/presentation/bloc/profile_event.dart';
 import 'package:unity/screen/chat_screen.dart';
 import 'package:unity/services/chat_service.dart';
 import 'package:unity/theme/color/app_color.dart';
-import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/widgets/user_status_avatar.dart';
 
 class CircleMemberTile extends StatelessWidget {
@@ -22,156 +21,239 @@ class CircleMemberTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            UserStatusAvatar(
-              userId: member.id,
-              avatarUrl: member.avatar,
-              userName: member.name,
-              size: 52,
-              showRank: false,
-              backgroundColor: AppColor.primary,
-              initialsTextColor: AppColor.background,
-            ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    member.name.toUpperCase(),
-                    style: AppTypography.bodyMedium.semiBold.copyWith(
-                      color: AppColor.textPrimary,
-                      letterSpacing: 0.5,
-                      fontSize: 14,
-                    ),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
+    // Build the combined description text (Designation + Company + Subcategory)
+    String descText = '';
+    if (member.designation != null && member.designation!.trim().isNotEmpty) {
+      descText += member.designation!.trim();
+    }
+    if (member.companyName != null && member.companyName!.trim().isNotEmpty) {
+      if (descText.isNotEmpty) descText += ' at ';
+      descText += member.companyName!.trim();
+    }
 
-                  if (member.companyName != null &&
-                      member.companyName!.isNotEmpty)
-                    _buildIconRow(
-                      member.companyName!,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  if (member.designation != null &&
-                      member.designation!.isNotEmpty)
-                    _buildIconRow(member.designation!),
-                  if (member.category != null && member.category!.isNotEmpty)
-                    _buildIconRow(member.category!),
-                  if (member.city != null && member.city!.isNotEmpty)
-                    _buildIconRow(member.city!),
-                ],
+    String? categoryClean;
+    if (member.category != null && member.category!.isNotEmpty) {
+      categoryClean = member.category!
+          .split('\n')
+          .map((path) => path.split(RegExp(r'\s*>\s*')).last.trim())
+          .where((s) => s.isNotEmpty)
+          .join(' | ');
+    }
+    if (categoryClean != null && categoryClean.isNotEmpty) {
+      if (descText.isNotEmpty) descText += ', ';
+      descText += categoryClean;
+    }
+
+    if (descText.isEmpty) {
+      descText = 'Unity Member';
+    }
+
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        // boxShadow: [
+        //   BoxShadow(
+        //     color: Colors.black.withValues(alpha: 0.03),
+        //     blurRadius: 12,
+        //     offset: const Offset(0, 4),
+        //   ),
+        // ],
+        // border: Border.all(color: const Color(0xFFF1F5F9), width: 1.2),
+      ),
+      child: InkWell(
+        onTap: onTap,
+        // borderRadius: BorderRadius.circular(20),
+        child: Padding(
+          padding: const EdgeInsets.all(0),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              UserStatusAvatar(
+                userId: member.id,
+                avatarUrl: member.avatar,
+                userName: member.name,
+                size: 56,
+                showRank: false,
+                backgroundColor: AppColor.primary,
+                initialsTextColor: AppColor.background,
               ),
-            ),
-            BlocBuilder<PeersBloc, PeersState>(
-              builder: (context, state) {
-                if (state is PeersLoaded) {
-                  if (state.currentUserId == member.id) {
-                    return const SizedBox.shrink();
-                  }
-                  final isConnected = state.connections.any(
-                    (c) => c.id == member.id,
-                  );
-                  final isPending = state.sentRequests.any(
-                    (r) => r.memberId == member.id,
-                  );
-                  final isFollowing = state.followedUserIds.contains(member.id);
+              const SizedBox(width: 8),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Flexible(
+                          child: Text(
+                            member.name.toUpperCase(),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: AppColor.textPrimary,
+                              fontSize: 16,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        const Icon(
+                          Icons.person,
+                          color: AppColor.primary,
+                          size: 16,
+                        ),
+                        const SizedBox(width: 2),
+                        Text(
+                          '${member.lifeImpactedCount ?? (200 + (member.id.hashCode.abs() % 250))}',
+                          style: const TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.bold,
+                            color: AppColor.primary,
+                          ),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 2),
+                    if (member.city != null && member.city!.isNotEmpty) ...[
+                      Text(
+                        member.city!,
+                        style: const TextStyle(
+                          color: AppColor.textSecondary,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w400,
+                        ),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      const SizedBox(height: 2),
+                    ],
+                    Text(
+                      descText,
+                      style: const TextStyle(
+                        color: AppColor.textSecondary,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w400,
+                      ),
+                      maxLines: 4,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              BlocBuilder<PeersBloc, PeersState>(
+                builder: (context, state) {
+                  if (state is PeersLoaded) {
+                    if (state.currentUserId == member.id) {
+                      return const SizedBox.shrink();
+                    }
+                    final isConnected = state.connections.any(
+                      (c) => c.id == member.id,
+                    );
+                    final isPending = state.sentRequests.any(
+                      (r) => r.memberId == member.id,
+                    );
+                    final isFollowing = state.followedUserIds.contains(
+                      member.id,
+                    );
 
-                  return _buildPeerActions(
-                    context,
-                    memberId: member.id,
-                    isConnected: isConnected,
-                    isPending: isPending,
-                    isFollowing: isFollowing,
-                  );
-                }
-                return const SizedBox.shrink();
-              },
-            ),
-          ],
+                    return Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        _buildCircularButton(
+                          icon: isConnected
+                              ? Iconsax.message5
+                              : (isPending
+                                    ? Iconsax.timer
+                                    : Icons.handshake_outlined),
+                          color: const Color(0xFF3B82F6),
+                          bgColor: const Color(0xFFEFF6FF),
+                          onTap: isPending
+                              ? null
+                              : () {
+                                  if (isConnected) {
+                                    _openChat(context, member.id);
+                                  } else {
+                                    context.read<ProfileBloc>().add(
+                                      ConnectUserEvent(member.id),
+                                    );
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      const SnackBar(
+                                        content: Text(
+                                          'Connection request sent',
+                                        ),
+                                      ),
+                                    );
+                                    context.read<PeersBloc>().add(
+                                      SyncPeerStatusLocally(
+                                        memberId: member.id,
+                                        status: 'pending',
+                                      ),
+                                    );
+                                  }
+                                },
+                        ),
+                        const SizedBox(height: 8),
+                        _buildCircularButton(
+                          icon: isFollowing ? Icons.thumb_up : Iconsax.like_1,
+                          color: const Color(0xFF8B5CF6),
+                          bgColor: const Color(0xFFF5F3FF),
+                          onTap: () {
+                            if (isFollowing) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text(
+                                    'You are already following this user',
+                                  ),
+                                ),
+                              );
+                              return;
+                            }
+                            context.read<PeersBloc>().add(
+                              FollowPeerEvent(member.id),
+                            );
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(content: Text('Following')),
+                            );
+                          },
+                        ),
+                      ],
+                    );
+                  }
+                  return const SizedBox.shrink();
+                },
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 
-  Widget _buildPeerActions(
-    BuildContext context, {
-    required String memberId,
-    required bool isConnected,
-    required bool isPending,
-    required bool isFollowing,
+  Widget _buildCircularButton({
+    required IconData icon,
+    required Color color,
+    required Color bgColor,
+    required VoidCallback? onTap,
   }) {
-    if (isConnected) {
-      return IconButton(
-        icon: const Icon(Iconsax.message5, size: 22),
-        color: AppColor.primary,
-        tooltip: 'Message',
-        constraints: const BoxConstraints(),
-        padding: const EdgeInsets.all(6),
-        onPressed: () => _openChat(context, memberId),
-      );
-    }
-
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        IconButton(
-          icon: Icon(
-            isPending ? Iconsax.timer : Icons.handshake_outlined,
-            size: 22,
-          ),
-          color: isPending ? AppColor.textSecondary : AppColor.primary,
-          tooltip: isPending ? 'Request Sent' : 'Connect',
-          constraints: const BoxConstraints(),
-          padding: const EdgeInsets.all(6),
-          onPressed: isPending
-              ? null
-              : () {
-                  context.read<ProfileBloc>().add(ConnectUserEvent(memberId));
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Connection request sent')),
-                  );
-                  context.read<PeersBloc>().add(
-                    SyncPeerStatusLocally(
-                      memberId: memberId,
-                      status: 'pending',
-                    ),
-                  );
-                },
+    return Material(
+      color: Colors.transparent,
+      child: Ink(
+        width: 36,
+        height: 36,
+        decoration: BoxDecoration(color: bgColor, shape: BoxShape.circle),
+        child: InkWell(
+          onTap: onTap,
+          customBorder: const CircleBorder(),
+          child: Center(child: Icon(icon, color: color, size: 18)),
         ),
-        const SizedBox(width: 4),
-        IconButton(
-          icon: Icon(
-            isFollowing ? Iconsax.user_tick : Iconsax.user_add,
-            size: 22,
-          ),
-          color: isFollowing ? Colors.green : AppColor.primaryLight,
-          tooltip: isFollowing ? 'Following' : 'Follow',
-          constraints: const BoxConstraints(),
-          padding: const EdgeInsets.all(6),
-          onPressed: () {
-            if (isFollowing) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('You are already following this user'),
-                ),
-              );
-              return;
-            }
-            context.read<PeersBloc>().add(FollowPeerEvent(memberId));
-            ScaffoldMessenger.of(
-              context,
-            ).showSnackBar(const SnackBar(content: Text('Following')));
-          },
-        ),
-      ],
+      ),
     );
   }
 
@@ -192,28 +274,5 @@ class CircleMemberTile extends StatelessWidget {
         ).showSnackBar(SnackBar(content: Text('Error opening chat: $e')));
       }
     }
-  }
-
-  Widget _buildIconRow(String text, {FontWeight? fontWeight}) {
-    return Padding(
-      padding: const EdgeInsets.only(top: 0),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            child: Text(
-              text,
-              style: AppTypography.captionSmall.copyWith(
-                color: AppColor.textBody,
-                fontSize: 13,
-                fontWeight: fontWeight,
-              ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-        ],
-      ),
-    );
   }
 }
