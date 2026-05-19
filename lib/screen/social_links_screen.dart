@@ -43,8 +43,6 @@ class _SocialLinksScreenState extends State<SocialLinksScreen> {
 
     double scaleFor(double base) => base * (width / 375).clamp(0.85, 1.3);
     final double padding = scaleFor(16);
-    final double titleFontSize = scaleFor(18);
-    final double descriptionFontSize = scaleFor(14);
     final double buttonFontSize = scaleFor(16);
 
     return Scaffold(

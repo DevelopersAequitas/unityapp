@@ -136,13 +136,13 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
     if (result['success'] == true) {
       final model = ProfileModel.fromJson(result['data'], isOwnProfile: true);
       _cachedProfile = model;
-      
+
       // Persist referral code if present
       if (model.referralCode != null && model.referralCode!.isNotEmpty) {
         final prefs = await SharedPreferences.getInstance();
         await prefs.setString('referral_code', model.referralCode!);
       }
-      
+
       return model;
     }
     throw Exception('Failed to fetch profile: ${result['error']}');
@@ -367,12 +367,12 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
       final payload = data['data'];
       String? code;
       if (payload is Map) {
-        code = payload['referral_code']?.toString() ??
-            payload['code']?.toString();
+        code =
+            payload['referral_code']?.toString() ?? payload['code']?.toString();
       } else if (payload != null) {
         code = payload.toString();
       }
-      
+
       if (code != null && code.isNotEmpty) {
         await prefs.setString('referral_code', code);
         return code;
