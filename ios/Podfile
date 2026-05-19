@@ -38,20 +38,20 @@ target 'Runner' do
 end
 
 post_install do |installer|
-  # Fix Zoho CFBundleIdentifier Collision by removing duplicate nested ZIAMCryptKit frameworks
+  # Fix Zoho CFBundleIdentifier Collision and Invalid Bundle by removing duplicate nested Frameworks directories
   zdp_core_path = File.join(installer.sandbox.root, 'ZohoDeskPortalCore', 'ZohoDeskPortalCore.xcframework')
   if Dir.exist?(zdp_core_path)
     ['ios-arm64', 'ios-arm64_x86_64-simulator'].each do |arch|
-      nested_fw = File.join(zdp_core_path, arch, 'ZohoDeskPortalCore.framework', 'Frameworks', 'ZIAMCryptKit.framework')
-      if Dir.exist?(nested_fw)
-        puts "Deleting duplicate nested framework: #{nested_fw}"
-        FileUtils.rm_rf(nested_fw)
+      nested_fw_dir = File.join(zdp_core_path, arch, 'ZohoDeskPortalCore.framework', 'Frameworks')
+      if Dir.exist?(nested_fw_dir)
+        puts "Deleting nested duplicate Frameworks folder: #{nested_fw_dir}"
+        FileUtils.rm_rf(nested_fw_dir)
       end
     end
-    nested_fw_catalyst = File.join(zdp_core_path, 'ios-arm64_x86_64-maccatalyst', 'ZohoDeskPortalCore.framework', 'Versions', 'A', 'Frameworks', 'ZIAMCryptKit.framework')
-    if Dir.exist?(nested_fw_catalyst)
-      puts "Deleting duplicate nested catalyst framework: #{nested_fw_catalyst}"
-      FileUtils.rm_rf(nested_fw_catalyst)
+    nested_fw_catalyst_dir = File.join(zdp_core_path, 'ios-arm64_x86_64-maccatalyst', 'ZohoDeskPortalCore.framework', 'Versions', 'A', 'Frameworks')
+    if Dir.exist?(nested_fw_catalyst_dir)
+      puts "Deleting nested duplicate catalyst Frameworks folder: #{nested_fw_catalyst_dir}"
+      FileUtils.rm_rf(nested_fw_catalyst_dir)
     end
   end
 
