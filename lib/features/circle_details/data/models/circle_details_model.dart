@@ -259,6 +259,10 @@ class CircleMemberModel extends CircleMemberEntity {
         findCity(json['city_name']) ??
         findCity(user['city_name']);
 
+    String? countryName = findCity(json['country']) ??
+        findCity(user['country']) ??
+        findCity(profile != null ? profile['country'] : null);
+
     if (cityName != null && cityName.isNotEmpty) {
       cityName = cityName
           .split(' ')
@@ -267,6 +271,22 @@ class CircleMemberModel extends CircleMemberEntity {
             return word[0].toUpperCase() + word.substring(1).toLowerCase();
           })
           .join(' ');
+    }
+
+    if (countryName != null && countryName.isNotEmpty) {
+      countryName = countryName
+          .split(' ')
+          .map((word) {
+            if (word.isEmpty) return word;
+            return word[0].toUpperCase() + word.substring(1).toLowerCase();
+          })
+          .join(' ');
+          
+      if (cityName != null && cityName.isNotEmpty) {
+        cityName = '$cityName, $countryName';
+      } else {
+        cityName = countryName;
+      }
     }
 
     return CircleMemberModel(

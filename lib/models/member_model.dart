@@ -63,6 +63,15 @@ class MemberListItem {
       }
     }
 
+    String? countryName;
+    if (json['country'] != null) {
+      if (json['country'] is Map) {
+        countryName = json['country']['name']?.toString();
+      } else {
+        countryName = json['country']?.toString();
+      }
+    }
+
     // Handle display_name with fallback to first_name + last_name
     String displayName = json['display_name']?.toString() ?? '';
     if (displayName.isEmpty) {
@@ -81,7 +90,17 @@ class MemberListItem {
     final companyName = StringUtils.capitalizeEachWord(
       json['company_name']?.toString() ?? json['company']?.toString(),
     );
-    final formattedCityName = StringUtils.capitalizeEachWord(cityName);
+    
+    String formattedCityName = StringUtils.capitalizeEachWord(cityName ?? '');
+    String formattedCountryName = StringUtils.capitalizeEachWord(countryName ?? '');
+    
+    if (formattedCountryName.isNotEmpty) {
+      if (formattedCityName.isNotEmpty) {
+        formattedCityName = '$formattedCityName, $formattedCountryName';
+      } else {
+        formattedCityName = formattedCountryName;
+      }
+    }
 
     // Handle profile photo URL - check multiple possible field names
     String? profilePhotoUrl =

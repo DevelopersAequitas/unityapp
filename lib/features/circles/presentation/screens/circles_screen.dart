@@ -157,21 +157,21 @@ class _CirclesScreenState extends State<CirclesScreen>
               ),
             ),
       actions: [
-        IconButton(
-          onPressed: () {
-            setState(() {
-              _isSearching = !_isSearching;
-              if (!_isSearching) {
-                _searchController.clear();
-              }
-            });
-          },
-          icon: Icon(
-            _isSearching ? Iconsax.close_circle : Iconsax.search_normal_1,
-            color: _isSearching ? AppColor.error : AppColor.textPrimary,
-            size: 24,
-          ),
-        ),
+        // IconButton(
+        //   onPressed: () {
+        //     setState(() {
+        //       _isSearching = !_isSearching;
+        //       if (!_isSearching) {
+        //         _searchController.clear();
+        //       }
+        //     });
+        //   },
+        //   icon: Icon(
+        //     _isSearching ? Iconsax.close_circle : Iconsax.search_normal_1,
+        //     color: _isSearching ? AppColor.error : AppColor.textPrimary,
+        //     size: 24,
+        //   ),
+        // ),
         const SizedBox(width: 8),
       ],
     );

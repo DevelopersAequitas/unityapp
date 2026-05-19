@@ -16,6 +16,9 @@ import 'package:unity/features/requirements/presentation/screens/my_requirements
 import 'package:unity/services/chat_service.dart';
 import 'package:unity/features/peers/presentation/screens/my_peers_screen.dart';
 import 'package:intl/intl.dart';
+import 'package:unity/models/circle_model.dart';
+import 'package:unity/screen/circle_group_chat_screen.dart';
+import 'package:unity/screen/circle_leadership_chat_screen.dart';
 import '../bloc/notification_bloc.dart';
 import '../bloc/notification_event.dart';
 import '../bloc/notification_state.dart';
@@ -46,6 +49,20 @@ class _NotificationScreenState extends State<NotificationScreen> {
         ? payload['data']
         : <String, dynamic>{};
 
+    final activityType =
+        (data['activity_type']?.toString() ??
+                payload['activity_type']?.toString() ??
+                '')
+            .trim()
+            .toLowerCase();
+    final notificationType = (payload['notification_type']?.toString() ?? '')
+        .trim()
+        .toLowerCase();
+    final notifiableType = (payload['notifiable_type']?.toString() ?? '')
+        .trim()
+        .toLowerCase();
+    final itemTypeLower = itemType.toLowerCase();
+
     // Mark as read immediately when opened
     if (item.isMessage) {
       final chatId = payload['chat_id']?.toString();
@@ -64,7 +81,40 @@ class _NotificationScreenState extends State<NotificationScreen> {
       );
     }
 
-    if (item.isMessage) {
+    Widget? target;
+
+    // Check if it's a circle-related message
+    final circleId = data['circle_id']?.toString() ?? payload['circle_id']?.toString();
+    
+    if (item.isMessage && circleId != null && circleId.isNotEmpty) {
+      final circleName = data['circle_name']?.toString() ?? payload['circle_name']?.toString() ?? 'Circle';
+      
+      final isLeadership = notificationType.contains('leadership') ||
+          itemTypeLower.contains('leadership') ||
+          notifiableType.contains('leadership') ||
+          activityType.contains('leadership') ||
+          data['chat_type']?.toString().toLowerCase() == 'leadership' ||
+          payload['chat_type']?.toString().toLowerCase() == 'leadership';
+
+      if (isLeadership) {
+        target = CircleLeadershipChatScreen(
+          circle: CircleModel(
+            id: circleId,
+            name: circleName,
+            tagline: '', bannerColor: '', icon: '', memberCount: 0, activityFrequency: '', description: '', activities: const [], members: const [], leaders: const [],
+          ),
+        );
+      } else {
+        target = CircleGroupChatScreen(
+          circle: CircleModel(
+            id: circleId,
+            name: circleName,
+            tagline: '', bannerColor: '', icon: '', memberCount: 0, activityFrequency: '', description: '', activities: const [], members: const [], leaders: const [],
+          ),
+        );
+      }
+    }
+    else if (item.isMessage) {
       final sender = payload['sender'];
       final chatId = payload['chat_id']?.toString();
       final senderId =
@@ -128,25 +178,8 @@ class _NotificationScreenState extends State<NotificationScreen> {
       }
       return;
     }
-
-    final activityType =
-        (data['activity_type']?.toString() ??
-                payload['activity_type']?.toString() ??
-                '')
-            .trim()
-            .toLowerCase();
-    final notificationType = (payload['notification_type']?.toString() ?? '')
-        .trim()
-        .toLowerCase();
-    final notifiableType = (payload['notifiable_type']?.toString() ?? '')
-        .trim()
-        .toLowerCase();
-    final itemTypeLower = itemType.toLowerCase();
-
-    Widget? target;
-
     // Direct match for meeting types
-    if (notificationType.contains('meeting') ||
+    else if (notificationType.contains('meeting') ||
         itemTypeLower.contains('meeting') ||
         notifiableType.contains('meeting') ||
         activityType.contains('meeting') ||

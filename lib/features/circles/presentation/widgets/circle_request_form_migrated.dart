@@ -96,7 +96,7 @@ class _CircleRequestFormMigratedState extends State<CircleRequestFormMigrated> {
                         );
                       },
                       suggestionsCallback: (pattern) {
-                        if (pattern.isEmpty) return [];
+                        if (pattern.isEmpty) return allCircles;
                         final query = pattern.toLowerCase();
                         return allCircles.where((circle) {
                           return circle.name.toLowerCase().contains(query) ||
@@ -117,6 +117,7 @@ class _CircleRequestFormMigratedState extends State<CircleRequestFormMigrated> {
                       },
                       onSelected: (circle) {
                         _typeAheadController.text = circle.name;
+                        FocusScope.of(context).unfocus();
                         context.read<CircleJoinRequestBloc>().add(
                           SelectCircleEvent(circle),
                         );

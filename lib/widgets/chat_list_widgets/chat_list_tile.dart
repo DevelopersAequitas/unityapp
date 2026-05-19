@@ -25,11 +25,12 @@ class ChatListTile extends StatelessWidget {
     const accentBlue = Color(0xFF3B82F6);
 
     final title = user.displayName;
-    final subtitle =
-        chat?.lastMessage?.content ??
-        user.companyName ??
-        user.city ??
-        'Tap to message';
+    
+    final subtitleText = [
+      if (user.designation != null && user.designation!.isNotEmpty) user.designation!,
+      if (user.companyName != null && user.companyName!.isNotEmpty) user.companyName!,
+    ].join(' • ');
+
     final time = chat?.lastMessage?.formattedTime() ?? '';
     final unreadCount = chat?.unreadCount ?? 0;
     final hasUnread = unreadCount > 0;
@@ -39,6 +40,7 @@ class ChatListTile extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             CircleAvatar(
               radius: AppAvatarSizes.large,
@@ -71,13 +73,53 @@ class ChatListTile extends StatelessWidget {
                     ),
                     overflow: TextOverflow.ellipsis,
                   ),
-                  const SizedBox(height: 2),
-                  Text(
-                    subtitle,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTypography.listSubtitle.withColor(textSecondary),
-                  ),
+                  const SizedBox(height: 4),
+                  if (subtitleText.isNotEmpty)
+                    Text(
+                      subtitleText,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.labelSmall.copyWith(
+                        color: textPrimary,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  if (subtitleText.isNotEmpty && ((user.category != null && user.category!.isNotEmpty) || (user.city != null && user.city!.isNotEmpty)))
+                    const SizedBox(height: 2),
+                  if (user.category != null && user.category!.isNotEmpty)
+                    Row(
+                      children: [
+                        Icon(Icons.category_rounded, size: 12, color: AppColor.primary),
+                        const SizedBox(width: 4),
+                        Expanded(
+                          child: Text(
+                            user.category!.replaceAll('\n', ' | '),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTypography.captionSmall.copyWith(
+                              color: textSecondary,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  if (user.category != null && user.category!.isNotEmpty && user.city != null && user.city!.isNotEmpty)
+                    const SizedBox(height: 2),
+                  if (user.city != null && user.city!.isNotEmpty)
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            user.city!,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTypography.captionSmall.copyWith(
+                              color: textSecondary,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                 ],
               ),
             ),

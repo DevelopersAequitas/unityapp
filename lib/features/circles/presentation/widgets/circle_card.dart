@@ -2,14 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
-import 'package:unity/shared_widgets/marquee_text.dart';
 import 'package:unity/shared_widgets/primary_pill_button.dart';
 import 'package:unity/services/api_service.dart';
 import 'package:unity/features/circle_details/presentation/bloc/circle_details_bloc.dart';
 import 'package:unity/features/circle_details/domain/usecases/circle_details_usecases.dart';
 import 'package:unity/features/circle_details/data/repositories_impl/circle_details_repository_impl.dart';
 import 'package:unity/features/circle_details/data/datasources/circle_details_remote_data_source.dart';
-import 'package:unity/features/circle_details/presentation/screens/circle_details_screen.dart' as migrated;
+import 'package:unity/features/circle_details/presentation/screens/circle_details_screen.dart'
+    as migrated;
 import '../../domain/entities/circle_entity.dart';
 
 class CircleCard extends StatelessWidget {
@@ -86,8 +86,10 @@ class CircleCard extends StatelessWidget {
                           Row(
                             children: [
                               Flexible(
-                                child: MarqueeText(
-                                  text: circle.name,
+                                child: Text(
+                                  circle.name,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
                                   style: AppTypography.title.bold.copyWith(
                                     color: AppColor.textHeading,
                                     fontSize: scaleFor(17),
@@ -108,7 +110,7 @@ class CircleCard extends StatelessWidget {
                                 const SizedBox(width: 6),
                                 Expanded(
                                   child: Text(
-                                    '${_capitalize(circle.activityFrequency)} • ${circle.memberCount} Members',
+                                    '${_capitalize(circle.activityFrequency)} ',
                                     style: AppTypography.bodySmall.copyWith(
                                       color: AppColor.textSecondary,
                                       fontSize: scaleFor(13),
@@ -129,14 +131,18 @@ class CircleCard extends StatelessWidget {
                   child: Row(
                     children: [
                       _buildMiniInfoTag(
-                        circle.type.isNotEmpty ? _capitalize(circle.type) : 'Active',
+                        circle.type.isNotEmpty
+                            ? _capitalize(circle.type)
+                            : 'Active',
                         AppColor.primary.withValues(alpha: 0.1),
                         AppColor.primary,
                         scaleFor,
                       ),
                       const SizedBox(width: 8),
                       _buildMiniInfoTag(
-                        circle.founderName.isNotEmpty ? 'Founder: ${circle.founderName}' : 'Unity Circle',
+                        circle.founderName.isNotEmpty
+                            ? 'Founder: ${circle.founderName}'
+                            : 'Unity Circle',
                         Colors.grey.shade100,
                         AppColor.textSecondary,
                         scaleFor,
@@ -158,13 +164,32 @@ class CircleCard extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     if (isJoinedEffective)
-                      _buildStatusLabel('Joined', const Color(0xFFDCFCE7), const Color(0xFF166534), Icons.check_circle_rounded, scaleFor)
+                      _buildStatusLabel(
+                        'Joined',
+                        const Color(0xFFDCFCE7),
+                        const Color(0xFF166534),
+                        Icons.check_circle_rounded,
+                        scaleFor,
+                      )
                     else if (isPending)
-                      _buildStatusLabel('PENDING', AppColor.warning.withValues(alpha: 0.1), AppColor.warning, Icons.access_time_filled_rounded, scaleFor)
+                      _buildStatusLabel(
+                        'PENDING',
+                        AppColor.warning.withValues(alpha: 0.1),
+                        AppColor.warning,
+                        Icons.access_time_filled_rounded,
+                        scaleFor,
+                      )
                     else
-                      _buildStatusLabel('Join Now', const Color(0xFFDBEAFE), AppColor.primary, Icons.star_rounded, scaleFor),
+                      _buildStatusLabel(
+                        'Join Now',
+                        const Color(0xFFDBEAFE),
+                        AppColor.primary,
+                        Icons.star_rounded,
+                        scaleFor,
+                      ),
                     PrimaryPillButton(
-                      onPressed: () => _navigateToDetails(context).then((_) => onRefresh()),
+                      onPressed: () =>
+                          _navigateToDetails(context).then((_) => onRefresh()),
                       label: 'View Circle',
                       textStyle: AppTypography.labelSmall.copyWith(
                         color: Colors.white,
@@ -206,7 +231,13 @@ class CircleCard extends StatelessWidget {
     );
   }
 
-  Widget _buildStatusLabel(String label, Color bgColor, Color textColor, IconData icon, double Function(double) scaleFor) {
+  Widget _buildStatusLabel(
+    String label,
+    Color bgColor,
+    Color textColor,
+    IconData icon,
+    double Function(double) scaleFor,
+  ) {
     return Container(
       padding: EdgeInsets.symmetric(
         horizontal: scaleFor(10),
@@ -233,7 +264,12 @@ class CircleCard extends StatelessWidget {
     );
   }
 
-  Widget _buildMiniInfoTag(String text, Color bgColor, Color textColor, double Function(double) scaleFor) {
+  Widget _buildMiniInfoTag(
+    String text,
+    Color bgColor,
+    Color textColor,
+    double Function(double) scaleFor,
+  ) {
     return Container(
       padding: EdgeInsets.symmetric(
         horizontal: scaleFor(10),

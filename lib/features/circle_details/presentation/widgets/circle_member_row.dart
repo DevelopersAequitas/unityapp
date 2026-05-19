@@ -25,11 +25,11 @@ class CircleMembersAvatarRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const maxVisible = 9;
+    const maxVisible = 5;
     final hasMore = totalCount > maxVisible;
-    final count = (hasMore ? maxVisible + 1 : members.length).clamp(
+    final count = (hasMore ? maxVisible : members.length).clamp(
       0,
-      members.length + 1,
+      members.length,
     );
 
     return ClipRRect(
@@ -37,7 +37,6 @@ class CircleMembersAvatarRow extends StatelessWidget {
       child: BackdropFilter(
         filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 0),
           decoration: BoxDecoration(
             color: Colors.white.withValues(alpha: 0.9),
             borderRadius: BorderRadius.circular(24),
@@ -45,95 +44,58 @@ class CircleMembersAvatarRow extends StatelessWidget {
               color: AppColor.cardBorder.withValues(alpha: 0.5),
               width: 1.5,
             ),
-            // boxShadow: [
-            //   BoxShadow(
-            //     color: Colors.black.withValues(alpha: 0.05),
-            //     blurRadius: 20,
-            //     offset: const Offset(0, 10),
-            //   ),
-            // ],
           ),
-          child: GridView.builder(
+          child: ListView.separated(
             shrinkWrap: true,
+            padding: EdgeInsets.zero,
             physics: const NeverScrollableScrollPhysics(),
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 5,
-              crossAxisSpacing: 16,
-              mainAxisSpacing: 8,
-              childAspectRatio:
-                  0.5, // Further reduced to 0.6 to ensure no overflow on any device scale
+            itemCount: count + (hasMore ? 1 : 0),
+            separatorBuilder: (context, index) => Divider(
+              height: 1,
+              color: AppColor.cardBorder.withValues(alpha: 0.5),
             ),
-            itemCount: count,
             itemBuilder: (context, index) {
               if (hasMore && index == maxVisible) {
                 final remaining = totalCount - maxVisible;
-                return Center(
-                  child: GestureDetector(
-                    onTap: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => CircleMembersScreen(
-                            circleId: circleId,
-                            isJoined: isJoined,
-                          ),
+                return ListTile(
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => CircleMembersScreen(
+                          circleId: circleId,
+                          isJoined: isJoined,
                         ),
-                      );
-                    },
-                    child: Column(
-                      children: [
-                        Container(
-                          width: avatarSize,
-                          height: avatarSize,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            gradient: LinearGradient(
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
-                              colors: [
-                                AppColor.primary.withValues(alpha: 0.15),
-                                AppColor.primaryLight.withValues(alpha: 0.15),
-                              ],
-                            ),
-                            border: Border.all(
-                              color: AppColor.primary.withValues(alpha: 0.3),
-                              width: 1.5,
-                            ),
-                          ),
-                          child: Center(
-                            child: Text(
-                              '+$remaining',
-                              style: AppTypography.label.copyWith(
-                                fontWeight: FontWeight.w800,
-                                color: AppColor.primary,
-                                fontSize: 14,
-                              ),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          'More',
-                          style: AppTypography.labelSmall.copyWith(
-                            fontSize: 10,
-                            fontWeight: FontWeight.w600,
-                            color: AppColor.primary,
-                          ),
-                        ),
-                      ],
+                      ),
+                    );
+                  },
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                  title: Text(
+                    'View $remaining more members',
+                    style: AppTypography.bodySmall.copyWith(
+                      color: AppColor.primary,
+                      fontWeight: FontWeight.w600,
                     ),
+                  ),
+                  trailing: const Icon(
+                    Icons.arrow_forward_ios_rounded,
+                    size: 16,
+                    color: AppColor.primary,
                   ),
                 );
               }
               final member = members[index];
-              return GestureDetector(
+              final subtitleText = [
+                if (member.designation != null && member.designation!.isNotEmpty) member.designation!,
+                if (member.companyName != null && member.companyName!.isNotEmpty) member.companyName!,
+              ].join(' • ');
+
+              return ListTile(
                 onTap: () {
                   if (!isJoined) {
                     ScaffoldMessenger.of(context).showSnackBar(
                       const SnackBar(
-                        content: Text(
-                          'Join the circle to view member profiles.',
-                        ),
+                        content: Text('Join the circle to view member profiles.'),
                         backgroundColor: AppColor.buttonbackgroundcolor,
                       ),
                     );
@@ -142,55 +104,83 @@ class CircleMembersAvatarRow extends StatelessWidget {
                   Navigator.push(
                     context,
                     MaterialPageRoute(
-                      builder: (context) =>
-                          MemberProfileScreen(memberId: member.id),
+                      builder: (context) => MemberProfileScreen(memberId: member.id),
                     ),
                   );
                 },
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(2),
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        gradient: LinearGradient(
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                          colors: [
-                            AppColor.primary,
-                            AppColor.primary.withValues(alpha: 0.7),
+                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                leading: UserStatusAvatar(
+                  userId: member.id,
+                  avatarUrl: member.avatar,
+                  userName: member.name,
+                  size: 44,
+                  showRank: false,
+                ),
+                title: Text(
+                  member.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.bodyMedium.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: AppColor.textHeading,
+                  ),
+                ),
+                subtitle: Padding(
+                  padding: const EdgeInsets.only(top: 4.0),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (subtitleText.isNotEmpty)
+                        Text(
+                          subtitleText,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTypography.labelSmall.copyWith(
+                            color: AppColor.textPrimary,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      if (subtitleText.isNotEmpty && ((member.category != null && member.category!.isNotEmpty) || (member.city != null && member.city!.isNotEmpty)))
+                        const SizedBox(height: 2),
+                      if (member.category != null && member.category!.isNotEmpty)
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                member.category!.replaceAll('\n', ' | '),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppTypography.captionSmall.copyWith(
+                                  color: AppColor.textSecondary,
+                                ),
+                              ),
+                            ),
                           ],
                         ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: AppColor.primary.withValues(alpha: 0.2),
-                            blurRadius: 8,
-                            offset: const Offset(0, 3),
-                          ),
-                        ],
-                      ),
-                      child: UserStatusAvatar(
-                        userId: member.id,
-                        avatarUrl: member.avatar,
-                        userName: member.name,
-                        size: avatarSize - 4,
-                        showRank: false,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      member.name.split(' ')[0],
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      textAlign: TextAlign.center,
-                      style: AppTypography.labelSmall.copyWith(
-                        fontSize: 10,
-                        fontWeight: FontWeight.w600,
-                        color: AppColor.textHeading,
-                      ),
-                    ),
-                  ],
+                      if (member.category != null && member.category!.isNotEmpty && member.city != null && member.city!.isNotEmpty)
+                        const SizedBox(height: 2),
+                      if (member.city != null && member.city!.isNotEmpty)
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                member.city!,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppTypography.captionSmall.copyWith(
+                                  color: AppColor.textSecondary,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                    ],
+                  ),
+                ),
+                trailing: const Icon(
+                  Icons.chevron_right_rounded,
+                  size: 20,
+                  color: AppColor.textSecondary,
                 ),
               );
             },
