@@ -9,6 +9,7 @@ import 'package:unity/features/profile/presentation/bloc/profile_event.dart';
 import 'package:unity/features/profile/presentation/bloc/profile_state.dart';
 import 'package:unity/features/profile/domain/entities/profile_entity.dart';
 import 'package:unity/features/profile/domain/entities/activity_summary_entity.dart';
+import 'package:unity/features/profile/presentation/screens/activity_summary_screen.dart';
 import 'package:unity/features/profile/presentation/widgets/profile_header.dart';
 import 'package:unity/features/profile/presentation/widgets/profile_completion_banner.dart';
 import 'package:unity/features/profile/presentation/widgets/profile_posts_grid.dart';
@@ -18,6 +19,7 @@ import 'package:unity/features/profile/presentation/widgets/profile_referral_sec
 import 'package:unity/features/profile/presentation/widgets/profile_membership_row.dart';
 import 'package:unity/features/profile/presentation/widgets/profile_connection_buttons.dart';
 import 'package:unity/features/profile/presentation/widgets/profile_circles_section.dart';
+import 'package:unity/features/profile/presentation/widgets/profile_social_links_section.dart';
 import 'package:unity/shared_widgets/primary_pill_button.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/shared_widgets/shared_app_bar.dart';
@@ -208,8 +210,14 @@ class _ProfileScreenState extends State<ProfileScreen>
                       onPressed: () {
                         if (profileState is ProfileSuccess &&
                             profileState.activitySummary != null) {
-                          _showActivitySummaryDialog(
-                            profileState.activitySummary!,
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => ActivitySummaryScreen(
+                                summary: profileState.activitySummary!,
+                                displayName: profileState.profile.fullName,
+                              ),
+                            ),
                           );
                         } else {
                           ScaffoldMessenger.of(context).showSnackBar(
@@ -479,6 +487,11 @@ class _ProfileScreenState extends State<ProfileScreen>
                               scaleFor: _scaleFor,
                             ),
                           ],
+                          SizedBox(height: _scaleFor(16)),
+                          ProfileSocialLinksSection(
+                            profile: profile,
+                            scaleFor: _scaleFor,
+                          ),
                           SizedBox(height: _scaleFor(16)),
                           Text(
                             'Posts',
@@ -888,229 +901,5 @@ class _ProfileScreenState extends State<ProfileScreen>
         });
       }
     }
-  }
-
-  void _showActivitySummaryDialog(ActivitySummaryEntity summary) {
-    showDialog(
-      context: context,
-      builder: (context) => Dialog(
-        backgroundColor: Colors.transparent,
-        insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-        child: Container(
-          width: double.maxFinite,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(12),
-            gradient: const LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                Color(0xFFDDE4FF), // Light Indigo
-                Color(0xFFFFF1F1), // Light Rose
-              ],
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.1),
-                blurRadius: 20,
-                offset: const Offset(0, 10),
-              ),
-            ],
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              // Header
-              Padding(
-                padding: const EdgeInsets.fromLTRB(24, 24, 24, 8),
-                child: Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(8),
-                      decoration: BoxDecoration(
-                        color: AppColor.primary.withValues(alpha: 0.1),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Icon(
-                        Iconsax.status_up,
-                        color: AppColor.primary,
-                        size: 24,
-                      ),
-                    ),
-                    const SizedBox(width: 16),
-                    const Text(
-                      'Activity Summary',
-                      style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 20,
-                        color: AppColor.textPrimary,
-                        letterSpacing: -0.5,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-
-              // Content
-              Flexible(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.all(24),
-                  child: Column(
-                    children: [
-                      // Total Activities Summary Card
-                      // Container(
-                      //   padding: const EdgeInsets.all(20),
-                      //   decoration: BoxDecoration(
-                      //     color: Colors.white.withValues(alpha: 0.7),
-                      //     borderRadius: BorderRadius.circular(20),
-                      //     border: Border.all(
-                      //       color: Colors.white.withValues(alpha: 0.5),
-                      //       width: 1.5,
-                      //     ),
-                      //     boxShadow: [
-                      //       BoxShadow(
-                      //         color: AppColor.primary.withValues(alpha: 0.05),
-                      //         blurRadius: 15,
-                      //         offset: const Offset(0, 5),
-                      //       ),
-                      //     ],
-                      //   ),
-                      //   child: Row(
-                      //     mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      //     children: [
-                      //       Column(
-                      //         crossAxisAlignment: CrossAxisAlignment.start,
-                      //         children: [
-                      //           Text(
-                      //             'Total Activities'.toUpperCase(),
-                      //             style: TextStyle(
-                      //               fontSize: 10,
-                      //               fontWeight: FontWeight.w800,
-                      //               color: AppColor.textSecondary,
-                      //               letterSpacing: 1.2,
-                      //             ),
-                      //           ),
-                      //           const SizedBox(height: 4),
-                      //           const Text(
-                      //             'Overall Engagement',
-                      //             style: TextStyle(
-                      //               fontSize: 14,
-                      //               fontWeight: FontWeight.w600,
-                      //               color: AppColor.textPrimary,
-                      //             ),
-                      //           ),
-                      //         ],
-                      //       ),
-                      //       Container(
-                      //         padding: const EdgeInsets.symmetric(
-                      //           horizontal: 16,
-                      //           vertical: 10,
-                      //         ),
-                      //         decoration: BoxDecoration(
-                      //           color: AppColor.primary,
-                      //           borderRadius: BorderRadius.circular(14),
-                      //         ),
-                      //         child: Text(
-                      //           summary.totalActivityCount.toString(),
-                      //           style: const TextStyle(
-                      //             color: Colors.white,
-                      //             fontWeight: FontWeight.w900,
-                      //             fontSize: 20,
-                      //           ),
-                      //         ),
-                      //       ),
-                      //     ],
-                      //   ),
-                      // ),
-                      // const SizedBox(height: 24),
-
-                      // Activities List
-                      ...summary.activities.map((activity) {
-                        return Container(
-                          margin: const EdgeInsets.only(bottom: 12),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 14,
-                          ),
-                          decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.4),
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(
-                              color: Colors.white.withValues(alpha: 0.3),
-                            ),
-                          ),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Row(
-                                children: [
-                                  Container(
-                                    width: 8,
-                                    height: 8,
-                                    decoration: BoxDecoration(
-                                      color: AppColor.primary.withValues(
-                                        alpha: 0.5,
-                                      ),
-                                      shape: BoxShape.circle,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 12),
-                                  Text(
-                                    activity.label,
-                                    style: const TextStyle(
-                                      color: AppColor.textPrimary,
-                                      fontWeight: FontWeight.w600,
-                                      fontSize: 14,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              Text(
-                                activity.count.toString(),
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w800,
-                                  color: AppColor.primary,
-                                  fontSize: 16,
-                                ),
-                              ),
-                            ],
-                          ),
-                        );
-                      }),
-                    ],
-                  ),
-                ),
-              ),
-
-              // Footer
-              Padding(
-                padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
-                child: SizedBox(
-                  width: double.infinity,
-                  child: ElevatedButton(
-                    onPressed: () => Navigator.pop(context),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColor.primary,
-                      foregroundColor: Colors.white,
-                      elevation: 0,
-                      padding: const EdgeInsets.symmetric(vertical: 16),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                    ),
-                    child: const Text(
-                      'Dismiss',
-                      style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 16,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
   }
 }

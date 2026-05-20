@@ -31,30 +31,12 @@ target 'Runner' do
   use_frameworks!
 
   flutter_install_all_ios_pods File.dirname(File.realpath(__FILE__))
-  pod 'ZohoDeskPortalCore'
   target 'RunnerTests' do
     inherit! :search_paths
   end
 end
 
 post_install do |installer|
-  # Fix Zoho CFBundleIdentifier Collision and Invalid Bundle by removing duplicate nested Frameworks directories
-  zdp_core_path = File.join(installer.sandbox.root, 'ZohoDeskPortalCore', 'ZohoDeskPortalCore.xcframework')
-  if Dir.exist?(zdp_core_path)
-    ['ios-arm64', 'ios-arm64_x86_64-simulator'].each do |arch|
-      nested_fw_dir = File.join(zdp_core_path, arch, 'ZohoDeskPortalCore.framework', 'Frameworks')
-      if Dir.exist?(nested_fw_dir)
-        puts "Deleting nested duplicate Frameworks folder: #{nested_fw_dir}"
-        FileUtils.rm_rf(nested_fw_dir)
-      end
-    end
-    nested_fw_catalyst_dir = File.join(zdp_core_path, 'ios-arm64_x86_64-maccatalyst', 'ZohoDeskPortalCore.framework', 'Versions', 'A', 'Frameworks')
-    if Dir.exist?(nested_fw_catalyst_dir)
-      puts "Deleting nested duplicate catalyst Frameworks folder: #{nested_fw_catalyst_dir}"
-      FileUtils.rm_rf(nested_fw_catalyst_dir)
-    end
-  end
-
   installer.pods_project.targets.each do |target|
     flutter_additional_ios_build_settings(target)
     

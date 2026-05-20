@@ -2,8 +2,7 @@ allprojects {
     repositories {
         google()
         mavenCentral()
-        maven { url = uri("https://maven.zohodl.com/") }
-        maven { url = uri("https://downloads.zohocdn.com/wmslibrary") }
+        // Zoho maven repos removed
     }
 }
 

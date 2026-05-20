@@ -108,11 +108,11 @@ dependencies:
   # google_maps_flutter: ^2.17.0
   # geolocator: ^14.0.2
   google_maps_cluster_manager: ^3.1.0
-  zohodesk_portal_configuration: ^2.6.0
   firebase_analytics: ^12.4.0
   firebase_crashlytics: ^5.2.2
   device_info_plus: ^11.1.0
   package_info_plus: ^8.1.1
+  icons_plus: ^5.0.0
 
 dependency_overrides:
   google_maps_flutter_android: 2.14.11
@@ -147,7 +147,6 @@ flutter:
     - assets/Peers Global Unity Logo.png
     - assets/coin.png
     - assets/colaboration.png
-    - assets/peersuser.png
     - assets/facebook.png
     - assets/linkdin.png
     - assets/instagram.png

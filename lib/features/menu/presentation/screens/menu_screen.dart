@@ -5,7 +5,7 @@ import 'package:iconsax/iconsax.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:unity/bloc/coin/coin_bloc.dart';
 import 'package:unity/bloc/coin/coin_event.dart';
-import 'package:unity/core/services/zoho_asap_service.dart';
+import 'package:unity/features/support/presentation/screens/submit_ticket_screen.dart';
 import 'package:unity/features/meetings/presentation/screens/meeting_schedule_screen.dart';
 import 'package:unity/features/menu/presentation/bloc/menu_bloc.dart';
 import 'package:unity/features/menu/presentation/bloc/menu_event.dart';
@@ -136,7 +136,7 @@ class MenuScreen extends StatelessWidget {
                       MenuItemTile(
                         icon: Iconsax.info_circle,
                         title: 'Help & Support',
-                        onTap: () => ZohoAsapService.showHome(),
+                        onTap: () => _navigate(context, const SubmitTicketScreen()),
                       ),
                       MenuItemTile(
                         icon: Iconsax.link,

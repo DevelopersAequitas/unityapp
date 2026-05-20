@@ -80,4 +80,8 @@ class ApiEndpoints {
   static const String collaborations = '/collaborations';
   static const String collaborationHistory = '/collaborations/history';
   static String acceptCollaboration(String id) => '/collaborations/$id/accept';
+  
+  // Support endpoints
+  static const String support = '/support';
+  static const String adminSupportTickets = '/admin/support-tickets';
 }
