@@ -4,7 +4,7 @@ name: Play Store Production
 on:
   push:
     branches:
-      - main
+      - patch-release
 
 jobs:
   release:

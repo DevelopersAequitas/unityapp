@@ -39,6 +39,8 @@ import 'package:unity/widgets/profile_share_card.dart';
 import 'package:unity/widgets/profile_modern_share_card.dart';
 import 'package:file_saver/file_saver.dart';
 import 'package:unity/widgets/full_screen_image_viewer.dart';
+import 'package:unity/widgets/subscription_bottom_sheet.dart';
+import 'package:unity/services/access_control_service.dart';
 
 class ProfileScreen extends StatefulWidget {
   final bool isOwnProfile;
@@ -454,6 +456,9 @@ class _ProfileScreenState extends State<ProfileScreen>
                           ProfileMembershipRow(
                             profile: profile,
                             scaleFor: _scaleFor,
+                            onRenewPressed: widget.isOwnProfile
+                                ? () => _showSubscriptionPlans(context)
+                                : null,
                           ),
                           if (profile.joinedCircles.isNotEmpty) ...[
                             SizedBox(height: _scaleFor(16)),
@@ -746,6 +751,19 @@ class _ProfileScreenState extends State<ProfileScreen>
         const LoadProfileEvent(isOwnProfile: true),
       );
     }
+  }
+
+  void _showSubscriptionPlans(BuildContext context) {
+    showSubscriptionBottomSheet(
+      context,
+      onPurchased: (planCode) async {
+        // Reload profile after purchase
+        context.read<ProfileBloc>().add(
+          const LoadProfileEvent(isOwnProfile: true),
+        );
+        await AccessControlService.refreshFromServerIfPossible();
+      },
+    );
   }
 
   Future<Uint8List> _generatePdfBytes() async {

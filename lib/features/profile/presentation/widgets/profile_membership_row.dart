@@ -7,18 +7,35 @@ import '../../domain/entities/profile_entity.dart';
 class ProfileMembershipRow extends StatelessWidget {
   final ProfileEntity profile;
   final double Function(double) scaleFor;
+  final VoidCallback? onRenewPressed;
 
   const ProfileMembershipRow({
     super.key,
     required this.profile,
     required this.scaleFor,
+    this.onRenewPressed,
   });
+
+  bool get isExpired {
+    if (profile.membershipStatus == 'expired') return true;
+    if (profile.membershipEndsAt != null &&
+        profile.membershipEndsAt!.isBefore(DateTime.now())) {
+      return true;
+    }
+    return false;
+  }
+
+  bool get isFree {
+    return profile.membershipStatus == 'free_peer';
+  }
 
   @override
   Widget build(BuildContext context) {
     final dateFormat = DateFormat('MMM dd, yyyy');
     final hasDates =
         profile.membershipStartsAt != null || profile.membershipEndsAt != null;
+    final showRenewButton =
+        profile.isOwnProfile && (isExpired || isFree) && onRenewPressed != null;
 
     return Container(
       padding: EdgeInsets.symmetric(
@@ -37,7 +54,7 @@ class ProfileMembershipRow extends StatelessWidget {
               Icon(
                 Icons.verified_user_outlined,
                 size: scaleFor(20),
-                color: AppColor.primary,
+                color: isExpired ? Colors.red.shade700 : AppColor.primary,
               ),
               SizedBox(width: scaleFor(12)),
               Expanded(
@@ -52,7 +69,9 @@ class ProfileMembershipRow extends StatelessWidget {
                       TextSpan(
                         text: profile.membershipStatus ?? 'Only unity peer',
                         style: TextStyle(
-                          color: AppColor.textHeading,
+                          color: isExpired
+                              ? Colors.red.shade700
+                              : AppColor.textHeading,
                           fontWeight: FontWeight.w700,
                           fontSize: scaleFor(14),
                         ),
@@ -61,6 +80,22 @@ class ProfileMembershipRow extends StatelessWidget {
                   ),
                 ),
               ),
+              if (showRenewButton) ...[
+                SizedBox(width: scaleFor(12)),
+                ElevatedButton.icon(
+                  onPressed: onRenewPressed,
+                  icon: const Icon(Icons.refresh, size: 16),
+                  label: const Text('Renew'),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.green.shade600,
+                    foregroundColor: Colors.white,
+                    padding: EdgeInsets.symmetric(
+                      horizontal: scaleFor(12),
+                      vertical: scaleFor(8),
+                    ),
+                  ),
+                ),
+              ],
             ],
           ),
           if (hasDates) ...[
@@ -108,6 +143,10 @@ class ProfileMembershipRow extends StatelessWidget {
     IconData icon, {
     bool isExpiry = false,
   }) {
+    final dateColor = (isExpiry && isExpired)
+        ? Colors.red.shade700
+        : (isExpiry ? Colors.orange.shade800 : AppColor.textHeading);
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -130,7 +169,7 @@ class ProfileMembershipRow extends StatelessWidget {
           date,
           style: TextStyle(
             fontSize: scaleFor(13),
-            color: isExpiry ? Colors.orange.shade800 : AppColor.textHeading,
+            color: dateColor,
             fontWeight: FontWeight.w600,
           ),
         ),
