@@ -3,7 +3,7 @@ name: iOS CI/CD
 on:
   push:
     branches:
-      - patch-release
+      - main
 
 jobs:
   ios-release:
@@ -36,7 +36,7 @@ jobs:
           APP_STORE_CONNECT_API_KEY: ${{ secrets.APP_STORE_CONNECT_API_KEY }}
           APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
           APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
-        run: shorebird release ios --no-codesign
+        run: shorebird release ios
 
       - name: Upload iOS Build Artifacts
         uses: actions/upload-artifact@v4
