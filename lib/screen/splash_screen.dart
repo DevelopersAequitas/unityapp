@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:sizer/sizer.dart';
+
 import 'package:unity/bloc/auth/auth_bloc.dart';
 import 'package:unity/bloc/auth/auth_event.dart';
 import 'package:unity/constants/app_assets.dart';
@@ -14,6 +14,7 @@ import 'package:unity/services/version_check_service.dart';
 import 'package:unity/widgets/force_update_screen.dart';
 import 'package:unity/screen/main_layout_screen.dart';
 import 'package:unity/screen/welcomescreen.dart';
+import 'package:unity/services/members_cache_service.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -56,6 +57,9 @@ class _SplashScreenState extends State<SplashScreen> {
       PushNotificationService.instance.init();
       // Ensure push token is regenerated and sent to backend on every launch
       PushNotificationService.instance.sendTokenToBackendIfLoggedIn();
+      
+      // Pre-warm the members cache early in the background (non-blocking)
+      MembersCacheService.instance.preWarm();
 
       final token = await _authStorage.getToken();
       final hasValidToken =
@@ -170,7 +174,7 @@ class _SplashScreenState extends State<SplashScreen> {
                   tag: 'app_logo',
                   child: Image.asset(
                     AppAssets.peersGlobalLogo,
-                    width: 55.w,
+                    width: 200.0,
                     fit: BoxFit.contain,
                   ),
                 )
@@ -200,7 +204,7 @@ class _SplashScreenState extends State<SplashScreen> {
             Text(
                   "",
                   style: TextStyle(
-                    fontSize: 13.sp,
+                    fontSize: 16.0,
                     fontWeight: FontWeight.w400,
                     color: Colors.grey.shade500,
                     letterSpacing: 1.2,
@@ -220,3 +224,4 @@ class _SplashScreenState extends State<SplashScreen> {
     );
   }
 }
+

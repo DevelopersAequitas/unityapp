@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:unity/features/geo_nearby/domain/usecases/get_directions_usecase.dart';
@@ -123,7 +124,7 @@ class GeoNearbyBloc extends Bloc<GeoNearbyEvent, GeoNearbyState> {
     if (shouldUpdateBackend) {
       try {
         _lastUpdatedPosition = event.position;
-        print('Updating backend location and refreshing peers (moved 100m+)');
+        debugPrint('Updating backend location and refreshing peers (moved 100m+)');
         
         await updateLocationUseCase(
           event.position.latitude,

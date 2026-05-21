@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -25,17 +26,20 @@ class MenuSocialSection extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             _buildSocialIcon(
-              'assets/linkdin.png',
+              FontAwesomeIcons.linkedin,
+              'linkedin',
               'https://www.linkedin.com/company/peersglobal',
             ),
             const SizedBox(width: 20),
             _buildSocialIcon(
-              'assets/instagram.png',
+              FontAwesomeIcons.instagram,
+              'instagram',
               'https://www.instagram.com/peersglobal/?hl=en',
             ),
             const SizedBox(width: 20),
             _buildSocialIcon(
-              'assets/facebook.png',
+              FontAwesomeIcons.facebook,
+              'facebook',
               'https://www.facebook.com/PeersGlobalCommunity/',
             ),
           ],
@@ -56,7 +60,40 @@ class MenuSocialSection extends StatelessWidget {
     );
   }
 
-  Widget _buildSocialIcon(String assetPath, String url) {
+  Widget _buildSocialIcon(dynamic icon, String type, String url) {
+    Widget iconWidget;
+    if (type == 'instagram') {
+      iconWidget = ShaderMask(
+        shaderCallback: (bounds) => const LinearGradient(
+          begin: Alignment.topRight,
+          end: Alignment.bottomLeft,
+          colors: [
+            Color(0xFF405DE6),
+            Color(0xFF5851DB),
+            Color(0xFF833AB4),
+            Color(0xFFC13584),
+            Color(0xFFE1306C),
+            Color(0xFFFD1D1D),
+            Color(0xFFF56040),
+            Color(0xFFFCAF45),
+            Color(0xFFFFDC80),
+          ],
+        ).createShader(bounds),
+        child: FaIcon(
+          icon,
+          color: Colors.white,
+          size: 32,
+        ),
+      );
+    } else {
+      final Color iconColor = type == 'facebook' ? const Color(0xFF1877F2) : const Color(0xFF0A66C2);
+      iconWidget = FaIcon(
+        icon,
+        color: iconColor,
+        size: 32,
+      );
+    }
+
     return GestureDetector(
       onTap: () => _launchUrl(url),
       child: Container(
@@ -73,12 +110,7 @@ class MenuSocialSection extends StatelessWidget {
             ),
           ],
         ),
-        child: Image.asset(
-          assetPath,
-          width: 32,
-          height: 32,
-          fit: BoxFit.contain,
-        ),
+        child: iconWidget,
       ),
     );
   }

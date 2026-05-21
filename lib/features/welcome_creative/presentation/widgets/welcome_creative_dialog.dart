@@ -1,6 +1,6 @@
 import 'package:confetti/confetti.dart';
 import 'package:flutter/material.dart';
-import 'package:sizer/sizer.dart';
+
 import 'package:unity/features/welcome_creative/presentation/screens/welcome_creative_template_screen.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
@@ -97,7 +97,7 @@ class _WelcomeCreativeDialogState extends State<WelcomeCreativeDialog> {
         // ── Compact dialog ──────────────────────────────
         Center(
           child: Container(
-            width: 78.w,
+            width: 293.0,
             margin: const EdgeInsets.symmetric(horizontal: 24),
             padding: const EdgeInsets.fromLTRB(20, 24, 20, 18),
             decoration: BoxDecoration(
@@ -125,7 +125,7 @@ class _WelcomeCreativeDialogState extends State<WelcomeCreativeDialog> {
                   // Emoji
                   Text(
                     _isChartered ? '🏆' : '🎉',
-                    style: TextStyle(fontSize: 16.sp),
+                    style: TextStyle(fontSize: 20.0),
                   ),
                   const SizedBox(height: 10),
                   // Welcome headline
@@ -291,3 +291,4 @@ class _WelcomeCreativeDialogState extends State<WelcomeCreativeDialog> {
     );
   }
 }
+

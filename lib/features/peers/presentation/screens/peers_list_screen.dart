@@ -304,12 +304,18 @@ class _PeersListScreenState extends State<PeersListScreen> {
                       final bool? isFollowing = (state is PeersLoaded)
                           ? state.followedUserIds.contains(memberId)
                           : null;
+                      final peersBloc = context.read<PeersBloc>();
                       Navigator.push(
                         context,
                         MaterialPageRoute(
                           builder: (context) => MemberProfileScreen(
                             memberId: memberId,
                             initialIsFollowing: isFollowing,
+                            onConnectionStatusChanged: () {
+                              peersBloc.add(
+                                const LoadPeersData(forceRefresh: true),
+                              );
+                            },
                           ),
                         ),
                       );
@@ -376,12 +382,18 @@ class _PeersListScreenState extends State<PeersListScreen> {
                       final bool? isFollowing = (state is PeersLoaded)
                           ? state.followedUserIds.contains(memberId)
                           : null;
+                      final peersBloc = context.read<PeersBloc>();
                       Navigator.push(
                         context,
                         MaterialPageRoute(
                           builder: (context) => MemberProfileScreen(
                             memberId: memberId,
                             initialIsFollowing: isFollowing,
+                            onConnectionStatusChanged: () {
+                              peersBloc.add(
+                                const LoadPeersData(forceRefresh: true),
+                              );
+                            },
                           ),
                         ),
                       );

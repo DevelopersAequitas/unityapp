@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:sizer/sizer.dart';
+
 import 'package:unity/theme/color/app_color.dart';
 
 /// Centralized Responsive Typography System for the Unity App
@@ -25,12 +25,12 @@ class AppTypography {
   // Compact but readable font sizes for a clean, professional appearance
   // Using moderate sp values for good readability across devices
 
-  static double get _headingLargeSize => 15.sp;
-  static double get _headingMediumSize => 14.sp;
-  static double get _titleSize => 13.sp;
-  static double get _bodySize => 12.sp;
-  static double get _captionSize => 10.sp;
-  static double get _buttonSize => 12.sp;
+  static double get _headingLargeSize => 20.0;
+  static double get _headingMediumSize => 18.0;
+  static double get _titleSize => 16.0;
+  static double get _bodySize => 16.0;
+  static double get _captionSize => 13.0;
+  static double get _buttonSize => 16.0;
 
   // ============================================
   // HEADING STYLES
@@ -68,7 +68,7 @@ class AppTypography {
   /// Title Small - For smaller titles
   /// Responsive: ~11sp, Weight: SemiBold (w600)
   static TextStyle get titleSmall => TextStyle(
-    fontSize: 11.sp,
+    fontSize: 14.0,
     fontWeight: FontWeight.w600,
     color: AppColor.textHeading,
     height: 1.4,
@@ -90,7 +90,7 @@ class AppTypography {
   /// Body Medium - Secondary content text
   /// Responsive: ~11sp, Weight: Regular (w400)
   static TextStyle get bodyMedium => TextStyle(
-    fontSize: 11.sp,
+    fontSize: 14.0,
     fontWeight: FontWeight.w400,
     color: AppColor.textBody,
     height: 1.5,
@@ -99,7 +99,7 @@ class AppTypography {
   /// Body Small - Tertiary content, metadata
   /// Responsive: ~10sp, Weight: Regular (w400)
   static TextStyle get bodySmall => TextStyle(
-    fontSize: 10.sp,
+    fontSize: 13.0,
     fontWeight: FontWeight.w400,
     color: AppColor.textSecondary,
     height: 1.5,
@@ -121,7 +121,7 @@ class AppTypography {
   /// Caption Small - Very small helper text
   /// Responsive: ~9sp, Weight: Regular (w400)
   static TextStyle get captionSmall => TextStyle(
-    fontSize: 9.sp,
+    fontSize: 12.0,
     fontWeight: FontWeight.w400,
     color: AppColor.textTertiary,
     height: 1.4,
@@ -143,7 +143,7 @@ class AppTypography {
   /// Button Small - Secondary/small button text
   /// Responsive: ~10sp, Weight: SemiBold (w600)
   static TextStyle get buttonSmall => TextStyle(
-    fontSize: 10.sp,
+    fontSize: 13.0,
     fontWeight: FontWeight.w600,
     color: AppColor.textOnPrimary,
     height: 1.4,
@@ -165,7 +165,7 @@ class AppTypography {
   /// Label - Form labels, section headers
   /// Responsive: ~11sp, Weight: SemiBold (w600)
   static TextStyle get label => TextStyle(
-    fontSize: 11.sp,
+    fontSize: 14.0,
     fontWeight: FontWeight.w600,
     color: AppColor.textPrimary,
     height: 1.4,
@@ -174,7 +174,7 @@ class AppTypography {
   /// Label Medium - Medium-sized labels
   /// Responsive: ~10sp, Weight: Medium (w500)
   static TextStyle get labelMedium => TextStyle(
-    fontSize: 10.sp,
+    fontSize: 13.0,
     fontWeight: FontWeight.w500,
     color: AppColor.textPrimary,
     height: 1.4,
@@ -183,7 +183,7 @@ class AppTypography {
   /// Label Small - Small labels, chips
   /// Responsive: ~9sp, Weight: Medium (w500)
   static TextStyle get labelSmall => TextStyle(
-    fontSize: 9.sp,
+    fontSize: 12.0,
     fontWeight: FontWeight.w500,
     color: AppColor.textSecondary,
     height: 1.4,
@@ -196,7 +196,7 @@ class AppTypography {
   /// Input - Text input field content
   /// Responsive: ~12sp, Weight: Regular (w400)
   static TextStyle get input => TextStyle(
-    fontSize: 12.sp,
+    fontSize: 15.0,
     fontWeight: FontWeight.w400,
     color: AppColor.inputText,
     height: 1.5,
@@ -205,7 +205,7 @@ class AppTypography {
   /// Input Label - Input field labels
   /// Responsive: ~11sp, Weight: Medium (w500)
   static TextStyle get inputLabel => TextStyle(
-    fontSize: 11.sp,
+    fontSize: 14.0,
     fontWeight: FontWeight.w500,
     color: AppColor.textPrimary,
     height: 1.4,
@@ -214,7 +214,7 @@ class AppTypography {
   /// Input Hint - Placeholder text
   /// Responsive: ~12sp, Weight: Regular (w400)
   static TextStyle get inputHint => TextStyle(
-    fontSize: 12.sp,
+    fontSize: 15.0,
     fontWeight: FontWeight.w400,
     color: AppColor.inputPlaceholder,
     height: 1.5,
@@ -227,7 +227,7 @@ class AppTypography {
   /// AppBar Title - Navigation bar titles
   /// Responsive: ~14sp, Weight: SemiBold (w600)
   static TextStyle get appBarTitle => TextStyle(
-    fontSize: 14.sp,
+    fontSize: 18.0,
     fontWeight: FontWeight.w800,
     color: AppColor.textHeading,
     height: 1.3,
@@ -236,7 +236,7 @@ class AppTypography {
   /// AppBar Subtitle - Navigation bar subtitles
   /// Responsive: ~10sp, Weight: Regular (w400)
   static TextStyle get appBarSubtitle => TextStyle(
-    fontSize: 10.sp,
+    fontSize: 12.0,
     fontWeight: FontWeight.w400,
     color: AppColor.textSecondary,
     height: 1.4,
@@ -249,7 +249,7 @@ class AppTypography {
   /// Tab Label - Tab bar labels
   /// Responsive: ~11sp, Weight: SemiBold (w600)
   static TextStyle get tabLabel => TextStyle(
-    fontSize: 11.sp,
+    fontSize: 14.0,
     fontWeight: FontWeight.w600,
     color: AppColor.textPrimary,
     height: 1.4,
@@ -258,7 +258,7 @@ class AppTypography {
   /// Tab Label Selected - Active tab labels
   /// Responsive: ~11sp, Weight: Bold (w700)
   static TextStyle get tabLabelSelected => TextStyle(
-    fontSize: 11.sp,
+    fontSize: 14.0,
     fontWeight: FontWeight.w700,
     color: AppColor.primary,
     height: 1.4,
@@ -267,7 +267,7 @@ class AppTypography {
   /// Bottom Nav Label - Bottom navigation labels
   /// Responsive: ~9sp, Weight: Medium (w500)
   static TextStyle get bottomNavLabel => TextStyle(
-    fontSize: 9.sp,
+    fontSize: 12.0,
     fontWeight: FontWeight.w500,
     color: AppColor.textSecondary,
     height: 1.4,
@@ -280,7 +280,7 @@ class AppTypography {
   /// List Title - List item primary text
   /// Responsive: ~12sp, Weight: Medium (w500)
   static TextStyle get listTitle => TextStyle(
-    fontSize: 12.sp,
+    fontSize: 15.0,
     fontWeight: FontWeight.w500,
     color: AppColor.textPrimary,
     height: 1.4,
@@ -289,7 +289,7 @@ class AppTypography {
   /// List Subtitle - List item secondary text
   /// Responsive: ~10sp, Weight: Regular (w400)
   static TextStyle get listSubtitle => TextStyle(
-    fontSize: 10.sp,
+    fontSize: 12.0,
     fontWeight: FontWeight.w400,
     color: AppColor.textSecondary,
     height: 1.4,
@@ -302,7 +302,7 @@ class AppTypography {
   /// Card Title - Card headers
   /// Responsive: ~13sp, Weight: SemiBold (w600)
   static TextStyle get cardTitle => TextStyle(
-    fontSize: 13.sp,
+    fontSize: 16.0,
     fontWeight: FontWeight.w600,
     color: AppColor.textHeading,
     height: 1.4,
@@ -311,7 +311,7 @@ class AppTypography {
   /// Card Subtitle - Card subheaders
   /// Responsive: ~11sp, Weight: Regular (w400)
   static TextStyle get cardSubtitle => TextStyle(
-    fontSize: 11.sp,
+    fontSize: 14.0,
     fontWeight: FontWeight.w400,
     color: AppColor.textSecondary,
     height: 1.4,
@@ -320,7 +320,7 @@ class AppTypography {
   /// Card Body - Card content text
   /// Responsive: ~11sp, Weight: Regular (w400)
   static TextStyle get cardBody => TextStyle(
-    fontSize: 11.sp,
+    fontSize: 14.0,
     fontWeight: FontWeight.w400,
     color: AppColor.textBody,
     height: 1.5,
@@ -333,7 +333,7 @@ class AppTypography {
   /// Dialog Title - Dialog/modal headers
   /// Responsive: ~14sp, Weight: Bold (w700)
   static TextStyle get dialogTitle => TextStyle(
-    fontSize: 14.sp,
+    fontSize: 18.0,
     fontWeight: FontWeight.w700,
     color: AppColor.textHeading,
     height: 1.3,
@@ -342,7 +342,7 @@ class AppTypography {
   /// Dialog Body - Dialog content
   /// Responsive: ~12sp, Weight: Regular (w400)
   static TextStyle get dialogBody => TextStyle(
-    fontSize: 12.sp,
+    fontSize: 15.0,
     fontWeight: FontWeight.w400,
     color: AppColor.textBody,
     height: 1.5,
@@ -355,7 +355,7 @@ class AppTypography {
   /// Link - Clickable text links
   /// Responsive: ~12sp, Weight: Medium (w500)
   static TextStyle get link => TextStyle(
-    fontSize: 12.sp,
+    fontSize: 15.0,
     fontWeight: FontWeight.w500,
     color: AppColor.primary,
     height: 1.5,
@@ -366,7 +366,7 @@ class AppTypography {
   /// Badge - Badge/chip text
   /// Responsive: ~9sp, Weight: SemiBold (w600)
   static TextStyle get badge => TextStyle(
-    fontSize: 9.sp,
+    fontSize: 11.0,
     fontWeight: FontWeight.w600,
     color: AppColor.textOnPrimary,
     height: 1.2,
@@ -375,7 +375,7 @@ class AppTypography {
   /// Counter - Numeric counters, badges
   /// Responsive: ~9sp, Weight: Bold (w700)
   static TextStyle get counter => TextStyle(
-    fontSize: 9.sp,
+    fontSize: 11.0,
     fontWeight: FontWeight.w700,
     color: AppColor.textOnPrimary,
     height: 1.2,
@@ -384,7 +384,7 @@ class AppTypography {
   /// Empty State Title - Empty/error state headings
   /// Responsive: ~13sp, Weight: SemiBold (w600)
   static TextStyle get emptyStateTitle => TextStyle(
-    fontSize: 13.sp,
+    fontSize: 16.0,
     fontWeight: FontWeight.w600,
     color: AppColor.textSecondary,
     height: 1.4,
@@ -393,7 +393,7 @@ class AppTypography {
   /// Empty State Body - Empty/error state descriptions
   /// Responsive: ~11sp, Weight: Regular (w400)
   static TextStyle get emptyStateBody => TextStyle(
-    fontSize: 11.sp,
+    fontSize: 14.0,
     fontWeight: FontWeight.w400,
     color: AppColor.textTertiary,
     height: 1.5,

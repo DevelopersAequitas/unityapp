@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:unity/features/profile/domain/entities/profile_entity.dart';
 import 'package:unity/theme/color/app_color.dart';
-import 'package:unity/utils/scale_utils.dart';
+
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/widgets/expandable_text.dart';
 
@@ -15,7 +15,7 @@ class MemberProfileExperience extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    double scaleFor(double val) => ScaleUtils.scaleByHeight(context, val);
+    double scaleFor(double val) => val;
     
     final hasYears = member.experienceYears != null;
     final hasSummary = member.experienceSummary != null && member.experienceSummary!.isNotEmpty;

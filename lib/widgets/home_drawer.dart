@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:iconsax/iconsax.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity/features/meetings/presentation/screens/meeting_schedule_screen.dart';
@@ -21,7 +22,7 @@ import 'package:unity/screen/circulars_screen.dart';
 import 'package:unity/screen/event_gallery_screen.dart';
 import 'package:unity/screen/event_videos_screen.dart';
 import 'package:unity/screen/settings_screen.dart';
-import 'package:unity/screen/ask_form_screen.dart';
+import 'package:unity/features/feedback/presentation/screens/feedback_screen.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:unity/utils/dialog_utils.dart';
 
@@ -289,10 +290,46 @@ class _HomeDrawerState extends State<HomeDrawer> {
   }
 
   Widget _buildSocialLogo({
-    required String imagePath,
+    required dynamic icon,
     required String url,
+    required String type, // 'instagram', 'facebook', 'linkedin'
     bool isSmallScreen = false,
   }) {
+    final double iconSize = isSmallScreen ? 28 : 36;
+    
+    Widget iconWidget;
+    if (type == 'instagram') {
+      iconWidget = ShaderMask(
+        shaderCallback: (bounds) => const LinearGradient(
+          begin: Alignment.topRight,
+          end: Alignment.bottomLeft,
+          colors: [
+            Color(0xFF405DE6),
+            Color(0xFF5851DB),
+            Color(0xFF833AB4),
+            Color(0xFFC13584),
+            Color(0xFFE1306C),
+            Color(0xFFFD1D1D),
+            Color(0xFFF56040),
+            Color(0xFFFCAF45),
+            Color(0xFFFFDC80),
+          ],
+        ).createShader(bounds),
+        child: FaIcon(
+          icon,
+          color: Colors.white,
+          size: iconSize,
+        ),
+      );
+    } else {
+      final Color iconColor = type == 'facebook' ? const Color(0xFF1877F2) : const Color(0xFF0A66C2);
+      iconWidget = FaIcon(
+        icon,
+        color: iconColor,
+        size: iconSize,
+      );
+    }
+
     return Material(
       color: Colors.transparent,
       child: InkWell(
@@ -319,17 +356,7 @@ class _HomeDrawerState extends State<HomeDrawer> {
             borderRadius: BorderRadius.circular(12),
             border: Border.all(color: Colors.grey.shade200, width: 1),
           ),
-          child: Image.asset(
-            imagePath,
-            width: isSmallScreen ? 28 : 36,
-            height: isSmallScreen ? 28 : 36,
-            fit: BoxFit.contain,
-            errorBuilder: (_, __, ___) => Icon(
-              Iconsax.link,
-              size: isSmallScreen ? 24 : 32,
-              color: Colors.grey.shade600,
-            ),
-          ),
+          child: iconWidget,
         ),
       ),
     );
@@ -682,7 +709,7 @@ class _HomeDrawerState extends State<HomeDrawer> {
                     Navigator.push(
                       context,
                       MaterialPageRoute(
-                        builder: (context) => const AskFormScreen(),
+                        builder: (context) => const FeedbackScreen(),
                       ),
                     ).then((_) {
                       if (mounted) {
@@ -742,19 +769,22 @@ class _HomeDrawerState extends State<HomeDrawer> {
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         _buildSocialLogo(
-                          imagePath: 'assets/linkdin.png',
+                          icon: FontAwesomeIcons.linkedin,
+                          type: 'linkedin',
                           url: 'https://www.linkedin.com/company/peersglobal',
                           isSmallScreen: isSmallScreen,
                         ),
                         const SizedBox(width: 16),
                         _buildSocialLogo(
-                          imagePath: 'assets/instagram.png',
+                          icon: FontAwesomeIcons.instagram,
+                          type: 'instagram',
                           url: 'https://www.instagram.com/peersglobal/?hl=en',
                           isSmallScreen: isSmallScreen,
                         ),
                         const SizedBox(width: 16),
                         _buildSocialLogo(
-                          imagePath: 'assets/facebook.png',
+                          icon: FontAwesomeIcons.facebook,
+                          type: 'facebook',
                           url: 'https://www.facebook.com/PeersGlobalCommunity/',
                           isSmallScreen: isSmallScreen,
                         ),

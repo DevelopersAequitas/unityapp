@@ -7,7 +7,7 @@ import 'package:unity/models/referral_model.dart';
 import 'package:unity/services/api_service.dart';
 import 'package:unity/services/auth_storage.dart';
 import 'package:unity/screen/referral_passed_form_screen.dart';
-import 'package:sizer/sizer.dart';
+
 import 'dart:convert';
 
 class ReferralsScreen extends StatefulWidget {
@@ -335,23 +335,23 @@ class _ReferralsScreenState extends State<ReferralsScreen>
     final hasValidUrl = cleanUrl != null && cleanUrl.isNotEmpty;
 
     return Container(
-      width: 6.h,
-      height: 6.h,
+      width: 48.0,
+      height: 48.0,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         color: Colors.white,
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.1),
-            blurRadius: 0.5.h,
-            offset: Offset(0, 0.25.h),
+            blurRadius: 4.0,
+            offset: Offset(0, 2.0),
           ),
         ],
       ),
-      padding: EdgeInsets.all(0.25.w),
+      padding: EdgeInsets.all(1.0),
       child: Container(
-        width: 5.5.h,
-        height: 5.5.h,
+        width: 44.0,
+        height: 44.0,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
           color: AppColor.primaryUltraLight,
@@ -360,16 +360,16 @@ class _ReferralsScreenState extends State<ReferralsScreen>
             ? ClipOval(
                 child: Image.network(
                   cleanUrl,
-                  width: 5.5.h,
-                  height: 5.5.h,
+                  width: 44.0,
+                  height: 44.0,
                   fit: BoxFit.cover,
                   cacheWidth: 88,
                   cacheHeight: 88,
                   headers: {'Accept': 'image/*'},
                   errorBuilder: (context, error, stackTrace) {
                     return Container(
-                      width: 5.5.h,
-                      height: 5.5.h,
+                      width: 44.0,
+                      height: 44.0,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         color: AppColor.primaryUltraLight,
@@ -377,25 +377,25 @@ class _ReferralsScreenState extends State<ReferralsScreen>
                       child: Icon(
                         Icons.person,
                         color: AppColor.buttonbackgroundcolor,
-                        size: 3.h,
+                        size: 24.0,
                       ),
                     );
                   },
                   loadingBuilder: (context, child, loadingProgress) {
                     if (loadingProgress == null) return child;
                     return Container(
-                      width: 5.5.h,
-                      height: 5.5.h,
+                      width: 44.0,
+                      height: 44.0,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         color: AppColor.primaryUltraLight,
                       ),
                       child: Center(
                         child: SizedBox(
-                          width: 2.5.h,
-                          height: 2.5.h,
+                          width: 20.0,
+                          height: 20.0,
                           child: CircularProgressIndicator(
-                            strokeWidth: 0.25.w,
+                            strokeWidth: 1.0,
                             valueColor: AlwaysStoppedAnimation<Color>(
                               AppColor.buttonbackgroundcolor,
                             ),
@@ -418,7 +418,7 @@ class _ReferralsScreenState extends State<ReferralsScreen>
             : Icon(
                 Icons.person,
                 color: AppColor.buttonbackgroundcolor,
-                size: 3.h,
+                size: 24.0,
               ),
       ),
     );
@@ -441,7 +441,7 @@ class _ReferralsScreenState extends State<ReferralsScreen>
           final isSelected = selectionValue > 0.5;
 
           return Container(
-            padding: EdgeInsets.symmetric(vertical: 1.2.h),
+            padding: EdgeInsets.symmetric(vertical: 10.0),
             decoration: BoxDecoration(
               border: Border(
                 bottom: BorderSide(
@@ -450,7 +450,7 @@ class _ReferralsScreenState extends State<ReferralsScreen>
                     AppColor.buttonbackgroundcolor,
                     selectionValue,
                   )!,
-                  width: 0.3.w,
+                  width: 1.0,
                 ),
               ),
             ),
@@ -539,7 +539,7 @@ class _ReferralsScreenState extends State<ReferralsScreen>
 
   @override
   Widget build(BuildContext context) {
-    final horizontalPadding = 4.w;
+    final horizontalPadding = 16.0;
 
     return Scaffold(
       backgroundColor: Colors.white,
@@ -550,25 +550,25 @@ class _ReferralsScreenState extends State<ReferralsScreen>
           Padding(
             padding: EdgeInsets.fromLTRB(
               horizontalPadding,
-              1.h,
+              8.0,
               horizontalPadding,
-              2.h,
+              16.0,
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 // Text('Referrals', style: AppTypography.headingLarge),
-                // SizedBox(height: 0.8.h),
+                // SizedBox(height: 6.0),
                 Text(
                   'Manage your referral network',
                   style: AppTypography.body.withColor(AppColor.textSecondary),
                 ),
-                SizedBox(height: 2.5.h),
+                SizedBox(height: 20.0),
                 // Custom Tabs with Underline Indicator
                 Row(
                   children: [
                     Expanded(child: _buildCustomTab('Referrals Given', 0)),
-                    SizedBox(width: 2.w),
+                    SizedBox(width: 8.0),
                     Expanded(child: _buildCustomTab('Referrals Received', 1)),
                   ],
                 ),
@@ -588,14 +588,14 @@ class _ReferralsScreenState extends State<ReferralsScreen>
                 prefixIcon: Icon(
                   Icons.search,
                   color: AppColor.iconSecondary,
-                  size: 20.sp,
+                  size: 24.0,
                 ),
                 suffixIcon: _searchController.text.isNotEmpty
                     ? IconButton(
                         icon: Icon(
                           Icons.clear,
                           color: AppColor.iconSecondary,
-                          size: 18.sp,
+                          size: 22.0,
                         ),
                         onPressed: () {
                           setState(() {
@@ -607,23 +607,23 @@ class _ReferralsScreenState extends State<ReferralsScreen>
                 filled: true,
                 fillColor: AppColor.backgroundLight,
                 border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(1.5.h),
+                  borderRadius: BorderRadius.circular(12.0),
                   borderSide: BorderSide.none,
                 ),
                 enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(1.5.h),
+                  borderRadius: BorderRadius.circular(12.0),
                   borderSide: BorderSide.none,
                 ),
                 focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(1.5.h),
+                  borderRadius: BorderRadius.circular(12.0),
                   borderSide: BorderSide(
                     color: AppColor.buttonbackgroundcolor,
-                    width: 0.2.w,
+                    width: 1.0,
                   ),
                 ),
                 contentPadding: EdgeInsets.symmetric(
-                  horizontal: 4.w,
-                  vertical: 1.5.h,
+                  horizontal: 16.0,
+                  vertical: 12.0,
                 ),
               ),
               onChanged: (value) {
@@ -631,7 +631,7 @@ class _ReferralsScreenState extends State<ReferralsScreen>
               },
             ),
           ),
-          SizedBox(height: 2.h),
+          SizedBox(height: 16.0),
           // Tab Content
           Expanded(
             child: TabBarView(
@@ -647,23 +647,23 @@ class _ReferralsScreenState extends State<ReferralsScreen>
       floatingActionButton: Padding(
         padding: EdgeInsets.only(right: horizontalPadding),
         child: Container(
-          width: 50.w,
-          height: 6.5.h,
+          width: 180.0,
+          height: 52.0,
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(1.5.h),
+            borderRadius: BorderRadius.circular(12.0),
             color: AppColor.buttonbackgroundcolor,
             boxShadow: [
               BoxShadow(
                 color: AppColor.buttonbackgroundcolor.withValues(alpha: 0.3),
-                blurRadius: 1.h,
-                offset: Offset(0, 0.5.h),
+                blurRadius: 8.0,
+                offset: Offset(0, 4.0),
               ),
             ],
           ),
           child: Material(
             color: Colors.transparent,
             child: InkWell(
-              borderRadius: BorderRadius.circular(1.5.h),
+              borderRadius: BorderRadius.circular(12.0),
               onTap: () {
                 Navigator.push(
                   context,
@@ -682,8 +682,8 @@ class _ReferralsScreenState extends State<ReferralsScreen>
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(Icons.add, color: Colors.white, size: 22.sp),
-                  SizedBox(width: 2.w),
+                  Icon(Icons.add, color: Colors.white, size: 24.0),
+                  SizedBox(width: 8.0),
                   Flexible(
                     child: Text(
                       'Add Referral',
@@ -756,9 +756,9 @@ class _ReferralsScreenState extends State<ReferralsScreen>
       child: ListView.builder(
         padding: EdgeInsets.fromLTRB(
           horizontalPadding,
-          2.h,
+          16.0,
           horizontalPadding,
-          10.h,
+          80.0,
         ),
         itemCount: filtered.length,
         itemBuilder: (context, index) {
@@ -792,9 +792,9 @@ class _ReferralsScreenState extends State<ReferralsScreen>
       child: ListView.builder(
         padding: EdgeInsets.fromLTRB(
           horizontalPadding,
-          2.h,
+          16.0,
           horizontalPadding,
-          10.h,
+          80.0,
         ),
         itemCount: filtered.length,
         itemBuilder: (context, index) {
@@ -810,10 +810,10 @@ class _ReferralsScreenState extends State<ReferralsScreen>
     double horizontalPadding,
   ) {
     return Container(
-      margin: EdgeInsets.only(bottom: 2.h),
+      margin: EdgeInsets.only(bottom: 16.0),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(2.h),
+        borderRadius: BorderRadius.circular(16.0),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.08),
@@ -825,10 +825,10 @@ class _ReferralsScreenState extends State<ReferralsScreen>
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          borderRadius: BorderRadius.circular(2.h),
+          borderRadius: BorderRadius.circular(16.0),
           onTap: () {},
           child: Padding(
-            padding: EdgeInsets.all(2.2.h),
+            padding: EdgeInsets.all(18.0),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -847,7 +847,7 @@ class _ReferralsScreenState extends State<ReferralsScreen>
                         referral.otherUserProfilePhotoUrl,
                       ),
                     ),
-                    SizedBox(width: 3.w),
+                    SizedBox(width: 12.0),
                     // Name and Date
                     Expanded(
                       child: Column(
@@ -859,15 +859,15 @@ class _ReferralsScreenState extends State<ReferralsScreen>
                             overflow: TextOverflow.ellipsis,
                             style: AppTypography.titleSmall,
                           ),
-                          SizedBox(height: 0.8.h),
+                          SizedBox(height: 6.0),
                           Row(
                             children: [
                               Icon(
                                 Icons.calendar_today,
-                                size: 16.sp,
+                                size: 20.0,
                                 color: AppColor.iconSecondary,
                               ),
-                              SizedBox(width: 1.5.w),
+                              SizedBox(width: 6.0),
                               Flexible(
                                 child: Text(
                                   referral.formattedReferralDate,
@@ -884,14 +884,14 @@ class _ReferralsScreenState extends State<ReferralsScreen>
                     // Badge showing "Given" or "Received"
                     Container(
                       padding: EdgeInsets.symmetric(
-                        horizontal: 3.w,
-                        vertical: 1.h,
+                        horizontal: 12.0,
+                        vertical: 8.0,
                       ),
                       decoration: BoxDecoration(
                         color: referral.isGiven
                             ? AppColor.buttonbackgroundcolor
                             : Colors.green.shade600,
-                        borderRadius: BorderRadius.circular(2.5.h),
+                        borderRadius: BorderRadius.circular(20.0),
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
@@ -900,10 +900,10 @@ class _ReferralsScreenState extends State<ReferralsScreen>
                             referral.isGiven
                                 ? Icons.arrow_upward
                                 : Icons.arrow_downward,
-                            size: 16.sp,
+                            size: 20.0,
                             color: Colors.white,
                           ),
-                          SizedBox(width: 1.5.w),
+                          SizedBox(width: 6.0),
                           Flexible(
                             child: Text(
                               referral.isGiven ? 'Given' : 'Received',
@@ -918,26 +918,26 @@ class _ReferralsScreenState extends State<ReferralsScreen>
                     ),
                   ],
                 ),
-                SizedBox(height: 1.8.h),
+                SizedBox(height: 14.0),
                 // Divider
                 Divider(
                   height: 1,
-                  thickness: 0.15.w,
+                  thickness: 1.0,
                   color: Colors.grey.shade200,
                 ),
-                SizedBox(height: 1.8.h),
+                SizedBox(height: 14.0),
                 // Referral Type
                 Padding(
-                  padding: EdgeInsets.only(bottom: 1.5.h),
+                  padding: EdgeInsets.only(bottom: 12.0),
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Icon(
                         Icons.category_outlined,
-                        size: 18.sp,
+                        size: 22.0,
                         color: AppColor.iconSecondary,
                       ),
-                      SizedBox(width: 2.5.w),
+                      SizedBox(width: 10.0),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -946,7 +946,7 @@ class _ReferralsScreenState extends State<ReferralsScreen>
                               'Referral Type',
                               style: AppTypography.labelSmall,
                             ),
-                            SizedBox(height: 0.5.h),
+                            SizedBox(height: 4.0),
                             Text(
                               referral.referralTypeDisplay,
                               maxLines: 2,
@@ -962,22 +962,22 @@ class _ReferralsScreenState extends State<ReferralsScreen>
                 // Phone
                 if (referral.phone.isNotEmpty)
                   Padding(
-                    padding: EdgeInsets.only(bottom: 1.5.h),
+                    padding: EdgeInsets.only(bottom: 12.0),
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Icon(
                           Icons.phone_outlined,
-                          size: 18.sp,
+                          size: 22.0,
                           color: AppColor.iconSecondary,
                         ),
-                        SizedBox(width: 2.5.w),
+                        SizedBox(width: 10.0),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text('Phone', style: AppTypography.labelSmall),
-                              SizedBox(height: 0.5.h),
+                              SizedBox(height: 4.0),
                               Text(
                                 referral.phone,
                                 maxLines: 1,
@@ -993,22 +993,22 @@ class _ReferralsScreenState extends State<ReferralsScreen>
                 // Email
                 if (referral.email.isNotEmpty)
                   Padding(
-                    padding: EdgeInsets.only(bottom: 1.5.h),
+                    padding: EdgeInsets.only(bottom: 12.0),
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Icon(
                           Icons.email_outlined,
-                          size: 18.sp,
+                          size: 22.0,
                           color: AppColor.iconSecondary,
                         ),
-                        SizedBox(width: 2.5.w),
+                        SizedBox(width: 10.0),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text('Email', style: AppTypography.labelSmall),
-                              SizedBox(height: 0.5.h),
+                              SizedBox(height: 4.0),
                               Text(
                                 referral.email,
                                 maxLines: 1,
@@ -1033,22 +1033,22 @@ class _ReferralsScreenState extends State<ReferralsScreen>
     return ListView.builder(
       padding: EdgeInsets.symmetric(
         horizontal: horizontalPadding,
-        vertical: 2.5.h,
+        vertical: 20.0,
       ),
       itemCount: 5,
       itemBuilder: (context, index) {
         return Container(
-          margin: EdgeInsets.only(bottom: 2.h),
-          height: 25.h,
+          margin: EdgeInsets.only(bottom: 16.0),
+          height: 200.0,
           decoration: BoxDecoration(
             color: Colors.white,
-            borderRadius: BorderRadius.circular(2.5.h),
+            borderRadius: BorderRadius.circular(20.0),
           ),
           child: ShimmerWidget(
             child: Container(
               decoration: BoxDecoration(
                 color: Colors.grey.shade300,
-                borderRadius: BorderRadius.circular(2.5.h),
+                borderRadius: BorderRadius.circular(20.0),
               ),
             ),
           ),
@@ -1060,22 +1060,22 @@ class _ReferralsScreenState extends State<ReferralsScreen>
   Widget _buildEmptyState(String title, String message) {
     return Center(
       child: Padding(
-        padding: EdgeInsets.all(4.w),
+        padding: EdgeInsets.all(16.0),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Icon(
               Icons.handshake_outlined,
-              size: 12.h,
+              size: 96.0,
               color: AppColor.iconSecondary,
             ),
-            SizedBox(height: 3.h),
+            SizedBox(height: 24.0),
             Text(
               title,
               style: AppTypography.headingMedium,
               textAlign: TextAlign.center,
             ),
-            SizedBox(height: 1.h),
+            SizedBox(height: 8.0),
             Text(
               message,
               style: AppTypography.body.withColor(AppColor.textSecondary),
@@ -1092,17 +1092,17 @@ class _ReferralsScreenState extends State<ReferralsScreen>
   Widget _buildErrorState(String message, VoidCallback onRetry) {
     return Center(
       child: Padding(
-        padding: EdgeInsets.all(6.w),
+        padding: EdgeInsets.all(24.0),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.error_outline, size: 8.h, color: AppColor.error),
-            SizedBox(height: 2.h),
+            Icon(Icons.error_outline, size: 65.0, color: AppColor.error),
+            SizedBox(height: 16.0),
             Text(
               'Error',
               style: AppTypography.headingMedium.withColor(AppColor.error),
             ),
-            SizedBox(height: 1.h),
+            SizedBox(height: 8.0),
             Text(
               message,
               style: AppTypography.body.withColor(AppColor.textSecondary),
@@ -1110,7 +1110,7 @@ class _ReferralsScreenState extends State<ReferralsScreen>
               maxLines: 3,
               overflow: TextOverflow.ellipsis,
             ),
-            SizedBox(height: 3.h),
+            SizedBox(height: 24.0),
             ElevatedButton.icon(
               onPressed: onRetry,
               icon: Icon(Icons.refresh, size: 20),
@@ -1121,9 +1121,9 @@ class _ReferralsScreenState extends State<ReferralsScreen>
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColor.buttonbackgroundcolor,
                 foregroundColor: Colors.white,
-                padding: EdgeInsets.symmetric(horizontal: 6.w, vertical: 1.5.h),
+                padding: EdgeInsets.symmetric(horizontal: 24.0, vertical: 12.0),
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(1.5.h),
+                  borderRadius: BorderRadius.circular(12.0),
                 ),
               ),
             ),
@@ -1133,3 +1133,4 @@ class _ReferralsScreenState extends State<ReferralsScreen>
     );
   }
 }
+

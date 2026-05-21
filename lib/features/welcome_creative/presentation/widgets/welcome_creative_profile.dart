@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:sizer/sizer.dart';
+
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:iconsax/iconsax.dart';
 
@@ -37,7 +37,7 @@ class WelcomeCreativeProfile extends StatelessWidget {
                     memberName.isNotEmpty ? memberName[0].toUpperCase() : 'P',
                     style: AppTypography.headingLarge.copyWith(
                       color: Colors.white,
-                      fontSize: 28.sp,
+                      fontSize: 35.0,
                       fontWeight: FontWeight.w900,
                     ),
                   )
@@ -51,7 +51,7 @@ class WelcomeCreativeProfile extends StatelessWidget {
           style: AppTypography.h3.copyWith(
             color: Colors.white,
             fontWeight: FontWeight.w900,
-            fontSize: 20.sp,
+            fontSize: 24.0,
           ),
         ),
         const SizedBox(height: 12),
@@ -74,7 +74,7 @@ class WelcomeCreativeProfile extends StatelessWidget {
                   color: Colors.white,
                   fontWeight: FontWeight.w900,
                   letterSpacing: 1,
-                  fontSize: 9.sp,
+                  fontSize: 11.0,
                 ),
               ),
             ],
@@ -84,3 +84,4 @@ class WelcomeCreativeProfile extends StatelessWidget {
     );
   }
 }
+

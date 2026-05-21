@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:sizer/sizer.dart';
+
 import 'package:unity/theme/typography/app_typography.dart';
 
 class WelcomeCreativeFooter extends StatelessWidget {
@@ -23,7 +23,7 @@ class WelcomeCreativeFooter extends StatelessWidget {
               color: Colors.white,
               fontWeight: FontWeight.w700,
               fontStyle: FontStyle.italic,
-              fontSize: 11.sp,
+              fontSize: 14.0,
               height: 1.4,
             ),
           ),
@@ -36,10 +36,11 @@ class WelcomeCreativeFooter extends StatelessWidget {
         //     color: Colors.white.withValues(alpha: 0.6),
         //     fontWeight: FontWeight.w900,
         //     letterSpacing: 2,
-        //     fontSize: 9.sp,
+        //     fontSize: 11.0,
         //   ),
         // ),
       ],
     );
   }
 }
+

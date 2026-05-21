@@ -1,4 +1,4 @@
-import 'package:bloc/bloc.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity/services/support_service.dart';
 
 part 'submit_ticket_state.dart';
@@ -18,5 +18,9 @@ class SubmitTicketCubit extends Cubit<SubmitTicketState> {
     } catch (e) {
       emit(SubmitTicketError(e.toString()));
     }
+  }
+
+  void reset() {
+    emit(SubmitTicketInitial());
   }
 }

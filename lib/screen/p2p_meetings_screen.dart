@@ -10,7 +10,7 @@ import 'package:unity/models/p2p_meeting_model.dart';
 import 'package:unity/services/api_service.dart';
 import 'package:unity/services/auth_storage.dart';
 import 'package:unity/screen/peer_meeting_form_screen.dart';
-import 'package:unity/services/access_control_service.dart';
+import 'package:unity/services/members_cache_service.dart';
 
 class P2PMeetingsScreen extends StatefulWidget {
   const P2PMeetingsScreen({super.key});
@@ -35,6 +35,19 @@ class _P2PMeetingsScreenState extends State<P2PMeetingsScreen>
 
   // Default user image path
   static const String defaultUserImage = 'assets/peersuser.png';
+
+  /// Returns the initials from a display name (e.g., "Dhvanit Khatrani" → "DK")
+  String _getInitials(String name) {
+    final parts = name.trim().split(RegExp(r'\s+'));
+    if (parts.length >= 2) {
+      return '${parts[0][0]}${parts[1][0]}'.toUpperCase();
+    } else if (parts.isNotEmpty && parts[0].length >= 2) {
+      return parts[0].substring(0, 2).toUpperCase();
+    } else if (parts.isNotEmpty && parts[0].isNotEmpty) {
+      return parts[0][0].toUpperCase();
+    }
+    return '?';
+  }
 
   @override
   void initState() {
@@ -253,22 +266,8 @@ class _P2PMeetingsScreenState extends State<P2PMeetingsScreen>
   }
 
   Future<String> _getCurrentUserId() async {
-    try {
-      // Try to get user ID from profile endpoint
-      final response = await _apiService.get('/auth/me', requiresAuth: true);
-      if (response.statusCode == 200 || response.statusCode == 201) {
-        final data = jsonDecode(response.body);
-        final userData = data['data'] ?? data;
-        // Initialize membership_status for access control
-        await AccessControlService.initFromProfile(
-          userData is Map<String, dynamic> ? userData : <String, dynamic>{},
-        );
-        return userData['id']?.toString() ?? '';
-      }
-    } catch (e) {
-      // If fails, return empty string
-    }
-    return '';
+    final userId = await MembersCacheService.instance.getCurrentUserId();
+    return userId ?? '';
   }
 
   // Map meeting model for "I Initiated" tab using filter=given endpoint
@@ -342,7 +341,6 @@ class _P2PMeetingsScreenState extends State<P2PMeetingsScreen>
       return null;
     }
   }
-
 
   List<P2PMeetingModel> _getFilteredInitiatedMeetings() {
     if (_searchController.text.isEmpty) {
@@ -785,12 +783,24 @@ class _P2PMeetingsScreenState extends State<P2PMeetingsScreen>
                         child: CircleAvatar(
                           radius: AppAvatarSizes.large,
                           backgroundColor: AppColor.primaryUltraLight,
-                          child: CircleAvatar(
-                            radius: AppAvatarSizes.medium,
-                            backgroundImage: isNetworkImage
-                                ? NetworkImage(avatar)
-                                : AssetImage(avatar) as ImageProvider,
-                          ),
+                          child: isNetworkImage
+                              ? CircleAvatar(
+                                  radius: AppAvatarSizes.medium,
+                                  backgroundImage: NetworkImage(avatar),
+                                )
+                              : CircleAvatar(
+                                  radius: AppAvatarSizes.medium,
+                                  backgroundColor:
+                                      AppColor.buttonbackgroundcolor,
+                                  child: Text(
+                                    _getInitials(meeting.displayName),
+                                    style: TextStyle(
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.w700,
+                                      fontSize: AppAvatarSizes.medium * 0.7,
+                                    ),
+                                  ),
+                                ),
                         ),
                       ),
                       const SizedBox(width: 14),

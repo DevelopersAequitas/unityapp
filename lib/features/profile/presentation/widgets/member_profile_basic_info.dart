@@ -3,7 +3,7 @@ import 'package:unity/features/profile/domain/entities/profile_entity.dart';
 import 'package:unity/features/profile/presentation/widgets/profile_info_row.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
-import 'package:unity/utils/scale_utils.dart';
+
 import 'package:unity/widgets/expandable_text.dart';
 
 class MemberProfileBasicInfo extends StatelessWidget {
@@ -18,7 +18,7 @@ class MemberProfileBasicInfo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    double scaleFor(double val) => ScaleUtils.scaleByHeight(context, val);
+    double scaleFor(double val) => val;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

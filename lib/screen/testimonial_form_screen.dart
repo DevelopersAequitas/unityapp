@@ -5,6 +5,7 @@ import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/services/api_service.dart';
 import 'package:unity/services/auth_storage.dart';
 import 'package:unity/services/profile_service.dart';
+import 'package:unity/services/members_cache_service.dart';
 import 'package:unity/bloc/coin/coin_bloc.dart';
 import 'package:unity/bloc/coin/coin_event.dart';
 import 'package:image_picker/image_picker.dart';
@@ -34,7 +35,6 @@ class _TestimonialFormScreenState extends State<TestimonialFormScreen> {
   String? _uploadedMediaId; // Store the uploaded file ID
   bool _isUploadingImage = false;
   bool _showSearchResults = false;
-  String? _currentUserId;
   final ImagePicker _imagePicker = ImagePicker();
   final ProfileService _profileService = ProfileService();
 
@@ -45,7 +45,16 @@ class _TestimonialFormScreenState extends State<TestimonialFormScreen> {
   @override
   void initState() {
     super.initState();
-    _filteredMembers = _members;
+    // Synchronously initialize from cache for a 0-second loading experience!
+    final cached = MembersCacheService.instance.cachedMembers;
+    if (cached.isNotEmpty) {
+      _members = cached;
+      _filteredMembers = cached;
+      _isLoadingMembers = false;
+    } else {
+      _filteredMembers = _members;
+      _isLoadingMembers = true;
+    }
     _searchController.addListener(_filterMembers);
     _searchFocusNode.addListener(() {
       if (!_searchFocusNode.hasFocus) {
@@ -94,159 +103,23 @@ class _TestimonialFormScreenState extends State<TestimonialFormScreen> {
     });
   }
 
-  /// Get current user ID
-  Future<String?> _getCurrentUserId() async {
-    try {
-      final apiService = ApiService();
-      final response = await apiService.get('/auth/me', requiresAuth: true);
-      if (response.statusCode == 200 || response.statusCode == 201) {
-        final data = jsonDecode(response.body);
-        final userData = data['data'] ?? data;
-        return userData['id']?.toString();
-      }
-    } catch (e) {
-      // If fails, return null
-    }
-    return null;
-  }
-
-  /// Fetches members list from API
-  /// Endpoint: GET https://peersunity.com/api/v1/members/names
-  /// Filters out current user from the list
+  /// Fetches members list from API using the centralized cache
   Future<void> _loadMembers() async {
-    setState(() {
-      _isLoadingMembers = true;
-    });
-
     try {
-      // Verify user is authenticated
-      final authStorage = AuthStorage();
-      final token = await authStorage.getToken();
-      if (token == null || token.isEmpty) {
-        if (mounted) {
-          setState(() {
-            _isLoadingMembers = false;
-          });
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Please Login Again To Continue'),
-              backgroundColor: Colors.red,
-            ),
-          );
-        }
-        return;
+      final members = await MembersCacheService.instance.getMembers();
+
+      if (mounted) {
+        setState(() {
+          _members = members;
+          _filteredMembers = members;
+          _isLoadingMembers = false;
+        });
       }
-
-      // Get current user ID to filter it out
-      _currentUserId = await _getCurrentUserId();
-
-      final apiService = ApiService();
-      final response = await apiService.get('/members?per_page=1000', requiresAuth: true);
-
-      if (response.statusCode == 200 || response.statusCode == 201) {
-        try {
-          if (response.body.isEmpty) {
-            throw Exception('Response body is empty');
-          }
-
-          final data = jsonDecode(response.body);
-
-          // Extract items from response structure
-          List<Map<String, dynamic>> members = [];
-
-          if (data is Map<String, dynamic>) {
-            // Handle structure: data.data.items (nested)
-            if (data.containsKey('data') && data['data'] is Map) {
-              final dataMap = data['data'] as Map<String, dynamic>;
-              if (dataMap.containsKey('items') && dataMap['items'] is List) {
-                members = List<Map<String, dynamic>>.from(dataMap['items']);
-              }
-            }
-            // Fallback: direct items array
-            else if (data.containsKey('items') && data['items'] is List) {
-              members = List<Map<String, dynamic>>.from(data['items']);
-            }
-            // Fallback: direct data array
-            else if (data.containsKey('data') && data['data'] is List) {
-              members = List<Map<String, dynamic>>.from(data['data']);
-            }
-          } else if (data is List) {
-            // Direct array response
-            members = List<Map<String, dynamic>>.from(data);
-          }
-
-          if (mounted) {
-            // Filter out current user
-            final validMembers = members.where((member) {
-              final memberId = member['id']?.toString() ?? '';
-              return _currentUserId == null || memberId != _currentUserId;
-            }).toList();
-
-            setState(() {
-              _members = validMembers;
-              _filteredMembers = validMembers;
-              _isLoadingMembers = false;
-            });
-
-            if (validMembers.isEmpty) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('No Members Found'),
-                  backgroundColor: Colors.orange,
-                ),
-              );
-            }
-          }
-        } catch (parseError) {
-          if (mounted) {
-            setState(() {
-              _isLoadingMembers = false;
-            });
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text(
-                  'Error Parsing Response: ${parseError.toString()}',
-                ),
-                backgroundColor: Colors.red,
-              ),
-            );
-          }
-        }
-      } else {
-        String errorMessage = 'Failed to load members';
-        try {
-          if (response.body.isNotEmpty) {
-            final errorData = jsonDecode(response.body);
-            errorMessage =
-                errorData['message'] ??
-                errorData['error'] ??
-                'Failed to load members (Status: ${response.statusCode})';
-          }
-        } catch (e) {
-          errorMessage =
-              'Failed to load members (Status: ${response.statusCode})';
-        }
-
-        if (mounted) {
-          setState(() {
-            _isLoadingMembers = false;
-          });
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(errorMessage), backgroundColor: Colors.red),
-          );
-        }
-      }
-    } catch (e) {
+    } catch (_) {
       if (mounted) {
         setState(() {
           _isLoadingMembers = false;
         });
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Error Loading Members: ${e.toString()}'),
-            backgroundColor: Colors.red,
-          ),
-        );
       }
     }
   }

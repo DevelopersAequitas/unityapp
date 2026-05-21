@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:unity/features/profile/domain/entities/profile_entity.dart';
-import 'package:unity/utils/scale_utils.dart';
+
 import 'package:unity/utils/media_url_utils.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/widgets/user_status_avatar.dart';
@@ -27,7 +27,7 @@ class MemberProfileHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    double scaleFor(double val) => ScaleUtils.scaleByHeight(context, val);
+    double scaleFor(double val) => val;
 
     final coverImageUrl = MediaUrlUtils.resolveMediaUrl(member.coverPhotoId);
     final hasCoverImage = coverImageUrl.isNotEmpty;

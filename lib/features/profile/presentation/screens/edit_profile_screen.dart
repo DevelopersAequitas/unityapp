@@ -20,7 +20,7 @@ import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:image_cropper/image_cropper.dart';
-import 'package:sizer/sizer.dart';
+
 import 'package:iconsax/iconsax.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:unity/utils/dialog_utils.dart';
@@ -404,7 +404,7 @@ class _EditProfileFormState extends State<_EditProfileForm> {
                 _buildProfileSettingsHeader(context),
                 Expanded(
                   child: SingleChildScrollView(
-                    padding: EdgeInsets.fromLTRB(4.w, 1.h, 4.w, 4.h),
+                    padding: EdgeInsets.fromLTRB(16.0, 8.0, 16.0, 32.0),
                     child: _buildProfileSettingsHub(context),
                   ),
                 ),
@@ -418,7 +418,7 @@ class _EditProfileFormState extends State<_EditProfileForm> {
 
   Widget _buildProfileSettingsHeader(BuildContext context) {
     return Padding(
-      padding: EdgeInsets.fromLTRB(1.w, 0.5.h, 3.w, 1.5.h),
+      padding: EdgeInsets.fromLTRB(4.0, 4.0, 12.0, 12.0),
       child: Row(
         children: [
           IconButton(
@@ -435,7 +435,7 @@ class _EditProfileFormState extends State<_EditProfileForm> {
             child: Text(
               'Profile Settings',
               style: AppTypography.headingLarge.copyWith(
-                fontSize: 18.sp,
+                fontSize: 22.0,
                 fontWeight: FontWeight.w700,
                 color: AppColor.black,
               ),
@@ -452,9 +452,9 @@ class _EditProfileFormState extends State<_EditProfileForm> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _ProfileStrengthCard(completionPercentage: pct),
-        SizedBox(height: 2.h),
+        SizedBox(height: 16.0),
         _profileSectionTitle('My Profile'),
-        SizedBox(height: 1.h),
+        SizedBox(height: 8.0),
         _profileSettingsCard(
           children: [
             _ProfileSettingsTile(
@@ -471,7 +471,7 @@ class _EditProfileFormState extends State<_EditProfileForm> {
             ),
           ],
         ),
-        SizedBox(height: 2.h),
+        SizedBox(height: 16.0),
         _profileSettingsCard(
           children: [
             _ProfileSettingsTile(
@@ -488,9 +488,9 @@ class _EditProfileFormState extends State<_EditProfileForm> {
             ),
           ],
         ),
-        SizedBox(height: 2.5.h),
+        SizedBox(height: 20.0),
         _profileSectionTitle('Account Settings'),
-        SizedBox(height: 1.h),
+        SizedBox(height: 8.0),
         _profileSettingsCard(
           children: [
             _ProfileSettingsTile(
@@ -510,7 +510,7 @@ class _EditProfileFormState extends State<_EditProfileForm> {
             ),
           ],
         ),
-        SizedBox(height: 2.h),
+        SizedBox(height: 16.0),
         _profileSettingsCard(
           children: [
             _ProfileSettingsTile(
@@ -608,7 +608,7 @@ class _EditProfileFormState extends State<_EditProfileForm> {
                 return Form(
                   key: _formKey,
                   child: SingleChildScrollView(
-                    padding: EdgeInsets.fromLTRB(4.w, 1.h, 4.w, 12.h),
+                    padding: EdgeInsets.fromLTRB(16.0, 8.0, 16.0, 96.0),
                     child: Column(
                       children: [
                         EditProfileImagesSection(
@@ -624,7 +624,7 @@ class _EditProfileFormState extends State<_EditProfileForm> {
                           onPickCoverImage: () =>
                               _showSourceDialog(isProfile: false),
                         ),
-                        SizedBox(height: 4.h),
+                        SizedBox(height: 32.0),
                         EditProfileBasicInfoSection(
                           firstNameController: _firstNameController,
                           lastNameController: _lastNameController,
@@ -638,7 +638,7 @@ class _EditProfileFormState extends State<_EditProfileForm> {
                           onGenderChanged: (v) =>
                               setState(() => _selectedGender = v),
                         ),
-                        SizedBox(height: 4.h),
+                        SizedBox(height: 32.0),
                         EditProfileExperienceSection(
                           yearsController: _experienceYearsController,
                           summaryController: _experienceSummaryController,
@@ -670,7 +670,7 @@ class _EditProfileFormState extends State<_EditProfileForm> {
             child: Form(
               key: _formKey,
               child: SingleChildScrollView(
-                padding: EdgeInsets.fromLTRB(4.w, 1.h, 4.w, 12.h),
+                padding: EdgeInsets.fromLTRB(16.0, 8.0, 16.0, 96.0),
                 child: Column(
                   children: [
                     EditProfileBusinessSection(
@@ -689,7 +689,7 @@ class _EditProfileFormState extends State<_EditProfileForm> {
                       businessPincodeController: _businessPincodeController,
                       secondaryMobileController: _secondaryMobileController,
                     ),
-                    SizedBox(height: 4.h),
+                    SizedBox(height: 32.0),
                     EditProfileProfessionalGoalsSection(
                       superpowerController: _superpowerController,
                       productsServicesOfferedController:
@@ -754,7 +754,7 @@ class _EditProfileFormState extends State<_EditProfileForm> {
             child: Form(
               key: _formKey,
               child: SingleChildScrollView(
-                padding: EdgeInsets.fromLTRB(4.w, 1.h, 4.w, 12.h),
+                padding: EdgeInsets.fromLTRB(16.0, 8.0, 16.0, 96.0),
                 child: EditProfileSkillsInterestsSection(
                   skills: _skills,
                   interests: _interests,
@@ -785,7 +785,7 @@ class _EditProfileFormState extends State<_EditProfileForm> {
             child: Form(
               key: _formKey,
               child: SingleChildScrollView(
-                padding: EdgeInsets.fromLTRB(4.w, 1.h, 4.w, 12.h),
+                padding: EdgeInsets.fromLTRB(16.0, 8.0, 16.0, 96.0),
                 child: EditProfileSocialLinksSection(
                   linkedinController: _linkedinController,
                   facebookController: _facebookController,
@@ -812,14 +812,14 @@ class _EditProfileFormState extends State<_EditProfileForm> {
         final isLoading = state is EditProfileSubmitting;
         return SafeArea(
           child: Padding(
-            padding: EdgeInsets.fromLTRB(4.w, 0, 4.w, 2.h),
+            padding: EdgeInsets.fromLTRB(16.0, 0, 16.0, 16.0),
             child: ElevatedButton(
               onPressed: isLoading ? null : _submit,
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColor.buttonbackgroundcolor,
-                minimumSize: Size(double.infinity, 6.h),
+                minimumSize: Size(double.infinity, 48.0),
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(1.5.h),
+                  borderRadius: BorderRadius.circular(12.0),
                 ),
               ),
               child: isLoading
@@ -890,12 +890,12 @@ class _EditProfileFormState extends State<_EditProfileForm> {
     showModalBottomSheet(
       context: context,
       builder: (context) => Container(
-        height: 30.h,
-        padding: EdgeInsets.all(2.h),
+        height: 244.0,
+        padding: EdgeInsets.all(16.0),
         child: Column(
           children: [
             Text('Select Default Cover', style: AppTypography.titleSmall.bold),
-            SizedBox(height: 2.h),
+            SizedBox(height: 16.0),
             Expanded(
               child: ListView.builder(
                 scrollDirection: Axis.horizontal,
@@ -916,10 +916,10 @@ class _EditProfileFormState extends State<_EditProfileForm> {
                     );
                   },
                   child: Container(
-                    width: 40.w,
-                    margin: EdgeInsets.only(right: 3.w),
+                    width: 150.0,
+                    margin: EdgeInsets.only(right: 12.0),
                     decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(1.h),
+                      borderRadius: BorderRadius.circular(8.0),
                       image: DecorationImage(
                         image: NetworkImage(defaultCovers[index]),
                         fit: BoxFit.cover,
@@ -967,7 +967,7 @@ class _ProfileStrengthCard extends StatelessWidget {
 
     return Container(
       width: double.infinity,
-      padding: EdgeInsets.fromLTRB(4.w, 1.8.h, 4.w, 1.6.h),
+      padding: EdgeInsets.fromLTRB(16.0, 14.0, 16.0, 13.0),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
@@ -1001,7 +1001,7 @@ class _ProfileStrengthCard extends StatelessWidget {
               ),
             ],
           ),
-          SizedBox(height: 1.2.h),
+          SizedBox(height: 10.0),
           LayoutBuilder(
             builder: (context, c) {
               final h = 10.0;
@@ -1036,7 +1036,7 @@ class _ProfileStrengthCard extends StatelessWidget {
               );
             },
           ),
-          SizedBox(height: 1.h),
+          SizedBox(height: 8.0),
           Text(
             'Complete your profile to help peers find and collaborate with you',
             style: AppTypography.caption.copyWith(
@@ -1044,10 +1044,10 @@ class _ProfileStrengthCard extends StatelessWidget {
               height: 1.35,
             ),
           ),
-          SizedBox(height: 1.4.h),
+          SizedBox(height: 11.0),
           Container(
             width: double.infinity,
-            padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 1.2.h),
+            padding: EdgeInsets.symmetric(horizontal: 12.0, vertical: 10.0),
             decoration: BoxDecoration(
               color: AppColor.primaryUltraLight,
               borderRadius: BorderRadius.circular(12),
@@ -1056,7 +1056,7 @@ class _ProfileStrengthCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Icon(Icons.smartphone_rounded, color: AppColor.primary, size: 20),
-                SizedBox(width: 2.5.w),
+                SizedBox(width: 10.0),
                 Expanded(
                   child: Text(
                     'Complete 100% to earn 1,000 Peers Global Coins',
@@ -1101,7 +1101,7 @@ class _EditProfileSectionScaffold extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Padding(
-                padding: EdgeInsets.fromLTRB(1.w, 0.5.h, 3.w, 1.h),
+                padding: EdgeInsets.fromLTRB(4.0, 4.0, 12.0, 8.0),
                 child: Row(
                   children: [
                     IconButton(
@@ -1121,7 +1121,7 @@ class _EditProfileSectionScaffold extends StatelessWidget {
                       child: Text(
                         title,
                         style: AppTypography.headingLarge.copyWith(
-                          fontSize: 18.sp,
+                          fontSize: 22.0,
                           fontWeight: FontWeight.w700,
                           color: AppColor.black,
                         ),
@@ -1160,7 +1160,7 @@ class _ProfileSettingsTile extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: EdgeInsets.symmetric(horizontal: 3.5.w, vertical: 1.6.h),
+          padding: EdgeInsets.symmetric(horizontal: 13.0, vertical: 13.0),
           child: Row(
             children: [
               SizedBox(
@@ -1175,7 +1175,7 @@ class _ProfileSettingsTile extends StatelessWidget {
                   child: Icon(icon, color: AppColor.primary, size: 22),
                 ),
               ),
-              SizedBox(width: 3.5.w),
+              SizedBox(width: 13.0),
               Expanded(
                 child: Text(
                   label,
@@ -1203,7 +1203,7 @@ class _ProfileSettingsTile extends StatelessWidget {
                     ),
                   ),
                 ),
-                SizedBox(width: 2.w),
+                SizedBox(width: 8.0),
               ],
               Icon(
                 Iconsax.arrow_right_3,
@@ -1217,3 +1217,4 @@ class _ProfileSettingsTile extends StatelessWidget {
     );
   }
 }
+

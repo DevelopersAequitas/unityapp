@@ -3,7 +3,7 @@ import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/widgets/custom_textfield.dart';
 import 'package:iconsax/iconsax.dart';
-import 'package:sizer/sizer.dart';
+
 
 class EditProfileBusinessSection extends StatelessWidget {
   final TextEditingController businessTypeController;
@@ -39,28 +39,28 @@ class EditProfileBusinessSection extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _buildSectionHeader('Business Details', Iconsax.briefcase),
-        SizedBox(height: 2.h),
+        SizedBox(height: 16.0),
         CustomTextField(
           controller: businessTypeController,
           label: 'Business Type',
           hint: 'e.g. IT Services, Manufacturing',
           prefixIcon: const Icon(Iconsax.category, size: 20),
         ),
-        SizedBox(height: 2.h),
+        SizedBox(height: 16.0),
         CustomTextField(
           controller: businessSubCategoryController,
           label: 'Business Sub-Category',
           hint: 'e.g. Software Development',
           prefixIcon: const Icon(Iconsax.status_up, size: 20),
         ),
-        SizedBox(height: 2.h),
+        SizedBox(height: 16.0),
         CustomTextField(
           controller: companyTypeController,
           label: 'Company Type',
           hint: 'e.g. Pvt Ltd, LLP, Partnership',
           prefixIcon: const Icon(Iconsax.buildings, size: 20),
         ),
-        SizedBox(height: 2.h),
+        SizedBox(height: 16.0),
         Row(
           children: [
             Expanded(
@@ -72,7 +72,7 @@ class EditProfileBusinessSection extends StatelessWidget {
                 prefixIcon: const Icon(Iconsax.calendar_1, size: 20),
               ),
             ),
-            SizedBox(width: 3.w),
+            SizedBox(width: 12.0),
             Expanded(
               child: CustomTextField(
                 controller: numberOfEmployeesController,
@@ -83,28 +83,28 @@ class EditProfileBusinessSection extends StatelessWidget {
             ),
           ],
         ),
-        SizedBox(height: 2.h),
+        SizedBox(height: 16.0),
         CustomTextField(
           controller: annualRevenueRangeController,
           label: 'Annual Revenue Range',
           hint: 'e.g. 25L - 1Cr',
           prefixIcon: const Icon(Iconsax.money_send, size: 20),
         ),
-        SizedBox(height: 2.h),
+        SizedBox(height: 16.0),
         CustomTextField(
           controller: gstNumberController,
           label: 'GST Number',
           hint: 'Enter GST number',
           prefixIcon: const Icon(Iconsax.receipt_item, size: 20),
         ),
-        SizedBox(height: 2.h),
+        SizedBox(height: 16.0),
         CustomTextField(
           controller: businessWebsiteController,
           label: 'Business Website',
           hint: 'https://example.com',
           prefixIcon: const Icon(Iconsax.global, size: 20),
         ),
-        SizedBox(height: 2.h),
+        SizedBox(height: 16.0),
         CustomTextField(
           controller: businessAddressController,
           label: 'Business Address',
@@ -112,7 +112,7 @@ class EditProfileBusinessSection extends StatelessWidget {
           maxLines: 2,
           prefixIcon: const Icon(Iconsax.location_add, size: 20),
         ),
-        SizedBox(height: 2.h),
+        SizedBox(height: 16.0),
         CustomTextField(
           controller: businessPincodeController,
           label: 'Business Pincode',
@@ -120,7 +120,7 @@ class EditProfileBusinessSection extends StatelessWidget {
           keyboardType: TextInputType.number,
           prefixIcon: const Icon(Iconsax.map_1, size: 20),
         ),
-        SizedBox(height: 2.h),
+        SizedBox(height: 16.0),
         CustomTextField(
           controller: secondaryMobileController,
           label: 'Secondary Mobile',
@@ -136,14 +136,14 @@ class EditProfileBusinessSection extends StatelessWidget {
     return Row(
       children: [
         Container(
-          padding: EdgeInsets.all(1.h),
+          padding: EdgeInsets.all(8.0),
           decoration: BoxDecoration(
             color: AppColor.buttonbackgroundcolor.withValues(alpha: 0.1),
-            borderRadius: BorderRadius.circular(1.h),
+            borderRadius: BorderRadius.circular(8.0),
           ),
-          child: Icon(icon, color: AppColor.buttonbackgroundcolor, size: 20.sp),
+          child: Icon(icon, color: AppColor.buttonbackgroundcolor, size: 24.0),
         ),
-        SizedBox(width: 3.w),
+        SizedBox(width: 12.0),
         Expanded(
           child: Text(
             title,
@@ -156,3 +156,4 @@ class EditProfileBusinessSection extends StatelessWidget {
     );
   }
 }
+

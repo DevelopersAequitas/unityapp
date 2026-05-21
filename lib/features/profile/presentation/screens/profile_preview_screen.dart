@@ -1,5 +1,5 @@
 // import 'package:flutter/material.dart';
-// import 'package:sizer/sizer.dart';
+// 
 // import 'package:unity/models/profile_model.dart';
 // import 'package:unity/theme/color/app_color.dart';
 // import 'package:unity/theme/typography/app_typography.dart';
@@ -48,7 +48,7 @@
 //             child: SafeArea(
 //               bottom: false,
 //               child: Padding(
-//                 padding: EdgeInsets.fromLTRB(0.5.w, 0, 2.w, 0.8.h),
+//                 padding: EdgeInsets.fromLTRB(2.0, 0, 8.0, 6.0),
 //                 child: Row(
 //                   children: [
 //                     IconButton(
@@ -64,7 +64,7 @@
 //                     Text(
 //                       'Profile',
 //                       style: AppTypography.headingLarge.copyWith(
-//                         fontSize: 18.sp,
+//                         fontSize: 22.0,
 //                         fontWeight: FontWeight.w700,
 //                         color: AppColor.black,
 //                       ),
@@ -76,7 +76,7 @@
 //           ),
 //           Expanded(
 //             child: SingleChildScrollView(
-//               padding: EdgeInsets.fromLTRB(4.w, 0, 4.w, 4.h),
+//               padding: EdgeInsets.fromLTRB(16.0, 0, 16.0, 32.0),
 //               child: Column(
 //                 crossAxisAlignment: CrossAxisAlignment.start,
 //                 children: [
@@ -87,7 +87,7 @@
 //                         child: Align(
 //                           alignment: Alignment.topCenter,
 //                           child: SizedBox(
-//                             height: 22.h,
+//                             height: 179.0,
 //                             width: double.infinity,
 //                             child: DecoratedBox(
 //                               decoration: BoxDecoration(
@@ -105,28 +105,28 @@
 //                         ),
 //                       ),
 //                       Padding(
-//                         padding: EdgeInsets.only(top: 1.5.h, bottom: 2.h),
+//                         padding: EdgeInsets.only(top: 12.0, bottom: 16.0),
 //                         child: Transform.translate(
-//                           offset: Offset(0, -0.8.h),
+//                           offset: Offset(0, -6.0),
 //                           child: Column(
 //                             crossAxisAlignment: CrossAxisAlignment.start,
 //                             children: [
 //                               _avatar(initials),
-//                               SizedBox(height: 1.2.h),
+//                               SizedBox(height: 10.0),
 //                               _membershipBadge(membershipLabel),
-//                               SizedBox(height: 1.5.h),
+//                               SizedBox(height: 12.0),
 //                               Text(
 //                                 fullName.toUpperCase(),
 //                                 textAlign: TextAlign.left,
 //                                 style: AppTypography.headingMedium.copyWith(
-//                                   fontSize: 16.sp,
+//                                   fontSize: 20.0,
 //                                   fontWeight: FontWeight.w800,
 //                                   color: AppColor.black,
 //                                   letterSpacing: 0.5,
 //                                 ),
 //                               ),
 //                               if (location.isNotEmpty) ...[
-//                                 SizedBox(height: 0.8.h),
+//                                 SizedBox(height: 6.0),
 //                                 Text(
 //                                   location,
 //                                   textAlign: TextAlign.left,
@@ -136,7 +136,7 @@
 //                                   ),
 //                                 ),
 //                               ],
-//                               SizedBox(height: 1.h),
+//                               SizedBox(height: 8.0),
 //                               Text(
 //                                 bio,
 //                                 textAlign: TextAlign.left,
@@ -150,25 +150,25 @@
 //                       ),
 //                     ],
 //                   ),
-//                   SizedBox(height: 2.h),
+//                   SizedBox(height: 16.0),
 //                   Text(
 //                     'Work Details',
 //                     style: AppTypography.titleSmall.bold.copyWith(
 //                       color: AppColor.black,
-//                       fontSize: 14.sp,
+//                       fontSize: 18.0,
 //                     ),
 //                   ),
-//                   SizedBox(height: 1.5.h),
+//                   SizedBox(height: 12.0),
 //                   _workRow(designation, company),
-//                   SizedBox(height: 3.h),
+//                   SizedBox(height: 24.0),
 //                   Text(
 //                     'Contact',
 //                     style: AppTypography.titleSmall.bold.copyWith(
 //                       color: AppColor.black,
-//                       fontSize: 14.sp,
+//                       fontSize: 18.0,
 //                     ),
 //                   ),
-//                   SizedBox(height: 2.h),
+//                   SizedBox(height: 16.0),
 //                   _contactRow(context),
 //                 ],
 //               ),
@@ -184,8 +184,8 @@
 //     final hasPhoto = url.isNotEmpty && url.startsWith('http');
 
 //     return Container(
-//       width: 28.w,
-//       height: 28.w,
+//       width: 105.0,
+//       height: 105.0,
 //       constraints: const BoxConstraints(maxWidth: 120, maxHeight: 120),
 //       decoration: BoxDecoration(
 //         color: Colors.white,
@@ -205,7 +205,7 @@
 //               child: Text(
 //                 initialsText,
 //                 style: TextStyle(
-//                   fontSize: 22.sp,
+//                   fontSize: 24.0,
 //                   fontWeight: FontWeight.w800,
 //                   color: _initialsNavy,
 //                   height: 1,
@@ -218,7 +218,7 @@
 //   /// Orange pill — shows API `membership_status` (e.g. `free_peer`, `Unity Peer`).
 //   Widget _membershipBadge(String membershipStatusText) {
 //     return Container(
-//       padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 0.6.h),
+//       padding: EdgeInsets.symmetric(horizontal: 12.0, vertical: 5.0),
 //       decoration: BoxDecoration(
 //         color: _badgeOrange,
 //         borderRadius: BorderRadius.circular(20),
@@ -226,8 +226,8 @@
 //       child: Row(
 //         mainAxisSize: MainAxisSize.min,
 //         children: [
-//           Icon(Icons.perm_identity, color: Colors.white, size: 15.sp),
-//           SizedBox(width: 1.5.w),
+//           Icon(Icons.perm_identity, color: Colors.white, size: 19.0),
+//           SizedBox(width: 6.0),
 //           Flexible(
 //             child: Text(
 //               membershipStatusText,
@@ -236,7 +236,7 @@
 //               style: AppTypography.caption.copyWith(
 //                 color: Colors.white,
 //                 fontWeight: FontWeight.w600,
-//                 fontSize: 11.sp,
+//                 fontSize: 14.0,
 //               ),
 //             ),
 //           ),
@@ -247,7 +247,7 @@
 
 //   Widget _workRow(String designation, String company) {
 //     return Container(
-//       padding: EdgeInsets.symmetric(vertical: 1.2.h, horizontal: 1.w),
+//       padding: EdgeInsets.symmetric(vertical: 10.0, horizontal: 4.0),
 //       decoration: BoxDecoration(
 //         color: Colors.white,
 //         borderRadius: BorderRadius.circular(12),
@@ -264,7 +264,7 @@
 //             alignment: Alignment.center,
 //             child: Icon(Icons.work_rounded, color: _briefcaseGrey, size: 26),
 //           ),
-//           SizedBox(width: 3.w),
+//           SizedBox(width: 12.0),
 //           Expanded(
 //             child: Column(
 //               crossAxisAlignment: CrossAxisAlignment.start,
@@ -277,7 +277,7 @@
 //                     letterSpacing: 0.6,
 //                   ),
 //                 ),
-//                 SizedBox(height: 0.4.h),
+//                 SizedBox(height: 3.0),
 //                 Text(
 //                   company.isEmpty ? '—' : company.toUpperCase(),
 //                   style: AppTypography.bodyMedium.copyWith(
@@ -430,3 +430,4 @@
 //     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
 //   }
 // }
+

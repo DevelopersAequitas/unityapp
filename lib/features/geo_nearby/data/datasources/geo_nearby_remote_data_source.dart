@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:flutter/material.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:unity/core/constants/api_endpoints.dart';
 import 'package:unity/features/geo_nearby/data/models/geo_peer_model.dart';
@@ -29,10 +30,10 @@ class GeoNearbyRemoteDataSourceImpl implements GeoNearbyRemoteDataSource {
         requiresAuth: true,
       );
       if (response.statusCode != 200) {
-        print('Update location API failed: ${response.body}');
+        debugPrint('Update location API failed: ${response.body}');
       }
     } catch (e) {
-      print('Update location error: $e');
+      debugPrint('Update location error: $e');
     }
   }
 
@@ -47,10 +48,10 @@ class GeoNearbyRemoteDataSourceImpl implements GeoNearbyRemoteDataSource {
         requiresAuth: true,
       );
       if (response.statusCode != 200) {
-        print('Toggle visibility API failed: ${response.body}');
+        debugPrint('Toggle visibility API failed: ${response.body}');
       }
     } catch (e) {
-      print('Toggle visibility error: $e');
+      debugPrint('Toggle visibility error: $e');
     }
   }
 
@@ -67,11 +68,11 @@ class GeoNearbyRemoteDataSourceImpl implements GeoNearbyRemoteDataSource {
         final List<dynamic> items = data['data']['items'] ?? [];
         return items.map((json) => GeoPeerModel.fromJson(json)).toList();
       } else {
-        print('Fetch peers API failed: ${response.body}');
+        debugPrint('Fetch peers API failed: ${response.body}');
         return [];
       }
     } catch (e) {
-      print('Fetch peers error: $e');
+      debugPrint('Fetch peers error: $e');
       return [];
     }
   }
@@ -86,26 +87,26 @@ class GeoNearbyRemoteDataSourceImpl implements GeoNearbyRemoteDataSource {
           '&key=${ApiEndpoints.googleMapsApiKey}';
 
       final response = await http.get(Uri.parse(url));
-      print('Directions API Status: ${response.statusCode}');
+      debugPrint('Directions API Status: ${response.statusCode}');
 
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
-        print('Directions API Body Status: ${data['status']}');
+        debugPrint('Directions API Body Status: ${data['status']}');
         if (data['status'] == 'OK') {
           final polyline = data['routes'][0]['overview_polyline']['points'];
           final points = _decodePolyline(polyline);
-          print('Successfully decoded ${points.length} road points');
+          debugPrint('Successfully decoded ${points.length} road points');
           return points;
         } else {
-          print('Directions API Error: ${data['status']}');
+          debugPrint('Directions API Error: ${data['status']}');
           if (data['error_message'] != null) {
-            print('Error Message: ${data['error_message']}');
+            debugPrint('Error Message: ${data['error_message']}');
           }
         }
       }
       return [];
     } catch (e) {
-      print('Get directions error: $e');
+      debugPrint('Get directions error: $e');
       return [];
     }
   }

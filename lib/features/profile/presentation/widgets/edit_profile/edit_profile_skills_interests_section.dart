@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:iconsax/iconsax.dart';
-import 'package:sizer/sizer.dart';
+
 import 'skills_interests_overlay.dart';
 
 class EditProfileSkillsInterestsSection extends StatelessWidget {
@@ -63,10 +63,10 @@ class EditProfileSkillsInterestsSection extends StatelessWidget {
           icon: Iconsax.code,
           onAdd: () => _showOverlay(context, isSkills: true),
         ),
-        SizedBox(height: 1.5.h),
+        SizedBox(height: 12.0),
         _buildChips(skills, onRemoveSkill, AppColor.buttonbackgroundcolor),
         
-        SizedBox(height: 3.h),
+        SizedBox(height: 24.0),
         
         _buildSectionHeader(
           context,
@@ -74,7 +74,7 @@ class EditProfileSkillsInterestsSection extends StatelessWidget {
           icon: Iconsax.heart,
           onAdd: () => _showOverlay(context, isSkills: false),
         ),
-        SizedBox(height: 1.5.h),
+        SizedBox(height: 12.0),
         _buildChips(interests, onRemoveInterest, Colors.blueGrey),
       ],
     );
@@ -88,8 +88,8 @@ class EditProfileSkillsInterestsSection extends StatelessWidget {
   }) {
     return Row(
       children: [
-        Icon(icon, color: AppColor.buttonbackgroundcolor, size: 18.sp),
-        SizedBox(width: 2.w),
+        Icon(icon, color: AppColor.buttonbackgroundcolor, size: 22.0),
+        SizedBox(width: 8.0),
         Text(
           title,
           style: AppTypography.titleSmall.medium.withColor(AppColor.headingtext),
@@ -97,7 +97,7 @@ class EditProfileSkillsInterestsSection extends StatelessWidget {
         const Spacer(),
         TextButton.icon(
           onPressed: onAdd,
-          icon: Icon(Icons.add, size: 14.sp),
+          icon: Icon(Icons.add, size: 18.0),
           label: const Text('Add'),
           style: TextButton.styleFrom(
             foregroundColor: AppColor.buttonbackgroundcolor,
@@ -118,17 +118,17 @@ class EditProfileSkillsInterestsSection extends StatelessWidget {
       );
     }
     return Wrap(
-      spacing: 2.w,
-      runSpacing: 1.h,
+      spacing: 8.0,
+      runSpacing: 8.0,
       children: items.asMap().entries.map((entry) {
         return Chip(
           label: Text(entry.value),
           onDeleted: () => onRemove(entry.key),
-          deleteIcon: Icon(Icons.close, size: 12.sp),
+          deleteIcon: Icon(Icons.close, size: 15.0),
           backgroundColor: color.withValues(alpha: 0.1),
           labelStyle: AppTypography.captionSmall.medium.withColor(color),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(1.h),
+            borderRadius: BorderRadius.circular(8.0),
             side: BorderSide(color: color.withValues(alpha: 0.2)),
           ),
         );
@@ -136,3 +136,4 @@ class EditProfileSkillsInterestsSection extends StatelessWidget {
     );
   }
 }
+

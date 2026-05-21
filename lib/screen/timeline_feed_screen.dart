@@ -11,9 +11,9 @@ import 'package:unity/widgets/comment_bottom_sheet.dart';
 import 'package:unity/widgets/shimmer_widget.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/services/api_service.dart';
+import 'package:unity/services/members_cache_service.dart';
 import 'package:share_plus/share_plus.dart';
 import 'dart:io';
-import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 import 'package:unity/screen/report_post_dialog_timeline.dart';
@@ -50,18 +50,14 @@ class _TimelineFeedScreenState extends State<TimelineFeedScreen> {
     _scrollController.addListener(_onScroll);
   }
 
-  /// Get current user ID from auth/me endpoint
+  /// Get current user ID
   Future<void> _getCurrentUserId() async {
     try {
-      final response = await _apiService.get('/auth/me', requiresAuth: true);
-      if (response.statusCode == 200 || response.statusCode == 201) {
-        final data = jsonDecode(response.body);
-        final userData = data['data'] ?? data;
-        if (mounted) {
-          setState(() {
-            _currentUserId = userData['id']?.toString();
-          });
-        }
+      final userId = await MembersCacheService.instance.getCurrentUserId();
+      if (mounted && userId != null) {
+        setState(() {
+          _currentUserId = userId;
+        });
       }
     } catch (e) {
       // If fails, leave as null

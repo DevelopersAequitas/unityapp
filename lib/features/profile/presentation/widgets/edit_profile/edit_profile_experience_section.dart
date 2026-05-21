@@ -3,7 +3,7 @@ import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/widgets/custom_textfield.dart';
 import 'package:iconsax/iconsax.dart';
-import 'package:sizer/sizer.dart';
+
 import 'package:intl/intl.dart';
 
 class EditProfileExperienceSection extends StatelessWidget {
@@ -27,15 +27,15 @@ class EditProfileExperienceSection extends StatelessWidget {
       children: [
         Row(
           children: [
-            Icon(Iconsax.briefcase, color: AppColor.buttonbackgroundcolor, size: 18.sp),
-            SizedBox(width: 2.w),
+            Icon(Iconsax.briefcase, color: AppColor.buttonbackgroundcolor, size: 22.0),
+            SizedBox(width: 8.0),
             Text(
               'Professional Experience',
               style: AppTypography.titleSmall.medium.withColor(AppColor.headingtext),
             ),
           ],
         ),
-        SizedBox(height: 2.h),
+        SizedBox(height: 16.0),
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -48,7 +48,7 @@ class EditProfileExperienceSection extends StatelessWidget {
                 prefixIcon: const Icon(Iconsax.timer, size: 20),
               ),
             ),
-            SizedBox(width: 4.w),
+            SizedBox(width: 16.0),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -85,7 +85,7 @@ class EditProfileExperienceSection extends StatelessWidget {
             ),
           ],
         ),
-        SizedBox(height: 2.h),
+        SizedBox(height: 16.0),
         CustomTextField(
           controller: summaryController,
           label: 'Experience Summary',
@@ -97,3 +97,4 @@ class EditProfileExperienceSection extends StatelessWidget {
     );
   }
 }
+

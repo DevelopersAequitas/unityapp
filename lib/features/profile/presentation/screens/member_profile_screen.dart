@@ -21,11 +21,11 @@ import 'package:unity/features/profile/presentation/widgets/member_profile_intro
 import 'package:unity/features/profile/presentation/widgets/member_profile_stats.dart';
 import 'package:unity/features/profile/presentation/widgets/member_profile_experience.dart';
 import 'package:unity/features/profile/presentation/widgets/member_profile_skills_interests.dart';
-import 'package:unity/features/profile/presentation/widgets/member_profile_social_links.dart';
+import 'package:unity/features/profile/presentation/widgets/profile_social_links_section.dart';
 import 'package:unity/features/profile/presentation/widgets/profile_posts_grid.dart';
 import 'package:unity/shared_widgets/shared_app_bar.dart';
 import 'package:unity/theme/color/app_color.dart';
-import 'package:unity/utils/scale_utils.dart';
+
 import 'package:unity/widgets/schedule_meeting_dialog.dart';
 import 'package:unity/screen/chat_screen.dart';
 import 'package:unity/services/access_control_service.dart';
@@ -61,7 +61,7 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
-    double scaleFor(double val) => ScaleUtils.scaleByHeight(context, val);
+    double scaleFor(double val) => val;
 
     return BlocProvider<ProfileBloc>(
       create: (context) => ProfileBloc.create()
@@ -72,77 +72,91 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
             initialIsFollowing: widget.initialIsFollowing,
           ),
         ),
-      child: BlocBuilder<ProfileBloc, ProfileState>(
-        builder: (context, state) {
-          String title = widget.displayName ?? 'Member Profile';
-          List<Widget>? appBarActions;
-
-          if (state is ProfileSuccess) {
-            title = state.profile.fullName;
-            appBarActions = [_buildMemberActionMenu(context, state.profile)];
+      child: BlocListener<ProfileBloc, ProfileState>(
+        listener: (context, state) {
+          if (state is ProfileBlockSuccess) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(state.message),
+                backgroundColor: Colors.green,
+              ),
+            );
+            widget.onConnectionStatusChanged?.call();
+            Navigator.pop(context);
           }
+        },
+        child: BlocBuilder<ProfileBloc, ProfileState>(
+          builder: (context, state) {
+            String title = widget.displayName ?? 'Member Profile';
+            List<Widget>? appBarActions;
 
-          return Container(
-            decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  Color(0xFFDDE4FF), // More pronounced light indigo
-                  Color(0xFFFFF1F1), // More pronounced light rose
-                ],
+            if (state is ProfileSuccess) {
+              title = state.profile.fullName;
+              appBarActions = [_buildMemberActionMenu(context, state.profile)];
+            }
+
+            return Container(
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    Color(0xFFDDE4FF), // More pronounced light indigo
+                    Color(0xFFFFF1F1), // More pronounced light rose
+                  ],
+                ),
               ),
-            ),
-            child: Scaffold(
-              backgroundColor: Colors.transparent,
-              extendBodyBehindAppBar: false,
-              appBar: SharedAppBar(
-                titleText: title.toUpperCase(),
-                canShowBack: true,
-                actions: appBarActions,
-                isTransparent: true,
-                useRoundedCorners: false,
-              ),
-              bottomNavigationBar: _buildStickyActions(
-                context,
-                state,
-                scaleFor,
-              ),
-              body: Stack(
-                children: [
-                  if (state is ProfileSuccess)
-                    Positioned(
-                      left: -9999,
-                      child: RepaintBoundary(
-                        key: _shareKey,
-                        child: Padding(
-                          padding: const EdgeInsets.all(40.0),
-                          child: _selectedTemplateIndex == 0
-                              ? ProfileShareCard(
-                                  profile: state.profile,
-                                  connectionsOverride: state.totalConnections,
-                                  isSimplified: true,
-                                )
-                              : ProfileModernShareCard(
-                                  profile: state.profile,
-                                  connectionsOverride: state.totalConnections,
-                                ),
+              child: Scaffold(
+                backgroundColor: Colors.transparent,
+                extendBodyBehindAppBar: false,
+                appBar: SharedAppBar(
+                  titleText: title.toUpperCase(),
+                  canShowBack: true,
+                  actions: appBarActions,
+                  isTransparent: true,
+                  useRoundedCorners: false,
+                ),
+                bottomNavigationBar: _buildStickyActions(
+                  context,
+                  state,
+                  scaleFor,
+                ),
+                body: Stack(
+                  children: [
+                    if (state is ProfileSuccess)
+                      Positioned(
+                        left: -9999,
+                        child: RepaintBoundary(
+                          key: _shareKey,
+                          child: Padding(
+                            padding: const EdgeInsets.all(40.0),
+                            child: _selectedTemplateIndex == 0
+                                ? ProfileShareCard(
+                                    profile: state.profile,
+                                    connectionsOverride: state.totalConnections,
+                                    isSimplified: true,
+                                  )
+                                : ProfileModernShareCard(
+                                    profile: state.profile,
+                                    connectionsOverride: state.totalConnections,
+                                  ),
+                          ),
                         ),
                       ),
-                    ),
-                  _buildBody(context, state, scaleFor),
-                  if (_isDownloading)
-                    Container(
-                      color: Colors.black.withValues(alpha: 0.3),
-                      child: const Center(
-                        child: CircularProgressIndicator(color: Colors.white),
+                    _buildBody(context, state, scaleFor),
+                    if (_isDownloading)
+                      Container(
+                        color: Colors.black.withValues(alpha: 0.3),
+                        child: const Center(
+                          child: CircularProgressIndicator(color: Colors.white),
+                        ),
                       ),
-                    ),
-                ],
+                  ],
+                ),
               ),
-            ),
-          );
-        },
+            );
+          },
+        ),
       ),
     );
   }
@@ -263,7 +277,10 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
                   ),
                   MemberProfileExperience(member: member),
                   MemberProfileSkillsInterests(member: member),
-                  MemberProfileSocialLinks(socialLinks: member.socialLinks),
+                  ProfileSocialLinksSection(
+                    profile: member,
+                    scaleFor: scaleFor,
+                  ),
                   SizedBox(height: scaleFor(24)),
                   Text(
                     'Posts',

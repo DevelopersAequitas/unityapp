@@ -171,7 +171,7 @@ class CircleJoinCategoryHierarchy extends StatelessWidget {
         DropdownButtonFormField<CircleCategoryEntity>(
           decoration: _inputDecoration(hintText),
           isExpanded: true,
-          value: value,
+          initialValue: value,
           items: items.map((s) => _menuItem(s)).toList(),
           onChanged: isLocked ? null : onChanged,
           style: AppTypography.body.copyWith(

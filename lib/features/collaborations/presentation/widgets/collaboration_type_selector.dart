@@ -18,7 +18,7 @@ class CollaborationTypeSelector extends StatelessWidget {
     return DropdownButtonFormField<CollaborationType>(
       isExpanded: true,
       decoration: const InputDecoration(labelText: 'Select Collaboration Type'),
-      value: selectedType,
+      initialValue: selectedType,
       items: options
           .map((opt) => DropdownMenuItem(value: opt, child: Text(opt.label)))
           .toList(),

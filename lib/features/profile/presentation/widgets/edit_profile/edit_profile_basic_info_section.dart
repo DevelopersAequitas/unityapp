@@ -3,7 +3,7 @@ import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/widgets/custom_textfield.dart';
 import 'package:iconsax/iconsax.dart';
-import 'package:sizer/sizer.dart';
+
 import 'package:flutter_typeahead/flutter_typeahead.dart';
 import 'package:country_state_city/country_state_city.dart' as csc;
 
@@ -43,25 +43,25 @@ class EditProfileBasicInfoSection extends StatelessWidget {
           label: 'First Name',
           hint: 'Enter your first name',
         ),
-        SizedBox(height: 2.h),
+        SizedBox(height: 16.0),
         CustomTextField(
           controller: lastNameController,
           label: 'Last Name',
           hint: 'Enter your last name',
         ),
-        SizedBox(height: 2.h),
+        SizedBox(height: 16.0),
         CustomTextField(
           controller: companyNameController,
           label: 'Company Name',
           hint: 'Enter your company name',
         ),
-        SizedBox(height: 2.h),
+        SizedBox(height: 16.0),
         CustomTextField(
           controller: designationController,
           label: 'Designation',
           hint: 'Enter your designation',
         ),
-        SizedBox(height: 2.h),
+        SizedBox(height: 16.0),
         CustomTextField(
           controller: aboutController,
           label: 'About',
@@ -69,14 +69,14 @@ class EditProfileBasicInfoSection extends StatelessWidget {
           maxLines: null,
           keyboardType: TextInputType.multiline,
         ),
-        SizedBox(height: 3.h),
+        SizedBox(height: 24.0),
         _buildSectionLabel('Gender', Iconsax.profile_2user),
-        SizedBox(height: 1.5.h),
+        SizedBox(height: 12.0),
         _buildGenderOption('Male', 'male'),
         _buildGenderOption('Female', 'female'),
         _buildGenderOption('Other', 'other'),
         _buildSectionLabel('Location', Iconsax.location),
-        SizedBox(height: 1.5.h),
+        SizedBox(height: 12.0),
         TypeAheadField<csc.City>(
           controller: cityController,
           suggestionsCallback: (search) async {
@@ -106,10 +106,10 @@ class EditProfileBasicInfoSection extends StatelessWidget {
           itemBuilder: (context, city) {
             return ListTile(
               leading: const Icon(Iconsax.location, size: 16),
-              title: Text(city.name, style: AppTypography.body.withSize(10.sp)),
+              title: Text(city.name, style: AppTypography.body.withSize(12.0)),
               subtitle: Text(
                 '${city.stateCode}, ${city.countryCode}',
-                style: AppTypography.body.withSize(8.sp).withColor(Colors.grey),
+                style: AppTypography.body.withSize(10.0).withColor(Colors.grey),
               ),
               dense: true,
             );
@@ -121,21 +121,21 @@ class EditProfileBasicInfoSection extends StatelessWidget {
           },
           debounceDuration: const Duration(milliseconds: 500),
           emptyBuilder: (context) => Padding(
-            padding: EdgeInsets.all(1.5.h),
+            padding: EdgeInsets.all(12.0),
             child: Text(
               'No city found',
-              style: AppTypography.body.withSize(9.sp).withColor(Colors.grey),
+              style: AppTypography.body.withSize(11.0).withColor(Colors.grey),
             ),
           ),
           decorationBuilder: (context, child) => Material(
             type: MaterialType.card,
             color: Colors.white,
             elevation: 4,
-            borderRadius: BorderRadius.circular(1.2.h),
+            borderRadius: BorderRadius.circular(10.0),
             child: child,
           ),
         ),
-        SizedBox(height: 2.h),
+        SizedBox(height: 16.0),
         Row(
           children: [
             Expanded(
@@ -145,7 +145,7 @@ class EditProfileBasicInfoSection extends StatelessWidget {
                 hint: 'State',
               ),
             ),
-            SizedBox(width: 3.w),
+            SizedBox(width: 12.0),
             Expanded(
               child: CustomTextField(
                 controller: countryController,
@@ -162,8 +162,8 @@ class EditProfileBasicInfoSection extends StatelessWidget {
   Widget _buildSectionLabel(String label, IconData icon) {
     return Row(
       children: [
-        Icon(icon, color: AppColor.buttonbackgroundcolor, size: 18.sp),
-        SizedBox(width: 2.w),
+        Icon(icon, color: AppColor.buttonbackgroundcolor, size: 22.0),
+        SizedBox(width: 8.0),
         Expanded(
           child: Text(
             label,
@@ -181,8 +181,8 @@ class EditProfileBasicInfoSection extends StatelessWidget {
     return GestureDetector(
       onTap: () => onGenderChanged(value),
       child: Container(
-        margin: EdgeInsets.only(bottom: 1.h),
-        padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.5.h),
+        margin: EdgeInsets.only(bottom: 8.0),
+        padding: EdgeInsets.symmetric(horizontal: 16.0, vertical: 12.0),
         decoration: BoxDecoration(
           border: Border.all(
             color: isSelected
@@ -190,7 +190,7 @@ class EditProfileBasicInfoSection extends StatelessWidget {
                 : Colors.grey.shade300,
             width: isSelected ? 1.5 : 1,
           ),
-          borderRadius: BorderRadius.circular(1.2.h),
+          borderRadius: BorderRadius.circular(10.0),
           color: isSelected
               ? AppColor.buttonbackgroundcolor.withValues(alpha: 0.05)
               : Colors.transparent,
@@ -200,9 +200,9 @@ class EditProfileBasicInfoSection extends StatelessWidget {
             Icon(
               isSelected ? Icons.radio_button_checked : Icons.radio_button_off,
               color: isSelected ? AppColor.buttonbackgroundcolor : Colors.grey,
-              size: 18.sp,
+              size: 22.0,
             ),
-            SizedBox(width: 3.w),
+            SizedBox(width: 12.0),
             Expanded(
               child: Text(
                 label,
@@ -217,3 +217,4 @@ class EditProfileBasicInfoSection extends StatelessWidget {
     );
   }
 }
+

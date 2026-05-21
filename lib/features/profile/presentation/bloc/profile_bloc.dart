@@ -228,13 +228,11 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
     try {
       await blockUserUseCase(event.userId);
       final currentState = state;
+      String userName = 'User';
       if (currentState is ProfileSuccess) {
-        if (currentState.profile.id == event.userId) {
-          add(LoadProfileEvent(isOwnProfile: false, userId: event.userId));
-        } else if (currentState.profile.isOwnProfile) {
-          add(const LoadProfileEvent(isOwnProfile: true));
-        }
+        userName = currentState.profile.fullName;
       }
+      emit(ProfileBlockSuccess('$userName blocked successfully'));
     } catch (e) {
       emit(ProfileError(e.toString()));
     }

@@ -6,7 +6,7 @@ import 'package:unity/services/api_service.dart';
 import 'package:unity/services/auth_storage.dart';
 import 'package:unity/screen/deal_form_screen.dart';
 import 'package:unity/screen/main_layout_screen.dart';
-import 'package:unity/services/access_control_service.dart'; 
+import 'package:unity/services/access_control_service.dart';
 import 'package:unity/shared_widgets/shared_app_bar.dart';
 import 'package:unity/widgets/subscription_bottom_sheet.dart';
 import 'dart:convert';
@@ -50,6 +50,19 @@ class _BusinessDealsScreenState extends State<BusinessDealsScreen>
     _tabController.dispose();
     _searchController.dispose();
     super.dispose();
+  }
+
+  /// Returns the initials from a display name (e.g., "Dhvanit Khatrani" → "DK")
+  String _getInitials(String name) {
+    final parts = name.trim().split(RegExp(r'\s+'));
+    if (parts.length >= 2) {
+      return '${parts[0][0]}${parts[1][0]}'.toUpperCase();
+    } else if (parts.isNotEmpty && parts[0].length >= 2) {
+      return parts[0].substring(0, 2).toUpperCase();
+    } else if (parts.isNotEmpty && parts[0].isNotEmpty) {
+      return parts[0][0].toUpperCase();
+    }
+    return '?';
   }
 
   Future<void> _loadGivenDeals() async {
@@ -319,22 +332,27 @@ class _BusinessDealsScreenState extends State<BusinessDealsScreen>
                       _showFullScreenImage(context, profilePhotoUrl);
                     }
                   },
-                  child: CircleAvatar(
-                    radius: AppAvatarSizes.medium,
-                    backgroundColor: AppColor.primaryUltraLight,
-                    backgroundImage:
-                        profilePhotoUrl != null &&
-                            profilePhotoUrl.isNotEmpty &&
-                            profilePhotoUrl.startsWith('http')
-                        ? NetworkImage(profilePhotoUrl) as ImageProvider
-                        : null,
-                    child:
-                        profilePhotoUrl == null ||
-                            profilePhotoUrl.isEmpty ||
-                            !profilePhotoUrl.startsWith('http')
-                        ? Icon(Icons.person, size: 24, color: AppColor.primary)
-                        : null,
-                  ),
+                  child:
+                      profilePhotoUrl != null &&
+                          profilePhotoUrl.isNotEmpty &&
+                          profilePhotoUrl.startsWith('http')
+                      ? CircleAvatar(
+                          radius: AppAvatarSizes.medium,
+                          backgroundColor: AppColor.primaryUltraLight,
+                          backgroundImage: NetworkImage(profilePhotoUrl),
+                        )
+                      : CircleAvatar(
+                          radius: AppAvatarSizes.medium,
+                          backgroundColor: AppColor.buttonbackgroundcolor,
+                          child: Text(
+                            _getInitials(otherUserName),
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w700,
+                              fontSize: AppAvatarSizes.medium * 0.7,
+                            ),
+                          ),
+                        ),
                 ),
                 const SizedBox(width: 12),
                 // Name, Date, and Comment - Expanded to use available space

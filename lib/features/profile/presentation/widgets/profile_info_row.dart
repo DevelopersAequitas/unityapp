@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
-import 'package:unity/utils/scale_utils.dart';
+
 
 class ProfileInfoRow extends StatelessWidget {
   final IconData icon;
@@ -21,7 +21,7 @@ class ProfileInfoRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    double scaleFor(double val) => ScaleUtils.scaleByHeight(context, val);
+    double scaleFor(double val) => val;
 
     return GestureDetector(
       onTap: onTap,

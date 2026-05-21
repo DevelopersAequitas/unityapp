@@ -3,7 +3,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:iconsax/iconsax.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
-import 'package:sizer/sizer.dart';
+
 
 class BottomNavBar extends StatefulWidget {
   final int currentIndex;
@@ -54,9 +54,9 @@ class _BottomNavBarState extends State<BottomNavBar>
 
   @override
   Widget build(BuildContext context) {
-    // Tighter dimensions for ultra-space management
-    final double barHeight = 6.2.h;
-    final double iconSize = 18.sp;
+    // Professional responsive dimensions for comfortable interaction and visibility
+    final double barHeight = 64.0;
+    final double iconSize = 24.0;
     final Color activeColor = AppColor.buttonbackgroundcolor;
     final Color inactiveColor = Colors.grey.shade600;
 
@@ -136,7 +136,7 @@ class _BottomNavBarState extends State<BottomNavBar>
 
               // Animated "Impact" Center Button
               Positioned(
-                top: -2.5.h,
+                top: -20.0,
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -147,8 +147,8 @@ class _BottomNavBarState extends State<BottomNavBar>
                         child: RotationTransition(
                           turns: _centerRotation,
                           child: Container(
-                            width: 6.8.h,
-                            height: 6.8.h,
+                            width: 54.0,
+                            height: 54.0,
                             decoration: BoxDecoration(
                               color: Colors.white,
                               shape: BoxShape.circle,
@@ -178,7 +178,7 @@ class _BottomNavBarState extends State<BottomNavBar>
                             ? activeColor
                             : inactiveColor,
                         fontWeight: FontWeight.w700,
-                        fontSize: 8.5.sp,
+                        fontSize: 12.0,
                       ),
                     ),
                   ],
@@ -252,7 +252,7 @@ class _BottomNavBarState extends State<BottomNavBar>
               style: AppTypography.labelSmall.copyWith(
                 color: isActive ? activeColor : inactiveColor,
                 fontWeight: isActive ? FontWeight.w700 : FontWeight.w500,
-                fontSize: 10.sp,
+                fontSize: 14.0,
               ),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
@@ -264,3 +264,4 @@ class _BottomNavBarState extends State<BottomNavBar>
     );
   }
 }
+

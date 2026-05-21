@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:iconsax/iconsax.dart';
-import 'package:sizer/sizer.dart';
+
 
 class EditProfileImagesSection extends StatelessWidget {
   final File? selectedProfileImage;
@@ -35,11 +35,11 @@ class EditProfileImagesSection extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _buildSectionLabel('Cover Image', Iconsax.image),
-        SizedBox(height: 1.5.h),
+        SizedBox(height: 12.0),
         _buildCoverWidget(),
-        SizedBox(height: 2.5.h),
+        SizedBox(height: 20.0),
         _buildSectionLabel('Profile Picture', Iconsax.user_square),
-        SizedBox(height: 1.5.h),
+        SizedBox(height: 12.0),
         _buildProfileWidget(),
       ],
     );
@@ -48,8 +48,8 @@ class EditProfileImagesSection extends StatelessWidget {
   Widget _buildSectionLabel(String label, IconData icon) {
     return Row(
       children: [
-        Icon(icon, color: AppColor.buttonbackgroundcolor, size: 18.sp),
-        SizedBox(width: 2.w),
+        Icon(icon, color: AppColor.buttonbackgroundcolor, size: 22.0),
+        SizedBox(width: 8.0),
         Text(
           label,
           style: AppTypography.titleSmall.medium.withColor(AppColor.headingtext),
@@ -65,32 +65,32 @@ class EditProfileImagesSection extends StatelessWidget {
         Container(
           width: double.infinity,
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(1.5.h),
-            border: Border.all(color: Colors.grey.shade300, width: 0.15.w),
+            borderRadius: BorderRadius.circular(12.0),
+            border: Border.all(color: Colors.grey.shade300, width: 1.0),
           ),
           child: AspectRatio(
             aspectRatio: 16 / 4,
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(1.4.h),
+              borderRadius: BorderRadius.circular(11.0),
               child: _buildCoverImage(),
             ),
           ),
         ),
         Positioned(
-          top: 1.5.h,
-          right: 3.w,
+          top: 12.0,
+          right: 12.0,
           child: GestureDetector(
             onTap: isUploadingCover ? null : onPickCoverImage,
             child: Container(
-              padding: EdgeInsets.all(1.2.h),
+              padding: EdgeInsets.all(10.0),
               decoration: BoxDecoration(
                 color: Colors.black.withValues(alpha: 0.6),
                 shape: BoxShape.circle,
-                border: Border.all(color: Colors.white, width: 0.25.w),
+                border: Border.all(color: Colors.white, width: 1.0),
               ),
               child: isUploadingCover
                   ? _buildLoader()
-                  : Icon(Iconsax.edit, size: 2.5.h, color: Colors.white),
+                  : Icon(Iconsax.edit, size: 20.0, color: Colors.white),
             ),
           ),
         ),
@@ -114,7 +114,7 @@ class EditProfileImagesSection extends StatelessWidget {
           colors: [AppColor.primaryUltraLight, Colors.white.withValues(alpha: 0.5)],
         ),
       ),
-      child: Icon(Iconsax.image, size: 6.h, color: Colors.grey.shade400),
+      child: Icon(Iconsax.image, size: 48.0, color: Colors.grey.shade400),
     );
   }
 
@@ -122,22 +122,22 @@ class EditProfileImagesSection extends StatelessWidget {
     return Row(
       children: [
         Container(
-          width: 12.h,
-          height: 12.h,
+          width: 96.0,
+          height: 96.0,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            border: Border.all(color: AppColor.buttonbackgroundcolor, width: 0.25.w),
+            border: Border.all(color: AppColor.buttonbackgroundcolor, width: 1.0),
           ),
           child: ClipOval(child: _buildAvatarImage()),
         ),
-        SizedBox(width: 4.w),
+        SizedBox(width: 16.0),
         ElevatedButton.icon(
           onPressed: isUploadingProfile ? null : onPickProfileImage,
-          icon: Icon(Iconsax.camera, size: 18.sp, color: Colors.white),
+          icon: Icon(Iconsax.camera, size: 22.0, color: Colors.white),
           label: Text('Select Image', style: AppTypography.body.withColor(Colors.white)),
           style: ElevatedButton.styleFrom(
             backgroundColor: AppColor.buttonbackgroundcolor,
-            padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 1.2.h),
+            padding: EdgeInsets.symmetric(horizontal: 12.0, vertical: 10.0),
           ),
         ),
       ],
@@ -156,8 +156,8 @@ class EditProfileImagesSection extends StatelessWidget {
 
   Widget _buildLoader() {
     return SizedBox(
-      width: 2.5.h,
-      height: 2.5.h,
+      width: 20.0,
+      height: 20.0,
       child: const CircularProgressIndicator(
         strokeWidth: 2,
         valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
@@ -165,3 +165,4 @@ class EditProfileImagesSection extends StatelessWidget {
     );
   }
 }
+

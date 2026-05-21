@@ -3,7 +3,7 @@ import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/widgets/custom_textfield.dart';
 import 'package:iconsax/iconsax.dart';
-import 'package:sizer/sizer.dart';
+
 
 class EditProfileProfessionalGoalsSection extends StatelessWidget {
   final TextEditingController superpowerController;
@@ -69,14 +69,14 @@ class EditProfileProfessionalGoalsSection extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _buildSectionHeader('Professional Goals & Expertise', Iconsax.medal_star),
-        SizedBox(height: 2.h),
+        SizedBox(height: 16.0),
         CustomTextField(
           controller: superpowerController,
           label: 'Superpower',
           hint: 'What is your unique skill?',
           prefixIcon: const Icon(Iconsax.flash, size: 20),
         ),
-        SizedBox(height: 2.h),
+        SizedBox(height: 16.0),
         CustomTextField(
           controller: productsServicesOfferedController,
           label: 'Products/Services Offered',
@@ -84,28 +84,28 @@ class EditProfileProfessionalGoalsSection extends StatelessWidget {
           maxLines: 3,
           prefixIcon: const Icon(Iconsax.box, size: 20),
         ),
-        SizedBox(height: 3.h),
+        SizedBox(height: 24.0),
         
         _buildListSection(context, 'I Can Help With', iCanHelpWith, onAddHelp, onRemoveHelp, Iconsax.user_tick),
-        SizedBox(height: 2.h),
+        SizedBox(height: 16.0),
         _buildListSection(context, 'I Am Looking For', iAmLookingFor, onAddLookingFor, onRemoveLookingFor, Iconsax.search_status),
-        SizedBox(height: 2.h),
+        SizedBox(height: 16.0),
         _buildListSection(context, 'Business Keywords', businessKeywords, onAddKeyword, onRemoveKeyword, Iconsax.tag),
-        SizedBox(height: 2.h),
+        SizedBox(height: 16.0),
         _buildListSection(context, 'Industries of Interest', industriesOfInterest, onAddIndustry, onRemoveIndustry, Iconsax.hierarchy),
-        SizedBox(height: 2.h),
+        SizedBox(height: 16.0),
         _buildListSection(context, 'Collaboration Goals', collaborationGoals, onAddGoal, onRemoveGoal, Iconsax.judge),
         
-        SizedBox(height: 3.h),
+        SizedBox(height: 24.0),
         _buildSectionHeader('Preferences', Iconsax.setting_4),
-        SizedBox(height: 1.5.h),
+        SizedBox(height: 12.0),
         CustomTextField(
           controller: preferredMeetingFormatController,
           label: 'Preferred Meeting Format',
           hint: 'e.g. In-person, Video Call',
           prefixIcon: const Icon(Iconsax.video_vertical, size: 20),
         ),
-        SizedBox(height: 2.h),
+        SizedBox(height: 16.0),
         
         _buildSwitchTile('Willing to Mentor', willingToMentor, onWillingToMentorChanged, Iconsax.teacher),
         _buildSwitchTile('Open to Cross-City Collaboration', openToCrossCityCollaboration, onOpenToCrossCityChanged, Iconsax.map),
@@ -118,14 +118,14 @@ class EditProfileProfessionalGoalsSection extends StatelessWidget {
     return Row(
       children: [
         Container(
-          padding: EdgeInsets.all(1.h),
+          padding: EdgeInsets.all(8.0),
           decoration: BoxDecoration(
             color: AppColor.buttonbackgroundcolor.withValues(alpha: 0.1),
-            borderRadius: BorderRadius.circular(1.h),
+            borderRadius: BorderRadius.circular(8.0),
           ),
-          child: Icon(icon, color: AppColor.buttonbackgroundcolor, size: 20.sp),
+          child: Icon(icon, color: AppColor.buttonbackgroundcolor, size: 24.0),
         ),
-        SizedBox(width: 3.w),
+        SizedBox(width: 12.0),
         Expanded(
           child: Text(
             title,
@@ -153,8 +153,8 @@ class EditProfileProfessionalGoalsSection extends StatelessWidget {
             Expanded(
               child: Row(
                 children: [
-                  Icon(icon, color: AppColor.buttonbackgroundcolor, size: 16.sp),
-                  SizedBox(width: 2.w),
+                  Icon(icon, color: AppColor.buttonbackgroundcolor, size: 20.0),
+                  SizedBox(width: 8.0),
                   Expanded(
                     child: Text(title, style: AppTypography.titleSmall.medium),
                   ),
@@ -163,27 +163,27 @@ class EditProfileProfessionalGoalsSection extends StatelessWidget {
             ),
             IconButton(
               onPressed: () => _showAddDialog(context, title, onAdd),
-              icon: Icon(Iconsax.add_circle, color: AppColor.buttonbackgroundcolor, size: 20.sp),
+              icon: Icon(Iconsax.add_circle, color: AppColor.buttonbackgroundcolor, size: 24.0),
             ),
           ],
         ),
         if (items.isEmpty)
           Padding(
-            padding: EdgeInsets.only(left: 1.w),
+            padding: EdgeInsets.only(left: 4.0),
             child: Text('None added yet', style: AppTypography.body.withColor(Colors.grey)),
           )
         else
           Wrap(
-            spacing: 2.w,
-            runSpacing: 1.h,
+            spacing: 8.0,
+            runSpacing: 8.0,
             children: items.asMap().entries.map((entry) {
               return Chip(
-                label: Text(entry.value, style: AppTypography.body.withSize(9.sp)),
+                label: Text(entry.value, style: AppTypography.body.withSize(11.0)),
                 onDeleted: () => onRemove(entry.key),
-                deleteIcon: Icon(Icons.close, size: 14.sp),
+                deleteIcon: Icon(Icons.close, size: 18.0),
                 backgroundColor: AppColor.buttonbackgroundcolor.withValues(alpha: 0.1),
                 side: BorderSide.none,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(2.h)),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16.0)),
               );
             }).toList(),
           ),
@@ -222,8 +222,8 @@ class EditProfileProfessionalGoalsSection extends StatelessWidget {
     return SwitchListTile(
       title: Row(
         children: [
-          Icon(icon, size: 18.sp, color: Colors.grey),
-          SizedBox(width: 3.w),
+          Icon(icon, size: 22.0, color: Colors.grey),
+          SizedBox(width: 12.0),
           Expanded(
             child: Text(title, style: AppTypography.body),
           ),
@@ -236,3 +236,4 @@ class EditProfileProfessionalGoalsSection extends StatelessWidget {
     );
   }
 }
+

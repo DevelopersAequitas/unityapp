@@ -57,12 +57,12 @@ class AccessControlService {
     await prefs.remove(_membershipStatusKey);
   }
 
-  /// Refresh membership status from `/auth/me` just-in-time before
+  /// Refresh membership status from `/profile` just-in-time before
   /// checking premium gates. Safe to call often; failures are ignored.
   static Future<void> refreshFromServerIfPossible() async {
     try {
       final api = ApiService();
-      final response = await api.get('/auth/me', requiresAuth: true);
+      final response = await api.get('/profile', requiresAuth: true);
       if (response.statusCode == 200 || response.statusCode == 201) {
         final decoded = jsonDecode(response.body);
         Map<String, dynamic> userData;

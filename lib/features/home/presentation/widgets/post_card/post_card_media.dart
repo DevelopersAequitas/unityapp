@@ -176,7 +176,7 @@ class _PostCardMediaState extends State<PostCardMedia> {
                       linkPreview.title,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: AppTypography.bodySmall.copyWith(
+                      style: AppTypography.body.copyWith(
                         fontWeight: FontWeight.w600,
                       ),
                     ),

@@ -2,8 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:iconsax/iconsax.dart';
 import 'package:unity/shared_widgets/shared_app_bar.dart';
-import 'package:unity/theme/color/app_color.dart';
-import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/screen/main_layout_screen.dart';
 import '../bloc/circles_bloc.dart';
 import '../bloc/circles_event.dart';
@@ -33,7 +31,6 @@ class _CirclesScreenState extends State<CirclesScreen>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
   final TextEditingController _searchController = TextEditingController();
-  bool _isSearching = false;
 
   @override
   void initState() {
@@ -81,7 +78,7 @@ class _CirclesScreenState extends State<CirclesScreen>
 
     return PopScope(
       canPop: false,
-      onPopInvoked: (didPop) async {
+      onPopInvokedWithResult: (didPop, result) async {
         if (!didPop) {
           await _onWillPop();
         }
@@ -166,45 +163,6 @@ class _CirclesScreenState extends State<CirclesScreen>
       //   // ),
       //   const SizedBox(width: 8),
       // ],
-    );
-  }
-
-  Widget _buildSearchField() {
-    return Container(
-      height: 42,
-      margin: const EdgeInsets.symmetric(vertical: 4),
-      decoration: BoxDecoration(
-        color: Colors.grey.shade100,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: TextField(
-        controller: _searchController,
-        autofocus: true,
-        style: AppTypography.bodyMedium.copyWith(color: AppColor.textPrimary),
-        decoration: InputDecoration(
-          hintText: 'Search circles...',
-          hintStyle: AppTypography.bodyMedium.copyWith(
-            color: AppColor.textTertiary,
-          ),
-          prefixIcon: const Icon(
-            Iconsax.search_normal_1,
-            color: AppColor.textTertiary,
-            size: 18,
-          ),
-          suffixIcon: _searchController.text.isNotEmpty
-              ? IconButton(
-                  icon: const Icon(
-                    Iconsax.close_circle,
-                    color: AppColor.textTertiary,
-                    size: 16,
-                  ),
-                  onPressed: () => _searchController.clear(),
-                )
-              : null,
-          border: InputBorder.none,
-          contentPadding: const EdgeInsets.symmetric(vertical: 11),
-        ),
-      ),
     );
   }
 

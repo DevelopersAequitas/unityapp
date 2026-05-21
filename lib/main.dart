@@ -3,7 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/services.dart';
-import 'package:sizer/sizer.dart';
+
 import 'package:unity/core/services/zoho_asap_service.dart';
 import 'package:unity/services/deep_link_service.dart';
 import 'package:unity/services/crashlytics_service.dart';
@@ -59,38 +59,34 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Sizer(
-      builder: (context, orientation, deviceType) {
-        return MultiBlocProvider(
-          providers: appBlocProviders,
-          child: MaterialApp(
-            debugShowCheckedModeBanner: false,
-            title: 'Unity App',
-            theme: ThemeData(
-              useMaterial3: true,
-              fontFamily: 'Libre_Franklin',
-              appBarTheme: const AppBarTheme(
-                systemOverlayStyle: SystemUiOverlayStyle(
-                  statusBarColor: Colors.white,
-                  statusBarIconBrightness: Brightness.dark,
-                  statusBarBrightness: Brightness.light,
-                ),
-              ),
+    return MultiBlocProvider(
+      providers: appBlocProviders,
+      child: MaterialApp(
+        debugShowCheckedModeBanner: false,
+        title: 'Unity App',
+        theme: ThemeData(
+          useMaterial3: true,
+          fontFamily: 'Libre_Franklin',
+          appBarTheme: const AppBarTheme(
+            systemOverlayStyle: SystemUiOverlayStyle(
+              statusBarColor: Colors.white,
+              statusBarIconBrightness: Brightness.dark,
+              statusBarBrightness: Brightness.light,
             ),
-            navigatorKey: rootNavigatorKey,
-            navigatorObservers: [FirebaseAnalyticsService.observer],
-            builder: (context, child) {
-              return MediaQuery(
-                data: MediaQuery.of(context).copyWith(
-                  textScaler: TextScaler.noScaling,
-                ),
-                child: child!,
-              );
-            },
-            home: const SplashScreen(),
           ),
-        );
-      },
+        ),
+        navigatorKey: rootNavigatorKey,
+        navigatorObservers: [FirebaseAnalyticsService.observer],
+        builder: (context, child) {
+          return MediaQuery(
+            data: MediaQuery.of(context).copyWith(
+              textScaler: TextScaler.noScaling,
+            ),
+            child: child!,
+          );
+        },
+        home: const SplashScreen(),
+      ),
     );
   }
 }

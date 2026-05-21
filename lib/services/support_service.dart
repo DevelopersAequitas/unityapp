@@ -23,10 +23,16 @@ class SupportService {
 
   /// Fetches tickets for the current user.
   Future<List<dynamic>> getTickets() async {
-    final response = await _api.get(ApiEndpoints.support, requiresAuth: true);
+    final response = await _api.get(ApiEndpoints.adminSupportTickets, requiresAuth: true);
     if (response.statusCode == 200) {
       try {
-        return jsonDecode(response.body) as List<dynamic>;
+        final decoded = jsonDecode(response.body);
+        if (decoded is List) {
+          return decoded;
+        } else if (decoded is Map && decoded['data'] is List) {
+          return decoded['data'] as List<dynamic>;
+        }
+        return [];
       } catch (e) {
         return [];
       }

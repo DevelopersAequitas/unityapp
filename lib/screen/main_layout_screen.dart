@@ -35,6 +35,7 @@ import 'package:unity/features/profile/presentation/bloc/profile_state.dart';
 import 'package:unity/features/welcome_creative/presentation/widgets/welcome_creative_dialog.dart';
 import 'package:unity/features/home/presentation/widgets/expandable_post_fab.dart';
 import 'package:unity/screen/create_post_screen.dart';
+import 'package:unity/services/members_cache_service.dart';
 
 /// Set to `true` to show the welcome creative dialog on every app
 /// restart (debug/testing only). Set to `false` for production.
@@ -121,6 +122,9 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
 
     // Explicitly trigger profile load to ensure we get the membership status immediately
     _profileBloc.add(const LoadProfileEvent(isOwnProfile: true));
+
+    // Pre-warm members cache when landing on MainLayoutScreen
+    MembersCacheService.instance.preWarm();
   }
 
   /// Checks if the profile is complete and forces navigation to [ProfileScreen] if not.

@@ -116,3 +116,12 @@ class ProfileError extends ProfileState {
   @override
   List<Object?> get props => [message];
 }
+
+class ProfileBlockSuccess extends ProfileState {
+  final String message;
+
+  const ProfileBlockSuccess(this.message);
+
+  @override
+  List<Object?> get props => [message];
+}

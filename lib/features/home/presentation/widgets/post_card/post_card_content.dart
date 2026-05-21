@@ -25,7 +25,11 @@ class PostCardContent extends StatelessWidget {
     );
   }
 
-  Widget _buildExpandableClickableText(BuildContext context, String text, bool expanded) {
+  Widget _buildExpandableClickableText(
+    BuildContext context,
+    String text,
+    bool expanded,
+  ) {
     const collapsedMaxLines = 3;
 
     final urlRegex = RegExp(
@@ -40,7 +44,7 @@ class PostCardContent extends StatelessWidget {
       spans.add(
         TextSpan(
           text: text,
-          style: AppTypography.bodySmall.copyWith(color: AppColor.headingtext),
+          style: AppTypography.bodyMedium.copyWith(color: AppColor.headingtext),
         ),
       );
     } else {
@@ -50,7 +54,9 @@ class PostCardContent extends StatelessWidget {
           spans.add(
             TextSpan(
               text: text.substring(lastEnd, match.start),
-              style: AppTypography.bodySmall.copyWith(color: AppColor.headingtext),
+              style: AppTypography.bodyMedium.copyWith(
+                color: AppColor.headingtext,
+              ),
             ),
           );
         }
@@ -59,7 +65,7 @@ class PostCardContent extends StatelessWidget {
         spans.add(
           TextSpan(
             text: url,
-            style: AppTypography.bodySmall.copyWith(
+            style: AppTypography.bodyMedium.copyWith(
               color: Colors.blue,
               decoration: TextDecoration.underline,
             ),
@@ -74,7 +80,9 @@ class PostCardContent extends StatelessWidget {
         spans.add(
           TextSpan(
             text: text.substring(lastEnd),
-            style: AppTypography.bodySmall.copyWith(color: AppColor.headingtext),
+            style: AppTypography.bodyMedium.copyWith(
+              color: AppColor.headingtext,
+            ),
           ),
         );
       }
@@ -106,7 +114,7 @@ class PostCardContent extends StatelessWidget {
                 onTap: () => _isExpanded.value = !_isExpanded.value,
                 child: Text(
                   expanded ? 'Hide' : 'Read more',
-                  style: AppTypography.bodySmall.copyWith(
+                  style: AppTypography.bodyMedium.copyWith(
                     color: Colors.blue,
                     fontWeight: FontWeight.w600,
                   ),
@@ -122,7 +130,8 @@ class PostCardContent extends StatelessWidget {
   Future<void> _openLink(String url) async {
     try {
       String urlString = url.trim();
-      if (!urlString.startsWith('http://') && !urlString.startsWith('https://')) {
+      if (!urlString.startsWith('http://') &&
+          !urlString.startsWith('https://')) {
         urlString = 'https://$urlString';
       }
       final uri = Uri.parse(urlString);

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
-import 'package:sizer/sizer.dart';
+
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 
@@ -42,8 +42,8 @@ class PrimaryPillButton extends StatelessWidget {
   Widget build(BuildContext context) {
     // Responsive padding if not provided
     final defaultPadding = EdgeInsets.symmetric(
-      horizontal: 4.w,
-      vertical: 1.2.h,
+      horizontal: 16.0,
+      vertical: 10.0,
     );
 
     final bool isDisabled = onPressed == null || isLoading;
@@ -92,7 +92,7 @@ class PrimaryPillButton extends StatelessWidget {
                     AppTypography.button.copyWith(
                       color: AppColor.textOnPrimary,
                       fontWeight: FontWeight.w600,
-                      fontSize: 12.sp, // Ensuring responsive text size
+                      fontSize: 15.0, // Ensuring responsive text size
                     ),
               ),
       ),
@@ -116,3 +116,4 @@ class PrimaryPillButton extends StatelessWidget {
     return button;
   }
 }
+

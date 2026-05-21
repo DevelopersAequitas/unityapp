@@ -488,10 +488,10 @@ class _ProfileScreenState extends State<ProfileScreen>
                             ),
                           ],
                           SizedBox(height: _scaleFor(16)),
-                          // ProfileSocialLinksSection(
-                          //   profile: profile,
-                          //   scaleFor: _scaleFor,
-                          // ),
+                          ProfileSocialLinksSection(
+                            profile: profile,
+                            scaleFor: _scaleFor,
+                          ),
                           SizedBox(height: _scaleFor(16)),
                           Text(
                             'Posts',

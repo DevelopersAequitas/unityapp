@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:image_cropper/image_cropper.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
-import 'package:sizer/sizer.dart';
+
 import 'package:unity/shared_widgets/shared_app_bar.dart';
 
 /// Image Type Enum - Define different use cases for image editing
@@ -197,7 +197,7 @@ class _ImageEditorScreenState extends State<ImageEditorScreen> {
         leading: _isProcessing
             ? null
             : IconButton(
-                icon: Icon(Icons.arrow_back, color: Colors.black, size: 24.sp),
+                icon: Icon(Icons.arrow_back, color: Colors.black, size: 30.0),
                 onPressed: () => Navigator.pop(context, {
                   'success': false,
                   'type': widget.editType,
@@ -224,7 +224,7 @@ class _ImageEditorScreenState extends State<ImageEditorScreen> {
                       ),
                     ),
                   ),
-                  SizedBox(height: 2.h),
+                  SizedBox(height: 16.0),
                   Text(
                     'Processing image...',
                     style: AppTypography.body.withColor(Colors.grey),
@@ -238,8 +238,8 @@ class _ImageEditorScreenState extends State<ImageEditorScreen> {
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(Icons.image, size: 10.h, color: Colors.grey.shade400),
-                    SizedBox(height: 2.h),
+                    Icon(Icons.image, size: 80.0, color: Colors.grey.shade400),
+                    SizedBox(height: 16.0),
                     Text(
                       'Opening Crop Tool...',
                       style: AppTypography.body.withColor(Colors.grey),
@@ -251,3 +251,4 @@ class _ImageEditorScreenState extends State<ImageEditorScreen> {
     );
   }
 }
+

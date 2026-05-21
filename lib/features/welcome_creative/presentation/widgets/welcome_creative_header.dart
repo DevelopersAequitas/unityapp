@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:iconsax/iconsax.dart';
-import 'package:sizer/sizer.dart';
+
 import 'package:unity/constants/app_assets.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 
@@ -30,7 +30,7 @@ class WelcomeCreativeHeader extends StatelessWidget {
             color: Colors.white.withValues(alpha: 0.8),
             fontWeight: FontWeight.w700,
             letterSpacing: 1.5,
-            fontSize: 8.sp,
+            fontSize: 10.0,
           ),
         ),
         const SizedBox(height: 24),
@@ -41,7 +41,7 @@ class WelcomeCreativeHeader extends StatelessWidget {
           style: AppTypography.headingLarge.copyWith(
             color: Colors.white,
             fontWeight: FontWeight.w900,
-            fontSize: 18.sp,
+            fontSize: 22.0,
             height: 1.2,
           ),
         ),
@@ -49,3 +49,4 @@ class WelcomeCreativeHeader extends StatelessWidget {
     );
   }
 }
+

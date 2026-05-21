@@ -97,7 +97,7 @@ class _IndustryPickerFieldState extends State<IndustryPickerField> {
         DropdownButtonFormField<IndustryParent>(
           isExpanded: true,
           decoration: const InputDecoration(labelText: 'Industry Sector'),
-          value: _selectedParent,
+          initialValue: _selectedParent,
           items: widget.industries
               .map((parent) => DropdownMenuItem(
                     value: parent,

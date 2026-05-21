@@ -1,6 +1,6 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
-import 'package:sizer/sizer.dart';
+
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 
@@ -26,10 +26,10 @@ class EditProfileIntroVideoSection extends StatelessWidget {
 
     return Container(
       width: double.infinity,
-      // padding: EdgeInsets.all(2.h),
+      // padding: EdgeInsets.all(16.0),
       // decoration: BoxDecoration(
       //   color: Colors.white,
-      //   borderRadius: BorderRadius.circular(2.h),
+      //   borderRadius: BorderRadius.circular(16.0),
       //   boxShadow: [
       //     BoxShadow(
       //       color: Colors.black.withValues(alpha: 0.05),
@@ -44,7 +44,7 @@ class EditProfileIntroVideoSection extends StatelessWidget {
           Row(
             children: [
               Container(
-                padding: EdgeInsets.all(1.h),
+                padding: EdgeInsets.all(8.0),
                 // decoration: BoxDecoration(
                 //   color: AppColor.buttonbackgroundcolor.withValues(alpha: 0.1),
                 //   shape: BoxShape.circle,
@@ -55,7 +55,7 @@ class EditProfileIntroVideoSection extends StatelessWidget {
                   size: 20,
                 ),
               ),
-              SizedBox(width: 3.w),
+              SizedBox(width: 12.0),
               Text(
                 'Intro Video',
                 style: AppTypography.titleSmall.bold.withColor(Colors.black87),
@@ -73,22 +73,22 @@ class EditProfileIntroVideoSection extends StatelessWidget {
                 ),
             ],
           ),
-          SizedBox(height: 1.5.h),
+          SizedBox(height: 12.0),
           Text(
             'Bring your profile to life with a short intro video (max 30s).',
             style: AppTypography.labelMedium.withColor(Colors.grey[600]!),
           ),
-          SizedBox(height: 2.h),
+          SizedBox(height: 16.0),
           GestureDetector(
             onTap: isUploading ? null : onPickVideo,
             child: Container(
-              height: 18.h,
+              height: 146.0,
               width: double.infinity,
               decoration: BoxDecoration(
                 color: hasVideo
                     ? AppColor.buttonbackgroundcolor.withValues(alpha: 0.02)
                     : Colors.grey[50],
-                borderRadius: BorderRadius.circular(1.5.h),
+                borderRadius: BorderRadius.circular(12.0),
                 border: Border.all(
                   color: hasVideo
                       ? AppColor.buttonbackgroundcolor.withValues(alpha: 0.3)
@@ -111,7 +111,7 @@ class EditProfileIntroVideoSection extends StatelessWidget {
                               ),
                             ),
                           ),
-                          SizedBox(height: 2.h),
+                          SizedBox(height: 16.0),
                           Text(
                             'Uploading video...',
                             style: AppTypography.labelSmall.withColor(
@@ -127,7 +127,7 @@ class EditProfileIntroVideoSection extends StatelessWidget {
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           Container(
-                            padding: EdgeInsets.all(1.5.h),
+                            padding: EdgeInsets.all(12.0),
                             decoration: BoxDecoration(
                               color: AppColor.buttonbackgroundcolor.withValues(
                                 alpha: 0.1,
@@ -140,7 +140,7 @@ class EditProfileIntroVideoSection extends StatelessWidget {
                               color: AppColor.buttonbackgroundcolor,
                             ),
                           ),
-                          SizedBox(height: 1.h),
+                          SizedBox(height: 8.0),
                           Text(
                             'Video Ready',
                             style: AppTypography.labelMedium.bold.withColor(
@@ -165,14 +165,14 @@ class EditProfileIntroVideoSection extends StatelessWidget {
                             size: 40,
                             color: Colors.grey[400],
                           ),
-                          SizedBox(height: 1.h),
+                          SizedBox(height: 8.0),
                           Text(
                             'Tap to upload intro video',
                             style: AppTypography.labelMedium.medium.withColor(
                               Colors.grey[500]!,
                             ),
                           ),
-                          SizedBox(height: 0.5.h),
+                          SizedBox(height: 4.0),
                           Text(
                             'MP4, MOV up to 10MB',
                             style: AppTypography.labelSmall.withColor(
@@ -189,3 +189,4 @@ class EditProfileIntroVideoSection extends StatelessWidget {
     );
   }
 }
+

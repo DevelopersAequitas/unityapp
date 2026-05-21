@@ -4,6 +4,14 @@ import 'package:unity/bloc/auth/auth_bloc.dart';
 import 'package:unity/bloc/auth/auth_event.dart';
 import 'package:unity/bloc/coin/coin_bloc.dart';
 import 'package:unity/bloc/coin/coin_event.dart';
+import 'package:unity/features/feedback/data/datasources/feedback_remote_data_source.dart';
+import 'package:unity/features/feedback/data/datasources/feedback_local_data_source.dart';
+import 'package:unity/features/feedback/data/repositories_impl/feedback_repository_impl.dart';
+import 'package:unity/features/feedback/domain/usecases/submit_feedback_usecase.dart';
+import 'package:unity/features/feedback/domain/usecases/get_feedback_categories_usecase.dart';
+import 'package:unity/features/feedback/domain/usecases/check_feedback_submitted_usecase.dart';
+import 'package:unity/features/feedback/presentation/bloc/feedback_event.dart';
+import 'package:unity/features/feedback/presentation/bloc/feedback_bloc.dart';
 import 'package:unity/bloc/login/login_bloc.dart';
 import 'package:unity/bloc/post_feed/post_feed_bloc.dart';
 import 'package:unity/bloc/post_feed/post_feed_event.dart';
@@ -326,6 +334,22 @@ List<BlocProvider> get appBlocProviders => [
           ProfileRepositoryImpl(remoteDataSource: ProfileRemoteDataSourceImpl()),
         ),
       )..add(const LoadPeersData());
+    },
+  ),
+  BlocProvider<FeedbackBloc>(
+    create: (context) {
+      final apiService = ApiService();
+      final remoteDataSource = FeedbackRemoteDataSourceImpl(apiService);
+      final localDataSource = FeedbackLocalDataSourceImpl();
+      final repository = FeedbackRepositoryImpl(
+        remoteDataSource: remoteDataSource,
+        localDataSource: localDataSource,
+      );
+      return FeedbackBloc(
+        submitFeedbackUseCase: SubmitFeedbackUseCase(repository),
+        getFeedbackCategoriesUseCase: GetFeedbackCategoriesUseCase(repository),
+        checkFeedbackSubmittedUseCase: CheckFeedbackSubmittedUseCase(repository),
+      )..add(const PreloadFeedbackCategoriesEvent());
     },
   ),
 ];

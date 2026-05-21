@@ -4,6 +4,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:unity/services/api_service.dart';
 import 'package:unity/services/impact_service.dart';
+import 'package:unity/services/members_cache_service.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 
@@ -70,7 +71,6 @@ class _AddImpectScreenState extends State<AddImpectScreen>
   final _formKey = GlobalKey<FormState>();
 
   final ImpactService _impactService = ImpactService();
-  final ApiService _apiService = ApiService();
 
   late final TabController _tabController;
 
@@ -108,6 +108,10 @@ class _AddImpectScreenState extends State<AddImpectScreen>
     WidgetsBinding.instance.addObserver(this);
     _tabController = TabController(length: 2, vsync: this);
     _tabController.addListener(_handleTabChange);
+    
+    // Warm load from cache for instant availability
+    _loadMembersFromCache();
+    
     _bootstrap();
     _peerController.addListener(_filterMembers);
   }
@@ -203,52 +207,37 @@ class _AddImpectScreenState extends State<AddImpectScreen>
     }
   }
 
-  Future<String?> _getCurrentUserId() async {
-    try {
-      final response = await _apiService.get('/auth/me', requiresAuth: true);
-      if (response.statusCode == 200 || response.statusCode == 201) {
-        final decoded = jsonDecode(response.body);
-        if (decoded is Map<String, dynamic>) {
-          final userData = decoded['data'] ?? decoded;
-          if (userData is Map<String, dynamic>) {
-            return userData['id']?.toString();
-          }
+  void _loadMembersFromCache() {
+    _currentUserId = MembersCacheService.instance.currentUserId;
+    final cached = MembersCacheService.instance.cachedMembers;
+    if (cached.isNotEmpty) {
+      final validMembers = cached.where((m) {
+        final id = m['id']?.toString() ?? '';
+        final name = m['display_name']?.toString() ?? '';
+        if (id.isEmpty || name.isEmpty) return false;
+        if (_currentUserId != null && id == _currentUserId) return false;
+        if (name.toLowerCase().contains('overridden') ||
+            name.toLowerCase().contains('overriden')) {
+          return false;
         }
-      }
-    } catch (_) {}
-    return null;
+        return true;
+      }).toList();
+      _members = validMembers;
+      _filteredMembers = validMembers;
+      _loadingMembers = false;
+    }
   }
 
   Future<void> _loadMembers() async {
-    setState(() {
-      _loadingMembers = true;
-    });
+    if (_members.isEmpty) {
+      setState(() {
+        _loadingMembers = true;
+      });
+    }
 
     try {
-      _currentUserId = await _getCurrentUserId();
-      final response = await _apiService.get('/members?per_page=1000', requiresAuth: true);
-
-      if (response.statusCode != 200 && response.statusCode != 201) {
-        throw Exception(_apiService.extractErrorMessage(response));
-      }
-
-      final decoded = jsonDecode(response.body);
-      List<Map<String, dynamic>> members = [];
-
-      if (decoded is Map<String, dynamic>) {
-        if (decoded['data'] is Map<String, dynamic> &&
-            (decoded['data'] as Map<String, dynamic>)['items'] is List) {
-          members = List<Map<String, dynamic>>.from(
-            (decoded['data'] as Map<String, dynamic>)['items'] as List,
-          );
-        } else if (decoded['items'] is List) {
-          members = List<Map<String, dynamic>>.from(decoded['items'] as List);
-        } else if (decoded['data'] is List) {
-          members = List<Map<String, dynamic>>.from(decoded['data'] as List);
-        }
-      } else if (decoded is List) {
-        members = List<Map<String, dynamic>>.from(decoded);
-      }
+      _currentUserId = await MembersCacheService.instance.getCurrentUserId();
+      final members = await MembersCacheService.instance.getMembers();
 
       final validMembers = members.where((m) {
         final id = m['id']?.toString() ?? '';
@@ -271,8 +260,6 @@ class _AddImpectScreenState extends State<AddImpectScreen>
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _members = const [];
-        _filteredMembers = const [];
         _loadingMembers = false;
       });
       ScaffoldMessenger.of(context).showSnackBar(

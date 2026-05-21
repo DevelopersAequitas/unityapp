@@ -112,8 +112,6 @@ class _HighlightsScreenState extends State<HighlightsScreen> {
           appBar: SharedAppBar(
             titleText: 'Highlights',
             canShowBack: false,
-            isTransparent: true,
-            useRoundedCorners: false,
           ),
           body: _buildBody(scaleFor),
         ),

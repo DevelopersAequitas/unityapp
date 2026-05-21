@@ -7,7 +7,7 @@ import 'package:unity/widgets/shimmer_widget.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:unity/models/referral_system_models.dart';
 import 'package:unity/services/api_service.dart';
-import 'package:sizer/sizer.dart';
+
 import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:convert';
 
@@ -148,14 +148,14 @@ class _MyNetworkScreenState extends State<MyNetworkScreen> {
       onRefresh: _loadData,
       color: AppColor.buttonbackgroundcolor,
       child: ListView(
-        padding: EdgeInsets.fromLTRB(5.w, 2.h, 5.w, 5.h),
+        padding: EdgeInsets.fromLTRB(20.0, 16.0, 20.0, 40.0),
         children: [
           _buildReferralCodeCard(),
-          SizedBox(height: 2.h),
+          SizedBox(height: 16.0),
           _buildStatsGrid(),
-          SizedBox(height: 3.h),
+          SizedBox(height: 24.0),
           Text('Referred Users', style: AppTypography.titleSmall.semiBold),
-          SizedBox(height: 1.5.h),
+          SizedBox(height: 12.0),
           if ((_cachedMembers ?? []).isEmpty)
             _buildEmptyNetworkState()
           else
@@ -167,7 +167,7 @@ class _MyNetworkScreenState extends State<MyNetworkScreen> {
 
   Widget _buildReferralCodeCard() {
     return Container(
-      padding: EdgeInsets.all(2.h),
+      padding: EdgeInsets.all(16.0),
       decoration: BoxDecoration(
         gradient: LinearGradient(
           colors: [
@@ -177,7 +177,7 @@ class _MyNetworkScreenState extends State<MyNetworkScreen> {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
-        borderRadius: BorderRadius.circular(2.h),
+        borderRadius: BorderRadius.circular(16.0),
         boxShadow: [
           BoxShadow(
             color: AppColor.buttonbackgroundcolor.withValues(alpha: 0.3),
@@ -194,7 +194,7 @@ class _MyNetworkScreenState extends State<MyNetworkScreen> {
               Colors.white.withValues(alpha: 0.9),
             ),
           ),
-          SizedBox(height: 1.h),
+          SizedBox(height: 8.0),
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
@@ -216,7 +216,7 @@ class _MyNetworkScreenState extends State<MyNetworkScreen> {
             ],
           ),
           if (_cachedLink != null) ...[
-            SizedBox(height: 1.h),
+            SizedBox(height: 8.0),
             TextButton.icon(
               onPressed: () {
                 Share.share(
@@ -245,8 +245,8 @@ See you there''',
       crossAxisCount: 2,
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
-      mainAxisSpacing: 2.h,
-      crossAxisSpacing: 4.w,
+      mainAxisSpacing: 16.0,
+      crossAxisSpacing: 16.0,
       childAspectRatio: 1.8,
       children: [
         _buildStatCard(
@@ -265,10 +265,10 @@ See you there''',
 
   Widget _buildStatCard(String label, String value, IconData icon) {
     return Container(
-      padding: EdgeInsets.all(1.5.h),
+      padding: EdgeInsets.all(12.0),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(1.5.h),
+        borderRadius: BorderRadius.circular(12.0),
         border: Border.all(color: AppColor.borderLight),
       ),
       child: Column(
@@ -277,12 +277,12 @@ See you there''',
         children: [
           Row(
             children: [
-              Icon(icon, size: 16.sp, color: AppColor.buttonbackgroundcolor),
-              SizedBox(width: 1.5.w),
+              Icon(icon, size: 20.0, color: AppColor.buttonbackgroundcolor),
+              SizedBox(width: 6.0),
               Text(label, style: AppTypography.captionSmall),
             ],
           ),
-          SizedBox(height: 0.8.h),
+          SizedBox(height: 6.0),
           Text(value, style: AppTypography.titleSmall.bold),
         ],
       ),
@@ -291,17 +291,17 @@ See you there''',
 
   Widget _buildMemberCard(ReferralMember member) {
     return Container(
-      margin: EdgeInsets.only(bottom: 1.5.h),
-      padding: EdgeInsets.all(1.5.h),
+      margin: EdgeInsets.only(bottom: 12.0),
+      padding: EdgeInsets.all(12.0),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(1.5.h),
+        borderRadius: BorderRadius.circular(12.0),
         border: Border.all(color: AppColor.borderLight),
       ),
       child: Row(
         children: [
           _buildAvatarImage(),
-          SizedBox(width: 3.w),
+          SizedBox(width: 12.0),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -322,14 +322,14 @@ See you there''',
                   Colors.green,
                 ),
               ),
-              SizedBox(height: 0.5.h),
+              SizedBox(height: 4.0),
               Container(
-                padding: EdgeInsets.symmetric(horizontal: 2.w, vertical: 0.3.h),
+                padding: EdgeInsets.symmetric(horizontal: 8.0, vertical: 2.0),
                 decoration: BoxDecoration(
                   color: member.rewardStatus == 'granted'
                       ? Colors.green.shade50
                       : Colors.orange.shade50,
-                  borderRadius: BorderRadius.circular(1.h),
+                  borderRadius: BorderRadius.circular(8.0),
                 ),
                 child: Text(
                   member.rewardStatus.toUpperCase(),
@@ -349,8 +349,8 @@ See you there''',
 
   Widget _buildAvatarImage() {
     return Container(
-      width: 12.w,
-      height: 12.w,
+      width: 45.0,
+      height: 45.0,
       decoration: BoxDecoration(
         color: Colors.grey.shade100,
         shape: BoxShape.circle,
@@ -359,7 +359,7 @@ See you there''',
       child: Icon(
         Icons.person_outline,
         color: AppColor.iconSecondary,
-        size: 20.sp,
+        size: 24.0,
       ),
     );
   }
@@ -367,10 +367,10 @@ See you there''',
   Widget _buildEmptyNetworkState() {
     return Container(
       width: double.infinity,
-      padding: EdgeInsets.all(4.h),
+      padding: EdgeInsets.all(32.0),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(2.h),
+        borderRadius: BorderRadius.circular(16.0),
         border: Border.all(
           color: AppColor.borderLight,
           style: BorderStyle.solid,
@@ -379,7 +379,7 @@ See you there''',
       child: Column(
         children: [
           Icon(Icons.people_outline, size: 48, color: Colors.grey.shade400),
-          SizedBox(height: 2.h),
+          SizedBox(height: 16.0),
           Text(
             'No referrals in your network yet.',
             style: AppTypography.bodySmall,
@@ -391,17 +391,17 @@ See you there''',
 
   Widget _buildShimmerList() {
     return ListView.builder(
-      padding: EdgeInsets.all(5.w),
+      padding: EdgeInsets.all(20.0),
       itemCount: 6,
       itemBuilder: (context, index) {
         return Container(
-          margin: EdgeInsets.only(bottom: 2.h),
-          height: index == 0 ? 15.h : 10.h,
+          margin: EdgeInsets.only(bottom: 16.0),
+          height: index == 0 ? 122.0 : 80.0,
           child: ShimmerWidget(
             child: Container(
               decoration: BoxDecoration(
                 color: Colors.grey.shade300,
-                borderRadius: BorderRadius.circular(1.5.h),
+                borderRadius: BorderRadius.circular(12.0),
               ),
             ),
           ),
@@ -413,14 +413,14 @@ See you there''',
   Widget _buildErrorState(String message, VoidCallback onRetry) {
     return Center(
       child: Padding(
-        padding: EdgeInsets.all(6.w),
+        padding: EdgeInsets.all(24.0),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.error_outline, size: 8.h, color: AppColor.error),
-            SizedBox(height: 2.h),
+            Icon(Icons.error_outline, size: 65.0, color: AppColor.error),
+            SizedBox(height: 16.0),
             Text(message, textAlign: TextAlign.center),
-            SizedBox(height: 3.h),
+            SizedBox(height: 24.0),
             ElevatedButton(onPressed: onRetry, child: Text('Retry')),
           ],
         ),
@@ -428,3 +428,4 @@ See you there''',
     );
   }
 }
+

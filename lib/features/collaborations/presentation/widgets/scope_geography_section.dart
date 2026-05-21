@@ -25,7 +25,7 @@ class ScopeGeographySection extends StatelessWidget {
         DropdownButtonFormField<String>(
           isExpanded: true,
           decoration: const InputDecoration(labelText: 'Scope'),
-          value: selectedScope,
+          initialValue: selectedScope,
           items: scopeOptions
               .map((opt) => DropdownMenuItem(value: opt.value, child: Text(opt.label)))
               .toList(),
@@ -53,7 +53,7 @@ class ScopeGeographySection extends StatelessWidget {
         DropdownButtonFormField<String>(
           isExpanded: true,
           decoration: const InputDecoration(labelText: 'Preferred Model (Optional)'),
-          value: selectedPreferredModel,
+          initialValue: selectedPreferredModel,
           items: preferredModelOptions
               .map((opt) => DropdownMenuItem(value: opt.value, child: Text(opt.label)))
               .toList(),

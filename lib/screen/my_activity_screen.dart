@@ -15,7 +15,7 @@ import 'package:unity/screen/business_deals_screen.dart';
 import 'package:unity/screen/p2p_meetings_screen.dart';
 import 'package:unity/screen/referrals_screen.dart';
 import 'package:unity/screen/testimonials_screen.dart';
-import 'package:unity/screen/ask_form_screen.dart';
+import 'package:unity/features/feedback/presentation/screens/feedback_screen.dart';
 import 'package:unity/screen/add_impect_screen.dart';
 import 'package:unity/screen/register_visitor_form_screen.dart';
 import 'package:unity/screen/claim_your_coin_screen.dart';
@@ -291,7 +291,7 @@ class _MyActivityScreenState extends State<MyActivityScreen> {
       'icon': Icons.feedback_rounded,
       'title': 'Submit Feedback',
       'gradientColors': [Color(0xFF6366F1), Color(0xFF4F46E5)],
-      'screen': const AskFormScreen(),
+      'screen': const FeedbackScreen(),
       'refreshCoins': true,
     },
     {

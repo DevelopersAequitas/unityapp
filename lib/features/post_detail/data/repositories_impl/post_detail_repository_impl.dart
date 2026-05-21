@@ -107,7 +107,7 @@ class PostDetailRepositoryImpl implements PostDetailRepository {
   @override
   Future<Map<String, String?>> getCurrentUser() async {
     try {
-      final response = await _apiService.get('/auth/me', requiresAuth: true);
+      final response = await _apiService.get('/profile', requiresAuth: true);
       if (response.statusCode == 200 || response.statusCode == 201) {
         final data = jsonDecode(response.body) as Map<String, dynamic>;
         final payload = data['data'] ?? data;

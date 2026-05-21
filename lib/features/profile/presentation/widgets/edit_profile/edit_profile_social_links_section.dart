@@ -3,7 +3,7 @@ import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/widgets/custom_textfield.dart';
 import 'package:iconsax/iconsax.dart';
-import 'package:sizer/sizer.dart';
+
 
 class EditProfileSocialLinksSection extends StatelessWidget {
   final TextEditingController linkedinController;
@@ -37,9 +37,9 @@ class EditProfileSocialLinksSection extends StatelessWidget {
             Icon(
               Iconsax.link,
               color: AppColor.buttonbackgroundcolor,
-              size: 18.sp,
+              size: 22.0,
             ),
-            SizedBox(width: 2.w),
+            SizedBox(width: 8.0),
             Text(
               'Social Links & Privacy',
               style: AppTypography.titleSmall.medium.withColor(
@@ -48,49 +48,49 @@ class EditProfileSocialLinksSection extends StatelessWidget {
             ),
           ],
         ),
-        SizedBox(height: 2.h),
+        SizedBox(height: 16.0),
         CustomTextField(
           controller: linkedinController,
           label: 'LinkedIn URL',
           hint: 'https://linkedin.com/in/username',
           prefixIcon: const Icon(Icons.link),
         ),
-        SizedBox(height: 2.h),
+        SizedBox(height: 16.0),
         CustomTextField(
           controller: facebookController,
           label: 'Facebook URL',
           hint: 'https://facebook.com/username',
           prefixIcon: const Icon(Icons.facebook),
         ),
-        SizedBox(height: 2.h),
+        SizedBox(height: 16.0),
         CustomTextField(
           controller: instagramController,
           label: 'Instagram URL',
           hint: 'https://instagram.com/username',
           prefixIcon: const Icon(Iconsax.instagram),
         ),
-        SizedBox(height: 2.h),
+        SizedBox(height: 16.0),
         CustomTextField(
           controller: twitterController,
           label: 'Twitter URL',
           hint: 'https://x.com/username',
           prefixIcon: const Icon(Iconsax.link),
         ),
-        SizedBox(height: 2.h),
+        SizedBox(height: 16.0),
         CustomTextField(
           controller: youtubeController,
           label: 'YouTube Channel',
           hint: 'https://youtube.com/@username',
           prefixIcon: const Icon(Iconsax.video_circle),
         ),
-        SizedBox(height: 2.h),
+        SizedBox(height: 16.0),
         CustomTextField(
           controller: websiteController,
           label: 'Website URL',
           hint: 'https://example.com',
           prefixIcon: const Icon(Iconsax.global),
         ),
-        SizedBox(height: 3.h),
+        SizedBox(height: 24.0),
         _buildVisibilityDropdown(),
       ],
     );
@@ -110,12 +110,12 @@ class EditProfileSocialLinksSection extends StatelessWidget {
           'Contact Visibility',
           style: AppTypography.body.medium.withColor(AppColor.headingtext),
         ),
-        SizedBox(height: 1.h),
+        SizedBox(height: 8.0),
         Container(
-          padding: EdgeInsets.symmetric(horizontal: 3.w),
+          padding: EdgeInsets.symmetric(horizontal: 12.0),
           decoration: BoxDecoration(
             border: Border.all(color: Colors.grey.shade300),
-            borderRadius: BorderRadius.circular(1.h),
+            borderRadius: BorderRadius.circular(8.0),
           ),
           child: DropdownButtonHideUnderline(
             child: DropdownButton<String>(
@@ -135,12 +135,13 @@ class EditProfileSocialLinksSection extends StatelessWidget {
             ),
           ),
         ),
-        SizedBox(height: 1.h),
+        SizedBox(height: 8.0),
         Text(
           'Controls who can see your contact information.',
-          style: AppTypography.body.withSize(8.sp).withColor(Colors.grey),
+          style: AppTypography.body.withSize(10.0).withColor(Colors.grey),
         ),
       ],
     );
   }
 }
+

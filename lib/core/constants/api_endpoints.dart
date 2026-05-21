@@ -84,4 +84,8 @@ class ApiEndpoints {
   // Support endpoints
   static const String support = '/support';
   static const String adminSupportTickets = '/admin/support-tickets';
+
+  // Feedback endpoints
+  static const String feedback = '/feedback';
+  static const String feedbackCategories = '/feedback/categories';
 }
