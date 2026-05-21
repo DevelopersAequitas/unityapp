@@ -244,74 +244,6 @@ PODS:
   - webview_flutter_wkwebview (0.0.1):
     - Flutter
     - FlutterMacOS
-  - ZDAttachmentUploader (1.1.0):
-    - ZDHelperKit (~> 2.1.0)
-    - ZohoDeskPlatformDataBridge (~> 2.1.0-beta)
-    - ZohoDeskPlatformUIKit (~> 2.1.0-beta)
-  - ZDHelperKit (2.1.0)
-  - ZDLayoutKit (1.1.0):
-    - ZDAttachmentUploader (= 1.1.0)
-    - ZDHelperKit (~> 2.1.0)
-    - ZohoDeskPlatformDataBridge (~> 2.1.0-beta)
-    - ZohoDeskPlatformUIKit (~> 2.1.0-beta)
-  - ZDMediaPickerSDK (1.1.0)
-  - ZIAMCrypt (0.1.5)
-  - zohodesk_portal_apikit (2.6.2):
-    - Flutter
-    - ZohoDeskPortalAPIKit (= 4.6.3)
-  - zohodesk_portal_configuration (2.6.2):
-    - Flutter
-    - zohodesk_portal_apikit (= 2.6.2)
-    - ZohoDeskPortalConfiguration (= 4.6.3)
-  - ZohoDeskPlatformDataBridge (2.1.0-beta.2)
-  - ZohoDeskPlatformUIKit (2.1.0-beta.2):
-    - ZDMediaPickerSDK (= 1.1.0)
-    - ZohoDeskPlatformDataBridge (= 2.1.0-beta.2)
-  - ZohoDeskPortalAPIKit (4.6.3):
-    - ZIAMCrypt (= 0.1.5)
-    - ZohoPortalAuth (= 1.1.0)
-  - ZohoDeskPortalCommunity (4.6.3):
-    - ZDHelperKit (= 2.1.0)
-    - ZDMediaPickerSDK (= 1.1.0)
-    - ZohoDeskPlatformDataBridge (= 2.1.0-beta.2)
-    - ZohoDeskPlatformUIKit (= 2.1.0-beta.2)
-    - ZohoDeskPortalAPIKit (= 4.6.3)
-    - ZohoDeskPortalConfiguration (= 4.6.3)
-  - ZohoDeskPortalConfiguration (4.6.3):
-    - ZDHelperKit (= 2.1.0)
-    - ZDMediaPickerSDK (= 1.1.0)
-    - ZohoDeskPlatformDataBridge (= 2.1.0-beta.2)
-    - ZohoDeskPlatformUIKit (= 2.1.0-beta.2)
-    - ZohoDeskPortalAPIKit (= 4.6.3)
-  - ZohoDeskPortalCore (4.6.3):
-    - ZDAttachmentUploader (= 1.1.0)
-    - ZDHelperKit (= 2.1.0)
-    - ZDLayoutKit (= 1.1.0)
-    - ZDMediaPickerSDK (= 1.1.0)
-    - ZohoDeskPlatformDataBridge (= 2.1.0-beta.2)
-    - ZohoDeskPlatformUIKit (= 2.1.0-beta.2)
-    - ZohoDeskPortalAPIKit (= 4.6.3)
-    - ZohoDeskPortalCommunity (= 4.6.3)
-    - ZohoDeskPortalConfiguration (= 4.6.3)
-    - ZohoDeskPortalKB (= 4.6.3)
-    - ZohoDeskPortalTicket (= 4.6.3)
-  - ZohoDeskPortalKB (4.6.3):
-    - ZDHelperKit (= 2.1.0)
-    - ZDMediaPickerSDK (= 1.1.0)
-    - ZohoDeskPlatformDataBridge (= 2.1.0-beta.2)
-    - ZohoDeskPlatformUIKit (= 2.1.0-beta.2)
-    - ZohoDeskPortalAPIKit (= 4.6.3)
-    - ZohoDeskPortalConfiguration (= 4.6.3)
-  - ZohoDeskPortalTicket (4.6.3):
-    - ZDAttachmentUploader (= 1.1.0)
-    - ZDHelperKit (= 2.1.0)
-    - ZDLayoutKit (= 1.1.0)
-    - ZDMediaPickerSDK (= 1.1.0)
-    - ZohoDeskPlatformDataBridge (= 2.1.0-beta.2)
-    - ZohoDeskPlatformUIKit (= 2.1.0-beta.2)
-    - ZohoDeskPortalAPIKit (= 4.6.3)
-    - ZohoDeskPortalConfiguration (= 4.6.3)
-  - ZohoPortalAuth (1.1.0)
 
 DEPENDENCIES:
   - app_links (from `.symlinks/plugins/app_links/ios`)
@@ -346,9 +278,6 @@ DEPENDENCIES:
   - video_player_avfoundation (from `.symlinks/plugins/video_player_avfoundation/darwin`)
   - wakelock_plus (from `.symlinks/plugins/wakelock_plus/ios`)
   - webview_flutter_wkwebview (from `.symlinks/plugins/webview_flutter_wkwebview/darwin`)
-  - zohodesk_portal_apikit (from `.symlinks/plugins/zohodesk_portal_apikit/ios`)
-  - zohodesk_portal_configuration (from `.symlinks/plugins/zohodesk_portal_configuration/ios`)
-  - ZohoDeskPortalCore
 
 SPEC REPOS:
   trunk:
@@ -378,20 +307,6 @@ SPEC REPOS:
     - PromisesObjC
     - PromisesSwift
     - TOCropViewController
-    - ZDAttachmentUploader
-    - ZDHelperKit
-    - ZDLayoutKit
-    - ZDMediaPickerSDK
-    - ZIAMCrypt
-    - ZohoDeskPlatformDataBridge
-    - ZohoDeskPlatformUIKit
-    - ZohoDeskPortalAPIKit
-    - ZohoDeskPortalCommunity
-    - ZohoDeskPortalConfiguration
-    - ZohoDeskPortalCore
-    - ZohoDeskPortalKB
-    - ZohoDeskPortalTicket
-    - ZohoPortalAuth
 
 EXTERNAL SOURCES:
   app_links:
@@ -458,10 +373,6 @@ EXTERNAL SOURCES:
     :path: ".symlinks/plugins/wakelock_plus/ios"
   webview_flutter_wkwebview:
     :path: ".symlinks/plugins/webview_flutter_wkwebview/darwin"
-  zohodesk_portal_apikit:
-    :path: ".symlinks/plugins/zohodesk_portal_apikit/ios"
-  zohodesk_portal_configuration:
-    :path: ".symlinks/plugins/zohodesk_portal_configuration/ios"
 
 SPEC CHECKSUMS:
   app_links: a754cbec3c255bd4bbb4d236ecc06f28cd9a7ce8
@@ -522,23 +433,7 @@ SPEC CHECKSUMS:
   video_player_avfoundation: 33f12ee023e354af9d062d2c366503424a914d10
   wakelock_plus: e29112ab3ef0b318e58cfa5c32326458be66b556
   webview_flutter_wkwebview: 8ebf4fded22593026f7dbff1fbff31ea98573c8d
-  ZDAttachmentUploader: 655a57cca203290678908668ab47e7d99dcf9f9f
-  ZDHelperKit: 302c4eafafe2334005e059d8b89f2e5622d1d505
-  ZDLayoutKit: bb1f8a302bc68226f06d62fcd7e90bbcc08bb536
-  ZDMediaPickerSDK: acd2856b79aec6c750b78fc98974a7bfb52566f5
-  ZIAMCrypt: 297e1327fc6886ba330d324fae937a56f5651a60
-  zohodesk_portal_apikit: 9ce61601c6517d57639ca78992803b843e5624c9
-  zohodesk_portal_configuration: b3d3235453d0f555f4461fd4a01168270f180e01
-  ZohoDeskPlatformDataBridge: 5191c95db408d48b05eb2ece0a51d31ca9839f22
-  ZohoDeskPlatformUIKit: 175a6385951200be415eeb2f954d741713ad593b
-  ZohoDeskPortalAPIKit: 62a8afc430acd582840bc29220f7c0f8b7003fcf
-  ZohoDeskPortalCommunity: 4d3a58043ea6a4d8cb99be0b048675b2fd87cd7a
-  ZohoDeskPortalConfiguration: f42e506e1fd31d1bd32f5625ed6de83816dca2d6
-  ZohoDeskPortalCore: 6ac0b6d345710a22d2030ebbf6a36254c6fc849b
-  ZohoDeskPortalKB: 56ea2bd2cedc62eddaee59fa0101399a01f60b20
-  ZohoDeskPortalTicket: d6198d8ea4660adc5e5e432008cb8a225126aa48
-  ZohoPortalAuth: 9a492c2e9eb73e0f2241ca443bae5b0408766f33
 
-PODFILE CHECKSUM: 4317c661ab8a390036c69085065e3a8d024ace33
+PODFILE CHECKSUM: 06264dd47d2c66a8beb4adbf2fb64d5a4ef4f4b8
 
 COCOAPODS: 1.16.2

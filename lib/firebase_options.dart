@@ -43,7 +43,6 @@ class DefaultFirebaseOptions {
     }
   }
 
-  // TODO: Replace these placeholder values with your actual Firebase project settings
 
   static const FirebaseOptions android = FirebaseOptions(
     apiKey: 'AIzaSyAA9_nl067JKS7Nbj4nDoJ07Xv5Pc3jb3g',

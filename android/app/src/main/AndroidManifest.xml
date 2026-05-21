@@ -118,9 +118,6 @@
             <data android:scheme="http" />
         </intent>
         <!-- Explicitly allow Zoho payment gateway domain -->
-        <intent>
-            <action android:name="android.intent.action.VIEW" />
-            <data android:scheme="https" android:host="billing.zohosecure.in" />
-        </intent>
+        <!-- Zoho payment gateway intent removed -->
     </queries>
 </manifest>
