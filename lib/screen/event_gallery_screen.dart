@@ -1,9 +1,15 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:photo_view/photo_view.dart';
+import 'package:photo_view/photo_view_gallery.dart';
 import 'package:unity/models/event_gallery_model.dart';
+import 'package:unity/services/api_service.dart';
 import 'package:unity/services/event_gallery_service.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
+import 'package:unity/shared_widgets/platform_back_button.dart';
 import 'package:unity/shared_widgets/shared_app_bar.dart';
+import 'package:shimmer/shimmer.dart';
 
 class EventGalleryScreen extends StatefulWidget {
   const EventGalleryScreen({super.key});
@@ -14,14 +20,27 @@ class EventGalleryScreen extends StatefulWidget {
 
 class _EventGalleryScreenState extends State<EventGalleryScreen> {
   final EventGalleryService _galleryService = EventGalleryService();
+  final ApiService _apiService = ApiService();
   bool _isLoading = true;
   String? _errorMessage;
   List<EventGallery> _events = [];
+  Map<String, String> _authHeaders = {};
 
   @override
   void initState() {
     super.initState();
+    _loadAuthHeaders();
     _loadEventGalleries();
+  }
+
+  Future<void> _loadAuthHeaders() async {
+    final token = await _apiService.getToken();
+    if (!mounted) return;
+    if (token != null && token.isNotEmpty) {
+      setState(() {
+        _authHeaders = {'Authorization': 'Bearer $token'};
+      });
+    }
   }
 
   Future<void> _loadEventGalleries() async {
@@ -59,6 +78,18 @@ class _EventGalleryScreenState extends State<EventGalleryScreen> {
     }
   }
 
+  void _openEventDetail(EventGallery event) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => EventGalleryDetailScreen(
+          eventId: event.id,
+          initialEvent: event,
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -74,13 +105,7 @@ class _EventGalleryScreenState extends State<EventGalleryScreen> {
 
   Widget _buildBody() {
     if (_isLoading) {
-      return const Center(
-        child: CircularProgressIndicator(
-          valueColor: AlwaysStoppedAnimation<Color>(
-            AppColor.buttonbackgroundcolor,
-          ),
-        ),
-      );
+      return _buildEventListShimmer();
     }
 
     if (_errorMessage != null) {
@@ -188,17 +213,7 @@ class _EventGalleryScreenState extends State<EventGalleryScreen> {
         color: Colors.transparent,
         child: InkWell(
           borderRadius: BorderRadius.circular(20),
-          onTap: () {
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (context) => EventGalleryDetailScreen(
-                  eventId: event.id,
-                  initialEvent: event,
-                ),
-              ),
-            );
-          },
+          onTap: () => _openEventDetail(event),
           child: ClipRRect(
             borderRadius: BorderRadius.circular(20),
             child: AspectRatio(
@@ -209,27 +224,17 @@ class _EventGalleryScreenState extends State<EventGalleryScreen> {
                   event.fullCoverUrl.isNotEmpty
                       ? Image.network(
                           event.fullCoverUrl,
+                          headers: _authHeaders,
                           fit: BoxFit.cover,
                           loadingBuilder: (context, child, progress) {
                             if (progress == null) return child;
-                            return Container(
-                              color: AppColor.backgroundDark,
-                              alignment: Alignment.center,
-                              child: const SizedBox(
-                                width: 26,
-                                height: 26,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2.4,
-                                  valueColor: AlwaysStoppedAnimation<Color>(
-                                    AppColor.primary,
-                                  ),
-                                ),
-                              ),
+                            return _EventGalleryShimmers.imageFill(
+                              borderRadius: 0,
                             );
                           },
                           errorBuilder: (context, error, stackTrace) {
                             return Container(
-                              color: AppColor.backgroundDark,
+                              color: const Color(0xFFE8E8E8),
                               child: const Icon(
                                 Icons.broken_image_outlined,
                                 color: AppColor.iconSecondary,
@@ -263,18 +268,75 @@ class _EventGalleryScreenState extends State<EventGalleryScreen> {
                     left: 14,
                     right: 14,
                     bottom: 12,
-                    child: Text(
-                      event.eventName,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTypography.h5.copyWith(
-                        color: AppColor.textOnPrimary,
-                        fontWeight: FontWeight.w700,
-                      ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Expanded(
+                          child: Text(
+                            event.eventName,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTypography.h5.copyWith(
+                              color: AppColor.textOnPrimary,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        TextButton(
+                          onPressed: () => _openEventDetail(event),
+                          style: TextButton.styleFrom(
+                            foregroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(horizontal: 4),
+                            minimumSize: Size.zero,
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                'View More',
+                                style: AppTypography.bodySmall.copyWith(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              const Icon(
+                                Icons.chevron_right_rounded,
+                                color: Colors.white,
+                                size: 18,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ],
               ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildEventListShimmer() {
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(14, 14, 14, 20),
+      children: List.generate(
+        4,
+        (_) => Container(
+          margin: const EdgeInsets.only(bottom: 16),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: AppColor.cardBorder),
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(20),
+            child: AspectRatio(
+              aspectRatio: 16 / 9,
+              child: _EventGalleryShimmers.imageFill(borderRadius: 0),
             ),
           ),
         ),
@@ -300,15 +362,28 @@ class EventGalleryDetailScreen extends StatefulWidget {
 
 class _EventGalleryDetailScreenState extends State<EventGalleryDetailScreen> {
   final EventGalleryService _galleryService = EventGalleryService();
+  final ApiService _apiService = ApiService();
   bool _isLoading = true;
   String? _errorMessage;
   EventGallery? _event;
+  Map<String, String> _authHeaders = {};
 
   @override
   void initState() {
     super.initState();
     _event = widget.initialEvent;
+    _loadAuthHeaders();
     _loadEventDetail();
+  }
+
+  Future<void> _loadAuthHeaders() async {
+    final token = await _apiService.getToken();
+    if (!mounted) return;
+    if (token != null && token.isNotEmpty) {
+      setState(() {
+        _authHeaders = {'Authorization': 'Bearer $token'};
+      });
+    }
   }
 
   Future<void> _loadEventDetail() async {
@@ -348,8 +423,8 @@ class _EventGalleryDetailScreenState extends State<EventGalleryDetailScreen> {
       appBar: SharedAppBar(
         backgroundColor: Colors.white,
         elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.black),
+        leading: PlatformBackButton(
+          color: Colors.black,
           onPressed: () => Navigator.pop(context),
         ),
         title: Text(
@@ -362,14 +437,8 @@ class _EventGalleryDetailScreenState extends State<EventGalleryDetailScreen> {
   }
 
   Widget _buildBody() {
-    if (_isLoading && _event == null) {
-      return const Center(
-        child: CircularProgressIndicator(
-          valueColor: AlwaysStoppedAnimation<Color>(
-            AppColor.buttonbackgroundcolor,
-          ),
-        ),
-      );
+    if (_isLoading) {
+      return _buildDetailGridShimmer();
     }
 
     if (_errorMessage != null && _event == null) {
@@ -476,7 +545,7 @@ class _EventGalleryDetailScreenState extends State<EventGalleryDetailScreen> {
             itemCount: media.length,
             itemBuilder: (context, index) {
               final item = media[index];
-              return _buildMediaItem(item, imageMedia);
+              return _buildMediaItem(item, imageMedia, _authHeaders);
             },
           ),
         ),
@@ -484,13 +553,17 @@ class _EventGalleryDetailScreenState extends State<EventGalleryDetailScreen> {
     );
   }
 
-  Widget _buildMediaItem(EventMediaItem item, List<EventMediaItem> imageMedia) {
+  Widget _buildMediaItem(
+    EventMediaItem item,
+    List<EventMediaItem> imageMedia,
+    Map<String, String> authHeaders,
+  ) {
     final isVideo = item.mediaType.toLowerCase() == 'video';
-    final imageUrl = item.fullThumbnailUrl;
+    final imageUrl = item.displayUrl;
 
     return GestureDetector(
       onTap: () {
-        if (!isVideo && imageUrl.isNotEmpty) {
+        if (!isVideo && item.fullUrl.isNotEmpty) {
           final initialImageIndex = imageMedia.indexWhere(
             (mediaItem) => mediaItem.id == item.id,
           );
@@ -508,6 +581,7 @@ class _EventGalleryDetailScreenState extends State<EventGalleryDetailScreen> {
               builder: (context) => _FullScreenImageViewer(
                 imageUrls: imageUrls,
                 initialIndex: initialImageIndex,
+                headers: authHeaders,
               ),
             ),
           );
@@ -526,7 +600,16 @@ class _EventGalleryDetailScreenState extends State<EventGalleryDetailScreen> {
             child: imageUrl.isNotEmpty
                 ? Image.network(
                     imageUrl,
+                    headers: authHeaders,
                     fit: BoxFit.cover,
+                    loadingBuilder: (context, child, progress) {
+                      if (progress == null) return child;
+                      return _EventGalleryShimmers.imageFill(
+                        borderRadius: 8,
+                        baseColor: const Color(0xFFE8E8E8),
+                        highlightColor: Colors.white,
+                      );
+                    },
                     errorBuilder: (context, error, stackTrace) {
                       return Container(
                         color: Colors.grey.shade300,
@@ -565,122 +648,56 @@ class _EventGalleryDetailScreenState extends State<EventGalleryDetailScreen> {
       ),
     );
   }
+
+  Widget _buildDetailGridShimmer() {
+    return GridView.builder(
+      padding: const EdgeInsets.all(8),
+      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: 2,
+        crossAxisSpacing: 8,
+        mainAxisSpacing: 8,
+      ),
+      itemCount: 8,
+      itemBuilder: (_, __) => _EventGalleryShimmers.imageFill(),
+    );
+  }
 }
 
 class _FullScreenImageViewer extends StatefulWidget {
   final List<String> imageUrls;
   final int initialIndex;
+  final Map<String, String> headers;
 
   const _FullScreenImageViewer({
     required this.imageUrls,
     required this.initialIndex,
+    this.headers = const {},
   });
 
   @override
   State<_FullScreenImageViewer> createState() => _FullScreenImageViewerState();
 }
 
-class _FullScreenImageViewerState extends State<_FullScreenImageViewer>
-    with SingleTickerProviderStateMixin {
-  static const double _doubleTapZoomScale = 2.5;
+class _FullScreenImageViewerState extends State<_FullScreenImageViewer> {
   late final PageController _pageController;
-  late final AnimationController _zoomAnimationController;
-  final Map<int, TransformationController> _controllers = {};
-  Animation<Matrix4>? _zoomAnimation;
-  int _currentIndex = 0;
-  bool _isCurrentImageZoomed = false;
 
   @override
   void initState() {
     super.initState();
-    _currentIndex = widget.initialIndex;
     _pageController = PageController(initialPage: widget.initialIndex);
-    _zoomAnimationController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 220),
-    );
   }
 
   @override
   void dispose() {
-    _zoomAnimationController.dispose();
     _pageController.dispose();
-    for (final controller in _controllers.values) {
-      controller.dispose();
-    }
     super.dispose();
   }
 
-  TransformationController _controllerForIndex(int index) {
-    if (_controllers.containsKey(index)) {
-      return _controllers[index]!;
+  ImageProvider _imageProvider(String url) {
+    if (widget.headers.isEmpty) {
+      return NetworkImage(url);
     }
-
-    final controller = TransformationController();
-    controller.addListener(() {
-      if (!mounted || index != _currentIndex) return;
-      final zoomed = controller.value.getMaxScaleOnAxis() > 1.01;
-      if (zoomed != _isCurrentImageZoomed) {
-        setState(() {
-          _isCurrentImageZoomed = zoomed;
-        });
-      }
-    });
-
-    _controllers[index] = controller;
-    return controller;
-  }
-
-  void _onPageChanged(int index) {
-    final controller = _controllers[index];
-    final zoomed = controller != null
-        ? controller.value.getMaxScaleOnAxis() > 1.01
-        : false;
-
-    setState(() {
-      _currentIndex = index;
-      _isCurrentImageZoomed = zoomed;
-    });
-  }
-
-  void _handleDoubleTap(TapDownDetails details, BoxConstraints constraints) {
-    final controller = _controllerForIndex(_currentIndex);
-    final currentScale = controller.value.getMaxScaleOnAxis();
-    if (currentScale > 1.01) {
-      _animateMatrix(controller, Matrix4.identity());
-      return;
-    }
-
-    final tapPosition = details.localPosition;
-    final x = -tapPosition.dx * (_doubleTapZoomScale - 1);
-    final y = -tapPosition.dy * (_doubleTapZoomScale - 1);
-
-    final target = Matrix4.identity()
-      ..translate(x, y)
-      ..scale(_doubleTapZoomScale);
-    _animateMatrix(controller, target);
-  }
-
-  void _animateMatrix(TransformationController controller, Matrix4 target) {
-    _zoomAnimationController.stop();
-    _zoomAnimationController.reset();
-    _zoomAnimation = Matrix4Tween(begin: controller.value, end: target).animate(
-      CurvedAnimation(
-        parent: _zoomAnimationController,
-        curve: Curves.easeOutCubic,
-      ),
-    );
-
-    void listener() {
-      final animation = _zoomAnimation;
-      if (animation == null) return;
-      controller.value = animation.value;
-    }
-
-    _zoomAnimationController.addListener(listener);
-    _zoomAnimationController.forward().whenCompleteOrCancel(() {
-      _zoomAnimationController.removeListener(listener);
-    });
+    return CachedNetworkImageProvider(url, headers: widget.headers);
   }
 
   @override
@@ -689,68 +706,83 @@ class _FullScreenImageViewerState extends State<_FullScreenImageViewer>
       backgroundColor: Colors.black,
       body: Stack(
         children: [
-          Positioned.fill(
-            child: PageView.builder(
-              controller: _pageController,
-              physics: _isCurrentImageZoomed
-                  ? const NeverScrollableScrollPhysics()
-                  : const ClampingScrollPhysics(),
-              itemCount: widget.imageUrls.length,
-              onPageChanged: _onPageChanged,
-              itemBuilder: (context, index) {
-                final imageUrl = widget.imageUrls[index];
-                final controller = _controllerForIndex(index);
-
-                return LayoutBuilder(
-                  builder: (context, constraints) {
-                    return GestureDetector(
-                      behavior: HitTestBehavior.translucent,
-                      onDoubleTapDown: (details) =>
-                          _handleDoubleTap(details, constraints),
-                      child: InteractiveViewer(
-                        transformationController: controller,
-                        minScale: 1.0,
-                        maxScale: 4.0,
-                        constrained: true,
-                        boundaryMargin: EdgeInsets.zero,
-                        panEnabled: true,
-                        scaleEnabled: true,
-                        panAxis: PanAxis.free,
-                        clipBehavior: Clip.hardEdge,
-                        child: SizedBox(
-                          width: constraints.maxWidth,
-                          height: constraints.maxHeight,
-                          child: Image.network(
-                            imageUrl,
-                            fit: BoxFit.contain,
-                            errorBuilder: (context, error, stackTrace) {
-                              return const Center(
-                                child: Icon(
-                                  Icons.broken_image_outlined,
-                                  color: Colors.white,
-                                  size: 64,
-                                ),
-                              );
-                            },
-                          ),
-                        ),
-                      ),
-                    );
-                  },
-                );
-              },
-            ),
+          PhotoViewGallery.builder(
+            scrollPhysics: const BouncingScrollPhysics(),
+            pageController: _pageController,
+            itemCount: widget.imageUrls.length,
+            loadingBuilder: (context, event) {
+              if (event == null) {
+                return const SizedBox.shrink();
+              }
+              final size = MediaQuery.sizeOf(context);
+              return Center(
+                child: SizedBox(
+                  width: size.width,
+                  height: size.height,
+                  child: _EventGalleryShimmers.imageFill(
+                    borderRadius: 0,
+                    baseColor: const Color(0xFF3A3A3A),
+                    highlightColor: const Color(0xFF6A6A6A),
+                  ),
+                ),
+              );
+            },
+            builder: (context, index) {
+              final imageUrl = widget.imageUrls[index];
+              return PhotoViewGalleryPageOptions(
+                imageProvider: _imageProvider(imageUrl),
+                initialScale: PhotoViewComputedScale.contained,
+                minScale: PhotoViewComputedScale.contained,
+                maxScale: PhotoViewComputedScale.covered * 3,
+                basePosition: Alignment.center,
+                errorBuilder: (context, error, stackTrace) {
+                  return const Center(
+                    child: Icon(
+                      Icons.broken_image_outlined,
+                      color: Colors.white,
+                      size: 64,
+                    ),
+                  );
+                },
+              );
+            },
           ),
           SafeArea(
             child: Align(
               alignment: Alignment.topLeft,
-              child: IconButton(
-                icon: const Icon(Icons.arrow_back, color: Colors.white),
+              child: PlatformBackButton(
+                color: Colors.white,
                 onPressed: () => Navigator.pop(context),
               ),
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Light shimmer placeholders using the shimmer package.
+class _EventGalleryShimmers {
+  static const Color lightBase = Color(0xFFE0E0E0);
+  static const Color lightHighlight = Color(0xFFF8F8F8);
+
+  static Widget imageFill({
+    double borderRadius = 8,
+    Color baseColor = lightBase,
+    Color highlightColor = lightHighlight,
+  }) {
+    return Shimmer.fromColors(
+      baseColor: baseColor,
+      highlightColor: highlightColor,
+      period: const Duration(milliseconds: 1200),
+      child: Container(
+        width: double.infinity,
+        height: double.infinity,
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(borderRadius),
+        ),
       ),
     );
   }

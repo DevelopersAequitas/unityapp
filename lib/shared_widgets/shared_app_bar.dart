@@ -1,6 +1,5 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
+import 'package:unity/shared_widgets/platform_back_button.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
@@ -107,21 +106,10 @@ class SharedAppBar extends StatelessWidget implements PreferredSizeWidget {
       leading:
           leading ??
           (canShowBack && automaticallyImplyLeading && Navigator.canPop(context)
-              ? Platform.isAndroid
-                    ? IconButton(
-                        icon: Icon(
-                          Icons.arrow_back_ios_new_rounded,
-                          color: contentColor,
-                        ),
-                        onPressed: () => Navigator.pop(context),
-                      )
-                    : IconButton(
-                        icon: Icon(
-                          Icons.arrow_back_ios_new_rounded,
-                          color: contentColor,
-                        ),
-                        onPressed: () => Navigator.pop(context),
-                      )
+              ? PlatformBackButton(
+                  color: contentColor,
+                  onPressed: () => Navigator.pop(context),
+                )
               : null),
       title: title ?? (titleText != null ? Text(titleText!) : null),
       actions: finalActions.isNotEmpty ? finalActions : null,

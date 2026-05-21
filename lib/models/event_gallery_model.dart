@@ -118,6 +118,14 @@ class EventMediaItem {
     if (thumb == null || thumb.isEmpty) return '';
     return MediaUrlUtils.resolveMediaUrl(thumb);
   }
+
+  /// URL for grid tiles: thumbnail when present, otherwise the main file URL for images.
+  String get displayUrl {
+    final thumb = fullThumbnailUrl;
+    if (thumb.isNotEmpty) return thumb;
+    if (mediaType.toLowerCase() != 'video') return fullUrl;
+    return '';
+  }
 }
 
 
