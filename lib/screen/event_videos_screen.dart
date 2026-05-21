@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:unity/features/home/presentation/widgets/post_card/optimized_video_player.dart';
 import 'package:unity/models/event_gallery_model.dart';
 import 'package:unity/services/api_service.dart';
 import 'package:unity/services/event_gallery_service.dart';
@@ -36,14 +37,26 @@ class _EventVideosScreenState extends State<EventVideosScreen> {
   @override
   void initState() {
     super.initState();
-    _loadAuthHeaders();
-    _loadVideos();
+    _initData();
+  }
+
+  Future<void> _initData() async {
+    await _loadAuthHeaders();
+    if (mounted) {
+      _loadVideos();
+    }
   }
 
   Future<void> _loadAuthHeaders() async {
     final token = await _apiService.getToken();
     if (token != null && token.isNotEmpty) {
-      _authHeaders = {'Authorization': 'Bearer $token'};
+      if (mounted) {
+        setState(() {
+          _authHeaders = {'Authorization': 'Bearer $token'};
+        });
+      } else {
+        _authHeaders = {'Authorization': 'Bearer $token'};
+      }
     }
   }
 
@@ -52,6 +65,10 @@ class _EventVideosScreenState extends State<EventVideosScreen> {
       _isLoading = true;
       _errorMessage = null;
     });
+
+    if (_authHeaders.isEmpty) {
+      await _loadAuthHeaders();
+    }
 
     final result = await _galleryService.fetchEventGalleryDetail(
       widget.eventId,
@@ -62,14 +79,13 @@ class _EventVideosScreenState extends State<EventVideosScreen> {
     if (result['success'] == true) {
       final data = result['data'] as Map<String, dynamic>? ?? {};
       final event = EventGallery.fromDetailJson(data);
-      final videos =
-          event.media
-              .where(
-                (item) =>
-                    item.mediaType.toLowerCase() == 'video' &&
-                    item.fullUrl.isNotEmpty,
-              )
-              .toList();
+      final videos = event.media
+          .where(
+            (item) =>
+                item.mediaType.toLowerCase() == 'video' &&
+                item.fullUrl.isNotEmpty,
+          )
+          .toList();
 
       setState(() {
         _videos = videos;
@@ -93,7 +109,7 @@ class _EventVideosScreenState extends State<EventVideosScreen> {
       urls.add(_videos[i].fullUrl);
     }
     if (urls.isNotEmpty) {
-      cacheService.prefetchMany(urls, limit: 3);
+      cacheService.prefetchMany(urls, headers: _authHeaders, limit: 3);
     }
   }
 
@@ -159,11 +175,7 @@ class _EventVideosScreenState extends State<EventVideosScreen> {
               _prefetchUpcomingVideos(index);
             }
           },
-          child: _VideoCard(
-            video: video,
-            headers: _authHeaders,
-            onTap: () => _openVideoPlayer(video),
-          ),
+          child: _VideoCard(video: video, headers: _authHeaders),
         );
       },
     );
@@ -280,19 +292,21 @@ class _EventVideosScreenState extends State<EventVideosScreen> {
   }
 }
 
-class _VideoCard extends StatelessWidget {
+class _VideoCard extends StatefulWidget {
   final EventMediaItem video;
   final Map<String, String> headers;
-  final VoidCallback onTap;
 
-  const _VideoCard({
-    required this.video,
-    required this.headers,
-    required this.onTap,
-  });
+  const _VideoCard({required this.video, required this.headers});
+
+  @override
+  State<_VideoCard> createState() => _VideoCardState();
+}
+
+class _VideoCardState extends State<_VideoCard> {
+  bool _isPlaying = false;
 
   bool get _hasThumbnail {
-    final thumb = video.thumbnailUrl;
+    final thumb = widget.video.thumbnailUrl;
     return thumb != null && thumb.isNotEmpty;
   }
 
@@ -313,21 +327,32 @@ class _VideoCard extends StatelessWidget {
       child: ClipRRect(
         borderRadius: BorderRadius.circular(14),
         child: Material(
-          color: Colors.transparent,
-          child: InkWell(
-            onTap: onTap,
-            splashColor: Colors.white12,
-            child: AspectRatio(
-              aspectRatio: 16 / 9,
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  _buildPreview(),
-                  _buildGradientOverlay(),
-                  _buildPlayButton(),
-                ],
-              ),
-            ),
+          color: Colors.black,
+          child: AspectRatio(
+            aspectRatio: 16 / 9,
+            child: _isPlaying
+                ? OptimizedVideoPlayer(
+                    videoUrl: widget.video.fullUrl,
+                    autoPlay: true,
+                    loop: false,
+                    startMuted: false,
+                  )
+                : InkWell(
+                    onTap: () {
+                      setState(() {
+                        _isPlaying = true;
+                      });
+                    },
+                    splashColor: Colors.white12,
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        _buildPreview(),
+                        _buildGradientOverlay(),
+                        _buildPlayButton(),
+                      ],
+                    ),
+                  ),
           ),
         ),
       ),
@@ -337,14 +362,21 @@ class _VideoCard extends StatelessWidget {
   Widget _buildPreview() {
     if (_hasThumbnail) {
       return Image.network(
-        video.fullThumbnailUrl,
-        headers: headers,
+        widget.video.fullThumbnailUrl,
         fit: BoxFit.cover,
         loadingBuilder: (context, child, progress) {
           if (progress == null) return child;
           return _buildPlaceholder(showLoading: true, progress: progress);
         },
-        errorBuilder: (_, __, ___) => _buildPlaceholder(),
+        errorBuilder: (context, error, stackTrace) {
+          // Fallback: If clean network loading fails, retry with auth headers
+          return Image.network(
+            widget.video.fullThumbnailUrl,
+            headers: widget.headers,
+            fit: BoxFit.cover,
+            errorBuilder: (_, __, ___) => _buildPlaceholder(),
+          );
+        },
       );
     }
     return _buildPlaceholder();
@@ -372,7 +404,7 @@ class _VideoCard extends StatelessWidget {
                   color: Colors.white.withValues(alpha: 0.6),
                   value: progress != null && progress.expectedTotalBytes != null
                       ? progress.cumulativeBytesLoaded /
-                          progress.expectedTotalBytes!
+                            progress.expectedTotalBytes!
                       : null,
                 ),
               )

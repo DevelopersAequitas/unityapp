@@ -23,7 +23,7 @@ PODS:
   - Firebase/Messaging (12.13.0):
     - Firebase/CoreOnly
     - FirebaseMessaging (~> 12.13.0)
-  - firebase_analytics (12.4.0):
+  - firebase_analytics (12.4.1):
     - firebase_core
     - FirebaseAnalytics (= 12.13.0)
     - Flutter
@@ -382,7 +382,7 @@ SPEC CHECKSUMS:
   device_info_plus: 21fcca2080fbcd348be798aa36c3e5ed849eefbe
   file_saver: 6cdbcddd690cb02b0c1a0c225b37cd805c2bf8b6
   Firebase: 7d62445aeabdaea36f7d372f33052fed9a72514f
-  firebase_analytics: 1967d5be00b0acee0b5b1c416cf5fd2d785534d1
+  firebase_analytics: 51adf1f5ff2bf44ebe0ce62e75054c2d5d65a75b
   firebase_core: 0013f886fbd0b4950865551eaab47784424bfdb5
   firebase_crashlytics: fae0a58bac6eaaef4cdacc72f9e55fef1e0be0a1
   firebase_messaging: b875e4088ddd9ecd1834f6c89f6e0a1ffc7d98f0
@@ -430,7 +430,7 @@ SPEC CHECKSUMS:
   sqflite_darwin: 20b2a3a3b70e43edae938624ce550a3cbf66a3d0
   TOCropViewController: a916930c465b5d9445a74d95e0c0da931771b4df
   url_launcher_ios: 7a95fa5b60cc718a708b8f2966718e93db0cef1b
-  video_player_avfoundation: 33f12ee023e354af9d062d2c366503424a914d10
+  video_player_avfoundation: 3453f792138786248960ca029747fcd9f318ef52
   wakelock_plus: e29112ab3ef0b318e58cfa5c32326458be66b556
   webview_flutter_wkwebview: 8ebf4fded22593026f7dbff1fbff31ea98573c8d
 

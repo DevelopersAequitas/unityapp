@@ -5,6 +5,7 @@ import 'package:chewie/chewie.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:unity/services/video_cache_service.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/utils/media_url_utils.dart';
@@ -75,31 +76,123 @@ class _EventGalleryVideoFullScreenState
       return;
     }
 
+    final uri = Uri.parse(resolvedUrl);
+    VideoPlayerController? videoController;
+
+    // Phase 1: Try playing from local cache if the video is already cached/prefetched.
+    // This is instant, offline-friendly, and completely bypasses all iOS network and header range request issues!
     try {
-      final uri = Uri.parse(resolvedUrl);
-
-      final headers = <String, String>{...widget.headers};
-      headers.putIfAbsent('Accept', () => '*/*');
-
-      if (Platform.isIOS) {
-        headers['Accept-Ranges'] = 'bytes';
-        headers['Connection'] = 'keep-alive';
+      final File? cachedFile = await VideoCacheService.instance.getCachedFile(resolvedUrl);
+      if (cachedFile != null && await cachedFile.exists()) {
+        if (kDebugMode) {
+          print('VIDEO_PLAYER: Playing from local cache: ${cachedFile.path}');
+        }
+        videoController = VideoPlayerController.file(cachedFile);
+        await videoController.initialize().timeout(const Duration(seconds: 15));
       }
+    } catch (e) {
+      if (kDebugMode) {
+        print('VIDEO_PLAYER: Cached file initialization failed, falling back to streaming: $e');
+      }
+      await videoController?.dispose();
+      videoController = null;
+    }
 
-      final videoController = VideoPlayerController.networkUrl(
-        uri,
-        httpHeaders: headers,
-      );
+    // Phase 2: Stream using network headers (handles authenticated requests)
+    if (videoController == null) {
+      if (widget.headers.isNotEmpty && _retryCount == 0) {
+        try {
+          final headers = <String, String>{...widget.headers};
+          headers.putIfAbsent('Accept', () => '*/*');
 
-      await videoController.initialize().timeout(
-        const Duration(seconds: 30),
-      );
+          if (kDebugMode) {
+            print('VIDEO_PLAYER: Phase 2 - Streaming with auth headers: $resolvedUrl');
+          }
+          videoController = VideoPlayerController.networkUrl(
+            uri,
+            httpHeaders: headers,
+          );
 
-      if (!mounted) {
-        videoController.dispose();
+          await videoController.initialize().timeout(
+            const Duration(seconds: 12),
+          );
+        } catch (e) {
+          if (kDebugMode) {
+            print('VIDEO_PLAYER: Phase 2 auth stream initialization failed: $e');
+          }
+          await videoController?.dispose();
+          videoController = null;
+        }
+      }
+    }
+
+    // Phase 3: Clean stream fallback without custom authorization headers
+    // (Bypasses strict iOS AVPlayer custom CORS / custom header range bugs)
+    if (videoController == null) {
+      try {
+        final cleanHeaders = <String, String>{'Accept': '*/*'};
+        if (kDebugMode) {
+          print('VIDEO_PLAYER: Phase 3 - Streaming cleanly without custom headers: $resolvedUrl');
+        }
+        videoController = VideoPlayerController.networkUrl(
+          uri,
+          httpHeaders: cleanHeaders,
+        );
+
+        await videoController.initialize().timeout(
+          const Duration(seconds: 22),
+        );
+      } catch (e) {
+        if (kDebugMode) {
+          print('VIDEO_PLAYER: Phase 3 clean stream failed: $e');
+        }
+        await videoController?.dispose();
+        videoController = null;
+      }
+    }
+
+    // Phase 4: Ultimate download and local playback fallback.
+    // If all streaming attempts fail (due to range requests, server errors, or poor connection),
+    // we download the file using CacheManager and play it locally.
+    if (videoController == null) {
+      try {
+        if (kDebugMode) {
+          print('VIDEO_PLAYER: Phase 4 - Downloading whole file to play locally: $resolvedUrl');
+        }
+        final File downloadedFile = await VideoCacheService.instance.getOrDownloadFile(
+          resolvedUrl,
+          headers: widget.headers,
+          timeout: const Duration(seconds: 45),
+        );
+        if (await downloadedFile.exists()) {
+          videoController = VideoPlayerController.file(downloadedFile);
+          await videoController.initialize().timeout(const Duration(seconds: 15));
+        } else {
+          throw Exception('Downloaded file does not exist');
+        }
+      } on TimeoutException {
+        if (!mounted) {
+          videoController?.dispose();
+          return;
+        }
+        _handleError('Video took too long to load. Please check your connection.');
+        return;
+      } catch (e) {
+        if (!mounted) {
+          videoController?.dispose();
+          return;
+        }
+        _handleError('Failed to load video: ${e.toString()}');
         return;
       }
+    }
 
+    if (!mounted) {
+      videoController.dispose();
+      return;
+    }
+
+    try {
       final chewieController = ChewieController(
         videoPlayerController: videoController,
         autoPlay: true,
@@ -138,11 +231,11 @@ class _EventGalleryVideoFullScreenState
         _chewieController = chewieController;
         _isInitializing = false;
       });
-    } on TimeoutException {
-      if (!mounted) return;
-      _handleError('Video took too long to load. Please check your connection.');
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted) {
+        videoController.dispose();
+        return;
+      }
       _handleError(e.toString());
     }
   }
