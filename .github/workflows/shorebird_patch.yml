@@ -3,7 +3,7 @@ name: Shorebird Patch CI/CD
 on:
   push:
     branches:
-      - release-store
+      - patch-release
 
 
 jobs:
