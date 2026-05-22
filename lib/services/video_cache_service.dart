@@ -26,27 +26,33 @@ class VideoCacheService {
 
   Future<File> getOrDownloadFile(
     String url, {
+    Map<String, String>? headers,
     Duration timeout = const Duration(seconds: 12),
   }) async {
     final cached = await getCachedFile(url);
     if (cached != null) return cached;
-    return _cacheManager.getSingleFile(url).timeout(timeout);
+    return _cacheManager.getSingleFile(url, headers: headers).timeout(timeout);
   }
 
   Future<void> prefetch(
     String url, {
+    Map<String, String>? headers,
     Duration timeout = const Duration(seconds: 10),
   }) async {
     try {
-      await getOrDownloadFile(url, timeout: timeout);
+      await getOrDownloadFile(url, headers: headers, timeout: timeout);
     } catch (_) {
       // Ignore prefetch failures; runtime player has retry logic.
     }
   }
 
-  Future<void> prefetchMany(List<String> urls, {int limit = 3}) async {
+  Future<void> prefetchMany(
+    List<String> urls, {
+    Map<String, String>? headers,
+    int limit = 3,
+  }) async {
     for (var i = 0; i < urls.length && i < limit; i++) {
-      await prefetch(urls[i]);
+      await prefetch(urls[i], headers: headers);
     }
   }
 }

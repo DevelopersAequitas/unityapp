@@ -1,6 +1,9 @@
+import 'dart:io';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:video_player/video_player.dart';
 import 'package:chewie/chewie.dart';
+import 'package:unity/services/video_cache_service.dart';
 import 'package:unity/utils/media_url_utils.dart';
 import 'package:visibility_detector/visibility_detector.dart';
 
@@ -60,62 +63,133 @@ class _OptimizedVideoPlayerState extends State<OptimizedVideoPlayer>
       return;
     }
 
-    try {
-      final isNetwork =
-          resolvedUrl.startsWith('http://') ||
-          resolvedUrl.startsWith('https://');
+    final isNetwork =
+        resolvedUrl.startsWith('http://') ||
+        resolvedUrl.startsWith('https://');
 
-      final controller = isNetwork
-          ? VideoPlayerController.networkUrl(
-              Uri.parse(resolvedUrl),
-              httpHeaders: const {'Accept': '*/*'},
-            )
-          : VideoPlayerController.asset(resolvedUrl);
-
-      _videoPlayerController = controller;
-      await controller.initialize();
-
-      if (!mounted) {
-        controller.dispose();
-        return;
+    if (!isNetwork) {
+      // Local assets
+      try {
+        final controller = VideoPlayerController.asset(resolvedUrl);
+        _videoPlayerController = controller;
+        await controller.initialize();
+        await _setupChewieController(controller);
+      } catch (e) {
+        debugPrint('OptimizedVideoPlayer asset error: $e');
+        if (mounted) setState(() => _hasError = true);
       }
+      return;
+    }
 
-      await controller.setLooping(widget.loop);
-      await controller.setVolume(widget.startMuted ? 0 : 1);
+    // Network URLs - Resilient 3-Phase Playback Pipeline
+    VideoPlayerController? controller;
 
-      _chewieController = ChewieController(
-        videoPlayerController: controller,
-        aspectRatio: controller.value.aspectRatio > 0
-            ? controller.value.aspectRatio
-            : widget.aspectRatio,
-        autoPlay: widget.autoPlay,
-        looping: widget.loop,
-        allowMuting: true,
-        showControls: true,
-        autoInitialize: true,
-        placeholder: _buildPlaceholder(),
-        errorBuilder: (context, errorMessage) => _buildErrorWidget(),
-        hideControlsTimer: const Duration(seconds: 3),
-        materialProgressColors: ChewieProgressColors(
-          playedColor: Colors.blue,
-          handleColor: Colors.blue,
-          backgroundColor: Colors.white24,
-          bufferedColor: Colors.white38,
-        ),
-      );
-
-      if (mounted) {
-        setState(() {
-          _isInitialized = true;
-        });
+    // Phase 1: Try playing from local cache if previously cached or prefetched.
+    // Extremely fast, offline-friendly, and bypasses all network errors.
+    try {
+      final File? cachedFile = await VideoCacheService.instance.getCachedFile(resolvedUrl);
+      if (cachedFile != null && await cachedFile.exists()) {
+        if (kDebugMode) {
+          debugPrint('VIDEO_FEED_PLAYER: Playing from local cache: ${cachedFile.path}');
+        }
+        controller = VideoPlayerController.file(cachedFile);
+        await controller.initialize();
       }
     } catch (e) {
-      debugPrint('OptimizedVideoPlayer error: $e');
+      debugPrint('VIDEO_FEED_PLAYER: Cache load failed, falling back to stream: $e');
+      await controller?.dispose();
+      controller = null;
+    }
+
+    // Phase 2: Live Network Stream (Standard zero-auth range request)
+    if (controller == null) {
+      try {
+        if (kDebugMode) {
+          debugPrint('VIDEO_FEED_PLAYER: Phase 2 - Network Streaming: $resolvedUrl');
+        }
+        controller = VideoPlayerController.networkUrl(
+          Uri.parse(resolvedUrl),
+          httpHeaders: const {'Accept': '*/*'},
+        );
+        await controller.initialize();
+      } catch (e) {
+        debugPrint('VIDEO_FEED_PLAYER: Phase 2 stream failed: $e');
+        await controller?.dispose();
+        controller = null;
+      }
+    }
+
+    // Phase 3: Resilient Cache Download and Local Playback Fallback
+    if (controller == null) {
+      try {
+        if (kDebugMode) {
+          debugPrint('VIDEO_FEED_PLAYER: Phase 3 - Downloading whole file: $resolvedUrl');
+        }
+        final File downloadedFile = await VideoCacheService.instance.getOrDownloadFile(
+          resolvedUrl,
+          timeout: const Duration(seconds: 40),
+        );
+        if (await downloadedFile.exists()) {
+          controller = VideoPlayerController.file(downloadedFile);
+          await controller.initialize();
+        } else {
+          throw Exception('File download failed');
+        }
+      } catch (e) {
+        debugPrint('VIDEO_FEED_PLAYER: Phase 3 download fallback failed: $e');
+        await controller?.dispose();
+        controller = null;
+      }
+    }
+
+    // All phases failed
+    if (controller == null) {
       if (mounted) {
         setState(() {
           _hasError = true;
         });
       }
+      return;
+    }
+
+    _videoPlayerController = controller;
+    await _setupChewieController(controller);
+  }
+
+  Future<void> _setupChewieController(VideoPlayerController controller) async {
+    if (!mounted) {
+      controller.dispose();
+      return;
+    }
+
+    await controller.setLooping(widget.loop);
+    await controller.setVolume(widget.startMuted ? 0 : 1);
+
+    _chewieController = ChewieController(
+      videoPlayerController: controller,
+      aspectRatio: controller.value.aspectRatio > 0
+          ? controller.value.aspectRatio
+          : widget.aspectRatio,
+      autoPlay: widget.autoPlay,
+      looping: widget.loop,
+      allowMuting: true,
+      showControls: true,
+      autoInitialize: true,
+      placeholder: _buildPlaceholder(),
+      errorBuilder: (context, errorMessage) => _buildErrorWidget(),
+      hideControlsTimer: const Duration(seconds: 3),
+      materialProgressColors: ChewieProgressColors(
+        playedColor: Colors.blue,
+        handleColor: Colors.blue,
+        backgroundColor: Colors.white24,
+        bufferedColor: Colors.white38,
+      ),
+    );
+
+    if (mounted) {
+      setState(() {
+        _isInitialized = true;
+      });
     }
   }
 
