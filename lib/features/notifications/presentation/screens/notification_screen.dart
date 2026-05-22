@@ -315,6 +315,14 @@ class _NotificationScreenState extends State<NotificationScreen> {
                   backgroundColor: AppColor.primary,
                 ),
               );
+            } else if (state is NotificationActionError) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(state.message),
+                  behavior: SnackBarBehavior.floating,
+                  backgroundColor: Colors.redAccent,
+                ),
+              );
             }
           },
           builder: (context, state) {
