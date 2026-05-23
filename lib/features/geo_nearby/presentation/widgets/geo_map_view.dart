@@ -23,42 +23,62 @@ class _GeoMapViewState extends State<GeoMapView> {
       Completer<GoogleMapController>();
   final Map<String, BitmapDescriptor> _customMarkers = {};
   bool _isGeneratingMarkers = false;
-
-  Future<void> _updateInfoCardPosition(LatLng position) async {
-    final GoogleMapController controller = await _controller.future;
-    await controller.getScreenCoordinate(position);
-
-    if (mounted) {
-      setState(() {});
-    }
-  }
+  LatLng? _lastCenteredPosition;
+  String? _lastSelectedPeerId;
 
   Future<void> _generateMarkers(List<dynamic> peers) async {
     if (_isGeneratingMarkers) return;
     _isGeneratingMarkers = true;
 
-    for (var peer in peers) {
-      if (!_customMarkers.containsKey(peer.id)) {
-        final icon = await _createCircularMarker(
-          peer.profilePhotoUrl,
-          peer.displayName,
-        );
-        if (mounted) {
-          setState(() {
-            _customMarkers[peer.id] = icon;
-          });
-        }
-      }
+    final List<dynamic> missingPeers = peers
+        .where((peer) => !_customMarkers.containsKey(peer.id))
+        .toList();
+
+    if (missingPeers.isEmpty) {
+      _isGeneratingMarkers = false;
+      return;
     }
-    _isGeneratingMarkers = false;
+
+    try {
+      final List<MapEntry<String, BitmapDescriptor>> results = await Future.wait(
+        missingPeers.map((peer) async {
+          try {
+            final icon = await _createCircularMarker(
+              peer.profilePhotoUrl,
+              peer.displayName,
+            ).timeout(const Duration(seconds: 3));
+            return MapEntry(peer.id, icon);
+          } catch (e) {
+            debugPrint('Error loading marker image for ${peer.displayName}: $e');
+            // Return default fallback marker icon on failure
+            final fallbackIcon = BitmapDescriptor.defaultMarkerWithHue(
+              BitmapDescriptor.hueAzure,
+            );
+            return MapEntry(peer.id, fallbackIcon);
+          }
+        }),
+      );
+
+      if (mounted) {
+        setState(() {
+          for (var entry in results) {
+            _customMarkers[entry.key] = entry.value;
+          }
+        });
+      }
+    } catch (e) {
+      debugPrint('Error generating markers batch: $e');
+    } finally {
+      _isGeneratingMarkers = false;
+    }
   }
 
   Future<BitmapDescriptor> _createCircularMarker(
     String? imageUrl,
     String displayName,
   ) async {
-    const double size = 100.0;
-    const double borderSize = 6.0;
+    const double size = 40.0;
+    const double borderSize = 3.0;
     final ui.PictureRecorder pictureRecorder = ui.PictureRecorder();
     final Canvas canvas = Canvas(pictureRecorder);
     final Paint paint = Paint()..isAntiAlias = true;
@@ -87,7 +107,8 @@ class _GeoMapViewState extends State<GeoMapView> {
     ui.Image? image;
     if (imageUrl != null && imageUrl.isNotEmpty) {
       try {
-        final http.Response response = await http.get(Uri.parse(imageUrl));
+        final http.Response response = await http.get(Uri.parse(imageUrl))
+            .timeout(const Duration(seconds: 3));
         if (response.statusCode == 200) {
           final Uint8List bytes = response.bodyBytes;
           final Completer<ui.Image> completer = Completer();
@@ -151,7 +172,7 @@ class _GeoMapViewState extends State<GeoMapView> {
     final ByteData? byteData = await markerImage.toByteData(
       format: ui.ImageByteFormat.png,
     );
-    return BitmapDescriptor.fromBytes(byteData!.buffer.asUint8List());
+    return BitmapDescriptor.bytes(byteData!.buffer.asUint8List());
   }
 
   @override
@@ -159,34 +180,45 @@ class _GeoMapViewState extends State<GeoMapView> {
     return BlocConsumer<GeoNearbyBloc, GeoNearbyState>(
       listener: (context, state) {
         if (state is GeoNearbySuccess) {
-          if (state.userPosition != null) {
-            _moveCamera(
-              state.userPosition!.latitude,
-              state.userPosition!.longitude,
-            );
-          }
-
+          // Center on selected peer if selected peer changed
           if (state.selectedPeer != null) {
-            _moveCamera(
-              state.selectedPeer!.latitude,
-              state.selectedPeer!.longitude,
-              zoom: 16,
-            );
-            _updateInfoCardPosition(
-              LatLng(
+            if (_lastSelectedPeerId != state.selectedPeer!.id) {
+              _lastSelectedPeerId = state.selectedPeer!.id;
+              _moveCamera(
                 state.selectedPeer!.latitude,
                 state.selectedPeer!.longitude,
-              ),
-            );
+                zoom: 16,
+              );
+            }
+          } else {
+            // Selected peer became null
+            if (_lastSelectedPeerId != null) {
+              _lastSelectedPeerId = null;
+              if (state.userPosition != null) {
+                _moveCamera(
+                  state.userPosition!.latitude,
+                  state.userPosition!.longitude,
+                  zoom: 14,
+                );
+              }
+            }
+
+            // Center on user position on first load
+            if (state.userPosition != null && _lastCenteredPosition == null) {
+              _lastCenteredPosition = LatLng(
+                state.userPosition!.latitude,
+                state.userPosition!.longitude,
+              );
+              _moveCamera(
+                state.userPosition!.latitude,
+                state.userPosition!.longitude,
+                zoom: 14,
+              );
+            }
           }
 
-          // Trigger marker generation for new peers
+          // Trigger marker generation for new peers (non-blocking)
           _generateMarkers(state.peers);
-
-          _moveCamera(
-            state.userPosition?.latitude ?? 23.0225,
-            state.userPosition?.longitude ?? 72.5714,
-          );
         }
       },
       builder: (context, state) {
@@ -226,34 +258,19 @@ class _GeoMapViewState extends State<GeoMapView> {
               ),
             );
 
-            // 10 KM Radius Circle
-            if (!state.isShowingDirections) {
-              circles.add(
-                Circle(
-                  circleId: const CircleId('radius_10km'),
-                  center: LatLng(
-                    state.userPosition!.latitude,
-                    state.userPosition!.longitude,
-                  ),
-                  radius: 10000, // 10 KM in meters
-                  fillColor: AppColor.primary.withValues(alpha: 0.1),
-                  strokeColor: AppColor.primary.withValues(alpha: 0.5),
-                  strokeWidth: 2,
-                ),
-              );
-            }
+
           }
 
-          // Peer Markers
+          // Peer Markers and circles
           for (var peer in state.peers) {
-            _generateMarkers(state.peers);
+            // Circle overlay removed – profile image marker provides visual focus
+
 
             markers.add(
               Marker(
                 markerId: MarkerId(peer.id),
                 position: LatLng(peer.latitude, peer.longitude),
-                icon:
-                    _customMarkers[peer.id] ??
+                icon: _customMarkers[peer.id] ??
                     BitmapDescriptor.defaultMarkerWithHue(
                       state.selectedPeer?.id == peer.id
                           ? BitmapDescriptor.hueYellow
@@ -263,8 +280,8 @@ class _GeoMapViewState extends State<GeoMapView> {
                   context.read<GeoNearbyBloc>().add(SelectPeerEvent(peer));
                 },
                 infoWindow: InfoWindow(
-                  title: peer.displayName.toUpperCase(),
-                  snippet: peer.companyName ?? '',
+                  title: '${peer.displayName.toUpperCase()} (${peer.lifeImpactedCount ?? 0})',
+                  snippet: '${peer.companyName != null && peer.companyName!.isNotEmpty ? peer.companyName! : ''}${peer.city != null && peer.city!.isNotEmpty ? (peer.companyName != null && peer.companyName!.isNotEmpty ? ' • ' : '') + peer.city! : ''}',
                   onTap: () {
                     Navigator.push(
                       context,

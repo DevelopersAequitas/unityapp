@@ -75,18 +75,21 @@ class GeoNearbyBloc extends Bloc<GeoNearbyEvent, GeoNearbyState> {
     FetchNearbyPeersEvent event,
     Emitter<GeoNearbyState> emit,
   ) async {
+    if (state is GeoNearbySuccess) {
+      emit((state as GeoNearbySuccess).copyWith(isRefreshing: true));
+    }
     try {
       final peers = await getNearbyPeersUseCase(radiusKm: event.radiusKm);
       
       if (state is GeoNearbySuccess) {
-        emit((state as GeoNearbySuccess).copyWith(peers: peers));
+        emit((state as GeoNearbySuccess).copyWith(peers: peers, isRefreshing: false));
       } else if (state is GeoNearbyLoading || state is GeoNearbyInitial) {
         // This might happen if location was updated but first fetch hadn't completed
         // But usually we transition to Success after getting location
       }
     } catch (e) {
       if (state is GeoNearbySuccess) {
-        emit((state as GeoNearbySuccess).copyWith(errorMessage: e.toString()));
+        emit((state as GeoNearbySuccess).copyWith(errorMessage: e.toString(), isRefreshing: false));
       } else {
         emit(GeoNearbyError(e.toString()));
       }

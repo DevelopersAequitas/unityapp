@@ -4,11 +4,11 @@ import 'package:unity/screen/main_layout_screen.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/widgets/bottom_nav_bar.dart';
-import 'package:unity/screen/peer_meeting_form_screen.dart';
+import 'package:unity/features/p2p_meetings/presentation/screens/peer_meeting_form_screen.dart';
 import 'package:unity/screen/deal_form_screen.dart';
 import 'package:unity/screen/referral_passed_form_screen.dart';
 import 'package:unity/screen/referral_received_form_screen.dart';
-import 'package:unity/screen/testimonial_form_screen.dart';
+import 'package:unity/features/testimonials/presentation/screens/testimonial_form_screen.dart';
 
 class ActivityTypeListScreen extends StatelessWidget {
   const ActivityTypeListScreen({super.key});

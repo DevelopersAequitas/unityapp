@@ -12,6 +12,7 @@ import 'package:unity/bloc/coin/coin_event.dart';
 import 'dart:convert';
 import 'package:intl/intl.dart';
 import 'package:unity/shared_widgets/shared_app_bar.dart';
+import 'package:unity/services/firebase_analytics_service.dart';
 
 class ReferralPassedFormScreen extends StatefulWidget {
   const ReferralPassedFormScreen({super.key});
@@ -75,6 +76,7 @@ class _ReferralPassedFormScreenState extends State<ReferralPassedFormScreen> {
         });
       }
     });
+    FirebaseAnalyticsService.logScreenView(screenName: 'ReferralPassedFormScreen');
   }
 
   @override
@@ -302,6 +304,11 @@ class _ReferralPassedFormScreenState extends State<ReferralPassedFormScreen> {
       // Format date as string (YYYY-MM-DD)
       final formattedDate = DateFormat('yyyy-MM-dd').format(_selectedDate!);
 
+      FirebaseAnalyticsService.logButtonPress(
+        buttonId: 'submit_referral_passed',
+        screenName: 'ReferralPassedFormScreen',
+      );
+
       // Prepare request body for referrals endpoint
       // The referral is automatically associated with the current user via token
       final body = {
@@ -326,6 +333,14 @@ class _ReferralPassedFormScreenState extends State<ReferralPassedFormScreen> {
 
       if (mounted) {
         if (response.statusCode == 200 || response.statusCode == 201) {
+          FirebaseAnalyticsService.logEvent(
+            name: 'submit_referral_passed_success',
+            parameters: {
+              'recipient_user_id': _selectedToUserId ?? '',
+              'referral_type': _selectedReferralType ?? '',
+              'hot_value': _hotValue ?? 0,
+            },
+          );
           // Show success message
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(

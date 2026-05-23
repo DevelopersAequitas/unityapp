@@ -15,11 +15,33 @@ class GeoPeerModel extends GeoPeer {
     super.lastSeenAt,
     super.connectionStatus,
     super.canSendConnectionRequest,
+    super.lifeImpactedCount,
+    super.city,
+    super.category,
   });
 
   factory GeoPeerModel.fromJson(Map<String, dynamic> json) {
     final location = json['location'] as Map<String, dynamic>?;
     
+    // Parse category segments if available in categories list
+    String? parsedCategory;
+    final cats = json['categories'];
+    if (cats is List && cats.isNotEmpty) {
+      final List<String> segments = [];
+      final cat = cats.first;
+      if (cat is Map) {
+        if (cat['level1_category']?['name'] != null) {
+          segments.add(cat['level1_category']['name'].toString());
+        }
+        if (cat['level2_category']?['name'] != null) {
+          segments.add(cat['level2_category']['name'].toString());
+        }
+      }
+      if (segments.isNotEmpty) parsedCategory = segments.join(' > ');
+    } else {
+      parsedCategory = json['category']?.toString();
+    }
+
     return GeoPeerModel(
       id: json['id']?.toString() ?? '',
       displayName: json['display_name']?.toString() ?? '',
@@ -34,6 +56,15 @@ class GeoPeerModel extends GeoPeer {
       lastSeenAt: json['last_seen_at']?.toString(),
       connectionStatus: json['connection_status']?.toString(),
       canSendConnectionRequest: json['can_send_connection_request'] as bool? ?? false,
+      lifeImpactedCount: json['life_impact_count'] != null
+          ? (int.tryParse(json['life_impact_count'].toString()) ?? 0)
+          : (json['life_impacted_count'] != null
+              ? (int.tryParse(json['life_impacted_count'].toString()) ?? 0)
+              : null),
+      city: json['city'] is Map && json['city']?['name'] != null
+          ? json['city']['name']?.toString()
+          : json['city_name']?.toString() ?? json['city']?.toString(),
+      category: parsedCategory,
     );
   }
 
@@ -54,6 +85,10 @@ class GeoPeerModel extends GeoPeer {
       'last_seen_at': lastSeenAt,
       'connection_status': connectionStatus,
       'can_send_connection_request': canSendConnectionRequest,
+      'life_impacted_count': lifeImpactedCount,
+      'city': city,
+      'category': category,
     };
   }
 }
+

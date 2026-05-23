@@ -32,6 +32,7 @@ class GeoNearbySuccess extends GeoNearbyState {
   final List<LatLng> polylinePoints;
   final bool isShowingDirections;
   final bool isNavigating;
+  final bool isRefreshing;
 
   const GeoNearbySuccess({
     this.peers = const [],
@@ -42,6 +43,7 @@ class GeoNearbySuccess extends GeoNearbyState {
     this.polylinePoints = const [],
     this.isShowingDirections = false,
     this.isNavigating = false,
+    this.isRefreshing = false,
   });
 
   GeoNearbySuccess copyWith({
@@ -53,6 +55,7 @@ class GeoNearbySuccess extends GeoNearbyState {
     List<LatLng>? polylinePoints,
     bool? isShowingDirections,
     bool? isNavigating,
+    bool? isRefreshing,
   }) {
     return GeoNearbySuccess(
       peers: peers ?? this.peers,
@@ -65,6 +68,7 @@ class GeoNearbySuccess extends GeoNearbyState {
       polylinePoints: polylinePoints ?? this.polylinePoints,
       isShowingDirections: isShowingDirections ?? this.isShowingDirections,
       isNavigating: isNavigating ?? this.isNavigating,
+      isRefreshing: isRefreshing ?? this.isRefreshing,
     );
   }
 
@@ -79,6 +83,7 @@ class GeoNearbySuccess extends GeoNearbyState {
       polylinePoints: const [],
       isShowingDirections: false,
       isNavigating: false,
+      isRefreshing: false,
     );
   }
 
@@ -92,6 +97,7 @@ class GeoNearbySuccess extends GeoNearbyState {
         polylinePoints,
         isShowingDirections,
         isNavigating,
+        isRefreshing,
       ];
 }
 

@@ -15,7 +15,11 @@ class FetchCoinsEvent extends CoinEvent {
 
 /// RefreshCoinsEvent - Refreshes coins from API
 class RefreshCoinsEvent extends CoinEvent {
-  const RefreshCoinsEvent();
+  final bool isSilent;
+  const RefreshCoinsEvent({this.isSilent = false});
+
+  @override
+  List<Object?> get props => [isSilent];
 }
 
 

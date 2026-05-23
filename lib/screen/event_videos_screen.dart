@@ -7,7 +7,6 @@ import 'package:unity/services/video_cache_service.dart';
 import 'package:unity/shared_widgets/shared_app_bar.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
-import 'package:unity/widgets/event_gallery_video_fullscreen.dart';
 import 'package:unity/widgets/shimmer_widget.dart';
 import 'package:visibility_detector/visibility_detector.dart';
 
@@ -111,30 +110,6 @@ class _EventVideosScreenState extends State<EventVideosScreen> {
     if (urls.isNotEmpty) {
       cacheService.prefetchMany(urls, headers: _authHeaders, limit: 3);
     }
-  }
-
-  void _openVideoPlayer(EventMediaItem video) {
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => EventGalleryVideoFullScreen(
-          videoUrl: video.url,
-          headers: _authHeaders,
-          placeholder: _buildThumbnailWidget(video),
-        ),
-      ),
-    );
-  }
-
-  Widget? _buildThumbnailWidget(EventMediaItem video) {
-    final thumbUrl = video.fullThumbnailUrl;
-    if (thumbUrl.isEmpty) return null;
-
-    return Image.network(
-      thumbUrl,
-      headers: _authHeaders,
-      fit: BoxFit.cover,
-      errorBuilder: (_, __, ___) => const SizedBox.shrink(),
-    );
   }
 
   @override
@@ -374,7 +349,7 @@ class _VideoCardState extends State<_VideoCard> {
             widget.video.fullThumbnailUrl,
             headers: widget.headers,
             fit: BoxFit.cover,
-            errorBuilder: (_, __, ___) => _buildPlaceholder(),
+            errorBuilder: (_, _, _) => _buildPlaceholder(),
           );
         },
       );

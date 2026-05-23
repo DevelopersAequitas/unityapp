@@ -74,6 +74,7 @@ class CoinBloc extends Bloc<CoinEvent, CoinState> {
           userId: userId,
           coinsBalance: coinsBalance,
           previousBalance: previous,
+          isSilent: event.isSilent,
         ));
       } else {
         emit(CoinError(result['message']?.toString() ?? 'Failed to refresh coins'));

@@ -55,6 +55,20 @@ import 'package:unity/features/meetings/data/repositories_impl/meeting_repositor
 import 'package:unity/features/meetings/domain/usecases/meeting_usecases.dart';
 import 'package:unity/features/meetings/presentation/bloc/meeting_bloc.dart';
 
+import 'package:unity/features/p2p_meetings/data/datasources/p2p_meeting_remote_data_source.dart';
+import 'package:unity/features/p2p_meetings/data/repositories_impl/p2p_meeting_repository_impl.dart';
+import 'package:unity/features/p2p_meetings/domain/usecases/get_p2p_meetings_usecase.dart';
+import 'package:unity/features/p2p_meetings/domain/usecases/submit_p2p_meeting_usecase.dart';
+import 'package:unity/features/p2p_meetings/domain/usecases/upload_p2p_meeting_media_usecase.dart';
+import 'package:unity/features/p2p_meetings/presentation/bloc/p2p_meeting_bloc.dart';
+
+import 'package:unity/features/testimonials/data/datasources/testimonial_remote_data_source.dart';
+import 'package:unity/features/testimonials/data/repositories_impl/testimonial_repository_impl.dart';
+import 'package:unity/features/testimonials/domain/usecases/get_testimonials_usecase.dart';
+import 'package:unity/features/testimonials/domain/usecases/submit_testimonial_usecase.dart';
+import 'package:unity/features/testimonials/domain/usecases/upload_testimonial_media_usecase.dart';
+import 'package:unity/features/testimonials/presentation/bloc/testimonial_bloc.dart';
+
 import 'package:unity/features/profile/data/datasources/profile_remote_datasource.dart';
 import 'package:unity/features/profile/data/repositories_impl/profile_repository_impl.dart';
 import 'package:unity/features/profile/domain/usecases/get_profile_usecase.dart';
@@ -218,6 +232,18 @@ List<BlocProvider> get appBlocProviders => [
       );
     },
   ),
+  BlocProvider<P2PMeetingBloc>(
+    create: (context) {
+      final apiService = ApiService();
+      final dataSource = P2PMeetingRemoteDataSourceImpl(apiService);
+      final repository = P2PMeetingRepositoryImpl(dataSource);
+      return P2PMeetingBloc(
+        getP2PMeetingsUseCase: GetP2PMeetingsUseCase(repository),
+        submitP2PMeetingUseCase: SubmitP2PMeetingUseCase(repository),
+        uploadP2PMeetingMediaUseCase: UploadP2PMeetingMediaUseCase(repository),
+      );
+    },
+  ),
   BlocProvider<ProfileBloc>(
     create: (context) {
       final dataSource = ProfileRemoteDataSourceImpl();
@@ -350,6 +376,18 @@ List<BlocProvider> get appBlocProviders => [
         getFeedbackCategoriesUseCase: GetFeedbackCategoriesUseCase(repository),
         checkFeedbackSubmittedUseCase: CheckFeedbackSubmittedUseCase(repository),
       )..add(const PreloadFeedbackCategoriesEvent());
+    },
+  ),
+  BlocProvider<TestimonialBloc>(
+    create: (context) {
+      final apiService = ApiService();
+      final dataSource = TestimonialRemoteDataSourceImpl(apiService);
+      final repository = TestimonialRepositoryImpl(dataSource);
+      return TestimonialBloc(
+        getTestimonialsUseCase: GetTestimonialsUseCase(repository),
+        submitTestimonialUseCase: SubmitTestimonialUseCase(repository),
+        uploadTestimonialMediaUseCase: UploadTestimonialMediaUseCase(repository),
+      );
     },
   ),
 ];

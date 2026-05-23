@@ -300,7 +300,7 @@ class ImpactPodiumWidget extends StatelessWidget {
               gradient: LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
-                colors: [blockColor, blockColor.withOpacity(0.8)],
+                colors: [blockColor, blockColor.withValues(alpha: 0.8)],
               ),
               borderRadius: const BorderRadius.only(
                 topLeft: Radius.circular(8),
@@ -313,7 +313,7 @@ class ImpactPodiumWidget extends StatelessWidget {
                 style: TextStyle(
                   fontSize: isFirst ? 60 : 45,
                   fontWeight: FontWeight.w900,
-                  color: Colors.black.withOpacity(0.15),
+                  color: Colors.black.withValues(alpha: 0.15),
                 ),
               ),
             ),

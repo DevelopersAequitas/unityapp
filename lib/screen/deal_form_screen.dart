@@ -11,6 +11,7 @@ import 'dart:convert';
 import 'package:intl/intl.dart';
 import 'package:unity/shared_widgets/shared_app_bar.dart';
 import 'package:unity/services/members_cache_service.dart';
+import 'package:unity/services/firebase_analytics_service.dart';
 
 class DealFormScreen extends StatefulWidget {
   const DealFormScreen({super.key});
@@ -41,6 +42,7 @@ class _DealFormScreenState extends State<DealFormScreen> {
   void initState() {
     super.initState();
     _loadMembers();
+    FirebaseAnalyticsService.logScreenView(screenName: 'DealFormScreen');
   }
 
   @override
@@ -196,6 +198,11 @@ class _DealFormScreenState extends State<DealFormScreen> {
         return;
       }
 
+      FirebaseAnalyticsService.logButtonPress(
+        buttonId: 'submit_deal',
+        screenName: 'DealFormScreen',
+      );
+
       // Prepare request body for deals endpoint
       // The deal is automatically associated with the current user via token
       final body = {
@@ -216,6 +223,14 @@ class _DealFormScreenState extends State<DealFormScreen> {
 
       if (mounted) {
         if (response.statusCode == 200 || response.statusCode == 201) {
+          FirebaseAnalyticsService.logEvent(
+            name: 'submit_deal_success',
+            parameters: {
+              'deal_with_user_id': _selectedToUserId ?? '',
+              'deal_amount': dealAmount,
+              'business_type': _selectedBusinessType ?? '',
+            },
+          );
           // Clear form data
           _dealAmountController.clear();
           _commentController.clear();

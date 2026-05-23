@@ -62,7 +62,7 @@ class SharedAppBar extends StatelessWidget implements PreferredSizeWidget {
     this.connectionRequestsCount = 0,
     this.leadingWidth,
     this.actionWidth,
-    this.useRoundedCorners = true,
+    this.useRoundedCorners = false,
     this.isTransparent = false,
   });
 

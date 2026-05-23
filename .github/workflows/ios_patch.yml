@@ -4,14 +4,69 @@ on:
   push:
     branches:
       - patch-release
+      - patch-force  # Force patch for UI-only changes, skipping native/dependency validation
 
 jobs: 
+  validate-changes:
+    name: Validate Changes
+    runs-on: ubuntu-latest
+    outputs:
+      is-force-patch: ${{ steps.check-branch.outputs.is-force-patch }}
+    
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # Get full history to check changes
+      
+      - name: Check if force patch branch
+        id: check-branch
+        run: |
+          if [[ "${{ github.ref }}" == "refs/heads/patch-force" ]]; then
+            echo "is-force-patch=true" >> $GITHUB_OUTPUT
+          else
+            echo "is-force-patch=false" >> $GITHUB_OUTPUT
+          fi
+      
+      - name: Validate UI-only changes for force patch
+        if: steps.check-branch.outputs.is-force-patch == 'true'
+        run: |
+          echo "🔍 Validating force patch - checking that only lib/ folder changes exist..."
+          
+          # Get changed files compared to main/master
+          CHANGED_FILES=$(git diff --name-only origin/main...HEAD 2>/dev/null || git diff --name-only origin/master...HEAD 2>/dev/null || git diff --name-only HEAD~1 2>/dev/null)
+          
+          echo "Changed files:"
+          echo "$CHANGED_FILES"
+          
+          # Check if any files outside lib/ were changed (excluding config files)
+          if echo "$CHANGED_FILES" | grep -qvE '^lib/|^pubspec|^CHANGELOG|^\.github/workflows'; then
+            echo "❌ Force patch detected non-UI changes!"
+            echo "Only lib/ folder changes are allowed for force patches."
+            echo "Disallowed changes found in: $(echo "$CHANGED_FILES" | grep -vE '^lib/|^pubspec|^CHANGELOG|^\.github/workflows')"
+            exit 1
+          fi
+          
+          echo "✅ Force patch validated - only UI changes detected"
+  
   ios-patch:
+    name: iOS Patch
+    needs: validate-changes
     runs-on: macos-latest
+    env:
+      IS_FORCE_PATCH: ${{ needs.validate-changes.outputs.is-force-patch }}
 
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
+      
+      - name: Display patch mode
+        run: |
+          if [[ "$IS_FORCE_PATCH" == "true" ]]; then
+            echo "⚡ Running FORCE PATCH - skipping dependency/native code validation"
+          else
+            echo "📦 Running standard patch release"
+          fi
 
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
@@ -33,4 +88,11 @@ jobs:
       - name: Shorebird Patch iOS
         env:
           SHOREBIRD_TOKEN: ${{ secrets.SHOREBIRD_TOKEN }}
-        run: shorebird patch ios -- --no-codesign
+        run: |
+          if [[ "$IS_FORCE_PATCH" == "true" ]]; then
+            echo "Force patching iOS..."
+            shorebird patch ios --no-codesign --force
+          else
+            echo "Standard patch for iOS..."
+            shorebird patch ios -- --no-codesign
+          fi
