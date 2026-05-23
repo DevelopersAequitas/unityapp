@@ -31,3 +31,10 @@ class NotificationActionSuccess extends NotificationState {
   @override
   List<Object?> get props => [message];
 }
+
+class NotificationActionError extends NotificationState {
+  final String message;
+  const NotificationActionError(this.message);
+  @override
+  List<Object?> get props => [message];
+}

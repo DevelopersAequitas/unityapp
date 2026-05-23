@@ -58,7 +58,7 @@ class ApiService {
       
       return response;
     } catch (e) {
-      throw Exception('GET request failed: $e');
+      throw _handleException(e);
     }
   }
 
@@ -98,7 +98,7 @@ class ApiService {
       
       return response;
     } catch (e) {
-      throw Exception('POST request failed: $e');
+      throw _handleException(e);
     }
   }
 
@@ -130,7 +130,7 @@ class ApiService {
       
       return response;
     } catch (e) {
-      throw Exception('PUT request failed: $e');
+      throw _handleException(e);
     }
   }
 
@@ -162,7 +162,7 @@ class ApiService {
       
       return response;
     } catch (e) {
-      throw Exception('PATCH request failed: $e');
+      throw _handleException(e);
     }
   }
 
@@ -188,7 +188,7 @@ class ApiService {
       
       return response;
     } catch (e) {
-      throw Exception('DELETE request failed: $e');
+      throw _handleException(e);
     }
   }
 
@@ -234,12 +234,18 @@ class ApiService {
   /// Returns a user-friendly error message.
   String extractErrorMessage(http.Response response) {
     try {
+      if (response.statusCode == 401 || response.statusCode == 403) {
+        return 'Please login again to continue';
+      }
+      if (response.statusCode == 404) {
+        return 'Service temporarily unavailable. Please try again later.';
+      }
+      if (response.statusCode >= 500) {
+        return 'Server error. Please try again later.';
+      }
+
       // Check if response is HTML (error page)
       if (_isHtmlResponse(response.body)) {
-        // HTML error page usually means authentication failed
-        if (response.statusCode == 401 || response.statusCode == 403) {
-          return 'Please login again to continue';
-        }
         return 'Server error. Please try again later.';
       }
 
@@ -248,23 +254,59 @@ class ApiService {
       
       // Try different common error message fields
       if (data is Map<String, dynamic>) {
-        return data['message'] ?? 
-               data['error'] ?? 
-               data['errors']?.toString() ?? 
-               'An error occurred';
+        final rawMsg = data['message'] ?? 
+                       data['error'] ?? 
+                       data['errors']?.toString();
+        if (rawMsg != null) {
+          return _cleanTechnicalErrorMessage(rawMsg.toString());
+        }
       }
       
-      return 'An error occurred';
+      return 'An error occurred. Please try again.';
     } catch (e) {
-      // If JSON parsing fails and it's not HTML, return generic error
-      if (_isHtmlResponse(response.body)) {
-        if (response.statusCode == 401 || response.statusCode == 403) {
-          return 'Please login again to continue';
-        }
-        return 'Server error. Please try again later.';
-      }
-      return 'An error occurred';
+      return 'An error occurred. Please try again.';
     }
+  }
+
+  String _cleanTechnicalErrorMessage(String message) {
+    final lower = message.toLowerCase();
+    
+    if (lower.contains('could not be found') || 
+        lower.contains('not found') || 
+        lower.contains('no route') ||
+        lower.contains('route api/v1/')) {
+      return 'Service temporarily unavailable. Please try again later.';
+    }
+    if (lower.contains('unauthorized') || lower.contains('unauthenticated')) {
+      return 'Please login again to continue';
+    }
+    if (lower.contains('database') || lower.contains('sql') || lower.contains('server error')) {
+      return 'Server error. Please try again later.';
+    }
+    
+    // Strip standard prefixes
+    String msg = message;
+    if (msg.startsWith('Exception: ')) {
+      msg = msg.substring('Exception: '.length);
+    }
+    if (msg.startsWith('Exception:')) {
+      msg = msg.substring('Exception:'.length);
+    }
+    return msg;
+  }
+
+  Exception _handleException(dynamic e) {
+    final errStr = e.toString().toLowerCase();
+    if (errStr.contains('socketexception') ||
+        errStr.contains('network') ||
+        errStr.contains('connection') ||
+        errStr.contains('failed host lookup')) {
+      return Exception('Network connection error. Please check your internet connection.');
+    }
+    if (errStr.contains('timeout') || errStr.contains('timed out')) {
+      return Exception('Request timed out. Please check your network and try again.');
+    }
+    return Exception('Request failed. Please try again later.');
   }
 
   /// Validates response and checks for authentication errors

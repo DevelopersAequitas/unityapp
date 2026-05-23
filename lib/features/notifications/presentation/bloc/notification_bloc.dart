@@ -34,7 +34,7 @@ class NotificationBloc extends Bloc<NotificationEvent, NotificationState> {
       final unreadOnly = notifications.where((n) => !n.isRead).toList();
       emit(NotificationsLoaded(unreadOnly));
     } catch (e) {
-      emit(NotificationError(e.toString()));
+      emit(NotificationError(_getUserFriendlyErrorMessage(e)));
     }
   }
 
@@ -42,6 +42,12 @@ class NotificationBloc extends Bloc<NotificationEvent, NotificationState> {
     MarkAllNotificationsAsReadEvent event,
     Emitter<NotificationState> emit,
   ) async {
+    final currentState = state;
+    List<NotificationItem> currentNotifications = [];
+    if (currentState is NotificationsLoaded) {
+      currentNotifications = currentState.notifications;
+    }
+
     try {
       await markAllNotificationsAsReadUseCase.execute();
       // Re-fetch to update UI
@@ -53,7 +59,10 @@ class NotificationBloc extends Bloc<NotificationEvent, NotificationState> {
 
       emit(NotificationsLoaded(unreadOnly));
     } catch (e) {
-      // Silently handle error
+      emit(NotificationActionError(_getUserFriendlyErrorMessage(e)));
+      if (currentNotifications.isNotEmpty) {
+        emit(NotificationsLoaded(currentNotifications));
+      }
     }
   }
 
@@ -61,6 +70,12 @@ class NotificationBloc extends Bloc<NotificationEvent, NotificationState> {
     MarkNotificationAsReadEvent event,
     Emitter<NotificationState> emit,
   ) async {
+    final currentState = state;
+    List<NotificationItem> currentNotifications = [];
+    if (currentState is NotificationsLoaded) {
+      currentNotifications = currentState.notifications;
+    }
+
     try {
       await markNotificationAsReadUseCase.execute(event.id);
       // Re-fetch to update UI
@@ -72,7 +87,10 @@ class NotificationBloc extends Bloc<NotificationEvent, NotificationState> {
 
       emit(NotificationsLoaded(unreadOnly));
     } catch (e) {
-      // Silently handle error or emit error
+      emit(NotificationActionError(_getUserFriendlyErrorMessage(e)));
+      if (currentNotifications.isNotEmpty) {
+        emit(NotificationsLoaded(currentNotifications));
+      }
     }
   }
 
@@ -80,14 +98,16 @@ class NotificationBloc extends Bloc<NotificationEvent, NotificationState> {
     MarkNotificationsByChatIdEvent event,
     Emitter<NotificationState> emit,
   ) async {
+    final currentState = state;
     List<NotificationItem> currentNotifications = [];
 
-    if (state is NotificationsLoaded) {
-      currentNotifications = (state as NotificationsLoaded).notifications;
+    if (currentState is NotificationsLoaded) {
+      currentNotifications = currentState.notifications;
     } else {
       try {
         currentNotifications = await getNotificationsUseCase.execute();
-      } catch (_) {
+      } catch (e) {
+        emit(NotificationActionError(_getUserFriendlyErrorMessage(e)));
         return;
       }
     }
@@ -98,17 +118,15 @@ class NotificationBloc extends Bloc<NotificationEvent, NotificationState> {
     }).toList();
 
     if (toMark.isEmpty) {
-      if (state is! NotificationsLoaded) {
-        final unreadOnly = currentNotifications.where((n) => !n.isRead).toList();
-        emit(NotificationsLoaded(unreadOnly));
-      }
+      final unreadOnly = currentNotifications.where((n) => !n.isRead).toList();
+      emit(NotificationsLoaded(unreadOnly));
       return;
     }
 
     try {
-      for (final n in toMark) {
-        await markNotificationAsReadUseCase.execute(n.id);
-      }
+      await Future.wait(
+        toMark.map((n) => markNotificationAsReadUseCase.execute(n.id)),
+      );
 
       // Re-fetch to update UI
       final notifications = await getNotificationsUseCase.execute();
@@ -119,7 +137,9 @@ class NotificationBloc extends Bloc<NotificationEvent, NotificationState> {
 
       emit(NotificationsLoaded(unreadOnly));
     } catch (e) {
-      // Silently handle
+      emit(NotificationActionError(_getUserFriendlyErrorMessage(e)));
+      final unreadOnly = currentNotifications.where((n) => !n.isRead).toList();
+      emit(NotificationsLoaded(unreadOnly));
     }
   }
 
@@ -127,7 +147,12 @@ class NotificationBloc extends Bloc<NotificationEvent, NotificationState> {
     ClearAllNotificationsEvent event,
     Emitter<NotificationState> emit,
   ) async {
-    emit(NotificationLoading());
+    final currentState = state;
+    List<NotificationItem> currentNotifications = [];
+    if (currentState is NotificationsLoaded) {
+      currentNotifications = currentState.notifications;
+    }
+
     try {
       await clearAllNotificationsUseCase.execute();
 
@@ -135,9 +160,47 @@ class NotificationBloc extends Bloc<NotificationEvent, NotificationState> {
       EventBusService.instance.emit(AppEvent(AppEventType.refreshAll));
 
       emit(const NotificationsLoaded([]));
-      emit(const NotificationActionSuccess('Notifications cleared'));
+      emit(const NotificationActionSuccess('All notifications marked as read'));
     } catch (e) {
-      emit(NotificationError(e.toString()));
+      final userFriendlyMsg = _getUserFriendlyErrorMessage(e);
+      emit(NotificationActionError(userFriendlyMsg));
+      if (currentNotifications.isNotEmpty) {
+        emit(NotificationsLoaded(currentNotifications));
+      } else {
+        emit(NotificationError(userFriendlyMsg));
+      }
     }
+  }
+
+  String _getUserFriendlyErrorMessage(dynamic error) {
+    final errorStr = error.toString().toLowerCase();
+
+    if (errorStr.contains('socketexception') ||
+        errorStr.contains('network') ||
+        errorStr.contains('connection') ||
+        errorStr.contains('failed host lookup')) {
+      return 'Network connection error. Please check your internet connection.';
+    }
+    if (errorStr.contains('404') ||
+        errorStr.contains('not found') ||
+        errorStr.contains('could not be found')) {
+      return 'Service temporarily unavailable. Please try again later.';
+    }
+    if (errorStr.contains('timeout') || errorStr.contains('timed out')) {
+      return 'Request timed out. Please check your network and try again.';
+    }
+    if (errorStr.contains('unauthorized') || errorStr.contains('401')) {
+      return 'Session expired. Please log in again.';
+    }
+
+    // Strip "Exception: " prefix
+    String msg = error.toString();
+    if (msg.startsWith('Exception: ')) {
+      msg = msg.substring('Exception: '.length);
+    }
+    if (msg.startsWith('Exception:')) {
+      msg = msg.substring('Exception:'.length);
+    }
+    return msg;
   }
 }

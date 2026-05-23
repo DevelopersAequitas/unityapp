@@ -60,21 +60,15 @@ class NotificationRemoteDataSourceImpl implements NotificationRemoteDataSource {
   @override
   Future<void> markAllAsRead() async {
     final notifications = await getNotifications();
-    for (final n in notifications) {
-      if (!n.isRead) {
-        await markAsRead(n.id);
-      }
-    }
+    final unread = notifications.where((n) => !n.isRead).toList();
+    if (unread.isEmpty) return;
+    await Future.wait(
+      unread.map((n) => markAsRead(n.id)),
+    );
   }
 
   @override
   Future<void> clearAll() async {
-    final response = await apiService.delete(
-      ApiEndpoints.clearNotifications,
-      requiresAuth: true,
-    );
-    if (response.statusCode != 200 && response.statusCode != 204) {
-      throw Exception(apiService.extractErrorMessage(response));
-    }
+    await markAllAsRead();
   }
 }
