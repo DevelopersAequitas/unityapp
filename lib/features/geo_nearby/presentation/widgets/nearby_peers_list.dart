@@ -106,7 +106,7 @@ class NearbyPeersList extends StatelessWidget {
                           ),
                           const SizedBox(height: 16),
                           Text(
-                            'No peers found within 10 KM',
+                            'No peers found nearby',
                             style: AppTypography.body.copyWith(
                               color: AppColor.textSecondary,
                             ),

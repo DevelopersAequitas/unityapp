@@ -22,9 +22,7 @@ import 'package:unity/widgets/shimmer/peer_list_shimmer.dart';
 import 'package:unity/utils/media_url_utils.dart';
 import 'package:unity/features/profile/presentation/screens/profile_screen.dart';
 import 'package:unity/features/leaderboard/presentation/screens/leaderboard_screen.dart';
-import 'package:unity/screen/chat_list_screen.dart';
-import 'package:unity/features/home/presentation/bloc/home_bloc.dart';
-import 'package:unity/features/home/presentation/bloc/home_event.dart';
+import 'package:unity/features/geo_nearby/presentation/screens/geo_nearby_screen.dart';
 
 enum PeersViewType { discover, connections, requests }
 
@@ -416,16 +414,15 @@ class _MyPeersScreenState extends State<MyPeersScreen> {
       childAspectRatio: 3.4,
       children: [
         _buildActionCard(
-          icon: Icons.chat_bubble_outline_rounded,
-          label: 'Messages',
-          onTap: () async {
-            await Navigator.push(
+          icon: Iconsax.location,
+          label: 'Near Me',
+          onTap: () {
+            Navigator.push(
               context,
-              MaterialPageRoute(builder: (context) => const ChatListScreen()),
+              MaterialPageRoute(
+                builder: (context) => const GeoNearbyScreen(),
+              ),
             );
-            if (context.mounted) {
-              context.read<HomeBloc>().add(const FetchHomeStats(silent: true));
-            }
           },
         ),
         _buildActionCard(
