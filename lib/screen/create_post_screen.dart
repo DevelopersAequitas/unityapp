@@ -911,24 +911,24 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                         child: Row(
                           children: [
                             Container(
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                gradient: LinearGradient(
-                                  colors: [
-                                    AppColor.buttonbackgroundcolor.withValues(
-                                      alpha: 0.2,
-                                    ),
-                                    AppColor.buttonbackgroundcolor.withValues(
-                                      alpha: 0.1,
-                                    ),
-                                  ],
-                                ),
-                                border: Border.all(
-                                  color: AppColor.buttonbackgroundcolor
-                                      .withValues(alpha: 0.3),
-                                  width: 2.5,
-                                ),
-                              ),
+                              // decoration: BoxDecoration(
+                              //   shape: BoxShape.circle,
+                              //   gradient: LinearGradient(
+                              //     colors: [
+                              //       AppColor.buttonbackgroundcolor.withValues(
+                              //         alpha: 0.2,
+                              //       ),
+                              //       AppColor.buttonbackgroundcolor.withValues(
+                              //         alpha: 0.1,
+                              //       ),
+                              //     ],
+                              //   ),
+                              //   border: Border.all(
+                              //     color: AppColor.buttonbackgroundcolor
+                              //         .withValues(alpha: 0.3),
+                              //     width: 2.5,
+                              //   ),
+                              // ),
                               child: _isLoadingProfile
                                   ? Container(
                                       width: scaleFor(56),
@@ -1538,21 +1538,21 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                               ),
                             ),
                             SizedBox(width: scaleFor(8)),
-                            Expanded(
-                              child: _buildActionButton(
-                                icon: Icons.link_rounded,
-                                label: 'Link',
-                                onTap: () {
-                                  setState(() {
-                                    _selectedImage = null;
-                                    _selectedVideo = null;
-                                    _uploadedFileId = null;
-                                  });
-                                },
-                                isSmallPhone: isSmallPhone,
-                                scaleFor: scaleFor,
-                              ),
-                            ),
+                            // Expanded(
+                            //   child: _buildActionButton(
+                            //     icon: Icons.link_rounded,
+                            //     label: 'Link',
+                            //     onTap: () {
+                            //       setState(() {
+                            //         _selectedImage = null;
+                            //         _selectedVideo = null;
+                            //         _uploadedFileId = null;
+                            //       });
+                            //     },
+                            //     isSmallPhone: isSmallPhone,
+                            //     scaleFor: scaleFor,
+                            //   ),
+                            // ),
                           ],
                         ),
                       ),

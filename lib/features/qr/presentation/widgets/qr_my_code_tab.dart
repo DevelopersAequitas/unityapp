@@ -119,13 +119,13 @@ class _QrMyCodeTabState extends State<QrMyCodeTab> {
                   children: [
                     Container(
                       padding: const EdgeInsets.all(4),
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: AppColor.primary.withValues(alpha: 0.2),
-                          width: 2,
-                        ),
-                      ),
+                      // decoration: BoxDecoration(
+                      //   shape: BoxShape.circle,
+                      //   border: Border.all(
+                      //     color: AppColor.primary.withValues(alpha: 0.2),
+                      //     width: 2,
+                      //   ),
+                      // ),
                       child: widget.userAvatar != null
                           ? CircleAvatar(
                               radius: 45,
