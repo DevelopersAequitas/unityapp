@@ -10,11 +10,28 @@ class FirebaseAnalyticsService {
   static FirebaseAnalyticsObserver get observer => 
       FirebaseAnalyticsObserver(analytics: _analytics);
 
+  /// Initializes analytics collection settings
+  static Future<void> initialize() async {
+    try {
+      // Completely disable Firebase Analytics event uploads in debug mode
+      await _analytics.setAnalyticsCollectionEnabled(!kDebugMode);
+      if (kDebugMode) {
+        debugPrint('Analytics [DEBUG ONLY] collection collection is DISABLED');
+      }
+    } catch (e) {
+      debugPrint('Firebase Analytics initialization failed: $e');
+    }
+  }
+
   /// Log a custom event with optional parameters.
   static Future<void> logEvent({
     required String name,
     Map<String, Object>? parameters,
   }) async {
+    if (kDebugMode) {
+      debugPrint('Analytics [DEBUG ONLY] Suppressed logEvent: "$name" with parameters: $parameters');
+      return;
+    }
     try {
       await _analytics.logEvent(
         name: name,
@@ -27,8 +44,49 @@ class FirebaseAnalyticsService {
     }
   }
 
+  /// Log a screen view event.
+  static Future<void> logScreenView({
+    required String screenName,
+    String? screenClass,
+  }) async {
+    if (kDebugMode) {
+      debugPrint('Analytics [DEBUG ONLY] Suppressed logScreenView: "$screenName" (class: ${screenClass ?? screenName})');
+      return;
+    }
+    try {
+      await _analytics.logScreenView(
+        screenName: screenName,
+        screenClass: screenClass ?? screenName,
+      );
+    } catch (e) {
+      if (kDebugMode) {
+        print('Firebase Analytics logScreenView failed: $e');
+      }
+    }
+  }
+
+  /// Log a button press event.
+  static Future<void> logButtonPress({
+    required String buttonId,
+    required String screenName,
+    Map<String, Object>? additionalParams,
+  }) async {
+    await logEvent(
+      name: 'button_press',
+      parameters: {
+        'button_id': buttonId,
+        'screen_name': screenName,
+        ...?additionalParams,
+      },
+    );
+  }
+
   /// Log user login event.
   static Future<void> logLogin({String? loginMethod}) async {
+    if (kDebugMode) {
+      debugPrint('Analytics [DEBUG ONLY] Suppressed logLogin: method = "$loginMethod"');
+      return;
+    }
     try {
       await _analytics.logLogin(loginMethod: loginMethod);
     } catch (e) {
@@ -40,6 +98,10 @@ class FirebaseAnalyticsService {
 
   /// Log user sign up event.
   static Future<void> logSignUp({required String signUpMethod}) async {
+    if (kDebugMode) {
+      debugPrint('Analytics [DEBUG ONLY] Suppressed logSignUp: method = "$signUpMethod"');
+      return;
+    }
     try {
       await _analytics.logSignUp(signUpMethod: signUpMethod);
     } catch (e) {
@@ -51,6 +113,10 @@ class FirebaseAnalyticsService {
 
   /// Set user ID for tracking across sessions.
   static Future<void> setUserId(String? userId) async {
+    if (kDebugMode) {
+      debugPrint('Analytics [DEBUG ONLY] Suppressed setUserId: id = "$userId"');
+      return;
+    }
     try {
       await _analytics.setUserId(id: userId);
     } catch (e) {
@@ -65,6 +131,10 @@ class FirebaseAnalyticsService {
     required String name,
     required String? value,
   }) async {
+    if (kDebugMode) {
+      debugPrint('Analytics [DEBUG ONLY] Suppressed setUserProperty: "$name" = "$value"');
+      return;
+    }
     try {
       await _analytics.setUserProperty(name: name, value: value);
     } catch (e) {

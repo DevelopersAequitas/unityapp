@@ -68,8 +68,8 @@ class ProfileService {
       if (profileResponse.statusCode == 200 ||
           profileResponse.statusCode == 201) {
         final profilePayload = jsonDecode(profileResponse.body);
-        print('\x1B[33m--- PROFILE RESPONSE ---\x1B[0m');
-        print('\x1B[33m$profilePayload\x1B[0m');
+        // print('\x1B[33m--- PROFILE RESPONSE ---\x1B[0m');
+        // print('\x1B[33m$profilePayload\x1B[0m');
 
         // Extract user ID from profile payload
         // The API structure varies, but ID is usually under 'data' or root
@@ -85,7 +85,7 @@ class ProfileService {
         }
 
         final userId = profileData['id']?.toString();
-        print('\x1B[33mUSER ID: $userId\x1B[0m');
+        // print('\x1B[33mUSER ID: $userId\x1B[0m');
 
         // 2. Fetch enriched details from /members/{id} for rank and other info
         if (userId != null && userId.isNotEmpty && userId != '1') {
@@ -95,9 +95,9 @@ class ProfileService {
               requiresAuth: true,
             );
 
-            print('\x1B[33m--- MEMBER RESPONSE ($userId) ---\x1B[0m');
-            print('\x1B[33mSTATUS: ${memberResponse.statusCode}\x1B[0m');
-            print('\x1B[33mBODY: ${memberResponse.body}\x1B[0m');
+            // print('\x1B[33m--- MEMBER RESPONSE ($userId) ---\x1B[0m');
+            // print('\x1B[33mSTATUS: ${memberResponse.statusCode}\x1B[0m');
+            // print('\x1B[33mBODY: ${memberResponse.body}\x1B[0m');
 
             if (memberResponse.statusCode == 200 ||
                 memberResponse.statusCode == 201) {
@@ -122,8 +122,8 @@ class ProfileService {
           }
         }
 
-        print('\x1B[33m--- FINAL MERGED PROFILE DATA ---\x1B[0m');
-        print('\x1B[33m$profileData\x1B[0m');
+        // print('\x1B[33m--- FINAL MERGED PROFILE DATA ---\x1B[0m');
+        // print('\x1B[33m$profileData\x1B[0m');
 
         return {
           'success': true,
@@ -176,7 +176,7 @@ class ProfileService {
     String? website,
     String? profilePhotoId,
     String? coverPhotoId,
-    
+
     // New fields
     String? businessType,
     String? state,
@@ -241,8 +241,9 @@ class ProfileService {
         if (city != null && city.isNotEmpty) 'city': city,
         if (state != null && state.isNotEmpty) 'state': state,
         if (country != null && country.isNotEmpty) 'country': country,
-        if (preferredLanguage != null && preferredLanguage.isNotEmpty) 'preferred_language': preferredLanguage,
-        
+        if (preferredLanguage != null && preferredLanguage.isNotEmpty)
+          'preferred_language': preferredLanguage,
+
         'business_type': businessType,
         'business_sub_category': businessSubCategory,
         'company_type': companyType,
@@ -251,14 +252,14 @@ class ProfileService {
         'number_of_employees': numberOfEmployees,
         'gst_number': gstNumber,
         'business_website': businessWebsite,
-        
+
         'superpower': superpower,
         'i_can_help_with': iCanHelpWith,
         'i_am_looking_for': iAmLookingFor,
         'business_keywords': businessKeywords,
         'products_services_offered': productsServicesOffered,
         'secondary_mobile': secondaryMobile,
-        
+
         'linkedin_profile': linkedinProfile,
         'instagram_handle': instagramHandle,
         'twitter_handle': twitterHandle,
@@ -266,7 +267,7 @@ class ProfileService {
         'youtube_channel': youtubeChannel,
         'other_website': otherWebsite,
         'contact_visibility': contactVisibility,
-        
+
         'business_address': businessAddress,
         'business_city': businessCity,
         'business_state': businessState,
@@ -274,7 +275,7 @@ class ProfileService {
         'business_country': businessCountry,
         'google_maps_latitude': googleMapsLatitude,
         'google_maps_longitude': googleMapsLongitude,
-        
+
         'industries_of_interest': industriesOfInterest,
         'collaboration_goals': collaborationGoals,
         'preferred_meeting_format': preferredMeetingFormat,
@@ -471,9 +472,18 @@ class ProfileService {
               fileId = fileData?['id']?.toString();
             }
             if (fileId == null) {
-              final dataField = data['data'] as Map<String, dynamic>?;
-              fileId = dataField?['id']?.toString();
-              fileId ??= dataField?['file_id']?.toString();
+              if (data['data'] is List) {
+                final list = data['data'] as List;
+                if (list.isNotEmpty && list.first is Map) {
+                  final firstItem = list.first as Map<String, dynamic>;
+                  fileId = firstItem['id']?.toString();
+                  fileId ??= firstItem['file_id']?.toString();
+                }
+              } else {
+                final dataField = data['data'] as Map<String, dynamic>?;
+                fileId = dataField?['id']?.toString();
+                fileId ??= dataField?['file_id']?.toString();
+              }
             }
           }
         } catch (e) {
@@ -753,10 +763,7 @@ class ProfileService {
     try {
       final url = ApiEndpoints.followUser(userId);
       print('DEBUG: POST Request to: $url');
-      final response = await _apiService.post(
-        url,
-        requiresAuth: true,
-      );
+      final response = await _apiService.post(url, requiresAuth: true);
 
       print('DEBUG: Follow API Response Status: ${response.statusCode}');
       print('DEBUG: Follow API Response Body: ${response.body}');
@@ -773,11 +780,7 @@ class ProfileService {
 
       final errorMsg = _apiService.extractErrorMessage(response);
       print('DEBUG: Follow API Error Message: $errorMsg');
-      return {
-        'success': false,
-        'status': false,
-        'message': errorMsg,
-      };
+      return {'success': false, 'status': false, 'message': errorMsg};
     } catch (e) {
       print('DEBUG: ProfileService.followUser EXCEPTION: $e');
       return {

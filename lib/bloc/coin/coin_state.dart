@@ -23,18 +23,20 @@ class CoinLoaded extends CoinState {
   final String userId;
   final int coinsBalance;
   final int? previousBalance; // To detect increases
+  final bool isSilent;
 
   const CoinLoaded({
     required this.userId,
     required this.coinsBalance,
     this.previousBalance,
+    this.isSilent = false,
   });
 
   @override
-  List<Object?> get props => [userId, coinsBalance, previousBalance];
+  List<Object?> get props => [userId, coinsBalance, previousBalance, isSilent];
 
   /// Check if coins increased
-  bool get hasIncreased => previousBalance != null && coinsBalance > previousBalance!;
+  bool get hasIncreased => !isSilent && previousBalance != null && coinsBalance > previousBalance!;
 
   /// Get the increase amount
   int? get increaseAmount => hasIncreased ? coinsBalance - previousBalance! : null;

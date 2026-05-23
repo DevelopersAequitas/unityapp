@@ -107,7 +107,7 @@ class CircleMemberTile extends StatelessWidget {
                         ),
                         const SizedBox(width: 2),
                         Text(
-                          '${member.lifeImpactedCount ?? (200 + (member.id.hashCode.abs() % 250))}',
+                          '${member.lifeImpactedCount ?? 0}',
                           style: const TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.bold,

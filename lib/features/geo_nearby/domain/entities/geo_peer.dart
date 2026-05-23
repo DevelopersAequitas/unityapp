@@ -14,6 +14,9 @@ class GeoPeer extends Equatable {
   final String? lastSeenAt;
   final String? connectionStatus;
   final bool canSendConnectionRequest;
+  final int? lifeImpactedCount;
+  final String? city;
+  final String? category;
 
   const GeoPeer({
     required this.id,
@@ -29,6 +32,9 @@ class GeoPeer extends Equatable {
     this.lastSeenAt,
     this.connectionStatus,
     this.canSendConnectionRequest = false,
+    this.lifeImpactedCount,
+    this.city,
+    this.category,
   });
 
   @override
@@ -46,5 +52,9 @@ class GeoPeer extends Equatable {
         lastSeenAt,
         connectionStatus,
         canSendConnectionRequest,
+        lifeImpactedCount,
+        city,
+        category,
       ];
 }
+

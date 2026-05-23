@@ -4,7 +4,6 @@ import 'package:iconsax/iconsax.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 
-
 class BottomNavBar extends StatefulWidget {
   final int currentIndex;
   final Function(int) onTap;
@@ -123,7 +122,7 @@ class _BottomNavBarState extends State<BottomNavBar>
                   _buildNavItem(
                     activeIcon: Iconsax.magic_star5,
                     inactiveIcon: Iconsax.magic_star,
-                    label: 'Highlight',
+                    label: 'Highlights',
                     index: 4,
                     isActive: widget.currentIndex == 4,
                     activeColor: activeColor,
@@ -264,4 +263,3 @@ class _BottomNavBarState extends State<BottomNavBar>
     );
   }
 }
-

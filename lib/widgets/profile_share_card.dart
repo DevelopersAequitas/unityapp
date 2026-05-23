@@ -63,7 +63,8 @@ class ProfileShareCard extends StatelessWidget {
                     ),
 
                   // Skills & Interests
-                  if (profile.skills.isNotEmpty || profile.interests.isNotEmpty) ...[
+                  if (profile.skills.isNotEmpty ||
+                      profile.interests.isNotEmpty) ...[
                     _buildExpertiseSection(),
                     if (!isSimplified)
                       const Padding(
@@ -77,7 +78,8 @@ class ProfileShareCard extends StatelessWidget {
                   ],
 
                   // Goals & Achievements
-                  if (profile.goals.isNotEmpty || profile.achievements.isNotEmpty) ...[
+                  if (profile.goals.isNotEmpty ||
+                      profile.achievements.isNotEmpty) ...[
                     _buildVisionSection(),
                     const SizedBox(height: 32),
                   ],
@@ -109,16 +111,16 @@ class ProfileShareCard extends StatelessWidget {
           ),
           child: profile.coverPhotoId != null
               ? profile.coverPhotoId!.startsWith('http')
-                  ? Image.network(
-                      profile.coverPhotoId!,
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, __, ___) => _buildCoverPlaceholder(),
-                    )
-                  : Image.asset(
-                      profile.coverPhotoId!,
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, __, ___) => _buildCoverPlaceholder(),
-                    )
+                    ? Image.network(
+                        profile.coverPhotoId!,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, __, ___) => _buildCoverPlaceholder(),
+                      )
+                    : Image.asset(
+                        profile.coverPhotoId!,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, __, ___) => _buildCoverPlaceholder(),
+                      )
               : _buildCoverPlaceholder(),
         ),
 
@@ -172,7 +174,9 @@ class ProfileShareCard extends StatelessWidget {
 
   Widget _buildNameAndDesignation() {
     return Column(
-      crossAxisAlignment: isSimplified ? CrossAxisAlignment.center : CrossAxisAlignment.start,
+      crossAxisAlignment: isSimplified
+          ? CrossAxisAlignment.center
+          : CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
         if (!isSimplified) const SizedBox(height: 35),
@@ -225,7 +229,8 @@ class ProfileShareCard extends StatelessWidget {
   }
 
   Widget _buildBasicInfoSection() {
-    final hasInfo = (profile.gender != null && profile.gender!.isNotEmpty) ||
+    final hasInfo =
+        (profile.gender != null && profile.gender!.isNotEmpty) ||
         (profile.location != null && profile.location!.isNotEmpty) ||
         profile.experienceYears != null ||
         profile.dob != null;
@@ -241,11 +246,19 @@ class ProfileShareCard extends StatelessWidget {
             const SizedBox(height: 12),
           ],
           if (profile.experienceYears != null) ...[
-            _buildInfoItem(Iconsax.briefcase, 'Experience', '${profile.experienceYears} Years'),
+            _buildInfoItem(
+              Iconsax.briefcase,
+              'Experience',
+              '${profile.experienceYears} Years',
+            ),
             const SizedBox(height: 12),
           ],
           if (profile.dob != null) ...[
-            _buildInfoItem(Iconsax.cake, 'Birth Date', _formatDate(profile.dob!)),
+            _buildInfoItem(
+              Iconsax.cake,
+              'Birth Date',
+              _formatDate(profile.dob!),
+            ),
             const SizedBox(height: 12),
           ],
           const SizedBox(height: 8),
@@ -271,13 +284,22 @@ class ProfileShareCard extends StatelessWidget {
                 children: [
                   Expanded(
                     child: profile.gender != null && profile.gender!.isNotEmpty
-                        ? _buildInfoItem(Iconsax.user, 'Gender', profile.gender!)
+                        ? _buildInfoItem(
+                            Iconsax.user,
+                            'Gender',
+                            profile.gender!,
+                          )
                         : const SizedBox.shrink(),
                   ),
                   const SizedBox(width: 16),
                   Expanded(
-                    child: profile.location != null && profile.location!.isNotEmpty
-                        ? _buildInfoItem(Iconsax.location, 'Location', profile.location!)
+                    child:
+                        profile.location != null && profile.location!.isNotEmpty
+                        ? _buildInfoItem(
+                            Iconsax.location,
+                            'Location',
+                            profile.location!,
+                          )
                         : const SizedBox.shrink(),
                   ),
                 ],
@@ -287,13 +309,21 @@ class ProfileShareCard extends StatelessWidget {
                 children: [
                   Expanded(
                     child: profile.experienceYears != null
-                        ? _buildInfoItem(Iconsax.briefcase, 'Experience', '${profile.experienceYears} Years')
+                        ? _buildInfoItem(
+                            Iconsax.briefcase,
+                            'Experience',
+                            '${profile.experienceYears} Years',
+                          )
                         : const SizedBox.shrink(),
                   ),
                   const SizedBox(width: 16),
                   Expanded(
                     child: profile.dob != null
-                        ? _buildInfoItem(Iconsax.cake, 'Birth Date', _formatDate(profile.dob!))
+                        ? _buildInfoItem(
+                            Iconsax.cake,
+                            'Birth Date',
+                            _formatDate(profile.dob!),
+                          )
                         : const SizedBox.shrink(),
                   ),
                 ],
@@ -327,7 +357,9 @@ class ProfileShareCard extends StatelessWidget {
             spacing: 8,
             runSpacing: 8,
             alignment: WrapAlignment.start,
-            children: profile.skills.map((s) => _buildChip(s, Colors.black)).toList(),
+            children: profile.skills
+                .map((s) => _buildChip(s, Colors.black))
+                .toList(),
           ),
         ],
         if (profile.interests.isNotEmpty) ...[
@@ -345,7 +377,9 @@ class ProfileShareCard extends StatelessWidget {
             spacing: 8,
             runSpacing: 8,
             alignment: WrapAlignment.start,
-            children: profile.interests.map((i) => _buildChip(i, Colors.black)).toList(),
+            children: profile.interests
+                .map((i) => _buildChip(i, Colors.black))
+                .toList(),
           ),
         ],
       ],
@@ -364,7 +398,8 @@ class ProfileShareCard extends StatelessWidget {
           _buildPointList('GOALS', profile.goals, Iconsax.flag),
           const SizedBox(height: 16),
         ],
-        if (profile.achievements.isNotEmpty) _buildPointList('ACHIEVEMENTS', profile.achievements, Iconsax.award),
+        if (profile.achievements.isNotEmpty)
+          _buildPointList('ACHIEVEMENTS', profile.achievements, Iconsax.award),
       ],
     );
   }
@@ -415,11 +450,12 @@ class ProfileShareCard extends StatelessWidget {
             color: Colors.black.withValues(alpha: 0.05),
             blurRadius: 10,
             offset: const Offset(0, 4),
-          )
+          ),
         ],
       ),
       child: QrImageView(
-        data: 'https://peersunity.com/register?ref=${profile.referralCode ?? profile.id}',
+        data:
+            'https://peersunity.com/register?ref=${profile.referralCode ?? profile.id}',
         version: QrVersions.auto,
         size: size,
         gapless: false,
@@ -529,7 +565,7 @@ class ProfileShareCard extends StatelessWidget {
         color: const Color(0xFFF8F9FA), // Subtle off-white/grey
         borderRadius: BorderRadius.circular(8),
         border: Border.all(
-          color: Colors.black.withOpacity(0.08), // Very subtle border
+          color: Colors.black.withValues(alpha: 0.08), // Very subtle border
         ),
       ),
       child: Text(
@@ -558,7 +594,9 @@ class ProfileShareCard extends StatelessWidget {
           ),
           const SizedBox(height: 8),
         ],
-        ...items.take(3).map(
+        ...items
+            .take(3)
+            .map(
               (item) => Padding(
                 padding: const EdgeInsets.only(bottom: 6),
                 child: Row(

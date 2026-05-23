@@ -114,8 +114,6 @@ dependencies:
   font_awesome_flutter: ^11.0.0
   tutorial_coach_mark: ^1.3.3
 
-dependency_overrides:
-  google_maps_flutter_android: 2.14.11
 
 dev_dependencies:
   flutter_test:

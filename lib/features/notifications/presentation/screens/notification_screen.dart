@@ -11,7 +11,7 @@ import 'package:unity/screen/business_deals_screen.dart';
 import 'package:unity/screen/referrals_screen.dart';
 import 'package:unity/features/circle_details/presentation/screens/circle_join_requests_screen.dart';
 import 'package:unity/screen/register_visitor_history_screen.dart';
-import 'package:unity/screen/testimonials_screen.dart';
+import 'package:unity/features/testimonials/presentation/screens/testimonials_screen.dart';
 import 'package:unity/features/requirements/presentation/screens/my_requirements_screen.dart';
 import 'package:unity/services/chat_service.dart';
 import 'package:unity/features/peers/presentation/screens/my_peers_screen.dart';

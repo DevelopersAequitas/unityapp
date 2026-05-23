@@ -8,6 +8,7 @@ import 'package:unity/core/services/zoho_asap_service.dart';
 import 'package:unity/services/deep_link_service.dart';
 import 'package:unity/services/crashlytics_service.dart';
 import 'package:unity/services/firebase_analytics_service.dart';
+import 'package:unity/services/auth_storage.dart';
 
 import 'package:unity/firebase_options.dart';
 import 'package:unity/http_overrides_stub.dart'
@@ -30,6 +31,20 @@ void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   http_overrides.initHttpOverrides();
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+
+  // Initialize Firebase Analytics
+  await FirebaseAnalyticsService.initialize();
+
+  // Set user ID for analytics if user is already logged in
+  try {
+    final authStorage = AuthStorage();
+    final userId = await authStorage.getUserId();
+    if (userId != null && userId.isNotEmpty) {
+      await FirebaseAnalyticsService.setUserId(userId);
+    }
+  } catch (e) {
+    debugPrint('Failed to restore analytics user ID on startup: $e');
+  }
   
   // Initialize Crashlytics error handlers
   CrashlyticsService.initialize();

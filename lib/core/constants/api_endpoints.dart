@@ -88,4 +88,12 @@ class ApiEndpoints {
   // Feedback endpoints
   static const String feedback = '/feedback';
   static const String feedbackCategories = '/feedback/categories';
+
+  // P2P Meetings
+  static const String p2pMeetings = '/activities/p2p-meetings';
+  static String p2pMeetingsWithFilter(String filter) => '/activities/p2p-meetings?filter=$filter';
+
+  // Testimonials
+  static const String testimonials = '/activities/testimonials';
+  static String testimonialsWithFilter(String filter) => '/activities/testimonials?filter=$filter';
 }

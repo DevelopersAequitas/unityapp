@@ -13,6 +13,7 @@ import 'package:unity/services/api_service.dart';
 import 'package:unity/bloc/post_feed/post_feed_bloc.dart';
 import 'package:unity/bloc/post_feed/post_feed_event.dart';
 import 'package:unity/shared_widgets/shared_app_bar.dart';
+import 'package:unity/services/firebase_analytics_service.dart';
 
 class CreatePostScreen extends StatefulWidget {
   const CreatePostScreen({super.key});
@@ -45,6 +46,8 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
   @override
   void initState() {
     super.initState();
+    // Log screen view for analytics
+    FirebaseAnalyticsService.logScreenView(screenName: 'CreatePostScreen');
     _loadProfileData();
   }
 
@@ -651,6 +654,14 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
           // Refresh the posts feed
           context.read<PostFeedBloc>().add(const RefreshPostsEvent());
 
+          // Log post creation success event
+          FirebaseAnalyticsService.logEvent(
+            name: 'create_post_success',
+            parameters: {
+              'uploaded_file_id': _uploadedFileId ?? '',
+            },
+          );
+
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(
@@ -785,7 +796,15 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
             child: Material(
               color: Colors.transparent,
               child: InkWell(
-                onTap: _isLoading ? null : _createPost,
+                onTap: _isLoading
+                    ? null
+                    : () {
+                        FirebaseAnalyticsService.logButtonPress(
+                          buttonId: 'create_post_button',
+                          screenName: 'CreatePostScreen',
+                        );
+                        _createPost();
+                      },
                 borderRadius: BorderRadius.circular(scaleFor(24)),
                 child: Container(
                   padding: EdgeInsets.symmetric(

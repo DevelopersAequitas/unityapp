@@ -11,45 +11,43 @@ import 'package:unity/features/geo_nearby/domain/entities/geo_peer.dart';
 import 'package:unity/shared_widgets/primary_pill_button.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:unity/features/peers/presentation/bloc/peers_bloc.dart';
+import 'package:unity/features/peers/presentation/bloc/peers_event.dart';
+import 'package:unity/features/peers/presentation/bloc/peers_state.dart';
+import 'package:unity/features/profile/presentation/bloc/profile_bloc.dart';
+import 'package:unity/features/profile/presentation/bloc/profile_event.dart';
+import 'package:unity/screen/chat_screen.dart';
+import 'package:unity/services/chat_service.dart';
 
 class NearbyPeersList extends StatelessWidget {
-  final ScrollController scrollController;
+  final ScrollController? scrollController;
 
-  const NearbyPeersList({super.key, required this.scrollController});
+  const NearbyPeersList({super.key, this.scrollController});
 
   @override
   Widget build(BuildContext context) {
+    // Watch PeersBloc to dynamically react to connections, requested, and followed updates
+    final peersState = context.watch<PeersBloc>().state;
+    Set<String> connectedIds = {};
+    Set<String> sentRequestIds = {};
+    Set<String> followedIds = {};
+    if (peersState is PeersLoaded) {
+      connectedIds = peersState.connections.map((c) => c.id).toSet();
+      sentRequestIds = peersState.sentRequests.map((r) => r.memberId).toSet();
+      followedIds = peersState.followedUserIds;
+    }
+
     return Container(
-      decoration: BoxDecoration(
-        color: AppColor.background,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.1),
-            blurRadius: 20,
-            offset: const Offset(0, -5),
-          ),
-        ],
-      ),
+      decoration: const BoxDecoration(color: AppColor.background),
       child: Column(
         children: [
-          // Handle bar
-          Container(
-            margin: const EdgeInsets.symmetric(vertical: 12),
-            width: 40,
-            height: 4,
-            decoration: BoxDecoration(
-              color: AppColor.borderMedium,
-              borderRadius: BorderRadius.circular(2),
-            ),
-          ),
           BlocBuilder<GeoNearbyBloc, GeoNearbyState>(
             builder: (context, state) {
               return Column(
                 children: [
                   Padding(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 20,
+                      horizontal: 16,
                       vertical: 8,
                     ),
                     child: Row(
@@ -59,6 +57,7 @@ class NearbyPeersList extends StatelessWidget {
                           'Nearby Peers',
                           style: AppTypography.title.copyWith(
                             fontWeight: FontWeight.bold,
+                            fontSize: 16,
                           ),
                         ),
                         if (state is GeoNearbySuccess)
@@ -71,7 +70,7 @@ class NearbyPeersList extends StatelessWidget {
                       ],
                     ),
                   ),
-                  const Divider(),
+                  const Divider(height: 1, thickness: 1),
                 ],
               );
             },
@@ -101,12 +100,12 @@ class NearbyPeersList extends StatelessWidget {
                         children: [
                           Icon(
                             Icons.people_outline,
-                            size: 64,
+                            size: 48,
                             color: AppColor.textTertiary.withValues(alpha: 0.5),
                           ),
-                          const SizedBox(height: 16),
+                          const SizedBox(height: 12),
                           Text(
-                            'No peers found within 10 KM',
+                            'No nearby peers found',
                             style: AppTypography.body.copyWith(
                               color: AppColor.textSecondary,
                             ),
@@ -118,29 +117,44 @@ class NearbyPeersList extends StatelessWidget {
 
                   return ListView.builder(
                     controller: scrollController,
-                    padding: const EdgeInsets.only(bottom: 20),
+                    padding: const EdgeInsets.only(bottom: 12),
                     itemCount: state.peers.length,
                     itemBuilder: (context, index) {
                       final peer = state.peers[index];
+                      final memberId = peer.id;
+                      final isConnected = connectedIds.contains(memberId);
+                      final isPending = sentRequestIds.contains(memberId);
+
                       return PeerDetailsTile(
                         member: peer,
-                        action: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 4,
-                          ),
-                          decoration: BoxDecoration(
-                            color: AppColor.primary.withValues(alpha: 0.1),
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: Text(
-                            '${peer.distanceKm.toStringAsFixed(1)} KM',
-                            style: AppTypography.labelSmall.copyWith(
-                              color: AppColor.primary,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ),
+                        isConnected: isConnected,
+                        isFollowing: followedIds.contains(memberId) || isPending,
+                        connectButtonText: isPending
+                            ? 'Requested'
+                            : (isConnected ? 'Message' : 'Connect'),
+                        onConnectTap: isPending
+                            ? null
+                            : () {
+                                context.read<ProfileBloc>().add(ConnectUserEvent(memberId));
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(content: Text('Connection request sent')),
+                                );
+                                context.read<PeersBloc>().add(
+                                  SyncPeerStatusLocally(
+                                    memberId: memberId,
+                                    status: 'pending',
+                                  ),
+                                );
+                              },
+                        onMessageTap: isConnected ? () => _openChat(context, memberId) : null,
+                        onFollowTap: followedIds.contains(memberId)
+                            ? null
+                            : () {
+                                context.read<PeersBloc>().add(FollowPeerEvent(memberId));
+                                ScaffoldMessenger.of(
+                                  context,
+                                ).showSnackBar(const SnackBar(content: Text('Following')));
+                              },
                         onTap: () {
                           context.read<GeoNearbyBloc>().add(
                             SelectPeerEvent(peer),
@@ -154,7 +168,7 @@ class NearbyPeersList extends StatelessWidget {
                 if (state is GeoNearbyError) {
                   return Center(
                     child: Padding(
-                      padding: const EdgeInsets.all(20),
+                      padding: const EdgeInsets.all(16),
                       child: Text(
                         state.message,
                         style: AppTypography.body.copyWith(
@@ -182,44 +196,72 @@ class NearbyPeersList extends StatelessWidget {
   ) {
     return SingleChildScrollView(
       controller: scrollController,
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       child: Column(
         children: [
           Row(
             children: [
               ClipRRect(
-                borderRadius: BorderRadius.circular(35),
+                borderRadius: BorderRadius.circular(30),
                 child: CachedNetworkImage(
                   imageUrl: peer.profilePhotoUrl ?? '',
-                  width: 70,
-                  height: 70,
+                  width: 60,
+                  height: 60,
                   fit: BoxFit.cover,
                   errorWidget: (context, url, error) => Container(
                     color: AppColor.primaryUltraLight,
                     child: const Icon(
                       Icons.person,
-                      size: 35,
+                      size: 30,
                       color: AppColor.primary,
                     ),
                   ),
                 ),
               ),
-              const SizedBox(width: 16),
+              const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(peer.displayName, style: AppTypography.h3.bold),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        Flexible(
+                          child: Text(
+                            peer.displayName,
+                            style: AppTypography.h4.bold,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        const Icon(
+                          Icons.person,
+                          color: AppColor.primary,
+                          size: 18,
+                        ),
+                        const SizedBox(width: 2),
+                        Text(
+                          '${peer.lifeImpactedCount ?? 0}',
+                          style: const TextStyle(
+                            fontSize: 13,
+                            color: AppColor.primary,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 2),
                     Text(
                       peer.companyName ?? 'Independent Professional',
-                      style: AppTypography.bodyMedium.secondary,
+                      style: AppTypography.bodyMedium.secondary.copyWith(fontSize: 12),
                     ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: 6),
                     Row(
                       children: [
                         const Icon(
                           Icons.location_on,
-                          size: 16,
+                          size: 14,
                           color: AppColor.primary,
                         ),
                         const SizedBox(width: 4),
@@ -228,6 +270,7 @@ class NearbyPeersList extends StatelessWidget {
                           style: AppTypography.labelSmall.copyWith(
                             color: AppColor.primary,
                             fontWeight: FontWeight.bold,
+                            fontSize: 11,
                           ),
                         ),
                       ],
@@ -241,11 +284,15 @@ class NearbyPeersList extends StatelessWidget {
                     const SelectPeerEvent(null),
                   );
                 },
-                icon: const Icon(Icons.close, color: AppColor.textTertiary),
+                icon: const Icon(
+                  Icons.close,
+                  color: AppColor.textTertiary,
+                  size: 20,
+                ),
               ),
             ],
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: 16),
           Row(
             children: [
               Expanded(
@@ -259,12 +306,15 @@ class NearbyPeersList extends StatelessWidget {
                       ),
                     );
                   },
-                  icon: const Icon(Icons.person_outline, size: 20),
-                  label: const Text('View Profile'),
+                  icon: const Icon(Icons.person_outline, size: 18),
+                  label: const Text(
+                    'View Profile',
+                    style: TextStyle(fontSize: 13),
+                  ),
                   style: OutlinedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    padding: const EdgeInsets.symmetric(vertical: 10),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(10),
                     ),
                   ),
                 ),
@@ -296,5 +346,24 @@ class NearbyPeersList extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  Future<void> _openChat(BuildContext context, String memberId) async {
+    try {
+      final chatService = ChatService();
+      final chat = await chatService.createOrGetChatWithUser(memberId);
+      if (context.mounted) {
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (context) => ChatScreen(chat: chat)),
+        );
+      }
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Error opening chat: $e')));
+      }
+    }
   }
 }

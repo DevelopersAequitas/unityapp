@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/shared_widgets/shared_app_bar.dart';
+import 'package:unity/services/firebase_analytics_service.dart';
 
 class ReferralReceivedFormScreen extends StatefulWidget {
   const ReferralReceivedFormScreen({super.key});
@@ -32,6 +33,12 @@ class _ReferralReceivedFormScreenState
     'vendor_referrals',
     'others',
   ];
+
+  @override
+  void initState() {
+    super.initState();
+    FirebaseAnalyticsService.logScreenView(screenName: 'ReferralReceivedFormScreen');
+  }
 
   @override
   void dispose() {
@@ -130,6 +137,17 @@ class _ReferralReceivedFormScreenState
                   ),
                   onPressed: () {
                     if (_formKey.currentState!.validate()) {
+                      FirebaseAnalyticsService.logButtonPress(
+                        buttonId: 'confirm_referral',
+                        screenName: 'ReferralReceivedFormScreen',
+                      );
+                      FirebaseAnalyticsService.logEvent(
+                        name: 'confirm_referral_success',
+                        parameters: {
+                          'referrer_name': _referrerNameController.text.trim(),
+                          'referral_type': _selectedReferralType ?? '',
+                        },
+                      );
                       ScaffoldMessenger.of(context).showSnackBar(
                         const SnackBar(
                           content: Text('Referral Acknowledged Successfully!'),

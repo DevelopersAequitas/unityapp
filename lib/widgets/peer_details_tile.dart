@@ -58,11 +58,11 @@ class _PeerDetailsTileState extends State<PeerDetailsTile> {
   }
 
   void _initLocalState() {
-    _isFollowing = widget.isFollowing;
-    _isConnected = widget.isConnected;
-    _isPending =
-        widget.connectButtonText?.toLowerCase() == 'pending' ||
+    final isPending = widget.connectButtonText?.toLowerCase() == 'pending' ||
         widget.connectButtonText?.toLowerCase() == 'requested';
+    _isFollowing = widget.isFollowing || isPending;
+    _isConnected = widget.isConnected;
+    _isPending = isPending;
   }
 
   Color _getInitialsColor(String name) {
@@ -113,13 +113,13 @@ class _PeerDetailsTileState extends State<PeerDetailsTile> {
     final profileMatch =
         _getProp(widget.member, 'profileMatch') as ProfileMatchModel?;
 
-    final memberId = _getProp(widget.member, 'id') ?? '';
+    // final memberId = _getProp(widget.member, 'id') ?? '';
 
     // Resolve real lifeImpactedCount from database with realistic fallback
     final rawLifeImpacted = _getProp(widget.member, 'lifeImpactedCount');
     final lifeImpactedCount = rawLifeImpacted != null
         ? (int.tryParse(rawLifeImpacted.toString()) ?? 0)
-        : (200 + (memberId.hashCode.abs() % 250));
+        : 0;
 
     // Build the clean combined description paragraph
     String descText = '';
@@ -149,7 +149,7 @@ class _PeerDetailsTileState extends State<PeerDetailsTile> {
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           // BoxShadow(
-          //   color: Colors.black.withOpacity(0.02),
+          //   color: Colors.black.withValues(alpha:0.02),
           //   blurRadius: 10,
           //   offset: const Offset(0, 4),
           // ),

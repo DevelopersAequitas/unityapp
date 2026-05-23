@@ -144,7 +144,7 @@ class _CirclesScreenState extends State<CirclesScreen>
   PreferredSizeWidget _buildAppBar() {
     return SharedAppBar(
       useRoundedCorners: false,
-      titleText: 'Circles',
+      titleText: 'My Circle',
       // actions: [
       //   // IconButton(
       //   //   onPressed: () {
