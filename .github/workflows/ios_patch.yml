@@ -33,4 +33,4 @@ jobs:
       - name: Shorebird Patch iOS
         env:
           SHOREBIRD_TOKEN: ${{ secrets.SHOREBIRD_TOKEN }}
-        run: shorebird patch ios -- --no-codesign
+        run: shorebird patch ios
