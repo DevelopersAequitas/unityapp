@@ -60,7 +60,9 @@ class _PeerDetailsTileState extends State<PeerDetailsTile> {
   void _initLocalState() {
     final isPending = widget.connectButtonText?.toLowerCase() == 'pending' ||
         widget.connectButtonText?.toLowerCase() == 'requested';
-    _isFollowing = widget.isFollowing || isPending;
+    // BUG FIX: isPending is ONLY for connect status — do NOT merge it into _isFollowing.
+    // Follow state is driven exclusively by widget.isFollowing.
+    _isFollowing = widget.isFollowing;
     _isConnected = widget.isConnected;
     _isPending = isPending;
   }

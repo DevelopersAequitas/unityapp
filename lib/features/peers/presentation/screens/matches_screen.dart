@@ -10,6 +10,7 @@ import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/shared_widgets/shared_app_bar.dart';
 import 'package:unity/features/profile/presentation/bloc/profile_bloc.dart';
 import 'package:unity/features/profile/presentation/bloc/profile_event.dart';
+import 'package:unity/features/profile/presentation/bloc/profile_state.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:appinio_swiper/appinio_swiper.dart';
 import 'package:cached_network_image/cached_network_image.dart';
@@ -118,7 +119,16 @@ class _MatchesScreenState extends State<MatchesScreen> {
                   return const Center(child: CircularProgressIndicator());
                 }
                 if (state is PeersLoaded) {
-                  final matches = state.matches;
+                  final matches = state.matches.where((m) {
+                    String? currentId = state.currentUserId;
+                    if (currentId == null || currentId.isEmpty) {
+                      final profileState = context.read<ProfileBloc>().state;
+                      if (profileState is ProfileSuccess) {
+                        currentId = profileState.profile.id;
+                      }
+                    }
+                    return m.id != currentId;
+                  }).toList();
                   if (matches.isEmpty || _isFinished) {
                     return _buildEmptyState();
                   }

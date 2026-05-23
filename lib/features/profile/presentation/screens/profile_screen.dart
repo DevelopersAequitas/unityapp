@@ -3,7 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity/features/home/presentation/bloc/home_bloc.dart';
 import 'package:unity/features/home/presentation/bloc/home_state.dart';
 import 'package:unity/features/menu/presentation/screens/menu_screen.dart';
-import 'package:unity/features/peers/presentation/screens/my_peers_screen.dart';
+import 'package:unity/services/app_navigation_service.dart';
 import 'package:unity/features/profile/presentation/bloc/profile_bloc.dart';
 import 'package:unity/features/profile/presentation/bloc/profile_event.dart';
 import 'package:unity/features/profile/presentation/bloc/profile_state.dart';
@@ -71,6 +71,7 @@ class _ProfileScreenState extends State<ProfileScreen>
   int _selectedTemplateIndex = 0; // 0: Professional, 1: Modern
   bool _isDownloading = false;
   bool _isExiting = false;
+  bool _isNavigatingAway = false;
 
   double _scaleFor(double val) {
     final w = MediaQuery.sizeOf(context).width;
@@ -111,25 +112,23 @@ class _ProfileScreenState extends State<ProfileScreen>
       bloc.add(const LoadProfileEvent(isOwnProfile: true));
     }
 
-    return PopScope(
-      canPop: false,
-      onPopInvokedWithResult: (didPop, result) async {
-        if (_isExiting) return;
-
-        // Only force completion if it's the user's own profile and it's incomplete
-        final currentState = context.read<ProfileBloc>().state;
+    return BlocBuilder<ProfileBloc, ProfileState>(
+      builder: (context, currentState) {
         bool isIncomplete = false;
         if (widget.isOwnProfile && currentState is ProfileSuccess) {
           isIncomplete = !currentState.profile.isComplete;
         }
 
-        if (!isIncomplete) {
-          _isExiting = true;
-          Navigator.pop(context);
-          return;
-        }
+        return PopScope(
+      canPop: !isIncomplete || _isNavigatingAway,
+      onPopInvokedWithResult: (didPop, result) {
+        if (didPop) return;
+        if (_isExiting || _isNavigatingAway) return;
 
-        final bool? shouldExit = await showDialog<bool>(
+        WidgetsBinding.instance.addPostFrameCallback((_) async {
+          if (!mounted) return;
+          
+          final bool? shouldExit = await showDialog<bool>(
           context: context,
           builder: (context) => AlertDialog(
             backgroundColor: AppColor.background,
@@ -163,17 +162,18 @@ class _ProfileScreenState extends State<ProfileScreen>
               ),
             ],
           ),
-        );
+          );
 
-        if (shouldExit == true && mounted) {
-          _isExiting = true;
-          Navigator.pop(context);
-        } else if (shouldExit == false && mounted) {
-          // User clicked "Complete Profile"
-          if (currentState is ProfileSuccess) {
-            _onEditProfile(currentState.profile);
+          if (shouldExit == true && mounted) {
+            _isExiting = true;
+            Navigator.pop(context);
+          } else if (shouldExit == false && mounted) {
+            // User clicked "Complete Profile"
+            if (currentState is ProfileSuccess) {
+              _onEditProfile(currentState.profile);
+            }
           }
-        }
+        });
       },
       child: Container(
         decoration: const BoxDecoration(
@@ -338,6 +338,8 @@ class _ProfileScreenState extends State<ProfileScreen>
         ),
       ),
     );
+      },
+    );
   }
 
   Widget _buildProfileContent(BuildContext context, ProfileSuccess state) {
@@ -408,13 +410,20 @@ class _ProfileScreenState extends State<ProfileScreen>
                       // Log connections button press
                       FirebaseAnalyticsService.logButtonPress(buttonId: 'connections_button', screenName: 'ProfileScreen');
                       if (widget.isOwnProfile) {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) =>
-                                const MyPeersScreen(openConnections: true),
-                          ),
-                        );
+                        setState(() {
+                          _isNavigatingAway = true;
+                        });
+                        WidgetsBinding.instance.addPostFrameCallback((_) {
+                          if (!mounted) return;
+                          // Pop all routes back to MainLayoutScreen first,
+                          // then switch to MyPeers tab and open the Connections list.
+                          Navigator.of(context).popUntil((route) => route.isFirst);
+                          // Small delay to let the pop animation settle before
+                          // switching tabs and firing the connections notifier.
+                          Future.delayed(const Duration(milliseconds: 300), () {
+                            AppNavigationService.instance.switchToPeersWithConnections();
+                          });
+                        });
                       }
                     },
                   onAvatarTap: () {

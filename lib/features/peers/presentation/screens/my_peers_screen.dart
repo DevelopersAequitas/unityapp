@@ -30,11 +30,16 @@ class MyPeersScreen extends StatefulWidget {
   final bool isNestedTab;
   final bool openRequests;
   final bool openConnections;
+  /// When provided (by [MainLayoutScreen]), the screen listens to this notifier
+  /// and opens the Connections list whenever it fires `true`.
+  final ValueNotifier<bool>? openConnectionsNotifier;
+
   const MyPeersScreen({
     super.key,
     this.isNestedTab = false,
     this.openRequests = false,
     this.openConnections = false,
+    this.openConnectionsNotifier,
   });
 
   @override
@@ -46,10 +51,33 @@ class _MyPeersScreenState extends State<MyPeersScreen> {
   final ScrollController _scrollController = ScrollController();
   bool _isSearching = false;
 
+  bool _isShowingConnections = false;
+  bool _isShowingRequests = false;
+  
+  bool _hasOpenedInitialConnections = false;
+  bool _hasOpenedInitialRequests = false;
+
   @override
   void initState() {
     super.initState();
     _scrollController.addListener(_onScroll);
+
+    // Listen to the notifier injected by MainLayoutScreen.
+    // This fires when the user taps Connections from the Profile tab.
+    widget.openConnectionsNotifier?.addListener(_onOpenConnectionsNotifier);
+  }
+
+  void _onOpenConnectionsNotifier() {
+    if (widget.openConnectionsNotifier?.value == true) {
+      // Delay one frame so the bloc is ready (the tab may have just become visible).
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        final state = context.read<PeersBloc>().state;
+        if (state is PeersLoaded) {
+          _navigateToConnections(context, state);
+        }
+      });
+    }
   }
 
   Timer? _searchDebounce;
@@ -96,6 +124,7 @@ class _MyPeersScreenState extends State<MyPeersScreen> {
 
   @override
   void dispose() {
+    widget.openConnectionsNotifier?.removeListener(_onOpenConnectionsNotifier);
     _searchController.dispose();
     _scrollController.dispose();
     super.dispose();
@@ -132,9 +161,11 @@ class _MyPeersScreenState extends State<MyPeersScreen> {
             body: BlocConsumer<PeersBloc, PeersState>(
               listener: (context, state) {
                 if (state is PeersLoaded) {
-                  if (widget.openRequests) {
+                  if (widget.openRequests && !_hasOpenedInitialRequests) {
+                    _hasOpenedInitialRequests = true;
                     _navigateToRequests(context, state);
-                  } else if (widget.openConnections) {
+                  } else if (widget.openConnections && !_hasOpenedInitialConnections) {
+                    _hasOpenedInitialConnections = true;
                     _navigateToConnections(context, state);
                   }
                 }
@@ -176,8 +207,10 @@ class _MyPeersScreenState extends State<MyPeersScreen> {
     );
   }
 
-  void _navigateToRequests(BuildContext context, PeersLoaded state) {
-    Navigator.push(
+  Future<void> _navigateToRequests(BuildContext context, PeersLoaded state) async {
+    if (_isShowingRequests) return;
+    _isShowingRequests = true;
+    await Navigator.push(
       context,
       MaterialPageRoute(
         builder: (newContext) => BlocProvider.value(
@@ -189,10 +222,13 @@ class _MyPeersScreenState extends State<MyPeersScreen> {
         ),
       ),
     );
+    _isShowingRequests = false;
   }
 
-  void _navigateToConnections(BuildContext context, PeersLoaded state) {
-    Navigator.push(
+  Future<void> _navigateToConnections(BuildContext context, PeersLoaded state) async {
+    if (_isShowingConnections) return;
+    _isShowingConnections = true;
+    await Navigator.push(
       context,
       MaterialPageRoute(
         builder: (newContext) => BlocProvider.value(
@@ -204,6 +240,7 @@ class _MyPeersScreenState extends State<MyPeersScreen> {
         ),
       ),
     );
+    _isShowingConnections = false;
   }
 
   PreferredSizeWidget _buildAppBar(BuildContext context) {
@@ -623,6 +660,15 @@ class _MyPeersScreenState extends State<MyPeersScreen> {
 
     final connectedIds = state.connections.map((c) => c.id).toSet();
 
+    // BUG FIX: Ensure we have a valid current ID by falling back to ProfileBloc
+    String? currentId = state.currentUserId;
+    if (currentId == null || currentId.isEmpty) {
+      final profileState = context.read<ProfileBloc>().state;
+      if (profileState is ProfileSuccess) {
+        currentId = profileState.profile.id;
+      }
+    }
+
     if (query.isNotEmpty) {
       if (_isSearchingUI || state.isSearching) {
         return const SliverToBoxAdapter(
@@ -632,11 +678,15 @@ class _MyPeersScreenState extends State<MyPeersScreen> {
           ),
         );
       }
-      items = state.searchResults;
+      // BUG FIX: search results also need the current user filtered out
+      items = state.searchResults.where((m) {
+        try { return m.id != currentId; } catch (_) { return true; }
+      }).toList();
     } else {
-      // Filter out all "interacted" peers from the discovery list
-      final excludedIds = {
-        if (state.currentUserId != null) state.currentUserId,
+      // BUG FIX: Always exclude current user even if currentUserId is known from
+      // the bloc's already-loaded state. Double-filter UI side for safety.
+      final excludedIds = <String?>{
+        currentId,
         ...state.connections.map((c) => c.id),
         ...state.incomingRequests.map((r) => r.memberId),
         // Keep sent requests visible in the discover list as requested by the user:

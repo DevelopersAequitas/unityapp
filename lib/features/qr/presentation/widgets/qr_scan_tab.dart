@@ -17,64 +17,45 @@ class QrScanTab extends StatefulWidget {
   State<QrScanTab> createState() => _QrScanTabState();
 }
 
-class _QrScanTabState extends State<QrScanTab> {
+class _QrScanTabState extends State<QrScanTab> with WidgetsBindingObserver {
   bool _isScanning = true;
-  bool _hasPermission = false;
   bool _permissionDenied = false;
-  final MobileScannerController _controller = MobileScannerController();
+
+  late final MobileScannerController _controller;
 
   @override
   void initState() {
     super.initState();
-    _checkPermission();
+    WidgetsBinding.instance.addObserver(this);
+    // mobile_scanner handles camera permission natively on both iOS and Android.
+    // Just create the controller — no manual permission_handler needed.
+    _controller = MobileScannerController(
+      detectionSpeed: DetectionSpeed.noDuplicates,
+    );
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _controller.dispose();
     super.dispose();
   }
 
-  Future<void> _checkPermission() async {
-    try {
-      // First check current status without requesting
-      final currentStatus = await Permission.camera.status;
-      
-      if (currentStatus.isDenied || currentStatus.isRestricted) {
-        // Permission not yet requested, so request it
-        final requestedStatus = await Permission.camera.request();
-        
-        if (mounted) {
-          setState(() {
-            _hasPermission = requestedStatus.isGranted;
-            _permissionDenied = requestedStatus.isPermanentlyDenied || requestedStatus.isDenied;
-          });
-        }
-      } else if (currentStatus.isGranted) {
-        // Already granted
-        if (mounted) {
-          setState(() {
-            _hasPermission = true;
-            _permissionDenied = false;
-          });
-        }
-      } else if (currentStatus.isPermanentlyDenied) {
-        // Permanently denied, need to open app settings
-        if (mounted) {
-          setState(() {
-            _hasPermission = false;
-            _permissionDenied = true;
-          });
-        }
-      }
-    } catch (e) {
-      print('Error checking camera permission: $e');
-      if (mounted) {
-        setState(() {
-          _hasPermission = false;
-          _permissionDenied = true;
-        });
-      }
+  /// Re-check when user returns from Settings after granting permission.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && _permissionDenied) {
+      _retryAfterSettings();
+    }
+  }
+
+  Future<void> _retryAfterSettings() async {
+    final status = await Permission.camera.status;
+    if (status.isGranted && mounted) {
+      setState(() {
+        _permissionDenied = false;
+      });
+      await _controller.start();
     }
   }
 
@@ -158,144 +139,154 @@ class _QrScanTabState extends State<QrScanTab> {
     }
   }
 
-  @override
-  Widget build(BuildContext context) {
-    if (_permissionDenied) {
-      return Container(
-        color: Colors.white,
-        child: Center(
-          child: Padding(
-            padding: const EdgeInsets.all(40.0),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(24),
-                  decoration: BoxDecoration(
-                    color: AppColor.error.withValues(alpha: 0.1),
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(
-                    Iconsax.camera_slash,
-                    size: 48,
-                    color: AppColor.error,
-                  ),
+  // ─── Permission Denied UI ───────────────────────────────────────────────────
+
+  Widget _buildPermissionDeniedView() {
+    return Container(
+      color: Colors.white,
+      child: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(40.0),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Container(
+                padding: const EdgeInsets.all(24),
+                decoration: BoxDecoration(
+                  color: AppColor.error.withValues(alpha: 0.1),
+                  shape: BoxShape.circle,
                 ),
-                const SizedBox(height: 24),
-                Text(
-                  'Camera Access Required',
-                  style: AppTypography.h3.copyWith(
-                    color: AppColor.textHeading,
-                    fontWeight: FontWeight.w900,
-                  ),
+                child: const Icon(
+                  Iconsax.camera_slash,
+                  size: 48,
+                  color: AppColor.error,
                 ),
-                const SizedBox(height: 12),
-                Text(
-                  'To scan QR codes and connect with other members, please enable camera access in your device settings.',
-                  textAlign: TextAlign.center,
-                  style: AppTypography.bodySmall.copyWith(
-                    color: AppColor.textSecondary,
-                    height: 1.5,
-                  ),
+              ),
+              const SizedBox(height: 24),
+              Text(
+                'Camera Access Required',
+                style: AppTypography.h3.copyWith(
+                  color: AppColor.textHeading,
+                  fontWeight: FontWeight.w900,
                 ),
-                const SizedBox(height: 32),
-                Column(
-                  children: [
-                    SizedBox(
-                      width: 200,
-                      height: 52,
-                      child: ElevatedButton(
-                        onPressed: () => openAppSettings(),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColor.primary,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(16),
-                          ),
-                        ),
-                        child: const Text(
-                          'OPEN SETTINGS',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.w900,
-                            letterSpacing: 1,
-                          ),
-                        ),
-                      ),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                'To scan QR codes and connect with other members, please enable camera access in your device settings.',
+                textAlign: TextAlign.center,
+                style: AppTypography.bodySmall.copyWith(
+                  color: AppColor.textSecondary,
+                  height: 1.5,
+                ),
+              ),
+              const SizedBox(height: 32),
+              SizedBox(
+                width: 200,
+                height: 52,
+                child: ElevatedButton(
+                  onPressed: () => openAppSettings(),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColor.primary,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
                     ),
-                    const SizedBox(height: 12),
-                    SizedBox(
-                      width: 200,
-                      height: 52,
-                      child: OutlinedButton(
-                        onPressed: _checkPermission,
-                        style: OutlinedButton.styleFrom(
-                          side: const BorderSide(
-                            color: AppColor.primary,
-                            width: 2,
-                          ),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(16),
-                          ),
-                        ),
-                        child: const Text(
-                          'TRY AGAIN',
-                          style: TextStyle(
-                            color: AppColor.primary,
-                            fontWeight: FontWeight.w900,
-                            letterSpacing: 1,
-                          ),
-                        ),
-                      ),
+                  ),
+                  child: const Text(
+                    'OPEN SETTINGS',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 1,
                     ),
-                  ],
+                  ),
                 ),
-                  
-                ]),
-              
-            ),
-          ).animate().fadeIn().scale(begin: const Offset(0.9, 0.9)),
-        
-      );
+              ),
+            ],
+          ),
+        ).animate().fadeIn().scale(begin: const Offset(0.9, 0.9)),
+      ),
+    );
+  }
+
+  // ─── Scanner Error UI ────────────────────────────────────────────────────────
+
+  Widget _buildErrorView(MobileScannerException error) {
+    // Treat permission errors the same as a denied state
+    final isDenied = error.errorCode == MobileScannerErrorCode.permissionDenied;
+    if (isDenied && !_permissionDenied) {
+      // Mark as denied so lifecycle observer can retry when user returns
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) setState(() => _permissionDenied = true);
+      });
     }
 
-    if (!_hasPermission) {
-      return const Center(
-        child: CircularProgressIndicator(color: AppColor.primary),
-      );
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24.0),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              isDenied ? Iconsax.camera_slash : Iconsax.danger,
+              color: AppColor.error,
+              size: 64,
+            ),
+            const SizedBox(height: 16),
+            Text(
+              isDenied ? 'Camera Access Required' : 'Scanner Error',
+              style: AppTypography.h3.copyWith(color: Colors.white),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              isDenied
+                  ? 'Please enable camera access in Settings to scan QR codes.'
+                  : (error.errorDetails?.message ?? error.errorCode.toString()),
+              style: AppTypography.bodySmall.copyWith(color: Colors.white70),
+              textAlign: TextAlign.center,
+            ),
+            if (isDenied) ...[
+              const SizedBox(height: 24),
+              ElevatedButton(
+                onPressed: () => openAppSettings(),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColor.primary,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                ),
+                child: const Text(
+                  'OPEN SETTINGS',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: 1,
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // If we already know permission is denied (from a previous session/check),
+    // show the denied UI directly without even mounting MobileScanner.
+    if (_permissionDenied) {
+      return _buildPermissionDeniedView();
     }
 
     return Stack(
       children: [
+        // MobileScanner handles its own permission request on iOS & Android.
+        // It shows a permission dialog the first time, then starts the camera.
         Positioned.fill(
           child: MobileScanner(
             controller: _controller,
             errorBuilder: (context, error) {
-              return Center(
-                child: Padding(
-                  padding: const EdgeInsets.all(24.0),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const Icon(
-                        Iconsax.danger,
-                        color: AppColor.error,
-                        size: 64,
-                      ),
-                      const SizedBox(height: 16),
-                      Text(
-                        'Scanner Error',
-                        style: AppTypography.h3.copyWith(color: Colors.white),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        '${error.errorDetails?.message ?? error.errorCode}',
-                        style: AppTypography.bodySmall.copyWith(color: Colors.white70),
-                        textAlign: TextAlign.center,
-                      ),
-                    ],
-                  ),
-                ),
-              );
+              return _buildErrorView(error);
             },
             onDetect: _onDetect,
           ),

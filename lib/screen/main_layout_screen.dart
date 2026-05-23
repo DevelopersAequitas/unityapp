@@ -37,6 +37,7 @@ import 'package:unity/features/welcome_creative/presentation/widgets/welcome_cre
 import 'package:unity/features/home/presentation/widgets/expandable_post_fab.dart';
 import 'package:unity/screen/create_post_screen.dart';
 import 'package:unity/services/members_cache_service.dart';
+import 'package:unity/services/app_navigation_service.dart';
 
 /// Set to `true` to show the welcome creative dialog on every app
 /// restart (debug/testing only). Set to `false` for production.
@@ -50,6 +51,10 @@ class MainLayoutScreen extends StatefulWidget {
   final int initialIndex;
 
   const MainLayoutScreen({super.key, this.initialIndex = 0});
+
+  /// Global key so any screen deep in the nav stack can reach MainLayoutScreenState.
+  static final GlobalKey<MainLayoutScreenState> mainLayoutKey =
+      GlobalKey<MainLayoutScreenState>();
 
   @override
   State<MainLayoutScreen> createState() => MainLayoutScreenState();
@@ -67,15 +72,31 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
   final GlobalKey<HomeFeedState> _homeFeedKey = GlobalKey<HomeFeedState>();
   late final List<Widget> _screens;
 
+  /// Fires `true` whenever we want the MyPeers tab to open its Connections list.
+  final ValueNotifier<bool> _openConnectionsNotifier = ValueNotifier(false);
+
   @override
   void initState() {
     super.initState();
     _currentIndex = widget.initialIndex;
     WidgetsBinding.instance.addObserver(this);
 
+    // Register with AppNavigationService so any screen can switch tabs.
+    AppNavigationService.instance.register(
+      (tabIndex, {bool openConnections = false}) {
+        switchToPeersTab(
+          index: tabIndex,
+          openConnections: openConnections,
+        );
+      },
+    );
+
     _screens = [
       HomeScreen(isNestedTab: true, feedKey: _homeFeedKey),
-      const MyPeersScreen(isNestedTab: true),
+      MyPeersScreen(
+        isNestedTab: true,
+        openConnectionsNotifier: _openConnectionsNotifier,
+      ),
       const SizedBox.shrink(), // Index 2 is the exact placeholder for the Plus icon
       BlocProvider(
         create: (context) {
@@ -272,7 +293,9 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
 
   @override
   void dispose() {
+    AppNavigationService.instance.unregister();
     _eventSubscription?.cancel();
+    _openConnectionsNotifier.dispose();
     _homeBloc.add(const StopAutoRefresh());
     // Set offline status on dispose (best effort)
     _userStatusBloc.add(const UpdateMyStatus(isOnline: false));
@@ -346,6 +369,33 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
     };
     final screenName = tabNames[index] ?? 'UnknownTab';
     FirebaseAnalyticsService.logScreenView(screenName: screenName);
+  }
+
+  /// Switch to tab [index] (default: 1 = MyPeers).
+  /// If [openConnections] is true the MyPeers tab will immediately navigate
+  /// to the Connections sub-list without pushing a new route.
+  void switchToPeersTab({int index = 1, bool openConnections = false}) {
+    setState(() {
+      _currentIndex = index;
+    });
+    if (openConnections) {
+      // Fire the notifier; MyPeersScreen is already alive in the IndexedStack
+      // and will react to this in its ValueNotifier listener.
+      _openConnectionsNotifier.value = true;
+      // Reset after one frame so repeated taps work correctly.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _openConnectionsNotifier.value = false;
+      });
+    }
+    final tabNames = {
+      0: 'HomeFeedScreen',
+      1: 'MyPeersScreen',
+      3: 'CirclesScreen',
+      4: 'HighlightsScreen',
+    };
+    FirebaseAnalyticsService.logScreenView(
+      screenName: tabNames[index] ?? 'UnknownTab',
+    );
   }
 
   DateTime? _lastBackPressTime;

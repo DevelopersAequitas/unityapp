@@ -103,7 +103,7 @@ jobs:
         run: |
           if [[ "$IS_FORCE_PATCH" == "true" ]]; then
             echo "Force patching ${{ matrix.platform }}..."
-            $HOME/.config/shorebird/bin/shorebird patch ${{ matrix.platform }} --force
+            $HOME/.config/shorebird/bin/shorebird patch ${{ matrix.platform }} --allow-native-diffs
           else
             echo "Standard patch for ${{ matrix.platform }}..."
             $HOME/.config/shorebird/bin/shorebird patch ${{ matrix.platform }}
