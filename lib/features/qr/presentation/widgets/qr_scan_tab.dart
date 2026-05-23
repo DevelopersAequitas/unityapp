@@ -36,12 +36,45 @@ class _QrScanTabState extends State<QrScanTab> {
   }
 
   Future<void> _checkPermission() async {
-    final status = await Permission.camera.request();
-    if (mounted) {
-      setState(() {
-        _hasPermission = status.isGranted;
-        _permissionDenied = status.isPermanentlyDenied || status.isDenied;
-      });
+    try {
+      // First check current status without requesting
+      final currentStatus = await Permission.camera.status;
+      
+      if (currentStatus.isDenied || currentStatus.isRestricted) {
+        // Permission not yet requested, so request it
+        final requestedStatus = await Permission.camera.request();
+        
+        if (mounted) {
+          setState(() {
+            _hasPermission = requestedStatus.isGranted;
+            _permissionDenied = requestedStatus.isPermanentlyDenied || requestedStatus.isDenied;
+          });
+        }
+      } else if (currentStatus.isGranted) {
+        // Already granted
+        if (mounted) {
+          setState(() {
+            _hasPermission = true;
+            _permissionDenied = false;
+          });
+        }
+      } else if (currentStatus.isPermanentlyDenied) {
+        // Permanently denied, need to open app settings
+        if (mounted) {
+          setState(() {
+            _hasPermission = false;
+            _permissionDenied = true;
+          });
+        }
+      }
+    } catch (e) {
+      print('Error checking camera permission: $e');
+      if (mounted) {
+        setState(() {
+          _hasPermission = false;
+          _permissionDenied = true;
+        });
+      }
     }
   }
 
@@ -166,31 +199,62 @@ class _QrScanTabState extends State<QrScanTab> {
                   ),
                 ),
                 const SizedBox(height: 32),
-                SizedBox(
-                  width: 200,
-                  height: 52,
-                  child: ElevatedButton(
-                    onPressed: () => openAppSettings(),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColor.primary,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
+                Column(
+                  children: [
+                    SizedBox(
+                      width: 200,
+                      height: 52,
+                      child: ElevatedButton(
+                        onPressed: () => openAppSettings(),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColor.primary,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                        ),
+                        child: const Text(
+                          'OPEN SETTINGS',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: 1,
+                          ),
+                        ),
                       ),
                     ),
-                    child: const Text(
-                      'OPEN SETTINGS',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: 1,
+                    const SizedBox(height: 12),
+                    SizedBox(
+                      width: 200,
+                      height: 52,
+                      child: OutlinedButton(
+                        onPressed: _checkPermission,
+                        style: OutlinedButton.styleFrom(
+                          side: const BorderSide(
+                            color: AppColor.primary,
+                            width: 2,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                        ),
+                        child: const Text(
+                          'TRY AGAIN',
+                          style: TextStyle(
+                            color: AppColor.primary,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: 1,
+                          ),
+                        ),
                       ),
                     ),
-                  ),
+                  ],
                 ),
-              ],
+                  
+                ]),
+              
             ),
           ).animate().fadeIn().scale(begin: const Offset(0.9, 0.9)),
-        ),
+        
       );
     }
 

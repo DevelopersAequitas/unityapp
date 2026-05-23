@@ -3,8 +3,7 @@ name: iOS Patch
 on:
   push:
     branches:
-      - patch-release
-      - patch-force  # Force patch for UI-only changes, skipping native/dependency validation
+      - develop
 
 jobs: 
   validate-changes:
