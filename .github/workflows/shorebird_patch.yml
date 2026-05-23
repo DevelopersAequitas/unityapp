@@ -4,66 +4,64 @@ on:
   push:
     branches:
       - develop
+      - patch-force
 
 jobs:
   validate-changes:
     name: Validate Changes
     runs-on: ubuntu-latest
+
     outputs:
       is-force-patch: ${{ steps.check-branch.outputs.is-force-patch }}
-    
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
-          fetch-depth: 0  # Get full history to check changes
-      
-      - name: Detect patch-release branch
+          fetch-depth: 0
+
+      - name: Check if force patch branch
         id: check-branch
         run: |
-          if [[ "${{ github.ref }}" == "refs/heads/patch-release" ]]; then
+          if [[ "${{ github.ref }}" == "refs/heads/patch-force" ]]; then
             echo "is-force-patch=true" >> $GITHUB_OUTPUT
           else
             echo "is-force-patch=false" >> $GITHUB_OUTPUT
           fi
-      
+
       - name: Validate UI-only changes for force patch
         if: steps.check-branch.outputs.is-force-patch == 'true'
         run: |
-          echo "🔍 Validating force patch - checking that only lib/ folder changes exist..."
-          
-          # Get changed files compared to main/master
-          CHANGED_FILES=$(git diff --name-only origin/main...HEAD 2>/dev/null || git diff --name-only origin/master...HEAD 2>/dev/null || git diff --name-only HEAD~1 2>/dev/null)
-          
+          echo "🔍 Validating force patch..."
+
+          CHANGED_FILES=$(git diff --name-only origin/main...HEAD 2>/dev/null || git diff --name-only HEAD~1)
+
           echo "Changed files:"
           echo "$CHANGED_FILES"
-          
-          # Check if any files outside lib/ were changed (excluding config files)
+
           if echo "$CHANGED_FILES" | grep -qvE '^lib/|^pubspec|^CHANGELOG|^\.github/workflows'; then
-            echo "❌ Force patch detected non-UI changes!"
-            echo "Only lib/ folder changes are allowed for force patches."
-            echo "Disallowed changes found in: $(echo "$CHANGED_FILES" | grep -vE '^lib/|^pubspec|^CHANGELOG|^\.github/workflows')"
+            echo "❌ Non-UI/native changes detected!"
+            echo "Only lib/ and safe config changes are allowed for force patch."
+
+            echo "$CHANGED_FILES" | grep -vE '^lib/|^pubspec|^CHANGELOG|^\.github/workflows'
+
             exit 1
           fi
-          
-          echo "✅ Force patch validated - only UI changes detected"
-  
+
+          echo "✅ Safe force patch validation passed"
+
   shorebird-patch:
-    name: Shorebird Patch for ${{ matrix.platform }}
+    name: Shorebird Patch for Android
     needs: validate-changes
     runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        platform: [android]
-      fail-fast: false
+
     env:
       IS_FORCE_PATCH: ${{ needs.validate-changes.outputs.is-force-patch }}
-    
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      # CLEANUP STEP: This clears up to 20GB+ of useless pre-installed tools
       - name: 🧹 Free Disk Space
         run: |
           sudo rm -rf /usr/share/dotnet
@@ -71,17 +69,16 @@ jobs:
           sudo rm -rf "/usr/local/share/boost"
           sudo rm -rf "$AGENT_TOOLSDIRECTORY"
 
-      - name: Setup Java (Android requirement)
-        if: matrix.platform == 'android'
+      - name: Setup Java
         uses: actions/setup-java@v3
         with:
-          distribution: 'zulu'
-          java-version: '17'
+          distribution: zulu
+          java-version: 17
 
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
-          channel: 'stable'
+          flutter-version: '3.44.0'
           cache: true
 
       - name: Setup Shorebird
@@ -89,22 +86,35 @@ jobs:
         with:
           cache: true
 
-      - name: Display patch mode
+      - name: Verify Flutter Version
+        run: flutter --version
+
+      - name: Install Dependencies
+        run: flutter pub get
+
+      - name: Analyze Project
+        run: flutter analyze || true
+
+      - name: Display Patch Mode
         run: |
           if [[ "$IS_FORCE_PATCH" == "true" ]]; then
-            echo "⚡ Running FORCE PATCH - skipping dependency/native code validation"
+            echo "⚡ FORCE PATCH MODE ENABLED"
           else
-            echo "📦 Running standard patch release"
+            echo "📦 STANDARD PATCH MODE"
           fi
-      
-      - name: Shorebird Patch
+
+      - name: Shorebird Patch Android
         env:
           SHOREBIRD_TOKEN: ${{ secrets.SHOREBIRD_TOKEN }}
         run: |
           if [[ "$IS_FORCE_PATCH" == "true" ]]; then
-            echo "Force patching ${{ matrix.platform }}..."
-            $HOME/.config/shorebird/bin/shorebird patch ${{ matrix.platform }} --allow-native-diffs
+            echo "🚨 Running force patch with native diff bypass..."
+
+            shorebird patch android \
+              --allow-native-diffs
+
           else
-            echo "Standard patch for ${{ matrix.platform }}..."
-            $HOME/.config/shorebird/bin/shorebird patch ${{ matrix.platform }}
+            echo "🚀 Running standard patch..."
+
+            shorebird patch android
           fi
