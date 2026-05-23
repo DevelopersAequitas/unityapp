@@ -904,11 +904,6 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                                     ),
                                   ],
                                 ),
-                                border: Border.all(
-                                  color: AppColor.buttonbackgroundcolor
-                                      .withValues(alpha: 0.3),
-                                  width: 2.5,
-                                ),
                               ),
                               child: _isLoadingProfile
                                   ? Container(

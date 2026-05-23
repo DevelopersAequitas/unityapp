@@ -21,7 +21,7 @@ class WelcomeCreativeCard extends StatelessWidget {
 
   bool get _isChartered => membershipTier.toLowerCase().contains('charter');
 
-  List<Color> get _gradientColors => _isChartered 
+  List<Color> get _gradientColors => _isChartered
       ? const [Color(0xFF1A1A2E), Color(0xFF16213E), Color(0xFF0F3460)]
       : const [Color(0xFF0D3157), Color(0xFF0047AB), Color(0xFF1A6DD4)];
 
@@ -67,23 +67,25 @@ class WelcomeCreativeCard extends StatelessWidget {
             left: -70,
             child: _decorCircle(220, Colors.white.withValues(alpha: 0.05)),
           ),
-          
+
           // Main Content
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 40),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const WelcomeCreativeHeader(),
-                const SizedBox(height: 40),
-                WelcomeCreativeProfile(
-                  memberName: memberName,
-                  avatarUrl: avatarUrl,
-                  ringColor: _avatarRingColor,
-                ),
-                const SizedBox(height: 40),
-                const WelcomeCreativeFooter(),
-              ],
+          Center(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 40),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const WelcomeCreativeHeader(),
+                  const SizedBox(height: 40),
+                  WelcomeCreativeProfile(
+                    memberName: memberName,
+                    avatarUrl: avatarUrl,
+                    ringColor: _avatarRingColor,
+                  ),
+                  const SizedBox(height: 40),
+                  const WelcomeCreativeFooter(),
+                ],
+              ),
             ),
           ),
         ],

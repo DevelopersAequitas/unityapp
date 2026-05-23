@@ -22,14 +22,15 @@ class WelcomeCreativeProfile extends StatelessWidget {
         // Profile Image Section
         Container(
           padding: const EdgeInsets.all(4),
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            border: Border.all(color: ringColor, width: 3),
-          ),
+          // decoration: BoxDecoration(
+          //   shape: BoxShape.circle,
+          //   border: Border.all(color: ringColor, width: 3),
+          // ),
           child: CircleAvatar(
             radius: 50,
             backgroundColor: Colors.white.withValues(alpha: 0.1),
-            backgroundImage: (avatarUrl != null && avatarUrl!.startsWith('http'))
+            backgroundImage:
+                (avatarUrl != null && avatarUrl!.startsWith('http'))
                 ? NetworkImage(avatarUrl!)
                 : null,
             child: (avatarUrl == null || !avatarUrl!.startsWith('http'))
@@ -84,4 +85,3 @@ class WelcomeCreativeProfile extends StatelessWidget {
     );
   }
 }
-

@@ -93,8 +93,8 @@ class SharedAppBar extends StatelessWidget implements PreferredSizeWidget {
       shape: useRoundedCorners
           ? const RoundedRectangleBorder(
               borderRadius: BorderRadius.only(
-                bottomLeft: Radius.circular(20),
-                bottomRight: Radius.circular(20),
+                // bottomLeft: Radius.circular(20),
+                // bottomRight: Radius.circular(20),
               ),
             )
           : null,
