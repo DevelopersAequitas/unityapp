@@ -18,10 +18,10 @@ jobs:
         with:
           fetch-depth: 0  # Get full history to check changes
       
-      - name: Check if force patch branch
+      - name: Detect patch-release branch
         id: check-branch
         run: |
-          if [[ "${{ github.ref }}" == "refs/heads/patch-force" ]]; then
+          if [[ "${{ github.ref }}" == "refs/heads/patch-release" ]]; then
             echo "is-force-patch=true" >> $GITHUB_OUTPUT
           else
             echo "is-force-patch=false" >> $GITHUB_OUTPUT
