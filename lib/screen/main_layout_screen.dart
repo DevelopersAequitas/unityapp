@@ -26,6 +26,7 @@ import 'package:unity/widgets/bottom_nav_bar.dart';
 import 'package:unity/widgets/activities_bottom_sheet.dart';
 import 'package:unity/widgets/home_drawer.dart';
 import 'package:unity/shared_widgets/app_snackbar.dart';
+import 'package:unity/services/firebase_analytics_service.dart';
 
 import 'package:unity/services/event_bus_service.dart';
 import 'dart:async';
@@ -125,6 +126,19 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
 
     // Pre-warm members cache when landing on MainLayoutScreen
     MembersCacheService.instance.preWarm();
+
+    // Log the initial tab screen view
+    final tabNames = {
+      0: 'HomeFeedScreen',
+      1: 'MyPeersScreen',
+      2: 'ActivitiesBottomSheet',
+      3: 'CirclesScreen',
+      4: 'HighlightsScreen',
+    };
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final screenName = tabNames[_currentIndex] ?? 'UnknownTab';
+      FirebaseAnalyticsService.logScreenView(screenName: screenName);
+    });
   }
 
   /// Checks if the profile is complete and forces navigation to [ProfileScreen] if not.
@@ -296,6 +310,7 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
 
   void _onTabTapped(int index) {
     if (index == 2) {
+      FirebaseAnalyticsService.logScreenView(screenName: 'ActivitiesBottomSheet');
       showActivitiesBottomSheet(context);
       return;
     }
@@ -305,6 +320,15 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
     setState(() {
       _currentIndex = index;
     });
+
+    final tabNames = {
+      0: 'HomeFeedScreen',
+      1: 'MyPeersScreen',
+      3: 'CirclesScreen',
+      4: 'HighlightsScreen',
+    };
+    final screenName = tabNames[index] ?? 'UnknownTab';
+    FirebaseAnalyticsService.logScreenView(screenName: screenName);
   }
 
   void changeTab(int index, {int? connectionsTab, bool? connectionsShowOnly}) {
@@ -312,6 +336,16 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
       _currentIndex = index;
       if (connectionsTab != null) if (connectionsShowOnly != null) {}
     });
+
+    final tabNames = {
+      0: 'HomeFeedScreen',
+      1: 'MyPeersScreen',
+      2: 'ActivitiesBottomSheet',
+      3: 'CirclesScreen',
+      4: 'HighlightsScreen',
+    };
+    final screenName = tabNames[index] ?? 'UnknownTab';
+    FirebaseAnalyticsService.logScreenView(screenName: screenName);
   }
 
   DateTime? _lastBackPressTime;

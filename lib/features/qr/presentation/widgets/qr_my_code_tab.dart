@@ -42,8 +42,7 @@ class _QrMyCodeTabState extends State<QrMyCodeTab> {
     try {
       await Future.delayed(const Duration(milliseconds: 100));
 
-      final boundary =
-          _qrKey.currentContext?.findRenderObject() as RenderRepaintBoundary?;
+      final boundary = _qrKey.currentContext?.findRenderObject() as RenderRepaintBoundary?;
       if (boundary == null) throw Exception('Could not find QR code boundary');
 
       final image = await boundary.toImage(pixelRatio: 3.0);
@@ -61,8 +60,7 @@ class _QrMyCodeTabState extends State<QrMyCodeTab> {
 
       await Share.shareXFiles(
         [XFile(file.path)],
-        text:
-            'Connect with me on Peers Global Unity! Scan my QR code or click here: $shareUrl\n\n(Already have the app? Tap: $appUrl)',
+        text: 'Connect with me on Peers Global Unity! Scan my QR code or click here: $shareUrl\n\n(Already have the app? Tap: $appUrl)',
       );
     } catch (e) {
       if (mounted) {
@@ -86,7 +84,10 @@ class _QrMyCodeTabState extends State<QrMyCodeTab> {
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [AppColor.primary.withValues(alpha: 0.05), Colors.white],
+          colors: [
+            AppColor.primary.withValues(alpha: 0.05),
+            Colors.white,
+          ],
         ),
       ),
       child: SingleChildScrollView(
@@ -95,125 +96,105 @@ class _QrMyCodeTabState extends State<QrMyCodeTab> {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             RepaintBoundary(
-                  key: _qrKey,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 40,
-                      vertical: 40,
+              key: _qrKey,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 40),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(32),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.08),
+                      blurRadius: 30,
+                      offset: const Offset(0, 15),
                     ),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(32),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.08),
-                          blurRadius: 30,
-                          offset: const Offset(0, 15),
+                  ],
+                  border: Border.all(
+                    color: AppColor.primary.withValues(alpha: 0.05),
+                    width: 1,
+                  ),
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(4),
+                      // decoration: BoxDecoration(
+                      //   shape: BoxShape.circle,
+                      //   border: Border.all(
+                      //     color: AppColor.primary.withValues(alpha: 0.2),
+                      //     width: 2,
+                      //   ),
+                      // ),
+                      child: widget.userAvatar != null
+                          ? CircleAvatar(
+                              radius: 45,
+                              backgroundImage: widget.userAvatar!.startsWith('http')
+                                  ? NetworkImage(widget.userAvatar!)
+                                  : AssetImage(widget.userAvatar!) as ImageProvider,
+                            )
+                          : CircleAvatar(
+                              radius: 45,
+                              backgroundColor: AppColor.primary.withValues(alpha: 0.1),
+                              child: const Icon(Iconsax.user, size: 40, color: AppColor.primary),
+                            ),
+                    ),
+                    const SizedBox(height: 20),
+                    Text(
+                      widget.userName,
+                      style: AppTypography.h3.copyWith(
+                        color: AppColor.textHeading,
+                        fontWeight: FontWeight.w900,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: AppColor.primary.withValues(alpha: 0.1),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Text(
+                        'UNITY MEMBER',
+                        style: AppTypography.caption.copyWith(
+                          color: AppColor.primary,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: 1.2,
                         ),
-                      ],
-                      border: Border.all(
-                        color: AppColor.primary.withValues(alpha: 0.05),
-                        width: 1,
                       ),
                     ),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.all(4),
-                          // decoration: BoxDecoration(
-                          //   shape: BoxShape.circle,
-                          //   border: Border.all(
-                          //     color: AppColor.primary.withValues(alpha: 0.2),
-                          //     width: 2,
-                          //   ),
-                          // ),
-                          child: widget.userAvatar != null
-                              ? CircleAvatar(
-                                  radius: 45,
-                                  backgroundImage:
-                                      widget.userAvatar!.startsWith('http')
-                                      ? NetworkImage(widget.userAvatar!)
-                                      : AssetImage(widget.userAvatar!)
-                                            as ImageProvider,
-                                )
-                              : CircleAvatar(
-                                  radius: 45,
-                                  backgroundColor: AppColor.primary.withValues(
-                                    alpha: 0.1,
-                                  ),
-                                  child: const Icon(
-                                    Iconsax.user,
-                                    size: 40,
-                                    color: AppColor.primary,
-                                  ),
-                                ),
+                    const SizedBox(height: 32),
+                    Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(24),
+                        border: Border.all(
+                          color: Colors.grey.shade100,
+                          width: 1,
                         ),
-                        const SizedBox(height: 20),
-                        Text(
-                          widget.userName,
-                          style: AppTypography.h3.copyWith(
-                            color: AppColor.textHeading,
-                            fontWeight: FontWeight.w900,
-                          ),
-                          textAlign: TextAlign.center,
+                      ),
+                      child: QrImageView(
+                        data: qrData,
+                        version: QrVersions.auto,
+                        size: 180.0,
+                        backgroundColor: Colors.white,
+                        errorCorrectionLevel: QrErrorCorrectLevel.M,
+                        eyeStyle: const QrEyeStyle(
+                          eyeShape: QrEyeShape.square,
+                          color: AppColor.primary,
                         ),
-                        const SizedBox(height: 8),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 4,
-                          ),
-                          decoration: BoxDecoration(
-                            color: AppColor.primary.withValues(alpha: 0.1),
-                            borderRadius: BorderRadius.circular(20),
-                          ),
-                          child: Text(
-                            'UNITY MEMBER',
-                            style: AppTypography.caption.copyWith(
-                              color: AppColor.primary,
-                              fontWeight: FontWeight.w900,
-                              letterSpacing: 1.2,
-                            ),
-                          ),
+                        dataModuleStyle: const QrDataModuleStyle(
+                          dataModuleShape: QrDataModuleShape.square,
+                          color: Colors.black87,
                         ),
-                        const SizedBox(height: 32),
-                        Container(
-                          padding: const EdgeInsets.all(16),
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(24),
-                            border: Border.all(
-                              color: Colors.grey.shade100,
-                              width: 1,
-                            ),
-                          ),
-                          child: QrImageView(
-                            data: qrData,
-                            version: QrVersions.auto,
-                            size: 180.0,
-                            backgroundColor: Colors.white,
-                            errorCorrectionLevel: QrErrorCorrectLevel.M,
-                            eyeStyle: const QrEyeStyle(
-                              eyeShape: QrEyeShape.square,
-                              color: AppColor.primary,
-                            ),
-                            dataModuleStyle: const QrDataModuleStyle(
-                              dataModuleShape: QrDataModuleShape.square,
-                              color: Colors.black87,
-                            ),
-                          ),
-                        ),
-                      ],
+                      ),
                     ),
-                  ),
-                )
-                .animate()
-                .fadeIn(duration: 600.ms)
-                .scale(
-                  begin: const Offset(0.9, 0.9),
-                  curve: Curves.easeOutBack,
+                  ],
                 ),
+              ),
+            ).animate().fadeIn(duration: 600.ms).scale(begin: const Offset(0.9, 0.9), curve: Curves.easeOutBack),
             const SizedBox(height: 32),
             if (widget.referralCode != null) ...[
               Container(
@@ -229,11 +210,7 @@ class _QrMyCodeTabState extends State<QrMyCodeTab> {
                   children: [
                     Row(
                       children: [
-                        const Icon(
-                          Iconsax.gift,
-                          color: AppColor.primary,
-                          size: 24,
-                        ),
+                        const Icon(Iconsax.gift, color: AppColor.primary, size: 24),
                         const SizedBox(width: 12),
                         Text(
                           'Invite Peers',

@@ -213,22 +213,24 @@ class _PersonalInfoStepState extends State<PersonalInfoStep> {
 
                   return Container(
                     decoration: const BoxDecoration(
-                      color: Colors.white,
                       border: Border(
                         bottom: BorderSide(color: Color(0xFFEEEEEE)),
                       ),
                     ),
-                    child: ListTile(
-                      leading: const Icon(
-                        Icons.location_on_outlined,
-                        size: 18,
-                        color: AppColor.buttonbackgroundcolor,
+                    child: Material(
+                      color: Colors.white,
+                      child: ListTile(
+                        leading: const Icon(
+                          Icons.location_on_outlined,
+                          size: 18,
+                          color: AppColor.buttonbackgroundcolor,
+                        ),
+                        title: Text(
+                          '${city.name}, ${country.name}',
+                          style: AppTypography.body.withColor(Colors.black),
+                        ),
+                        dense: true,
                       ),
-                      title: Text(
-                        '${city.name}, ${country.name}',
-                        style: AppTypography.body.withColor(Colors.black),
-                      ),
-                      dense: true,
                     ),
                   );
                 },

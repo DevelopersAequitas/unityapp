@@ -36,7 +36,7 @@ class GratitudeScriptHistoryScreen extends StatelessWidget {
               border: Border.all(color: AppColor.borderLight),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withOpacity(0.02),
+                  color: Colors.black.withValues(alpha: 0.02),
                   blurRadius: 10,
                   offset: const Offset(0, 4),
                 ),
@@ -47,10 +47,14 @@ class GratitudeScriptHistoryScreen extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: AppColor.primary.withOpacity(0.1),
+                    color: AppColor.primary.withValues(alpha: 0.1),
                     shape: BoxShape.circle,
                   ),
-                  child: const Icon(Iconsax.document_text, color: AppColor.primary, size: 24),
+                  child: const Icon(
+                    Iconsax.document_text,
+                    color: AppColor.primary,
+                    size: 24,
+                  ),
                 ),
                 const SizedBox(width: 16),
                 Expanded(
@@ -63,7 +67,9 @@ class GratitudeScriptHistoryScreen extends StatelessWidget {
                       ),
                       Text(
                         '${item['impact']} Lives Impacted',
-                        style: AppTypography.bodySmall.withColor(AppColor.textSecondary),
+                        style: AppTypography.bodySmall.withColor(
+                          AppColor.textSecondary,
+                        ),
                       ),
                     ],
                   ),
@@ -78,7 +84,10 @@ class GratitudeScriptHistoryScreen extends StatelessWidget {
                   onPressed: () {
                     // Share again
                   },
-                  icon: const Icon(Iconsax.share, color: AppColor.textSecondary),
+                  icon: const Icon(
+                    Iconsax.share,
+                    color: AppColor.textSecondary,
+                  ),
                 ),
               ],
             ),

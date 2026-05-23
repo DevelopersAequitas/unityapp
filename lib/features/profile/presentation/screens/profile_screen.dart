@@ -43,6 +43,7 @@ import 'package:file_saver/file_saver.dart';
 import 'package:unity/widgets/full_screen_image_viewer.dart';
 import 'package:unity/widgets/subscription_bottom_sheet.dart';
 import 'package:unity/services/access_control_service.dart';
+import 'package:unity/services/firebase_analytics_service.dart';
 
 class ProfileScreen extends StatefulWidget {
   final bool isOwnProfile;
@@ -189,7 +190,7 @@ class _ProfileScreenState extends State<ProfileScreen>
           backgroundColor: Colors.transparent,
           appBar: SharedAppBar(
             titleText: 'Profile',
-            isTransparent: true,
+            // isTransparent: true,
             useRoundedCorners: false,
             leading: IconButton(
               tooltip: "Back",
@@ -391,40 +392,46 @@ class _ProfileScreenState extends State<ProfileScreen>
                   onShareProfile: () =>
                       _showShareCardDialog(profile, state.totalConnections),
                   onFollowersTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => FollowersListScreen(
-                          userId: profile.id,
-                          userName: profile.fullName,
-                        ),
-                      ),
-                    );
-                  },
-                  onConnectionsTap: () {
-                    if (widget.isOwnProfile) {
+                      // Log followers button press
+                      FirebaseAnalyticsService.logButtonPress(buttonId: 'followers_button', screenName: 'ProfileScreen');
                       Navigator.push(
                         context,
                         MaterialPageRoute(
-                          builder: (context) =>
-                              const MyPeersScreen(openConnections: true),
-                        ),
-                      );
-                    }
-                  },
-                  onAvatarTap: () {
-                    if (profile.avatar.isNotEmpty) {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => FullScreenImageViewer(
-                            imageUrl: profile.avatar,
-                            heroTag: 'profile_${profile.id}',
+                          builder: (context) => FollowersListScreen(
+                            userId: profile.id,
+                            userName: profile.fullName,
                           ),
                         ),
                       );
-                    }
-                  },
+                    },
+                  onConnectionsTap: () {
+                      // Log connections button press
+                      FirebaseAnalyticsService.logButtonPress(buttonId: 'connections_button', screenName: 'ProfileScreen');
+                      if (widget.isOwnProfile) {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) =>
+                                const MyPeersScreen(openConnections: true),
+                          ),
+                        );
+                      }
+                    },
+                  onAvatarTap: () {
+                      // Log avatar tap button press
+                      FirebaseAnalyticsService.logButtonPress(buttonId: 'avatar_tap', screenName: 'ProfileScreen');
+                      if (profile.avatar.isNotEmpty) {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => FullScreenImageViewer(
+                              imageUrl: profile.avatar,
+                              heroTag: 'profile_${profile.id}',
+                            ),
+                          ),
+                        );
+                      }
+                    },
                 )
                 .animate()
                 .fade(duration: 500.ms)
@@ -534,6 +541,8 @@ class _ProfileScreenState extends State<ProfileScreen>
   }
 
   void _showShareCardDialog(ProfileEntity profile, int totalConnections) {
+    // Log share profile button press
+    FirebaseAnalyticsService.logButtonPress(buttonId: 'share_profile_button', screenName: 'ProfileScreen');
     showDialog(
       context: context,
       builder: (dialogContext) {
@@ -680,6 +689,8 @@ class _ProfileScreenState extends State<ProfileScreen>
   }
 
   void _onEditProfile(ProfileEntity profile) async {
+    // Log edit profile button press
+    FirebaseAnalyticsService.logButtonPress(buttonId: 'edit_profile_button', screenName: 'ProfileScreen');
     final result = await Navigator.push(
       context,
       MaterialPageRoute(

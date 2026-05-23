@@ -13,7 +13,7 @@ class InitializeGeoNearbyEvent extends GeoNearbyEvent {}
 
 class FetchNearbyPeersEvent extends GeoNearbyEvent {
   final double radiusKm;
-  const FetchNearbyPeersEvent({this.radiusKm = 10.0});
+  const FetchNearbyPeersEvent({this.radiusKm = 100.0});
 
   @override
   List<Object?> get props => [radiusKm];
