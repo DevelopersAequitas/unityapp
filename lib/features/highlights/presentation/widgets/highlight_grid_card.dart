@@ -4,6 +4,8 @@ import 'package:unity/theme/typography/app_typography.dart';
 
 class HighlightGridCard extends StatelessWidget {
   final double Function(double) scaleFor;
+  final double cellWidth;
+  final int maxTitleLines;
   final IconData icon;
   final String title;
   final List<Color> gradientColors;
@@ -15,6 +17,8 @@ class HighlightGridCard extends StatelessWidget {
   const HighlightGridCard({
     super.key,
     required this.scaleFor,
+    required this.cellWidth,
+    this.maxTitleLines = 3,
     required this.icon,
     required this.title,
     required this.gradientColors,
@@ -35,6 +39,12 @@ class HighlightGridCard extends StatelessWidget {
     final effectiveIcon = locked ? Icons.lock : icon;
     final titleColor = locked ? AppColor.textSecondary : AppColor.textHeading;
 
+    final iconBoxSize = (cellWidth * 0.52).clamp(scaleFor(40), scaleFor(56));
+    final iconSize = iconBoxSize * (locked ? 0.42 : 0.52);
+    final titleFontSize = (cellWidth * 0.115).clamp(10.0, scaleFor(12));
+    final horizontalInset = scaleFor(2);
+    final verticalInset = scaleFor(4);
+    final gap = scaleFor(6);
     final radius = BorderRadius.circular(scaleFor(14));
 
     return Material(
@@ -48,96 +58,57 @@ class HighlightGridCard extends StatelessWidget {
             .withValues(alpha: 0.05),
         child: Opacity(
           opacity: locked ? 0.9 : 1.0,
-          child: Container(
-            decoration: const BoxDecoration(color: Colors.transparent),
-            child: Stack(
+          child: Padding(
+            padding: EdgeInsets.symmetric(
+              horizontal: horizontalInset,
+              vertical: verticalInset,
+            ),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                // Bottom horizontal divider (centered, not touching edges)
-                // if (showBottomDivider)
-                //   Positioned(
-                //     bottom: 0,
-                //     left: scaleFor(30),
-                //     right: scaleFor(30),
-                //     child: Container(
-                //       height: 2.0,
-                //       decoration: BoxDecoration(
-                //         color: AppColor.borderLight.withValues(alpha: 0.6),
-                //         borderRadius: BorderRadius.circular(1),
-                //       ),
-                //     ),
-                //   ),
-                // // Right vertical divider (centered, not touching edges)
-                // if (showRightDivider)
-                //   Positioned(
-                //     top: scaleFor(30),
-                //     bottom: scaleFor(30),
-                //     right: 0,
-                //     child: Container(
-                //       width: 2.0,
-                //       decoration: BoxDecoration(
-                //         color: AppColor.borderLight.withValues(alpha: 0.6),
-                //         borderRadius: BorderRadius.circular(1),
-                //       ),
-                //     ),
-                //   ),
-                Center(
-                  child: Padding(
-                    padding: EdgeInsets.only(top: scaleFor(12)),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.start,
-                      crossAxisAlignment: CrossAxisAlignment.center,
-                      children: [
-                        Container(
-                          width: scaleFor(56),
-                          height: scaleFor(56),
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
-                              colors: effectiveColors,
-                            ),
-                            borderRadius: BorderRadius.circular(scaleFor(8)),
-                            border: locked
-                                ? Border.all(
-                                    color: AppColor.textTertiary.withValues(
-                                      alpha: 0.2,
-                                    ),
-                                    width: 1,
-                                  )
-                                : null,
-                          ),
-                          child: Icon(
-                            effectiveIcon,
-                            color: locked
-                                ? AppColor.textTertiary
-                                : Colors.white,
-                            size: scaleFor(locked ? 24 : 30),
-                          ),
-                        ),
-                        SizedBox(height: scaleFor(8)),
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 4.0),
-                          child: Text(
-                            title,
-                            textAlign: TextAlign.center,
-                            softWrap: true,
-                            style: AppTypography.labelMedium.copyWith(
-                              fontWeight: locked
-                                  ? FontWeight.w400
-                                  : FontWeight.w600,
-                              color: titleColor,
-                              letterSpacing: -0.2,
-                              fontSize: scaleFor(12),
-                              height: 1.2,
-                            ),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                      ],
+                Container(
+                  width: iconBoxSize,
+                  height: iconBoxSize,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: effectiveColors,
                     ),
+                    borderRadius: BorderRadius.circular(scaleFor(8)),
+                    border: locked
+                        ? Border.all(
+                            color: AppColor.textTertiary.withValues(
+                              alpha: 0.2,
+                            ),
+                            width: 1,
+                          )
+                        : null,
                   ),
+                  child: Icon(
+                    effectiveIcon,
+                    color: locked ? AppColor.textTertiary : Colors.white,
+                    size: iconSize,
+                  ),
+                ),
+                SizedBox(height: gap),
+                Text(
+                  title,
+                  textAlign: TextAlign.center,
+                  softWrap: true,
+                  style: AppTypography.labelMedium.copyWith(
+                    fontWeight:
+                        locked ? FontWeight.w400 : FontWeight.w600,
+                    color: titleColor,
+                    letterSpacing: -0.2,
+                    fontSize: titleFontSize,
+                    height: 1.25,
+                  ),
+                  maxLines: maxTitleLines,
+                  overflow: TextOverflow.clip,
                 ),
               ],
             ),

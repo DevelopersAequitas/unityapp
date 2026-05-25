@@ -76,15 +76,41 @@ class _HighlightsScreenState extends State<HighlightsScreen> {
   }
 
   double scaleFor(double base) {
-    final screenWidth = MediaQuery.of(context).size.width;
-    final isSmallPhone = screenWidth < 360;
-    final isTablet = screenWidth >= 600 && screenWidth < 900;
-    final isLargeScreen = screenWidth >= 900;
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    return base * (screenWidth / 375).clamp(0.82, 1.25);
+  }
 
-    if (isSmallPhone) return base * 0.85;
-    if (isLargeScreen) return base * 1.2;
-    if (isTablet) return base * 1.1;
-    return base;
+  double _bottomScrollPadding() {
+    final mediaQuery = MediaQuery.of(context);
+    const bottomNavBarHeight = 64.0;
+    return mediaQuery.padding.bottom + bottomNavBarHeight + scaleFor(20);
+  }
+
+  _HighlightGridLayout _gridLayoutFor(
+    double availableWidth, {
+    int maxTitleLines = 3,
+  }) {
+    final crossSpacing = scaleFor(6);
+    final mainSpacing = scaleFor(8);
+    final cellWidth = (availableWidth - (2 * crossSpacing)) / 3;
+    final iconBoxSize = (cellWidth * 0.52).clamp(scaleFor(40), scaleFor(56));
+    final titleFontSize = (cellWidth * 0.115).clamp(10.0, scaleFor(12));
+    final verticalInset = scaleFor(4);
+    final gap = scaleFor(6);
+    final lineHeight = titleFontSize * 1.25;
+    final cellHeight = (verticalInset * 2) +
+        iconBoxSize +
+        gap +
+        (lineHeight * maxTitleLines) +
+        scaleFor(4);
+
+    return _HighlightGridLayout(
+      cellWidth: cellWidth,
+      cellHeight: cellHeight,
+      crossSpacing: crossSpacing,
+      mainSpacing: mainSpacing,
+      maxTitleLines: maxTitleLines,
+    );
   }
 
   @override
@@ -383,7 +409,7 @@ class _HighlightsScreenState extends State<HighlightsScreen> {
       ),
       HighlightDefinition(
         icon: Icons.assignment_rounded,
-        title: 'Requirement',
+        title: 'Open Requirement',
         gradientColors: [AppColor.primary, AppColor.primaryLight],
         onTap: () {
           Navigator.push(
@@ -569,7 +595,7 @@ class _HighlightsScreenState extends State<HighlightsScreen> {
               circleComingSoonItems,
               aiComingSoonItems,
             ),
-            SizedBox(height: scaleFor(100)),
+            SizedBox(height: _bottomScrollPadding()),
           ],
         ),
       ),
@@ -605,10 +631,18 @@ class _HighlightsScreenState extends State<HighlightsScreen> {
           ),
           SizedBox(height: scaleFor(12)),
           _buildUpcomingSubsectionLabel(scaleFor, 'Circle features'),
-          _buildHighlightsWrap(scaleFor, circleItems, aspectRatio: 0.95),
+          _buildHighlightsWrap(
+            scaleFor,
+            circleItems,
+            maxTitleLines: 3,
+          ),
           SizedBox(height: scaleFor(12)),
           _buildUpcomingSubsectionLabel(scaleFor, 'AI features'),
-          _buildHighlightsWrap(scaleFor, aiItems, aspectRatio: 0.95),
+          _buildHighlightsWrap(
+            scaleFor,
+            aiItems,
+            maxTitleLines: 4,
+          ),
         ],
       ),
     );
@@ -632,49 +666,64 @@ class _HighlightsScreenState extends State<HighlightsScreen> {
   Widget _buildHighlightsWrap(
     double Function(double) scaleFor,
     List<HighlightDefinition> items, {
-    double aspectRatio = 1.05,
+    int maxTitleLines = 3,
   }) {
-    final screenWidth = MediaQuery.of(context).size.width;
-    final itemWidth = (screenWidth - scaleFor(40)) / 3;
-    final itemHeight = itemWidth / aspectRatio;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final layout = _gridLayoutFor(
+          constraints.maxWidth,
+          maxTitleLines: maxTitleLines,
+        );
 
-    // Chunk items into rows of 3
-    final rows = <List<HighlightDefinition>>[];
-    for (var i = 0; i < items.length; i += 3) {
-      rows.add(items.sublist(i, i + 3 > items.length ? items.length : i + 3));
-    }
-
-    return Padding(
-      padding: EdgeInsets.only(bottom: scaleFor(0)),
-      child: Column(
-        children: List.generate(rows.length, (rowIndex) {
-          final rowItems = rows[rowIndex];
-          final isLastRow = rowIndex == rows.length - 1;
-
-          return Row(
-            mainAxisAlignment: MainAxisAlignment.start,
-            children: List.generate(rowItems.length, (itemIndex) {
-              final item = rowItems[itemIndex];
-              final isLastInRow = itemIndex == rowItems.length - 1;
-
-              return SizedBox(
-                width: itemWidth,
-                height: itemHeight,
-                child: HighlightGridCard(
-                  scaleFor: scaleFor,
-                  icon: item.icon,
-                  title: item.title,
-                  gradientColors: item.gradientColors,
-                  onTap: item.onTap,
-                  locked: item.locked,
-                  showRightDivider: !isLastInRow,
-                  showBottomDivider: !isLastRow,
-                ),
-              );
-            }),
+        final rows = <List<HighlightDefinition>>[];
+        for (var i = 0; i < items.length; i += 3) {
+          rows.add(
+            items.sublist(i, i + 3 > items.length ? items.length : i + 3),
           );
-        }),
-      ),
+        }
+
+        return Column(
+          children: List.generate(rows.length, (rowIndex) {
+            final rowItems = rows[rowIndex];
+            final isLastRow = rowIndex == rows.length - 1;
+
+            return Padding(
+              padding: EdgeInsets.only(
+                bottom: isLastRow ? 0 : layout.mainSpacing,
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: List.generate(rowItems.length, (itemIndex) {
+                  final item = rowItems[itemIndex];
+                  final isLastInRow = itemIndex == rowItems.length - 1;
+
+                  return Padding(
+                    padding: EdgeInsets.only(
+                      right: isLastInRow ? 0 : layout.crossSpacing,
+                    ),
+                    child: SizedBox(
+                      width: layout.cellWidth,
+                      height: layout.cellHeight,
+                      child: HighlightGridCard(
+                        scaleFor: scaleFor,
+                        cellWidth: layout.cellWidth,
+                        maxTitleLines: layout.maxTitleLines,
+                        icon: item.icon,
+                        title: item.title,
+                        gradientColors: item.gradientColors,
+                        onTap: item.onTap,
+                        locked: item.locked,
+                        showRightDivider: !isLastInRow,
+                        showBottomDivider: !isLastRow,
+                      ),
+                    ),
+                  );
+                }),
+              ),
+            );
+          }),
+        );
+      },
     );
   }
 
@@ -712,4 +761,20 @@ class _HighlightsScreenState extends State<HighlightsScreen> {
       ),
     );
   }
+}
+
+class _HighlightGridLayout {
+  final double cellWidth;
+  final double cellHeight;
+  final double crossSpacing;
+  final double mainSpacing;
+  final int maxTitleLines;
+
+  const _HighlightGridLayout({
+    required this.cellWidth,
+    required this.cellHeight,
+    required this.crossSpacing,
+    required this.mainSpacing,
+    required this.maxTitleLines,
+  });
 }
