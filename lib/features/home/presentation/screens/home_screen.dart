@@ -14,6 +14,7 @@ import 'package:unity/features/home/presentation/bloc/home_bloc.dart';
 import 'package:unity/features/home/presentation/bloc/home_state.dart';
 import 'package:unity/features/home/presentation/widgets/home_app_bar.dart';
 import 'package:unity/features/home/presentation/widgets/home_feed.dart';
+import 'package:unity/features/home/presentation/widgets/home_membership_banner.dart';
 
 import 'package:unity/models/post_model.dart';
 import 'package:unity/theme/color/app_color.dart';
@@ -247,21 +248,29 @@ class HomeScreen extends StatelessWidget {
                     backgroundColor: Colors.transparent,
                     extendBodyBehindAppBar: false,
                     appBar: const HomeAppBar(),
-                    body: HomeFeed(
-                      key: feedKey ?? _feedKey,
-                      profile: homeState.profile,
-                      livesImpacted: homeState.totalImpactCount,
-                      coins: coins,
-                      onLike: (post) => _handleLike(context, post),
-                      onComment: (post) => _handleComment(context, post),
-                      onShare: (post) => _handleShare(context, post),
-                      onReport: (post) => _handleReport(context, post),
-                      onBlock: (post) => _handleBlock(context, post),
-                      onDelete: (post) {
-                        context.read<PostFeedBloc>().add(
-                          DeletePostEvent(postId: post.id),
-                        );
-                      },
+                    body: Column(
+                      children: [
+                        if (homeState.profile != null)
+                          HomeMembershipBanner(profile: homeState.profile!),
+                        Expanded(
+                          child: HomeFeed(
+                            key: feedKey ?? _feedKey,
+                            profile: homeState.profile,
+                            livesImpacted: homeState.totalImpactCount,
+                            coins: coins,
+                            onLike: (post) => _handleLike(context, post),
+                            onComment: (post) => _handleComment(context, post),
+                            onShare: (post) => _handleShare(context, post),
+                            onReport: (post) => _handleReport(context, post),
+                            onBlock: (post) => _handleBlock(context, post),
+                            onDelete: (post) {
+                              context.read<PostFeedBloc>().add(
+                                    DeletePostEvent(postId: post.id),
+                                  );
+                            },
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 );

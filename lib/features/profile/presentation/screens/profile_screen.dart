@@ -25,6 +25,9 @@ import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/shared_widgets/shared_app_bar.dart';
 import 'package:unity/features/profile/presentation/screens/edit_profile_screen.dart';
 import 'package:unity/features/profile/presentation/screens/followers_list_screen.dart';
+import 'package:unity/features/peers/presentation/bloc/peers_bloc.dart';
+import 'package:unity/features/peers/presentation/bloc/peers_state.dart';
+import 'package:unity/features/peers/presentation/screens/peers_list_screen.dart';
 import 'package:unity/features/post_detail/presentation/screens/post_detail_screen.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:share_plus/share_plus.dart';
@@ -409,22 +412,20 @@ class _ProfileScreenState extends State<ProfileScreen>
                   onConnectionsTap: () {
                       // Log connections button press
                       FirebaseAnalyticsService.logButtonPress(buttonId: 'connections_button', screenName: 'ProfileScreen');
-                      if (widget.isOwnProfile) {
-                        setState(() {
-                          _isNavigatingAway = true;
-                        });
-                        WidgetsBinding.instance.addPostFrameCallback((_) {
-                          if (!mounted) return;
-                          // Pop all routes back to MainLayoutScreen first,
-                          // then switch to MyPeers tab and open the Connections list.
-                          Navigator.of(context).popUntil((route) => route.isFirst);
-                          // Small delay to let the pop animation settle before
-                          // switching tabs and firing the connections notifier.
-                          Future.delayed(const Duration(milliseconds: 300), () {
-                            AppNavigationService.instance.switchToPeersWithConnections();
-                          });
-                        });
-                      }
+                      final peersState = context.read<PeersBloc>().state;
+                      final connections = (peersState is PeersLoaded) ? peersState.connections : <dynamic>[];
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (newContext) => BlocProvider.value(
+                            value: context.read<PeersBloc>(),
+                            child: PeersListScreen(
+                              title: 'My Connections',
+                              items: connections,
+                            ),
+                          ),
+                        ),
+                      );
                     },
                   onAvatarTap: () {
                       // Log avatar tap button press

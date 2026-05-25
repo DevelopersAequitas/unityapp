@@ -61,6 +61,11 @@ class ChatCacheService {
     _messagesCache[chatId]!.addAll(messages);
   }
 
+  /// Replace all cached messages for a chat (used after merge/poll)
+  void replaceMessagesInCache(String chatId, List<ChatMessage> messages) {
+    _messagesCache[chatId] = List.from(messages);
+  }
+
   /// Refresh entire cache (e.g., after loading fresh data from API)
   void refreshCache({
     required List<Chat> chats,

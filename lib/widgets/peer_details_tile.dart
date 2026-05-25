@@ -3,10 +3,13 @@ import 'package:iconsax/iconsax.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/models/profile_match_model.dart';
 import 'package:unity/utils/media_url_utils.dart';
+import 'package:unity/services/chat_service.dart';
+import 'package:unity/screen/chat_screen.dart';
 
 class PeerDetailsTile extends StatefulWidget {
   final dynamic member;
   final Widget? action;
+  final bool showActionOnRight;
   final VoidCallback? onTap;
   final VoidCallback? onConnectTap;
   final VoidCallback? onViewProfileTap;
@@ -21,6 +24,7 @@ class PeerDetailsTile extends StatefulWidget {
     super.key,
     required this.member,
     this.action,
+    this.showActionOnRight = false,
     this.onTap,
     this.onConnectTap,
     this.onViewProfileTap,
@@ -58,13 +62,63 @@ class _PeerDetailsTileState extends State<PeerDetailsTile> {
   }
 
   void _initLocalState() {
-    final isPending = widget.connectButtonText?.toLowerCase() == 'pending' ||
+    final isPending =
+        widget.connectButtonText?.toLowerCase() == 'pending' ||
         widget.connectButtonText?.toLowerCase() == 'requested';
     // BUG FIX: isPending is ONLY for connect status — do NOT merge it into _isFollowing.
     // Follow state is driven exclusively by widget.isFollowing.
     _isFollowing = widget.isFollowing;
     _isConnected = widget.isConnected;
     _isPending = isPending;
+  }
+
+  String get _memberId {
+    final item = widget.member;
+    try {
+      if (item == null) return '';
+      if (item is Map) {
+        final user = item['user'] ?? item['from_user'] ?? item['to_user'];
+        if (user is Map) {
+          return (user['id'] ?? user['userId'] ?? '').toString();
+        }
+        return (item['id'] ?? item['userId'] ?? item['memberId'] ?? '')
+            .toString();
+      }
+      try {
+        return (item.id ?? '').toString();
+      } catch (_) {
+        try {
+          return (item.memberId ?? '').toString();
+        } catch (_) {
+          try {
+            return (item.userId ?? '').toString();
+          } catch (_) {
+            return '';
+          }
+        }
+      }
+    } catch (_) {
+      return '';
+    }
+  }
+
+  Future<void> _openChat(BuildContext context, String memberId) async {
+    try {
+      final chatService = ChatService();
+      final chat = await chatService.createOrGetChatWithUser(memberId);
+      if (context.mounted) {
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (context) => ChatScreen(chat: chat)),
+        );
+      }
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Error opening chat: $e')));
+      }
+    }
   }
 
   Color _getInitialsColor(String name) {
@@ -144,177 +198,165 @@ class _PeerDetailsTileState extends State<PeerDetailsTile> {
         ? city.toString().trim()
         : '';
 
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-      decoration: BoxDecoration(
-        color: Colors.white,
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: widget.onTap,
         borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          // BoxShadow(
-          //   color: Colors.black.withValues(alpha:0.02),
-          //   blurRadius: 10,
-          //   offset: const Offset(0, 4),
-          // ),
-        ],
-        border: Border.all(
-          color: const Color(0xFFF3F4F6), // Very light gray border
-          width: 1.2,
-        ),
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: widget.onTap,
-          borderRadius: BorderRadius.circular(16),
-          child: Padding(
-            padding: const EdgeInsets.all(8.0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    // Avatar Section
-                    _buildAvatar(avatarUrl, displayName),
-                    const SizedBox(width: 12),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  // Avatar Section
+                  _buildAvatar(avatarUrl, displayName),
+                  const SizedBox(width: 12),
 
-                    // Info Section
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisAlignment: MainAxisAlignment.start,
-                        children: [
-                          // Name and Star Score
-                          Row(
-                            crossAxisAlignment: CrossAxisAlignment.center,
-                            mainAxisAlignment: MainAxisAlignment.start,
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Flexible(
-                                child: Text(
-                                  displayName.toUpperCase(),
-                                  style: TextStyle(
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w500,
-                                    color: AppColor.textPrimary,
-                                    // letterSpacing: 0.2,
-                                  ),
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
+                  // Info Section
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.start,
+                      children: [
+                        // Name and Star Score
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          mainAxisAlignment: MainAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Flexible(
+                              child: Text(
+                                displayName.toUpperCase(),
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w500,
+                                  color: AppColor.textPrimary,
+                                  // letterSpacing: 0.2,
                                 ),
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
                               ),
-                              const SizedBox(width: 6),
-                              const Icon(
-                                Icons.person,
-                                color: AppColor.primary,
-                                size: 18,
-                              ),
-                              const SizedBox(width: 2),
-                              Text(
-                                '$lifeImpactedCount',
-                                style: const TextStyle(
-                                  fontSize: 13,
-                                  // fontWeight: FontWeight.bold,
-                                  color: AppColor.primary,
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 2),
-                          // Location text (e.g. Mumbai, India)
-                          if (cityText.isNotEmpty) ...[
+                            ),
+                            const SizedBox(width: 6),
+                            const Icon(
+                              Icons.person,
+                              color: AppColor.primary,
+                              size: 18,
+                            ),
+                            const SizedBox(width: 2),
                             Text(
-                              cityText,
+                              '$lifeImpactedCount',
                               style: const TextStyle(
                                 fontSize: 13,
-                                color: Color(0xFF64748B), // Slate-500
-                                fontWeight: FontWeight.w500,
+                                // fontWeight: FontWeight.bold,
+                                color: AppColor.primary,
                               ),
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
                             ),
-                            const SizedBox(height: 4),
                           ],
-
-                          // Professional description/designation
+                        ),
+                        const SizedBox(height: 2),
+                        // Location text (e.g. Mumbai, India)
+                        if (cityText.isNotEmpty) ...[
                           Text(
-                            descText,
+                            cityText,
                             style: const TextStyle(
                               fontSize: 13,
-                              color: Color(0xFF64748B),
-                              // height: 1.35,
+                              color: Color(0xFF64748B), // Slate-500
+                              fontWeight: FontWeight.w500,
                             ),
-                            maxLines: 4,
+                            maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                           ),
+                          const SizedBox(height: 4),
                         ],
-                      ),
+
+                        // Professional description/designation
+                        Text(
+                          descText,
+                          style: const TextStyle(
+                            fontSize: 13,
+                            color: Color(0xFF64748B),
+                            // height: 1.35,
+                          ),
+                          maxLines: 4,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ],
                     ),
-                    const SizedBox(width: 8),
+                  ),
+                  const SizedBox(width: 8),
 
-                    // Action Buttons Section on the right (if no custom action is provided)
-                    if (widget.action == null)
-                      Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          // Top Action Button (Connect / Message / Pending)
-                          _buildCircularButton(
-                            icon: _isConnected
-                                ? Iconsax.message
-                                : (_isPending
-                                      ? Icons
-                                            .access_time_rounded // Watch / loading icon
-                                      : Iconsax.user_add),
-                            color: const Color(0xFF3B82F6), // Always blue icon
-                            bgColor: const Color(
-                              0xFFEFF6FF,
-                            ), // Always light blue background
-                            onTap: _isConnected
-                                ? widget.onMessageTap
-                                : (_isPending
-                                      ? null
-                                      : () {
-                                          setState(() {
-                                            _isPending = true;
-                                          });
-                                          widget.onConnectTap?.call();
-                                        }),
-                          ),
-                          const SizedBox(height: 8),
-                          // Bottom Action Button (Follow / Like)
-                          _buildCircularButton(
-                            icon: _isFollowing
-                                ? Icons.thumb_up
-                                : Iconsax.like_1,
-                            color: const Color(0xFF8B5CF6), // Follow purple
-                            bgColor: const Color(
-                              0xFFF5F3FF,
-                            ), // Light purple background
-                            onTap: _isFollowing
-                                ? null
-                                : () {
-                                    setState(() {
-                                      _isFollowing = true;
-                                    });
-                                    widget.onFollowTap?.call();
-                                  },
-                          ),
-                        ],
-                      )
-                    else
-                    // Match Percentage or Indicator if action is null but match exists
-                    if (profileMatch != null)
-                      _buildMatchIndicator(profileMatch.percentage),
-                  ],
-                ),
-
-                // If a custom action is provided (like Incoming Request Accept/Decline), render it here!
-                if (widget.action != null) ...[
-                  const SizedBox(height: 12),
-                  widget.action!,
+                  // Action Buttons Section on the right
+                  if (widget.action != null && widget.showActionOnRight)
+                    widget.action!
+                  else if (widget.action == null)
+                    Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        // Top Action Button (Connect / Message / Pending)
+                        _buildCircularButton(
+                          icon: _isConnected
+                              ? Iconsax.message
+                              : (_isPending
+                                    ? Icons
+                                          .access_time_rounded // Watch / loading icon
+                                    : Iconsax.user_add),
+                          color: const Color(0xFF3B82F6), // Always blue icon
+                          bgColor: const Color(
+                            0xFFEFF6FF,
+                          ), // Always light blue background
+                          onTap: _isConnected
+                              ? (widget.onMessageTap ??
+                                    () {
+                                      final memberId = _memberId;
+                                      if (memberId.isNotEmpty) {
+                                        _openChat(context, memberId);
+                                      }
+                                    })
+                              : (_isPending
+                                    ? null
+                                    : () {
+                                        setState(() {
+                                          _isPending = true;
+                                        });
+                                        widget.onConnectTap?.call();
+                                      }),
+                        ),
+                        const SizedBox(height: 8),
+                        // Bottom Action Button (Follow / Like)
+                        _buildCircularButton(
+                          icon: _isFollowing ? Icons.thumb_up : Iconsax.like_1,
+                          color: const Color(0xFF8B5CF6), // Follow purple
+                          bgColor: const Color(
+                            0xFFF5F3FF,
+                          ), // Light purple background
+                          onTap: _isFollowing
+                              ? null
+                              : () {
+                                  setState(() {
+                                    _isFollowing = true;
+                                  });
+                                  widget.onFollowTap?.call();
+                                },
+                        ),
+                      ],
+                    )
+                  else
+                  // Match Percentage or Indicator if action is null but match exists
+                  if (profileMatch != null)
+                    _buildMatchIndicator(profileMatch.percentage),
                 ],
+              ),
+
+              // If a custom action is provided (like Incoming Request Accept/Decline), render it here!
+              if (widget.action != null && !widget.showActionOnRight) ...[
+                const SizedBox(height: 12),
+                widget.action!,
               ],
-            ),
+            ],
           ),
         ),
       ),

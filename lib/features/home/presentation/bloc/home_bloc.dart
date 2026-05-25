@@ -8,6 +8,7 @@ import '../../domain/repositories/home_repository.dart';
 import 'package:unity/models/profile_model.dart';
 import 'package:unity/services/access_control_service.dart';
 import 'package:unity/services/event_bus_service.dart';
+import 'package:unity/utils/membership_api_dates.dart';
 
 class HomeBloc extends Bloc<HomeEvent, HomeState> {
   final HomeRepository repository;
@@ -235,6 +236,9 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
       medalRank: profileData['medal_rank']?.toString() ??
           profileData['rank']?.toString() ??
           profileData['medalRank']?.toString(),
+      membershipStatus: profileData['membership_status']?.toString() ?? 'visitor',
+      membershipStartsAt: membershipDateFromProfileMap(profileData, isEnd: false),
+      membershipEndsAt: membershipDateFromProfileMap(profileData, isEnd: true),
     );
   }
 

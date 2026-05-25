@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:pusher_reverb_flutter/pusher_reverb_flutter.dart';
@@ -37,42 +38,54 @@ class RealtimeService {
     if (_isConnecting) return _client;
 
     _isConnecting = true;
-    try {
-      // PROD CONFIG: Most production servers proxy Reverb through Nginx on 443.
-      // Trying port 443 with TLS first as it's more reliable for mobile networks.
-      final client = ReverbClient.instance(
-        host: 'peersunity.com',
-        port: 443,
-        appKey: 'z8hlmhiqxac2alirbdtx',
-        useTLS: true,
-        authEndpoint: 'https://peersunity.com/broadcasting/auth',
-        authorizer: _authorizer,
-        onError: (error) {
-          debugPrint('[RealtimeService] Internal Error: $error');
-          // If we get an internal error, we should stop the client's 
-          // internal reconnection loop to prevent unhandled exceptions.
-          _client?.disconnect();
-          _client = null;
-        },
-      );
 
-      // Force a timeout to avoid hanging
-      await client.connect().timeout(const Duration(seconds: 5));
-      
-      _client = client;
-      return _client;
-    } catch (e) {
-      debugPrint('[RealtimeService] Connection failed: $e');
-      // On failure, ensure we DISCONNECT the client to stop internal 
-      // reconnection timers that cause "Unhandled Exception" logs.
+    // Use a Completer so we can resolve from inside runZonedGuarded.
+    // runZonedGuarded catches ALL async exceptions thrown by the Pusher
+    // library on internal timers/microtasks that would otherwise escape
+    // our try-catch and pause the VS Code debugger.
+    final completer = Completer<ReverbClient?>();
+
+    runZonedGuarded(() async {
       try {
-        _client?.disconnect();
-      } catch (_) {}
-      _client = null;
-      return null;
-    } finally {
+        final client = ReverbClient.instance(
+          host: 'peersunity.com',
+          port: 443,
+          appKey: 'z8hlmhiqxac2alirbdtx',
+          useTLS: true,
+          authEndpoint: 'https://peersunity.com/broadcasting/auth',
+          authorizer: _authorizer,
+          onError: (error) {
+            debugPrint('[RealtimeService] Internal Error: $error');
+            _client?.disconnect();
+            _client = null;
+            _chatChannels.clear();
+          },
+        );
+
+        await client.connect().timeout(const Duration(seconds: 5));
+
+        _client = client;
+        if (!completer.isCompleted) completer.complete(_client);
+      } catch (e) {
+        debugPrint('[RealtimeService] Connection failed: $e');
+        try {
+          _client?.disconnect();
+        } catch (_) {}
+        _client = null;
+        if (!completer.isCompleted) completer.complete(null);
+      } finally {
+        _isConnecting = false;
+      }
+    }, (error, stack) {
+      // Catches any uncaught async exceptions from the Pusher/Reverb
+      // library internals (reconnection timers, WebSocket errors, etc.)
+      // so the debugger does not pause.
+      debugPrint('[RealtimeService] Caught zone error (ignored): $error');
       _isConnecting = false;
-    }
+      if (!completer.isCompleted) completer.complete(null);
+    });
+
+    return completer.future;
   }
 
   /// Authorizer used by private channels. Sends the same Bearer token
@@ -160,10 +173,14 @@ class RealtimeService {
     final channel = _chatChannels.remove(chatId);
     if (channel == null) return;
 
+    // If the client has been disconnected (e.g. due to WebSocket error),
+    // the channel is already dead — skip unsubscribe to avoid native crashes.
+    if (_client == null) return;
+
     try {
       await channel.unsubscribe();
-    } catch (_) {
-      // Ignore
+    } catch (e) {
+      debugPrint('[RealtimeService] Unsubscribe error (ignored): $e');
     }
   }
 }

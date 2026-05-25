@@ -123,26 +123,22 @@ class ProfileHeader extends StatelessWidget {
                                     ).format(posts),
                                   ),
                                   _buildDivider(),
-                                  GestureDetector(
+                                  _buildStatItem(
+                                    'Connections',
+                                    isLoadingConnections
+                                        ? '...'
+                                        : NumberFormat.decimalPattern(
+                                            'en_us',
+                                          ).format(connections),
                                     onTap: onConnectionsTap,
-                                    child: _buildStatItem(
-                                      'Connections',
-                                      isLoadingConnections
-                                          ? '...'
-                                          : NumberFormat.decimalPattern(
-                                              'en_us',
-                                            ).format(connections),
-                                    ),
                                   ),
                                   _buildDivider(),
-                                  GestureDetector(
+                                  _buildStatItem(
+                                    'Followers',
+                                    NumberFormat.decimalPattern(
+                                      'en_us',
+                                    ).format(followers),
                                     onTap: onFollowersTap,
-                                    child: _buildStatItem(
-                                      'Followers',
-                                      NumberFormat.decimalPattern(
-                                        'en_us',
-                                      ).format(followers),
-                                    ),
                                   ),
                                   _buildDivider(),
                                   _buildStatItem(
@@ -302,24 +298,34 @@ class ProfileHeader extends StatelessWidget {
     );
   }
 
-  Widget _buildStatItem(String label, String value) {
-    return Column(
-      children: [
-        Text(
-          value,
-          style: AppTypography.bodyLarge.copyWith(
-            color: AppColor.textHeading,
-            fontWeight: FontWeight.w800,
-          ),
+  Widget _buildStatItem(String label, String value, {VoidCallback? onTap}) {
+    return GestureDetector(
+      onTap: onTap,
+      behavior: HitTestBehavior.opaque,
+      child: Container(
+        padding: EdgeInsets.symmetric(
+          horizontal: scaleFor(2),
+          vertical: scaleFor(8),
         ),
-        Text(
-          label,
-          style: AppTypography.caption.copyWith(
-            color: AppColor.textSecondary,
-            fontSize: scaleFor(10),
-          ),
+        child: Column(
+          children: [
+            Text(
+              value,
+              style: AppTypography.bodyLarge.copyWith(
+                color: AppColor.textHeading,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            Text(
+              label,
+              style: AppTypography.caption.copyWith(
+                color: AppColor.textSecondary,
+                fontSize: scaleFor(10),
+              ),
+            ),
+          ],
         ),
-      ],
+      ),
     );
   }
 
