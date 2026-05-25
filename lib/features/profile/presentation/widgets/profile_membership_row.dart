@@ -26,7 +26,8 @@ class ProfileMembershipRow extends StatelessWidget {
   }
 
   bool get isFree {
-    return profile.membershipStatus == 'free_peer';
+    final status = profile.membershipStatus;
+    return status != 'member';
   }
 
   @override
@@ -36,6 +37,10 @@ class ProfileMembershipRow extends StatelessWidget {
         profile.membershipStartsAt != null || profile.membershipEndsAt != null;
     final showRenewButton =
         profile.isOwnProfile && (isExpired || isFree) && onRenewPressed != null;
+    final isNewUser = profile.membershipStatus != 'expired';
+    final buttonLabel = isNewUser ? 'Upgrade' : 'Renew';
+    final buttonIcon = isNewUser ? Icons.rocket_launch_rounded : Icons.refresh_rounded;
+    final buttonColor = isNewUser ? Colors.amber.shade700 : Colors.green.shade600;
 
     return Container(
       padding: EdgeInsets.symmetric(
@@ -84,10 +89,10 @@ class ProfileMembershipRow extends StatelessWidget {
                 SizedBox(width: scaleFor(12)),
                 ElevatedButton.icon(
                   onPressed: onRenewPressed,
-                  icon: const Icon(Icons.refresh, size: 16),
-                  label: const Text('Renew'),
+                  icon: Icon(buttonIcon, size: 16),
+                  label: Text(buttonLabel),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.green.shade600,
+                    backgroundColor: buttonColor,
                     foregroundColor: Colors.white,
                     padding: EdgeInsets.symmetric(
                       horizontal: scaleFor(12),

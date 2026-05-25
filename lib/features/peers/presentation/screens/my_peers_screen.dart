@@ -30,6 +30,7 @@ class MyPeersScreen extends StatefulWidget {
   final bool isNestedTab;
   final bool openRequests;
   final bool openConnections;
+
   /// When provided (by [MainLayoutScreen]), the screen listens to this notifier
   /// and opens the Connections list whenever it fires `true`.
   final ValueNotifier<bool>? openConnectionsNotifier;
@@ -53,7 +54,7 @@ class _MyPeersScreenState extends State<MyPeersScreen> {
 
   bool _isShowingConnections = false;
   bool _isShowingRequests = false;
-  
+
   bool _hasOpenedInitialConnections = false;
   bool _hasOpenedInitialRequests = false;
 
@@ -164,7 +165,8 @@ class _MyPeersScreenState extends State<MyPeersScreen> {
                   if (widget.openRequests && !_hasOpenedInitialRequests) {
                     _hasOpenedInitialRequests = true;
                     _navigateToRequests(context, state);
-                  } else if (widget.openConnections && !_hasOpenedInitialConnections) {
+                  } else if (widget.openConnections &&
+                      !_hasOpenedInitialConnections) {
                     _hasOpenedInitialConnections = true;
                     _navigateToConnections(context, state);
                   }
@@ -207,7 +209,10 @@ class _MyPeersScreenState extends State<MyPeersScreen> {
     );
   }
 
-  Future<void> _navigateToRequests(BuildContext context, PeersLoaded state) async {
+  Future<void> _navigateToRequests(
+    BuildContext context,
+    PeersLoaded state,
+  ) async {
     if (_isShowingRequests) return;
     _isShowingRequests = true;
     await Navigator.push(
@@ -225,7 +230,10 @@ class _MyPeersScreenState extends State<MyPeersScreen> {
     _isShowingRequests = false;
   }
 
-  Future<void> _navigateToConnections(BuildContext context, PeersLoaded state) async {
+  Future<void> _navigateToConnections(
+    BuildContext context,
+    PeersLoaded state,
+  ) async {
     if (_isShowingConnections) return;
     _isShowingConnections = true;
     await Navigator.push(
@@ -300,14 +308,7 @@ class _MyPeersScreenState extends State<MyPeersScreen> {
                 ],
               ),
             )
-          : const Text(
-              'My Peers',
-              style: TextStyle(
-                fontSize: 20,
-                // fontWeight: FontWeight.w800,
-                color: Color(0xFF1E293B),
-              ),
-            ),
+          : Text('My Peers', style: AppTypography.appBarTitle.copyWith()),
       actions: _isSearching
           ? null
           : [
@@ -456,9 +457,7 @@ class _MyPeersScreenState extends State<MyPeersScreen> {
           onTap: () {
             Navigator.push(
               context,
-              MaterialPageRoute(
-                builder: (context) => const GeoNearbyScreen(),
-              ),
+              MaterialPageRoute(builder: (context) => const GeoNearbyScreen()),
             );
           },
         ),
@@ -680,7 +679,11 @@ class _MyPeersScreenState extends State<MyPeersScreen> {
       }
       // BUG FIX: search results also need the current user filtered out
       items = state.searchResults.where((m) {
-        try { return m.id != currentId; } catch (_) { return true; }
+        try {
+          return m.id != currentId;
+        } catch (_) {
+          return true;
+        }
       }).toList();
     } else {
       // BUG FIX: Always exclude current user even if currentUserId is known from

@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:unity/core/constants/api_endpoints.dart';
 import 'package:unity/features/peers/domain/repositories/peers_repository.dart';
 import 'package:unity/models/member_model.dart';
 import 'package:unity/models/connection_model.dart';
@@ -24,8 +25,14 @@ class PeersRepositoryImpl implements PeersRepository {
   });
 
   @override
-  Future<List<MemberListItem>> getDiscoverPeers({int page = 1, int? limit}) async {
-    return await connectionService.getAllMembers(page: page, limit: limit ?? 15);
+  Future<List<MemberListItem>> getDiscoverPeers({
+    int page = 1,
+    int? limit,
+  }) async {
+    return await connectionService.getAllMembers(
+      page: page,
+      limit: limit ?? 15,
+    );
   }
 
   @override
@@ -45,7 +52,7 @@ class PeersRepositoryImpl implements PeersRepository {
       return ConnectionModel(
         id: m.id,
         name: m.displayName,
-        avatar: m.profilePhotoUrl ?? 'assets/peersuser.png',
+        avatar: m.profilePhotoUrl ?? '',
         company: m.companyName,
         description: m.city,
         medalRank: m.medalRank,
@@ -167,20 +174,23 @@ class PeersRepositoryImpl implements PeersRepository {
     try {
       debugPrint('DEBUG: Fetching following list from /me/following');
       final response = await apiService.get(
-        '/me/following',
+        ApiEndpoints.myFollowing,
         requiresAuth: true,
       );
-      debugPrint('DEBUG: Following List Response Status: ${response.statusCode}');
+      debugPrint(
+        'DEBUG: Following List Response Status: ${response.statusCode}',
+      );
       if (response.statusCode == 200 || response.statusCode == 201) {
         final data = json.decode(response.body);
         debugPrint('DEBUG: Following List Data: $data');
         List<dynamic> items = [];
         if (data is Map && data.containsKey('data')) {
           final d = data['data'];
-          if (d is List)
+          if (d is List) {
             items = d;
-          else if (d is Map && d.containsKey('items'))
+          } else if (d is Map && d.containsKey('items')) {
             items = d['items'] as List;
+          }
         } else if (data is List) {
           items = data;
         }
@@ -188,9 +198,15 @@ class PeersRepositoryImpl implements PeersRepository {
         final ids = items
             .map((item) {
               // Robust parsing: check for nested user object or direct ID
-              final user = item['to_user'] ?? item['following_user'] ?? item['user'] ?? item;
+              final user =
+                  item['to_user'] ??
+                  item['following_user'] ??
+                  item['user'] ??
+                  item;
               final id = user['id']?.toString() ?? '';
-              debugPrint('DEBUG: Found following user ID: $id (from item: $item)');
+              debugPrint(
+                'DEBUG: Found following user ID: $id (from item: $item)',
+              );
               return id;
             })
             .where((id) => id.isNotEmpty)
@@ -200,9 +216,12 @@ class PeersRepositoryImpl implements PeersRepository {
         // Retrieve locally followed/pending IDs and merge them
         try {
           final prefs = await SharedPreferences.getInstance();
-          final locallyFollowed = prefs.getStringList('locally_followed_ids') ?? [];
+          final locallyFollowed =
+              prefs.getStringList('locally_followed_ids') ?? [];
           if (locallyFollowed.isNotEmpty) {
-            debugPrint('DEBUG: Merging locally followed/pending IDs: $locallyFollowed');
+            debugPrint(
+              'DEBUG: Merging locally followed/pending IDs: $locallyFollowed',
+            );
             ids.addAll(locallyFollowed);
           }
         } catch (e) {
