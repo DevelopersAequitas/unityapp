@@ -10,6 +10,7 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:file_saver/file_saver.dart';
 import 'package:iconsax/iconsax.dart';
+import 'package:unity/features/peers/presentation/bloc/peers_event.dart';
 import 'package:unity/features/post_detail/presentation/screens/post_detail_screen.dart';
 import 'package:unity/features/profile/presentation/bloc/profile_bloc.dart';
 import 'package:unity/features/profile/presentation/bloc/profile_event.dart';
@@ -25,6 +26,8 @@ import 'package:unity/features/profile/presentation/widgets/profile_social_links
 import 'package:unity/features/profile/presentation/widgets/profile_posts_grid.dart';
 import 'package:unity/shared_widgets/shared_app_bar.dart';
 import 'package:unity/theme/color/app_color.dart';
+import 'package:unity/features/peers/presentation/bloc/peers_bloc.dart';
+import 'package:unity/features/peers/presentation/bloc/peers_state.dart';
 
 import 'package:unity/widgets/schedule_meeting_dialog.dart';
 import 'package:unity/screen/chat_screen.dart';
@@ -63,13 +66,17 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
   Widget build(BuildContext context) {
     double scaleFor(double val) => val;
 
+    final peersState = context.read<PeersBloc>().state;
+    final bool? isFollowing = widget.initialIsFollowing ?? 
+        ((peersState is PeersLoaded) ? peersState.followedUserIds.contains(widget.memberId) : null);
+
     return BlocProvider<ProfileBloc>(
       create: (context) => ProfileBloc.create()
         ..add(
           LoadProfileEvent(
             isOwnProfile: false,
             userId: widget.memberId,
-            initialIsFollowing: widget.initialIsFollowing,
+            initialIsFollowing: isFollowing,
           ),
         ),
       child: BlocListener<ProfileBloc, ProfileState>(
@@ -232,6 +239,12 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
               onFollow: () {
                 context.read<ProfileBloc>().add(
                   ToggleFollowEvent(widget.memberId),
+                );
+                context.read<PeersBloc>().add(
+                  SyncPeerStatusLocally(
+                    memberId: widget.memberId,
+                    isFollowing: true,
+                  ),
                 );
                 widget.onConnectionStatusChanged?.call();
               },
@@ -752,6 +765,12 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
           return;
         }
         context.read<ProfileBloc>().add(ToggleFollowEvent(widget.memberId));
+        context.read<PeersBloc>().add(
+          SyncPeerStatusLocally(
+            memberId: widget.memberId,
+            isFollowing: true,
+          ),
+        );
         widget.onConnectionStatusChanged?.call();
       },
       scaleFor: scaleFor,

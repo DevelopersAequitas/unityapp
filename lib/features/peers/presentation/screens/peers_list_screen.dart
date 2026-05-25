@@ -266,66 +266,83 @@ class _PeersListScreenState extends State<PeersListScreen> {
                   ),
                 );
               }
-              return ListView.builder(
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                itemCount: _filteredItems.length,
-                itemBuilder: (itemContext, index) {
-                  final item = _filteredItems[index];
-                  String memberId = '';
-                  if (item is ConnectionModel) {
-                    memberId = item.id;
-                  } else if (item is ConnectionRequestModel) {
-                    memberId = item.memberId;
-                  } else if (item is SentRequestModel) {
-                    memberId = item.memberId;
-                  } else {
-                    memberId = item.id;
-                  }
+              return RefreshIndicator(
+                onRefresh: () async {
+                  context.read<PeersBloc>().add(
+                    const LoadPeersData(forceRefresh: true),
+                  );
+                },
+                child: ListView.builder(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  itemCount: _filteredItems.length,
+                  itemBuilder: (itemContext, index) {
+                    final item = _filteredItems[index];
+                    String memberId = '';
+                    if (item is ConnectionModel) {
+                      memberId = item.id;
+                    } else if (item is ConnectionRequestModel) {
+                      memberId = item.memberId;
+                    } else if (item is SentRequestModel) {
+                      memberId = item.memberId;
+                    } else {
+                      memberId = item.id;
+                    }
 
-                  // final profileMatch =
-                  //     _getProp(item, 'profileMatch') as ProfileMatchModel?;
+                    // final profileMatch =
+                    //     _getProp(item, 'profileMatch') as ProfileMatchModel?;
 
-                  final isConnected =
-                      widget.title == 'My Connections' ||
-                      ((state is PeersLoaded) &&
-                          state.connections.any((c) => c.id == memberId));
+                    final isConnected =
+                        widget.title == 'My Connections' ||
+                        ((state is PeersLoaded) &&
+                            state.connections.any((c) => c.id == memberId));
 
-                  return PeerDetailsTile(
-                    member: item,
-                    isConnected: isConnected,
-                    connectButtonText: widget.title == 'My Connections'
-                        ? 'Message'
-                        : 'Connect',
-                    onConnectTap: widget.title == 'My Connections'
-                        ? () => _openChat(context, memberId)
-                        : null,
-                    onViewProfileTap: () {
-                      // Navigate to profile
-                      final bool? isFollowing = (state is PeersLoaded)
-                          ? state.followedUserIds.contains(memberId)
-                          : null;
-                      final peersBloc = context.read<PeersBloc>();
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => MemberProfileScreen(
-                            memberId: memberId,
-                            initialIsFollowing: isFollowing,
-                            onConnectionStatusChanged: () {
-                              peersBloc.add(
-                                const LoadPeersData(forceRefresh: true),
-                              );
+                    final isFollowing = (state is PeersLoaded) &&
+                        state.followedUserIds.contains(memberId);
+
+                    return PeerDetailsTile(
+                      member: item,
+                      isConnected: isConnected,
+                      isFollowing: isFollowing,
+                      onFollowTap: isFollowing
+                          ? null
+                          : () {
+                              context.read<PeersBloc>().add(FollowPeerEvent(memberId));
+                              ScaffoldMessenger.of(
+                                context,
+                              ).showSnackBar(const SnackBar(content: Text('Following')));
                             },
+                      connectButtonText: widget.title == 'My Connections'
+                          ? 'Message'
+                          : 'Connect',
+                      onConnectTap: widget.title == 'My Connections'
+                          ? () => _openChat(context, memberId)
+                          : null,
+                      onViewProfileTap: () {
+                        // Navigate to profile
+                        final bool? isFollowing = (state is PeersLoaded)
+                            ? state.followedUserIds.contains(memberId)
+                            : null;
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => MemberProfileScreen(
+                              memberId: memberId,
+                              initialIsFollowing: isFollowing,
+                            ),
                           ),
-                        ),
-                      );
-                    },
-                    action: item is ConnectionRequestModel
-                        ? Row(
-                            children: [
-                              Expanded(
-                                child: ElevatedButton.icon(
-                                  onPressed: () {
+                        );
+                      },
+                      showActionOnRight: true,
+                      action: item is ConnectionRequestModel
+                          ? Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                _buildCircularButton(
+                                  icon: Icons.check,
+                                  color: const Color(0xFF10B981),
+                                  bgColor: const Color(0xFFEFFDF5),
+                                  onTap: () {
                                     setState(() {
                                       _filteredItems.remove(item);
                                     });
@@ -336,26 +353,13 @@ class _PeersListScreenState extends State<PeersListScreen> {
                                       ),
                                     );
                                   },
-                                  icon: const Icon(
-                                    Icons.check_circle_outline,
-                                    size: 18,
-                                  ),
-                                  label: const Text('Accept'),
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: AppColor.primary,
-                                    foregroundColor: Colors.white,
-                                    elevation: 0,
-                                    padding: const EdgeInsets.symmetric(
-                                      vertical: 12,
-                                    ),
-                                    shape: const StadiumBorder(),
-                                  ),
                                 ),
-                              ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: OutlinedButton.icon(
-                                  onPressed: () {
+                                const SizedBox(height: 8),
+                                _buildCircularButton(
+                                  icon: Icons.close,
+                                  color: const Color(0xFFEF4444),
+                                  bgColor: const Color(0xFFFFF5F5),
+                                  onTap: () {
                                     setState(() {
                                       _filteredItems.remove(item);
                                     });
@@ -363,43 +367,27 @@ class _PeersListScreenState extends State<PeersListScreen> {
                                       DeclineConnectionRequestEvent(item.id),
                                     );
                                   },
-                                  icon: const Icon(Icons.close, size: 18),
-                                  label: const Text('Decline'),
-                                  style: OutlinedButton.styleFrom(
-                                    foregroundColor: Colors.red,
-                                    side: const BorderSide(color: Colors.red),
-                                    padding: const EdgeInsets.symmetric(
-                                      vertical: 12,
-                                    ),
-                                    shape: const StadiumBorder(),
-                                  ),
                                 ),
-                              ),
-                            ],
-                          )
-                        : null,
-                    onTap: () {
-                      final bool? isFollowing = (state is PeersLoaded)
-                          ? state.followedUserIds.contains(memberId)
-                          : null;
-                      final peersBloc = context.read<PeersBloc>();
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => MemberProfileScreen(
-                            memberId: memberId,
-                            initialIsFollowing: isFollowing,
-                            onConnectionStatusChanged: () {
-                              peersBloc.add(
-                                const LoadPeersData(forceRefresh: true),
-                              );
-                            },
+                              ],
+                            )
+                          : null,
+                      onTap: () {
+                        final bool? isFollowing = (state is PeersLoaded)
+                            ? state.followedUserIds.contains(memberId)
+                            : null;
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => MemberProfileScreen(
+                              memberId: memberId,
+                              initialIsFollowing: isFollowing,
+                            ),
                           ),
-                        ),
-                      );
-                    },
-                  );
-                },
+                        );
+                      },
+                    );
+                  },
+                ),
               );
             },
           ),
@@ -425,5 +413,26 @@ class _PeersListScreenState extends State<PeersListScreen> {
         ).showSnackBar(SnackBar(content: Text('Error opening chat: $e')));
       }
     }
+  }
+
+  Widget _buildCircularButton({
+    required IconData icon,
+    required Color color,
+    required Color bgColor,
+    required VoidCallback onTap,
+  }) {
+    return Material(
+      color: Colors.transparent,
+      child: Ink(
+        width: 34,
+        height: 34,
+        decoration: BoxDecoration(color: bgColor, shape: BoxShape.circle),
+        child: InkWell(
+          onTap: onTap,
+          customBorder: const CircleBorder(),
+          child: Center(child: Icon(icon, color: color, size: 16)),
+        ),
+      ),
+    );
   }
 }

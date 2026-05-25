@@ -332,7 +332,7 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
           (m) => ConnectionModel(
             id: m.id,
             name: m.displayName,
-            avatar: m.profilePhotoUrl ?? 'assets/peersuser.png',
+            avatar: m.profilePhotoUrl ?? '',
             company: m.companyName,
             medalRank: m.medalRank,
           ),

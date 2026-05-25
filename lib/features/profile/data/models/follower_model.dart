@@ -6,7 +6,6 @@ class FollowerModel extends FollowerEntity {
     required super.followId,
     required super.status,
     super.requestedAt,
-    super.acceptedAt,
     required super.user,
   });
 
@@ -17,10 +16,10 @@ class FollowerModel extends FollowerEntity {
       requestedAt: json['requested_at'] != null 
           ? DateTime.tryParse(json['requested_at'].toString()) 
           : null,
-      acceptedAt: json['accepted_at'] != null 
-          ? DateTime.tryParse(json['accepted_at'].toString()) 
-          : null,
-      user: ProfileModel.fromJson(json['user'] ?? {}, isOwnProfile: false),
+      user: ProfileModel.fromJson(
+        json['from_user'] ?? json['to_user'] ?? json['user'] ?? {},
+        isOwnProfile: false,
+      ),
     );
   }
 }

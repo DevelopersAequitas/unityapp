@@ -70,7 +70,7 @@ class ProfileMembershipRow extends StatelessWidget {
                         text: profile.membershipStatus ?? 'Only unity peer',
                         style: TextStyle(
                           color: isExpired
-                              ? Colors.red.shade700
+                              ? Colors.red.shade600
                               : AppColor.textHeading,
                           fontWeight: FontWeight.w700,
                           fontSize: scaleFor(14),

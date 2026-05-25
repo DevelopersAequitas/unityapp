@@ -164,12 +164,15 @@ DateTime? _searchMembershipDateDeep(
 
     // 3) Recurse maps/lists
     for (final entry in map.entries) {
-      final parsed =
-          _searchMembershipDateDeep(entry.value, isEnd: isEnd, depth: depth + 1);
-      if (parsed != null) return parsed;
+      final val = entry.value;
+      if (val is Map || val is List) {
+        final parsed =
+            _searchMembershipDateDeep(val, isEnd: isEnd, depth: depth + 1);
+        if (parsed != null) return parsed;
+      }
     }
 
-    // 4) Circle fallback keys
+    // 4) Circle fallback keys 
     for (final entry in map.entries) {
       if (_isCircleFallbackKey(entry.key.toString(), isEnd: isEnd)) {
         final parsed = parseApiDateTime(entry.value);

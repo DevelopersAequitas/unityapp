@@ -4,14 +4,12 @@ class FollowerEntity {
   final String followId;
   final String status;
   final DateTime? requestedAt;
-  final DateTime? acceptedAt;
   final ProfileEntity user;
 
   FollowerEntity({
     required this.followId,
     required this.status,
     this.requestedAt,
-    this.acceptedAt,
     required this.user,
   });
 }

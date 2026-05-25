@@ -63,6 +63,7 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
   final FocusNode _inputFocusNode = FocusNode();
   final ImagePicker _imagePicker = ImagePicker();
   final Map<String, GlobalKey> _messageKeys = {};
+  final ChatService _chatService = ChatService();
   Offset _recordingSwipeOffset = Offset.zero;
   int _prevUnreadCount = -1;
 
@@ -84,7 +85,6 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
   void _onMessageChanged() {
     final isTyping = _messageController.text.trim().isNotEmpty;
     context.read<ChatBloc>().add(TypingStatusChanged(isTyping));
-    setState(() {});
   }
 
   void _scrollToBottom() {
@@ -401,10 +401,12 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
             }
           });
         }
-        if (state.status == ChatStatus.loaded && state.unreadFromOtherCount != _prevUnreadCount) {
+        if (state.status == ChatStatus.loaded &&
+            state.unreadFromOtherCount != _prevUnreadCount) {
           _prevUnreadCount = state.unreadFromOtherCount;
-          if (state.unreadFromOtherCount >= 0) { // Even if 0, we might want to clear existing ones if it just changed
-             context.read<NotificationBloc>().add(
+          if (state.unreadFromOtherCount >= 0) {
+            // Even if 0, we might want to clear existing ones if it just changed
+            context.read<NotificationBloc>().add(
               MarkNotificationsByChatIdEvent(widget.chat.id),
             );
           }
@@ -432,7 +434,7 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
                   firstUnreadMessageId: state.firstUnreadMessageId,
                   unreadCount: state.unreadFromOtherCount,
                   messageKeys: _messageKeys,
-                  chatService: ChatService(),
+                  chatService: _chatService,
                   onLongPress: (id) =>
                       context.read<ChatBloc>().add(SelectionModeToggled(id)),
                   onTap: (id) {

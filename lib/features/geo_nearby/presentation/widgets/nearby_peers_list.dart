@@ -128,7 +128,7 @@ class NearbyPeersList extends StatelessWidget {
                       return PeerDetailsTile(
                         member: peer,
                         isConnected: isConnected,
-                        isFollowing: followedIds.contains(memberId) || isPending,
+                        isFollowing: followedIds.contains(memberId),
                         connectButtonText: isPending
                             ? 'Requested'
                             : (isConnected ? 'Message' : 'Connect'),

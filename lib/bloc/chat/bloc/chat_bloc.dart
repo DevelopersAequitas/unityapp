@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity/models/chat_models.dart';
 import 'package:unity/services/chat_cache_service.dart';
@@ -56,7 +57,7 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
     on<LoadMoreMessages>(_onLoadMoreMessages);
 
 
-    _pollTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+    _pollTimer = Timer.periodic(const Duration(seconds: 5), (_) {
       add(const MessagesRefreshed());
     });
     
@@ -64,18 +65,26 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
   }
 
   void _setupRealtime() {
-    _realtimeService.subscribeToTyping(
-      chatId: chat.id,
-      onTyping: ({required String chatId, required String userId, required bool isTyping}) {
-        final otherId = chat.otherUser?.id;
-        final currentUserId = otherId == chat.user1Id ? chat.user2Id : chat.user1Id;
-        
-        if (userId != currentUserId && chatId == chat.id) {
-          add(OtherTypingStatusChanged(isTyping));
-        }
-      },
-    ).catchError((e) {
-      // Realtime non-critical
+    // runZonedGuarded catches any uncaught async exceptions from the
+    // Pusher/Reverb library internals so the IDE debugger won't pause.
+    runZonedGuarded(() {
+      _realtimeService.subscribeToTyping(
+        chatId: chat.id,
+        onTyping: ({required String chatId, required String userId, required bool isTyping}) {
+          if (isClosed) return;
+          final otherId = chat.otherUser?.id;
+          final currentUserId = otherId == chat.user1Id ? chat.user2Id : chat.user1Id;
+          
+          if (userId != currentUserId && chatId == chat.id) {
+            add(OtherTypingStatusChanged(isTyping));
+          }
+        },
+      ).catchError((e) {
+        // Realtime non-critical
+      });
+    }, (error, stack) {
+      // Silently swallow Pusher/Reverb internal exceptions
+      debugPrint('[ChatBloc] Realtime zone error (ignored): $error');
     });
   }
 
@@ -127,6 +136,15 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
       // Simple merge for new messages
       final updatedMessages = _mergeMessages(state.messages, msgs);
 
+      // Skip emit if messages haven't actually changed — avoids needless rebuilds
+      final hasChanged = updatedMessages.length != state.messages.length ||
+          !_messageListsEqual(updatedMessages, state.messages);
+
+      if (!hasChanged) return;
+
+      // Update the in-memory cache so re-opening this chat is instant
+      _cacheService.replaceMessagesInCache(chat.id, updatedMessages);
+
       final metadata = _calculateUnreadMetadata(updatedMessages);
       emit(state.copyWith(
         messages: updatedMessages,
@@ -138,6 +156,17 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
         EventBusService.instance.emit(AppEvent(AppEventType.refreshAll));
       }
     } catch (_) {}
+  }
+
+  /// Fast equality check: compare message IDs and read-status only
+  bool _messageListsEqual(List<ChatMessage> a, List<ChatMessage> b) {
+    if (a.length != b.length) return false;
+    for (int i = 0; i < a.length; i++) {
+      if (a[i].id != b[i].id || a[i].isRead != b[i].isRead || a[i].content != b[i].content) {
+        return false;
+      }
+    }
+    return true;
   }
 
   Future<void> _onLoadMoreMessages(LoadMoreMessages event, Emitter<ChatState> emit) async {
@@ -403,11 +432,15 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
   }
 
   @override
-  Future<void> close() {
+  Future<void> close() async {
     _pollTimer?.cancel();
     _recordingTimer?.cancel();
     _typingTimer?.cancel();
-    _realtimeService.unsubscribeFromChat(chat.id);
+    try {
+      await _realtimeService.unsubscribeFromChat(chat.id);
+    } catch (_) {
+      // Ignore errors during cleanup to prevent crashes on back navigation
+    }
     return super.close();
   }
 }

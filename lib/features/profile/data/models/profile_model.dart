@@ -324,6 +324,9 @@ class ProfileModel extends ProfileEntity {
       id: profileData['id']?.toString() ?? '1',
       fullName:
           profileData['display_name']?.toString() ??
+          profileData['name']?.toString() ??
+          profileData['full_name']?.toString() ??
+          profileData['fullName']?.toString() ??
           '${profileData['first_name'] ?? ''} ${profileData['last_name'] ?? ''}'
               .trim(),
       username: profileData['username']?.toString() ?? '@user',
@@ -522,6 +525,7 @@ class ProfileModel extends ProfileEntity {
 
     url ??=
         profileData['profile_photo_url']?.toString() ??
+        profileData['profile_image_url']?.toString() ??
         profileData['avatar_url']?.toString() ??
         profileData['avatar']?.toString();
 

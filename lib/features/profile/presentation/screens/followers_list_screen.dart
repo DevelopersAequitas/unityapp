@@ -8,6 +8,9 @@ import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/shared_widgets/shared_app_bar.dart';
 import 'package:unity/widgets/peer_details_tile.dart';
 import 'package:iconsax/iconsax.dart';
+import 'package:unity/features/peers/presentation/bloc/peers_bloc.dart';
+import 'package:unity/features/peers/presentation/bloc/peers_state.dart';
+import 'package:unity/features/peers/presentation/bloc/peers_event.dart';
 
 class FollowersListScreen extends StatefulWidget {
   final String userId;
@@ -27,9 +30,16 @@ class _FollowersListScreenState extends State<FollowersListScreen> {
   @override
   void initState() {
     super.initState();
-    // Trigger fetch when the screen opens
+    // Trigger fetch when the screen opens only if not already cached
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      context.read<ProfileBloc>().add(FetchFollowersEvent(widget.userId));
+      final state = context.read<ProfileBloc>().state;
+      final hasCachedFollowers = state is ProfileSuccess &&
+          state.followers.isNotEmpty &&
+          state.profile.id == widget.userId;
+
+      if (!hasCachedFollowers) {
+        context.read<ProfileBloc>().add(FetchFollowersEvent(widget.userId));
+      }
     });
   }
 
@@ -50,7 +60,6 @@ class _FollowersListScreenState extends State<FollowersListScreen> {
         backgroundColor: Colors.transparent,
         appBar: const SharedAppBar(
           titleText: 'Followers',
-          isTransparent: true,
           useRoundedCorners: false,
         ),
         body: BlocBuilder<ProfileBloc, ProfileState>(
@@ -94,27 +103,49 @@ class _FollowersListScreenState extends State<FollowersListScreen> {
                     FetchFollowersEvent(widget.userId),
                   );
                 },
-                child: ListView.separated(
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                  itemCount: followers.length,
-                  separatorBuilder: (context, index) => const Divider(
-                    height: 16,
-                    indent: 70,
-                    color: Colors.transparent,
-                  ),
-                  itemBuilder: (context, index) {
-                    final follower = followers[index];
-                    final user = follower.user;
+                child: BlocBuilder<PeersBloc, PeersState>(
+                  builder: (context, peersState) {
+                    final followedUserIds = (peersState is PeersLoaded)
+                        ? peersState.followedUserIds
+                        : <String>{};
+                    final connections = (peersState is PeersLoaded)
+                        ? peersState.connections
+                        : [];
 
-                    return PeerDetailsTile(
-                      member: user,
-                      onTap: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) =>
-                                MemberProfileScreen(memberId: user.id),
-                          ),
+                    return ListView.separated(
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      itemCount: followers.length,
+                      separatorBuilder: (context, index) => const SizedBox.shrink(),
+                      itemBuilder: (context, index) {
+                        final follower = followers[index];
+                        final user = follower.user;
+                        final isFollowing = followedUserIds.contains(user.id);
+                        final isConnected = connections.any((c) => c.id == user.id);
+
+                        return PeerDetailsTile(
+                          member: user,
+                          isFollowing: isFollowing,
+                          isConnected: isConnected,
+                          onFollowTap: () {
+                            context.read<PeersBloc>().add(FollowPeerEvent(user.id));
+                          },
+                          onConnectTap: () {
+                            context.read<PeersBloc>().add(
+                              SyncPeerStatusLocally(memberId: user.id, status: 'pending'),
+                            );
+                            context.read<ProfileBloc>().add(ConnectUserEvent(user.id));
+                          },
+                          onTap: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) => MemberProfileScreen(
+                                  memberId: user.id,
+                                  initialIsFollowing: isFollowing,
+                                ),
+                              ),
+                            );
+                          },
                         );
                       },
                     );
