@@ -15,6 +15,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:appinio_swiper/appinio_swiper.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import 'package:unity/services/access_control_service.dart';
+import 'package:unity/widgets/subscription_bottom_sheet.dart';
 
 class MatchesScreen extends StatefulWidget {
   const MatchesScreen({super.key});
@@ -227,7 +229,15 @@ class _MatchesScreenState extends State<MatchesScreen> {
     );
   }
 
-  void _onAccept(String memberId) {
+  void _onAccept(String memberId) async {
+    await AccessControlService.refreshFromServerIfPossible();
+    if (AccessControlService.isFreePeer) {
+      if (mounted) {
+        showSubscriptionBottomSheet(context);
+      }
+      return;
+    }
+    if (!mounted) return;
     context.read<ProfileBloc>().add(ConnectUserEvent(memberId));
     context.read<PeersBloc>().add(
       SyncPeerStatusLocally(memberId: memberId, status: 'pending'),
@@ -242,7 +252,14 @@ class _MatchesScreenState extends State<MatchesScreen> {
     );
   }
 
-  void _onRemove(String memberId) {
+  void _onRemove(String memberId) async {
+    await AccessControlService.refreshFromServerIfPossible();
+    if (AccessControlService.isFreePeer) {
+      if (mounted) {
+        showSubscriptionBottomSheet(context);
+      }
+      return;
+    }
     context.read<PeersBloc>().add(DismissMatchEvent(memberId));
   }
 

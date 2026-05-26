@@ -26,8 +26,11 @@ import 'package:unity/features/collaborations/domain/usecases/get_industries_tre
 import 'package:unity/features/collaborations/domain/usecases/submit_collaboration_usecase.dart';
 import 'package:unity/features/collaborations/domain/usecases/get_collaboration_history_usecase.dart';
 import 'package:unity/features/collaborations/domain/usecases/accept_collaboration_usecase.dart';
+import 'package:unity/services/access_control_service.dart';
+import 'package:unity/widgets/subscription_bottom_sheet.dart';
 import 'package:unity/services/api_service.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+
 
 class HighlightsScreen extends StatefulWidget {
   final bool isNestedTab;
@@ -398,13 +401,22 @@ class _HighlightsScreenState extends State<HighlightsScreen> {
         icon: Icons.forum_rounded,
         title: 'Circle chat',
         gradientColors: [AppColor.primary, AppColor.primaryLight],
-        onTap: () {
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (context) => const ChatListScreen(initialIndex: 1),
-            ),
-          );
+        onTap: () async {
+          await AccessControlService.refreshFromServerIfPossible();
+          if (AccessControlService.isFreePeer) {
+            if (context.mounted) {
+              showSubscriptionBottomSheet(context);
+            }
+            return;
+          }
+          if (context.mounted) {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => const ChatListScreen(initialIndex: 1),
+              ),
+            );
+          }
         },
       ),
       HighlightDefinition(
@@ -424,13 +436,22 @@ class _HighlightsScreenState extends State<HighlightsScreen> {
         icon: Icons.link_rounded,
         title: 'Collaborations',
         gradientColors: [AppColor.primary, AppColor.primaryLight],
-        onTap: () {
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (context) => const IncompletedCollaborationsScreen(),
-            ),
-          );
+        onTap: () async {
+          await AccessControlService.refreshFromServerIfPossible();
+          if (AccessControlService.isFreePeer) {
+            if (context.mounted) {
+              showSubscriptionBottomSheet(context);
+            }
+            return;
+          }
+          if (context.mounted) {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => const IncompletedCollaborationsScreen(),
+              ),
+            );
+          }
         },
       ),
       HighlightDefinition(
@@ -456,8 +477,16 @@ class _HighlightsScreenState extends State<HighlightsScreen> {
         icon: Icons.mic_rounded,
         title: 'Become a speaker',
         gradientColors: [AppColor.primary, AppColor.primaryLight],
-        onTap: () =>
-            _launchExternalUrl('https://peersglobal.com/become-a-speaker/'),
+        onTap: () async {
+          await AccessControlService.refreshFromServerIfPossible();
+          if (AccessControlService.isFreePeer) {
+            if (context.mounted) {
+              showSubscriptionBottomSheet(context);
+            }
+            return;
+          }
+          _launchExternalUrl('https://peersglobal.com/become-a-speaker/');
+        },
       ),
       HighlightDefinition(
         icon: Icons.handshake_rounded,
@@ -478,17 +507,35 @@ class _HighlightsScreenState extends State<HighlightsScreen> {
         icon: Icons.workspace_premium_rounded,
         title: 'Leadership certificate',
         gradientColors: [AppColor.primary, AppColor.primaryLight],
-        onTap: () => _launchExternalUrl(
-          'https://peersglobal.com/leadership-certification/',
-        ),
+        onTap: () async {
+          await AccessControlService.refreshFromServerIfPossible();
+          if (AccessControlService.isFreePeer) {
+            if (context.mounted) {
+              showSubscriptionBottomSheet(context);
+            }
+            return;
+          }
+          _launchExternalUrl(
+            'https://peersglobal.com/leadership-certification/',
+          );
+        },
       ),
       HighlightDefinition(
         icon: Icons.emoji_events_rounded,
         title: 'Entrepreneur certificate',
         gradientColors: [AppColor.primary, AppColor.primaryLight],
-        onTap: () => _launchExternalUrl(
-          'https://peersglobal.com/entrepreneur-certification/',
-        ),
+        onTap: () async {
+          await AccessControlService.refreshFromServerIfPossible();
+          if (AccessControlService.isFreePeer) {
+            if (context.mounted) {
+              showSubscriptionBottomSheet(context);
+            }
+            return;
+          }
+          _launchExternalUrl(
+            'https://peersglobal.com/entrepreneur-certification/',
+          );
+        },
       ),
     ];
 

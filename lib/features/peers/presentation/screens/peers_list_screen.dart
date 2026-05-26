@@ -12,6 +12,8 @@ import 'package:unity/widgets/peer_details_tile.dart';
 import 'package:unity/features/profile/presentation/screens/member_profile_screen.dart';
 import 'package:unity/services/chat_service.dart';
 import 'package:unity/screen/chat_screen.dart';
+import 'package:unity/services/access_control_service.dart';
+import 'package:unity/widgets/subscription_bottom_sheet.dart';
 
 class PeersListScreen extends StatefulWidget {
   final String title;
@@ -342,7 +344,15 @@ class _PeersListScreenState extends State<PeersListScreen> {
                                   icon: Icons.check,
                                   color: const Color(0xFF10B981),
                                   bgColor: const Color(0xFFEFFDF5),
-                                  onTap: () {
+                                  onTap: () async {
+                                    await AccessControlService.refreshFromServerIfPossible();
+                                    if (AccessControlService.isFreePeer) {
+                                      if (context.mounted) {
+                                        await showSubscriptionBottomSheet(context);
+                                      }
+                                      return;
+                                    }
+                                    if (!context.mounted) return;
                                     setState(() {
                                       _filteredItems.remove(item);
                                     });
@@ -359,7 +369,15 @@ class _PeersListScreenState extends State<PeersListScreen> {
                                   icon: Icons.close,
                                   color: const Color(0xFFEF4444),
                                   bgColor: const Color(0xFFFFF5F5),
-                                  onTap: () {
+                                  onTap: () async {
+                                    await AccessControlService.refreshFromServerIfPossible();
+                                    if (AccessControlService.isFreePeer) {
+                                      if (context.mounted) {
+                                        await showSubscriptionBottomSheet(context);
+                                      }
+                                      return;
+                                    }
+                                    if (!context.mounted) return;
                                     setState(() {
                                       _filteredItems.remove(item);
                                     });

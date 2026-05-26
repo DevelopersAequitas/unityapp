@@ -18,6 +18,8 @@ import 'package:unity/features/profile/presentation/bloc/profile_bloc.dart';
 import 'package:unity/features/profile/presentation/bloc/profile_event.dart';
 import 'package:unity/screen/chat_screen.dart';
 import 'package:unity/services/chat_service.dart';
+import 'package:unity/services/access_control_service.dart';
+import 'package:unity/widgets/subscription_bottom_sheet.dart';
 
 class NearbyPeersList extends StatelessWidget {
   final ScrollController? scrollController;
@@ -134,7 +136,15 @@ class NearbyPeersList extends StatelessWidget {
                             : (isConnected ? 'Message' : 'Connect'),
                         onConnectTap: isPending
                             ? null
-                            : () {
+                            : () async {
+                                await AccessControlService.refreshFromServerIfPossible();
+                                if (AccessControlService.isFreePeer) {
+                                  if (context.mounted) {
+                                    await showSubscriptionBottomSheet(context);
+                                  }
+                                  return;
+                                }
+                                if (!context.mounted) return;
                                 context.read<ProfileBloc>().add(ConnectUserEvent(memberId));
                                 ScaffoldMessenger.of(context).showSnackBar(
                                   const SnackBar(content: Text('Connection request sent')),

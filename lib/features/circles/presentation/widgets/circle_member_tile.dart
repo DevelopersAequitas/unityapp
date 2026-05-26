@@ -11,6 +11,8 @@ import 'package:unity/screen/chat_screen.dart';
 import 'package:unity/services/chat_service.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/widgets/user_status_avatar.dart';
+import 'package:unity/services/access_control_service.dart';
+import 'package:unity/widgets/subscription_bottom_sheet.dart';
 
 class CircleMemberTile extends StatelessWidget {
   final CircleMemberEntity member;
@@ -175,10 +177,18 @@ class CircleMemberTile extends StatelessWidget {
                           bgColor: const Color(0xFFEFF6FF),
                           onTap: isPending
                               ? null
-                              : () {
+                              : () async {
                                   if (isConnected) {
                                     _openChat(context, member.id);
                                   } else {
+                                    await AccessControlService.refreshFromServerIfPossible();
+                                    if (AccessControlService.isFreePeer) {
+                                      if (context.mounted) {
+                                        await showSubscriptionBottomSheet(context);
+                                      }
+                                      return;
+                                    }
+                                    if (!context.mounted) return;
                                     context.read<ProfileBloc>().add(
                                       ConnectUserEvent(member.id),
                                     );
