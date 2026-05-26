@@ -23,6 +23,8 @@ import 'package:unity/utils/media_url_utils.dart';
 import 'package:unity/features/profile/presentation/screens/profile_screen.dart';
 import 'package:unity/features/leaderboard/presentation/screens/leaderboard_screen.dart';
 import 'package:unity/features/geo_nearby/presentation/screens/geo_nearby_screen.dart';
+import 'package:unity/services/access_control_service.dart';
+import 'package:unity/widgets/subscription_bottom_sheet.dart';
 
 enum PeersViewType { discover, connections, requests }
 
@@ -454,7 +456,15 @@ class _MyPeersScreenState extends State<MyPeersScreen> {
         _buildActionCard(
           icon: Iconsax.location,
           label: 'Near Me',
-          onTap: () {
+          onTap: () async {
+            await AccessControlService.refreshFromServerIfPossible();
+            if (AccessControlService.isFreePeer) {
+              if (context.mounted) {
+                await showSubscriptionBottomSheet(context);
+              }
+              return;
+            }
+            if (!context.mounted) return;
             Navigator.push(
               context,
               MaterialPageRoute(builder: (context) => const GeoNearbyScreen()),
@@ -755,7 +765,15 @@ class _MyPeersScreenState extends State<MyPeersScreen> {
               : (isConnected ? 'Message' : 'Connect'),
           onConnectTap: isPending
               ? null
-              : () {
+              : () async {
+                  await AccessControlService.refreshFromServerIfPossible();
+                  if (AccessControlService.isFreePeer) {
+                    if (context.mounted) {
+                      await showSubscriptionBottomSheet(context);
+                    }
+                    return;
+                  }
+                  if (!context.mounted) return;
                   context.read<ProfileBloc>().add(ConnectUserEvent(memberId));
                   ScaffoldMessenger.of(context).showSnackBar(
                     const SnackBar(content: Text('Connection request sent')),

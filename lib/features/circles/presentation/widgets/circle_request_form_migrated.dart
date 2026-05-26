@@ -10,6 +10,8 @@ import '../bloc/circle_join_request_bloc.dart';
 import '../bloc/circles_bloc.dart';
 import '../bloc/circles_state.dart';
 import '../../domain/entities/circle_entity.dart';
+import 'package:unity/services/access_control_service.dart';
+import 'package:unity/widgets/subscription_bottom_sheet.dart';
 
 class CircleRequestFormMigrated extends StatefulWidget {
   final double Function(double) scaleFor;
@@ -90,11 +92,21 @@ class _CircleRequestFormMigratedState extends State<CircleRequestFormMigrated> {
                     return TextFormField(
                       controller: _typeAheadController,
                       readOnly: true,
-                      onTap: () => _showCircleSelectionBottomSheet(
-                        context,
-                        allCircles,
-                        userCity,
-                      ),
+                      onTap: () async {
+                        await AccessControlService.refreshFromServerIfPossible();
+                        if (AccessControlService.isFreePeer) {
+                          if (context.mounted) {
+                            showSubscriptionBottomSheet(context);
+                          }
+                          return;
+                        }
+                        if (!context.mounted) return;
+                        _showCircleSelectionBottomSheet(
+                          context,
+                          allCircles,
+                          userCity,
+                        );
+                      },
                       decoration: _inputDecoration(
                         'Select a Circle...',
                       ).copyWith(
@@ -150,7 +162,15 @@ class _CircleRequestFormMigratedState extends State<CircleRequestFormMigrated> {
                       ? const Center(child: CircularProgressIndicator())
                       : PrimaryPillButton(
                           label: 'Submit Request',
-                          onPressed: () {
+                          onPressed: () async {
+                            await AccessControlService.refreshFromServerIfPossible();
+                            if (AccessControlService.isFreePeer) {
+                              if (context.mounted) {
+                                await showSubscriptionBottomSheet(context);
+                              }
+                              return;
+                            }
+                            if (!context.mounted) return;
                             if (_formKey.currentState!.validate()) {
                               context.read<CircleJoinRequestBloc>().add(
                                 SubmitJoinRequestEvent(_reasonController.text),

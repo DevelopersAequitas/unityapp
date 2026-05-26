@@ -6,6 +6,8 @@ import 'package:unity/models/circle_model.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/widgets/shimmer_widget.dart';
+import 'package:unity/services/access_control_service.dart';
+import 'package:unity/widgets/subscription_bottom_sheet.dart';
 
 class LeadershipCircleListScreen extends StatelessWidget {
   const LeadershipCircleListScreen({super.key});
@@ -28,6 +30,57 @@ class LeadershipCircleListScreen extends StatelessWidget {
           }
           return const SizedBox.shrink();
         },
+      ),
+    );
+  }
+
+  Widget _buildFreePeerPremiumState(BuildContext context) {
+    return Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(24),
+            decoration: BoxDecoration(
+              color: AppColor.primary.withValues(alpha: 0.05),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(
+              Icons.lock_person_rounded,
+              size: 64,
+              color: AppColor.primary.withValues(alpha: 0.5),
+            ),
+          ),
+          const SizedBox(height: 24),
+          Text('Leaders Chat Locked', style: AppTypography.bodyLarge.semiBold),
+          const SizedBox(height: 8),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 48),
+            child: Text(
+              'Leaders Chat is a premium feature. Please upgrade your membership to access it.',
+              textAlign: TextAlign.center,
+              style: AppTypography.bodyMedium.withColor(AppColor.textSecondary),
+            ),
+          ),
+          const SizedBox(height: 24),
+          ElevatedButton(
+            onPressed: () async {
+              await AccessControlService.refreshFromServerIfPossible();
+              if (context.mounted) {
+                showSubscriptionBottomSheet(context);
+              }
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColor.primary,
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+            ),
+            child: const Text('Upgrade Now'),
+          ),
+        ],
       ),
     );
   }
@@ -172,13 +225,22 @@ class _LeadershipCircleItem extends StatelessWidget {
         color: AppColor.textSecondary,
         size: 16,
       ),
-      onTap: () {
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (context) => LeadershipChatScreen(circle: circle),
-          ),
-        );
+      onTap: () async {
+        await AccessControlService.refreshFromServerIfPossible();
+        if (AccessControlService.isFreePeer) {
+          if (context.mounted) {
+            showSubscriptionBottomSheet(context);
+          }
+          return;
+        }
+        if (context.mounted) {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => LeadershipChatScreen(circle: circle),
+            ),
+          );
+        }
       },
     );
   }

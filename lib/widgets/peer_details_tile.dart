@@ -4,6 +4,7 @@ import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/models/profile_match_model.dart';
 import 'package:unity/utils/media_url_utils.dart';
 import 'package:unity/services/chat_service.dart';
+import 'package:unity/services/access_control_service.dart';
 import 'package:unity/screen/chat_screen.dart';
 
 class PeerDetailsTile extends StatefulWidget {
@@ -319,6 +320,10 @@ class _PeerDetailsTileState extends State<PeerDetailsTile> {
                               : (_isPending
                                     ? null
                                     : () {
+                                        if (AccessControlService.isFreePeer) {
+                                          widget.onConnectTap?.call();
+                                          return;
+                                        }
                                         setState(() {
                                           _isPending = true;
                                         });

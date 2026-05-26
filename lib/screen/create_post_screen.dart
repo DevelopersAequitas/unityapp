@@ -14,6 +14,8 @@ import 'package:unity/bloc/post_feed/post_feed_bloc.dart';
 import 'package:unity/bloc/post_feed/post_feed_event.dart';
 import 'package:unity/shared_widgets/shared_app_bar.dart';
 import 'package:unity/services/firebase_analytics_service.dart';
+import 'package:unity/services/access_control_service.dart';
+import 'package:unity/widgets/subscription_bottom_sheet.dart';
 
 class CreatePostScreen extends StatefulWidget {
   const CreatePostScreen({super.key});
@@ -506,6 +508,14 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
   }
 
   Future<void> _createPost() async {
+    await AccessControlService.refreshFromServerIfPossible();
+    if (AccessControlService.isFreePeer) {
+      if (mounted) {
+        showSubscriptionBottomSheet(context);
+      }
+      return;
+    }
+
     // Get content directly from the text field controller
     // This is the "What's on your mind?" text field value
     final contentText = _textController.text.trim();

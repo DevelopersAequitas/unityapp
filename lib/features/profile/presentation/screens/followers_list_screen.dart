@@ -11,6 +11,8 @@ import 'package:iconsax/iconsax.dart';
 import 'package:unity/features/peers/presentation/bloc/peers_bloc.dart';
 import 'package:unity/features/peers/presentation/bloc/peers_state.dart';
 import 'package:unity/features/peers/presentation/bloc/peers_event.dart';
+import 'package:unity/services/access_control_service.dart';
+import 'package:unity/widgets/subscription_bottom_sheet.dart';
 
 class FollowersListScreen extends StatefulWidget {
   final String userId;
@@ -129,7 +131,15 @@ class _FollowersListScreenState extends State<FollowersListScreen> {
                           onFollowTap: () {
                             context.read<PeersBloc>().add(FollowPeerEvent(user.id));
                           },
-                          onConnectTap: () {
+                          onConnectTap: () async {
+                            await AccessControlService.refreshFromServerIfPossible();
+                            if (AccessControlService.isFreePeer) {
+                              if (context.mounted) {
+                                await showSubscriptionBottomSheet(context);
+                              }
+                              return;
+                            }
+                            if (!context.mounted) return;
                             context.read<PeersBloc>().add(
                               SyncPeerStatusLocally(memberId: user.id, status: 'pending'),
                             );
