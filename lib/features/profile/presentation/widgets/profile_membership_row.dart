@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:unity/shared_widgets/primary_pill_button.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:intl/intl.dart';
@@ -17,7 +18,7 @@ class ProfileMembershipRow extends StatelessWidget {
   });
 
   bool get isExpired {
-    if (profile.membershipStatus == 'expired') return true;
+    if (profile.membershipStatus?.toLowerCase() == 'expired') return true;
     if (profile.membershipEndsAt != null &&
         profile.membershipEndsAt!.isBefore(DateTime.now())) {
       return true;
@@ -26,8 +27,21 @@ class ProfileMembershipRow extends StatelessWidget {
   }
 
   bool get isFree {
-    final status = profile.membershipStatus;
-    return status != 'member';
+    final status = profile.membershipStatus?.toLowerCase();
+    return status != 'member' && status != 'active';
+  }
+
+  String _formatMembershipStatus(String? status) {
+    if (status == null || status.trim().isEmpty) return 'Free Pee';
+    if (status.toLowerCase() == 'free_peer') return 'Free Peer';
+
+    return status
+        .split('_')
+        .map((word) {
+          if (word.isEmpty) return word;
+          return word[0].toUpperCase() + word.substring(1).toLowerCase();
+        })
+        .join(' ');
   }
 
   @override
@@ -37,10 +51,21 @@ class ProfileMembershipRow extends StatelessWidget {
         profile.membershipStartsAt != null || profile.membershipEndsAt != null;
     final showRenewButton =
         profile.isOwnProfile && (isExpired || isFree) && onRenewPressed != null;
-    final isNewUser = profile.membershipStatus != 'expired';
-    final buttonLabel = isNewUser ? 'Upgrade' : 'Renew';
-    final buttonIcon = isNewUser ? Icons.rocket_launch_rounded : Icons.refresh_rounded;
-    final buttonColor = isNewUser ? Colors.amber.shade700 : Colors.green.shade600;
+
+    bool isUpgrade = true;
+    if (profile.membershipStartsAt != null &&
+        profile.membershipEndsAt != null) {
+      final difference = profile.membershipEndsAt!
+          .difference(profile.membershipStartsAt!)
+          .inDays;
+      if (difference > 3) {
+        isUpgrade = false;
+      }
+    } else if (profile.membershipStatus?.toLowerCase() == 'expired') {
+      isUpgrade = false;
+    }
+
+    final buttonLabel = isUpgrade ? 'Upgrade' : 'Renew';
 
     return Container(
       padding: EdgeInsets.symmetric(
@@ -72,7 +97,7 @@ class ProfileMembershipRow extends StatelessWidget {
                         style: TextStyle(color: AppColor.textSecondary),
                       ),
                       TextSpan(
-                        text: profile.membershipStatus ?? 'Only unity peer',
+                        text: _formatMembershipStatus(profile.membershipStatus),
                         style: TextStyle(
                           color: isExpired
                               ? Colors.red.shade600
@@ -87,18 +112,28 @@ class ProfileMembershipRow extends StatelessWidget {
               ),
               if (showRenewButton) ...[
                 SizedBox(width: scaleFor(12)),
-                ElevatedButton.icon(
-                  onPressed: onRenewPressed,
-                  icon: Icon(buttonIcon, size: 16),
-                  label: Text(buttonLabel),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: buttonColor,
-                    foregroundColor: Colors.white,
-                    padding: EdgeInsets.symmetric(
-                      horizontal: scaleFor(12),
-                      vertical: scaleFor(8),
-                    ),
+                // PrimaryPillButton(
+                //   onPressed: onRenewPressed,
+
+                //   label: buttonLabel,
+                // ),
+                PrimaryPillButton(
+                  label: buttonLabel.toUpperCase(),
+                  elevation: 0,
+                  onPressed: () => onRenewPressed,
+                  borderRadius: 20.0,
+                  height: 28.0,
+                  minWidth: 80.0,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 4,
                   ),
+                  textStyle: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                  ),
+                  // isAnimated: true,
                 ),
               ],
             ],

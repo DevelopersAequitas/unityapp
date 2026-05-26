@@ -20,7 +20,12 @@ class HomeMembershipBanner extends StatefulWidget {
 
 class _HomeMembershipBannerState extends State<HomeMembershipBanner> {
   bool get isExpired {
-    if (widget.profile.membershipStatus == 'expired') return true;
+    if (widget.profile.membershipEndsAt != null &&
+        widget.profile.membershipEndsAt!.isAfter(DateTime.now())) {
+      return false;
+    }
+    if (widget.profile.membershipStatus?.toLowerCase() == 'expired')
+      return true;
     if (widget.profile.membershipEndsAt != null &&
         widget.profile.membershipEndsAt!.isBefore(DateTime.now())) {
       return true;
@@ -29,8 +34,12 @@ class _HomeMembershipBannerState extends State<HomeMembershipBanner> {
   }
 
   bool get isFree {
-    final status = widget.profile.membershipStatus;
-    return status != 'member';
+    if (widget.profile.membershipEndsAt != null &&
+        widget.profile.membershipEndsAt!.isAfter(DateTime.now())) {
+      return false;
+    }
+    final status = widget.profile.membershipStatus?.toLowerCase();
+    return status != 'member' && status != 'active';
   }
 
   bool get isNewUser {
@@ -60,9 +69,22 @@ class _HomeMembershipBannerState extends State<HomeMembershipBanner> {
 
     // Theme values (Unified to primary color and white card styling)
     const Color accentColor = AppColor.primary;
-    final String bannerTitle = 'The Magic Starts Here';
-    final String bannerBadge = isNewUser ? 'UPGRADE' : 'RENEW';
-    final String descriptionText = isNewUser
+
+    bool isUpgrade = true;
+    if (widget.profile.membershipStartsAt != null &&
+        widget.profile.membershipEndsAt != null) {
+      final difference = widget.profile.membershipEndsAt!
+          .difference(widget.profile.membershipStartsAt!)
+          .inDays;
+      if (difference > 3) {
+        isUpgrade = false;
+      }
+    } else if (widget.profile.membershipStatus?.toLowerCase() == 'expired') {
+      isUpgrade = false;
+    }
+
+    final String bannerBadge = isUpgrade ? 'UPGRADE' : 'RENEW';
+    final String descriptionText = isUpgrade
         ? 'Upgrade Now to unlock all premium features.'
         : 'Renew Now to unlock all premium features.';
 
@@ -91,142 +113,73 @@ class _HomeMembershipBannerState extends State<HomeMembershipBanner> {
         ),
         clipBehavior: Clip.antiAlias,
         child: IntrinsicHeight(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  // Vertical primary brand accent bar on the left edge as a beautiful gradient
-                  Container(
-                    width: 4.5,
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [
-                          accentColor.withValues(alpha: 0.8),
-                          accentColor,
-                        ],
-                      ),
-                    ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // Vertical primary brand accent bar on the left edge as a beautiful gradient
+              Container(
+                width: 4.5,
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [accentColor.withValues(alpha: 0.8), accentColor],
                   ),
-                  Expanded(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 16.0,
-                        vertical: 14.0,
-                      ),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          // Header Row: Gradient-styled Title on left, Action button on right
-                          Row(
-                            children: [
-                              Expanded(
-                                child: ShaderMask(
-                                  shaderCallback: (bounds) => const LinearGradient(
-                                    colors: [
-                                      AppColor.primary,
-                                      AppColor.primaryLight,
-                                    ],
-                                  ).createShader(bounds),
-                                  child: Text(
-                                    bannerTitle,
-                                    style: AppTypography.title.copyWith(
-                                      color: Colors.white, // Required for ShaderMask
-                                      fontWeight: FontWeight.w900, // Premium ultra-bold banner typography
-                                      fontSize: 16.5, // Perfect premium font size
-                                      letterSpacing: 0.1,
-                                    ),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(width: 12),
-                              // Premium PrimaryPillButton with smooth shimmer
-                              PrimaryPillButton(
-                                label: bannerBadge,
-                                onPressed: () => _onActionPressed(context),
-                                borderRadius: 20.0,
-                                height: 28.0,
-                                minWidth: 80.0,
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 14,
-                                  vertical: 4,
-                                ),
-                                textStyle: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 11.5,
-                                  fontWeight: FontWeight.w800,
-                                  letterSpacing: 0.6,
-                                ),
-                                isAnimated: true, // Eye-catching pulse & shimmer animation
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 12),
-                          // Subtitle Description in a beautifully highlighted soft capsule box
-                          Container(
-                            width: double.infinity,
-                            padding: const EdgeInsets.all(12.0),
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(12.0),
-                              border: Border.all(
-                                color: accentColor.withValues(alpha: 0.08),
-                                width: 1.0,
-                              ),
-                              gradient: LinearGradient(
-                                begin: Alignment.topLeft,
-                                end: Alignment.bottomRight,
-                                colors: [
-                                  accentColor.withValues(alpha: 0.06),
-                                  accentColor.withValues(alpha: 0.01),
-                                ],
-                              ),
-                            ),
-                            child: Row(
-                              children: [
-                                Container(
-                                  padding: const EdgeInsets.all(5),
-                                  decoration: BoxDecoration(
-                                    color: Colors.white,
-                                    shape: BoxShape.circle,
-                                    boxShadow: [
-                                      BoxShadow(
-                                        color: accentColor.withValues(alpha: 0.08),
-                                        blurRadius: 4,
-                                        offset: const Offset(0, 1),
-                                      ),
-                                    ],
-                                  ),
-                                  child: const Icon(
-                                    Icons.stars_rounded,
-                                    color: accentColor,
-                                    size: 14,
-                                  ),
-                                ),
-                                const SizedBox(width: 10),
-                                Expanded(
-                                  child: Text(
-                                    descriptionText,
-                                    style: AppTypography.body.copyWith(
-                                      color: AppColor.textPrimary, // Premium rich text
-                                      fontSize: 13.0,
-                                      fontWeight: FontWeight.w600,
-                                      height: 1.3,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
+                ),
               ),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16.0,
+                    vertical: 14.0,
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // Header Row: Gradient-styled Title on left, Action button on right
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              descriptionText,
+                              style: AppTypography.body.copyWith(
+                                color:
+                                    AppColor.textPrimary, // Premium rich text
+                                fontSize: 13.0,
+                                fontWeight: FontWeight.w600,
+                                height: 1.3,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          // Premium PrimaryPillButton with smooth shimmer
+                          PrimaryPillButton(
+                            label: bannerBadge,
+                            elevation: 0,
+                            onPressed: () => _onActionPressed(context),
+                            borderRadius: 20.0,
+                            height: 28.0,
+                            minWidth: 80.0,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 4,
+                            ),
+                            textStyle: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w500,
+                            ),
+                            // isAnimated: true,
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
