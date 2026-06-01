@@ -2,7 +2,8 @@ class ApiEndpoints {
   ApiEndpoints._();
 
   static const String baseUrl = 'https://peersunity.com/api/v1';
-  static const String googleMapsApiKey = 'AIzaSyA8U8rrNjyb8mESEltLkwXysxUXn6gVPQ4';
+  static const String googleMapsApiKey =
+      'AIzaSyA8U8rrNjyb8mESEltLkwXysxUXn6gVPQ4';
 
   // Auth
   static const String login = '/login';
@@ -21,7 +22,8 @@ class ApiEndpoints {
 
   // Follow
   static String followUser(String userId) => '/users/$userId/follow';
-  static String userFollowersCount(String userId) => '/users/$userId/followers/count';
+  static String userFollowersCount(String userId) =>
+      '/users/$userId/followers/count';
   static const String myFollowing = '/me/following';
   static const String myFollowers = '/me/followers';
 
@@ -80,7 +82,7 @@ class ApiEndpoints {
   static const String collaborations = '/collaborations';
   static const String collaborationHistory = '/collaborations/history';
   static String acceptCollaboration(String id) => '/collaborations/$id/accept';
-  
+
   // Support endpoints
   static const String support = '/support';
   static const String adminSupportTickets = '/admin/support-tickets';
@@ -91,11 +93,17 @@ class ApiEndpoints {
 
   // P2P Meetings
   static const String p2pMeetings = '/activities/p2p-meetings';
-  static String p2pMeetingsWithFilter(String filter) => '/activities/p2p-meetings?filter=$filter';
+  static String p2pMeetingsWithFilter(String filter) =>
+      '/activities/p2p-meetings?filter=$filter';
 
   // Testimonials
   static const String testimonials = '/activities/testimonials';
-  static String testimonialsWithFilter(String filter) => '/activities/testimonials?filter=$filter';
+  static String testimonialsWithFilter(String filter) =>
+      '/activities/testimonials?filter=$filter';
+
+  // Events
+  static const String events = '/events';
+  static String registerEvent(String occurrenceId) => '/events/$occurrenceId/register';
 
   // Contact Posts
   static const String contactPosts = '/contact-posts';

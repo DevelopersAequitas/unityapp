@@ -72,7 +72,7 @@ class JoinOnlineScreen extends StatelessWidget {
                       ),
                       const SizedBox(width: 8),
                       Text(
-                        '${_formatDate(event.date)}, ${event.time} EST',
+                        '${_formatDate(event.startAt)}, ${event.displayTime} EST',
                         style: AppTypography.body.withColor(
                           Colors.grey.shade700,
                         ),

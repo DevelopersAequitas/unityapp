@@ -35,18 +35,13 @@ class _RSVPScreenState extends State<RSVPScreen> {
               width: double.infinity,
               decoration: BoxDecoration(
                 color: Colors.grey.shade200,
-                image: widget.event.imageUrl != null
-                    ? DecorationImage(
-                        image: AssetImage(widget.event.imageUrl!),
-                        fit: BoxFit.cover,
-                      )
-                    : null,
+                image: DecorationImage(
+                  image: widget.event.resolvedImageUrl.startsWith('http')
+                      ? NetworkImage(widget.event.resolvedImageUrl) as ImageProvider
+                      : AssetImage(widget.event.resolvedImageUrl),
+                  fit: BoxFit.cover,
+                ),
               ),
-              child: widget.event.imageUrl == null
-                  ? const Center(
-                      child: Icon(Icons.event, size: 64, color: Colors.grey),
-                    )
-                  : null,
             ),
 
             Padding(
@@ -74,7 +69,7 @@ class _RSVPScreenState extends State<RSVPScreen> {
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
-                          '${_formatDate(widget.event.date)} | ${widget.event.time}',
+                          '${_formatDate(widget.event.startAt)} | ${widget.event.displayTime}',
                           style: AppTypography.body.withColor(
                             Colors.grey.shade700,
                           ),
@@ -93,7 +88,7 @@ class _RSVPScreenState extends State<RSVPScreen> {
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
-                          widget.event.address ?? widget.event.location,
+                          widget.event.locationText ?? widget.event.location?.text ?? (widget.event.mode?.toLowerCase() == 'online' ? 'Online' : 'In-Person'),
                           style: AppTypography.body.withColor(
                             Colors.grey.shade700,
                           ),

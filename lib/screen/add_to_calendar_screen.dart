@@ -76,7 +76,7 @@ class _AddToCalendarScreenState extends State<AddToCalendarScreen> {
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          '${_formatDate(widget.event.date)}, ${widget.event.time}',
+                          '${_formatDate(widget.event.startAt)}, ${widget.event.displayTime}',
                           style: AppTypography.bodyMedium.withColor(
                             Colors.grey.shade600,
                           ),

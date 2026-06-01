@@ -126,6 +126,9 @@ import 'package:unity/features/peers/data/repositories_impl/peers_repository_imp
 import 'package:unity/features/peers/domain/usecases/get_current_user_id_usecase.dart';
 import 'package:unity/features/peers/domain/usecases/get_following_user_ids_usecase.dart';
 import 'package:unity/services/peer_service.dart';
+import 'package:unity/features/peers/presentation/bloc/events/event_bloc.dart';
+import 'package:unity/features/peers/presentation/bloc/events/event_event.dart';
+import 'package:unity/services/event_service.dart';
 
 /// All application-level [BlocProvider]s in one place.
 ///
@@ -363,6 +366,11 @@ List<BlocProvider> get appBlocProviders => [
         ),
       )..add(const LoadPeersData());
     },
+  ),
+  BlocProvider<EventBloc>(
+    create: (context) => EventBloc(
+      eventService: EventService(),
+    )..add(const FetchEventsEvent(forceRefresh: true)),
   ),
   BlocProvider<FeedbackBloc>(
     create: (context) {
