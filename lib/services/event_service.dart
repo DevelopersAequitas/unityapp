@@ -8,16 +8,19 @@ class EventService {
   final ApiService _apiService;
 
   EventService({ApiService? apiService})
-      : _apiService = apiService ?? ApiService();
+    : _apiService = apiService ?? ApiService();
 
   /// Fetches paginated events list from `/events` endpoint.
-  /// 
+  ///
   /// Returns a Map with keys:
   /// - `success`: boolean
   /// - `message`: status/error message
   /// - `events`: List of parsed [EventModel] objects
   /// - `pagination`: Pagination metadata (page, last_page, per_page, total)
-  Future<Map<String, dynamic>> fetchEvents({int page = 1, int perPage = 20}) async {
+  Future<Map<String, dynamic>> fetchEvents({
+    int page = 1,
+    int perPage = 20,
+  }) async {
     try {
       final response = await _apiService.get(
         '${ApiEndpoints.events}?page=$page&per_page=$perPage',
@@ -61,20 +64,24 @@ class EventService {
       debugPrint('EventService fetchEvents error: $e');
       return {
         'success': false,
-        'message': 'Failed to fetch events. Please check your network and try again.',
+        'message':
+            'Failed to fetch events. Please check your network and try again.',
         'events': <EventModel>[],
         'pagination': {},
       };
     }
   }
 
-  /// Registers/RSVPs the user for an event using `/events/{occurrence_id}/register`.
-  /// 
+  /// Registers/RSVPs the user for an event using `/events/{event_id}/occurrences/{occurrence_id}/register`.
+  ///
   /// Returns a Map of the API response JSON.
-  Future<Map<String, dynamic>> registerForEvent(String occurrenceId) async {
+  Future<Map<String, dynamic>> registerForEvent(
+    String eventId,
+    String occurrenceId,
+  ) async {
     try {
       final response = await _apiService.post(
-        ApiEndpoints.registerEvent(occurrenceId),
+        '/events/$eventId/occurrences/$occurrenceId/register',
         requiresAuth: true,
       );
 
@@ -83,10 +90,7 @@ class EventService {
         return decoded;
       } else {
         final errorMsg = _apiService.extractErrorMessage(response);
-        return {
-          'success': false,
-          'message': errorMsg,
-        };
+        return {'success': false, 'message': errorMsg};
       }
     } catch (e) {
       debugPrint('EventService registerForEvent error: $e');
@@ -97,11 +101,77 @@ class EventService {
     }
   }
 
-  /// Registers the user as a visitor/unity peer for an event using `/events/{event_id}/occurrences/{occurrence_id}/visitor-register-as-user`.
-  Future<Map<String, dynamic>> registerAsVisitorUser(String eventId, String occurrenceId) async {
+  /// Submits a registration request for an event using `/events/{event_id}/occurrences/{occurrence_id}/registration-request`.
+  Future<Map<String, dynamic>> requestRegistrationForEvent(
+    String eventId,
+    String occurrenceId, {
+    String? requestReason,
+  }) async {
     try {
       final response = await _apiService.post(
-        '/events/$eventId/occurrences/$occurrenceId/visitor-register-as-user',
+        '/events/$eventId/occurrences/$occurrenceId/registration-request',
+        body: {
+          'request_reason': requestReason != null && requestReason.trim().isNotEmpty
+              ? requestReason.trim()
+              : 'I want to attend this event as a cross-circle member.',
+        },
+        requiresAuth: true,
+      );
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        final decoded = jsonDecode(response.body) as Map<String, dynamic>;
+        return decoded;
+      } else {
+        final errorMsg = _apiService.extractErrorMessage(response);
+        return {'success': false, 'message': errorMsg};
+      }
+    } catch (e) {
+      debugPrint('EventService requestRegistrationForEvent error: $e');
+      return {
+        'success': false,
+        'message': 'Failed to submit registration request. Please try again.',
+      };
+    }
+  }
+
+  /// Registers the user as a visitor/unity peer for an event.
+  /// Standardized to call the proper register endpoint: `/events/{event_id}/occurrences/{occurrence_id}/register`.
+  Future<Map<String, dynamic>> registerAsVisitorUser(
+    String eventId,
+    String occurrenceId,
+  ) async {
+    return registerForEvent(eventId, occurrenceId);
+  }
+
+  /// Fetches the user's registrations from `/events/my-registrations`.
+  Future<Map<String, dynamic>> fetchMyRegistrations() async {
+    try {
+      final response = await _apiService.get(
+        '/events/my-registrations',
+        requiresAuth: true,
+      );
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        final decoded = jsonDecode(response.body) as Map<String, dynamic>;
+        return decoded;
+      } else {
+        final errorMsg = _apiService.extractErrorMessage(response);
+        return {'success': false, 'message': errorMsg};
+      }
+    } catch (e) {
+      debugPrint('EventService fetchMyRegistrations error: $e');
+      return {
+        'success': false,
+        'message': 'Failed to load registrations. Please try again.',
+      };
+    }
+  }
+
+  /// Fetches the user's registration requests from `/events/registration-requests/my`.
+  Future<Map<String, dynamic>> fetchMyRegistrationRequests() async {
+    try {
+      final response = await _apiService.get(
+        '/events/registration-requests/my',
         requiresAuth: true,
       );
 
@@ -116,10 +186,10 @@ class EventService {
         };
       }
     } catch (e) {
-      debugPrint('EventService registerAsVisitorUser error: $e');
+      debugPrint('EventService fetchMyRegistrationRequests error: $e');
       return {
         'success': false,
-        'message': 'Failed to submit visitor registration. Please try again.',
+        'message': 'Failed to load registration requests. Please try again.',
       };
     }
   }

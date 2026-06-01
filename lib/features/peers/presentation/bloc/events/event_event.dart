@@ -19,9 +19,16 @@ class FetchEventsEvent extends EventBlocEvent {
 class RegisterForEventEvent extends EventBlocEvent {
   final String occurrenceId;
   final String? eventId;
+  final bool isCrossCircle;
+  final String? requestReason;
 
-  const RegisterForEventEvent({required this.occurrenceId, this.eventId});
+  const RegisterForEventEvent({
+    required this.occurrenceId,
+    this.eventId,
+    this.isCrossCircle = false,
+    this.requestReason,
+  });
 
   @override
-  List<Object?> get props => [occurrenceId, eventId];
+  List<Object?> get props => [occurrenceId, eventId, isCrossCircle, requestReason];
 }

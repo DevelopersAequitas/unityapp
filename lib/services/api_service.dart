@@ -234,8 +234,30 @@ class ApiService {
   /// Returns a user-friendly error message.
   String extractErrorMessage(http.Response response) {
     try {
-      if (response.statusCode == 401 || response.statusCode == 403) {
+      if (response.statusCode == 401) {
         return 'Please login again to continue';
+      }
+
+      // Check if response is HTML (error page)
+      final isHtml = _isHtmlResponse(response.body);
+
+      // Try to parse JSON first (handles 403, 422, etc. with custom messages)
+      if (!isHtml) {
+        try {
+          final data = jsonDecode(response.body);
+          if (data is Map<String, dynamic>) {
+            final rawMsg = data['message'] ?? 
+                           data['error'] ?? 
+                           data['errors']?.toString();
+            if (rawMsg != null) {
+              return _cleanTechnicalErrorMessage(rawMsg.toString());
+            }
+          }
+        } catch (_) {}
+      }
+
+      if (response.statusCode == 403) {
+        return 'Access denied. You do not have permission to perform this action.';
       }
       if (response.statusCode == 404) {
         return 'Service temporarily unavailable. Please try again later.';
@@ -243,23 +265,8 @@ class ApiService {
       if (response.statusCode >= 500) {
         return 'Server error. Please try again later.';
       }
-
-      // Check if response is HTML (error page)
-      if (_isHtmlResponse(response.body)) {
+      if (isHtml) {
         return 'Server error. Please try again later.';
-      }
-
-      // Try to parse as JSON
-      final data = jsonDecode(response.body);
-      
-      // Try different common error message fields
-      if (data is Map<String, dynamic>) {
-        final rawMsg = data['message'] ?? 
-                       data['error'] ?? 
-                       data['errors']?.toString();
-        if (rawMsg != null) {
-          return _cleanTechnicalErrorMessage(rawMsg.toString());
-        }
       }
       
       return 'An error occurred. Please try again.';

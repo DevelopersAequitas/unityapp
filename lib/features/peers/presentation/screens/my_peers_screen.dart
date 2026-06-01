@@ -530,9 +530,7 @@ class _MyPeersScreenState extends State<MyPeersScreen> {
           onTap: () {
             Navigator.push(
               context,
-              MaterialPageRoute(
-                builder: (context) => const EventsScreen(),
-              ),
+              MaterialPageRoute(builder: (context) => const EventsScreen()),
             );
           },
         ),

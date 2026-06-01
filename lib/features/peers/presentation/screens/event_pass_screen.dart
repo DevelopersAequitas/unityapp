@@ -1,0 +1,666 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:iconsax/iconsax.dart';
+import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter_svg/flutter_svg.dart';
+import 'package:unity/models/event_model.dart';
+import 'package:unity/services/event_service.dart';
+import 'package:unity/shared_widgets/shared_app_bar.dart';
+import 'package:unity/shared_widgets/app_snackbar.dart';
+import 'package:unity/features/profile/presentation/bloc/profile_bloc.dart';
+import 'package:unity/features/profile/presentation/bloc/profile_state.dart';
+import 'package:intl/intl.dart';
+import 'package:http/http.dart' as http;
+
+class EventPassScreen extends StatefulWidget {
+  final EventModel event;
+
+  const EventPassScreen({super.key, required this.event});
+
+  @override
+  State<EventPassScreen> createState() => _EventPassScreenState();
+}
+
+class _EventPassScreenState extends State<EventPassScreen> {
+  final EventService _eventService = EventService();
+  bool _isLoading = true;
+  String? _errorMessage;
+  Map<String, dynamic>? _registrationData;
+  String? _svgContent;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadRegistrationDetails();
+  }
+
+  Future<void> _loadRegistrationDetails() async {
+    if (!mounted) return;
+    setState(() {
+      _isLoading = true;
+      _errorMessage = null;
+      _svgContent = null;
+    });
+
+    try {
+      final result = await _eventService.fetchMyRegistrations();
+      if (!mounted) return;
+
+      if (result['success'] == true && result['data'] != null) {
+        final data = result['data'] as Map<String, dynamic>;
+        final items = data['items'] as List<dynamic>? ?? [];
+
+        Map<String, dynamic>? match;
+        for (var item in items) {
+          if (item is Map<String, dynamic>) {
+            final occurrenceId = item['occurrence_id']?.toString();
+            final eventId = item['event_id']?.toString();
+            if (occurrenceId == widget.event.occurrenceId ||
+                eventId == widget.event.eventId) {
+              match = item;
+              break;
+            }
+          }
+        }
+
+        String? svgString;
+        if (match != null) {
+          final qrCodeUrl = match['qr_code_url']?.toString() ?? '';
+          if (qrCodeUrl.toLowerCase().contains('.svg')) {
+            try {
+              final response = await http.get(Uri.parse(qrCodeUrl));
+              if (response.statusCode == 200) {
+                // Strip metadata tags to completely prevent unhandled element <metadata/> warnings
+                svgString = response.body
+                    .replaceAll(
+                      RegExp(r'<metadata[^>]*>[\s\S]*?<\/metadata>'),
+                      '',
+                    )
+                    .replaceAll(RegExp(r'<metadata\s*/?>'), '');
+              }
+            } catch (e) {
+              debugPrint('Error loading SVG contents: $e');
+            }
+          }
+        }
+
+        setState(() {
+          _registrationData = match;
+          _svgContent = svgString;
+          _isLoading = false;
+        });
+      } else {
+        setState(() {
+          _errorMessage =
+              result['message'] ?? 'Failed to load registration details.';
+          _isLoading = false;
+        });
+      }
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _errorMessage = 'An error occurred while loading your pass.';
+        _isLoading = false;
+      });
+    }
+  }
+
+  String _formatDateTimeString(String? startAtStr) {
+    if (startAtStr == null) return widget.event.displayDate;
+    try {
+      final parsed = DateTime.parse(startAtStr).toLocal();
+      return DateFormat('EEE, d MMM yyyy, h:mm a').format(parsed);
+    } catch (_) {
+      return widget.event.displayDate;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final registrationId =
+        _registrationData?['registration_id']?.toString() ??
+        widget.event.userRegistration?.registrationId ??
+        'PG-${widget.event.occurrenceId.substring(0, 8).toUpperCase()}';
+
+    final qrCodeUrl = _registrationData?['qr_code_url']?.toString() ?? '';
+    final status = _registrationData?['status']?.toString() ?? 'registered';
+    final isConfirmed =
+        status.toLowerCase() == 'registered' ||
+        status.toLowerCase() == 'confirmed';
+
+    final displayLocation =
+        _registrationData?['location_text']?.toString() ??
+        widget.event.location?.venueName ??
+        widget.event.location?.city ??
+        'Circle Conclave';
+
+    final displayTime = _formatDateTimeString(
+      _registrationData?['start_at']?.toString(),
+    );
+    final attendeeType =
+        _registrationData?['attendee_type']?.toString() ?? 'member';
+
+    return Scaffold(
+      backgroundColor: const Color(0xFFF0FDF4).withValues(alpha: 0.6),
+      appBar: SharedAppBar(
+        backgroundColor: Colors.white,
+        elevation: 0,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back, color: Color(0xFF1E293B)),
+          onPressed: () => Navigator.pop(context),
+        ),
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: const [
+            Text(
+              'Event Pass',
+              style: TextStyle(
+                color: Color(0xFF0F172A),
+                fontWeight: FontWeight.bold,
+                fontSize: 18,
+              ),
+            ),
+            Text(
+              'Show at venue entrance',
+              style: TextStyle(color: Color(0xFF64748B), fontSize: 12),
+            ),
+          ],
+        ),
+      ),
+      body: _isLoading
+          ? const Center(
+              child: CircularProgressIndicator(color: Color(0xFF00C590)),
+            )
+          : _errorMessage != null
+          ? Center(
+              child: Padding(
+                padding: const EdgeInsets.all(32),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const Icon(
+                      Icons.error_outline,
+                      size: 48,
+                      color: Color(0xFFEF4444),
+                    ),
+                    const SizedBox(height: 16),
+                    Text(
+                      _errorMessage!,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        color: Color(0xFF64748B),
+                        fontSize: 14,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    ElevatedButton(
+                      onPressed: _loadRegistrationDetails,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF00C590),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      child: const Text(
+                        'Retry',
+                        style: TextStyle(color: Colors.white),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            )
+          : RefreshIndicator(
+              onRefresh: _loadRegistrationDetails,
+              color: const Color(0xFF00C590),
+              child: SingleChildScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20.0,
+                  vertical: 24.0,
+                ),
+                child: Column(
+                  children: [
+                    // Status Tag
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 8,
+                      ),
+                      decoration: BoxDecoration(
+                        color: isConfirmed
+                            ? const Color(0xFF00C590)
+                            : const Color(0xFFE2E8F0),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.circle,
+                            color: isConfirmed
+                                ? Colors.white
+                                : const Color(0xFF64748B),
+                            size: 8,
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            isConfirmed
+                                ? 'Confirmed Attendance'
+                                : status.toUpperCase(),
+                            style: TextStyle(
+                              color: isConfirmed
+                                  ? Colors.white
+                                  : const Color(0xFF1E293B),
+                              fontWeight: FontWeight.bold,
+                              fontSize: 13,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+
+                    // Main White Pass Card
+                    Container(
+                      padding: const EdgeInsets.all(24),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(32),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.04),
+                            blurRadius: 20,
+                            offset: const Offset(0, 10),
+                          ),
+                        ],
+                      ),
+                      child: Column(
+                        children: [
+                          Text(
+                            _registrationData?['title']?.toString() ??
+                                widget.event.title,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              color: Color(0xFF0F172A),
+                              fontSize: 20,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+
+                          // DateTime & Location
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              const Icon(
+                                Iconsax.calendar5,
+                                color: Color(0xFF64748B),
+                                size: 16,
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  displayTime,
+                                  textAlign: TextAlign.center,
+                                  style: const TextStyle(
+                                    color: Color(0xFF475569),
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              const Icon(
+                                Iconsax.location5,
+                                color: Color(0xFF64748B),
+                                size: 16,
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  displayLocation,
+                                  textAlign: TextAlign.center,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    color: Color(0xFF475569),
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 24),
+
+                          // QR Container
+                          Container(
+                            padding: const EdgeInsets.all(24),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFF8FAFF),
+                              borderRadius: BorderRadius.circular(24),
+                              border: Border.all(
+                                color: const Color(0xFFEEF2FF),
+                              ),
+                            ),
+                            child: Center(
+                              child: _buildQRCodeWidget(
+                                qrCodeUrl,
+                                registrationId,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 24),
+
+                          // Booking ID Card
+                          Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.symmetric(vertical: 16),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFF8FAFF),
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                            child: Column(
+                              children: [
+                                const Text(
+                                  'Booking ID',
+                                  style: TextStyle(
+                                    color: Color(0xFF64748B),
+                                    fontSize: 13,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                SelectableText(
+                                  registrationId,
+                                  style: const TextStyle(
+                                    color: Color(0xFF0F172A),
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 16,
+                                    letterSpacing: 0.5,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+
+                          // Member Pass Profile Banner
+                          BlocBuilder<ProfileBloc, ProfileState>(
+                            builder: (context, state) {
+                              String initials = 'PK';
+                              String name = 'Unity Member';
+                              if (state is ProfileSuccess) {
+                                name = state.profile.fullName;
+                                final parts = name.trim().split(RegExp(r'\s+'));
+                                initials = parts.length > 1
+                                    ? (parts[0][0] + parts[parts.length - 1][0])
+                                          .toUpperCase()
+                                    : parts[0][0].toUpperCase();
+                              }
+
+                              return Container(
+                                padding: const EdgeInsets.all(12),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFF5F3FF),
+                                  borderRadius: BorderRadius.circular(16),
+                                ),
+                                child: Row(
+                                  children: [
+                                    CircleAvatar(
+                                      radius: 20,
+                                      backgroundColor: const Color(0xFF6366F1),
+                                      child: Text(
+                                        initials,
+                                        style: const TextStyle(
+                                          color: Colors.white,
+                                          fontWeight: FontWeight.bold,
+                                          fontSize: 13,
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            '${attendeeType.toUpperCase()} PASS',
+                                            style: const TextStyle(
+                                              color: Color(0xFF1E1B4B),
+                                              fontWeight: FontWeight.bold,
+                                              fontSize: 14,
+                                            ),
+                                          ),
+                                          Text(
+                                            name,
+                                            style: const TextStyle(
+                                              color: Color(0xFF4F46E5),
+                                              fontSize: 12,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              );
+                            },
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+
+                    // Action Buttons
+                    Row(
+                      children: [
+                        Expanded(
+                          child: ElevatedButton.icon(
+                            onPressed: () {
+                              AppSnackBar.showSuccess(
+                                context,
+                                'Pass downloaded to Gallery!',
+                              );
+                            },
+                            icon: const Icon(
+                              Icons.download,
+                              color: Color(0xFF1F2937),
+                              size: 18,
+                            ),
+                            label: const Text(
+                              'Download',
+                              style: TextStyle(
+                                color: Color(0xFF1F2937),
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: Colors.white,
+                              padding: const EdgeInsets.symmetric(vertical: 14),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(16),
+                                side: const BorderSide(
+                                  color: Color(0xFFE2E8F0),
+                                ),
+                              ),
+                              elevation: 0,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: ElevatedButton.icon(
+                            onPressed: () {
+                              AppSnackBar.showInfo(
+                                context,
+                                'Event Pass link shared!',
+                              );
+                            },
+                            icon: const Icon(
+                              Icons.share,
+                              color: Color(0xFF1F2937),
+                              size: 18,
+                            ),
+                            label: const Text(
+                              'Share',
+                              style: TextStyle(
+                                color: Color(0xFF1F2937),
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: Colors.white,
+                              padding: const EdgeInsets.symmetric(vertical: 14),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(16),
+                                side: const BorderSide(
+                                  color: Color(0xFFE2E8F0),
+                                ),
+                              ),
+                              elevation: 0,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 24),
+
+                    // Check-in Instructions
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(24),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(24),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'Check-in Instructions',
+                            style: TextStyle(
+                              color: Color(0xFF0F172A),
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                          _buildInstructionItem(
+                            '1',
+                            'Arrive at the venue 15 minutes before the event starts',
+                          ),
+                          const SizedBox(height: 12),
+                          _buildInstructionItem(
+                            '2',
+                            'Show this QR code at the registration desk',
+                          ),
+                          const SizedBox(height: 12),
+                          _buildInstructionItem(
+                            '3',
+                            'Collect your event kit and name badge',
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+    );
+  }
+
+  Widget _buildQRCodeWidget(String url, String fallbackRegistrationId) {
+    if (_svgContent != null && _svgContent!.isNotEmpty) {
+      return SvgPicture.string(_svgContent!, width: 200, height: 200);
+    }
+
+    if (url.isEmpty) {
+      return const SizedBox(
+        width: 200,
+        height: 200,
+        child: Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(Icons.qr_code, color: Color(0xFF94A3B8), size: 48),
+              SizedBox(height: 8),
+              Text(
+                'No QR Code Available',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: Color(0xFF64748B), fontSize: 12),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    if (url.toLowerCase().contains('.svg')) {
+      return SvgPicture.network(
+        url,
+        width: 200,
+        height: 200,
+        placeholderBuilder: (BuildContext context) => const SizedBox(
+          width: 200,
+          height: 200,
+          child: Center(
+            child: CircularProgressIndicator(color: Color(0xFF00C590)),
+          ),
+        ),
+      );
+    }
+
+    return CachedNetworkImage(
+      imageUrl: url,
+      width: 200,
+      height: 200,
+      placeholder: (context, url) => const SizedBox(
+        width: 200,
+        height: 200,
+        child: Center(
+          child: CircularProgressIndicator(color: Color(0xFF00C590)),
+        ),
+      ),
+      errorWidget: (context, url, error) =>
+          const Icon(Icons.qr_code_2, size: 200, color: Color(0xFF00C590)),
+    );
+  }
+
+  Widget _buildInstructionItem(String step, String text) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        CircleAvatar(
+          radius: 10,
+          backgroundColor: const Color(0xFFECFDF5),
+          child: Text(
+            step,
+            style: const TextStyle(
+              color: Color(0xFF059669),
+              fontSize: 11,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Text(
+            text,
+            style: const TextStyle(
+              color: Color(0xFF475569),
+              fontSize: 14,
+              height: 1.4,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}

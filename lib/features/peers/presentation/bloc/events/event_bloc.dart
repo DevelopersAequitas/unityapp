@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity/features/peers/presentation/bloc/events/event_event.dart';
 import 'package:unity/features/peers/presentation/bloc/events/event_state.dart';
@@ -26,7 +27,63 @@ class EventBloc extends Bloc<EventBlocEvent, EventBlocState> {
     try {
       final result = await _eventService.fetchEvents();
       if (result['success'] == true) {
-        final List<EventModel> events = result['events'] as List<EventModel>;
+        List<EventModel> events = result['events'] as List<EventModel>;
+
+        // Fetch my registration requests
+        List<dynamic> requestItems = [];
+        try {
+          final requestsResult = await _eventService.fetchMyRegistrationRequests();
+          if (requestsResult['success'] == true && requestsResult['data'] != null) {
+            final data = requestsResult['data'] as Map<String, dynamic>;
+            requestItems = data['items'] as List<dynamic>? ?? [];
+          }
+        } catch (e) {
+          debugPrint('Error fetching my registration requests: $e');
+        }
+
+        // Merge request status into events
+        if (requestItems.isNotEmpty) {
+          events = events.map((e) {
+            final match = requestItems.firstWhere(
+              (req) => req is Map<String, dynamic> &&
+                       (req['occurrence_id']?.toString() == e.occurrenceId ||
+                        req['event_id']?.toString() == e.eventId),
+              orElse: () => null,
+            );
+
+            if (match != null && match is Map<String, dynamic>) {
+              final status = match['status']?.toString();
+              final registrationId = match['registration_id']?.toString();
+              final isApproved = status == 'approved';
+
+              if (e.userRegistration == null ||
+                  e.userRegistration!.status == null ||
+                  e.userRegistration!.status!.isEmpty) {
+                return e.copyWith(
+                  userRegistration: UserRegistrationInfo(
+                    isRegistered: isApproved,
+                    registrationId: registrationId,
+                    status: status,
+                    paymentStatus: isApproved ? 'completed' : 'pending',
+                  ),
+                );
+              } else {
+                return e.copyWith(
+                  userRegistration: UserRegistrationInfo(
+                    isRegistered: e.userRegistration!.isRegistered || isApproved,
+                    registrationId: e.userRegistration!.registrationId ?? registrationId,
+                    status: status ?? e.userRegistration!.status,
+                    paymentStatus: e.userRegistration!.paymentStatus,
+                    checkoutUrl: e.userRegistration!.checkoutUrl,
+                    qrCodeUrl: e.userRegistration!.qrCodeUrl,
+                  ),
+                );
+              }
+            }
+            return e;
+          }).toList();
+        }
+
         emit(EventLoaded(events: events));
       } else {
         emit(EventError(result['message'] ?? 'Failed to fetch events'));
@@ -46,12 +103,37 @@ class EventBloc extends Bloc<EventBlocEvent, EventBlocState> {
     emit(currentState.copyWith(isRegistering: true));
 
     try {
-      final Map<String, dynamic> result;
-      if (event.eventId != null) {
-        result = await _eventService.registerAsVisitorUser(event.eventId!, event.occurrenceId);
-      } else {
-        result = await _eventService.registerForEvent(event.occurrenceId);
+      // Dynamically resolve eventId if it is null or empty
+      String? resolvedEventId = event.eventId;
+      if (resolvedEventId == null || resolvedEventId.isEmpty) {
+        try {
+          final target = currentState.events.firstWhere(
+            (e) => e.occurrenceId == event.occurrenceId,
+          );
+          resolvedEventId = target.eventId;
+        } catch (_) {
+          // Fallback if not found in current list
+        }
       }
+
+      if (resolvedEventId == null || resolvedEventId.isEmpty) {
+        emit(currentState.copyWith(
+          isRegistering: false,
+          registrationErrorMessage: 'Could not resolve Event ID for registration.',
+        ));
+        return;
+      }
+
+      final Map<String, dynamic> result = event.isCrossCircle
+          ? await _eventService.requestRegistrationForEvent(
+              resolvedEventId,
+              event.occurrenceId,
+              requestReason: event.requestReason,
+            )
+          : await _eventService.registerForEvent(
+              resolvedEventId,
+              event.occurrenceId,
+            );
 
       if (result['success'] == true) {
         final registrationData = result['data']?['user_registration'] ?? result['data'];
@@ -69,16 +151,16 @@ class EventBloc extends Bloc<EventBlocEvent, EventBlocState> {
               newUserReg = UserRegistrationInfo.fromJson(registrationData);
             } else {
               newUserReg = UserRegistrationInfo(
-                isRegistered: true,
-                status: 'registered',
+                isRegistered: event.isCrossCircle ? false : true,
+                status: event.isCrossCircle ? 'pending' : 'registered',
                 paymentStatus: e.isPaid ? 'pending' : 'completed',
               );
             }
 
             return e.copyWith(
               userRegistration: newUserReg,
-              registeredCount: e.registeredCount + 1,
-              availableSeats: e.availableSeats != null && e.availableSeats! > 0 
+              registeredCount: event.isCrossCircle ? e.registeredCount : e.registeredCount + 1,
+              availableSeats: !event.isCrossCircle && e.availableSeats != null && e.availableSeats! > 0 
                   ? e.availableSeats! - 1 
                   : e.availableSeats,
             );
@@ -89,7 +171,10 @@ class EventBloc extends Bloc<EventBlocEvent, EventBlocState> {
         emit(currentState.copyWith(
           events: updatedEvents,
           isRegistering: false,
-          registrationSuccessMessage: result['message'] ?? 'Successfully registered for event!',
+          registrationSuccessMessage: result['message'] ?? 
+              (event.isCrossCircle 
+                  ? 'Registration request submitted successfully!' 
+                  : 'Successfully registered for event!'),
           checkoutUrl: checkoutUrl,
         ));
       } else {

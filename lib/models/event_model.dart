@@ -29,6 +29,13 @@ class EventModel {
   final String? visitorRegistrationUrl;
   final bool memberRegistrationEnabled;
   final UserRegistrationInfo? userRegistration;
+  
+  // Upgraded rich API properties
+  final String? bannerUrl;
+  final List<EventAgendaItem> agenda;
+  final List<EventSpeaker> speakers;
+  final List<String> whatYoullGain;
+  final EventOrganizer? organizer;
 
   EventModel({
     required this.occurrenceId,
@@ -59,21 +66,28 @@ class EventModel {
     this.visitorRegistrationUrl,
     required this.memberRegistrationEnabled,
     this.userRegistration,
+    this.bannerUrl,
+    this.agenda = const [],
+    this.speakers = const [],
+    this.whatYoullGain = const [],
+    this.organizer,
   });
 
-  /// Derives a high-quality stock photo from Unsplash if imageUrl is not in API response
   String get resolvedImageUrl {
+    if (bannerUrl != null && bannerUrl!.isNotEmpty) {
+      return bannerUrl!;
+    }
     final titleLower = title.toLowerCase();
     if (titleLower.contains('meeting') || titleLower.contains('circle') || eventType == 'circle_meeting') {
-      return 'https://images.unsplash.com/photo-1531482615713-2afd69097998?w=800'; // Virtual/Circle Catchup
+      return 'https://images.unsplash.com/photo-1531482615713-2afd69097998?w=800';
     } else if (titleLower.contains('gala') || titleLower.contains('dinner') || titleLower.contains('celebration')) {
-      return 'https://images.unsplash.com/photo-1511578314322-379afb476865?w=800'; // Gala Dinner
+      return 'https://images.unsplash.com/photo-1511578314322-379afb476865?w=800';
     } else if (titleLower.contains('summit') || titleLower.contains('conference') || titleLower.contains('seminar')) {
-      return 'https://images.unsplash.com/photo-1475721027785-f74eccf877e2?w=800'; // Product Summit
+      return 'https://images.unsplash.com/photo-1475721027785-f74eccf877e2?w=800';
     } else if (titleLower.contains('tech') || titleLower.contains('hackathon') || titleLower.contains('ai') || titleLower.contains('web3')) {
-      return 'https://images.unsplash.com/photo-1504384308090-c894fdcc538d?w=800'; // Hackathon
+      return 'https://images.unsplash.com/photo-1504384308090-c894fdcc538d?w=800';
     }
-    return 'https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=800'; // Default Event
+    return 'https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=800';
   }
 
   factory EventModel.fromJson(Map<String, dynamic> json) {
@@ -90,6 +104,36 @@ class EventModel {
       if (value == null) return null;
       if (value is int) return value;
       return int.tryParse(value.toString());
+    }
+
+    // Parse Agenda
+    final List<EventAgendaItem> parsedAgenda = [];
+    if (json['agenda'] != null && json['agenda'] is List) {
+      for (final item in json['agenda']) {
+        if (item is Map<String, dynamic>) {
+          parsedAgenda.add(EventAgendaItem.fromJson(item));
+        }
+      }
+    }
+
+    // Parse Speakers
+    final List<EventSpeaker> parsedSpeakers = [];
+    if (json['speakers'] != null && json['speakers'] is List) {
+      for (final item in json['speakers']) {
+        if (item is Map<String, dynamic>) {
+          parsedSpeakers.add(EventSpeaker.fromJson(item));
+        }
+      }
+    }
+
+    // Parse What you'll gain
+    final List<String> parsedWhatYoullGain = [];
+    if (json['what_youll_gain'] != null && json['what_youll_gain'] is List) {
+      for (final item in json['what_youll_gain']) {
+        if (item != null) {
+          parsedWhatYoullGain.add(item.toString());
+        }
+      }
     }
 
     return EventModel(
@@ -127,6 +171,13 @@ class EventModel {
       userRegistration: json['user_registration'] != null && json['user_registration'] is Map<String, dynamic>
           ? UserRegistrationInfo.fromJson(json['user_registration'] as Map<String, dynamic>)
           : null,
+      bannerUrl: json['banner_url']?.toString(),
+      agenda: parsedAgenda,
+      speakers: parsedSpeakers,
+      whatYoullGain: parsedWhatYoullGain,
+      organizer: json['organizer'] != null && json['organizer'] is Map<String, dynamic>
+          ? EventOrganizer.fromJson(json['organizer'] as Map<String, dynamic>)
+          : null,
     );
   }
 
@@ -160,6 +211,11 @@ class EventModel {
       'visitor_registration_url': visitorRegistrationUrl,
       'member_registration_enabled': memberRegistrationEnabled,
       'user_registration': userRegistration?.toJson(),
+      'banner_url': bannerUrl,
+      'agenda': agenda.map((e) => e.toJson()).toList(),
+      'speakers': speakers.map((e) => e.toJson()).toList(),
+      'what_youll_gain': whatYoullGain,
+      'organizer': organizer?.toJson(),
     };
   }
 
@@ -192,6 +248,11 @@ class EventModel {
     String? visitorRegistrationUrl,
     bool? memberRegistrationEnabled,
     UserRegistrationInfo? userRegistration,
+    String? bannerUrl,
+    List<EventAgendaItem>? agenda,
+    List<EventSpeaker>? speakers,
+    List<String>? whatYoullGain,
+    EventOrganizer? organizer,
   }) {
     return EventModel(
       occurrenceId: occurrenceId ?? this.occurrenceId,
@@ -222,6 +283,11 @@ class EventModel {
       visitorRegistrationUrl: visitorRegistrationUrl ?? this.visitorRegistrationUrl,
       memberRegistrationEnabled: memberRegistrationEnabled ?? this.memberRegistrationEnabled,
       userRegistration: userRegistration ?? this.userRegistration,
+      bannerUrl: bannerUrl ?? this.bannerUrl,
+      agenda: agenda ?? this.agenda,
+      speakers: speakers ?? this.speakers,
+      whatYoullGain: whatYoullGain ?? this.whatYoullGain,
+      organizer: organizer ?? this.organizer,
     );
   }
 }
@@ -320,11 +386,7 @@ class UserRegistrationInfo {
   factory UserRegistrationInfo.fromJson(Map<String, dynamic> json) {
     return UserRegistrationInfo(
       isRegistered: json['is_registered'] == true || 
-                    json['is_registered']?.toString() == '1' ||
-                    json['status'] == true ||
-                    json['requires_payment'] == true ||
-                    json['payment_required'] == true ||
-                    json['registration_id'] != null,
+                    json['is_registered']?.toString() == '1',
       registrationId: json['registration_id']?.toString(),
       status: json['status']?.toString(),
       checkinStatus: json['checkin_status']?.toString(),
@@ -348,5 +410,81 @@ class UserRegistrationInfo {
       'checkout_url': checkoutUrl,
       'qr_code_url': qrCodeUrl,
     };
+  }
+}
+
+class EventAgendaItem {
+  final String time;
+  final String title;
+
+  EventAgendaItem({required this.time, required this.title});
+
+  factory EventAgendaItem.fromJson(Map<String, dynamic> json) {
+    return EventAgendaItem(
+      time: (json['time'] ?? '').toString(),
+      title: (json['title'] ?? '').toString(),
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {'time': time, 'title': title};
+  }
+}
+
+class EventSpeaker {
+  final String name;
+  final String? company;
+  final String? photoUrl;
+  final String? designation;
+  final String? initials;
+
+  EventSpeaker({
+    required this.name,
+    this.company,
+    this.photoUrl,
+    this.designation,
+    this.initials,
+  });
+
+  factory EventSpeaker.fromJson(Map<String, dynamic> json) {
+    return EventSpeaker(
+      name: (json['name'] ?? '').toString(),
+      company: json['company']?.toString(),
+      photoUrl: json['photo_url']?.toString(),
+      designation: json['designation']?.toString(),
+      initials: json['initials']?.toString(),
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'name': name,
+      'company': company,
+      'photo_url': photoUrl,
+      'designation': designation,
+      'initials': initials,
+    };
+  }
+}
+
+class EventOrganizer {
+  final String name;
+  final String? email;
+  final String? phone;
+  final String? website;
+
+  EventOrganizer({required this.name, this.email, this.phone, this.website});
+
+  factory EventOrganizer.fromJson(Map<String, dynamic> json) {
+    return EventOrganizer(
+      name: (json['name'] ?? '').toString(),
+      email: json['email']?.toString(),
+      phone: json['phone']?.toString(),
+      website: json['website']?.toString(),
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {'name': name, 'email': email, 'phone': phone, 'website': website};
   }
 }
