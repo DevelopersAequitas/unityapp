@@ -220,4 +220,4 @@ final response = await apiService.get(ApiEndpoints.notifications);
 *   **ApiEndpoints** = The "Central" Map.
 
 ### 🧠 One-line Mindset
-> **"The UI should never know where the data comes from, and the Data Layer should never hardcode where it's going."**
+> ** "The UI should never know where the data comes from, and the Data Layer should never hardcode where it's going."**

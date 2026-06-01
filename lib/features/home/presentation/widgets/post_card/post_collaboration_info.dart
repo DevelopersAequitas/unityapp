@@ -79,7 +79,7 @@ class PostCollaborationInfo extends StatelessWidget {
                         ),
                         children: [
                           TextSpan(
-                            text: acceptedBy.name,
+                            text: acceptedBy.name.toUpperCase(),
                             style: AppTypography.bodySmall.copyWith(
                               color: AppColor.primary,
                               fontWeight: FontWeight.w700,

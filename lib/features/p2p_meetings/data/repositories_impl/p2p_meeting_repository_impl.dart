@@ -19,7 +19,7 @@ class P2PMeetingRepositoryImpl implements P2PMeetingRepository {
   }
 
   @override
-  Future<void> submitP2PMeeting({
+  Future<Map<String, dynamic>> submitP2PMeeting({
     required String peerUserId,
     required String peerUserName,
     required DateTime meetingDate,
@@ -27,13 +27,26 @@ class P2PMeetingRepositoryImpl implements P2PMeetingRepository {
     required String remarks,
     List<String>? mediaFileIds,
   }) async {
-    await remoteDataSource.submitP2PMeeting(
+    return await remoteDataSource.submitP2PMeeting(
       peerUserId: peerUserId,
       peerUserName: peerUserName,
       meetingDate: meetingDate,
       meetingPlace: meetingPlace,
       remarks: remarks,
       mediaFileIds: mediaFileIds,
+    );
+  }
+
+  @override
+  Future<void> uploadActivityCreative({
+    required String activityId,
+    required String postId,
+    required File creativeImage,
+  }) async {
+    await remoteDataSource.uploadActivityCreative(
+      activityId: activityId,
+      postId: postId,
+      creativeImage: creativeImage,
     );
   }
 }

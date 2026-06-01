@@ -13,6 +13,7 @@
 //    - Logo at 600px sits well within that safe zone → nothing gets cut off
 
 import 'dart:io';
+import 'package:flutter/material.dart';
 import 'package:image/image.dart' as img;
 
 img.Image buildIconCanvas({
@@ -36,7 +37,7 @@ img.Image buildIconCanvas({
   final offsetY = (canvasSize - newH) ~/ 2;
   img.compositeImage(canvas, scaled, dstX: offsetX, dstY: offsetY);
 
-  print('  Logo: ${newW}x$newH, offset: x=$offsetX y=$offsetY');
+  debugPrint('  Logo: ${newW}x$newH, offset: x=$offsetX y=$offsetY');
   return canvas;
 }
 
@@ -46,27 +47,27 @@ void main() {
 
   final srcFile = File(srcPath);
   if (!srcFile.existsSync()) {
-    print('ERROR: Source not found at $srcPath');
+    debugPrint('ERROR: Source not found at $srcPath');
     exit(1);
   }
 
   final src = img.decodePng(srcFile.readAsBytesSync())!;
-  print('Loaded source: ${src.width}x${src.height}');
+  debugPrint('Loaded source: ${src.width}x${src.height}');
 
   // ── 1. Regular icon (iOS + legacy Android) ──────────────────────────────
   // Full logo at 840px — fills ~82% of canvas, no auto-crop applied
-  print('\n[1] Building foreground.png (iOS / legacy Android)...');
+  debugPrint('\n[1] Building foreground.png (iOS / legacy Android)...');
   final regular = buildIconCanvas(src: src, canvasSize: canvasSize, logoMax: 840);
   File('assets/foreground.png').writeAsBytesSync(img.encodePng(regular));
-  print('✅ Saved: assets/foreground.png');
+  debugPrint('✅ Saved: assets/foreground.png');
 
   // ── 2. Adaptive icon foreground (Android API 26+) ─────────────────────
   // Android adaptive icons crop outer 16.67% on each side (safe zone = 66.67%)
   // 1024 × 0.667 = 683px safe zone → logo at 600px fits comfortably inside
-  print('\n[2] Building adaptive_foreground.png (Android adaptive)...');
+  debugPrint('\n[2] Building adaptive_foreground.png (Android adaptive)...');
   final adaptive = buildIconCanvas(src: src, canvasSize: canvasSize, logoMax: 600);
   File('assets/adaptive_foreground.png').writeAsBytesSync(img.encodePng(adaptive));
-  print('✅ Saved: assets/adaptive_foreground.png');
+  debugPrint('✅ Saved: assets/adaptive_foreground.png');
 
-  print('\nDone! Now run: dart run flutter_launcher_icons');
+  debugPrint('\nDone! Now run: dart run flutter_launcher_icons');
 }

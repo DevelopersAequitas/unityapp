@@ -133,11 +133,7 @@ class HomeFeedState extends State<HomeFeed> {
                   );
                 }
 
-                final bool hasLoadingMore = state.isLoadingMore;
-                final int lastIndex =
-                    state.posts.length + (hasLoadingMore ? 1 : 0);
-
-                if (hasLoadingMore && index == lastIndex + 1) {
+                if (state.isLoadingMore && index == state.posts.length + 1) {
                   return const Padding(
                     padding: EdgeInsets.all(12.0),
                     child: Center(child: CircularProgressIndicator()),

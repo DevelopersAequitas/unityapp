@@ -104,6 +104,7 @@ class _HomeDrawerState extends State<HomeDrawer> {
                 : (int.tryParse(data['badges']?.toString() ?? '0') ?? 0),
             designation: data['designation']?.toString(),
             companyName: data['company_name']?.toString(),
+            businessSubCategory: data['business_sub_category']?.toString(),
             medalRank:
                 data['medal_rank']?.toString() ??
                 data['rank']?.toString() ??
@@ -663,6 +664,7 @@ class _HomeDrawerState extends State<HomeDrawer> {
                           avatarUrl: _profile!.avatar,
                           designation: _profile!.designation,
                           companyName: _profile!.companyName,
+                          companyCategory: _profile!.businessSubCategory,
                         ),
                       ),
                     );

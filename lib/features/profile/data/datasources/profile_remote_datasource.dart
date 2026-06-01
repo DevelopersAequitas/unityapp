@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'dart:convert';
+import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:unity/services/profile_service.dart';
 import 'package:unity/services/post_service.dart';
@@ -185,11 +186,11 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
               List<dynamic> sentItems = [];
               if (sentData is Map && sentData.containsKey('data')) {
                 final d = sentData['data'];
-                if (d is List)
+                if (d is List) {
                   sentItems = d;
-                else if (d is Map && d.containsKey('items'))
+                } else if (d is Map && d.containsKey('items')) {
                   sentItems = d['items'] as List;
-                else if (d is Map && d.containsKey('data')) {
+                } else if (d is Map && d.containsKey('data')) {
                   if (d['data'] is List) sentItems = d['data'] as List;
                 }
               } else if (sentData is List) {
@@ -217,7 +218,7 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
           }
         }
       } catch (e) {
-        print('Error checking connection status in datasource: $e');
+        debugPrint('Error checking connection status in datasource: $e');
       }
     }
 

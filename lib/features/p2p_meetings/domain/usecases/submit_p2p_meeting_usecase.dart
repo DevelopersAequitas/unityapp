@@ -5,7 +5,7 @@ class SubmitP2PMeetingUseCase {
 
   const SubmitP2PMeetingUseCase(this.repository);
 
-  Future<void> execute({
+  Future<Map<String, dynamic>> execute({
     required String peerUserId,
     required String peerUserName,
     required DateTime meetingDate,

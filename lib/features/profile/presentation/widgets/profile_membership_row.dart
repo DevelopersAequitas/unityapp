@@ -27,8 +27,25 @@ class ProfileMembershipRow extends StatelessWidget {
   }
 
   bool get isFree {
+    if (profile.membershipEndsAt != null &&
+        profile.membershipEndsAt!.isAfter(DateTime.now())) {
+      return false;
+    }
     final status = profile.membershipStatus?.toLowerCase();
     return status != 'member' && status != 'active';
+  }
+
+  bool get isNearExpiry {
+    if (profile.membershipEndsAt == null) return false;
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final endsAt = DateTime(
+      profile.membershipEndsAt!.year,
+      profile.membershipEndsAt!.month,
+      profile.membershipEndsAt!.day,
+    );
+    final difference = endsAt.difference(today).inDays;
+    return difference >= 0 && difference <= 3;
   }
 
   String _formatMembershipStatus(String? status) {
@@ -49,8 +66,9 @@ class ProfileMembershipRow extends StatelessWidget {
     final dateFormat = DateFormat('MMM dd, yyyy');
     final hasDates =
         profile.membershipStartsAt != null || profile.membershipEndsAt != null;
-    final showRenewButton =
-        profile.isOwnProfile && (isExpired || isFree) && onRenewPressed != null;
+    final showRenewButton = profile.isOwnProfile &&
+        (isExpired || isFree || isNearExpiry) &&
+        onRenewPressed != null;
 
     bool isUpgrade = true;
     if (profile.membershipStartsAt != null &&
@@ -120,7 +138,7 @@ class ProfileMembershipRow extends StatelessWidget {
                 PrimaryPillButton(
                   label: buttonLabel.toUpperCase(),
                   elevation: 0,
-                  onPressed: () => onRenewPressed,
+                  onPressed: onRenewPressed,
                   borderRadius: 20.0,
                   height: 28.0,
                   minWidth: 80.0,

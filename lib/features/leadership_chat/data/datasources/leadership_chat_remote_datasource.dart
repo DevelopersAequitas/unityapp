@@ -166,13 +166,15 @@ class LeadershipChatRemoteDataSourceImpl
         p.contains('.mp3') ||
         p.contains('.wav') ||
         p.contains('.aac') ||
-        p.contains('.opus'))
+        p.contains('.opus')) {
       return 'audio';
+    }
     if (p.contains('.mp4') ||
         p.contains('.mov') ||
         p.contains('.avi') ||
-        p.contains('.webm'))
+        p.contains('.webm')) {
       return 'video';
+    }
     return 'image';
   }
 

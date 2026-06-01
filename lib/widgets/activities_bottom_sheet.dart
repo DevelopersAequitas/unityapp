@@ -15,6 +15,12 @@ import 'package:unity/screen/register_visitor_form_screen.dart';
 import 'package:unity/screen/add_impect_screen.dart';
 import 'package:unity/services/access_control_service.dart';
 import 'package:unity/widgets/subscription_bottom_sheet.dart';
+import 'package:unity/screen/ask_form_screen.dart';
+import 'package:unity/screen/life_impact_history_screen.dart';
+import 'package:unity/screen/coin_milestones_screen.dart';
+import 'package:unity/screen/coins_screen.dart';
+import 'package:unity/features/collaborations/presentation/screens/collaboration_history_screen.dart';
+import 'package:unity/shared_widgets/app_snackbar.dart';
 
 /// Shows a bottom sheet with all key activities.
 ///
@@ -29,7 +35,7 @@ Future<void> showActivitiesBottomSheet(BuildContext context) async {
       final screenHeight = mediaQuery.size.height;
       final screenWidth = mediaQuery.size.width;
       final bottomInset = mediaQuery.padding.bottom;
-      final maxSheetHeight = screenHeight * 0.75;
+      final maxSheetHeight = screenHeight * 0.95;
 
       double scaleFor(double base) {
         final isSmallPhone = screenWidth < 360;
@@ -46,8 +52,17 @@ Future<void> showActivitiesBottomSheet(BuildContext context) async {
       final allowedTitles = {'Referral', 'Testimonial'};
 
       Future<void> onActivityTap(_ActivityDefinition activity) async {
+        if (activity.title == 'Gratitude Score') {
+          Navigator.of(sheetContext).pop();
+          AppSnackBar.show(
+            context,
+            message: 'Gratitude Score feature coming soon!',
+          );
+          return;
+        }
+
         await AccessControlService.refreshFromServerIfPossible();
-        if (AccessControlService.isFreePeer) {
+        if (AccessControlService.isFreePeer && activity.isLockable) {
           if (!allowedTitles.contains(activity.title)) {
             Navigator.of(sheetContext).pop();
             await showSubscriptionBottomSheet(context);
@@ -69,19 +84,54 @@ Future<void> showActivitiesBottomSheet(BuildContext context) async {
         });
       }
 
-      final itemWidth = (screenWidth - scaleFor(32)) / 3;
-      final itemHeight = itemWidth / 0.95;
+      final itemWidth = (screenWidth - scaleFor(32)) / 4;
+      final itemHeight = itemWidth * 1.32;
 
       final activityGrid = Padding(
         padding: EdgeInsets.symmetric(horizontal: scaleFor(16)),
         child: Wrap(
+          runSpacing: scaleFor(8),
           children: List.generate(_activities.length, (index) {
             final activity = _activities[index];
-            final isLocked = isFree && !allowedTitles.contains(activity.title);
+            final isLocked =
+                isFree &&
+                activity.isLockable &&
+                !allowedTitles.contains(activity.title);
 
             return SizedBox(
               width: itemWidth,
               height: itemHeight,
+              child: _ActivityCard(
+                scaleFor: scaleFor,
+                icon: activity.icon,
+                title: activity.title,
+                gradientColors: activity.gradientColors,
+                assetIconPath: activity.assetIconPath,
+                isLocked: isLocked,
+                onTap: () => onActivityTap(activity),
+              ),
+            );
+          }),
+        ),
+      );
+
+      final impactItemWidth = (screenWidth - scaleFor(32)) / 4;
+      final impactItemHeight = impactItemWidth * 1.32;
+
+      final impactGrid = Padding(
+        padding: EdgeInsets.symmetric(horizontal: scaleFor(16)),
+        child: Wrap(
+          runSpacing: scaleFor(8),
+          children: List.generate(_impactActivities.length, (index) {
+            final activity = _impactActivities[index];
+            final isLocked =
+                isFree &&
+                activity.isLockable &&
+                !allowedTitles.contains(activity.title);
+
+            return SizedBox(
+              width: impactItemWidth,
+              height: impactItemHeight,
               child: _ActivityCard(
                 scaleFor: scaleFor,
                 icon: activity.icon,
@@ -114,7 +164,7 @@ Future<void> showActivitiesBottomSheet(BuildContext context) async {
               children: [
                 // Handle bar
                 Padding(
-                  padding: const EdgeInsets.only(top: 12, bottom: 8),
+                  padding: const EdgeInsets.only(top: 8, bottom: 8),
                   child: Container(
                     width: 40,
                     height: 4,
@@ -134,10 +184,12 @@ Future<void> showActivitiesBottomSheet(BuildContext context) async {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
-                        'Collaboration Activities',
-                        style: AppTypography.title.bold
-                            .withColor(AppColor.textHeading)
-                            .copyWith(fontSize: scaleFor(18)),
+                        'CORE COLLABORATION ACTIONS',
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w500,
+                          color: AppColor.textHeading,
+                        ),
                       ),
                       IconButton(
                         visualDensity: VisualDensity.compact,
@@ -156,7 +208,34 @@ Future<void> showActivitiesBottomSheet(BuildContext context) async {
                     shrinkWrap: true,
                     physics: const BouncingScrollPhysics(),
                     padding: EdgeInsets.only(bottom: bottomInset + 32),
-                    children: [activityGrid],
+                    children: [
+                      activityGrid,
+                      Padding(
+                        padding: EdgeInsets.symmetric(vertical: scaleFor(8)),
+                        child: Divider(
+                          color: Colors.grey.shade200,
+                          thickness: 1,
+                          indent: scaleFor(16),
+                          endIndent: scaleFor(16),
+                        ),
+                      ),
+                      Padding(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: scaleFor(20),
+                          vertical: scaleFor(8),
+                        ),
+                        child: Text(
+                          'IMPACT DASHBOARD',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w500,
+                            color: AppColor.textHeading,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      impactGrid,
+                    ],
                   ),
                 ),
               ],
@@ -175,6 +254,7 @@ class _ActivityDefinition {
   final Widget screen;
   final bool refreshCoins;
   final String? assetIconPath;
+  final bool isLockable;
 
   const _ActivityDefinition({
     required this.icon,
@@ -183,73 +263,132 @@ class _ActivityDefinition {
     required this.screen,
     required this.refreshCoins,
     this.assetIconPath,
+    this.isLockable = true,
   });
 }
 
 const List<_ActivityDefinition> _activities = [
   _ActivityDefinition(
-    icon: Icons.add_task_rounded,
-    title: 'Add Impact',
-    gradientColors: [AppColor.primary, AppColor.primaryLight],
-    screen: AddImpectScreen(),
-    refreshCoins: true,
-  ),
-  _ActivityDefinition(
-    icon: Icons.add_circle_outline,
-    title: 'Collaborations',
-    gradientColors: [AppColor.primary, AppColor.primaryLight],
-    screen: FindBuildCollaborationsScreen(),
-    refreshCoins: false,
-  ),
-  _ActivityDefinition(
-    icon: Icons.business_center_rounded,
-    title: 'Business Deal',
-    gradientColors: [AppColor.primary, AppColor.primaryLight],
-    screen: BusinessDealsScreen(),
-    refreshCoins: true,
-  ),
-  _ActivityDefinition(
-    icon: Icons.people_alt_rounded,
-    title: 'P2P Meeting',
-    gradientColors: [AppColor.primary, AppColor.primaryLight],
-    screen: P2PMeetingsScreen(),
-    refreshCoins: false,
-  ),
-  _ActivityDefinition(
-    icon: Icons.description_rounded,
-    title: 'Requirement',
-    gradientColors: [AppColor.primary, AppColor.primaryLight],
-    screen: MyRequirementsScreen(),
-    refreshCoins: true,
-  ),
-  _ActivityDefinition(
-    icon: Icons.swap_horiz_rounded,
+    icon: Icons.person_add_outlined,
     title: 'Referral',
     gradientColors: [AppColor.primary, AppColor.primaryLight],
     screen: ReferralsScreen(),
     refreshCoins: true,
   ),
   _ActivityDefinition(
-    icon: Icons.rate_review_rounded,
+    icon: Icons.business_center_outlined,
+    title: 'Business Deal',
+    gradientColors: [AppColor.primary, AppColor.primaryLight],
+    screen: BusinessDealsScreen(),
+    refreshCoins: true,
+  ),
+  _ActivityDefinition(
+    icon: Icons.people_outline_rounded,
+    title: 'P2P Meeting',
+    gradientColors: [AppColor.primary, AppColor.primaryLight],
+    screen: P2PMeetingsScreen(),
+    refreshCoins: false,
+  ),
+  _ActivityDefinition(
+    icon: Icons.rate_review_outlined,
     title: 'Testimonial',
     gradientColors: [AppColor.primary, AppColor.primaryLight],
     screen: TestimonialsScreen(),
     refreshCoins: true,
   ),
   _ActivityDefinition(
+    icon: Icons.campaign_outlined,
+    title: 'Post an Ask',
+    gradientColors: [AppColor.primary, AppColor.primaryLight],
+    screen: MyRequirementsScreen(),
+    refreshCoins: true,
+  ),
+  _ActivityDefinition(
+    icon: Icons.handshake_outlined,
+    title: 'Log Collaboration',
+    gradientColors: [AppColor.primary, AppColor.primaryLight],
+    screen: FindBuildCollaborationsScreen(),
+    refreshCoins: false,
+  ),
+  _ActivityDefinition(
+    icon: Icons.group_add_outlined,
+    title: 'Collaboration Ask',
+    gradientColors: [AppColor.primary, AppColor.primaryLight],
+    screen: AskFormScreen(),
+    refreshCoins: true,
+  ),
+  _ActivityDefinition(
+    icon: Icons.person_pin_circle_outlined,
+    title: 'Register Visitor',
+    gradientColors: [AppColor.primary, AppColor.primaryLight],
+    screen: RegisterVisitorFormScreen(),
+    refreshCoins: true,
+  ),
+  _ActivityDefinition(
+    icon: Icons.add_task_outlined,
+    title: 'Add Impact',
+    gradientColors: [AppColor.primary, AppColor.primaryLight],
+    screen: AddImpectScreen(),
+    refreshCoins: true,
+  ),
+  _ActivityDefinition(
     icon: Icons.circle,
-    title: 'Claim Coin',
+    title: 'Claim Coins',
     gradientColors: [AppColor.primary, AppColor.primaryLight],
     screen: ClaimYourCoinScreen(),
     refreshCoins: true,
     assetIconPath: 'assets/coin.png',
   ),
+];
+
+const List<_ActivityDefinition> _impactActivities = [
   _ActivityDefinition(
-    icon: Icons.person_pin_circle_rounded,
-    title: 'Visitor Register',
+    icon: Icons.favorite_outline_rounded,
+    title: 'My Impact Score',
     gradientColors: [AppColor.primary, AppColor.primaryLight],
-    screen: RegisterVisitorFormScreen(),
+    screen: LifeImpactHistoryScreen(),
+    refreshCoins: false,
+    isLockable: false,
+  ),
+  _ActivityDefinition(
+    icon: Icons.emoji_events_outlined,
+    title: 'My Badges',
+    gradientColors: [AppColor.primary, AppColor.primaryLight],
+    screen: CoinMilestonesScreen(),
+    refreshCoins: false,
+    isLockable: false,
+  ),
+  _ActivityDefinition(
+    icon: Icons.monetization_on_outlined,
+    title: 'My Coins',
+    gradientColors: [AppColor.primary, AppColor.primaryLight],
+    screen: CoinsScreen(),
     refreshCoins: true,
+    isLockable: false,
+  ),
+  _ActivityDefinition(
+    icon: Icons.history_rounded,
+    title: 'Collaboration History',
+    gradientColors: [AppColor.primary, AppColor.primaryLight],
+    screen: CollaborationHistoryScreen(),
+    refreshCoins: false,
+    isLockable: false,
+  ),
+  _ActivityDefinition(
+    icon: Icons.share_location_outlined,
+    title: 'My Referrals',
+    gradientColors: [AppColor.primary, AppColor.primaryLight],
+    screen: ReferralsScreen(),
+    refreshCoins: true,
+    isLockable: false,
+  ),
+  _ActivityDefinition(
+    icon: Icons.volunteer_activism_outlined,
+    title: 'Gratitude Score',
+    gradientColors: [AppColor.primary, AppColor.primaryLight],
+    screen: TestimonialsScreen(),
+    refreshCoins: true,
+    isLockable: false,
   ),
 ];
 
@@ -274,85 +413,67 @@ class _ActivityCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final effectiveColors = isLocked
-        ? [
-            AppColor.textTertiary.withValues(alpha: 0.15),
-            AppColor.textTertiary.withValues(alpha: 0.25),
-          ]
-        : gradientColors;
+    final containerColor = isLocked
+        ? const Color(0xFFF1F3F5)
+        : const Color(0xFFF4F7FB);
 
+    final iconColor = isLocked ? AppColor.textTertiary : AppColor.primary;
     final effectiveIcon = isLocked ? Icons.lock_outline_rounded : icon;
-    final titleColor = isLocked ? AppColor.textSecondary : AppColor.textHeading;
+    final titleColor = isLocked ? AppColor.textSecondary : AppColor.secondary;
 
     return Material(
       color: Colors.transparent,
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(scaleFor(14)),
-        splashColor: effectiveColors[0].withValues(alpha: 0.1),
-        highlightColor: effectiveColors[0].withValues(alpha: 0.05),
-        child: Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Container(
-                width: scaleFor(52),
-                height: scaleFor(52),
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: effectiveColors,
-                  ),
-                  borderRadius: BorderRadius.circular(scaleFor(10)),
-                  boxShadow: isLocked
-                      ? null
-                      : [
-                          BoxShadow(
-                            color: effectiveColors[0].withValues(alpha: 0.2),
-                            blurRadius: scaleFor(10),
-                            offset: const Offset(0, 4),
-                          ),
-                        ],
-                ),
-                child: isLocked
-                    ? Icon(
-                        Icons.lock_outline_rounded,
-                        color: AppColor.textTertiary,
-                        size: scaleFor(24),
-                      )
-                    : assetIconPath != null
-                    ? Padding(
-                        padding: EdgeInsets.all(scaleFor(8)),
-                        child: Image.asset(assetIconPath!, fit: BoxFit.contain),
-                      )
-                    : Icon(
-                        effectiveIcon,
-                        color: Colors.white,
-                        size: scaleFor(26),
-                      ),
+        splashColor: (isLocked ? AppColor.textTertiary : AppColor.primary)
+            .withValues(alpha: 0.1),
+        highlightColor: (isLocked ? AppColor.textTertiary : AppColor.primary)
+            .withValues(alpha: 0.05),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            SizedBox(height: scaleFor(6)),
+            Container(
+              width: scaleFor(52),
+              height: scaleFor(52),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: containerColor,
+                borderRadius: BorderRadius.circular(scaleFor(14)),
               ),
-              SizedBox(height: scaleFor(8)),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 4.0),
-                child: Text(
-                  title,
-                  textAlign: TextAlign.center,
-                  style: AppTypography.labelMedium.copyWith(
-                    fontWeight: isLocked ? FontWeight.w400 : FontWeight.w600,
-                    color: titleColor,
-                    letterSpacing: -0.2,
-                    fontSize: scaleFor(13),
-                    height: 1.15,
-                  ),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
+              child: isLocked
+                  ? Icon(
+                      Icons.lock_outline_rounded,
+                      color: AppColor.textTertiary,
+                      size: scaleFor(24),
+                    )
+                  : assetIconPath != null
+                  ? Padding(
+                      padding: EdgeInsets.all(scaleFor(8)),
+                      child: Image.asset(assetIconPath!, fit: BoxFit.contain),
+                    )
+                  : Icon(effectiveIcon, color: iconColor, size: scaleFor(24)),
+            ),
+            SizedBox(height: scaleFor(8)),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4.0),
+              child: Text(
+                title,
+                textAlign: TextAlign.center,
+                style: AppTypography.labelMedium.copyWith(
+                  fontWeight: isLocked ? FontWeight.w400 : FontWeight.w500,
+                  color: titleColor,
+                  letterSpacing: -0.1,
+                  fontSize: scaleFor(11.5),
+                  height: 1.2,
                 ),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

@@ -139,7 +139,7 @@ class ProfileSocialLinksSection extends StatelessWidget {
       padding: EdgeInsets.all(scaleFor(16)),
       decoration: BoxDecoration(
         color: AppColor.background,
-        borderRadius: BorderRadius.circular(scaleFor(12)),
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(color: AppColor.borderLight),
       ),
       child: Column(

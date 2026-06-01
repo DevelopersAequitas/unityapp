@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:unity/services/api_service.dart';
 
@@ -73,6 +74,14 @@ class PostService {
         // Also cache page 1 as the main feed cache for quick reference
         if (page == 1) {
           await prefs.setString('cached_posts_feed', responseBody);
+          // Clear subsequent pages cache to avoid stale offline data
+          final keys = prefs.getKeys();
+          for (final key in keys) {
+            if (key.startsWith('cached_posts_feed_page_') &&
+                key != 'cached_posts_feed_page_1') {
+              await prefs.remove(key);
+            }
+          }
         }
 
         final data = jsonDecode(responseBody);
@@ -151,8 +160,8 @@ class PostService {
       // Try to load the specific page cache first
       String? cached = prefs.getString('cached_posts_feed_page_$page');
 
-      // If specific page cache not found, try page 1 cache
-      if (cached == null && page != 1) {
+      // If specific page cache not found and we are on page 1, try generic page 1 cache
+      if (cached == null && page == 1) {
         cached = prefs.getString('cached_posts_feed');
       }
 
@@ -179,7 +188,7 @@ class PostService {
         };
       }
     } catch (e) {
-      print('Cache loading error: $e');
+      debugPrint('Cache loading error: $e');
       // Cache parsing failed - will return error below
     }
 
@@ -750,6 +759,90 @@ class PostService {
       return {
         'success': false,
         'message': 'Error deleting post: ${e.toString()}',
+      };
+    }
+  }
+
+  /// Fetches activity creatives for the current logged-in user
+  ///
+  /// API Endpoint: GET /my/activity-creatives
+  ///
+  /// Returns: Map with 'success' boolean, and 'items' list
+  Future<Map<String, dynamic>> fetchActivityCreatives() async {
+    try {
+      final response = await _apiService.get(
+        '/my/activity-creatives',
+        requiresAuth: true,
+      );
+
+      // Check for HTML response (authentication error page)
+      if (_isHtmlResponse(response.body)) {
+        return {'success': false, 'message': 'Please login again to continue'};
+      }
+
+      // Check for authentication errors
+      if (response.statusCode == 401 || response.statusCode == 403) {
+        return {'success': false, 'message': 'Please login again to continue'};
+      }
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        final responseBody = response.body;
+        if (responseBody.isEmpty) {
+          return {'success': false, 'message': 'Response body is empty'};
+        }
+
+        final data = jsonDecode(responseBody);
+
+        Map<String, dynamic>? responseData;
+        if (data is Map<String, dynamic>) {
+          if (data.containsKey('data') && data['data'] is Map) {
+            responseData = data['data'] as Map<String, dynamic>;
+          } else {
+            responseData = data;
+          }
+        }
+
+        final items =
+            responseData?['items'] as List<dynamic>? ??
+            data['items'] as List<dynamic>? ??
+            (data['data'] is List
+                ? data['data'] as List<dynamic>
+                : <dynamic>[]);
+
+        return {
+          'success': true,
+          'items': items,
+          'message': 'Activity creatives fetched successfully',
+        };
+      } else {
+        try {
+          final errorData = response.body.isNotEmpty
+              ? jsonDecode(response.body)
+              : <String, dynamic>{};
+          return {
+            'success': false,
+            'message':
+                errorData['message'] ??
+                errorData['error'] ??
+                'Failed to fetch activity creatives',
+          };
+        } catch (_) {
+          return {
+            'success': false,
+            'message': 'Failed to fetch activity creatives',
+          };
+        }
+      }
+    } catch (e) {
+      // Check if error is due to HTML response
+      if (e.toString().contains('FormatException') ||
+          e.toString().contains('DOCTYPE') ||
+          e.toString().contains('Unexpected character')) {
+        return {'success': false, 'message': 'Please login again to continue'};
+      }
+      return {
+        'success': false,
+        'message': 'Error fetching activity creatives: ${e.toString()}',
       };
     }
   }

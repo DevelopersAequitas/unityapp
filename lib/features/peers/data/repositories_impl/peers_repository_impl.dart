@@ -89,7 +89,7 @@ class PeersRepositoryImpl implements PeersRepository {
     );
     if (response.statusCode == 200 || response.statusCode == 201) {
       final data = jsonDecode(response.body);
-      debugPrint('DEBUG: Sent Requests Data: $data');
+      // debugPrint('DEBUG: Sent Requests Data: $data');
       List<dynamic> items = [];
       if (data is Map<String, dynamic> && data.containsKey('data')) {
         if (data['data'] is List) {
@@ -172,17 +172,17 @@ class PeersRepositoryImpl implements PeersRepository {
   @override
   Future<Set<String>> getFollowingUserIds() async {
     try {
-      debugPrint('DEBUG: Fetching following list from /me/following');
+      // debugPrint('DEBUG: Fetching following list from /me/following');
       final response = await apiService.get(
         ApiEndpoints.myFollowing,
         requiresAuth: true,
       );
-      debugPrint(
-        'DEBUG: Following List Response Status: ${response.statusCode}',
-      );
+      // debugPrint(
+      //   'DEBUG: Following List Response Status: ${response.statusCode}',
+      // );
       if (response.statusCode == 200 || response.statusCode == 201) {
         final data = json.decode(response.body);
-        debugPrint('DEBUG: Following List Data: $data');
+        // debugPrint('DEBUG: Following List Data: $data');
         List<dynamic> items = [];
         if (data is Map && data.containsKey('data')) {
           final d = data['data'];
@@ -204,14 +204,14 @@ class PeersRepositoryImpl implements PeersRepository {
                   item['user'] ??
                   item;
               final id = user['id']?.toString() ?? '';
-              debugPrint(
-                'DEBUG: Found following user ID: $id (from item: $item)',
-              );
+              // debugPrint(
+              //   'DEBUG: Found following user ID: $id (from item: $item)',
+              // );
               return id;
             })
             .where((id) => id.isNotEmpty)
             .toSet();
-        debugPrint('DEBUG: Final followedUserIds Set: $ids');
+        // debugPrint('DEBUG: Final followedUserIds Set: $ids');
 
         // Retrieve locally followed/pending IDs and merge them
         try {
@@ -219,16 +219,16 @@ class PeersRepositoryImpl implements PeersRepository {
           final locallyFollowed =
               prefs.getStringList('locally_followed_ids') ?? [];
           if (locallyFollowed.isNotEmpty) {
-            debugPrint(
-              'DEBUG: Merging locally followed/pending IDs: $locallyFollowed',
-            );
+            // debugPrint(
+            //   'DEBUG: Merging locally followed/pending IDs: $locallyFollowed',
+            // );
             ids.addAll(locallyFollowed);
           }
         } catch (e) {
           debugPrint('DEBUG: Error reading locally followed IDs: $e');
         }
 
-        debugPrint('DEBUG: Final followedUserIds Set (after merge): $ids');
+        // debugPrint('DEBUG: Final followedUserIds Set (after merge): $ids');
         return ids;
       }
     } catch (e) {

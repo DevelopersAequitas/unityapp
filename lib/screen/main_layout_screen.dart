@@ -38,8 +38,6 @@ import 'package:unity/features/home/presentation/widgets/expandable_post_fab.dar
 import 'package:unity/screen/create_post_screen.dart';
 import 'package:unity/services/members_cache_service.dart';
 import 'package:unity/services/app_navigation_service.dart';
-import 'package:unity/services/access_control_service.dart';
-import 'package:unity/widgets/subscription_bottom_sheet.dart';
 
 /// Set to `true` to show the welcome creative dialog on every app
 /// restart (debug/testing only). Set to `false` for production.
@@ -234,6 +232,7 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
     final designation = profile.designation ?? '';
     final company = profile.companyName ?? '';
     final avatar = profile.avatar;
+    final companyCategory = profile.category ?? profile.businessSubCategory ?? '';
 
     // 2. Persistance: Check if we've already shown the creative for this specific status
     final prefs = await SharedPreferences.getInstance();
@@ -260,6 +259,7 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
         designation: designation,
         companyName: company,
         avatarUrl: avatar,
+        companyCategory: companyCategory,
       );
     }
   }

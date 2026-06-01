@@ -5,7 +5,6 @@ import 'package:unity/models/post_model.dart';
 import 'package:unity/features/profile/presentation/screens/member_profile_screen.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/avatar/app_avatar_sizes.dart';
-import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/widgets/user_status_avatar.dart';
 
 class PostCardHeader extends StatelessWidget {
@@ -78,8 +77,8 @@ class PostCardHeader extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              resolvedName,
-              style: AppTypography.listTitle.copyWith(
+              resolvedName.toUpperCase(),
+              style: TextStyle(
                 fontWeight: FontWeight.w500,
                 color: AppColor.headingtext,
               ),
@@ -88,10 +87,7 @@ class PostCardHeader extends StatelessWidget {
             const SizedBox(height: 2),
             Text(
               DateFormat('dd MMM yyyy, hh:mm a').format(post.timestamp),
-              style: AppTypography.caption.copyWith(
-                color: Colors.grey.shade700,
-                fontSize: 11,
-              ),
+              style: TextStyle(color: Colors.grey.shade700, fontSize: 11),
             ),
           ],
         ),

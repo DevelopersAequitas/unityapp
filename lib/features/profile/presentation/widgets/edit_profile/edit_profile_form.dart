@@ -1,0 +1,864 @@
+import 'dart:io';
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:unity/bloc/coin/coin_bloc.dart';
+import 'package:unity/bloc/coin/coin_event.dart';
+import 'package:unity/services/coin_service.dart';
+import 'package:unity/widgets/coin_notification_dialog.dart';
+import 'package:unity/features/profile/presentation/bloc/edit_profile_bloc.dart';
+import 'package:unity/features/profile/presentation/widgets/edit_profile/edit_profile_business_section.dart';
+import 'package:unity/features/profile/presentation/widgets/edit_profile/edit_profile_images_section.dart';
+import 'package:unity/features/profile/presentation/widgets/edit_profile/edit_profile_basic_info_section.dart';
+import 'package:unity/features/profile/presentation/widgets/edit_profile/edit_profile_experience_section.dart';
+import 'package:unity/features/profile/presentation/widgets/edit_profile/edit_profile_skills_interests_section.dart';
+import 'package:unity/features/profile/presentation/widgets/edit_profile/edit_profile_social_links_section.dart';
+import 'package:unity/features/profile/presentation/widgets/edit_profile/edit_profile_professional_goals_section.dart';
+import 'package:unity/features/profile/presentation/widgets/edit_profile/edit_profile_section_scaffold.dart';
+import 'package:unity/features/profile/presentation/widgets/edit_profile/profile_settings_hub.dart';
+import 'package:unity/models/profile_model.dart';
+import 'package:unity/shared_widgets/app_snackbar.dart';
+import 'package:unity/shared_widgets/primary_pill_button.dart';
+import 'package:unity/theme/color/app_color.dart';
+import 'package:unity/theme/typography/app_typography.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:image_cropper/image_cropper.dart';
+import 'package:url_launcher/url_launcher.dart';
+import 'package:unity/utils/dialog_utils.dart';
+
+class EditProfileForm extends StatefulWidget {
+  final UserProfile profile;
+  const EditProfileForm({super.key, required this.profile});
+
+  @override
+  State<EditProfileForm> createState() => _EditProfileFormState();
+}
+
+class _EditProfileFormState extends State<EditProfileForm> {
+  final _formKey = GlobalKey<FormState>();
+
+  // Controllers
+  late TextEditingController _firstNameController;
+  late TextEditingController _lastNameController;
+  late TextEditingController _companyNameController;
+  late TextEditingController _designationController;
+  late TextEditingController _aboutController;
+  late TextEditingController _experienceYearsController;
+  late TextEditingController _experienceSummaryController;
+  late TextEditingController _cityController;
+  late TextEditingController _stateController;
+  late TextEditingController _countryController;
+  late TextEditingController _linkedinController;
+  late TextEditingController _facebookController;
+  late TextEditingController _instagramController;
+  late TextEditingController _websiteController;
+
+  // New Business Controllers
+  late TextEditingController _businessTypeController;
+  late TextEditingController _businessSubCategoryController;
+  late TextEditingController _companyTypeController;
+  late TextEditingController _yearOfEstablishmentController;
+  late TextEditingController _annualRevenueRangeController;
+  late TextEditingController _numberOfEmployeesController;
+  late TextEditingController _gstNumberController;
+  late TextEditingController _businessWebsiteController;
+  late TextEditingController _superpowerController;
+  late TextEditingController _productsServicesOfferedController;
+  late TextEditingController _secondaryMobileController;
+  late TextEditingController _preferredMeetingFormatController;
+  late TextEditingController _twitterHandleController;
+  late TextEditingController _youtubeChannelController;
+  late TextEditingController _businessAddressController;
+  late TextEditingController _businessPincodeController;
+  late TextEditingController _businessCityController;
+  late TextEditingController _businessStateController;
+  late TextEditingController _businessCountryController;
+
+  // Lists and Selections
+  late List<String> _skills;
+  late List<String> _interests;
+  late List<String> _iCanHelpWith;
+  late List<String> _iAmLookingFor;
+  late List<String> _businessKeywords;
+  late List<String> _industriesOfInterest;
+  late List<String> _collaborationGoals;
+
+  String? _selectedGender;
+  String? _preferredLanguage;
+  String? _contactVisibility;
+  DateTime? _selectedDate;
+
+  // Toggles
+  bool _willingToMentor = false;
+  bool _openToCrossCityCollaboration = false;
+  bool _openToSpeakingAtEvents = false;
+
+  // Image State
+  File? _selectedProfileImage;
+  File? _selectedCoverImage;
+  String? _selectedDefaultCoverUrl;
+  String? _profilePhotoId;
+  String? _coverPhotoId;
+
+  final ImagePicker _picker = ImagePicker();
+
+  @override
+  void initState() {
+    super.initState();
+    _initControllers();
+  }
+
+  void _initControllers() {
+    final p = widget.profile;
+    _firstNameController = TextEditingController(text: p.firstName);
+    _lastNameController = TextEditingController(text: p.lastName);
+    _companyNameController = TextEditingController(text: p.companyName);
+    _designationController = TextEditingController(text: p.designation);
+    _aboutController = TextEditingController(text: p.about);
+    _experienceYearsController = TextEditingController(
+      text: p.experienceYears?.toString() ?? '',
+    );
+    _experienceSummaryController = TextEditingController(
+      text: p.experienceSummary,
+    );
+    _cityController = TextEditingController(text: p.city ?? p.location);
+    _stateController = TextEditingController(text: p.state);
+    _countryController = TextEditingController(text: p.country);
+    _linkedinController = TextEditingController(
+      text: p.socialLinks?.linkedin ?? p.linkedinProfile,
+    );
+    _facebookController = TextEditingController(
+      text: p.socialLinks?.facebook ?? p.facebookProfile,
+    );
+    _instagramController = TextEditingController(
+      text: p.socialLinks?.instagram ?? p.instagramHandle,
+    );
+    _websiteController = TextEditingController(
+      text: p.socialLinks?.website ?? p.otherWebsite,
+    );
+
+    _businessTypeController = TextEditingController(text: p.businessType);
+    _businessSubCategoryController = TextEditingController(
+      text: p.businessSubCategory,
+    );
+    _companyTypeController = TextEditingController(text: p.companyType);
+    _yearOfEstablishmentController = TextEditingController(
+      text: p.yearOfEstablishment?.toString() ?? '',
+    );
+    _annualRevenueRangeController = TextEditingController(
+      text: p.annualRevenueRange,
+    );
+    _numberOfEmployeesController = TextEditingController(
+      text: p.numberOfEmployees,
+    );
+    _gstNumberController = TextEditingController(text: p.gstNumber);
+    _businessWebsiteController = TextEditingController(text: p.businessWebsite);
+    _superpowerController = TextEditingController(text: p.superpower);
+    _productsServicesOfferedController = TextEditingController(
+      text: p.productsServicesOffered,
+    );
+    _secondaryMobileController = TextEditingController(text: p.secondaryMobile);
+    _preferredMeetingFormatController = TextEditingController(
+      text: p.preferredMeetingFormat,
+    );
+    _twitterHandleController = TextEditingController(text: p.twitterHandle);
+    _youtubeChannelController = TextEditingController(text: p.youtubeChannel);
+    _businessAddressController = TextEditingController(text: p.businessAddress);
+    _businessPincodeController = TextEditingController(text: p.businessPincode);
+    _businessCityController = TextEditingController(text: p.businessCity);
+    _businessStateController = TextEditingController(text: p.businessState);
+    _businessCountryController = TextEditingController(text: p.businessCountry);
+
+    _skills = List.from(p.skills);
+    _interests = List.from(p.interests);
+    _iCanHelpWith = List.from(p.iCanHelpWith);
+    _iAmLookingFor = List.from(p.iAmLookingFor);
+    _businessKeywords = List.from(p.businessKeywords);
+    _industriesOfInterest = List.from(p.industriesOfInterest);
+    _collaborationGoals = List.from(p.collaborationGoals);
+
+    _selectedGender = p.gender;
+    _preferredLanguage = p.preferredLanguage;
+    _contactVisibility = p.contactVisibility;
+    _selectedDate = p.dob;
+
+    _willingToMentor = p.willingToMentor;
+    _openToCrossCityCollaboration = p.openToCrossCityCollaboration;
+    _openToSpeakingAtEvents = p.openToSpeakingAtEvents;
+
+    _profilePhotoId = p.profilePhotoId;
+    _coverPhotoId = p.coverPhotoId;
+  }
+
+  @override
+  void dispose() {
+    _firstNameController.dispose();
+    _lastNameController.dispose();
+    _companyNameController.dispose();
+    _designationController.dispose();
+    _aboutController.dispose();
+    _experienceYearsController.dispose();
+    _experienceSummaryController.dispose();
+    _cityController.dispose();
+    _stateController.dispose();
+    _countryController.dispose();
+    _linkedinController.dispose();
+    _facebookController.dispose();
+    _instagramController.dispose();
+    _websiteController.dispose();
+    _businessTypeController.dispose();
+    _businessSubCategoryController.dispose();
+    _companyTypeController.dispose();
+    _yearOfEstablishmentController.dispose();
+    _annualRevenueRangeController.dispose();
+    _numberOfEmployeesController.dispose();
+    _gstNumberController.dispose();
+    _businessWebsiteController.dispose();
+    _superpowerController.dispose();
+    _productsServicesOfferedController.dispose();
+    _secondaryMobileController.dispose();
+    _preferredMeetingFormatController.dispose();
+    _twitterHandleController.dispose();
+    _youtubeChannelController.dispose();
+    _businessAddressController.dispose();
+    _businessPincodeController.dispose();
+    _businessCityController.dispose();
+    _businessStateController.dispose();
+    _businessCountryController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _pickImage(ImageSource source, {required bool isProfile}) async {
+    final pickedFile = await _picker.pickImage(source: source);
+    if (pickedFile == null) return;
+
+    final croppedFile = await ImageCropper().cropImage(
+      sourcePath: pickedFile.path,
+      aspectRatio: isProfile
+          ? const CropAspectRatio(ratioX: 1, ratioY: 1)
+          : const CropAspectRatio(ratioX: 16, ratioY: 4),
+      uiSettings: [
+        AndroidUiSettings(
+          toolbarTitle: 'Crop Image',
+          toolbarColor: AppColor.buttonbackgroundcolor,
+          toolbarWidgetColor: Colors.white,
+          initAspectRatio: isProfile
+              ? CropAspectRatioPreset.square
+              : CropAspectRatioPreset.ratio16x9,
+          lockAspectRatio: true,
+        ),
+        IOSUiSettings(title: 'Crop Image'),
+      ],
+    );
+
+    if (croppedFile != null) {
+      final file = File(croppedFile.path);
+      setState(() {
+        if (isProfile) {
+          _selectedProfileImage = file;
+          _profilePhotoId = null;
+        } else {
+          _selectedCoverImage = file;
+          _selectedDefaultCoverUrl = null;
+          _coverPhotoId = null;
+        }
+      });
+      if (mounted) {
+        context.read<EditProfileBloc>().add(
+          UploadImageEvent(file: file, isProfilePhoto: isProfile),
+        );
+      }
+    }
+  }
+
+  void _submit() {
+    if (!_formKey.currentState!.validate()) return;
+
+    context.read<EditProfileBloc>().add(
+      SubmitProfileEvent(
+        firstName: _firstNameController.text.trim(),
+        lastName: _lastNameController.text.trim(),
+        companyName: _companyNameController.text.trim(),
+        designation: _designationController.text.trim(),
+        about: _aboutController.text.trim(),
+        gender: _selectedGender ?? '',
+        dob: _selectedDate ?? DateTime.now(),
+        experienceYears: int.tryParse(_experienceYearsController.text) ?? 0,
+        experienceSummary: _experienceSummaryController.text.trim(),
+        city: _cityController.text.trim(),
+        skills: _skills,
+        interests: _interests,
+        linkedin: _linkedinController.text.trim(),
+        facebook: _facebookController.text.trim(),
+        instagram: _instagramController.text.trim(),
+        website: _websiteController.text.trim(),
+        profilePhotoId: _profilePhotoId,
+        coverPhotoId: _coverPhotoId,
+
+        // New fields
+        businessType: _businessTypeController.text.trim(),
+        state: _stateController.text.trim(),
+        country: _countryController.text.trim(),
+        preferredLanguage: _preferredLanguage,
+        businessSubCategory: _businessSubCategoryController.text.trim(),
+        companyType: _companyTypeController.text.trim(),
+        yearOfEstablishment: int.tryParse(_yearOfEstablishmentController.text),
+        annualRevenueRange: _annualRevenueRangeController.text.trim(),
+        numberOfEmployees: _numberOfEmployeesController.text.trim(),
+        gstNumber: _gstNumberController.text.trim(),
+        businessWebsite: _businessWebsiteController.text.trim(),
+        superpower: _superpowerController.text.trim(),
+        iCanHelpWith: _iCanHelpWith,
+        iAmLookingFor: _iAmLookingFor,
+        businessKeywords: _businessKeywords,
+        productsServicesOffered: _productsServicesOfferedController.text.trim(),
+        secondaryMobile: _secondaryMobileController.text.trim(),
+        linkedinProfile: _linkedinController.text.trim(),
+        instagramHandle: _instagramController.text.trim(),
+        twitterHandle: _twitterHandleController.text.trim(),
+        facebookProfile: _facebookController.text.trim(),
+        youtubeChannel: _youtubeChannelController.text.trim(),
+        otherWebsite: _websiteController.text.trim(),
+        contactVisibility: _contactVisibility ?? 'connections',
+        businessAddress: _businessAddressController.text.trim(),
+        businessCity: _businessCityController.text.trim(),
+        businessState: _businessStateController.text.trim(),
+        businessPincode: _businessPincodeController.text.trim(),
+        businessCountry: _businessCountryController.text.trim(),
+        googleMapsLatitude: widget.profile.googleMapsLatitude,
+        googleMapsLongitude: widget.profile.googleMapsLongitude,
+        industriesOfInterest: _industriesOfInterest,
+        collaborationGoals: _collaborationGoals,
+        preferredMeetingFormat: _preferredMeetingFormatController.text.trim(),
+        willingToMentor: _willingToMentor,
+        openToCrossCityCollaboration: _openToCrossCityCollaboration,
+        openToSpeakingAtEvents: _openToSpeakingAtEvents,
+      ),
+    );
+  }
+
+  Future<void> _checkAndClaimProfileCompletionCoins(
+    BuildContext context,
+  ) async {
+    final pct = _profileCompletionPercentage();
+    if (pct == 100) {
+      final prefs = await SharedPreferences.getInstance();
+      final claimKey = 'profile_coin_claimed_${widget.profile.id}';
+      final alreadyClaimed = prefs.getBool(claimKey) ?? false;
+      if (!alreadyClaimed) {
+        try {
+          final coinService = CoinService();
+          final claimResult = await coinService.submitCoinClaim(
+            activityCode: 'complete_profile',
+            fields: {},
+          );
+          if (claimResult['success'] == true) {
+            await prefs.setBool(claimKey, true);
+            if (context.mounted) {
+              await CoinNotificationDialog.show(
+                context,
+                coinsEarned: 1000,
+                message: 'Profile completed successfully!',
+              );
+              context.read<CoinBloc>().add(const RefreshCoinsEvent());
+            }
+          }
+        } catch (e) {
+          debugPrint('Error claiming profile completion coin: $e');
+        }
+      }
+    }
+  }
+
+  int _personalCompletionPercentage() {
+    int completed = 0;
+    const total = 9;
+    if (_firstNameController.text.trim().isNotEmpty) completed++;
+    if (_lastNameController.text.trim().isNotEmpty) completed++;
+    if (_companyNameController.text.trim().isNotEmpty) completed++;
+    if (_designationController.text.trim().isNotEmpty) completed++;
+    if (_aboutController.text.trim().isNotEmpty) completed++;
+    if (_selectedGender != null) completed++;
+    if (_selectedDate != null) completed++;
+    final years = int.tryParse(_experienceYearsController.text.trim());
+    if (years != null) completed++;
+    if (_experienceSummaryController.text.trim().isNotEmpty) completed++;
+    return ((completed / total) * 100).round().clamp(0, 100);
+  }
+
+  int _businessCompletionPercentage() {
+    int completed = 0;
+    const total = 5;
+    if (_businessTypeController.text.trim().isNotEmpty) completed++;
+    if (_yearOfEstablishmentController.text.trim().isNotEmpty) completed++;
+    if (_annualRevenueRangeController.text.trim().isNotEmpty) completed++;
+    if (_superpowerController.text.trim().isNotEmpty) completed++;
+    if (_productsServicesOfferedController.text.trim().isNotEmpty) completed++;
+    return ((completed / total) * 100).round().clamp(0, 100);
+  }
+
+  int _interestsCompletionPercentage() {
+    return (_skills.isNotEmpty || _interests.isNotEmpty) ? 100 : 0;
+  }
+
+  int _privacyCompletionPercentage() {
+    return (_contactVisibility != null) ? 100 : 0;
+  }
+
+  int _profileCompletionPercentage() {
+    final p1 = _personalCompletionPercentage();
+    final p2 = _businessCompletionPercentage();
+    final p3 = _interestsCompletionPercentage();
+    final p4 = _privacyCompletionPercentage();
+    return ((p1 + p2 + p3 + p4) / 4).round().clamp(0, 100);
+  }
+
+  Future<void> _launchExternalUrl(String url) async {
+    final uri = Uri.parse(url);
+    if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) {
+      if (mounted) AppSnackBar.showError(context, 'Could not open link');
+    }
+  }
+
+  Future<void> _openPersonalDetails(BuildContext context) async {
+    final bloc = context.read<EditProfileBloc>();
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (ctx) => BlocProvider.value(
+          value: bloc,
+          child: EditProfileSectionScaffold(
+            title: 'Personal Details',
+            bottomBar: _buildBottomBar(),
+            child: BlocBuilder<EditProfileBloc, EditProfileState>(
+              builder: (context, state) {
+                final isUploadingProfile =
+                    state is ImageUploading && state.isProfilePhoto;
+                final isUploadingCover =
+                    state is ImageUploading && !state.isProfilePhoto;
+                return StatefulBuilder(
+                  builder: (context, setStateRoute) {
+                    return Form(
+                      key: _formKey,
+                      child: SingleChildScrollView(
+                        padding: const EdgeInsets.fromLTRB(
+                          16.0,
+                          8.0,
+                          16.0,
+                          96.0,
+                        ),
+                        child: Column(
+                          children: [
+                            EditProfileImagesSection(
+                              selectedProfileImage: _selectedProfileImage,
+                              profilePhotoUrl: widget.profile.avatar,
+                              selectedCoverImage: _selectedCoverImage,
+                              coverPhotoUrl: widget.profile.coverPhotoId,
+                              selectedDefaultCoverUrl: _selectedDefaultCoverUrl,
+                              isUploadingProfile: isUploadingProfile,
+                              isUploadingCover: isUploadingCover,
+                              onPickProfileImage: () =>
+                                  _showSourceDialog(isProfile: true),
+                              onPickCoverImage: () =>
+                                  _showSourceDialog(isProfile: false),
+                            ),
+                            const SizedBox(height: 32.0),
+                            EditProfileBasicInfoSection(
+                              firstNameController: _firstNameController,
+                              lastNameController: _lastNameController,
+                              companyNameController: _companyNameController,
+                              designationController: _designationController,
+                              aboutController: _aboutController,
+                              cityController: _cityController,
+                              stateController: _stateController,
+                              countryController: _countryController,
+                              selectedGender: _selectedGender,
+                              onGenderChanged: (v) => setStateRoute(() {
+                                setState(() => _selectedGender = v);
+                              }),
+                            ),
+                            const SizedBox(height: 32.0),
+                            EditProfileExperienceSection(
+                              yearsController: _experienceYearsController,
+                              summaryController: _experienceSummaryController,
+                              selectedDate: _selectedDate,
+                              onSelectDate: () =>
+                                  _selectDate(context).then((_) {
+                                    setStateRoute(() {});
+                                  }),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                );
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _openWorkDetails(BuildContext context) async {
+    final bloc = context.read<EditProfileBloc>();
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (ctx) => BlocProvider.value(
+          value: bloc,
+          child: EditProfileSectionScaffold(
+            title: 'Work Details',
+            bottomBar: _buildBottomBar(),
+            child: StatefulBuilder(
+              builder: (context, setStateRoute) {
+                return Form(
+                  key: _formKey,
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.fromLTRB(16.0, 8.0, 16.0, 96.0),
+                    child: Column(
+                      children: [
+                        EditProfileBusinessSection(
+                          businessTypeController: _businessTypeController,
+                          businessSubCategoryController:
+                              _businessSubCategoryController,
+                          companyTypeController: _companyTypeController,
+                          yearOfEstablishmentController:
+                              _yearOfEstablishmentController,
+                          annualRevenueRangeController:
+                              _annualRevenueRangeController,
+                          numberOfEmployeesController:
+                              _numberOfEmployeesController,
+                          gstNumberController: _gstNumberController,
+                          businessWebsiteController: _businessWebsiteController,
+                          businessAddressController: _businessAddressController,
+                          businessPincodeController: _businessPincodeController,
+                          secondaryMobileController: _secondaryMobileController,
+                        ),
+                        const SizedBox(height: 32.0),
+                        EditProfileProfessionalGoalsSection(
+                          superpowerController: _superpowerController,
+                          productsServicesOfferedController:
+                              _productsServicesOfferedController,
+                          preferredMeetingFormatController:
+                              _preferredMeetingFormatController,
+                          iCanHelpWith: _iCanHelpWith,
+                          iAmLookingFor: _iAmLookingFor,
+                          businessKeywords: _businessKeywords,
+                          industriesOfInterest: _industriesOfInterest,
+                          collaborationGoals: _collaborationGoals,
+                          willingToMentor: _willingToMentor,
+                          openToCrossCityCollaboration:
+                              _openToCrossCityCollaboration,
+                          openToSpeakingAtEvents: _openToSpeakingAtEvents,
+                          onAddHelp: (s) => setStateRoute(() {
+                            setState(() => _iCanHelpWith.add(s));
+                          }),
+                          onRemoveHelp: (i) => setStateRoute(() {
+                            setState(() => _iCanHelpWith.removeAt(i));
+                          }),
+                          onAddLookingFor: (s) => setStateRoute(() {
+                            setState(() => _iAmLookingFor.add(s));
+                          }),
+                          onRemoveLookingFor: (i) => setStateRoute(() {
+                            setState(() => _iAmLookingFor.removeAt(i));
+                          }),
+                          onAddKeyword: (s) => setStateRoute(() {
+                            setState(() => _businessKeywords.add(s));
+                          }),
+                          onRemoveKeyword: (i) => setStateRoute(() {
+                            setState(() => _businessKeywords.removeAt(i));
+                          }),
+                          onAddIndustry: (s) => setStateRoute(() {
+                            setState(() => _industriesOfInterest.add(s));
+                          }),
+                          onRemoveIndustry: (i) => setStateRoute(() {
+                            setState(() => _industriesOfInterest.removeAt(i));
+                          }),
+                          onAddGoal: (s) => setStateRoute(() {
+                            setState(() => _collaborationGoals.add(s));
+                          }),
+                          onRemoveGoal: (i) => setStateRoute(() {
+                            setState(() => _collaborationGoals.removeAt(i));
+                          }),
+                          onWillingToMentorChanged: (v) => setStateRoute(() {
+                            setState(() => _willingToMentor = v);
+                          }),
+                          onOpenToCrossCityChanged: (v) => setStateRoute(() {
+                            setState(() => _openToCrossCityCollaboration = v);
+                          }),
+                          onOpenToSpeakingChanged: (v) => setStateRoute(() {
+                            setState(() => _openToSpeakingAtEvents = v);
+                          }),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _openManageInterests(BuildContext context) async {
+    final bloc = context.read<EditProfileBloc>();
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (ctx) => BlocProvider.value(
+          value: bloc,
+          child: EditProfileSectionScaffold(
+            title: 'Manage Interests',
+            bottomBar: _buildBottomBar(),
+            child: StatefulBuilder(
+              builder: (context, setStateRoute) {
+                return Form(
+                  key: _formKey,
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.fromLTRB(16.0, 8.0, 16.0, 96.0),
+                    child: EditProfileSkillsInterestsSection(
+                      skills: _skills,
+                      interests: _interests,
+                      onAddSkill: (s) => setStateRoute(() {
+                        setState(() => _skills.add(s));
+                      }),
+                      onRemoveSkill: (i) => setStateRoute(() {
+                        setState(() => _skills.removeAt(i));
+                      }),
+                      onAddInterest: (s) => setStateRoute(() {
+                        setState(() => _interests.add(s));
+                      }),
+                      onRemoveInterest: (i) => setStateRoute(() {
+                        setState(() => _interests.removeAt(i));
+                      }),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _openManagePrivacy(BuildContext context) async {
+    final bloc = context.read<EditProfileBloc>();
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (ctx) => BlocProvider.value(
+          value: bloc,
+          child: EditProfileSectionScaffold(
+            title: 'Manage Privacy',
+            bottomBar: _buildBottomBar(),
+            child: StatefulBuilder(
+              builder: (context, setStateRoute) {
+                return Form(
+                  key: _formKey,
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.fromLTRB(16.0, 8.0, 16.0, 96.0),
+                    child: EditProfileSocialLinksSection(
+                      linkedinController: _linkedinController,
+                      facebookController: _facebookController,
+                      instagramController: _instagramController,
+                      twitterController: _twitterHandleController,
+                      youtubeController: _youtubeChannelController,
+                      websiteController: _websiteController,
+                      contactVisibility: _contactVisibility,
+                      onVisibilityChanged: (v) => setStateRoute(() {
+                        setState(() => _contactVisibility = v);
+                      }),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+    if (mounted) setState(() {});
+  }
+
+  Widget _buildBottomBar() {
+    return BlocBuilder<EditProfileBloc, EditProfileState>(
+      builder: (context, state) {
+        final isLoading = state is EditProfileSubmitting;
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16.0, 0, 16.0, 16.0),
+            child: PrimaryPillButton(
+              label: 'Save Changes',
+              onPressed: isLoading ? null : _submit,
+              isLoading: isLoading,
+              backgroundColor: AppColor.buttonbackgroundcolor,
+              borderRadius: 12.0,
+              minWidth: double.infinity,
+              height: 48.0,
+              textStyle: AppTypography.titleSmall.semiBold.copyWith(
+                color: Colors.white,
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  void _showSourceDialog({required bool isProfile}) {
+    showModalBottomSheet(
+      context: context,
+      builder: (context) => SafeArea(
+        child: Wrap(
+          children: [
+            ListTile(
+              leading: const Icon(Icons.camera_alt),
+              title: const Text('Camera'),
+              onTap: () {
+                Navigator.pop(context);
+                _pickImage(ImageSource.camera, isProfile: isProfile);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_library),
+              title: const Text('Gallery'),
+              onTap: () {
+                Navigator.pop(context);
+                _pickImage(ImageSource.gallery, isProfile: isProfile);
+              },
+            ),
+            if (!isProfile)
+              ListTile(
+                leading: const Icon(Icons.image),
+                title: const Text('Default Covers'),
+                onTap: () {
+                  Navigator.pop(context);
+                  _showDefaultCoverSelection();
+                },
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _showDefaultCoverSelection() {
+    final defaultCovers = [
+      'https://peersunity.com/assets/covers/cover1.jpg',
+      'https://peersunity.com/assets/covers/cover2.jpg',
+      'https://peersunity.com/assets/covers/cover3.jpg',
+    ];
+    showModalBottomSheet(
+      context: context,
+      builder: (context) => Container(
+        height: 244.0,
+        padding: const EdgeInsets.all(16.0),
+        child: Column(
+          children: [
+            Text('Select Default Cover', style: AppTypography.titleSmall.bold),
+            const SizedBox(height: 16.0),
+            Expanded(
+              child: ListView.builder(
+                scrollDirection: Axis.horizontal,
+                itemCount: defaultCovers.length,
+                itemBuilder: (context, index) => GestureDetector(
+                  onTap: () {
+                    Navigator.pop(context);
+                    setState(() {
+                      _selectedDefaultCoverUrl = defaultCovers[index];
+                      _selectedCoverImage = null;
+                      _coverPhotoId = null;
+                    });
+                    context.read<EditProfileBloc>().add(
+                      DownloadAndUploadImageEvent(
+                        url: defaultCovers[index],
+                        isProfilePhoto: false,
+                      ),
+                    );
+                  },
+                  child: Container(
+                    width: 150.0,
+                    margin: const EdgeInsets.only(right: 12.0),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(8.0),
+                      image: DecorationImage(
+                        image: NetworkImage(defaultCovers[index]),
+                        fit: BoxFit.cover,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _selectDate(BuildContext context) async {
+    final DateTime? picked = await showDatePicker(
+      context: context,
+      initialDate: _selectedDate ?? DateTime(2000),
+      firstDate: DateTime(1950),
+      lastDate: DateTime.now(),
+      builder: (context, child) => Theme(
+        data: Theme.of(context).copyWith(
+          colorScheme: const ColorScheme.light(
+            primary: AppColor.buttonbackgroundcolor,
+          ),
+        ),
+        child: child!,
+      ),
+    );
+    if (picked != null) setState(() => _selectedDate = picked);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocListener<EditProfileBloc, EditProfileState>(
+      listener: (context, state) {
+        if (state is EditProfileSuccess) {
+          AppSnackBar.showSuccess(context, state.message);
+          _checkAndClaimProfileCompletionCoins(context).then((_) {
+            if (context.mounted) {
+              final nav = Navigator.of(context);
+              if (nav.canPop()) nav.pop(true);
+              if (nav.canPop()) nav.pop(true);
+            }
+          });
+        } else if (state is EditProfileError) {
+          AppSnackBar.showError(context, state.message);
+        } else if (state is ImageUploadSuccess) {
+          setState(() {
+            if (state.isProfilePhoto) {
+              _profilePhotoId = state.fileId;
+            } else {
+              _coverPhotoId = state.fileId;
+            }
+          });
+          AppSnackBar.showSuccess(context, 'Image uploaded successfully');
+        } else if (state is ImageUploadError) {
+          AppSnackBar.showError(context, state.message);
+        }
+      },
+      child: ProfileSettingsHub(
+        pct: _profileCompletionPercentage(),
+        personalPct: _personalCompletionPercentage(),
+        businessPct: _businessCompletionPercentage(),
+        interestsPct: _interestsCompletionPercentage(),
+        privacyPct: _privacyCompletionPercentage(),
+        onOpenPersonalDetails: () => _openPersonalDetails(context),
+        onOpenWorkDetails: () => _openWorkDetails(context),
+        onOpenManageInterests: () => _openManageInterests(context),
+        onOpenManagePrivacy: () => _openManagePrivacy(context),
+        onLaunchExternalUrl: _launchExternalUrl,
+        onLogout: () => DialogUtils.showLogoutDialog(context),
+      ),
+    );
+  }
+}

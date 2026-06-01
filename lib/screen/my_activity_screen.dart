@@ -132,8 +132,9 @@ class _MyActivityScreenState extends State<MyActivityScreen> {
                       '';
                   final combined = '$activityType $reasonLabel $activityTitle';
 
-                  if (combined.contains('business') &&
-                      combined.contains('deal')) {
+                  if (combined.contains('business') ||
+                      combined.contains('deal') ||
+                      combined.contains('thank')) {
                     message = 'Peers Global Coins for Business Deal';
                   } else if (combined.contains('p2p') ||
                       combined.contains('meeting')) {

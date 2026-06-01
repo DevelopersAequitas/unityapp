@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:unity/features/profile/presentation/bloc/profile_event.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/theme/avatar/app_avatar_sizes.dart';
@@ -20,12 +21,22 @@ import '../bloc/p2p_meeting_bloc.dart';
 import '../bloc/p2p_meeting_event.dart';
 import '../bloc/p2p_meeting_state.dart';
 import '../widgets/member_selection_bottom_sheet.dart';
+import 'dart:ui' as ui;
+import 'package:flutter/rendering.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:unity/features/profile/presentation/bloc/profile_bloc.dart';
+import 'package:unity/features/profile/presentation/bloc/profile_state.dart';
+import 'package:unity/features/p2p_meetings/presentation/widgets/p2p_meeting_creative_card.dart';
 
 class PeerMeetingFormScreen extends StatefulWidget {
   final String? prefilledPeerName;
   final DateTime? prefilledDate;
   final String? prefilledPlace;
   final String? prefilledPeerId;
+  final String? prefilledPeerAvatar;
+  final String? prefilledPeerCompanyName;
+  final String? prefilledPeerDesignation;
+  final String? prefilledPeerCategory;
 
   const PeerMeetingFormScreen({
     super.key,
@@ -33,6 +44,10 @@ class PeerMeetingFormScreen extends StatefulWidget {
     this.prefilledDate,
     this.prefilledPlace,
     this.prefilledPeerId,
+    this.prefilledPeerAvatar,
+    this.prefilledPeerCompanyName,
+    this.prefilledPeerDesignation,
+    this.prefilledPeerCategory,
   });
 
   @override
@@ -44,6 +59,9 @@ class _PeerMeetingFormScreenState extends State<PeerMeetingFormScreen> {
   final _placeController = TextEditingController();
   final _remarksController = TextEditingController();
   final _memberSearchController = TextEditingController();
+
+  final GlobalKey _cardKey = GlobalKey();
+  bool _isAutoSubmitting = false;
 
   DateTime? _selectedDate;
   String? _selectedPeerId;
@@ -228,36 +246,6 @@ class _PeerMeetingFormScreenState extends State<PeerMeetingFormScreen> {
     );
   }
 
-  void _onSubmit(String? uploadedMediaId) {
-    if (!_formKey.currentState!.validate()) return;
-    if (_selectedDate == null) {
-      AppSnackBar.showError(context, 'Please Select Meeting Date');
-      return;
-    }
-    if (_selectedPeerId == null) {
-      AppSnackBar.showError(context, 'Please Select A Member To Meet With');
-      return;
-    }
-
-    FirebaseAnalyticsService.logButtonPress(
-      buttonId: 'submit_peer_meeting',
-      screenName: 'PeerMeetingFormScreen',
-    );
-
-    context.read<P2PMeetingBloc>().add(
-      SubmitP2PMeetingEvent(
-        peerUserId: _selectedPeerId!,
-        peerUserName: _selectedPeerName!,
-        meetingDate: _selectedDate!,
-        meetingPlace: _placeController.text.trim(),
-        remarks: _remarksController.text.trim(),
-        mediaFileIds: uploadedMediaId != null && uploadedMediaId.isNotEmpty
-            ? [uploadedMediaId]
-            : null,
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     return BlocListener<P2PMeetingBloc, P2PMeetingState>(
@@ -268,20 +256,25 @@ class _PeerMeetingFormScreenState extends State<PeerMeetingFormScreen> {
             parameters: {'peer_user_id': _selectedPeerId ?? ''},
           );
           context.read<CoinBloc>().add(const RefreshCoinsEvent(isSilent: true));
+          context.read<ProfileBloc>().add(
+            const LoadProfileEvent(isOwnProfile: true),
+          );
           AppSnackBar.showSuccess(
             context,
             state.successMessage ?? 'Meeting logged successfully',
           );
-          CoinNotificationDialog.show(
-            context,
-            coinsEarned: 3000,
-            message: 'Peers Global Coins for P2P Meeting',
-          ).then((_) {
+          setState(() {
+            _isAutoSubmitting = false;
+          });
+          CoinNotificationDialog.show(context, coinsEarned: 3000).then((_) {
             if (context.mounted) {
               Navigator.pop(context, true);
             }
           });
         } else if (state.error != null) {
+          setState(() {
+            _isAutoSubmitting = false;
+          });
           AppSnackBar.showError(context, state.error!);
         }
       },
@@ -314,16 +307,26 @@ class _PeerMeetingFormScreenState extends State<PeerMeetingFormScreen> {
                 _buildLabel('Media Attachment'),
                 const SizedBox(height: 8),
                 _buildAttachmentSection(),
+                const SizedBox(height: 16),
+                _buildLabel('Completed Meeting Card Preview'),
+                const SizedBox(height: 8),
+                _buildCreativeCardPreview(),
                 const SizedBox(height: 24),
                 BlocBuilder<P2PMeetingBloc, P2PMeetingState>(
                   builder: (context, state) => SizedBox(
                     width: double.infinity,
                     child: PrimaryPillButton(
                       label: 'Submit Meeting',
-                      onPressed: (state.isSubmitting || state.isUploadingMedia)
-                          ? null
-                          : () => _onSubmit(state.uploadedMediaId),
-                      isLoading: state.isSubmitting,
+                      onPressed:
+                          (state.isSubmitting ||
+                              state.isUploadingMedia ||
+                              _isAutoSubmitting)
+                           ? null
+                           : _onSubmit,
+                      isLoading:
+                          state.isSubmitting ||
+                          state.isUploadingMedia ||
+                          _isAutoSubmitting,
                       backgroundColor: AppColor.buttonbackgroundcolor,
                     ),
                   ),
@@ -338,155 +341,6 @@ class _PeerMeetingFormScreenState extends State<PeerMeetingFormScreen> {
 
   Widget _buildLabel(String title) => Text(title, style: AppTypography.label);
 
-  Widget _buildAttachmentSection() {
-    return BlocBuilder<P2PMeetingBloc, P2PMeetingState>(
-      builder: (context, state) {
-        final bool isButtonDisabled =
-            state.isSubmitting || state.isUploadingMedia;
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            InkWell(
-              onTap: isButtonDisabled ? null : _showImageSourceSheet,
-              child: Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: isButtonDisabled ? Colors.grey.shade50 : Colors.white,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: Colors.grey.shade300),
-                ),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 40,
-                      height: 40,
-                      decoration: BoxDecoration(
-                        color: isButtonDisabled
-                            ? Colors.grey.shade200
-                            : AppColor.buttonbackgroundcolor.withValues(
-                                alpha: 0.1,
-                              ),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Icon(
-                        Icons.attach_file,
-                        color: isButtonDisabled
-                            ? Colors.grey.shade500
-                            : AppColor.buttonbackgroundcolor,
-                        size: 20,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Text(
-                      'Add Media / Photo',
-                      style: AppTypography.bodyMedium.copyWith(
-                        color: isButtonDisabled
-                            ? Colors.grey.shade500
-                            : Colors.black87,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                    const Spacer(),
-                    const Icon(
-                      Icons.chevron_right,
-                      color: Colors.grey,
-                      size: 20,
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            if (_pickedImage != null) ...[
-              const SizedBox(height: 16),
-              Stack(
-                children: [
-                  Container(
-                    width: 100,
-                    height: 100,
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: Colors.grey.shade300),
-                    ),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(12),
-                      child: Image.file(_pickedImage!, fit: BoxFit.cover),
-                    ),
-                  ),
-                  Positioned(
-                    top: -4,
-                    right: -4,
-                    child: IconButton(
-                      icon: Container(
-                        padding: const EdgeInsets.all(4),
-                        decoration: const BoxDecoration(
-                          color: Colors.red,
-                          shape: BoxShape.circle,
-                        ),
-                        child: const Icon(
-                          Icons.close,
-                          color: Colors.white,
-                          size: 14,
-                        ),
-                      ),
-                      onPressed: () {
-                        setState(() => _pickedImage = null);
-                        context.read<P2PMeetingBloc>().add(
-                          const ResetP2PMeetingFormEvent(),
-                        );
-                      },
-                    ),
-                  ),
-                ],
-              ),
-            ],
-            if (state.isUploadingMedia)
-              Padding(
-                padding: const EdgeInsets.only(top: 12),
-                child: Row(
-                  children: [
-                    const SizedBox(
-                      width: 16,
-                      height: 16,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      'Uploading media...',
-                      style: AppTypography.caption.copyWith(
-                        color: Colors.grey.shade600,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            if (state.uploadedMediaId != null &&
-                _pickedImage != null &&
-                !state.isUploadingMedia)
-              Padding(
-                padding: const EdgeInsets.only(top: 12),
-                child: Row(
-                  children: [
-                    const Icon(
-                      Icons.check_circle,
-                      color: Colors.green,
-                      size: 16,
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      'Media uploaded successfully',
-                      style: AppTypography.caption.copyWith(
-                        color: Colors.green,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-          ],
-        );
-      },
-    );
-  }
-
   Widget _buildMemberSearchField() {
     final selectedMember = _members.firstWhere(
       (m) => m['id']?.toString() == _selectedPeerId,
@@ -498,10 +352,14 @@ class _PeerMeetingFormScreenState extends State<PeerMeetingFormScreen> {
     final photo =
         (user?['profile_photo_url'] ??
                 selectedMember['profile_photo_url'] ??
+                widget.prefilledPeerAvatar ??
                 '')
             .toString();
     final company =
-        (user?['company_name'] ?? selectedMember['company_name'] ?? '')
+        (user?['company_name'] ??
+                selectedMember['company_name'] ??
+                widget.prefilledPeerCompanyName ??
+                '')
             .toString();
 
     return Column(
@@ -733,9 +591,9 @@ class _PeerMeetingFormScreenState extends State<PeerMeetingFormScreen> {
                 filled: true,
                 fillColor: Colors.white,
                 contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 16,
-                ),
+                    horizontal: 16,
+                    vertical: 16,
+                  ),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
                   borderSide: BorderSide(color: AppColor.borderLight),
@@ -794,6 +652,323 @@ class _PeerMeetingFormScreenState extends State<PeerMeetingFormScreen> {
           ),
           debounceDuration: const Duration(milliseconds: 300),
         ),
+      ],
+    );
+  }
+
+  Future<void> _onSubmit() async {
+    if (!_formKey.currentState!.validate()) return;
+    if (_selectedDate == null) {
+      AppSnackBar.showError(context, 'Please Select Meeting Date');
+      return;
+    }
+    if (_selectedPeerId == null) {
+      AppSnackBar.showError(context, 'Please Select A Member To Meet With');
+      return;
+    }
+
+    FirebaseAnalyticsService.logButtonPress(
+      buttonId: 'submit_peer_meeting',
+      screenName: 'PeerMeetingFormScreen',
+    );
+
+    setState(() {
+      _isAutoSubmitting = true;
+    });
+
+    File? capturedImage;
+    try {
+      final RenderRepaintBoundary? boundary =
+          _cardKey.currentContext?.findRenderObject() as RenderRepaintBoundary?;
+
+      if (boundary != null) {
+        await Future.delayed(const Duration(milliseconds: 100));
+        final ui.Image image = await boundary.toImage(pixelRatio: 3.0);
+        final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
+
+        if (byteData != null) {
+          final buffer = byteData.buffer.asUint8List();
+          final directory = await getTemporaryDirectory();
+          final String fileName =
+              'P2P_Meeting_Card_${DateTime.now().millisecondsSinceEpoch}.png';
+          final imagePath = '${directory.path}/$fileName';
+          final imageFile = File(imagePath);
+          await imageFile.writeAsBytes(buffer);
+          capturedImage = imageFile;
+        }
+      }
+    } catch (e) {
+      debugPrint('Error generating card: ${e.toString()}');
+    }
+
+    if (mounted) {
+      final bloc = context.read<P2PMeetingBloc>();
+      bloc.add(
+        SubmitP2PMeetingEvent(
+          peerUserId: _selectedPeerId!,
+          peerUserName: _selectedPeerName!,
+          meetingDate: _selectedDate!,
+          meetingPlace: _placeController.text.trim(),
+          remarks: _remarksController.text.trim(),
+          mediaFileIds: bloc.state.uploadedMediaId != null
+              ? [bloc.state.uploadedMediaId!]
+              : null,
+          creativeImage: capturedImage,
+        ),
+      );
+    }
+  }
+
+  Widget _buildAttachmentSection() {
+    return BlocBuilder<P2PMeetingBloc, P2PMeetingState>(
+      builder: (context, state) {
+        final bool isButtonDisabled =
+            state.isSubmitting || state.isUploadingMedia || _isAutoSubmitting;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            InkWell(
+              onTap: isButtonDisabled ? null : _showImageSourceSheet,
+              child: Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: isButtonDisabled ? Colors.grey.shade50 : Colors.white,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: Colors.grey.shade300),
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 40,
+                      height: 40,
+                      decoration: BoxDecoration(
+                        color: isButtonDisabled
+                            ? Colors.grey.shade200
+                            : AppColor.buttonbackgroundcolor.withValues(
+                                alpha: 0.1,
+                              ),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Icon(
+                        Icons.attach_file,
+                        color: isButtonDisabled
+                            ? Colors.grey.shade500
+                            : AppColor.buttonbackgroundcolor,
+                        size: 20,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Text(
+                      'Add Media / Photo',
+                      style: AppTypography.bodyMedium.copyWith(
+                        color: isButtonDisabled
+                            ? Colors.grey.shade500
+                            : Colors.black87,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                    const Spacer(),
+                    const Icon(
+                      Icons.chevron_right,
+                      color: Colors.grey,
+                      size: 20,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            if (_pickedImage != null) ...[
+              const SizedBox(height: 16),
+              Stack(
+                children: [
+                  Container(
+                    width: 100,
+                    height: 100,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: Colors.grey.shade300),
+                    ),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(12),
+                      child: Image.file(_pickedImage!, fit: BoxFit.cover),
+                    ),
+                  ),
+                  Positioned(
+                    top: -4,
+                    right: -4,
+                    child: IconButton(
+                      icon: Container(
+                        padding: const EdgeInsets.all(4),
+                        decoration: const BoxDecoration(
+                          color: Colors.red,
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(
+                          Icons.close,
+                          color: Colors.white,
+                          size: 14,
+                        ),
+                      ),
+                      onPressed: () {
+                        setState(() => _pickedImage = null);
+                        context.read<P2PMeetingBloc>().add(
+                          const ResetP2PMeetingFormEvent(),
+                        );
+                      },
+                    ),
+                  ),
+                ],
+              ),
+            ],
+            if (state.isUploadingMedia)
+              Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: Row(
+                  children: [
+                    const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      'Uploading media...',
+                      style: AppTypography.caption.copyWith(
+                        color: Colors.grey.shade600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            if (state.uploadedMediaId != null &&
+                _pickedImage != null &&
+                !state.isUploadingMedia)
+              Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.check_circle,
+                      color: Colors.green,
+                      size: 16,
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      'Media uploaded successfully',
+                      style: AppTypography.caption.copyWith(
+                        color: Colors.green,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _buildCreativeCardPreview() {
+    if (_selectedPeerId == null) {
+      return Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(24),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: Colors.grey.shade300),
+        ),
+        alignment: Alignment.center,
+        child: Text(
+          'Select a peer above to generate your Completed P2P Meeting card.',
+          textAlign: TextAlign.center,
+          style: AppTypography.bodySmall.copyWith(
+            color: Colors.grey.shade500,
+            fontStyle: FontStyle.italic,
+          ),
+        ),
+      );
+    }
+
+    final selectedMember = _members.firstWhere(
+      (m) => m['id']?.toString() == _selectedPeerId,
+      orElse: () => {},
+    );
+    final user = selectedMember['user'] is Map
+        ? selectedMember['user'] as Map<String, dynamic>
+        : null;
+    final peerAvatar =
+        (user?['profile_photo_url'] ??
+                selectedMember['profile_photo_url'] ??
+                widget.prefilledPeerAvatar ??
+                '')
+            .toString();
+    final peerCompany =
+        (user?['company_name'] ??
+                selectedMember['company_name'] ??
+                widget.prefilledPeerCompanyName ??
+                '')
+            .toString();
+    final peerDesignation =
+        (user?['designation'] ??
+                selectedMember['designation'] ??
+                widget.prefilledPeerDesignation ??
+                '')
+            .toString();
+    final peerCategory =
+        (selectedMember['category'] ??
+                selectedMember['businessSubCategory'] ??
+                user?['category'] ??
+                widget.prefilledPeerCategory ??
+                '')
+            .toString();
+
+    final profileState = context.read<ProfileBloc>().state;
+    final profile = profileState is ProfileSuccess
+        ? profileState.profile
+        : null;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        RepaintBoundary(
+          key: _cardKey,
+          child: P2PMeetingCreativeCard(
+            myName: profile?.fullName ?? 'Entrepreneur',
+            myAvatarUrl: profile?.avatar,
+            myDesignation: profile?.designation,
+            myCompanyName: profile?.companyName,
+            myCategory: profile?.category ?? profile?.businessSubCategory ?? '',
+            peerName: _selectedPeerName ?? 'Peer',
+            peerAvatarUrl: peerAvatar.isEmpty ? null : peerAvatar,
+            peerCompanyName: peerCompany,
+            peerDesignation: peerDesignation,
+            peerCategory: peerCategory,
+            showLogo: true,
+          ),
+        ),
+        if (_isAutoSubmitting)
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const SizedBox(
+                  width: 16,
+                  height: 16,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  'Generating & uploading completed meeting card...',
+                  style: AppTypography.caption.copyWith(
+                    color: Colors.grey.shade600,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ],
+            ),
+          ),
       ],
     );
   }

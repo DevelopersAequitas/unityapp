@@ -54,23 +54,21 @@ Map<String, dynamic> _deepCollectUserFields(Map<String, dynamic> json) {
   }
 
   if (acc.isEmpty) {
-    final hasUserishField = _pickNonEmptyString(
-          Map<String, dynamic>.from(json),
-          [
-            'profile_photo_url',
-            'profilePhotoUrl',
-            'avatar_url',
-            'display_name',
-            'displayName',
-            'name',
-            'first_name',
-            'firstName',
-            'last_name',
-            'lastName',
-            'user_id',
-            'userId',
-          ],
-        ) !=
+    final hasUserishField =
+        _pickNonEmptyString(Map<String, dynamic>.from(json), [
+          'profile_photo_url',
+          'profilePhotoUrl',
+          'avatar_url',
+          'display_name',
+          'displayName',
+          'name',
+          'first_name',
+          'firstName',
+          'last_name',
+          'lastName',
+          'user_id',
+          'userId',
+        ]) !=
         null;
     if (hasUserishField) mergeIn(Map<String, dynamic>.from(json), 0);
   }
@@ -101,12 +99,19 @@ String _resolveDisplayName(Map<String, dynamic> userLike) {
   final combined = '$fn $ln'.trim();
   if (combined.isNotEmpty) return combined;
 
-  final email = _pickNonEmptyString(userLike, ['email', 'email_address', 'emailAddress']);
+  final email = _pickNonEmptyString(userLike, [
+    'email',
+    'email_address',
+    'emailAddress',
+  ]);
   if (email != null && email.contains('@')) {
     return email.split('@').first;
   }
 
-  final company = _pickNonEmptyString(userLike, ['company_name', 'companyName']);
+  final company = _pickNonEmptyString(userLike, [
+    'company_name',
+    'companyName',
+  ]);
   if (company != null) return company;
 
   return 'Unknown User';
@@ -213,15 +218,27 @@ class PostModel {
     final author = json['author'] is Map<String, dynamic>
         ? json['author'] as Map<String, dynamic>
         : <String, dynamic>{};
-    final authorFields =
-        author.isEmpty ? <String, dynamic>{} : _deepCollectUserFields({'user': author});
-    final authorId = _pickNonEmptyString(authorFields, ['id']) ?? author['id']?.toString() ?? '';
-    final displayName =
-        author.isEmpty ? 'Unknown User' : _resolveDisplayName(authorFields);
-    final profilePhotoUrl = author.isEmpty ? null : _resolveProfilePhotoUrl(authorFields);
-    final medalRank = _pickNonEmptyString(authorFields, ['medal_rank', 'rank', 'medalRank']) ??
-                      _pickNonEmptyString(author, ['medal_rank', 'rank', 'medalRank']) ??
-                      _pickNonEmptyString(json, ['medal_rank', 'rank', 'medalRank']);
+    final authorFields = author.isEmpty
+        ? <String, dynamic>{}
+        : _deepCollectUserFields({'user': author});
+    final authorId =
+        _pickNonEmptyString(authorFields, ['id']) ??
+        author['id']?.toString() ??
+        '';
+    final displayName = author.isEmpty
+        ? 'Unknown User'
+        : _resolveDisplayName(authorFields);
+    final profilePhotoUrl = author.isEmpty
+        ? null
+        : _resolveProfilePhotoUrl(authorFields);
+    final medalRank =
+        _pickNonEmptyString(authorFields, [
+          'medal_rank',
+          'rank',
+          'medalRank',
+        ]) ??
+        _pickNonEmptyString(author, ['medal_rank', 'rank', 'medalRank']) ??
+        _pickNonEmptyString(json, ['medal_rank', 'rank', 'medalRank']);
 
     // Parse media
     final mediaList = json['media'] as List<dynamic>? ?? [];
@@ -236,7 +253,7 @@ class PostModel {
       final firstMedia = mediaList[0] as Map<String, dynamic>;
       final mediaType = firstMedia['type']?.toString() ?? 'image';
       final mediaUrl = firstMedia['url']?.toString();
-      
+
       // Try to parse dimensions if available
       mediaWidth = double.tryParse(firstMedia['width']?.toString() ?? '');
       mediaHeight = double.tryParse(firstMedia['height']?.toString() ?? '');
@@ -250,6 +267,43 @@ class PostModel {
       }
     }
 
+    // Try to parse creative_media if imageUrl and videoUrl are still null
+    if (imageUrl == null && videoUrl == null) {
+      final creativeMediaList = json['creative_media'] as List<dynamic>? ?? [];
+      if (creativeMediaList.isNotEmpty) {
+        final firstCreative = creativeMediaList[0] as Map<String, dynamic>;
+        final mediaType = firstCreative['media_type']?.toString() ?? 'image';
+        final mediaUrl =
+            firstCreative['media_url']?.toString() ??
+            firstCreative['url']?.toString();
+
+        mediaWidth = double.tryParse(firstCreative['width']?.toString() ?? '');
+        mediaHeight = double.tryParse(
+          firstCreative['height']?.toString() ?? '',
+        );
+
+        if (mediaType == 'image' && mediaUrl != null) {
+          imageUrl = mediaUrl;
+          postType = PostType.image;
+        } else if (mediaType == 'video' && mediaUrl != null) {
+          videoUrl = MediaUrlUtils.resolveMediaUrl(mediaUrl);
+          postType = PostType.video;
+        }
+      }
+    }
+
+    // Try to parse activity_creative if imageUrl and videoUrl are still null (e.g., in /posts/feed)
+    if (imageUrl == null && videoUrl == null) {
+      final activityCreative = json['activity_creative'] as Map<String, dynamic>?;
+      if (activityCreative != null) {
+        final creativeUrl = activityCreative['creative_url']?.toString();
+        if (creativeUrl != null && creativeUrl.trim().isNotEmpty) {
+          imageUrl = creativeUrl;
+          postType = PostType.image;
+        }
+      }
+    }
+
     // Parse timestamp
     DateTime timestamp;
     try {
@@ -260,22 +314,24 @@ class PostModel {
     }
 
     // Parse content (API may use content_text, content, or caption)
-    final contentText = json['content_text']?.toString() ?? 
-                        json['content']?.toString() ?? 
-                        json['caption']?.toString() ?? 
-                        '';
+    final contentText =
+        json['content_text']?.toString() ??
+        json['content']?.toString() ??
+        json['caption']?.toString() ??
+        '';
 
     // Parse counts
-    final likesCount = json['likes_count'] is int 
-        ? json['likes_count'] 
+    final likesCount = json['likes_count'] is int
+        ? json['likes_count']
         : (int.tryParse(json['likes_count']?.toString() ?? '0') ?? 0);
-    
-    final commentsCount = json['comments_count'] is int 
-        ? json['comments_count'] 
+
+    final commentsCount = json['comments_count'] is int
+        ? json['comments_count']
         : (int.tryParse(json['comments_count']?.toString() ?? '0') ?? 0);
 
     // Parse is_liked_by_me or liked_by_me (API may use either field)
-    final isLiked = json['is_liked_by_me'] == true || json['liked_by_me'] == true;
+    final isLiked =
+        json['is_liked_by_me'] == true || json['liked_by_me'] == true;
 
     return PostModel(
       id: json['id']?.toString() ?? '',
@@ -294,8 +350,12 @@ class PostModel {
       medalRank: medalRank,
       mediaWidth: mediaWidth,
       mediaHeight: mediaHeight,
-      tags: (json['tags'] as List<dynamic>?)?.map((e) => e.toString()).toList() ?? [],
-      acceptedBy: json['accepted_by'] != null && json['accepted_by'] is Map<String, dynamic>
+      tags:
+          (json['tags'] as List<dynamic>?)?.map((e) => e.toString()).toList() ??
+          [],
+      acceptedBy:
+          json['accepted_by'] != null &&
+              json['accepted_by'] is Map<String, dynamic>
           ? AcceptedBy.fromJson(json['accepted_by'] as Map<String, dynamic>)
           : null,
     );
@@ -357,12 +417,7 @@ class PostModel {
   }
 }
 
-enum PostType {
-  text,
-  image,
-  video,
-  link,
-}
+enum PostType { text, image, video, link }
 
 class LinkPreview {
   final String url;
@@ -404,7 +459,8 @@ class CommentModel {
   /// Factory method to create CommentModel from JSON
   factory CommentModel.fromJson(Map<String, dynamic> json) {
     final userLike = _deepCollectUserFields(json);
-    final userId = _pickNonEmptyString(userLike, ['id']) ??
+    final userId =
+        _pickNonEmptyString(userLike, ['id']) ??
         json['user_id']?.toString() ??
         json['userId']?.toString() ??
         '';
@@ -491,7 +547,8 @@ class LikeModel {
   /// Factory method to create LikeModel from JSON
   factory LikeModel.fromJson(Map<String, dynamic> json) {
     final userLike = _deepCollectUserFields(json);
-    final userId = _pickNonEmptyString(userLike, ['id']) ??
+    final userId =
+        _pickNonEmptyString(userLike, ['id']) ??
         json['user_id']?.toString() ??
         json['userId']?.toString() ??
         '';
@@ -547,4 +604,3 @@ class LikeModel {
     }
   }
 }
-

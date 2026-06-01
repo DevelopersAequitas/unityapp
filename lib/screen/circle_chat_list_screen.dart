@@ -35,57 +35,6 @@ class CircleChatListScreen extends StatelessWidget {
       ),
     );
   }
-
-  Widget _buildFreePeerPremiumState(BuildContext context) {
-    return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Container(
-            padding: const EdgeInsets.all(24),
-            decoration: BoxDecoration(
-              color: AppColor.primary.withValues(alpha: 0.05),
-              shape: BoxShape.circle,
-            ),
-            child: Icon(
-              Icons.forum_outlined,
-              size: 64,
-              color: AppColor.primary.withValues(alpha: 0.5),
-            ),
-          ),
-          const SizedBox(height: 24),
-          Text('Circle Chat Locked', style: AppTypography.bodyLarge.semiBold),
-          const SizedBox(height: 8),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 48),
-            child: Text(
-              'Circle Chat is a premium feature. Please upgrade your membership to access it.',
-              textAlign: TextAlign.center,
-              style: AppTypography.bodyMedium.withColor(AppColor.textSecondary),
-            ),
-          ),
-          const SizedBox(height: 24),
-          ElevatedButton(
-            onPressed: () async {
-              await AccessControlService.refreshFromServerIfPossible();
-              if (context.mounted) {
-                showSubscriptionBottomSheet(context);
-              }
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColor.primary,
-              foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-            ),
-            child: const Text('Upgrade Now'),
-          ),
-        ],
-      ),
-    );
-  }
 }
 
 Widget _buildLoadingState(BuildContext context) {

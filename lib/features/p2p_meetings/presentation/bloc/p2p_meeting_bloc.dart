@@ -1,7 +1,9 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../domain/usecases/get_p2p_meetings_usecase.dart';
 import '../../domain/usecases/submit_p2p_meeting_usecase.dart';
 import '../../domain/usecases/upload_p2p_meeting_media_usecase.dart';
+import '../../domain/usecases/upload_activity_creative_usecase.dart';
 import 'p2p_meeting_event.dart';
 import 'p2p_meeting_state.dart';
 
@@ -9,11 +11,13 @@ class P2PMeetingBloc extends Bloc<P2PMeetingEvent, P2PMeetingState> {
   final GetP2PMeetingsUseCase getP2PMeetingsUseCase;
   final SubmitP2PMeetingUseCase submitP2PMeetingUseCase;
   final UploadP2PMeetingMediaUseCase uploadP2PMeetingMediaUseCase;
+  final UploadActivityCreativeUseCase uploadActivityCreativeUseCase;
 
   P2PMeetingBloc({
     required this.getP2PMeetingsUseCase,
     required this.submitP2PMeetingUseCase,
     required this.uploadP2PMeetingMediaUseCase,
+    required this.uploadActivityCreativeUseCase,
   }) : super(const P2PMeetingState()) {
     on<FetchP2PMeetingsEvent>(_onFetchP2PMeetings);
     on<UploadP2PMeetingMediaEvent>(_onUploadMedia);
@@ -33,33 +37,35 @@ class P2PMeetingBloc extends Bloc<P2PMeetingEvent, P2PMeetingState> {
     }
 
     try {
-      final meetings = await getP2PMeetingsUseCase.execute(filter: event.filter);
-      
+      final meetings = await getP2PMeetingsUseCase.execute(
+        filter: event.filter,
+      );
+
       // Sort by date (most recent first)
       meetings.sort((a, b) => b.meetingDate.compareTo(a.meetingDate));
 
       if (isInitiated) {
-        emit(state.copyWith(
-          initiatedMeetings: meetings,
-          isInitiatedLoading: false,
-        ));
+        emit(
+          state.copyWith(
+            initiatedMeetings: meetings,
+            isInitiatedLoading: false,
+          ),
+        );
       } else {
-        emit(state.copyWith(
-          peerInitiatedMeetings: meetings,
-          isPeerInitiatedLoading: false,
-        ));
+        emit(
+          state.copyWith(
+            peerInitiatedMeetings: meetings,
+            isPeerInitiatedLoading: false,
+          ),
+        );
       }
     } catch (e) {
       if (isInitiated) {
-        emit(state.copyWith(
-          isInitiatedLoading: false,
-          error: e.toString(),
-        ));
+        emit(state.copyWith(isInitiatedLoading: false, error: e.toString()));
       } else {
-        emit(state.copyWith(
-          isPeerInitiatedLoading: false,
-          error: e.toString(),
-        ));
+        emit(
+          state.copyWith(isPeerInitiatedLoading: false, error: e.toString()),
+        );
       }
     }
   }
@@ -68,25 +74,31 @@ class P2PMeetingBloc extends Bloc<P2PMeetingEvent, P2PMeetingState> {
     UploadP2PMeetingMediaEvent event,
     Emitter<P2PMeetingState> emit,
   ) async {
-    emit(state.copyWith(
-      isUploadingMedia: true,
-      submissionSuccess: false,
-      error: null,
-    ));
+    emit(
+      state.copyWith(
+        isUploadingMedia: true,
+        submissionSuccess: false,
+        error: null,
+      ),
+    );
     try {
       final fileId = await uploadP2PMeetingMediaUseCase.execute(event.file);
-      emit(state.copyWith(
-        isUploadingMedia: false,
-        submissionSuccess: false,
-        uploadedMediaId: fileId,
-        successMessage: 'Media uploaded successfully!',
-      ));
+      emit(
+        state.copyWith(
+          isUploadingMedia: false,
+          submissionSuccess: false,
+          uploadedMediaId: fileId,
+          successMessage: 'Media uploaded successfully!',
+        ),
+      );
     } catch (e) {
-      emit(state.copyWith(
-        isUploadingMedia: false,
-        submissionSuccess: false,
-        error: e.toString(),
-      ));
+      emit(
+        state.copyWith(
+          isUploadingMedia: false,
+          submissionSuccess: false,
+          error: e.toString(),
+        ),
+      );
     }
   }
 
@@ -94,9 +106,11 @@ class P2PMeetingBloc extends Bloc<P2PMeetingEvent, P2PMeetingState> {
     SubmitP2PMeetingEvent event,
     Emitter<P2PMeetingState> emit,
   ) async {
-    emit(state.copyWith(isSubmitting: true, submissionSuccess: false, error: null));
+    emit(
+      state.copyWith(isSubmitting: true, submissionSuccess: false, error: null),
+    );
     try {
-      await submitP2PMeetingUseCase.execute(
+      final response = await submitP2PMeetingUseCase.execute(
         peerUserId: event.peerUserId,
         peerUserName: event.peerUserName,
         meetingDate: event.meetingDate,
@@ -104,18 +118,57 @@ class P2PMeetingBloc extends Bloc<P2PMeetingEvent, P2PMeetingState> {
         remarks: event.remarks,
         mediaFileIds: event.mediaFileIds,
       );
-      emit(state.copyWith(
-        isSubmitting: false,
-        submissionSuccess: true,
-        successMessage: 'Meeting submitted successfully!',
-        uploadedMediaId: null, // Clear uploaded media on successful submit
-      ));
+
+      // Extract activityId and postId robustly from the response Map
+      String? activityId;
+      String? postId;
+
+      final dataMap = response['data'];
+      if (dataMap is Map<String, dynamic>) {
+        activityId =
+            dataMap['id']?.toString() ?? dataMap['activity_id']?.toString();
+        postId = dataMap['post_id']?.toString();
+
+        final postMap = dataMap['post'];
+        if (postId == null && postMap is Map<String, dynamic>) {
+          postId = postMap['id']?.toString();
+        }
+      } else {
+        activityId =
+            response['id']?.toString() ?? response['activity_id']?.toString();
+        postId = response['post_id']?.toString();
+      }
+
+      debugPrint(
+        '📝 Extracted from submission response: activityId=$activityId, postId=$postId',
+      );
+
+      if (event.creativeImage != null && activityId != null && postId != null) {
+        debugPrint('📤 Attempting to upload activity creative card image...');
+        await uploadActivityCreativeUseCase.execute(
+          activityId: activityId,
+          postId: postId,
+          creativeImage: event.creativeImage!,
+        );
+        debugPrint('✅ Completed activity creative upload!');
+      }
+
+      emit(
+        state.copyWith(
+          isSubmitting: false,
+          submissionSuccess: true,
+          successMessage: 'Meeting submitted successfully!',
+          uploadedMediaId: null, // Clear uploaded media on successful submit
+        ),
+      );
     } catch (e) {
-      emit(state.copyWith(
-        isSubmitting: false,
-        submissionSuccess: false,
-        error: e.toString(),
-      ));
+      emit(
+        state.copyWith(
+          isSubmitting: false,
+          submissionSuccess: false,
+          error: e.toString(),
+        ),
+      );
     }
   }
 
@@ -123,17 +176,19 @@ class P2PMeetingBloc extends Bloc<P2PMeetingEvent, P2PMeetingState> {
     ResetP2PMeetingFormEvent event,
     Emitter<P2PMeetingState> emit,
   ) {
-    emit(P2PMeetingState(
-      initiatedMeetings: state.initiatedMeetings,
-      peerInitiatedMeetings: state.peerInitiatedMeetings,
-      isInitiatedLoading: state.isInitiatedLoading,
-      isPeerInitiatedLoading: state.isPeerInitiatedLoading,
-      isSubmitting: false,
-      submissionSuccess: false,
-      isUploadingMedia: false,
-      uploadedMediaId: null,
-      error: null,
-      successMessage: null,
-    ));
+    emit(
+      P2PMeetingState(
+        initiatedMeetings: state.initiatedMeetings,
+        peerInitiatedMeetings: state.peerInitiatedMeetings,
+        isInitiatedLoading: state.isInitiatedLoading,
+        isPeerInitiatedLoading: state.isPeerInitiatedLoading,
+        isSubmitting: false,
+        submissionSuccess: false,
+        isUploadingMedia: false,
+        uploadedMediaId: null,
+        error: null,
+        successMessage: null,
+      ),
+    );
   }
 }

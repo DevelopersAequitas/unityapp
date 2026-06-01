@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:flutter/material.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:unity/models/version_update_model.dart';
 import 'package:unity/services/api_service.dart';
@@ -24,10 +25,10 @@ class VersionCheckService {
       final packageInfo = await PackageInfo.fromPlatform();
       final version = packageInfo.version; // e.g., "1.7.10"
 
-      print('✅ Current app version from device: $version');
+      debugPrint('✅ Current app version from device: $version');
       return version;
     } catch (e) {
-      print('❌ Error reading version from device: $e');
+      debugPrint('❌ Error reading version from device: $e');
       return '1.0.0'; // Fallback version
     }
   }
@@ -46,7 +47,7 @@ class VersionCheckService {
       final apiService = ApiService();
       final currentVersion = await getCurrentVersion();
 
-      print('Checking updates - Current Device Version: $currentVersion');
+      debugPrint('Checking updates - Current Device Version: $currentVersion');
 
       // Call backend API endpoint (auth not required for version check)
       final response = await apiService.get(
@@ -74,23 +75,23 @@ class VersionCheckService {
             );
 
             // Log version comparison for debugging
-            print('Backend Version Info:');
-            print('  Latest: ${modelWithVersion.latestVersion}');
-            print('  Minimum Required: ${modelWithVersion.minVersion}');
-            print('  Update Type: ${modelWithVersion.updateType}');
-            print('  Current Installed: $currentVersion');
-            print('  Force Update Required: ${modelWithVersion.isForceUpdateRequired}');
+            debugPrint('Backend Version Info:');
+            debugPrint('  Latest: ${modelWithVersion.latestVersion}');
+            debugPrint('  Minimum Required: ${modelWithVersion.minVersion}');
+            debugPrint('  Update Type: ${modelWithVersion.updateType}');
+            debugPrint('  Current Installed: $currentVersion');
+            debugPrint('  Force Update Required: ${modelWithVersion.isForceUpdateRequired}');
 
             return modelWithVersion;
           }
         } catch (e) {
-          print('Error parsing version check response: $e');
+          debugPrint('Error parsing version check response: $e');
         }
       } else {
-        print('Version check failed with status: ${response.statusCode}');
+        debugPrint('Version check failed with status: ${response.statusCode}');
       }
     } catch (e) {
-      print('Error checking for updates: $e');
+      debugPrint('Error checking for updates: $e');
     }
 
     return null;
@@ -116,7 +117,7 @@ class VersionCheckService {
         return updateInfo.isForceUpdateRequired;
       }
     } catch (e) {
-      print('Error checking force update: $e');
+      debugPrint('Error checking force update: $e');
     }
     return false;
   }
@@ -141,7 +142,7 @@ class VersionCheckService {
         return updateInfo.isOptionalUpdateAvailable;
       }
     } catch (e) {
-      print('Error checking new features: $e');
+      debugPrint('Error checking new features: $e');
     }
     return false;
   }
@@ -163,7 +164,7 @@ class VersionCheckService {
         return updateInfo;
       }
     } catch (e) {
-      print('Error getting update info: $e');
+      debugPrint('Error getting update info: $e');
     }
     return null;
   }
@@ -181,7 +182,7 @@ class VersionCheckService {
         jsonEncode(updateInfo.toJson()),
       );
     } catch (e) {
-      print('Error caching update info: $e');
+      debugPrint('Error caching update info: $e');
     }
   }
 }

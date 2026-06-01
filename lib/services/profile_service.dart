@@ -33,7 +33,7 @@ class ProfileService {
       }
       return null;
     } catch (e) {
-      print('Error downloading image: $e');
+      debugPrint('Error downloading image: $e');
       return null;
     }
   }
@@ -68,8 +68,8 @@ class ProfileService {
       if (profileResponse.statusCode == 200 ||
           profileResponse.statusCode == 201) {
         final profilePayload = jsonDecode(profileResponse.body);
-        // print('\x1B[33m--- PROFILE RESPONSE ---\x1B[0m');
-        // print('\x1B[33m$profilePayload\x1B[0m');
+        // debugPrint('\x1B[33m--- PROFILE RESPONSE ---\x1B[0m');
+        // debugPrint('\x1B[33m$profilePayload\x1B[0m');
 
         // Extract user ID from profile payload
         // The API structure varies, but ID is usually under 'data' or root
@@ -85,7 +85,7 @@ class ProfileService {
         }
 
         final userId = profileData['id']?.toString();
-        // print('\x1B[33mUSER ID: $userId\x1B[0m');
+        // debugPrint('\x1B[33mUSER ID: $userId\x1B[0m');
 
         // 2. Fetch enriched details from /members/{id} for rank and other info
         if (userId != null && userId.isNotEmpty && userId != '1') {
@@ -95,9 +95,9 @@ class ProfileService {
               requiresAuth: true,
             );
 
-            // print('\x1B[33m--- MEMBER RESPONSE ($userId) ---\x1B[0m');
-            // print('\x1B[33mSTATUS: ${memberResponse.statusCode}\x1B[0m');
-            // print('\x1B[33mBODY: ${memberResponse.body}\x1B[0m');
+            // debugPrint('\x1B[33m--- MEMBER RESPONSE ($userId) ---\x1B[0m');
+            // debugPrint('\x1B[33mSTATUS: ${memberResponse.statusCode}\x1B[0m');
+            // debugPrint('\x1B[33mBODY: ${memberResponse.body}\x1B[0m');
 
             if (memberResponse.statusCode == 200 ||
                 memberResponse.statusCode == 201) {
@@ -118,12 +118,12 @@ class ProfileService {
             }
           } catch (e) {
             // Silently fail enriched fetch and return basic profile
-            print('\x1B[31mEnriched profile fetch failed: $e\x1B[0m');
+            debugPrint('\x1B[31mEnriched profile fetch failed: $e\x1B[0m');
           }
         }
 
-        // print('\x1B[33m--- FINAL MERGED PROFILE DATA ---\x1B[0m');
-        // print('\x1B[33m$profileData\x1B[0m');
+        // debugPrint('\x1B[33m--- FINAL MERGED PROFILE DATA ---\x1B[0m');
+        // debugPrint('\x1B[33m$profileData\x1B[0m');
 
         return {
           'success': true,
@@ -337,19 +337,19 @@ class ProfileService {
   /// Returns: Map with 'success' boolean, 'message' string, and 'file_id' if successful
   Future<Map<String, dynamic>> uploadFile(File file) async {
     final uploadId = DateTime.now().millisecondsSinceEpoch;
-    _debugUploadPrint(uploadId, '📤 UPLOAD_START');
+    _debugUploaddebugPrint(uploadId, '📤 UPLOAD_START');
 
     try {
       // Get token to verify user is authenticated
       final token = await _authStorage.getToken();
       if (token == null || token.isEmpty) {
-        _debugUploadPrint(uploadId, '❌ NO_AUTH_TOKEN');
+        _debugUploaddebugPrint(uploadId, '❌ NO_AUTH_TOKEN');
         return {
           'success': false,
           'message': 'User not authenticated. Please login again.',
         };
       }
-      _debugUploadPrint(uploadId, '🔐 AUTH_TOKEN_ACQUIRED');
+      _debugUploaddebugPrint(uploadId, '🔐 AUTH_TOKEN_ACQUIRED');
 
       // Create multipart request to /files/upload
       final uri = Uri.parse('$baseUrl/files/upload');
@@ -359,11 +359,11 @@ class ProfileService {
       request.headers['Authorization'] = 'Bearer $token';
       request.headers['Accept'] = 'application/json';
 
-      _debugUploadPrint(uploadId, '📝 READING_FILE_BYTES');
+      _debugUploaddebugPrint(uploadId, '📝 READING_FILE_BYTES');
       // Read file bytes
       final fileBytes = await file.readAsBytes();
       final fileName = file.path.split('/').last;
-      _debugUploadPrint(
+      _debugUploaddebugPrint(
         uploadId,
         '✅ FILE_BYTES_READ: ${fileBytes.length} bytes',
       );
@@ -378,7 +378,7 @@ class ProfileService {
         'webm',
       ].contains(fileExtension);
 
-      _debugUploadPrint(
+      _debugUploaddebugPrint(
         uploadId,
         '🎯 FILE_TYPE: extension=$fileExtension, isVideo=$isVideo, platform=${Platform.operatingSystem}',
       );
@@ -392,13 +392,13 @@ class ProfileService {
         // iOS requires special handling for MOV files
         if (Platform.isIOS && fileExtension == 'mov') {
           contentType = 'video/quicktime';
-          _debugUploadPrint(
+          _debugUploaddebugPrint(
             uploadId,
             '📹 iOS_MOV_DETECTED: using video/quicktime',
           );
         } else {
           contentType = 'video/$fileExtension';
-          _debugUploadPrint(
+          _debugUploaddebugPrint(
             uploadId,
             '📹 VIDEO_CONTENT_TYPE: video/$fileExtension',
           );
@@ -421,7 +421,7 @@ class ProfileService {
           default:
             contentType = 'image/jpeg';
         }
-        _debugUploadPrint(uploadId, '🖼️ IMAGE_CONTENT_TYPE: $contentType');
+        _debugUploaddebugPrint(uploadId, '🖼️ IMAGE_CONTENT_TYPE: $contentType');
       }
 
       // Create multipart file
@@ -434,24 +434,24 @@ class ProfileService {
 
       request.files.add(multipartFile);
 
-      _debugUploadPrint(
+      _debugUploaddebugPrint(
         uploadId,
         '📦 MULTIPART_FILE_CREATED: $fileName ($contentType)',
       );
-      _debugUploadPrint(uploadId, '🌐 SENDING_REQUEST_TO: $uri');
+      _debugUploaddebugPrint(uploadId, '🌐 SENDING_REQUEST_TO: $uri');
 
       // Send request
-      _debugUploadPrint(uploadId, '⏱️ REQUEST_SEND_START');
+      _debugUploaddebugPrint(uploadId, '⏱️ REQUEST_SEND_START');
       final streamedResponse = await request.send();
       final response = await http.Response.fromStream(streamedResponse);
 
-      _debugUploadPrint(
+      _debugUploaddebugPrint(
         uploadId,
         '📨 RESPONSE_RECEIVED: statusCode=${response.statusCode}',
       );
 
       if (response.statusCode == 200 || response.statusCode == 201) {
-        _debugUploadPrint(
+        _debugUploaddebugPrint(
           uploadId,
           '✅ RESPONSE_SUCCESS: statusCode=${response.statusCode}',
         );
@@ -487,11 +487,11 @@ class ProfileService {
             }
           }
         } catch (e) {
-          _debugUploadPrint(uploadId, '❌ ERROR_EXTRACTING_FILE_ID: $e');
+          _debugUploaddebugPrint(uploadId, '❌ ERROR_EXTRACTING_FILE_ID: $e');
         }
 
         if (fileId == null) {
-          _debugUploadPrint(
+          _debugUploaddebugPrint(
             uploadId,
             '❌ FILE_ID_EXTRACTION_FAILED: response=$data',
           );
@@ -502,8 +502,8 @@ class ProfileService {
           };
         }
 
-        _debugUploadPrint(uploadId, '🎁 FILE_ID_EXTRACTED: $fileId');
-        _debugUploadPrint(uploadId, '✅ UPLOAD_COMPLETE_SUCCESS');
+        _debugUploaddebugPrint(uploadId, '🎁 FILE_ID_EXTRACTED: $fileId');
+        _debugUploaddebugPrint(uploadId, '✅ UPLOAD_COMPLETE_SUCCESS');
 
         return {
           'success': true,
@@ -513,7 +513,7 @@ class ProfileService {
         };
       } else {
         // Log error response for debugging
-        _debugUploadPrint(
+        _debugUploaddebugPrint(
           uploadId,
           '❌ UPLOAD_FAILED: statusCode=${response.statusCode}',
         );
@@ -531,12 +531,12 @@ class ProfileService {
           errorMessage = 'Server error: ${response.statusCode}';
         }
 
-        _debugUploadPrint(uploadId, '📛 ERROR_MESSAGE: $errorMessage');
+        _debugUploaddebugPrint(uploadId, '📛 ERROR_MESSAGE: $errorMessage');
 
         return {'success': false, 'message': errorMessage};
       }
     } catch (e) {
-      _debugUploadPrint(uploadId, '💥 EXCEPTION_CAUGHT: $e');
+      _debugUploaddebugPrint(uploadId, '💥 EXCEPTION_CAUGHT: $e');
       return {
         'success': false,
         'message': 'Error uploading file: ${e.toString()}',
@@ -544,9 +544,9 @@ class ProfileService {
     }
   }
 
-  void _debugUploadPrint(int uploadId, String message) {
+  void _debugUploaddebugPrint(int uploadId, String message) {
     if (kDebugMode) {
-      print('📤 FILE_UPLOAD[$uploadId]: $message');
+      debugPrint('📤 FILE_UPLOAD[$uploadId]: $message');
     }
   }
 
@@ -759,14 +759,14 @@ class ProfileService {
 
   /// Sends a follow request for another user.
   Future<Map<String, dynamic>> followUser(String userId) async {
-    print('DEBUG: ProfileService.followUser called for userId: $userId');
+    debugPrint('DEBUG: ProfileService.followUser called for userId: $userId');
     try {
       final url = ApiEndpoints.followUser(userId);
-      print('DEBUG: POST Request to: $url');
+      debugPrint('DEBUG: POST Request to: $url');
       final response = await _apiService.post(url, requiresAuth: true);
 
-      print('DEBUG: Follow API Response Status: ${response.statusCode}');
-      print('DEBUG: Follow API Response Body: ${response.body}');
+      debugPrint('DEBUG: Follow API Response Status: ${response.statusCode}');
+      debugPrint('DEBUG: Follow API Response Body: ${response.body}');
 
       if (response.statusCode == 200 || response.statusCode == 201) {
         final data = jsonDecode(response.body);
@@ -779,10 +779,10 @@ class ProfileService {
       }
 
       final errorMsg = _apiService.extractErrorMessage(response);
-      print('DEBUG: Follow API Error Message: $errorMsg');
+      debugPrint('DEBUG: Follow API Error Message: $errorMsg');
       return {'success': false, 'status': false, 'message': errorMsg};
     } catch (e) {
-      print('DEBUG: ProfileService.followUser EXCEPTION: $e');
+      debugPrint('DEBUG: ProfileService.followUser EXCEPTION: $e');
       return {
         'success': false,
         'status': false,

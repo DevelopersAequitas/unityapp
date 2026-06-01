@@ -1,4 +1,3 @@
-import 'package:confetti/confetti.dart';
 import 'package:flutter/material.dart';
 
 import 'package:unity/features/welcome_creative/presentation/screens/welcome_creative_template_screen.dart';
@@ -19,6 +18,7 @@ class WelcomeCreativeDialog extends StatefulWidget {
   final String? designation;
   final String? companyName;
   final String? avatarUrl;
+  final String? companyCategory;
 
   const WelcomeCreativeDialog({
     super.key,
@@ -27,6 +27,7 @@ class WelcomeCreativeDialog extends StatefulWidget {
     this.designation,
     this.companyName,
     this.avatarUrl,
+    this.companyCategory,
   });
 
   /// Convenience method to show the dialog from anywhere.
@@ -37,6 +38,7 @@ class WelcomeCreativeDialog extends StatefulWidget {
     String? designation,
     String? companyName,
     String? avatarUrl,
+    String? companyCategory,
   }) {
     return showGeneralDialog(
       context: context,
@@ -51,6 +53,7 @@ class WelcomeCreativeDialog extends StatefulWidget {
           designation: designation,
           companyName: companyName,
           avatarUrl: avatarUrl,
+          companyCategory: companyCategory,
         );
       },
       transitionBuilder: (ctx, anim1, anim2, child) {
@@ -67,25 +70,16 @@ class WelcomeCreativeDialog extends StatefulWidget {
 }
 
 class _WelcomeCreativeDialogState extends State<WelcomeCreativeDialog> {
-  late ConfettiController _confettiController;
-
   bool get _isChartered =>
       widget.membershipTier.toLowerCase().contains('chartered');
 
   @override
   void initState() {
     super.initState();
-    _confettiController = ConfettiController(
-      duration: const Duration(seconds: 2),
-    );
-    Future.delayed(const Duration(milliseconds: 300), () {
-      if (mounted) _confettiController.play();
-    });
   }
 
   @override
   void dispose() {
-    _confettiController.dispose();
     super.dispose();
   }
 
@@ -212,6 +206,7 @@ class _WelcomeCreativeDialogState extends State<WelcomeCreativeDialog> {
                                 designation: widget.designation,
                                 companyName: widget.companyName,
                                 avatarUrl: widget.avatarUrl,
+                                companyCategory: widget.companyCategory,
                               ),
                             ),
                           );
@@ -263,28 +258,6 @@ class _WelcomeCreativeDialogState extends State<WelcomeCreativeDialog> {
                 ],
               ),
             ),
-          ),
-        ),
-        // ── Confetti — gentle centre burst ──────────────
-        Align(
-          alignment: Alignment.center,
-          child: ConfettiWidget(
-            confettiController: _confettiController,
-            blastDirectionality: BlastDirectionality.explosive,
-            numberOfParticles: 20,
-            maxBlastForce: 25,
-            minBlastForce: 10,
-            emissionFrequency: 0.08,
-            gravity: 0.15,
-            particleDrag: 0.05,
-            shouldLoop: false,
-            colors: const [
-              Color(0xFF0047AB),
-              Color(0xFFD4AF37),
-              Color(0xFF60A5FA),
-              Color(0xFFFFD700),
-              Colors.white,
-            ],
           ),
         ),
       ],

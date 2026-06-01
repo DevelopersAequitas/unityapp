@@ -3,7 +3,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity/features/home/presentation/bloc/home_bloc.dart';
 import 'package:unity/features/home/presentation/bloc/home_state.dart';
 import 'package:unity/features/menu/presentation/screens/menu_screen.dart';
-import 'package:unity/services/app_navigation_service.dart';
 import 'package:unity/features/profile/presentation/bloc/profile_bloc.dart';
 import 'package:unity/features/profile/presentation/bloc/profile_event.dart';
 import 'package:unity/features/profile/presentation/bloc/profile_state.dart';
@@ -13,6 +12,8 @@ import 'package:unity/features/profile/presentation/screens/activity_summary_scr
 import 'package:unity/features/profile/presentation/widgets/profile_header.dart';
 import 'package:unity/features/profile/presentation/widgets/profile_completion_banner.dart';
 import 'package:unity/features/profile/presentation/widgets/profile_posts_grid.dart';
+import 'package:unity/features/profile/presentation/widgets/profile_creatives_grid.dart';
+import 'package:unity/services/post_service.dart';
 import 'package:unity/features/profile/presentation/widgets/profile_extensive_info.dart';
 import 'package:unity/features/profile/presentation/widgets/profile_shimmer.dart';
 import 'package:unity/features/profile/presentation/widgets/profile_referral_section.dart';
@@ -76,6 +77,12 @@ class _ProfileScreenState extends State<ProfileScreen>
   bool _isExiting = false;
   bool _isNavigatingAway = false;
 
+  int _selectedProfileTab = 0; // 0: Posts, 1: Creatives
+  List<dynamic> _creatives = [];
+  bool _isLoadingCreatives = false;
+  String? _creativesError;
+  final PostService _postService = PostService();
+
   double _scaleFor(double val) {
     final w = MediaQuery.sizeOf(context).width;
     if (w >= 600) return val * 1.25;
@@ -83,10 +90,42 @@ class _ProfileScreenState extends State<ProfileScreen>
     return val * 0.85;
   }
 
+  Future<void> _fetchCreatives() async {
+    if (!mounted) return;
+    setState(() {
+      _isLoadingCreatives = true;
+      _creativesError = null;
+    });
+    try {
+      final result = await _postService.fetchActivityCreatives();
+      if (!mounted) return;
+      if (result['success'] == true) {
+        setState(() {
+          _creatives = result['items'] as List<dynamic>? ?? [];
+          _isLoadingCreatives = false;
+        });
+      } else {
+        setState(() {
+          _creativesError = result['message'] ?? 'Failed to load creatives';
+          _isLoadingCreatives = false;
+        });
+      }
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _creativesError = e.toString();
+        _isLoadingCreatives = false;
+      });
+    }
+  }
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    if (widget.isOwnProfile) {
+      _fetchCreatives();
+    }
   }
 
   @override
@@ -123,224 +162,228 @@ class _ProfileScreenState extends State<ProfileScreen>
         }
 
         return PopScope(
-      canPop: !isIncomplete || _isNavigatingAway,
-      onPopInvokedWithResult: (didPop, result) {
-        if (didPop) return;
-        if (_isExiting || _isNavigatingAway) return;
+          canPop: !isIncomplete || _isNavigatingAway,
+          onPopInvokedWithResult: (didPop, result) {
+            if (didPop) return;
+            if (_isExiting || _isNavigatingAway) return;
 
-        WidgetsBinding.instance.addPostFrameCallback((_) async {
-          if (!mounted) return;
-          
-          final bool? shouldExit = await showDialog<bool>(
-          context: context,
-          builder: (context) => AlertDialog(
-            backgroundColor: AppColor.background,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(16),
-            ),
-            title: const Text(
-              'Your Peers Are Looking For You',
-              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 20),
-            ),
-            content: const Text(
-              'A complete profile helps the right entrepreneurs find you, trust you, and collaborate with you. It takes 2 minutes — and it could change your next business conversation.',
-              style: TextStyle(fontWeight: FontWeight.w200, fontSize: 16),
-            ),
-            actions: [
-              Row(
-                children: [
-                  PrimaryPillButton(
-                    onPressed: () => Navigator.pop(context, false),
-                    label: 'Complete Now',
+            WidgetsBinding.instance.addPostFrameCallback((_) async {
+              if (!mounted) return;
+
+              final bool? shouldExit = await showDialog<bool>(
+                context: context,
+                builder: (context) => AlertDialog(
+                  backgroundColor: AppColor.background,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
                   ),
-                  Spacer(),
-                  TextButton(
-                    onPressed: () => Navigator.pop(context, true),
-                    child: const Text(
-                      'Later',
-                      style: TextStyle(color: AppColor.textSecondary),
+                  title: const Text(
+                    'Your Peers Are Looking For You',
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 20),
+                  ),
+                  content: const Text(
+                    'A complete profile helps the right entrepreneurs find you, trust you, and collaborate with you. It takes 2 minutes — and it could change your next business conversation.',
+                    style: TextStyle(fontWeight: FontWeight.w200, fontSize: 16),
+                  ),
+                  actions: [
+                    Row(
+                      children: [
+                        PrimaryPillButton(
+                          onPressed: () => Navigator.pop(context, false),
+                          label: 'Complete Now',
+                        ),
+                        Spacer(),
+                        TextButton(
+                          onPressed: () => Navigator.pop(context, true),
+                          child: const Text(
+                            'Later',
+                            style: TextStyle(color: AppColor.textSecondary),
+                          ),
+                        ),
+                      ],
                     ),
-                  ),
+                  ],
+                ),
+              );
+
+              if (shouldExit == true && mounted) {
+                _isExiting = true;
+                Navigator.pop(context);
+              } else if (shouldExit == false && mounted) {
+                // User clicked "Complete Profile"
+                if (currentState is ProfileSuccess) {
+                  _onEditProfile(currentState.profile);
+                }
+              }
+            });
+          },
+          child: Container(
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  Color(0xFFDDE4FF), // Light indigo
+                  Color(0xFFFFF1F1), // Light rose
                 ],
               ),
-            ],
-          ),
-          );
-
-          if (shouldExit == true && mounted) {
-            _isExiting = true;
-            Navigator.pop(context);
-          } else if (shouldExit == false && mounted) {
-            // User clicked "Complete Profile"
-            if (currentState is ProfileSuccess) {
-              _onEditProfile(currentState.profile);
-            }
-          }
-        });
-      },
-      child: Container(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              Color(0xFFDDE4FF), // Light indigo
-              Color(0xFFFFF1F1), // Light rose
-            ],
-          ),
-        ),
-        child: Scaffold(
-          backgroundColor: Colors.transparent,
-          appBar: SharedAppBar(
-            titleText: 'Profile',
-            // isTransparent: true,
-            useRoundedCorners: false,
-            leading: IconButton(
-              tooltip: "Back",
-              icon: const Icon(Iconsax.arrow_left_2),
-              onPressed: () => Navigator.maybePop(context),
             ),
-            actions: [
-              if (widget.isOwnProfile)
-                BlocBuilder<ProfileBloc, ProfileState>(
-                  builder: (context, profileState) {
-                    return IconButton(
-                      tooltip: "Activities Summary",
-                      icon: const Icon(
-                        Iconsax.status_up, // Modern stats/activity icon
-                        color: AppColor.textPrimary,
-                        size: 24,
-                      ),
-                      onPressed: () {
-                        if (profileState is ProfileSuccess &&
-                            profileState.activitySummary != null) {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) => ActivitySummaryScreen(
-                                summary: profileState.activitySummary!,
-                                displayName: profileState.profile.fullName,
-                              ),
-                            ),
-                          );
-                        } else {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text('Activity summary loading...'),
-                            ),
-                          );
-                        }
-                      },
-                    );
-                  },
+            child: Scaffold(
+              backgroundColor: Colors.transparent,
+              appBar: SharedAppBar(
+                titleText: 'Profile',
+                // isTransparent: true,
+                useRoundedCorners: false,
+                leading: IconButton(
+                  tooltip: "Back",
+                  icon: const Icon(Iconsax.arrow_left_2),
+                  onPressed: () => Navigator.maybePop(context),
                 ),
-              if (widget.isOwnProfile)
-                BlocBuilder<HomeBloc, HomeState>(
-                  builder: (context, homeState) {
-                    final count = homeState.meetingRequestsCount;
-                    return Stack(
-                      alignment: Alignment.center,
-                      children: [
-                        IconButton(
-                          tooltip: "Menu",
+                actions: [
+                  if (widget.isOwnProfile)
+                    BlocBuilder<ProfileBloc, ProfileState>(
+                      builder: (context, profileState) {
+                        return IconButton(
+                          tooltip: "Activities Summary",
                           icon: const Icon(
-                            Iconsax.menu_1,
+                            Iconsax.status_up, // Modern stats/activity icon
                             color: AppColor.textPrimary,
                             size: 24,
                           ),
-                          onPressed: () => Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) => const MenuScreen(),
+                          onPressed: () {
+                            if (profileState is ProfileSuccess &&
+                                profileState.activitySummary != null) {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) => ActivitySummaryScreen(
+                                    summary: profileState.activitySummary!,
+                                    displayName: profileState.profile.fullName,
+                                  ),
+                                ),
+                              );
+                            } else {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text('Activity summary loading...'),
+                                ),
+                              );
+                            }
+                          },
+                        );
+                      },
+                    ),
+                  if (widget.isOwnProfile)
+                    BlocBuilder<HomeBloc, HomeState>(
+                      builder: (context, homeState) {
+                        final count = homeState.meetingRequestsCount;
+                        return Stack(
+                          alignment: Alignment.center,
+                          children: [
+                            IconButton(
+                              tooltip: "Menu",
+                              icon: const Icon(
+                                Iconsax.menu_1,
+                                color: AppColor.textPrimary,
+                                size: 24,
+                              ),
+                              onPressed: () => Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) => const MenuScreen(),
+                                ),
+                              ),
+                            ),
+                            if (count > 0)
+                              Positioned(
+                                right: 8,
+                                top: 8,
+                                child: Container(
+                                  padding: const EdgeInsets.all(4),
+                                  decoration: const BoxDecoration(
+                                    color: Colors.red,
+                                    shape: BoxShape.circle,
+                                  ),
+                                  constraints: const BoxConstraints(
+                                    minWidth: 16,
+                                    minHeight: 16,
+                                  ),
+                                  child: Text(
+                                    count > 9 ? '9+' : count.toString(),
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                    textAlign: TextAlign.center,
+                                  ),
+                                ),
+                              ),
+                          ],
+                        );
+                      },
+                    ),
+                ],
+              ),
+              body: BlocConsumer<ProfileBloc, ProfileState>(
+                listener: (context, state) {
+                  if (state is ProfileError) {
+                    ScaffoldMessenger.of(
+                      context,
+                    ).showSnackBar(SnackBar(content: Text(state.message)));
+                  }
+                },
+                builder: (context, state) {
+                  if (state is ProfileLoading) {
+                    return ProfileShimmer(scaleFor: _scaleFor);
+                  }
+
+                  if (state is ProfileSuccess) {
+                    return Stack(
+                      children: [
+                        // Hidden share card for image generation
+                        Positioned(
+                          left: -9999, // Off-screen
+                          child: RepaintBoundary(
+                            key: _shareKey,
+                            child: Padding(
+                              padding: const EdgeInsets.all(
+                                40.0,
+                              ), // Prevent shadow cutoff
+                              child: _selectedTemplateIndex == 0
+                                  ? ProfileShareCard(
+                                      profile: state.profile,
+                                      connectionsOverride:
+                                          state.totalConnections,
+                                    )
+                                  : ProfileModernShareCard(
+                                      profile: state.profile,
+                                      connectionsOverride:
+                                          state.totalConnections,
+                                    ),
                             ),
                           ),
                         ),
-                        if (count > 0)
-                          Positioned(
-                            right: 8,
-                            top: 8,
-                            child: Container(
-                              padding: const EdgeInsets.all(4),
-                              decoration: const BoxDecoration(
-                                color: Colors.red,
-                                shape: BoxShape.circle,
-                              ),
-                              constraints: const BoxConstraints(
-                                minWidth: 16,
-                                minHeight: 16,
-                              ),
-                              child: Text(
-                                count > 9 ? '9+' : count.toString(),
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                                textAlign: TextAlign.center,
+                        _buildProfileContent(context, state),
+                        if (state.isDownloadingImage || _isDownloading)
+                          Container(
+                            color: Colors.black.withValues(alpha: 0.3),
+                            child: const Center(
+                              child: CircularProgressIndicator(
+                                color: Colors.white,
                               ),
                             ),
                           ),
                       ],
                     );
-                  },
-                ),
-            ],
-          ),
-          body: BlocConsumer<ProfileBloc, ProfileState>(
-            listener: (context, state) {
-              if (state is ProfileError) {
-                ScaffoldMessenger.of(
-                  context,
-                ).showSnackBar(SnackBar(content: Text(state.message)));
-              }
-            },
-            builder: (context, state) {
-              if (state is ProfileLoading) {
-                return ProfileShimmer(scaleFor: _scaleFor);
-              }
+                  }
 
-              if (state is ProfileSuccess) {
-                return Stack(
-                  children: [
-                    // Hidden share card for image generation
-                    Positioned(
-                      left: -9999, // Off-screen
-                      child: RepaintBoundary(
-                        key: _shareKey,
-                        child: Padding(
-                          padding: const EdgeInsets.all(
-                            40.0,
-                          ), // Prevent shadow cutoff
-                          child: _selectedTemplateIndex == 0
-                              ? ProfileShareCard(
-                                  profile: state.profile,
-                                  connectionsOverride: state.totalConnections,
-                                )
-                              : ProfileModernShareCard(
-                                  profile: state.profile,
-                                  connectionsOverride: state.totalConnections,
-                                ),
-                        ),
-                      ),
-                    ),
-                    _buildProfileContent(context, state),
-                    if (state.isDownloadingImage || _isDownloading)
-                      Container(
-                        color: Colors.black.withValues(alpha: 0.3),
-                        child: const Center(
-                          child: CircularProgressIndicator(color: Colors.white),
-                        ),
-                      ),
-                  ],
-                );
-              }
-
-              return const Center(child: Text('Something went wrong'));
-            },
+                  return const Center(child: Text('Something went wrong'));
+                },
+              ),
+            ),
           ),
-        ),
-      ),
-    );
+        );
       },
     );
   }
@@ -356,8 +399,11 @@ class _ProfileScreenState extends State<ProfileScreen>
     return RefreshIndicator(
       onRefresh: () async {
         context.read<ProfileBloc>().add(
-          const LoadProfileEvent(isOwnProfile: true),
+          LoadProfileEvent(isOwnProfile: widget.userId == null),
         );
+        if (widget.isOwnProfile) {
+          await _fetchCreatives();
+        }
       },
       child: SingleChildScrollView(
         child: Column(
@@ -397,51 +443,62 @@ class _ProfileScreenState extends State<ProfileScreen>
                   onShareProfile: () =>
                       _showShareCardDialog(profile, state.totalConnections),
                   onFollowersTap: () {
-                      // Log followers button press
-                      FirebaseAnalyticsService.logButtonPress(buttonId: 'followers_button', screenName: 'ProfileScreen');
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => FollowersListScreen(
-                            userId: profile.id,
-                            userName: profile.fullName,
-                          ),
+                    // Log followers button press
+                    FirebaseAnalyticsService.logButtonPress(
+                      buttonId: 'followers_button',
+                      screenName: 'ProfileScreen',
+                    );
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => FollowersListScreen(
+                          userId: profile.id,
+                          userName: profile.fullName,
                         ),
-                      );
-                    },
+                      ),
+                    );
+                  },
                   onConnectionsTap: () {
-                      // Log connections button press
-                      FirebaseAnalyticsService.logButtonPress(buttonId: 'connections_button', screenName: 'ProfileScreen');
-                      final peersState = context.read<PeersBloc>().state;
-                      final connections = (peersState is PeersLoaded) ? peersState.connections : <dynamic>[];
+                    // Log connections button press
+                    FirebaseAnalyticsService.logButtonPress(
+                      buttonId: 'connections_button',
+                      screenName: 'ProfileScreen',
+                    );
+                    final peersState = context.read<PeersBloc>().state;
+                    final connections = (peersState is PeersLoaded)
+                        ? peersState.connections
+                        : <dynamic>[];
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (newContext) => BlocProvider.value(
+                          value: context.read<PeersBloc>(),
+                          child: PeersListScreen(
+                            title: 'My Connections',
+                            items: connections,
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                  onAvatarTap: () {
+                    // Log avatar tap button press
+                    FirebaseAnalyticsService.logButtonPress(
+                      buttonId: 'avatar_tap',
+                      screenName: 'ProfileScreen',
+                    );
+                    if (profile.avatar.isNotEmpty) {
                       Navigator.push(
                         context,
                         MaterialPageRoute(
-                          builder: (newContext) => BlocProvider.value(
-                            value: context.read<PeersBloc>(),
-                            child: PeersListScreen(
-                              title: 'My Connections',
-                              items: connections,
-                            ),
+                          builder: (context) => FullScreenImageViewer(
+                            imageUrl: profile.avatar,
+                            heroTag: 'profile_${profile.id}',
                           ),
                         ),
                       );
-                    },
-                  onAvatarTap: () {
-                      // Log avatar tap button press
-                      FirebaseAnalyticsService.logButtonPress(buttonId: 'avatar_tap', screenName: 'ProfileScreen');
-                      if (profile.avatar.isNotEmpty) {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) => FullScreenImageViewer(
-                              imageUrl: profile.avatar,
-                              heroTag: 'profile_${profile.id}',
-                            ),
-                          ),
-                        );
-                      }
-                    },
+                    }
+                  },
                 )
                 .animate()
                 .fade(duration: 500.ms)
@@ -509,34 +566,206 @@ class _ProfileScreenState extends State<ProfileScreen>
                             profile: profile,
                             scaleFor: _scaleFor,
                           ),
-                          SizedBox(height: _scaleFor(16)),
-                          Text(
-                            'Posts',
-                            style: TextStyle(
-                              fontSize: _scaleFor(18),
-                              fontWeight: FontWeight.w800,
-                              color: AppColor.textHeading,
-                            ),
-                          ),
-                          SizedBox(height: _scaleFor(16)),
-                          ProfilePostsGrid(
-                            posts: mediaPosts,
-                            isLoading: state.isLoadingPosts,
-                            scaleFor: _scaleFor,
-                            onPostTap: (post) {
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (context) => PostDetailScreen(
-                                    post: post,
-                                    currentUserId: state.profile.id,
-                                    currentUserDisplayName:
-                                        state.profile.fullName,
-                                  ),
+                          if (widget.isOwnProfile) ...[
+                            SizedBox(height: _scaleFor(24)),
+                            Container(
+                              padding: const EdgeInsets.all(4),
+                              decoration: BoxDecoration(
+                                color: Colors.white.withValues(alpha: 0.5),
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(
+                                  color: Colors.white.withValues(alpha: 0.8),
+                                  width: 1.5,
                                 ),
-                              );
-                            },
-                          ),
+                                // boxShadow: [
+                                //   BoxShadow(
+                                //     color: Colors.black.withValues(alpha: 0.05),
+                                //     blurRadius: 10,
+                                //     offset: const Offset(0, 4),
+                                //   ),
+                                // ],
+                              ),
+                              child: Row(
+                                children: [
+                                  Expanded(
+                                    child: GestureDetector(
+                                      onTap: () {
+                                        setState(() {
+                                          _selectedProfileTab = 0;
+                                        });
+                                      },
+                                      child: AnimatedContainer(
+                                        duration: const Duration(
+                                          milliseconds: 200,
+                                        ),
+                                        padding: const EdgeInsets.symmetric(
+                                          vertical: 12,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: _selectedProfileTab == 0
+                                              ? Colors.white
+                                              : Colors.transparent,
+                                          borderRadius: BorderRadius.circular(
+                                            8,
+                                          ),
+                                          boxShadow: _selectedProfileTab == 0
+                                              ? [
+                                                  BoxShadow(
+                                                    color: Colors.black
+                                                        .withValues(alpha: 0.1),
+                                                    blurRadius: 6,
+                                                    offset: const Offset(0, 2),
+                                                  ),
+                                                ]
+                                              : null,
+                                        ),
+                                        alignment: Alignment.center,
+                                        child: Text(
+                                          'Posts (${mediaPosts.length})',
+                                          style: TextStyle(
+                                            color: _selectedProfileTab == 0
+                                                ? AppColor.textHeading
+                                                : AppColor.textSecondary,
+                                            fontWeight: _selectedProfileTab == 0
+                                                ? FontWeight.w800
+                                                : FontWeight.w500,
+                                            fontSize: _scaleFor(14),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  Expanded(
+                                    child: GestureDetector(
+                                      onTap: () {
+                                        setState(() {
+                                          _selectedProfileTab = 1;
+                                        });
+                                      },
+                                      child: AnimatedContainer(
+                                        duration: const Duration(
+                                          milliseconds: 200,
+                                        ),
+                                        padding: const EdgeInsets.symmetric(
+                                          vertical: 12,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: _selectedProfileTab == 1
+                                              ? Colors.white
+                                              : Colors.transparent,
+                                          borderRadius: BorderRadius.circular(
+                                            8,
+                                          ),
+                                          boxShadow: _selectedProfileTab == 1
+                                              ? [
+                                                  BoxShadow(
+                                                    color: Colors.black
+                                                        .withValues(alpha: 0.1),
+                                                    blurRadius: 6,
+                                                    offset: const Offset(0, 2),
+                                                  ),
+                                                ]
+                                              : null,
+                                        ),
+                                        alignment: Alignment.center,
+                                        child: Text(
+                                          'Creatives (${_creatives.length})',
+                                          style: TextStyle(
+                                            color: _selectedProfileTab == 1
+                                                ? AppColor.textHeading
+                                                : AppColor.textSecondary,
+                                            fontWeight: _selectedProfileTab == 1
+                                                ? FontWeight.w800
+                                                : FontWeight.w500,
+                                            fontSize: _scaleFor(14),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            SizedBox(height: _scaleFor(16)),
+                            if (_selectedProfileTab == 0) ...[
+                              ProfilePostsGrid(
+                                posts: mediaPosts,
+                                isLoading: state.isLoadingPosts,
+                                scaleFor: _scaleFor,
+                                onPostTap: (post) {
+                                  Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (context) => PostDetailScreen(
+                                        post: post,
+                                        currentUserId: state.profile.id,
+                                        currentUserDisplayName:
+                                            state.profile.fullName,
+                                      ),
+                                    ),
+                                  );
+                                },
+                              ),
+                            ] else ...[
+                              if (_creativesError != null)
+                                Container(
+                                  padding: EdgeInsets.symmetric(
+                                    vertical: _scaleFor(24),
+                                  ),
+                                  alignment: Alignment.center,
+                                  child: Column(
+                                    children: [
+                                      Text(
+                                        _creativesError!,
+                                        style: TextStyle(
+                                          color: Colors.redAccent,
+                                          fontSize: _scaleFor(14),
+                                        ),
+                                      ),
+                                      SizedBox(height: _scaleFor(12)),
+                                      ElevatedButton(
+                                        onPressed: _fetchCreatives,
+                                        child: const Text('Retry'),
+                                      ),
+                                    ],
+                                  ),
+                                )
+                              else
+                                ProfileCreativesGrid(
+                                  creatives: _creatives,
+                                  isLoading: _isLoadingCreatives,
+                                  scaleFor: _scaleFor,
+                                ),
+                            ],
+                          ] else ...[
+                            Text(
+                              'Posts',
+                              style: TextStyle(
+                                fontSize: _scaleFor(18),
+                                fontWeight: FontWeight.w800,
+                                color: AppColor.textHeading,
+                              ),
+                            ),
+                            SizedBox(height: _scaleFor(16)),
+                            ProfilePostsGrid(
+                              posts: mediaPosts,
+                              isLoading: state.isLoadingPosts,
+                              scaleFor: _scaleFor,
+                              onPostTap: (post) {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (context) => PostDetailScreen(
+                                      post: post,
+                                      currentUserId: state.profile.id,
+                                      currentUserDisplayName:
+                                          state.profile.fullName,
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
+                          ],
                           SizedBox(height: _scaleFor(40)),
                         ]
                         .animate(interval: 50.ms)
@@ -552,7 +781,10 @@ class _ProfileScreenState extends State<ProfileScreen>
 
   void _showShareCardDialog(ProfileEntity profile, int totalConnections) {
     // Log share profile button press
-    FirebaseAnalyticsService.logButtonPress(buttonId: 'share_profile_button', screenName: 'ProfileScreen');
+    FirebaseAnalyticsService.logButtonPress(
+      buttonId: 'share_profile_button',
+      screenName: 'ProfileScreen',
+    );
     showDialog(
       context: context,
       builder: (dialogContext) {
@@ -700,7 +932,10 @@ class _ProfileScreenState extends State<ProfileScreen>
 
   void _onEditProfile(ProfileEntity profile) async {
     // Log edit profile button press
-    FirebaseAnalyticsService.logButtonPress(buttonId: 'edit_profile_button', screenName: 'ProfileScreen');
+    FirebaseAnalyticsService.logButtonPress(
+      buttonId: 'edit_profile_button',
+      screenName: 'ProfileScreen',
+    );
     final result = await Navigator.push(
       context,
       MaterialPageRoute(

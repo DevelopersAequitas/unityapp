@@ -60,6 +60,7 @@ import 'package:unity/features/p2p_meetings/data/repositories_impl/p2p_meeting_r
 import 'package:unity/features/p2p_meetings/domain/usecases/get_p2p_meetings_usecase.dart';
 import 'package:unity/features/p2p_meetings/domain/usecases/submit_p2p_meeting_usecase.dart';
 import 'package:unity/features/p2p_meetings/domain/usecases/upload_p2p_meeting_media_usecase.dart';
+import 'package:unity/features/p2p_meetings/domain/usecases/upload_activity_creative_usecase.dart';
 import 'package:unity/features/p2p_meetings/presentation/bloc/p2p_meeting_bloc.dart';
 
 import 'package:unity/features/testimonials/data/datasources/testimonial_remote_data_source.dart';
@@ -241,6 +242,7 @@ List<BlocProvider> get appBlocProviders => [
         getP2PMeetingsUseCase: GetP2PMeetingsUseCase(repository),
         submitP2PMeetingUseCase: SubmitP2PMeetingUseCase(repository),
         uploadP2PMeetingMediaUseCase: UploadP2PMeetingMediaUseCase(repository),
+        uploadActivityCreativeUseCase: UploadActivityCreativeUseCase(repository),
       );
     },
   ),

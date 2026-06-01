@@ -204,7 +204,7 @@ class MenuScreen extends StatelessWidget {
       shareText +=
           'https://play.google.com/store/apps/details?id=com.peers.peersunity';
     } else if (Platform.isIOS) {
-      shareText += 'https://apps.apple.com/app/id1234567890';
+      shareText += 'https://apps.apple.com/us/app/peers-global-unity/id6739198477';
     }
     await Share.share(shareText);
   }

@@ -56,84 +56,113 @@ class ProfileExtensiveInfo extends StatelessWidget {
             Icons.group_work_outlined,
           ),
 
-        if (profile.willingToMentor || profile.openToCrossCityCollaboration || profile.openToSpeakingAtEvents)
-          _buildListSection(
-            'Preferences',
-            [
-              if (profile.willingToMentor) 'Willing to Mentor',
-              if (profile.openToCrossCityCollaboration) 'Open to Cross-City Collaboration',
-              if (profile.openToSpeakingAtEvents) 'Open to Speaking at Events',
-            ],
-            Icons.settings_suggest_outlined,
-          ),
+        if (profile.willingToMentor ||
+            profile.openToCrossCityCollaboration ||
+            profile.openToSpeakingAtEvents)
+          _buildListSection('Preferences', [
+            if (profile.willingToMentor) 'Willing to Mentor',
+            if (profile.openToCrossCityCollaboration)
+              'Open to Cross-City Collaboration',
+            if (profile.openToSpeakingAtEvents) 'Open to Speaking at Events',
+          ], Icons.settings_suggest_outlined),
       ],
     );
   }
 
   Widget _buildBusinessDetailsSection(BuildContext context) {
-    final hasBusinessDetails = (profile.businessType != null && profile.businessType!.isNotEmpty) ||
-        (profile.businessSubCategory != null && profile.businessSubCategory!.isNotEmpty) ||
+    final hasBusinessDetails =
+        (profile.businessType != null && profile.businessType!.isNotEmpty) ||
+        (profile.businessSubCategory != null &&
+            profile.businessSubCategory!.isNotEmpty) ||
         (profile.companyName != null && profile.companyName!.isNotEmpty) ||
         (profile.companyType != null && profile.companyType!.isNotEmpty) ||
         (profile.yearOfEstablishment != null) ||
-        (profile.annualRevenueRange != null && profile.annualRevenueRange!.isNotEmpty) ||
-        (profile.numberOfEmployees != null && profile.numberOfEmployees!.isNotEmpty) ||
+        (profile.annualRevenueRange != null &&
+            profile.annualRevenueRange!.isNotEmpty) ||
+        (profile.numberOfEmployees != null &&
+            profile.numberOfEmployees!.isNotEmpty) ||
         (profile.gstNumber != null && profile.gstNumber!.isNotEmpty) ||
-        (profile.businessWebsite != null && profile.businessWebsite!.isNotEmpty) ||
-        (profile.businessAddress != null && profile.businessAddress!.isNotEmpty) ||
-        (profile.productsServicesOffered != null && profile.productsServicesOffered!.isNotEmpty) ||
+        (profile.businessWebsite != null &&
+            profile.businessWebsite!.isNotEmpty) ||
+        (profile.businessAddress != null &&
+            profile.businessAddress!.isNotEmpty) ||
+        (profile.productsServicesOffered != null &&
+            profile.productsServicesOffered!.isNotEmpty) ||
         (profile.businessKeywords.isNotEmpty);
 
     if (!hasBusinessDetails) return const SizedBox.shrink();
 
     // Short metadata fields for 2-column layout
     final List<Widget> fields = [];
-    
-    final establishment = profile.yearOfEstablishment != null ? 'Est. ${profile.yearOfEstablishment}' : null;
-    final employeeSize = (profile.numberOfEmployees != null && profile.numberOfEmployees!.isNotEmpty) 
-        ? '${profile.numberOfEmployees} Employees' 
+
+    final establishment = profile.yearOfEstablishment != null
+        ? 'Est. ${profile.yearOfEstablishment}'
         : null;
-    final revenue = (profile.annualRevenueRange != null && profile.annualRevenueRange!.isNotEmpty) 
-        ? profile.annualRevenueRange 
+    final employeeSize =
+        (profile.numberOfEmployees != null &&
+            profile.numberOfEmployees!.isNotEmpty)
+        ? '${profile.numberOfEmployees} Employees'
+        : null;
+    final revenue =
+        (profile.annualRevenueRange != null &&
+            profile.annualRevenueRange!.isNotEmpty)
+        ? profile.annualRevenueRange
         : null;
     final gst = (profile.gstNumber != null && profile.gstNumber!.isNotEmpty)
         ? profile.gstNumber
         : null;
-    final website = (profile.businessWebsite != null && profile.businessWebsite!.isNotEmpty)
+    final website =
+        (profile.businessWebsite != null && profile.businessWebsite!.isNotEmpty)
         ? profile.businessWebsite
         : null;
 
     if (establishment != null) {
-      fields.add(_buildInfoField(Icons.calendar_today_outlined, 'Established', establishment));
+      fields.add(
+        _buildInfoField(
+          Icons.calendar_today_outlined,
+          'Established',
+          establishment,
+        ),
+      );
     }
     if (employeeSize != null) {
-      fields.add(_buildInfoField(Icons.people_outline, 'Company Size', employeeSize));
+      fields.add(
+        _buildInfoField(Icons.people_outline, 'Company Size', employeeSize),
+      );
     }
     if (revenue != null) {
-      fields.add(_buildInfoField(Icons.monetization_on_outlined, 'Annual Revenue', revenue));
+      fields.add(
+        _buildInfoField(
+          Icons.monetization_on_outlined,
+          'Annual Revenue',
+          revenue,
+        ),
+      );
     }
     if (gst != null) {
       fields.add(_buildInfoField(Icons.receipt_long_outlined, 'GSTIN', gst));
     }
     if (website != null) {
-      fields.add(_buildInfoField(
-        Icons.language_outlined, 
-        'Website', 
-        website, 
-        isLink: true,
-        onTap: () {
-          String url = website.trim();
-          if (!url.startsWith('http://') && !url.startsWith('https://')) {
-            url = 'https://$url';
-          }
-          _launchUrl(context, url, 'Business Website');
-        },
-      ));
+      fields.add(
+        _buildInfoField(
+          Icons.language_outlined,
+          'Website',
+          website,
+          isLink: true,
+          onTap: () {
+            String url = website.trim();
+            if (!url.startsWith('http://') && !url.startsWith('https://')) {
+              url = 'https://$url';
+            }
+            _launchUrl(context, url, 'Business Website');
+          },
+        ),
+      );
     }
 
     final List<Widget> leftCol = [];
     final List<Widget> rightCol = [];
-    
+
     for (int i = 0; i < fields.length; i++) {
       if (i % 2 == 0) {
         leftCol.add(fields[i]);
@@ -144,13 +173,23 @@ class ProfileExtensiveInfo extends StatelessWidget {
 
     // Address construction
     final addressParts = [
-      if (profile.businessAddress != null && profile.businessAddress!.isNotEmpty) profile.businessAddress,
-      if (profile.businessCity != null && profile.businessCity!.isNotEmpty) profile.businessCity,
-      if (profile.businessState != null && profile.businessState!.isNotEmpty) profile.businessState,
-      if (profile.businessCountry != null && profile.businessCountry!.isNotEmpty) profile.businessCountry,
-      if (profile.businessPincode != null && profile.businessPincode!.isNotEmpty) profile.businessPincode,
+      if (profile.businessAddress != null &&
+          profile.businessAddress!.isNotEmpty)
+        profile.businessAddress,
+      if (profile.businessCity != null && profile.businessCity!.isNotEmpty)
+        profile.businessCity,
+      if (profile.businessState != null && profile.businessState!.isNotEmpty)
+        profile.businessState,
+      if (profile.businessCountry != null &&
+          profile.businessCountry!.isNotEmpty)
+        profile.businessCountry,
+      if (profile.businessPincode != null &&
+          profile.businessPincode!.isNotEmpty)
+        profile.businessPincode,
     ];
-    final fullAddress = addressParts.isNotEmpty ? addressParts.join(', ') : null;
+    final fullAddress = addressParts.isNotEmpty
+        ? addressParts.join(', ')
+        : null;
 
     return Padding(
       padding: EdgeInsets.only(bottom: scaleFor(24)),
@@ -164,21 +203,21 @@ class ProfileExtensiveInfo extends StatelessWidget {
             padding: EdgeInsets.all(scaleFor(16)),
             decoration: BoxDecoration(
               color: AppColor.background,
-              borderRadius: BorderRadius.circular(scaleFor(12)),
+              borderRadius: BorderRadius.circular(12),
               border: Border.all(color: AppColor.borderLight),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.02),
-                  blurRadius: 8,
-                  offset: const Offset(0, 4),
-                ),
-              ],
+              // boxShadow: [
+              //   BoxShadow(
+              //     color: Colors.black.withValues(alpha: 0.02),
+              //     blurRadius: 8,
+              //     offset: const Offset(0, 4),
+              //   ),
+              // ],
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 _buildBusinessCardHeader(),
-                
+
                 if (fields.isNotEmpty) ...[
                   SizedBox(height: scaleFor(16)),
                   const Divider(height: 1, color: AppColor.borderLight),
@@ -207,14 +246,23 @@ class ProfileExtensiveInfo extends StatelessWidget {
                   SizedBox(height: scaleFor(12)),
                   const Divider(height: 1, color: AppColor.borderLight),
                   SizedBox(height: scaleFor(12)),
-                  _buildFullWidthInfoField(Icons.location_on_outlined, 'Business Address', fullAddress),
+                  _buildFullWidthInfoField(
+                    Icons.location_on_outlined,
+                    'Business Address',
+                    fullAddress,
+                  ),
                 ],
 
-                if (profile.productsServicesOffered != null && profile.productsServicesOffered!.isNotEmpty) ...[
+                if (profile.productsServicesOffered != null &&
+                    profile.productsServicesOffered!.isNotEmpty) ...[
                   SizedBox(height: scaleFor(12)),
                   const Divider(height: 1, color: AppColor.borderLight),
                   SizedBox(height: scaleFor(12)),
-                  _buildFullWidthInfoField(Icons.category_outlined, 'Products & Services Offered', profile.productsServicesOffered!),
+                  _buildFullWidthInfoField(
+                    Icons.category_outlined,
+                    'Products & Services Offered',
+                    profile.productsServicesOffered!,
+                  ),
                 ],
 
                 if (profile.businessKeywords.isNotEmpty) ...[
@@ -296,13 +344,24 @@ class ProfileExtensiveInfo extends StatelessWidget {
 
   String? _getBusinessCategory() {
     final businessCategoryParts = [
-      if (profile.businessType != null && profile.businessType!.isNotEmpty) profile.businessType,
-      if (profile.businessSubCategory != null && profile.businessSubCategory!.isNotEmpty) profile.businessSubCategory,
+      if (profile.businessType != null && profile.businessType!.isNotEmpty)
+        profile.businessType,
+      if (profile.businessSubCategory != null &&
+          profile.businessSubCategory!.isNotEmpty)
+        profile.businessSubCategory,
     ];
-    return businessCategoryParts.isNotEmpty ? businessCategoryParts.join('  •  ') : null;
+    return businessCategoryParts.isNotEmpty
+        ? businessCategoryParts.join('  •  ')
+        : null;
   }
 
-  Widget _buildInfoField(IconData icon, String label, String value, {bool isLink = false, VoidCallback? onTap}) {
+  Widget _buildInfoField(
+    IconData icon,
+    String label,
+    String value, {
+    bool isLink = false,
+    VoidCallback? onTap,
+  }) {
     return Padding(
       padding: EdgeInsets.only(bottom: scaleFor(12)),
       child: Row(
@@ -335,7 +394,9 @@ class ProfileExtensiveInfo extends StatelessWidget {
                       fontSize: scaleFor(12),
                       color: isLink ? AppColor.primary : AppColor.textPrimary,
                       fontWeight: FontWeight.w600,
-                      decoration: isLink ? TextDecoration.underline : TextDecoration.none,
+                      decoration: isLink
+                          ? TextDecoration.underline
+                          : TextDecoration.none,
                     ),
                   ),
                 ),
@@ -441,7 +502,11 @@ class ProfileExtensiveInfo extends StatelessWidget {
     );
   }
 
-  Future<void> _launchUrl(BuildContext context, String urlString, String label) async {
+  Future<void> _launchUrl(
+    BuildContext context,
+    String urlString,
+    String label,
+  ) async {
     try {
       final url = Uri.parse(urlString);
       if (await canLaunchUrl(url)) {

@@ -1,10 +1,8 @@
-import 'dart:math';
 import 'dart:ui' as ui;
 import 'dart:io';
 import 'package:flutter/rendering.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
-import 'package:confetti/confetti.dart';
 import 'package:flutter/material.dart';
 import 'package:gal/gal.dart';
 import 'package:unity/features/welcome_creative/presentation/widgets/welcome_creative_card.dart';
@@ -22,6 +20,7 @@ class WelcomeCreativeTemplateScreen extends StatefulWidget {
   final String? designation;
   final String? companyName;
   final String? avatarUrl;
+  final String? companyCategory;
 
   const WelcomeCreativeTemplateScreen({
     super.key,
@@ -30,6 +29,7 @@ class WelcomeCreativeTemplateScreen extends StatefulWidget {
     required this.designation,
     required this.companyName,
     this.avatarUrl,
+    this.companyCategory,
   });
 
   @override
@@ -44,22 +44,9 @@ class _WelcomeCreativeTemplateScreenState
   late Animation<double> _fadeAnim;
   late Animation<Offset> _slideAnim;
 
-  // Confetti — 3 gentle blast points
-  late ConfettiController _topConfetti;
-  late ConfettiController _bottomLeftConfetti;
-  late ConfettiController _bottomRightConfetti;
-
   final GlobalKey _cardKey = GlobalKey();
   bool _isSharing = false;
   bool _isSaving = false;
-
-  static const _confettiColors = [
-    Color(0xFF0047AB),
-    Color(0xFFD4AF37),
-    Color(0xFF1E6BC7),
-    Color(0xFFFFD700),
-    Color(0xFF60A5FA),
-  ];
 
   @override
   void initState() {
@@ -74,36 +61,11 @@ class _WelcomeCreativeTemplateScreenState
           CurvedAnimation(parent: _animController, curve: Curves.easeOutCubic),
         );
     _animController.forward();
-
-    _topConfetti = ConfettiController(
-      duration: const Duration(milliseconds: 1500),
-    );
-    _bottomLeftConfetti = ConfettiController(
-      duration: const Duration(milliseconds: 1500),
-    );
-    _bottomRightConfetti = ConfettiController(
-      duration: const Duration(milliseconds: 1500),
-    );
-
-    WidgetsBinding.instance.addPostFrameCallback((_) => _fireConfetti());
-  }
-
-  void _fireConfetti() {
-    _topConfetti.play();
-    Future.delayed(const Duration(milliseconds: 150), () {
-      if (mounted) _bottomLeftConfetti.play();
-    });
-    Future.delayed(const Duration(milliseconds: 300), () {
-      if (mounted) _bottomRightConfetti.play();
-    });
   }
 
   @override
   void dispose() {
     _animController.dispose();
-    _topConfetti.dispose();
-    _bottomLeftConfetti.dispose();
-    _bottomRightConfetti.dispose();
     super.dispose();
   }
 
@@ -137,6 +99,7 @@ class _WelcomeCreativeTemplateScreenState
                         designation: widget.designation,
                         companyName: widget.companyName,
                         avatarUrl: widget.avatarUrl,
+                        companyCategory: widget.companyCategory,
                       ),
                     ),
                   ),
@@ -173,54 +136,6 @@ class _WelcomeCreativeTemplateScreenState
                 const SizedBox(height: 32),
                 // _buildHowItWorksSection(),
               ],
-            ),
-          ),
-          // ── Top-center confetti ─────────────────────
-          Align(
-            alignment: Alignment.topCenter,
-            child: ConfettiWidget(
-              confettiController: _topConfetti,
-              blastDirection: pi / 2,
-              numberOfParticles: 20,
-              maxBlastForce: 45,
-              minBlastForce: 25,
-              emissionFrequency: 0.1,
-              gravity: 0.15,
-              particleDrag: 0.05,
-              shouldLoop: false,
-              colors: _confettiColors,
-            ),
-          ),
-          // ── Bottom-left confetti ────────────────────
-          Align(
-            alignment: Alignment.bottomLeft,
-            child: ConfettiWidget(
-              confettiController: _bottomLeftConfetti,
-              blastDirection: -pi / 4,
-              numberOfParticles: 10,
-              maxBlastForce: 45,
-              minBlastForce: 25,
-              emissionFrequency: 0.1,
-              gravity: 0.15,
-              particleDrag: 0.05,
-              shouldLoop: false,
-              colors: _confettiColors,
-            ),
-          ),
-          // ── Bottom-right confetti ───────────────────
-          Align(
-            alignment: Alignment.bottomRight,
-            child: ConfettiWidget(
-              confettiController: _bottomRightConfetti,
-              blastDirection: -3 * pi / 4,
-              numberOfParticles: 10,
-              maxBlastForce: 45,
-              minBlastForce: 25,
-              emissionFrequency: 0.1,
-              gravity: 0.15,
-              particleDrag: 0.05,
-              shouldLoop: false,
-              colors: _confettiColors,
             ),
           ),
         ],

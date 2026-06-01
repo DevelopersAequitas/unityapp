@@ -41,6 +41,7 @@ class SubmitP2PMeetingEvent extends P2PMeetingEvent {
   final String meetingPlace;
   final String remarks;
   final List<String>? mediaFileIds;
+  final File? creativeImage;
 
   const SubmitP2PMeetingEvent({
     required this.peerUserId,
@@ -49,6 +50,7 @@ class SubmitP2PMeetingEvent extends P2PMeetingEvent {
     required this.meetingPlace,
     required this.remarks,
     this.mediaFileIds,
+    this.creativeImage,
   });
 
   @override
@@ -59,5 +61,6 @@ class SubmitP2PMeetingEvent extends P2PMeetingEvent {
         meetingPlace,
         remarks,
         mediaFileIds,
+        creativeImage,
       ];
 }

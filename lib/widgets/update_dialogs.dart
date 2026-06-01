@@ -316,11 +316,11 @@ class UpdateDialogs {
         if (await canLaunchUrl(Uri.parse(url))) {
           await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
         } else {
-          print('Could not launch URL: $url');
+          debugPrint('Could not launch URL: $url');
         }
       }
     } catch (e) {
-      print('Error opening store link: $e');
+      debugPrint('Error opening store link: $e');
     }
   }
 }

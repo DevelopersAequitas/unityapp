@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:flutter/material.dart';
 import 'package:record/record.dart';
 import 'package:permission_handler/permission_handler.dart';
 
@@ -21,7 +22,7 @@ class VoiceRecordingService {
       final status = await Permission.microphone.request();
       return status.isGranted || status.isDenied;
     } catch (e) {
-      print('Error requesting microphone permission: $e');
+      debugPrint('Error requesting microphone permission: $e');
       return false;
     }
   }
@@ -60,7 +61,7 @@ class VoiceRecordingService {
       _isRecording = true;
       return _recordingPath;
     } catch (e) {
-      print('Error starting recording: $e');
+      debugPrint('Error starting recording: $e');
       _isRecording = false;
       _recordingPath = null;
       rethrow;
@@ -83,7 +84,7 @@ class VoiceRecordingService {
       }
       return null;
     } catch (e) {
-      print('Error stopping recording: $e');
+      debugPrint('Error stopping recording: $e');
       _isRecording = false;
       rethrow;
     }
@@ -96,7 +97,7 @@ class VoiceRecordingService {
         await File(_recordingPath!).delete();
       }
     } catch (e) {
-      print('Error canceling recording: $e');
+      debugPrint('Error canceling recording: $e');
     } finally {
       await _recorder.stop();
       _isRecording = false;
@@ -129,7 +130,7 @@ class VoiceRecordingService {
     try {
       await _recorder.dispose();
     } catch (e) {
-      print('Error disposing recorder: $e');
+      debugPrint('Error disposing recorder: $e');
     }
   }
 }

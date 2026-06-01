@@ -1,5 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
+import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
 import 'package:unity/services/api_service.dart';
 import 'package:unity/services/auth_storage.dart';
 import 'package:unity/services/members_cache_service.dart';
@@ -10,13 +12,18 @@ import '../models/p2p_meeting_dto.dart';
 abstract class P2PMeetingRemoteDataSource {
   Future<List<P2PMeetingDTO>> getP2PMeetings({required String filter});
   Future<String> uploadMedia(File file);
-  Future<void> submitP2PMeeting({
+  Future<Map<String, dynamic>> submitP2PMeeting({
     required String peerUserId,
     required String peerUserName,
     required DateTime meetingDate,
     required String meetingPlace,
     required String remarks,
     List<String>? mediaFileIds,
+  });
+  Future<void> uploadActivityCreative({
+    required String activityId,
+    required String postId,
+    required File creativeImage,
   });
 }
 
@@ -68,7 +75,7 @@ class P2PMeetingRemoteDataSourceImpl implements P2PMeetingRemoteDataSource {
   }
 
   @override
-  Future<void> submitP2PMeeting({
+  Future<Map<String, dynamic>> submitP2PMeeting({
     required String peerUserId,
     required String peerUserName,
     required DateTime meetingDate,
@@ -100,7 +107,9 @@ class P2PMeetingRemoteDataSourceImpl implements P2PMeetingRemoteDataSource {
       body['media_type'] = 'image';
     }
 
-    print('📝 P2P_MEETING_SUBMIT_START: payload=$body');
+
+
+    debugPrint('📝 P2P_MEETING_SUBMIT_START: payload=$body');
 
     final response = await apiService.post(
       ApiEndpoints.p2pMeetings,
@@ -108,7 +117,7 @@ class P2PMeetingRemoteDataSourceImpl implements P2PMeetingRemoteDataSource {
       requiresAuth: true,
     );
 
-    print('📨 P2P_MEETING_SUBMIT_RESPONSE: statusCode=${response.statusCode}, body=${response.body}');
+    debugPrint('📨 P2P_MEETING_SUBMIT_RESPONSE: statusCode=${response.statusCode}, body=${response.body}');
 
     if (response.statusCode != 200 && response.statusCode != 201) {
       String errorMessage = 'Failed to submit meeting';
@@ -120,6 +129,83 @@ class P2PMeetingRemoteDataSourceImpl implements P2PMeetingRemoteDataSource {
       } catch (_) {}
       throw Exception(errorMessage);
     }
+
+    try {
+      final decoded = jsonDecode(response.body);
+      if (decoded is Map<String, dynamic>) {
+        return decoded;
+      }
+    } catch (_) {}
+    return {};
+  }
+
+  @override
+  Future<void> uploadActivityCreative({
+    required String activityId,
+    required String postId,
+    required File creativeImage,
+  }) async {
+    final authStorage = AuthStorage();
+    final token = await authStorage.getToken();
+    if (token == null || token.isEmpty) {
+      throw Exception('Please login again to continue');
+    }
+
+    final endpoints = ['/activity-creatives', '/my/activity-creatives'];
+    dynamic lastError;
+
+    for (final endpoint in endpoints) {
+      try {
+        final uri = Uri.parse('${ApiEndpoints.baseUrl}$endpoint');
+        final request = http.MultipartRequest('POST', uri);
+
+        request.headers['Authorization'] = 'Bearer $token';
+        request.headers['Accept'] = 'application/json';
+
+        request.fields['activity_type'] = 'P2PMeeting';
+        request.fields['activity_id'] = activityId;
+        request.fields['post_id'] = postId;
+        request.fields['title'] = 'P2P Meeting Creative';
+        request.fields['description'] = 'Creative generated from Flutter';
+        request.fields['meta[template]'] = 'requirement_creative';
+        request.fields['meta[source]'] = 'flutter';
+
+        final fileBytes = await creativeImage.readAsBytes();
+        final fileName = creativeImage.path.split('/').last;
+
+        request.files.add(
+          http.MultipartFile.fromBytes(
+            'creative_image',
+            fileBytes,
+            filename: fileName,
+            contentType: http.MediaType('image', 'png'),
+          ),
+        );
+        request.files.add(
+          http.MultipartFile.fromBytes(
+            'creative_media',
+            fileBytes,
+            filename: fileName,
+            contentType: http.MediaType('image', 'png'),
+          ),
+        );
+
+        debugPrint('📝 UPLOADING_ACTIVITY_CREATIVE: uri=$uri, activityId=$activityId, postId=$postId');
+        final streamedResponse = await request.send();
+        final response = await http.Response.fromStream(streamedResponse);
+        debugPrint('📨 UPLOADING_ACTIVITY_CREATIVE_RESPONSE: statusCode=${response.statusCode}, body=${response.body}');
+
+        if (response.statusCode == 200 || response.statusCode == 201) {
+          return;
+        } else {
+          lastError = 'Status ${response.statusCode}: ${response.body}';
+        }
+      } catch (e) {
+        lastError = e;
+      }
+    }
+
+    throw Exception('Failed to upload activity creative: $lastError');
   }
 
   List<dynamic> _extractItems(dynamic data) {

@@ -1,4 +1,7 @@
+import 'dart:io';
+import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
@@ -12,6 +15,12 @@ import 'package:intl/intl.dart';
 import 'package:unity/shared_widgets/shared_app_bar.dart';
 import 'package:unity/services/members_cache_service.dart';
 import 'package:unity/services/firebase_analytics_service.dart';
+import 'package:unity/widgets/business_deal_creative_card.dart';
+import 'package:unity/services/profile_service.dart';
+import 'package:unity/features/profile/presentation/bloc/profile_bloc.dart';
+import 'package:unity/features/profile/presentation/bloc/profile_event.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:http/http.dart' as http;
 
 class DealFormScreen extends StatefulWidget {
   const DealFormScreen({super.key});
@@ -26,6 +35,10 @@ class _DealFormScreenState extends State<DealFormScreen> {
   final _commentController = TextEditingController();
   final _searchController = TextEditingController();
 
+  final GlobalKey _cardKey = GlobalKey();
+  bool _isUploadingCreative = false;
+  Map<String, dynamic>? _currentUserProfile;
+
   DateTime? _selectedDate;
   String? _selectedToUserId;
   String? _selectedBusinessType;
@@ -33,7 +46,8 @@ class _DealFormScreenState extends State<DealFormScreen> {
   bool _isLoadingMembers = false;
 
   // Members list - initialized instantly from the shared in-memory/fallback cache
-  List<Map<String, dynamic>> _members = MembersCacheService.instance.cachedMembers;
+  List<Map<String, dynamic>> _members =
+      MembersCacheService.instance.cachedMembers;
 
   // Business type options
   final List<String> _businessTypes = ['new', 'repeat'];
@@ -42,11 +56,30 @@ class _DealFormScreenState extends State<DealFormScreen> {
   void initState() {
     super.initState();
     _loadMembers();
+    _loadCurrentUserProfile();
+    _dealAmountController.addListener(_onAmountChanged);
     FirebaseAnalyticsService.logScreenView(screenName: 'DealFormScreen');
+  }
+
+  void _onAmountChanged() {
+    setState(() {});
+  }
+
+  Future<void> _loadCurrentUserProfile() async {
+    try {
+      final profile = await MembersCacheService.instance
+          .getCurrentUserProfile();
+      if (mounted) {
+        setState(() {
+          _currentUserProfile = profile;
+        });
+      }
+    } catch (_) {}
   }
 
   @override
   void dispose() {
+    _dealAmountController.removeListener(_onAmountChanged);
     _dealAmountController.dispose();
     _commentController.dispose();
     _searchController.dispose();
@@ -120,7 +153,71 @@ class _DealFormScreenState extends State<DealFormScreen> {
     }
   }
 
-  Future<void> _handleSubmit() async {
+  Future<void> _uploadActivityCreative({
+    required String activityId,
+    required String postId,
+    required File creativeImage,
+  }) async {
+    final authStorage = AuthStorage();
+    final token = await authStorage.getToken();
+    if (token == null || token.isEmpty) return;
+
+    // Use the correct endpoint for activity creatives
+    final uri = Uri.parse('https://peersunity.com/api/v1/activity-creatives');
+    try {
+      final request = http.MultipartRequest('POST', uri);
+      request.headers['Authorization'] = 'Bearer $token';
+      request.headers['Accept'] = 'application/json';
+
+      request.fields['activity_type'] = 'BusinessDeal';
+      request.fields['activity_id'] = activityId;
+      request.fields['post_id'] = postId;
+      request.fields['title'] = 'Business Deal Creative';
+      request.fields['description'] = 'Creative generated from Flutter';
+      request.fields['meta[template]'] = 'requirement_creative';
+      request.fields['meta[source]'] = 'flutter';
+      request.fields['media_type'] = 'image';
+
+      final fileBytes = await creativeImage.readAsBytes();
+      final fileName = creativeImage.path.split('/').last;
+      request.files.add(
+        http.MultipartFile.fromBytes(
+          'creative_image',
+          fileBytes,
+          filename: fileName,
+          contentType: http.MediaType('image', 'png'),
+        ),
+      );
+
+      final streamedResponse = await request.send();
+      final response = await http.Response.fromStream(streamedResponse);
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        // Upload succeeded – nothing else to do here
+        return;
+      } else {
+        // Show an error to the user for debugging
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Creative upload failed: ${response.statusCode}'),
+              backgroundColor: Colors.red,
+            ),
+          );
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Creative upload error: $e'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    }
+  }
+
+  Future<void> _captureAndSubmitDeal() async {
     if (!_formKey.currentState!.validate()) {
       return;
     }
@@ -155,19 +252,62 @@ class _DealFormScreenState extends State<DealFormScreen> {
       return;
     }
 
+    final dealAmount = double.tryParse(_dealAmountController.text.trim());
+    if (dealAmount == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please enter a valid deal amount'),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
+    }
+
     setState(() {
       _isSubmitting = true;
+      _isUploadingCreative = true;
     });
 
+    File? capturedImageFile;
+    String? mediaFileId;
+
     try {
-      // Verify user is authenticated
+      final RenderRepaintBoundary? boundary =
+          _cardKey.currentContext?.findRenderObject() as RenderRepaintBoundary?;
+
+      if (boundary != null) {
+        await Future.delayed(const Duration(milliseconds: 100));
+        final ui.Image image = await boundary.toImage(pixelRatio: 3.0);
+        final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
+
+        if (byteData != null) {
+          final buffer = byteData.buffer.asUint8List();
+          final directory = await getTemporaryDirectory();
+          final String fileName =
+              'Business_Deal_Card_${DateTime.now().millisecondsSinceEpoch}.png';
+          final imagePath = '${directory.path}/$fileName';
+          final imageFile = File(imagePath);
+          await imageFile.writeAsBytes(buffer);
+          capturedImageFile = imageFile;
+
+          final profileService = ProfileService();
+          final uploadResult = await profileService.uploadFile(imageFile);
+          if (uploadResult['success'] == true) {
+            mediaFileId = uploadResult['file_id']?.toString();
+          }
+        }
+      }
+    } catch (_) {}
+
+    try {
       final authStorage = AuthStorage();
       final token = await authStorage.getToken();
       if (token == null || token.isEmpty) {
+        setState(() {
+          _isSubmitting = false;
+          _isUploadingCreative = false;
+        });
         if (mounted) {
-          setState(() {
-            _isSubmitting = false;
-          });
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
               content: Text('Please Login Again To Continue'),
@@ -178,33 +318,7 @@ class _DealFormScreenState extends State<DealFormScreen> {
         return;
       }
 
-      // Format date as string (YYYY-MM-DD)
       final formattedDate = DateFormat('yyyy-MM-dd').format(_selectedDate!);
-
-      // Parse deal amount as double
-      final dealAmount = double.tryParse(_dealAmountController.text.trim());
-      if (dealAmount == null) {
-        if (mounted) {
-          setState(() {
-            _isSubmitting = false;
-          });
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Please enter a valid deal amount'),
-              backgroundColor: Colors.red,
-            ),
-          );
-        }
-        return;
-      }
-
-      FirebaseAnalyticsService.logButtonPress(
-        buttonId: 'submit_deal',
-        screenName: 'DealFormScreen',
-      );
-
-      // Prepare request body for deals endpoint
-      // The deal is automatically associated with the current user via token
       final body = {
         'to_user_id': _selectedToUserId,
         'deal_date': formattedDate,
@@ -213,7 +327,15 @@ class _DealFormScreenState extends State<DealFormScreen> {
         'comment': _commentController.text.trim(),
       };
 
-      // Call API
+      if (mediaFileId != null) {
+        body['media'] = [
+          {'file_id': mediaFileId},
+        ];
+        body['media_file_ids'] = [mediaFileId];
+        body['media_file_id'] = mediaFileId;
+        body['media_type'] = 'image';
+      }
+
       final apiService = ApiService();
       final response = await apiService.post(
         '/activities/business-deals',
@@ -221,8 +343,26 @@ class _DealFormScreenState extends State<DealFormScreen> {
         requiresAuth: true,
       );
 
-      if (mounted) {
-        if (response.statusCode == 200 || response.statusCode == 201) {
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        final responseData = jsonDecode(response.body);
+        final payload = responseData['data'] ?? responseData;
+        final activityId =
+            payload['id']?.toString() ??
+            payload['activity_id']?.toString() ??
+            '';
+        final postId = payload['post_id']?.toString() ?? '';
+
+        if (capturedImageFile != null &&
+            activityId.isNotEmpty &&
+            postId.isNotEmpty) {
+          await _uploadActivityCreative(
+            activityId: activityId,
+            postId: postId,
+            creativeImage: capturedImageFile,
+          );
+        }
+
+        if (mounted) {
           FirebaseAnalyticsService.logEvent(
             name: 'submit_deal_success',
             parameters: {
@@ -231,7 +371,7 @@ class _DealFormScreenState extends State<DealFormScreen> {
               'business_type': _selectedBusinessType ?? '',
             },
           );
-          // Clear form data
+
           _dealAmountController.clear();
           _commentController.clear();
           _searchController.clear();
@@ -241,36 +381,33 @@ class _DealFormScreenState extends State<DealFormScreen> {
             _selectedBusinessType = null;
           });
 
-          // Close the form screen first
           Navigator.pop(context, true);
 
-          // Refresh coins after closing (BlocListener will handle showing the notification)
           WidgetsBinding.instance.addPostFrameCallback((_) {
             try {
               final rootNavigator = Navigator.of(context, rootNavigator: true);
               final rootContext = rootNavigator.context;
               if (rootContext.mounted) {
                 rootContext.read<CoinBloc>().add(const RefreshCoinsEvent());
+                rootContext.read<ProfileBloc>().add(
+                  const LoadProfileEvent(isOwnProfile: true),
+                );
               }
-            } catch (e) {
-              // Ignore errors
-            }
+            } catch (_) {}
           });
-        } else {
-          String errorMessage = 'Failed to submit deal';
-          try {
-            if (response.body.isNotEmpty) {
-              final errorData = jsonDecode(response.body);
-              errorMessage =
-                  errorData['message'] ??
-                  errorData['error'] ??
-                  'Failed to submit deal (Status: ${response.statusCode})';
-            }
-          } catch (e) {
+        }
+      } else {
+        String errorMessage = 'Failed to submit deal';
+        try {
+          if (response.body.isNotEmpty) {
+            final errorData = jsonDecode(response.body);
             errorMessage =
+                errorData['message'] ??
+                errorData['error'] ??
                 'Failed to submit deal (Status: ${response.statusCode})';
           }
-
+        } catch (_) {}
+        if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(content: Text(errorMessage), backgroundColor: Colors.red),
           );
@@ -289,6 +426,7 @@ class _DealFormScreenState extends State<DealFormScreen> {
       if (mounted) {
         setState(() {
           _isSubmitting = false;
+          _isUploadingCreative = false;
         });
       }
     }
@@ -298,18 +436,8 @@ class _DealFormScreenState extends State<DealFormScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.grey.shade100,
-      appBar: SharedAppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.black),
-          onPressed: () => Navigator.pop(context),
-        ),
-        title: Text(
-          'Add Business Deal',
-          style: AppTypography.title.withColor(Colors.black),
-        ),
-      ),
+      appBar: SharedAppBar(elevation: 0, titleText: 'Add Business Deal'),
+
       body: Form(
         key: _formKey,
         child: SingleChildScrollView(
@@ -371,6 +499,12 @@ class _DealFormScreenState extends State<DealFormScreen> {
                   return null;
                 },
               ),
+              const SizedBox(height: 16),
+
+              // Completed Business Deal Card Preview
+              _buildSectionHeader('Completed Business Deal Card Preview'),
+              const SizedBox(height: 8),
+              _buildCreativeCardPreview(),
               const SizedBox(height: 24),
 
               // Submit Button
@@ -384,8 +518,10 @@ class _DealFormScreenState extends State<DealFormScreen> {
                       borderRadius: BorderRadius.circular(12),
                     ),
                   ),
-                  onPressed: _isSubmitting ? null : _handleSubmit,
-                  icon: _isSubmitting
+                  onPressed: (_isSubmitting || _isUploadingCreative)
+                      ? null
+                      : _captureAndSubmitDeal,
+                  icon: (_isSubmitting || _isUploadingCreative)
                       ? const SizedBox(
                           width: 20,
                           height: 20,
@@ -398,7 +534,9 @@ class _DealFormScreenState extends State<DealFormScreen> {
                         )
                       : const Icon(Icons.add_business, color: Colors.white),
                   label: Text(
-                    _isSubmitting ? 'Submitting...' : 'Add Business Deal',
+                    (_isSubmitting || _isUploadingCreative)
+                        ? 'Submitting...'
+                        : 'Add Business Deal',
                     style: AppTypography.button.withColor(Colors.white),
                   ),
                 ),
@@ -407,57 +545,16 @@ class _DealFormScreenState extends State<DealFormScreen> {
           ),
         ),
       ),
-      // bottomNavigationBar: BottomNavBar(
-      //   currentIndex: 3,
-      //   onTap: (index) {
-      //     switch (index) {
-      //       case 0:
-      //         Navigator.pushReplacement(
-      //           context,
-      //           MaterialPageRoute(builder: (context) => const HomeScreen()),
-      //         );
-      //         break;
-      //       case 1:
-      //         Navigator.pushReplacement(
-      //           context,
-      //           MaterialPageRoute(builder: (context) => const MyConnectionsScreen()),
-      //         );
-      //         break;
-      //       case 2:
-      //         Navigator.push(
-      //           context,
-      //           MaterialPageRoute(builder: (context) => const CreatePostScreen()),
-      //         );
-      //         break;
-      //       case 3:
-      //         Navigator.pushReplacement(
-      //           context,
-      //           MaterialPageRoute(builder: (context) => const MyActivityScreen()),
-      //         );
-      //         break;
-      //       case 4:
-      //         Navigator.pushReplacement(
-      //           context,
-      //           MaterialPageRoute(
-      //             builder: (context) => const HighlightsScreen(),
-      //           ),
-      //         );
-      //         break;
-      //     }
-      //   },
-      // ),
     );
   }
 
   String _toTitleCase(String text) {
     if (text.isEmpty) return text;
-    // Split by spaces and capitalize first letter of each word
     return text
         .split(' ')
         .map((word) {
           word = word.trim();
           if (word.isEmpty) return word;
-          // Capitalize first letter and lowercase the rest
           return word[0].toUpperCase() +
               (word.length > 1 ? word.substring(1).toLowerCase() : '');
         })
@@ -537,6 +634,99 @@ class _DealFormScreenState extends State<DealFormScreen> {
     return null;
   }
 
+  String? _getCurrentUserProp(String prop) {
+    if (_currentUserProfile == null) return null;
+    return _getMemberProp(_currentUserProfile!, prop);
+  }
+
+  Widget _buildCreativeCardPreview() {
+    if (_selectedToUserId == null) {
+      return Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(24),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: Colors.grey.shade300),
+        ),
+        alignment: Alignment.center,
+        child: Text(
+          'Select a member above to generate your Completed Business Deal card.',
+          textAlign: TextAlign.center,
+          style: AppTypography.bodySmall.copyWith(
+            color: Colors.grey.shade500,
+            fontStyle: FontStyle.italic,
+          ),
+        ),
+      );
+    }
+
+    final selectedMember = _members.firstWhere(
+      (m) => m['id']?.toString() == _selectedToUserId,
+      orElse: () => {},
+    );
+
+    final peerName = _getMemberProp(selectedMember, 'displayName') ?? 'Peer';
+    final peerAvatarUrl = _getMemberProp(selectedMember, 'profilePhotoUrl');
+    final peerDesignation = _getMemberProp(selectedMember, 'designation');
+    final peerCompanyName = _getMemberProp(selectedMember, 'companyName');
+    final peerCategory = _getMemberProp(selectedMember, 'category');
+
+    final myName = _getCurrentUserProp('displayName') ?? 'Entrepreneur';
+    final myAvatarUrl = _getCurrentUserProp('profilePhotoUrl');
+    final myDesignation = _getCurrentUserProp('designation');
+    final myCompanyName = _getCurrentUserProp('companyName');
+    final myCategory = _getCurrentUserProp('category');
+
+    final dealAmount =
+        double.tryParse(_dealAmountController.text.trim()) ?? 0.0;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        RepaintBoundary(
+          key: _cardKey,
+          child: BusinessDealCreativeCard(
+            myName: myName,
+            myAvatarUrl: myAvatarUrl,
+            myDesignation: myDesignation,
+            myCompanyName: myCompanyName,
+            myCategory: myCategory ?? '',
+            peerName: peerName,
+            peerAvatarUrl: peerAvatarUrl,
+            peerCompanyName: peerCompanyName,
+            peerDesignation: peerDesignation,
+            peerCategory: peerCategory ?? '',
+            dealAmount: dealAmount,
+            showLogo: true,
+          ),
+        ),
+        if (_isUploadingCreative)
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const SizedBox(
+                  width: 16,
+                  height: 16,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  'Generating & uploading business deal card...',
+                  style: AppTypography.caption.copyWith(
+                    color: Colors.grey.shade600,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+
   void _showMemberSelectionBottomSheet() {
     showModalBottomSheet(
       context: context,
@@ -552,7 +742,8 @@ class _DealFormScreenState extends State<DealFormScreen> {
           onSelect: (selectedMember) {
             setState(() {
               _selectedToUserId = selectedMember['id']?.toString();
-              _searchController.text = _getMemberProp(selectedMember, 'displayName') ?? '';
+              _searchController.text =
+                  _getMemberProp(selectedMember, 'displayName') ?? '';
             });
           },
         );
@@ -663,15 +854,15 @@ class _DealFormScreenState extends State<DealFormScreen> {
                     },
                   )
                 : _isLoadingMembers
-                    ? const Padding(
-                        padding: EdgeInsets.all(12),
-                        child: SizedBox(
-                          width: 20,
-                          height: 20,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        ),
-                      )
-                    : null,
+                ? const Padding(
+                    padding: EdgeInsets.all(12),
+                    child: SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    ),
+                  )
+                : null,
           ),
           validator: (value) {
             if (_selectedToUserId == null || _selectedToUserId!.isEmpty) {
@@ -687,8 +878,12 @@ class _DealFormScreenState extends State<DealFormScreen> {
                 (m) => m['id']?.toString() == _selectedToUserId,
                 orElse: () => {},
               );
-              final displayName = _getMemberProp(selectedMember, 'displayName') ?? 'Unknown';
-              final profilePhotoUrl = _getMemberProp(selectedMember, 'profilePhotoUrl');
+              final displayName =
+                  _getMemberProp(selectedMember, 'displayName') ?? 'Unknown';
+              final profilePhotoUrl = _getMemberProp(
+                selectedMember,
+                'profilePhotoUrl',
+              );
               final companyName = _getMemberProp(selectedMember, 'companyName');
 
               return Container(
@@ -1057,7 +1252,8 @@ class _MemberSelectionBottomSheetState
       return user?['category'] ?? member['category']?.toString();
     }
     if (prop == 'lifeImpactedCount') {
-      final rawLifeImpacted = user?['life_impacted_count'] ??
+      final rawLifeImpacted =
+          user?['life_impacted_count'] ??
           user?['lifeImpactedCount'] ??
           member['life_impacted_count'] ??
           member['lifeImpactedCount'];
@@ -1156,7 +1352,8 @@ class _MemberSelectionBottomSheetState
                       final designation = _getMemberProp(member, 'designation');
                       final cityName = _getMemberProp(member, 'cityName');
                       final category = _getMemberProp(member, 'category');
-                      final lifeImpactedCount = _getMemberProp(member, 'lifeImpactedCount') ?? '200';
+                      final lifeImpactedCount =
+                          _getMemberProp(member, 'lifeImpactedCount') ?? '200';
 
                       String desc = '';
                       if (designation != null && designation.isNotEmpty) {
@@ -1201,8 +1398,10 @@ class _MemberSelectionBottomSheetState
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Row(
-                                      crossAxisAlignment: CrossAxisAlignment.center,
-                                      mainAxisAlignment: MainAxisAlignment.start,
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.center,
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.start,
                                       mainAxisSize: MainAxisSize.min,
                                       children: [
                                         Flexible(
@@ -1297,4 +1496,3 @@ class _MemberSelectionBottomSheetState
     );
   }
 }
-

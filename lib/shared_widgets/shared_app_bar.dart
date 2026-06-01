@@ -100,7 +100,7 @@ class SharedAppBar extends StatelessWidget implements PreferredSizeWidget {
           : null,
       backgroundColor: bgColor,
       elevation: elevation,
-      automaticallyImplyLeading: automaticallyImplyLeading,
+      automaticallyImplyLeading: canShowBack && automaticallyImplyLeading,
       centerTitle: false,
       titleTextStyle: defaultTitleStyle,
       leading:

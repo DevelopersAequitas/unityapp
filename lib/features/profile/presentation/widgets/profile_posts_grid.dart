@@ -68,7 +68,7 @@ class ProfilePostsGrid extends StatelessWidget {
             Image.network(
               url,
               fit: BoxFit.cover,
-              errorBuilder: (_, __, ___) => _buildTextFallback(post.content),
+              errorBuilder: (_, _, _) => _buildTextFallback(post.content),
             )
           else
             _buildTextFallback(post.content),
@@ -148,7 +148,7 @@ class ProfilePostsGrid extends StatelessWidget {
         crossAxisSpacing: scaleFor(2),
         mainAxisSpacing: scaleFor(2),
       ),
-      itemBuilder: (_, __) => const ShimmerContainer(width: 100, height: 100),
+      itemBuilder: (_, child) => const ShimmerContainer(width: 100, height: 100),
     );
   }
 }

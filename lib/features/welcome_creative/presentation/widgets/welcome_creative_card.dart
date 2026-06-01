@@ -1,37 +1,22 @@
 import 'package:flutter/material.dart';
-import 'package:unity/theme/color/app_color.dart';
-import 'package:unity/features/welcome_creative/presentation/widgets/welcome_creative_header.dart';
-import 'package:unity/features/welcome_creative/presentation/widgets/welcome_creative_profile.dart';
-import 'package:unity/features/welcome_creative/presentation/widgets/welcome_creative_footer.dart';
 
 class WelcomeCreativeCard extends StatelessWidget {
   final String memberName;
   final String membershipTier;
   final String? avatarUrl;
+  final String? designation;
+  final String? companyName;
+  final String? companyCategory;
 
   const WelcomeCreativeCard({
     super.key,
     required this.memberName,
     required this.membershipTier,
     this.avatarUrl,
-    // Note: designation and companyName are removed from visual as per user request
-    String? designation,
-    String? companyName,
+    this.designation,
+    this.companyName,
+    this.companyCategory,
   });
-
-  bool get _isChartered => membershipTier.toLowerCase().contains('charter');
-
-  List<Color> get _gradientColors => _isChartered 
-      ? const [Color(0xFF1A1A2E), Color(0xFF16213E), Color(0xFF0F3460)]
-      : const [Color(0xFF0D3157), Color(0xFF0047AB), Color(0xFF1A6DD4)];
-
-  Color get _shadowColor => _isChartered
-      ? const Color(0xFF0F3460).withValues(alpha: 0.45)
-      : AppColor.primary.withValues(alpha: 0.35);
-
-  Color get _avatarRingColor => _isChartered
-      ? const Color(0xFFD4AF37).withValues(alpha: 0.8)
-      : Colors.white.withValues(alpha: 0.6);
 
   @override
   Widget build(BuildContext context) {
@@ -40,62 +25,275 @@ class WelcomeCreativeCard extends StatelessWidget {
       margin: const EdgeInsets.symmetric(horizontal: 12),
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(32),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: _gradientColors,
-        ),
+        borderRadius: BorderRadius.circular(4),
         boxShadow: [
           BoxShadow(
-            color: _shadowColor,
-            blurRadius: 30,
-            offset: const Offset(0, 15),
+            color: Colors.black.withOpacity(0.15),
+            blurRadius: 20,
+            offset: const Offset(0, 10),
           ),
         ],
       ),
-      child: Stack(
-        children: [
-          // Decorative Background Shapes
-          Positioned(
-            top: -50,
-            right: -50,
-            child: _decorCircle(180, Colors.white.withValues(alpha: 0.07)),
-          ),
-          Positioned(
-            bottom: -70,
-            left: -70,
-            child: _decorCircle(220, Colors.white.withValues(alpha: 0.05)),
-          ),
-          
-          // Main Content
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 40),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
+      child: AspectRatio(
+        aspectRatio:
+            1122 /
+            1402, // Exact natural aspect ratio of welcome.jpeg (1122x1402)
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final double cardWidth = constraints.maxWidth;
+            final double cardHeight = cardWidth * 1402 / 1122;
+
+            // Responsive coordinates calculated from the welcome.jpeg template
+            final double avatarDiameter = cardWidth * 0.392;
+            final double avatarLeft = cardWidth * 0.503 - (avatarDiameter / 2);
+            final double avatarTop = cardHeight * 0.5133 - (avatarDiameter / 2);
+
+            return Stack(
               children: [
-                const WelcomeCreativeHeader(),
-                const SizedBox(height: 40),
-                WelcomeCreativeProfile(
-                  memberName: memberName,
-                  avatarUrl: avatarUrl,
-                  ringColor: _avatarRingColor,
+                // 1. Template Background Image
+                Positioned.fill(
+                  child: Image.network(
+                    'https://peersunity.com/storage/uploads/2026/05/27/d806d2e9-05ae-427a-9359-026ea10d7f64.webp',
+                    fit: BoxFit.fitWidth,
+                    errorBuilder: (context, error, stackTrace) =>
+                        Image.asset('', fit: BoxFit.fitWidth),
+                    loadingBuilder: (context, child, loadingProgress) {
+                      if (loadingProgress == null) return child;
+                      return Container(
+                        color: Colors.white,
+                        alignment: Alignment.center,
+                        child: const CircularProgressIndicator(
+                          color: Color(0xFF0038A8),
+                        ),
+                      );
+                    },
+                  ),
                 ),
-                const SizedBox(height: 40),
-                const WelcomeCreativeFooter(),
+
+                // 2. Peers Global Logo Overlay at Top Right
+                Positioned(
+                  top: -cardHeight * 0.055,
+                  right: cardWidth * 0.025,
+                  child: Image.asset(
+                    'assets/creative-app-logo.png',
+                    width: cardWidth * 0.26,
+                    fit: BoxFit.contain,
+                    errorBuilder: (context, error, stackTrace) =>
+                        const SizedBox.shrink(),
+                  ),
+                ),
+
+                // 3. User Avatar Overlay perfectly placed in pre-drawn ring
+                Positioned(
+                  left: avatarLeft,
+                  top: avatarTop,
+                  width: avatarDiameter,
+                  height: avatarDiameter,
+                  child: Container(
+                    decoration: const BoxDecoration(shape: BoxShape.circle),
+                    child: ClipOval(
+                      child:
+                          (avatarUrl != null && avatarUrl!.startsWith('http'))
+                          ? Image.network(
+                              avatarUrl!,
+                              fit: BoxFit.cover,
+                              errorBuilder: (context, error, stackTrace) =>
+                                  _buildFallbackAvatar(cardWidth),
+                              loadingBuilder:
+                                  (context, child, loadingProgress) {
+                                    if (loadingProgress == null) return child;
+                                    return const Center(
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                      ),
+                                    );
+                                  },
+                            )
+                          : _buildFallbackAvatar(cardWidth),
+                    ),
+                  ),
+                ),
+
+                // 4. User Details Overlay Column
+                Positioned(
+                  left: cardWidth * 0.08,
+                  right: cardWidth * 0.08,
+                  top: cardHeight * 0.71,
+                  bottom:
+                      cardHeight * 0.12, // Fits nicely before the bottom wave
+                  child: Center(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Container(
+                        width: cardWidth * 0.84,
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            // Member Name (navy blue, uppercase, bold)
+                            Text(
+                              memberName.toUpperCase(),
+                              textAlign: TextAlign.center,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: cardWidth * 0.052,
+                                fontWeight: FontWeight.w900,
+                                color: const Color(0xFF002F6C),
+                                letterSpacing: 0.5,
+                              ),
+                            ),
+                            SizedBox(height: cardHeight * 0.004),
+
+                            // Designation (gray, medium)
+                            if (designation != null && designation!.isNotEmpty)
+                              Text(
+                                designation!,
+                                textAlign: TextAlign.center,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: cardWidth * 0.032,
+                                  fontWeight: FontWeight.w500,
+                                  color: Colors.grey.shade700,
+                                ),
+                              ),
+                            SizedBox(height: cardHeight * 0.012),
+
+                            // Premium Split Brand Divider
+                            _buildDivider(cardWidth),
+                            SizedBox(height: cardHeight * 0.012),
+
+                            // Company Name (Dynamic blue/red styling)
+                            if (companyName != null && companyName!.isNotEmpty)
+                              _buildDualColorCompanyName(
+                                companyName!,
+                                cardWidth,
+                              ),
+                            SizedBox(height: cardHeight * 0.004),
+
+                            // Company Category / Industry (gray, medium)
+                            if (companyCategory != null &&
+                                companyCategory!.isNotEmpty)
+                              Text(
+                                companyCategory!,
+                                textAlign: TextAlign.center,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: cardWidth * 0.030,
+                                  fontWeight: FontWeight.w500,
+                                  color: Colors.grey.shade600,
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
               ],
-            ),
-          ),
-        ],
+            );
+          },
+        ),
       ),
     );
   }
 
-  Widget _decorCircle(double size, Color color) {
+  Widget _buildFallbackAvatar(double cardWidth) {
+    final String letter = memberName.isNotEmpty
+        ? memberName[0].toUpperCase()
+        : '';
     return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(shape: BoxShape.circle, color: color),
+      color: const Color(0xFF002F6C),
+      alignment: Alignment.center,
+      child: Text(
+        letter,
+        style: TextStyle(
+          color: Colors.white,
+          fontSize: cardWidth * 0.16,
+          fontWeight: FontWeight.w900,
+        ),
+      ),
     );
+  }
+
+  Widget _buildDivider(double cardWidth) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        // Left gradient line (Transparent to Navy Blue)
+        Container(
+          width: cardWidth * 0.15,
+          height: 1.5,
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              colors: [Colors.transparent, Color(0xFF002F6C)],
+            ),
+          ),
+        ),
+        // Middle Brand Dot (Red)
+        Container(
+          margin: const EdgeInsets.symmetric(horizontal: 6),
+          width: 5,
+          height: 5,
+          decoration: const BoxDecoration(
+            color: Color(0xFFB22222),
+            shape: BoxShape.circle,
+          ),
+        ),
+        // Right gradient line (Red to Transparent)
+        Container(
+          width: cardWidth * 0.15,
+          height: 1.5,
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              colors: [Color(0xFFB22222), Colors.transparent],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildDualColorCompanyName(String name, double cardWidth) {
+    final words = name.trim().split(' ');
+    if (words.length >= 2) {
+      final firstPart = words.sublist(0, words.length - 1).join(' ');
+      final lastPart = words.last;
+      return RichText(
+        textAlign: TextAlign.center,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        text: TextSpan(
+          style: TextStyle(
+            fontSize: cardWidth * 0.040,
+            fontWeight: FontWeight.bold,
+            fontFamily: 'Libre_Franklin',
+          ),
+          children: [
+            TextSpan(
+              text: '$firstPart ',
+              style: const TextStyle(color: Color(0xFF002F6C)),
+            ),
+            TextSpan(
+              text: lastPart,
+              style: const TextStyle(color: Color(0xFFB22222)),
+            ),
+          ],
+        ),
+      );
+    } else {
+      return Text(
+        name,
+        textAlign: TextAlign.center,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(
+          fontSize: cardWidth * 0.040,
+          fontWeight: FontWeight.bold,
+          color: const Color(0xFF002F6C),
+        ),
+      );
+    }
   }
 }

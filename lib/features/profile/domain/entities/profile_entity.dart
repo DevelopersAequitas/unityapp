@@ -34,7 +34,7 @@ class ProfileEntity {
   final String? state;
   final String? country;
   final String? preferredLanguage;
-  
+
   // Business details
   final String? businessLogoId;
   final String? businessCategoryId;
@@ -45,7 +45,7 @@ class ProfileEntity {
   final String? numberOfEmployees;
   final String? gstNumber;
   final String? businessWebsite;
-  
+
   // Professional Details
   final String? superpower;
   final List<String> iCanHelpWith;
@@ -53,7 +53,7 @@ class ProfileEntity {
   final List<String> businessKeywords;
   final String? productsServicesOffered;
   final String? secondaryMobile;
-  
+
   // Social/Contact Visibility
   final String? linkedinProfile;
   final String? instagramHandle;
@@ -62,7 +62,7 @@ class ProfileEntity {
   final String? youtubeChannel;
   final String? otherWebsite;
   final String? contactVisibility;
-  
+
   // Business Address
   final String? businessAddress;
   final String? businessCity;
@@ -71,7 +71,7 @@ class ProfileEntity {
   final String? businessCountry;
   final double? googleMapsLatitude;
   final double? googleMapsLongitude;
-  
+
   // Interests/Goals
   final List<String> industriesOfInterest;
   final List<String> collaborationGoals;
@@ -79,7 +79,7 @@ class ProfileEntity {
   final bool willingToMentor;
   final bool openToCrossCityCollaboration;
   final bool openToSpeakingAtEvents;
-  
+
   final List<String> skills;
   final List<String> interests;
   final ProfileSocialLinks? socialLinks;
@@ -212,21 +212,44 @@ class ProfileEntity {
   }
 
   int get completionPercentage {
-    int completed = 0;
-    int total = 10;
+    // 1. Personal completion
+    int personalCompleted = 0;
+    const int personalTotal = 9;
+    if (firstName != null && firstName!.isNotEmpty) personalCompleted++;
+    if (lastName != null && lastName!.isNotEmpty) personalCompleted++;
+    if (companyName != null && companyName!.isNotEmpty) personalCompleted++;
+    if (designation != null && designation!.isNotEmpty) personalCompleted++;
+    if (about != null && about!.isNotEmpty) personalCompleted++;
+    if (gender != null) personalCompleted++;
+    if (dob != null) personalCompleted++;
+    if (experienceYears != null) personalCompleted++;
+    if (experienceSummary != null && experienceSummary!.isNotEmpty)
+      personalCompleted++;
+    final double personalPct = (personalCompleted / personalTotal) * 100;
 
-    if (firstName != null && firstName!.isNotEmpty) completed++;
-    if (lastName != null && lastName!.isNotEmpty) completed++;
-    if (companyName != null && companyName!.isNotEmpty) completed++;
-    if (designation != null && designation!.isNotEmpty) completed++;
-    if (about != null && about!.isNotEmpty) completed++;
-    if (gender != null) completed++;
-    if (dob != null) completed++;
-    if (experienceYears != null) completed++;
-    if (experienceSummary != null && experienceSummary!.isNotEmpty) completed++;
-    if (skills.isNotEmpty || interests.isNotEmpty) completed++;
+    // 2. Business completion
+    int businessCompleted = 0;
+    const int businessTotal = 5;
+    if (businessType != null && businessType!.isNotEmpty) businessCompleted++;
+    if (yearOfEstablishment != null) businessCompleted++;
+    if (annualRevenueRange != null && annualRevenueRange!.isNotEmpty)
+      businessCompleted++;
+    if (superpower != null && superpower!.isNotEmpty) businessCompleted++;
+    if (productsServicesOffered != null && productsServicesOffered!.isNotEmpty)
+      businessCompleted++;
+    final double businessPct = (businessCompleted / businessTotal) * 100;
 
-    return ((completed / total) * 100).round();
+    // 3. Interests completion
+    final double interestsPct = (skills.isNotEmpty || interests.isNotEmpty)
+        ? 100.0
+        : 0.0;
+
+    // 4. Privacy completion
+    final double privacyPct = (contactVisibility != null) ? 100.0 : 0.0;
+
+    return ((personalPct + businessPct + interestsPct + privacyPct) / 4)
+        .round()
+        .clamp(0, 100);
   }
 
   ProfileEntity copyWith({
@@ -359,7 +382,8 @@ class ProfileEntity {
       iCanHelpWith: iCanHelpWith ?? this.iCanHelpWith,
       iAmLookingFor: iAmLookingFor ?? this.iAmLookingFor,
       businessKeywords: businessKeywords ?? this.businessKeywords,
-      productsServicesOffered: productsServicesOffered ?? this.productsServicesOffered,
+      productsServicesOffered:
+          productsServicesOffered ?? this.productsServicesOffered,
       secondaryMobile: secondaryMobile ?? this.secondaryMobile,
       linkedinProfile: linkedinProfile ?? this.linkedinProfile,
       instagramHandle: instagramHandle ?? this.instagramHandle,
@@ -377,10 +401,13 @@ class ProfileEntity {
       googleMapsLongitude: googleMapsLongitude ?? this.googleMapsLongitude,
       industriesOfInterest: industriesOfInterest ?? this.industriesOfInterest,
       collaborationGoals: collaborationGoals ?? this.collaborationGoals,
-      preferredMeetingFormat: preferredMeetingFormat ?? this.preferredMeetingFormat,
+      preferredMeetingFormat:
+          preferredMeetingFormat ?? this.preferredMeetingFormat,
       willingToMentor: willingToMentor ?? this.willingToMentor,
-      openToCrossCityCollaboration: openToCrossCityCollaboration ?? this.openToCrossCityCollaboration,
-      openToSpeakingAtEvents: openToSpeakingAtEvents ?? this.openToSpeakingAtEvents,
+      openToCrossCityCollaboration:
+          openToCrossCityCollaboration ?? this.openToCrossCityCollaboration,
+      openToSpeakingAtEvents:
+          openToSpeakingAtEvents ?? this.openToSpeakingAtEvents,
       skills: skills ?? this.skills,
       interests: interests ?? this.interests,
       socialLinks: socialLinks ?? this.socialLinks,
@@ -423,11 +450,7 @@ class ProfileMediaEntity extends Equatable {
     required this.type,
   });
 
-  Map<String, dynamic> toJson() => {
-    'id': id,
-    'url': url,
-    'type': type,
-  };
+  Map<String, dynamic> toJson() => {'id': id, 'url': url, 'type': type};
 
   factory ProfileMediaEntity.fromJson(Map<String, dynamic> json) {
     return ProfileMediaEntity(

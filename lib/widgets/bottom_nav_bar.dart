@@ -54,21 +54,21 @@ class _BottomNavBarState extends State<BottomNavBar>
   @override
   Widget build(BuildContext context) {
     // Professional responsive dimensions for comfortable interaction and visibility
-    final double barHeight = 64.0;
-    final double iconSize = 24.0;
+    final double barHeight = 50.0;
+    final double iconSize = 22.0;
     final Color activeColor = AppColor.buttonbackgroundcolor;
     final Color inactiveColor = Colors.grey.shade600;
 
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.08),
-            blurRadius: 15,
-            offset: const Offset(0, -2),
-          ),
-        ],
+        // boxShadow: [
+        //   BoxShadow(
+        //     color: Colors.black.withValues(alpha: 0.08),
+        //     blurRadius: 15,
+        //     offset: const Offset(0, -2),
+        //   ),
+        // ],
       ),
       child: SafeArea(
         top: false,
@@ -248,10 +248,10 @@ class _BottomNavBarState extends State<BottomNavBar>
             const SizedBox(height: 0.5),
             Text(
               label,
-              style: AppTypography.labelSmall.copyWith(
+              style: TextStyle(
                 color: isActive ? activeColor : inactiveColor,
                 fontWeight: isActive ? FontWeight.w700 : FontWeight.w500,
-                fontSize: 14.0,
+                fontSize: 12.0,
               ),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,

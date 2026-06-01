@@ -194,7 +194,7 @@ class PeersBloc extends Bloc<PeersEvent, PeersState> {
       final sentIds = sentRequests.map((r) => r.memberId).toSet();
 
       final excludedIds = {
-        if (currentUserId != null) currentUserId,
+        ?currentUserId,
         ...existingConnectionIds,
         ...incomingIds,
         ...sentIds,
@@ -208,11 +208,11 @@ class PeersBloc extends Bloc<PeersEvent, PeersState> {
             !excludedIds.contains(m.id);
       }).toList();
 
-      debugPrint('DEBUG: Locally derived matches (>= 50%): ${matches.length}');
+      // debugPrint('DEBUG: Locally derived matches (>= 50%): ${matches.length}');
 
-      debugPrint(
-        'DEBUG: Merged Followed IDs (including sent requests): $mergedFollowedIds',
-      );
+      // debugPrint(
+      //   'DEBUG: Merged Followed IDs (including sent requests): $mergedFollowedIds',
+      // );
 
       emit(
         PeersLoaded(

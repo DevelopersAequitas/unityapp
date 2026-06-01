@@ -96,4 +96,7 @@ class ApiEndpoints {
   // Testimonials
   static const String testimonials = '/activities/testimonials';
   static String testimonialsWithFilter(String filter) => '/activities/testimonials?filter=$filter';
+
+  // Contact Posts
+  static const String contactPosts = '/contact-posts';
 }

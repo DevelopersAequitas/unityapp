@@ -52,9 +52,13 @@ class LeadershipMessageModel extends LeadershipMessage {
     // Auto-detect message type from attachment if generic
     if ((messageType == 'text' || messageType.isEmpty) && attachment.isNotEmpty) {
       final ext = attachment.split('.').last.toLowerCase().split('?').first;
-      if (['jpg', 'jpeg', 'png', 'gif', 'webp'].contains(ext)) messageType = 'image';
-      else if (['mp4', 'mov', 'avi', 'webm'].contains(ext)) messageType = 'video';
-      else if (['m4a', 'mp3', 'wav', 'aac', 'opus'].contains(ext)) messageType = 'voice';
+      if (['jpg', 'jpeg', 'png', 'gif', 'webp'].contains(ext)) {
+        messageType = 'image';
+      } else if (['mp4', 'mov', 'avi', 'webm'].contains(ext)) {
+        messageType = 'video';
+      } else if (['m4a', 'mp3', 'wav', 'aac', 'opus'].contains(ext)) {
+        messageType = 'voice';
+      }
     }
 
     return LeadershipMessageModel(

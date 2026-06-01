@@ -92,7 +92,7 @@ class PeersLoaded extends PeersState {
       isLoadingMore: isLoadingMore ?? this.isLoadingMore,
       isSearching: isSearching ?? this.isSearching,
       discoverPage: discoverPage ?? this.discoverPage,
-      currentUserId: currentUserId ?? this.currentUserId,
+      currentUserId: currentUserId ?? currentUserId,
       errorMessage: errorMessage ?? this.errorMessage,
     );
   }

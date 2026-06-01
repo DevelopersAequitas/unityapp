@@ -192,21 +192,37 @@ class UserProfile {
 
   // Calculate profile completion percentage
   int get completionPercentage {
-    int completed = 0;
-    int total = 10; // Total fields to check
-    
-    if (firstName != null && firstName!.isNotEmpty) completed++;
-    if (lastName != null && lastName!.isNotEmpty) completed++;
-    if (companyName != null && companyName!.isNotEmpty) completed++;
-    if (designation != null && designation!.isNotEmpty) completed++;
-    if (about != null && about!.isNotEmpty) completed++;
-    if (gender != null) completed++;
-    if (dob != null) completed++;
-    if (experienceYears != null) completed++;
-    if (experienceSummary != null && experienceSummary!.isNotEmpty) completed++;
-    if (skills.isNotEmpty || interests.isNotEmpty) completed++;
-    
-    return ((completed / total) * 100).round();
+    // 1. Personal completion
+    int personalCompleted = 0;
+    const int personalTotal = 9;
+    if (firstName != null && firstName!.isNotEmpty) personalCompleted++;
+    if (lastName != null && lastName!.isNotEmpty) personalCompleted++;
+    if (companyName != null && companyName!.isNotEmpty) personalCompleted++;
+    if (designation != null && designation!.isNotEmpty) personalCompleted++;
+    if (about != null && about!.isNotEmpty) personalCompleted++;
+    if (gender != null) personalCompleted++;
+    if (dob != null) personalCompleted++;
+    if (experienceYears != null) personalCompleted++;
+    if (experienceSummary != null && experienceSummary!.isNotEmpty) personalCompleted++;
+    final double personalPct = (personalCompleted / personalTotal) * 100;
+
+    // 2. Business completion
+    int businessCompleted = 0;
+    const int businessTotal = 5;
+    if (businessType != null && businessType!.isNotEmpty) businessCompleted++;
+    if (yearOfEstablishment != null) businessCompleted++;
+    if (annualRevenueRange != null && annualRevenueRange!.isNotEmpty) businessCompleted++;
+    if (superpower != null && superpower!.isNotEmpty) businessCompleted++;
+    if (productsServicesOffered != null && productsServicesOffered!.isNotEmpty) businessCompleted++;
+    final double businessPct = (businessCompleted / businessTotal) * 100;
+
+    // 3. Interests completion
+    final double interestsPct = (skills.isNotEmpty || interests.isNotEmpty) ? 100.0 : 0.0;
+
+    // 4. Privacy completion
+    final double privacyPct = (contactVisibility != null) ? 100.0 : 0.0;
+
+    return ((personalPct + businessPct + interestsPct + privacyPct) / 4).round().clamp(0, 100);
   }
 
   UserProfile copyWith({

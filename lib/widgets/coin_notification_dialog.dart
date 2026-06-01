@@ -5,7 +5,7 @@ import 'package:unity/theme/typography/app_typography.dart';
 import 'package:audioplayers/audioplayers.dart';
 
 /// CoinNotificationDialog - Shows a notification when coins increase
-/// 
+///
 /// Displays a congratulatory message with the coin amount earned
 class CoinNotificationDialog extends StatelessWidget {
   final int coinsEarned;
@@ -16,7 +16,7 @@ class CoinNotificationDialog extends StatelessWidget {
   const CoinNotificationDialog({
     super.key,
     required this.coinsEarned,
-    this.message = 'Peers Global Coins for P2P Meeting',
+    this.message = 'Coins Earned',
   });
 
   /// Play only the coin reward sound (no dialog).
@@ -37,7 +37,7 @@ class CoinNotificationDialog extends StatelessWidget {
   static Future<void> show(
     BuildContext context, {
     required int coinsEarned,
-    String message = 'Peers Global Coins for P2P Meeting',
+    String message = 'Coins Earned',
   }) async {
     await playSoundOnly();
 
@@ -45,10 +45,8 @@ class CoinNotificationDialog extends StatelessWidget {
       context: context,
       barrierDismissible: true,
       barrierColor: Colors.black.withValues(alpha: 0.3),
-      builder: (context) => CoinNotificationDialog(
-        coinsEarned: coinsEarned,
-        message: message,
-      ),
+      builder: (context) =>
+          CoinNotificationDialog(coinsEarned: coinsEarned, message: message),
     );
   }
 
@@ -62,10 +60,7 @@ class CoinNotificationDialog extends StatelessWidget {
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: AppColor.buttonbackgroundcolor,
-            width: 1.5,
-          ),
+          border: Border.all(color: AppColor.buttonbackgroundcolor, width: 1.5),
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -97,7 +92,9 @@ class CoinNotificationDialog extends StatelessWidget {
             // Coin amount
             Text(
               coinsEarned.toString(),
-              style: AppTypography.headingLarge.bold.withColor(AppColor.buttonbackgroundcolor).withSize(48),
+              style: AppTypography.headingLarge.bold
+                  .withColor(AppColor.buttonbackgroundcolor)
+                  .withSize(48),
             ),
             const SizedBox(height: 8),
             // Message
@@ -114,5 +111,3 @@ class CoinNotificationDialog extends StatelessWidget {
     );
   }
 }
-
-

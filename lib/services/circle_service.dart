@@ -115,9 +115,9 @@ class CircleService {
       );
 
       if (response.statusCode == 200 || response.statusCode == 201) {
-        _logLongString(
-          'CircleService: fetchMyCircles response: ${response.body}',
-        );
+        // _logLongString(
+        //   'CircleService: fetchMyCircles response: ${response.body}',
+        // );
         final dynamic decoded = jsonDecode(response.body);
 
         // Handle variations in response structure
@@ -163,7 +163,7 @@ class CircleService {
             final String? role = item['role']?.toString();
             circles.add(mapped.copyWith(currentUserRole: role));
           }
-                }
+        }
         return circles;
       }
     } catch (e) {
@@ -416,7 +416,7 @@ class CircleService {
   ///
   /// Calls `/circle-join-requests` with:
   /// {
-  ///   
+  ///
   /// }
   ///
   /// Returns `true` if the request was submitted successfully, otherwise `false`.
@@ -876,8 +876,4 @@ class CircleService {
     ),
   ];
 
-  void _logLongString(String text) {
-    final pattern = RegExp('.{1,800}');
-    pattern.allMatches(text).forEach((match) => debugPrint(match.group(0)));
-  }
 }

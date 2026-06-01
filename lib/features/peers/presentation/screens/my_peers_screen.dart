@@ -175,13 +175,13 @@ class _MyPeersScreenState extends State<MyPeersScreen> {
                 }
               },
               builder: (context, state) {
-                debugPrint(
-                  'DEBUG: MyPeersScreen observed state: ${state.runtimeType}',
-                );
+                // debugPrint(
+                //   'DEBUG: MyPeersScreen observed state: ${state.runtimeType}',
+                // );
                 if (state is PeersLoaded) {
-                  debugPrint(
-                    'DEBUG: MyPeersScreen followedUserIds: ${state.followedUserIds}',
-                  );
+                  // debugPrint(
+                  //   'DEBUG: MyPeersScreen followedUserIds: ${state.followedUserIds}',
+                  // );
                 }
                 if (state is PeersLoading) {
                   return const SingleChildScrollView(
@@ -194,9 +194,9 @@ class _MyPeersScreenState extends State<MyPeersScreen> {
                   );
                 }
                 if (state is PeersError) {
-                  debugPrint(
-                    'DEBUG: MyPeersScreen observed error: ${state.message}',
-                  );
+                  // debugPrint(
+                  //   'DEBUG: MyPeersScreen observed error: ${state.message}',
+                  // );
                   return Center(child: Text('Error: ${state.message}'));
                 }
                 if (state is PeersLoaded) {
@@ -540,23 +540,23 @@ class _MyPeersScreenState extends State<MyPeersScreen> {
           height: double
               .infinity, // Crucial: forces card to take full height of GridView cell, preventing compression!
           decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(16), // Premium stadium border!
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(
-                  alpha: 0.025,
-                ), // Soft premium drop shadow
-                blurRadius: 10,
-                offset: const Offset(0, 4),
-              ),
-            ],
+            color: AppColor.white,
+            borderRadius: BorderRadius.circular(12), // Premium stadium border!
+            // boxShadow: [
+            //   BoxShadow(
+            //     color: Colors.black.withValues(
+            //       alpha: 0.025,
+            //     ), // Soft premium drop shadow
+            //     blurRadius: 10,
+            //     offset: const Offset(0, 4),
+            //   ),
+            // ],
           ),
           child: Material(
             color: Colors.transparent,
             child: InkWell(
               onTap: onTap,
-              borderRadius: BorderRadius.circular(30),
+              borderRadius: BorderRadius.circular(12),
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16.0),
                 child: Row(

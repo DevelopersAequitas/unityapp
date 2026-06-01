@@ -128,7 +128,7 @@ class RealtimeService {
       final channel = client.subscribeToPrivateChannel(channelName);
       _chatChannels[chatId] = channel;
 
-      final callback = (String eventName, dynamic data) {
+      Null callback(String eventName, dynamic data) {
         try {
           dynamic payload = data;
           if (payload is String) {
@@ -159,7 +159,7 @@ class RealtimeService {
         } catch (_) {
           // Ignore malformed events to keep UI stable.
         }
-      };
+      }
 
       channel.bind('chat.typing', callback);
       channel.bind('typing', callback);

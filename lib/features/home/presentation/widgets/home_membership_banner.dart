@@ -42,6 +42,19 @@ class _HomeMembershipBannerState extends State<HomeMembershipBanner> {
     return status != 'member' && status != 'active';
   }
 
+  bool get isNearExpiry {
+    if (widget.profile.membershipEndsAt == null) return false;
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final endsAt = DateTime(
+      widget.profile.membershipEndsAt!.year,
+      widget.profile.membershipEndsAt!.month,
+      widget.profile.membershipEndsAt!.day,
+    );
+    final difference = endsAt.difference(today).inDays;
+    return difference >= 0 && difference <= 3;
+  }
+
   bool get isNewUser {
     return widget.profile.membershipStatus != 'expired';
   }
@@ -60,8 +73,8 @@ class _HomeMembershipBannerState extends State<HomeMembershipBanner> {
 
   @override
   Widget build(BuildContext context) {
-    // Only show if the user is a free peer or expired
-    if (!isFree && !isExpired) {
+    // Only show if the user is a free peer, expired, or near expiry
+    if (!isFree && !isExpired && !isNearExpiry) {
       return const SizedBox.shrink();
     }
 

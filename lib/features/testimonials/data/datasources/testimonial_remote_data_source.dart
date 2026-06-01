@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'package:flutter/material.dart';
 import 'package:unity/services/api_service.dart';
 import 'package:unity/services/auth_storage.dart';
 import 'package:unity/services/profile_service.dart';
@@ -79,7 +80,7 @@ class TestimonialRemoteDataSourceImpl implements TestimonialRemoteDataSource {
       if (mediaId != null && mediaId.isNotEmpty) 'media_id': mediaId,
     };
 
-    print('📝 TESTIMONIAL_SUBMIT_START: payload=$body');
+    debugPrint('📝 TESTIMONIAL_SUBMIT_START: payload=$body');
 
     final response = await apiService.post(
       ApiEndpoints.testimonials,
@@ -87,7 +88,7 @@ class TestimonialRemoteDataSourceImpl implements TestimonialRemoteDataSource {
       requiresAuth: true,
     );
 
-    print('📨 TESTIMONIAL_SUBMIT_RESPONSE: statusCode=${response.statusCode}, body=${response.body}');
+    debugPrint('📨 TESTIMONIAL_SUBMIT_RESPONSE: statusCode=${response.statusCode}, body=${response.body}');
 
     if (response.statusCode != 200 && response.statusCode != 201) {
       String errorMessage = 'Failed to submit testimonial';
