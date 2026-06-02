@@ -40,7 +40,8 @@ class P2PMeetingRemoteDataSourceImpl implements P2PMeetingRemoteDataSource {
       throw Exception('Please login again to continue');
     }
 
-    final currentUserId = await MembersCacheService.instance.getCurrentUserId() ?? '';
+    final currentUserId =
+        await MembersCacheService.instance.getCurrentUserId() ?? '';
 
     final response = await apiService.get(
       ApiEndpoints.p2pMeetingsWithFilter(filter),
@@ -50,14 +51,22 @@ class P2PMeetingRemoteDataSourceImpl implements P2PMeetingRemoteDataSource {
     if (response.statusCode == 200 || response.statusCode == 201) {
       final decodedData = jsonDecode(response.body);
       final List<dynamic> items = _extractItems(decodedData);
-      
+
       final isInitiated = filter == 'given';
       return items
           .whereType<Map<String, dynamic>>()
-          .map((item) => P2PMeetingDTO.fromJson(item, currentUserId, isInitiated: isInitiated))
+          .map(
+            (item) => P2PMeetingDTO.fromJson(
+              item,
+              currentUserId,
+              isInitiated: isInitiated,
+            ),
+          )
           .toList();
     } else {
-      throw Exception('Failed to load meetings (Status: ${response.statusCode})');
+      throw Exception(
+        'Failed to load meetings (Status: ${response.statusCode})',
+      );
     }
   }
 
@@ -90,7 +99,8 @@ class P2PMeetingRemoteDataSourceImpl implements P2PMeetingRemoteDataSource {
     }
 
     // Format date: YYYY-MM-DD
-    final formattedDate = "${meetingDate.year}-${meetingDate.month.toString().padLeft(2, '0')}-${meetingDate.day.toString().padLeft(2, '0')}";
+    final formattedDate =
+        "${meetingDate.year}-${meetingDate.month.toString().padLeft(2, '0')}-${meetingDate.day.toString().padLeft(2, '0')}";
 
     final Map<String, dynamic> body = {
       'peer_user_id': peerUserId,
@@ -107,8 +117,6 @@ class P2PMeetingRemoteDataSourceImpl implements P2PMeetingRemoteDataSource {
       body['media_type'] = 'image';
     }
 
-
-
     debugPrint('📝 P2P_MEETING_SUBMIT_START: payload=$body');
 
     final response = await apiService.post(
@@ -117,14 +125,17 @@ class P2PMeetingRemoteDataSourceImpl implements P2PMeetingRemoteDataSource {
       requiresAuth: true,
     );
 
-    debugPrint('📨 P2P_MEETING_SUBMIT_RESPONSE: statusCode=${response.statusCode}, body=${response.body}');
+    debugPrint(
+      '📨 P2P_MEETING_SUBMIT_RESPONSE: statusCode=${response.statusCode}, body=${response.body}',
+    );
 
     if (response.statusCode != 200 && response.statusCode != 201) {
       String errorMessage = 'Failed to submit meeting';
       try {
         if (response.body.isNotEmpty) {
           final errorData = jsonDecode(response.body);
-          errorMessage = errorData['message'] ?? errorData['error'] ?? errorMessage;
+          errorMessage =
+              errorData['message'] ?? errorData['error'] ?? errorMessage;
         }
       } catch (_) {}
       throw Exception(errorMessage);
@@ -190,10 +201,14 @@ class P2PMeetingRemoteDataSourceImpl implements P2PMeetingRemoteDataSource {
           ),
         );
 
-        debugPrint('📝 UPLOADING_ACTIVITY_CREATIVE: uri=$uri, activityId=$activityId, postId=$postId');
+        debugPrint(
+          '📝 UPLOADING_ACTIVITY_CREATIVE: uri=$uri, activityId=$activityId, postId=$postId',
+        );
         final streamedResponse = await request.send();
         final response = await http.Response.fromStream(streamedResponse);
-        debugPrint('📨 UPLOADING_ACTIVITY_CREATIVE_RESPONSE: statusCode=${response.statusCode}, body=${response.body}');
+        debugPrint(
+          '📨 UPLOADING_ACTIVITY_CREATIVE_RESPONSE: statusCode=${response.statusCode}, body=${response.body}',
+        );
 
         if (response.statusCode == 200 || response.statusCode == 201) {
           return;
