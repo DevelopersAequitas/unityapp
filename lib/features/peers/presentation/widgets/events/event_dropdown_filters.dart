@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:unity/theme/color/app_color.dart';
 
 class EventDropdownFilters extends StatelessWidget {
   final String selectedFormat;
@@ -72,6 +73,7 @@ class EventDropdownFilters extends StatelessWidget {
 
     return PopupMenuButton<String>(
       onSelected: onChanged,
+      color: Colors.white,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       itemBuilder: (context) {
         return items.map((item) {
@@ -84,8 +86,8 @@ class EventDropdownFilters extends StatelessWidget {
                     ? FontWeight.bold
                     : FontWeight.normal,
                 color: item == selectedValue
-                    ? const Color(0xFF4F46E5)
-                    : const Color(0xFF1E293B),
+                    ? AppColor.primary
+                    : AppColor.textPrimary,
               ),
             ),
           );
@@ -97,7 +99,7 @@ class EventDropdownFilters extends StatelessWidget {
           color: Colors.white,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: isCustom ? const Color(0xFF4F46E5) : const Color(0xFFE5E7EB),
+            color: isCustom ? AppColor.primary : AppColor.borderLight,
             width: isCustom ? 1.5 : 1,
           ),
         ),
@@ -110,8 +112,8 @@ class EventDropdownFilters extends StatelessWidget {
                 fontSize: 13,
                 fontWeight: FontWeight.w500,
                 color: isCustom
-                    ? const Color(0xFF4F46E5)
-                    : const Color(0xFF4B5563),
+                    ? AppColor.primary
+                    : AppColor.textSecondary,
               ),
             ),
             const SizedBox(width: 4),
@@ -119,8 +121,8 @@ class EventDropdownFilters extends StatelessWidget {
               Icons.keyboard_arrow_down,
               size: 16,
               color: isCustom
-                  ? const Color(0xFF4F46E5)
-                  : const Color(0xFF6B7280),
+                  ? AppColor.primary
+                  : AppColor.textSecondary,
             ),
           ],
         ),

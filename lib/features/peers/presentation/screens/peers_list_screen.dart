@@ -182,38 +182,76 @@ class _PeersListScreenState extends State<PeersListScreen> {
           useRoundedCorners: false,
           titleText: _isSearching ? null : widget.title,
           title: _isSearching
-              ? TextField(
-                  controller: _searchController,
-                  autofocus: true,
-                  style: AppTypography.bodyLarge.copyWith(
-                    color: AppColor.textPrimary,
+              ? Container(
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: const Color(0xFFF1F5F9),
+                      width: 1.2,
+                    ),
                   ),
-                  decoration: const InputDecoration(
-                    hintText: 'Search...',
-                    border: InputBorder.none,
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Iconsax.search_normal_1,
+                        color: Colors.grey,
+                        size: 16,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: TextField(
+                          controller: _searchController,
+                          autofocus: true,
+                          style: const TextStyle(
+                            fontSize: 14,
+                            color: Color(0xFF1E293B),
+                          ),
+                          decoration: const InputDecoration(
+                            hintText: 'Search...',
+                            border: InputBorder.none,
+                            isDense: true,
+                            contentPadding: EdgeInsets.symmetric(vertical: 8),
+                          ),
+                          onChanged: _filterItems,
+                        ),
+                      ),
+                      GestureDetector(
+                        onTap: () {
+                          setState(() {
+                            _searchController.clear();
+                            _filterItems('');
+                            _isSearching = false;
+                          });
+                        },
+                        child: const Icon(
+                          Icons.close,
+                          color: Colors.grey,
+                          size: 18,
+                        ),
+                      ),
+                    ],
                   ),
-                  onChanged: _filterItems,
                 )
               : null,
-          actions: [
-            IconButton(
-              icon: Icon(
-                _isSearching ? Iconsax.close_circle : Iconsax.search_normal_1,
-                color: AppColor.textPrimary,
-              ),
-              onPressed: () {
-                setState(() {
-                  if (_isSearching) {
-                    _searchController.clear();
-                    _filterItems('');
-                    _isSearching = false;
-                  } else {
-                    _isSearching = true;
-                  }
-                });
-              },
-            ),
-          ],
+          actions: _isSearching
+              ? null
+              : [
+                  IconButton(
+                    icon: const Icon(
+                      Iconsax.search_normal_1,
+                      color: Color(0xFF64748B),
+                      size: 20,
+                    ),
+                    onPressed: () {
+                      setState(() {
+                        _isSearching = true;
+                      });
+                    },
+                  ),
+                ],
         ),
         body: BlocListener<PeersBloc, PeersState>(
           listener: (context, state) {

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:unity/theme/color/app_color.dart';
 
 class EventCategoryRow extends StatelessWidget {
   final String selectedCategory;
@@ -36,7 +37,7 @@ class EventCategoryRow extends StatelessWidget {
               label: Text(
                 cat,
                 style: TextStyle(
-                  color: isSelected ? Colors.white : const Color(0xFF6B7280),
+                  color: isSelected ? Colors.white : AppColor.textSecondary,
                   fontWeight: FontWeight.w600,
                   fontSize: 14,
                 ),
@@ -47,9 +48,9 @@ class EventCategoryRow extends StatelessWidget {
                   onCategorySelected(cat);
                 }
               },
-              selectedColor: const Color(0xFF4F46E5),
+              selectedColor: AppColor.primary,
               disabledColor: Colors.transparent,
-              backgroundColor: const Color(0xFFF3F4F6),
+              backgroundColor: AppColor.backgroundSecondary,
               elevation: 0,
               pressElevation: 0,
               shadowColor: Colors.transparent,

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity/features/collaborations/presentation/screens/find_build_collaborations_screen.dart';
 import 'package:unity/features/requirements/presentation/screens/my_requirements_screen.dart';
+import 'package:unity/features/peers/presentation/screens/events_screen.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/bloc/coin/coin_bloc.dart';
@@ -268,6 +269,14 @@ class _ActivityDefinition {
 }
 
 const List<_ActivityDefinition> _activities = [
+  _ActivityDefinition(
+    icon: Icons.calendar_month_outlined,
+    title: 'Events',
+    gradientColors: [AppColor.primary, AppColor.primaryLight],
+    screen: EventsScreen(),
+    refreshCoins: false,
+    isLockable: false,
+  ),
   _ActivityDefinition(
     icon: Icons.person_add_outlined,
     title: 'Referral',

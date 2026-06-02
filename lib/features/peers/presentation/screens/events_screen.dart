@@ -73,20 +73,8 @@ class _EventsScreenState extends State<EventsScreen> {
     // 1. Filter out past/ended occurrences completely
     final activeEvents = allEvents.where((event) => event.endAt.isAfter(now)).toList();
 
-    // 2. Filter out repeating/recurring duplicate occurrences of the same eventId.
-    // We only want to show the single nearest upcoming occurrence for each unique eventId.
-    final Map<String, EventModel> nearestOccurrences = {};
-    for (final event in activeEvents) {
-      final existing = nearestOccurrences[event.eventId];
-      if (existing == null || event.startAt.isBefore(existing.startAt)) {
-        nearestOccurrences[event.eventId] = event;
-      }
-    }
-
-    final uniqueEvents = nearestOccurrences.values.toList();
-
-    // 3. Apply standard user search & dropdown filters
-    return uniqueEvents.where((event) {
+    // 2. Apply standard user search & dropdown filters first
+    final filteredOccurrences = activeEvents.where((event) {
       if (_searchController.text.isNotEmpty) {
         final query = _searchController.text.toLowerCase();
         final matchesQuery =
@@ -101,7 +89,8 @@ class _EventsScreenState extends State<EventsScreen> {
 
       if (_selectedCategory == 'My Events') {
         final isBookmarked = _bookmarkedIds.contains(event.occurrenceId);
-        final isJoined = event.userRegistration?.isRegistered == true;
+        final isJoined = event.userRegistration?.isRegistered == true ||
+            event.userRegistration?.status == 'pending';
         if (!isBookmarked && !isJoined) return false;
       } else if (_selectedCategory != 'All') {
         String scope = 'National';
@@ -181,6 +170,18 @@ class _EventsScreenState extends State<EventsScreen> {
 
       return true;
     }).toList();
+
+    // 3. Filter out repeating/recurring duplicate occurrences of the same eventId.
+    // We only want to show the single nearest upcoming occurrence for each unique eventId.
+    final Map<String, EventModel> nearestOccurrences = {};
+    for (final event in filteredOccurrences) {
+      final existing = nearestOccurrences[event.eventId];
+      if (existing == null || event.startAt.isBefore(existing.startAt)) {
+        nearestOccurrences[event.eventId] = event;
+      }
+    }
+
+    return nearestOccurrences.values.toList();
   }
 
   @override
@@ -208,7 +209,7 @@ class _EventsScreenState extends State<EventsScreen> {
                     const FetchEventsEvent(forceRefresh: true),
                   );
             },
-            color: const Color(0xFF4F46E5),
+            color: AppColor.primary,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -257,8 +258,12 @@ class _EventsScreenState extends State<EventsScreen> {
           ? Container(
               height: 40,
               decoration: BoxDecoration(
-                color: const Color(0xFFF1F5F9),
+                color: Colors.white,
                 borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: const Color(0xFFF1F5F9),
+                  width: 1.2,
+                ),
               ),
               padding: const EdgeInsets.symmetric(horizontal: 12),
               child: Row(
@@ -343,7 +348,7 @@ class _EventsScreenState extends State<EventsScreen> {
             width: 36,
             height: 36,
             decoration: BoxDecoration(
-              color: const Color(0xFF6366F1),
+              color: AppColor.primary,
               shape: BoxShape.circle,
               image: hasImage
                   ? DecorationImage(
@@ -479,7 +484,7 @@ class _EventsScreenState extends State<EventsScreen> {
                     );
               },
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF4F46E5),
+                backgroundColor: AppColor.primary,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
               ),
               child: const Text('Try Again', style: TextStyle(color: Colors.white)),
@@ -503,7 +508,7 @@ class _EventsScreenState extends State<EventsScreen> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context),
-              child: const Text('OK', style: TextStyle(color: Color(0xFF4F46E5))),
+              child: const Text('OK', style: TextStyle(color: AppColor.primary)),
             ),
           ],
         ),
@@ -559,7 +564,7 @@ class _EventsScreenState extends State<EventsScreen> {
                     );
               },
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF4F46E5),
+                backgroundColor: AppColor.primary,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
               ),
               child: const Text('Confirm', style: TextStyle(color: Colors.white)),

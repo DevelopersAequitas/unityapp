@@ -18,7 +18,6 @@ import 'package:unity/features/profile/presentation/screens/member_profile_scree
 import 'package:unity/features/peers/presentation/screens/peers_list_screen.dart';
 import 'package:unity/screen/chat_screen.dart';
 import 'package:unity/features/peers/presentation/screens/matches_screen.dart';
-import 'package:unity/features/peers/presentation/screens/events_screen.dart';
 import 'package:unity/widgets/shimmer/peer_list_shimmer.dart';
 import 'package:unity/utils/media_url_utils.dart';
 import 'package:unity/features/profile/presentation/screens/profile_screen.dart';
@@ -521,16 +520,6 @@ class _MyPeersScreenState extends State<MyPeersScreen> {
                   ),
                 ),
               ),
-            );
-          },
-        ),
-        _buildActionCard(
-          icon: Iconsax.calendar_1,
-          label: 'Events',
-          onTap: () {
-            Navigator.push(
-              context,
-              MaterialPageRoute(builder: (context) => const EventsScreen()),
             );
           },
         ),
