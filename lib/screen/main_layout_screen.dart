@@ -38,6 +38,8 @@ import 'package:unity/features/home/presentation/widgets/expandable_post_fab.dar
 import 'package:unity/screen/create_post_screen.dart';
 import 'package:unity/services/members_cache_service.dart';
 import 'package:unity/services/app_navigation_service.dart';
+import 'package:unity/services/permission_flow_service.dart';
+import 'package:unity/services/contacts_service.dart';
 
 /// Set to `true` to show the welcome creative dialog on every app
 /// restart (debug/testing only). Set to `false` for production.
@@ -159,6 +161,19 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final screenName = tabNames[_currentIndex] ?? 'UnknownTab';
       FirebaseAnalyticsService.logScreenView(screenName: screenName);
+
+      // Trigger the sequential permission onboarding flow
+      if (mounted) {
+        PermissionFlowService.instance.checkAndShowOnboarding(context);
+      }
+
+      // If contact permission is already granted, trigger an upload on launch to ensure synchronization
+      ContactsService.hasPermission().then((granted) {
+        debugPrint('[MainLayoutScreen] Checking contact permission on launch. Granted: $granted');
+        if (granted) {
+          ContactsService.uploadContacts();
+        }
+      });
     });
   }
 

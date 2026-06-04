@@ -19,6 +19,8 @@ class CircleModel extends CircleEntity {
     super.isLeadershipMember = false,
     super.categories = const [],
     super.currentUserRole,
+    super.liveEventsCount = 0,
+    super.upcomingEventsCount = 0,
   });
 
   factory CircleModel.fromJson(Map<String, dynamic> json) {
@@ -66,6 +68,9 @@ class CircleModel extends CircleEntity {
     final dynamic founderJson = json['founder'];
     final dynamic rankingJson = json['circle_ranking'];
 
+    final int liveEventsCount = _parseInt(json['live_events_count']) ?? 0;
+    final int upcomingEventsCount = _parseInt(json['upcoming_events_count']) ?? 0;
+
     return CircleModel(
       id: id,
       name: name,
@@ -96,6 +101,8 @@ class CircleModel extends CircleEntity {
               .toList() ??
           const [],
       currentUserRole: json['role']?.toString(),
+      liveEventsCount: liveEventsCount,
+      upcomingEventsCount: upcomingEventsCount,
     );
   }
 

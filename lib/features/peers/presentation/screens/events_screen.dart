@@ -25,7 +25,14 @@ import 'package:unity/features/peers/presentation/screens/event_pass_screen.dart
 import 'package:unity/features/peers/presentation/widgets/events/cross_circle_reason_dialog.dart';
 
 class EventsScreen extends StatefulWidget {
-  const EventsScreen({super.key});
+  final String? filterCircleId;
+  final String? filterCircleName;
+
+  const EventsScreen({
+    super.key,
+    this.filterCircleId,
+    this.filterCircleName,
+  });
 
   @override
   State<EventsScreen> createState() => _EventsScreenState();
@@ -43,6 +50,16 @@ class _EventsScreenState extends State<EventsScreen> {
   String _selectedTopic = 'All';
 
   final Set<String> _bookmarkedIds = {};
+
+  String? _activeFilterCircleId;
+  String? _activeFilterCircleName;
+
+  @override
+  void initState() {
+    super.initState();
+    _activeFilterCircleId = widget.filterCircleId;
+    _activeFilterCircleName = widget.filterCircleName;
+  }
 
   @override
   void dispose() {
@@ -75,6 +92,10 @@ class _EventsScreenState extends State<EventsScreen> {
 
     // 2. Apply standard user search & dropdown filters first
     final filteredOccurrences = activeEvents.where((event) {
+      if (_activeFilterCircleId != null) {
+        if (event.circle?.id != _activeFilterCircleId) return false;
+      }
+
       if (_searchController.text.isNotEmpty) {
         final query = _searchController.text.toLowerCase();
         final matchesQuery =
@@ -213,20 +234,24 @@ class _EventsScreenState extends State<EventsScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                EventCategoryRow(
-                  selectedCategory: _selectedCategory,
-                  onCategorySelected: (cat) => setState(() => _selectedCategory = cat),
-                ),
-                EventDropdownFilters(
-                  selectedFormat: _selectedFormat,
-                  selectedOpenTo: _selectedOpenTo,
-                  selectedDateRange: _selectedDateRange,
-                  selectedTopic: _selectedTopic,
-                  onFormatChanged: (val) => setState(() => _selectedFormat = val),
-                  onOpenToChanged: (val) => setState(() => _selectedOpenTo = val),
-                  onDateRangeChanged: (val) => setState(() => _selectedDateRange = val),
-                  onTopicChanged: (val) => setState(() => _selectedTopic = val),
-                ),
+                if (_activeFilterCircleId != null)
+                  _buildCircleFilterBanner()
+                else ...[
+                  EventCategoryRow(
+                    selectedCategory: _selectedCategory,
+                    onCategorySelected: (cat) => setState(() => _selectedCategory = cat),
+                  ),
+                  EventDropdownFilters(
+                    selectedFormat: _selectedFormat,
+                    selectedOpenTo: _selectedOpenTo,
+                    selectedDateRange: _selectedDateRange,
+                    selectedTopic: _selectedTopic,
+                    onFormatChanged: (val) => setState(() => _selectedFormat = val),
+                    onOpenToChanged: (val) => setState(() => _selectedOpenTo = val),
+                    onDateRangeChanged: (val) => setState(() => _selectedDateRange = val),
+                    onTopicChanged: (val) => setState(() => _selectedTopic = val),
+                  ),
+                ],
                 const SizedBox(height: 8),
                 Expanded(
                   child: BlocBuilder<EventBloc, EventBlocState>(
@@ -572,6 +597,65 @@ class _EventsScreenState extends State<EventsScreen> {
           ],
         );
       },
+    );
+  }
+
+  Widget _buildCircleFilterBanner() {
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      decoration: BoxDecoration(
+        color: AppColor.primaryUltraLight.withValues(alpha: 0.5),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: AppColor.primary.withValues(alpha: 0.2),
+          width: 1,
+        ),
+      ),
+      child: Row(
+        children: [
+          const Icon(
+            Iconsax.activity,
+            color: AppColor.primary,
+            size: 20,
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Circle Events Only',
+                  style: AppTypography.captionSmall.copyWith(
+                    color: AppColor.textSecondary,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  _activeFilterCircleName ?? 'Selected Circle',
+                  style: AppTypography.bodyMedium.bold.copyWith(
+                    color: AppColor.textHeading,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          IconButton(
+            onPressed: () {
+              setState(() {
+                _activeFilterCircleId = null;
+                _activeFilterCircleName = null;
+              });
+            },
+            icon: const Icon(
+              Icons.close_rounded,
+              color: AppColor.textSecondary,
+              size: 20,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

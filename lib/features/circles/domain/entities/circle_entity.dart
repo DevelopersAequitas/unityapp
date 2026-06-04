@@ -18,6 +18,8 @@ class CircleEntity extends Equatable {
   final bool isLeadershipMember;
   final List<Map<String, dynamic>> categories;
   final String? currentUserRole;
+  final int liveEventsCount;
+  final int upcomingEventsCount;
 
   const CircleEntity({
     required this.id,
@@ -37,7 +39,53 @@ class CircleEntity extends Equatable {
     this.isLeadershipMember = false,
     this.categories = const [],
     this.currentUserRole,
+    this.liveEventsCount = 0,
+    this.upcomingEventsCount = 0,
   });
+
+  CircleEntity copyWith({
+    String? id,
+    String? name,
+    String? tagline,
+    String? bannerColor,
+    String? icon,
+    int? memberCount,
+    String? activityFrequency,
+    String? description,
+    bool? isJoined,
+    String? type,
+    String? cityName,
+    String? founderName,
+    String? industryTag,
+    String? ranking,
+    bool? isLeadershipMember,
+    List<Map<String, dynamic>>? categories,
+    String? currentUserRole,
+    int? liveEventsCount,
+    int? upcomingEventsCount,
+  }) {
+    return CircleEntity(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      tagline: tagline ?? this.tagline,
+      bannerColor: bannerColor ?? this.bannerColor,
+      icon: icon ?? this.icon,
+      memberCount: memberCount ?? this.memberCount,
+      activityFrequency: activityFrequency ?? this.activityFrequency,
+      description: description ?? this.description,
+      isJoined: isJoined ?? this.isJoined,
+      type: type ?? this.type,
+      cityName: cityName ?? this.cityName,
+      founderName: founderName ?? this.founderName,
+      industryTag: industryTag ?? this.industryTag,
+      ranking: ranking ?? this.ranking,
+      isLeadershipMember: isLeadershipMember ?? this.isLeadershipMember,
+      categories: categories ?? this.categories,
+      currentUserRole: currentUserRole ?? this.currentUserRole,
+      liveEventsCount: liveEventsCount ?? this.liveEventsCount,
+      upcomingEventsCount: upcomingEventsCount ?? this.upcomingEventsCount,
+    );
+  }
 
   @override
   List<Object?> get props => [
@@ -58,6 +106,8 @@ class CircleEntity extends Equatable {
         isLeadershipMember,
         categories,
         currentUserRole,
+        liveEventsCount,
+        upcomingEventsCount,
       ];
 }
 

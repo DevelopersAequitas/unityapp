@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 
 class EventModel {
   final String occurrenceId;
@@ -94,7 +93,13 @@ class EventModel {
     DateTime parseDate(dynamic value) {
       if (value == null) return DateTime.now();
       try {
-        return DateTime.parse(value.toString());
+        final String str = value.toString();
+        DateTime parsed = DateTime.parse(str);
+        if (!str.endsWith('Z') && !str.contains(RegExp(r'[+-]\d\d:?\d\d$'))) {
+          // Timezone naive, assume UTC first
+          parsed = DateTime.parse('${str}Z');
+        }
+        return parsed.toLocal();
       } catch (_) {
         return DateTime.now();
       }

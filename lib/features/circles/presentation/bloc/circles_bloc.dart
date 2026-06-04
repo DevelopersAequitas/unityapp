@@ -1,4 +1,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:unity/services/event_service.dart';
+import 'package:unity/models/event_model.dart';
+import '../../domain/entities/circle_entity.dart';
 import '../../domain/usecases/get_my_circles_usecase.dart';
 import '../../domain/usecases/get_my_join_requests_usecase.dart';
 import '../../domain/usecases/get_all_circles_usecase.dart';
@@ -9,12 +12,15 @@ class CirclesBloc extends Bloc<CirclesEvent, CirclesState> {
   final GetMyCirclesUseCase getMyCirclesUseCase;
   final GetMyJoinRequestsUseCase getMyJoinRequestsUseCase;
   final GetAllCirclesUseCase getAllCirclesUseCase;
+  final EventService _eventService;
 
   CirclesBloc({
     required this.getMyCirclesUseCase,
     required this.getMyJoinRequestsUseCase,
     required this.getAllCirclesUseCase,
-  }) : super(CirclesInitial()) {
+    EventService? eventService,
+  })  : _eventService = eventService ?? EventService(),
+        super(CirclesInitial()) {
     on<FetchCirclesDataEvent>(_onFetchCirclesData);
     on<SearchCirclesEvent>(_onSearchCircles);
   }
@@ -32,17 +38,42 @@ class CirclesBloc extends Bloc<CirclesEvent, CirclesState> {
         getMyCirclesUseCase(),
         getMyJoinRequestsUseCase(),
         getAllCirclesUseCase(),
+        _eventService.fetchEvents(page: 1, perPage: 100),
       ]);
 
-      final myCircles = results[0] as List;
-      final joinRequests = results[1] as List;
-      final allCircles = results[2] as List;
+      final myCircles = results[0] as List<CircleEntity>;
+      final joinRequests = results[1] as List<CircleJoinRequestEntity>;
+      final allCircles = results[2] as List<CircleEntity>;
+      final eventsResult = results[3] as Map<String, dynamic>;
+
+      final List<EventModel> eventsList = eventsResult['success'] == true && eventsResult['events'] != null
+          ? List<EventModel>.from(eventsResult['events'])
+          : <EventModel>[];
+
+      final now = DateTime.now();
+
+      List<CircleEntity> enrichCircles(List<CircleEntity> list) {
+        return list.map((circle) {
+          final circleEvents = eventsList.where((e) => e.circle?.id == circle.id).toList();
+
+          final liveCount = circleEvents.where((e) => e.endAt.isAfter(now) && e.startAt.isBefore(now)).length;
+          final upcomingCount = circleEvents.where((e) => e.startAt.isAfter(now)).length;
+
+          return circle.copyWith(
+            liveEventsCount: liveCount,
+            upcomingEventsCount: upcomingCount,
+          );
+        }).toList();
+      }
+
+      final enrichedMyCircles = enrichCircles(myCircles);
+      final enrichedAllCircles = enrichCircles(allCircles);
 
       emit(CirclesSuccess(
-        myCircles: myCircles.cast(),
-        joinRequests: joinRequests.cast(),
-        allCircles: allCircles.cast(),
-        filteredCircles: myCircles.cast(),
+        myCircles: enrichedMyCircles,
+        joinRequests: joinRequests,
+        allCircles: enrichedAllCircles,
+        filteredCircles: enrichedMyCircles,
       ));
     } catch (e) {
       emit(CirclesError(e.toString()));

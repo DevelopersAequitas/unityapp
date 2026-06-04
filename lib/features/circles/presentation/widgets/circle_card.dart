@@ -11,6 +11,7 @@ import 'package:unity/features/circle_details/data/datasources/circle_details_re
 import 'package:unity/features/circle_details/presentation/screens/circle_details_screen.dart'
     as migrated;
 import '../../domain/entities/circle_entity.dart';
+import 'package:unity/features/peers/presentation/screens/events_screen.dart' as events_view;
 
 class CircleCard extends StatelessWidget {
   final CircleEntity circle;
@@ -163,30 +164,60 @@ class CircleCard extends StatelessWidget {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    if (isJoinedEffective)
-                      _buildStatusLabel(
-                        'Joined',
-                        const Color(0xFFDCFCE7),
-                        const Color(0xFF166534),
-                        Icons.check_circle_rounded,
-                        scaleFor,
-                      )
-                    else if (isPending)
-                      _buildStatusLabel(
-                        'PENDING',
-                        AppColor.warning.withValues(alpha: 0.1),
-                        AppColor.warning,
-                        Icons.access_time_filled_rounded,
-                        scaleFor,
-                      )
-                    else
-                      _buildStatusLabel(
-                        'Join Now',
-                        const Color(0xFFDBEAFE),
-                        AppColor.primary,
-                        Icons.star_rounded,
-                        scaleFor,
+                    Expanded(
+                      child: Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          if (isJoinedEffective) ...[
+                            _buildStatusLabel(
+                              'Joined',
+                              const Color(0xFFDCFCE7),
+                              const Color(0xFF166534),
+                              Icons.check_circle_rounded,
+                              scaleFor,
+                            ),
+                            if (circle.liveEventsCount > 0)
+                              _buildClickableEventBadge(
+                                context,
+                                label: '${circle.liveEventsCount} Live',
+                                bgColor: const Color(0xFFFEE2E2),
+                                textColor: const Color(0xFF991B1B),
+                                iconColor: const Color(0xFFEF4444),
+                                icon: Icons.play_circle_fill_rounded,
+                                scaleFor: scaleFor,
+                              ),
+                            if (circle.upcomingEventsCount > 0)
+                              _buildClickableEventBadge(
+                                context,
+                                label: '${circle.upcomingEventsCount} Upcoming',
+                                bgColor: const Color(0xFFE0E7FF),
+                                textColor: const Color(0xFF3730A3),
+                                iconColor: const Color(0xFF4F46E5),
+                                icon: Icons.calendar_month_rounded,
+                                scaleFor: scaleFor,
+                              ),
+                          ] else if (isPending)
+                            _buildStatusLabel(
+                              'PENDING',
+                              AppColor.warning.withValues(alpha: 0.1),
+                              AppColor.warning,
+                              Icons.access_time_filled_rounded,
+                              scaleFor,
+                            )
+                          else
+                            _buildStatusLabel(
+                              'Join Now',
+                              const Color(0xFFDBEAFE),
+                              AppColor.primary,
+                              Icons.star_rounded,
+                              scaleFor,
+                            ),
+                        ],
                       ),
+                    ),
+                    const SizedBox(width: 8),
                     PrimaryPillButton(
                       onPressed: () =>
                           _navigateToDetails(context).then((_) => onRefresh()),
@@ -285,6 +316,59 @@ class CircleCard extends StatelessWidget {
           color: textColor,
           fontWeight: FontWeight.w600,
           fontSize: scaleFor(11),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildClickableEventBadge(
+    BuildContext context, {
+    required String label,
+    required Color bgColor,
+    required Color textColor,
+    required Color iconColor,
+    required IconData icon,
+    required double Function(double) scaleFor,
+  }) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => events_view.EventsScreen(
+                filterCircleId: circle.id,
+                filterCircleName: circle.name,
+              ),
+            ),
+          );
+        },
+        borderRadius: BorderRadius.circular(8),
+        child: Container(
+          padding: EdgeInsets.symmetric(
+            horizontal: scaleFor(10),
+            vertical: scaleFor(6),
+          ),
+          decoration: BoxDecoration(
+            color: bgColor,
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, color: iconColor, size: 14),
+              const SizedBox(width: 6),
+              Text(
+                label,
+                style: AppTypography.labelSmall.copyWith(
+                  color: textColor,
+                  fontWeight: FontWeight.bold,
+                  fontSize: scaleFor(11),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

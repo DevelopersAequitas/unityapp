@@ -40,6 +40,7 @@ class EventCard extends StatelessWidget {
         event.location == null;
     final now = DateTime.now();
     final isLive = now.isAfter(event.startAt) && now.isBefore(event.endAt);
+    final isEnded = now.isAfter(event.endAt);
     final durationHours =
         event.endAt.difference(event.startAt).inMinutes / 60.0;
 
@@ -209,6 +210,8 @@ class EventCard extends StatelessWidget {
                                   ? const Color(0xFFECFDF5)
                                   : isLive
                                   ? const Color(0xFFFEF2F2)
+                                  : isEnded
+                                  ? const Color(0xFFF1F5F9)
                                   : const Color(0xFFECFDF5),
                               borderRadius: BorderRadius.circular(10),
                             ),
@@ -227,6 +230,8 @@ class EventCard extends StatelessWidget {
                                     decoration: BoxDecoration(
                                       color: isLive
                                           ? const Color(0xFFEF4444)
+                                          : isEnded
+                                          ? const Color(0xFF64748B)
                                           : const Color(0xFF059669),
                                       shape: BoxShape.circle,
                                     ),
@@ -237,12 +242,16 @@ class EventCard extends StatelessWidget {
                                       ? 'Registered'
                                       : isLive
                                       ? 'Live Now'
+                                      : isEnded
+                                      ? 'Ended'
                                       : 'Upcoming',
                                   style: TextStyle(
                                     color: isRegistered
                                         ? const Color(0xFF059669)
                                         : isLive
                                         ? const Color(0xFFEF4444)
+                                        : isEnded
+                                        ? const Color(0xFF64748B)
                                         : const Color(0xFF059669),
                                     fontSize: 10,
                                     fontWeight: FontWeight.w800,

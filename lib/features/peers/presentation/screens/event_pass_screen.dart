@@ -141,14 +141,10 @@ class _EventPassScreenState extends State<EventPassScreen> {
         _registrationData?['attendee_type']?.toString() ?? 'member';
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF0FDF4).withValues(alpha: 0.6),
+      backgroundColor: const Color(0xFFF0FDF4),
       appBar: SharedAppBar(
         backgroundColor: Colors.white,
         elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Color(0xFF1E293B)),
-          onPressed: () => Navigator.pop(context),
-        ),
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: const [
@@ -269,9 +265,10 @@ class _EventPassScreenState extends State<EventPassScreen> {
                         borderRadius: BorderRadius.circular(32),
                         boxShadow: [
                           BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.04),
-                            blurRadius: 20,
-                            offset: const Offset(0, 10),
+                            color: Colors.black.withValues(alpha: 0.1),
+                            blurRadius: 8,
+                            spreadRadius: 2,
+                            offset: const Offset(0, 6),
                           ),
                         ],
                       ),
@@ -290,52 +287,56 @@ class _EventPassScreenState extends State<EventPassScreen> {
                           const SizedBox(height: 16),
 
                           // DateTime & Location
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              const Icon(
-                                Iconsax.calendar5,
-                                color: Color(0xFF64748B),
-                                size: 16,
-                              ),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Text(
-                                  displayTime,
-                                  textAlign: TextAlign.center,
+                          Text.rich(
+                            TextSpan(
+                              children: [
+                                const WidgetSpan(
+                                  alignment: PlaceholderAlignment.middle,
+                                  child: Icon(
+                                    Iconsax.calendar5,
+                                    color: Color(0xFF64748B),
+                                    size: 16,
+                                  ),
+                                ),
+                                const WidgetSpan(child: SizedBox(width: 8)),
+                                TextSpan(
+                                  text: displayTime,
                                   style: const TextStyle(
                                     color: Color(0xFF475569),
                                     fontSize: 14,
                                     fontWeight: FontWeight.w500,
                                   ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
+                            textAlign: TextAlign.center,
                           ),
                           const SizedBox(height: 8),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              const Icon(
-                                Iconsax.location5,
-                                color: Color(0xFF64748B),
-                                size: 16,
-                              ),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Text(
-                                  displayLocation,
-                                  textAlign: TextAlign.center,
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
+                          Text.rich(
+                            TextSpan(
+                              children: [
+                                const WidgetSpan(
+                                  alignment: PlaceholderAlignment.middle,
+                                  child: Icon(
+                                    Iconsax.location5,
+                                    color: Color(0xFF64748B),
+                                    size: 16,
+                                  ),
+                                ),
+                                const WidgetSpan(child: SizedBox(width: 8)),
+                                TextSpan(
+                                  text: displayLocation,
                                   style: const TextStyle(
                                     color: Color(0xFF475569),
                                     fontSize: 14,
                                     fontWeight: FontWeight.w500,
                                   ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
+                            textAlign: TextAlign.center,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
                           ),
                           const SizedBox(height: 24),
 
@@ -539,6 +540,14 @@ class _EventPassScreenState extends State<EventPassScreen> {
                       decoration: BoxDecoration(
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(24),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.1),
+                            blurRadius: 6,
+                            spreadRadius: 0,
+                            offset: const Offset(0, 4),
+                          ),
+                        ],
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
