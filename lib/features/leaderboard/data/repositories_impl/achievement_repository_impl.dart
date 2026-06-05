@@ -19,7 +19,12 @@ class AchievementRepositoryImpl implements AchievementRepository {
         final tempDir = await getTemporaryDirectory();
         final file = await File('${tempDir.path}/achievement.png').create();
         await file.writeAsBytes(buffer);
-        final result = await Share.shareXFiles([XFile(file.path)], text: text);
+        final result = await SharePlus.instance.share(
+          ShareParams(
+            text: text,
+            files: [XFile(file.path)],
+          ),
+        );
         return result.status == ShareResultStatus.success;
       }
       return false;

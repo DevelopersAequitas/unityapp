@@ -146,6 +146,7 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
             ),
           ),
         );
+        if (!mounted) return;
         if (result != null && result['success'] == true) {
           context.read<ChatBloc>().add(FilesPicked([result['file'] as File]));
         }
@@ -156,6 +157,7 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
   Future<void> _pickVideoFromGallery() async {
     final video = await _imagePicker.pickVideo(source: ImageSource.gallery);
     if (video != null) {
+      if (!mounted) return;
       context.read<ChatBloc>().add(FilesPicked([File(video.path)]));
     }
   }
@@ -163,6 +165,7 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
   Future<void> _takePhoto() async {
     final photo = await _imagePicker.pickImage(source: ImageSource.camera);
     if (photo != null) {
+      if (!mounted) return;
       context.read<ChatBloc>().add(FilesPicked([File(photo.path)]));
     }
   }

@@ -11,7 +11,7 @@ import 'package:unity/services/auth_storage.dart';
 /// 
 /// Token Usage Flow:
 /// 1. ApiService retrieves token from AuthStorage before each request
-/// 2. Token is added to headers as: Authorization: Bearer <token>
+/// 2. Token is added to headers as: Authorization: Bearer
 /// 3. If token is missing, request proceeds without auth header
 /// 4. On 401 Unauthorized, token should be cleared and user redirected to login
 class ApiService {

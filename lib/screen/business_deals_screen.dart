@@ -519,7 +519,7 @@ class _BusinessDealsScreenState extends State<BusinessDealsScreen>
   Widget build(BuildContext context) {
     return PopScope(
       canPop: false,
-      onPopInvoked: (didPop) async {
+      onPopInvokedWithResult: (didPop, result) async {
         if (!didPop) {
           // Handle back button press - navigate to HomeScreen (drawer)
           _handleBackNavigation();
@@ -748,19 +748,19 @@ class _BusinessDealsScreenState extends State<BusinessDealsScreen>
           onPressed: () async {
             // For free_peer users, block opening the Business Deal form.
             await AccessControlService.refreshFromServerIfPossible();
+            if (!context.mounted) return;
             if (AccessControlService.isFreePeer) {
               showSubscriptionBottomSheet(context);
               return;
             }
 
-            Navigator.push(
+            await Navigator.push(
               context,
               MaterialPageRoute(builder: (context) => const DealFormScreen()),
-            ).then((_) {
-              // Refresh deals after adding new one
-              _loadGivenDeals();
-              _loadReceivedDeals();
-            });
+            );
+            if (!context.mounted) return;
+            _loadGivenDeals();
+            _loadReceivedDeals();
           },
           backgroundColor: AppColor.primary,
           icon: const Icon(Icons.add, color: Colors.white),

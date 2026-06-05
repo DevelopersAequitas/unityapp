@@ -24,8 +24,9 @@ class _HomeMembershipBannerState extends State<HomeMembershipBanner> {
         widget.profile.membershipEndsAt!.isAfter(DateTime.now())) {
       return false;
     }
-    if (widget.profile.membershipStatus?.toLowerCase() == 'expired')
+    if (widget.profile.membershipStatus?.toLowerCase() == 'expired') {
       return true;
+    }
     if (widget.profile.membershipEndsAt != null &&
         widget.profile.membershipEndsAt!.isBefore(DateTime.now())) {
       return true;

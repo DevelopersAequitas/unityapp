@@ -230,10 +230,12 @@ class _MessageListState extends State<_MessageList> {
         }
       },
       builder: (context, state) {
-        if (state is CircleChatLoading)
+        if (state is CircleChatLoading) {
           return const Center(child: CircularProgressIndicator());
-        if (state is CircleChatError)
+        }
+        if (state is CircleChatError) {
           return _ErrorState(circleId: widget.circleId, message: state.message);
+        }
         if (state is CircleChatLoaded) {
           if (state.messages.isEmpty) return const _EmptyState();
           return ListView.builder(
@@ -448,6 +450,7 @@ class _CircleChatInputState extends State<_CircleChatInput> {
             ),
           ),
         );
+        if (!mounted) return;
         if (result != null && result['success'] == true) {
           context.read<CircleChatBloc>().add(
             FilesPickedEvent([result['file'] as File]),
@@ -470,6 +473,7 @@ class _CircleChatInputState extends State<_CircleChatInput> {
           ),
         ),
       );
+      if (!mounted) return;
       if (result != null && result['success'] == true) {
         context.read<CircleChatBloc>().add(
           FilesPickedEvent([result['file'] as File]),
@@ -481,6 +485,7 @@ class _CircleChatInputState extends State<_CircleChatInput> {
   Future<void> _pickVideoFromGallery() async {
     final video = await _imagePicker.pickVideo(source: ImageSource.gallery);
     if (video != null) {
+      if (!mounted) return;
       context.read<CircleChatBloc>().add(FilesPickedEvent([File(video.path)]));
     }
   }
@@ -572,10 +577,11 @@ class _CircleChatInputState extends State<_CircleChatInput> {
               onToggleEmoji: () {
                 setState(() {
                   _isEmojiPickerVisible = !_isEmojiPickerVisible;
-                  if (_isEmojiPickerVisible)
+                  if (_isEmojiPickerVisible) {
                     _focusNode.unfocus();
-                  else
+                  } else {
                     _focusNode.requestFocus();
+                  }
                 });
               },
               onShowAttachments: _showAttachmentOptions,

@@ -68,6 +68,7 @@ class _LeadershipChatInputState extends State<LeadershipChatInput> {
             ),
           ),
         );
+        if (!mounted) return;
         if (result != null && result['success'] == true) {
           context.read<LeadershipChatBloc>().add(
             LeadershipFilesPickedEvent([result['file'] as File]),
@@ -90,6 +91,7 @@ class _LeadershipChatInputState extends State<LeadershipChatInput> {
           ),
         ),
       );
+      if (!mounted) return;
       if (result != null && result['success'] == true) {
         context.read<LeadershipChatBloc>().add(
           LeadershipFilesPickedEvent([result['file'] as File]),
@@ -101,6 +103,7 @@ class _LeadershipChatInputState extends State<LeadershipChatInput> {
   Future<void> _pickVideoFromGallery() async {
     final video = await _imagePicker.pickVideo(source: ImageSource.gallery);
     if (video != null) {
+      if (!mounted) return;
       context.read<LeadershipChatBloc>().add(
         LeadershipFilesPickedEvent([File(video.path)]),
       );
@@ -193,10 +196,11 @@ class _LeadershipChatInputState extends State<LeadershipChatInput> {
               onToggleEmoji: () {
                 setState(() {
                   _isEmojiPickerVisible = !_isEmojiPickerVisible;
-                  if (_isEmojiPickerVisible)
+                  if (_isEmojiPickerVisible) {
                     _focusNode.unfocus();
-                  else
+                  } else {
                     _focusNode.requestFocus();
+                  }
                 });
               },
               onShowAttachments: _showAttachmentOptions,
@@ -214,14 +218,15 @@ class _LeadershipChatInputState extends State<LeadershipChatInput> {
                 setState(() => _isEmojiPickerVisible = false);
               },
               onToggleVoice: () {
-                if (state.isRecordingVoice)
+                if (state.isRecordingVoice) {
                   context.read<LeadershipChatBloc>().add(
                     const LeadershipVoiceRecordingStoppedEvent(),
                   );
-                else
+                } else {
                   context.read<LeadershipChatBloc>().add(
                     const LeadershipVoiceRecordingStartedEvent(),
                   );
+                }
               },
               onRemoveFile: (index) => context.read<LeadershipChatBloc>().add(
                 LeadershipFileRemovedEvent(index),
@@ -238,10 +243,11 @@ class _LeadershipChatInputState extends State<LeadershipChatInput> {
                 ),
               ),
               onRecordingDragEnd: (details) {
-                if (_recordingSwipeOffset.dx > 80)
+                if (_recordingSwipeOffset.dx > 80) {
                   context.read<LeadershipChatBloc>().add(
                     const LeadershipVoiceRecordingCancelledEvent(),
                   );
+                }
                 setState(() => _recordingSwipeOffset = Offset.zero);
               },
             ),

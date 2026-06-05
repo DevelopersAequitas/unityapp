@@ -593,9 +593,12 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
           'profile_${profile.fullName.replaceAll(' ', '_')}_${DateTime.now().millisecondsSinceEpoch}.pdf';
       final file = await File('${tempDir.path}/$fileName').create();
       await file.writeAsBytes(pdfBytes);
-      await Share.shareXFiles([
-        XFile(file.path),
-      ], text: 'Connect with ${profile.fullName} on Peers Global Unity!');
+      await SharePlus.instance.share(
+        ShareParams(
+          text: 'Connect with ${profile.fullName} on Peers Global Unity!',
+          files: [XFile(file.path)],
+        ),
+      );
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(

@@ -40,8 +40,10 @@ class CollaborationDetailScreen extends StatelessWidget {
               IconButton(
                 icon: const Icon(Iconsax.share),
                 onPressed: () {
-                  Share.share(
-                    'Check out this collaboration opportunity: ${collaboration.title} on Peers Global Unity!\n\n${collaboration.description}',
+                  SharePlus.instance.share(
+                    ShareParams(
+                      text: 'Check out this collaboration opportunity: ${collaboration.title} on Peers Global Unity!\n\n${collaboration.description}',
+                    ),
                   );
                 },
               ),

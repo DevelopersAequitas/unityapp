@@ -92,7 +92,7 @@ class _MyActivityScreenState extends State<MyActivityScreen> {
 
     return PopScope(
       canPop: false,
-      onPopInvoked: (didPop) async {
+      onPopInvokedWithResult: (didPop, result) async {
         // Handle Android system back so it never closes the app directly
         if (!didPop && context.mounted) {
           // Go back to MainLayoutScreen; Home already shows "Press Back Again To Exit"
@@ -216,7 +216,7 @@ class _MyActivityScreenState extends State<MyActivityScreen> {
                         );
 
                         if (activity['refreshCoins'] == true &&
-                            mounted &&
+                            context.mounted &&
                             result == true) {
                           context.read<CoinBloc>().add(
                             const RefreshCoinsEvent(),

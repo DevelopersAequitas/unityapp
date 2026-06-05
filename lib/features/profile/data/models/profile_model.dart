@@ -152,7 +152,7 @@ class ProfileModel extends ProfileEntity {
       if (paths.isNotEmpty) categoryName = paths.join('\n');
     }
 
-    List<String> _parseList(dynamic raw) {
+    List<String> parseList(dynamic raw) {
       if (raw is List) {
         return raw
             .map((e) => e?.toString().trim())
@@ -163,21 +163,21 @@ class ProfileModel extends ProfileEntity {
       return const [];
     }
 
-    List<String> skills = _parseList(profileData['skills']);
-    List<String> interests = _parseList(profileData['interests']);
-    List<String> awards = _parseList(
+    List<String> skills = parseList(profileData['skills']);
+    List<String> interests = parseList(profileData['interests']);
+    List<String> awards = parseList(
       profileData['awards'] ?? profileData['awards_won'],
     );
-    List<String> rewards = _parseList(
+    List<String> rewards = parseList(
       profileData['rewards'] ?? profileData['rewards_earned'],
     );
-    List<String> goals = _parseList(
+    List<String> goals = parseList(
       profileData['goals'] ?? profileData['my_goals'],
     );
-    List<String> achievements = _parseList(
+    List<String> achievements = parseList(
       profileData['achievements'] ?? profileData['major_achievements'],
     );
-    List<String> businessKeywords = _parseList(
+    List<String> businessKeywords = parseList(
       profileData['business_keywords'] ??
           profileData['keywords'] ??
           profileData['tags'],
@@ -302,11 +302,11 @@ class ProfileModel extends ProfileEntity {
       }
     }
 
-    List<String> collaborationGoals = _parseList(
+    List<String> collaborationGoals = parseList(
       profileData['collaboration_goals'] ??
           profileData['collaboration_preferences'],
     );
-    List<String> industriesOfInterest = _parseList(
+    List<String> industriesOfInterest = parseList(
       profileData['industries_of_interest'] ??
           profileData['interested_industries'],
     );
@@ -380,8 +380,8 @@ class ProfileModel extends ProfileEntity {
       businessWebsite: profileData['business_website']?.toString(),
 
       superpower: profileData['superpower']?.toString(),
-      iCanHelpWith: _parseList(profileData['i_can_help_with']),
-      iAmLookingFor: _parseList(profileData['i_am_looking_for']),
+      iCanHelpWith: parseList(profileData['i_can_help_with']),
+      iAmLookingFor: parseList(profileData['i_am_looking_for']),
       businessKeywords: businessKeywords,
       productsServicesOffered: profileData['products_services_offered']
           ?.toString(),

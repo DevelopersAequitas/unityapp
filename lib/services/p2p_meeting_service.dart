@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:flutter/material.dart';
 import 'package:unity/models/p2p_meeting_model.dart';
 import 'package:unity/services/api_service.dart';
 
@@ -24,13 +25,13 @@ class P2PMeetingService {
         requiresAuth: true,
       );
 
-      print('Create meeting response status: ${response.statusCode}');
-      print('Create meeting response body: ${response.body}');
+      debugPrint('Create meeting response status: ${response.statusCode}');
+      debugPrint('Create meeting response body: ${response.body}');
 
       if (response.statusCode == 200 || response.statusCode == 201) {
         try {
           final decoded = jsonDecode(response.body);
-          print('Decoded response: $decoded');
+          debugPrint('Decoded response: $decoded');
 
           // Try different response structures
           var data = decoded['data'] as Map<String, dynamic>?;
@@ -44,14 +45,14 @@ class P2PMeetingService {
             return P2PMeetingRequest.fromJson(data);
           }
         } catch (parseError) {
-          print('Error parsing response: $parseError');
+          debugPrint('Error parsing response: $parseError');
         }
       } else {
-        print('API error: ${response.statusCode} - ${response.body}');
+        debugPrint('API error: ${response.statusCode} - ${response.body}');
       }
       return null;
     } catch (e) {
-      print('Error creating meeting request: $e');
+      debugPrint('Error creating meeting request: $e');
       return null;
     }
   }
@@ -84,7 +85,7 @@ class P2PMeetingService {
       }
       return null;
     } catch (e) {
-      print('Error fetching pending meeting requests: $e');
+      debugPrint('Error fetching pending meeting requests: $e');
       return null;
     }
   }
@@ -117,7 +118,7 @@ class P2PMeetingService {
       }
       return null;
     } catch (e) {
-      print('Error fetching sent meeting requests: $e');
+      debugPrint('Error fetching sent meeting requests: $e');
       return null;
     }
   }
@@ -141,7 +142,7 @@ class P2PMeetingService {
       }
       return null;
     } catch (e) {
-      print('Error accepting meeting request: $e');
+      debugPrint('Error accepting meeting request: $e');
       return null;
     }
   }
@@ -165,7 +166,7 @@ class P2PMeetingService {
       }
       return null;
     } catch (e) {
-      print('Error rejecting meeting request: $e');
+      debugPrint('Error rejecting meeting request: $e');
       return null;
     }
   }
@@ -176,7 +177,7 @@ class P2PMeetingService {
       final pending = await getPendingMeetingRequests();
       return pending?.length ?? 0;
     } catch (e) {
-      print('Error fetching pending meeting count: $e');
+      debugPrint('Error fetching pending meeting count: $e');
       return 0;
     }
   }
@@ -202,7 +203,7 @@ class P2PMeetingService {
 
       return (scheduled: scheduled, history: history);
     } catch (e) {
-      print('Error fetching all meetings: $e');
+      debugPrint('Error fetching all meetings: $e');
       return null;
     }
   }

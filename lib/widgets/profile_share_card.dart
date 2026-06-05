@@ -114,12 +114,12 @@ class ProfileShareCard extends StatelessWidget {
                     ? Image.network(
                         profile.coverPhotoId!,
                         fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) => _buildCoverPlaceholder(),
+                        errorBuilder: (_, _, _) => _buildCoverPlaceholder(),
                       )
                     : Image.asset(
                         profile.coverPhotoId!,
                         fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) => _buildCoverPlaceholder(),
+                        errorBuilder: (_, _, _) => _buildCoverPlaceholder(),
                       )
               : _buildCoverPlaceholder(),
         ),
@@ -489,7 +489,7 @@ class ProfileShareCard extends StatelessWidget {
         child: Image.asset(
           'assets/Peers Global Unity Logo.png',
           height: 40,
-          errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+          errorBuilder: (_, _, _) => const SizedBox.shrink(),
         ),
       ),
     );

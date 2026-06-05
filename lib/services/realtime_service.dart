@@ -32,7 +32,7 @@ class RealtimeService {
   /// Configuration matches your backend description:
   /// - Reverb speaks Pusher protocol
   /// - Auth endpoint: https://peersunity.com/broadcasting/auth
-  /// - Uses Authorization: Bearer <token> for private channels
+  /// - Uses Authorization: Bearer for private channels
   Future<ReverbClient?> _ensureConnected() async {
     if (_client != null) return _client;
     if (_isConnecting) return _client;

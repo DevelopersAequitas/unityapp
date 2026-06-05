@@ -24,7 +24,7 @@ class EditProfileIntroVideoSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final hasVideo = introVideoId != null || selectedIntroVideo != null;
 
-    return Container(
+    return SizedBox(
       width: double.infinity,
       // padding: EdgeInsets.all(16.0),
       // decoration: BoxDecoration(

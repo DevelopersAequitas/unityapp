@@ -40,6 +40,7 @@ class CoinNotificationDialog extends StatelessWidget {
     String message = 'Coins Earned',
   }) async {
     await playSoundOnly();
+    if (!context.mounted) return;
 
     return showDialog(
       context: context,

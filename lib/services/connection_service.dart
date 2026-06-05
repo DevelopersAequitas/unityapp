@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:unity/services/api_service.dart';
 import 'package:unity/models/member_model.dart';
@@ -26,7 +27,7 @@ class ConnectionService {
         final prefs = await SharedPreferences.getInstance();
         const cacheKey = 'peers_discovery_cache_v2';
 
-        print(
+        debugPrint(
           '\x1B[33m[DEBUG] ConnectionService: Loaded ${items.length} members from API (Page: $page)\x1B[0m',
         );
 
@@ -150,7 +151,7 @@ class ConnectionService {
         return [];
       }
     } catch (e) {
-      print('Error searching members: $e');
+      debugPrint('Error searching members: $e');
       return [];
     }
   }
@@ -164,7 +165,7 @@ class ConnectionService {
       if (cached != null) {
         final data = jsonDecode(cached);
         List<dynamic> items = _extractItems(data);
-        print(
+        debugPrint(
           '\x1B[33m[DEBUG] ConnectionService: Retrieved ${items.length} members from cache\x1B[0m',
         );
         return items

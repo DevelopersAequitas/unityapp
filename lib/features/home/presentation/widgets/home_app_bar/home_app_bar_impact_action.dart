@@ -25,13 +25,15 @@ class HomeAppBarImpactAction extends StatelessWidget {
         color: Colors.transparent,
         child: InkWell(
           borderRadius: BorderRadius.circular(14),
-          onTap: () {
-            Navigator.push(
+          onTap: () async {
+            await Navigator.push(
               context,
               MaterialPageRoute(
                 builder: (context) => const ImpactLeaderboardScreen(),
               ),
-            ).then((_) => context.read<HomeBloc>().add(const FetchHomeStats(silent: true)));
+            );
+            if (!context.mounted) return;
+            context.read<HomeBloc>().add(const FetchHomeStats(silent: true));
           },
           child: Container(
             padding: const EdgeInsets.all(8),

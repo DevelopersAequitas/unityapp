@@ -223,8 +223,9 @@ class ProfileEntity {
     if (gender != null) personalCompleted++;
     if (dob != null) personalCompleted++;
     if (experienceYears != null) personalCompleted++;
-    if (experienceSummary != null && experienceSummary!.isNotEmpty)
+    if (experienceSummary != null && experienceSummary!.isNotEmpty) {
       personalCompleted++;
+    }
     final double personalPct = (personalCompleted / personalTotal) * 100;
 
     // 2. Business completion
@@ -232,11 +233,13 @@ class ProfileEntity {
     const int businessTotal = 5;
     if (businessType != null && businessType!.isNotEmpty) businessCompleted++;
     if (yearOfEstablishment != null) businessCompleted++;
-    if (annualRevenueRange != null && annualRevenueRange!.isNotEmpty)
+    if (annualRevenueRange != null && annualRevenueRange!.isNotEmpty) {
       businessCompleted++;
+    }
     if (superpower != null && superpower!.isNotEmpty) businessCompleted++;
-    if (productsServicesOffered != null && productsServicesOffered!.isNotEmpty)
+    if (productsServicesOffered != null && productsServicesOffered!.isNotEmpty) {
       businessCompleted++;
+    }
     final double businessPct = (businessCompleted / businessTotal) * 100;
 
     // 3. Interests completion

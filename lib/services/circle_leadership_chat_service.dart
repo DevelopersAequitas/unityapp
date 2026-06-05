@@ -184,7 +184,9 @@ class CircleLeadershipChatService {
         p.contains('.mp3') ||
         p.contains('.wav') ||
         p.contains('.aac') ||
-        p.contains('.opus')) return 'audio';
+        p.contains('.opus')) {
+      return 'audio';
+    }
     if (p.contains('.mp4') || p.contains('.mov') || p.contains('.avi')) return 'video';
     return 'image';
   }

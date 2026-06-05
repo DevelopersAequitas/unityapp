@@ -347,7 +347,7 @@ class ProfileHeader extends StatelessWidget {
           alignment: Alignment.center,
           width: double.infinity,
           height: _coverBandHeight,
-          errorBuilder: (_, __, ___) => _buildPlaceholder(),
+          errorBuilder: (_, _, _) => _buildPlaceholder(),
         );
       }
     }
@@ -374,7 +374,7 @@ class ProfileHeader extends StatelessWidget {
           child: Image.asset(
             'assets/circlelogo.png',
             width: scaleFor(100),
-            errorBuilder: (_, __, ___) => const Icon(Icons.image, size: 48),
+            errorBuilder: (_, _, _) => const Icon(Icons.image, size: 48),
           ),
         ),
       ),

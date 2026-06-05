@@ -178,7 +178,7 @@ class _CircleJoinRequestsScreenState extends State<CircleJoinRequestsScreen>
       ),
     );
     final package = await _circleService.fetchCirclePackage(circleId);
-    if (!mounted) return;
+    if (!context.mounted) return;
     Navigator.pop(context); // close loader
 
     if (package != null) {

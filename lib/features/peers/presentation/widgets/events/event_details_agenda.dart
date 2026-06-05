@@ -29,7 +29,7 @@ class EventDetailsAgenda extends StatelessWidget {
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
             itemCount: agenda.length,
-            separatorBuilder: (_, __) => const Divider(color: Color(0xFFF1F5F9)),
+            separatorBuilder: (_, _) => const Divider(color: Color(0xFFF1F5F9)),
             itemBuilder: (context, idx) {
               final item = agenda[idx];
               return Padding(

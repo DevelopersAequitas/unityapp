@@ -30,8 +30,8 @@ class _ForceUpdateScreenState extends State<ForceUpdateScreen> {
   Widget build(BuildContext context) {
     final size = MediaQuery.of(context).size;
 
-    return WillPopScope(
-      onWillPop: () async => false,
+    return PopScope(
+      canPop: false,
       child: Scaffold(
         body: Stack(
           children: [
@@ -241,12 +241,12 @@ class _ForceUpdateScreenState extends State<ForceUpdateScreen> {
         if (await canLaunchUrl(Uri.parse(url))) {
           await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
         } else {
-          print('Could not launch URL: $url');
+          debugPrint('Could not launch URL: $url');
           setState(() => _isLoading = false);
         }
       }
     } catch (e) {
-      print('Error opening store link: $e');
+      debugPrint('Error opening store link: $e');
       setState(() => _isLoading = false);
     }
   }

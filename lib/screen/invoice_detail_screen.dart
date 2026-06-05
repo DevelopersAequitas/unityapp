@@ -84,7 +84,7 @@ class InvoiceDetailScreen extends StatelessWidget {
         action: SnackBarAction(
           label: 'OPEN',
           textColor: Colors.white,
-          onPressed: () => Share.shareXFiles([XFile(path)]),
+          onPressed: () => SharePlus.instance.share(ShareParams(files: [XFile(path)])),
         ),
       ),
     );

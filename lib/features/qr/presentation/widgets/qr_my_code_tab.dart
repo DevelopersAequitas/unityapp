@@ -58,9 +58,11 @@ class _QrMyCodeTabState extends State<QrMyCodeTab> {
       final shareUrl = 'https://peersunity.com/profile?=${widget.userId}';
       final appUrl = 'peersunity://profile/${widget.userId}';
 
-      await Share.shareXFiles(
-        [XFile(file.path)],
-        text: 'Connect with me on Peers Global Unity! Scan my QR code or click here: $shareUrl\n\n(Already have the app? Tap: $appUrl)',
+      await SharePlus.instance.share(
+        ShareParams(
+          text: 'Connect with me on Peers Global Unity! Scan my QR code or click here: $shareUrl\n\n(Already have the app? Tap: $appUrl)',
+          files: [XFile(file.path)],
+        ),
       );
     } catch (e) {
       if (mounted) {
@@ -235,8 +237,10 @@ class _QrMyCodeTabState extends State<QrMyCodeTab> {
                       height: 48,
                       child: OutlinedButton.icon(
                         onPressed: () {
-                          Share.share(
-                            "Just joined Peers Global - A powerful community where entrepreneurs grow together through collaboration.\n\nIt's World's first AI-powered Community of Collaboration.\nJoin me inside. Use my personal invite link:\nhttps://peersunity.com/register?ref=${widget.referralCode}\nSee you there",
+                          SharePlus.instance.share(
+                            ShareParams(
+                              text: "Just joined Peers Global - A powerful community where entrepreneurs grow together through collaboration.\n\nIt's World's first AI-powered Community of Collaboration.\nJoin me inside. Use my personal invite link:\nhttps://peersunity.com/register?ref=${widget.referralCode}\nSee you there",
+                            ),
                           );
                         },
                         icon: const Icon(Iconsax.export, size: 20),

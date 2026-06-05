@@ -240,10 +240,12 @@ class _WelcomeCreativeTemplateScreenState
 
       const String websiteLink = 'https://peersunity.com';
 
-      await Share.shareXFiles(
-        [XFile(imagePath)],
-        text:
-            'Excited to join the Global Peers community! 🚀\n\nConnect with us: $websiteLink\n\n#PeersGlobal #UnityPeer #Networking',
+      await SharePlus.instance.share(
+        ShareParams(
+          text:
+              'Excited to join the Global Peers community! 🚀\n\nConnect with us: $websiteLink\n\n#PeersGlobal #UnityPeer #Networking',
+          files: [XFile(imagePath)],
+        ),
       );
     } catch (e) {
       debugPrint('Error sharing creative card: $e');

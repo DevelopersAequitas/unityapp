@@ -331,23 +331,22 @@ class _CoinsScreenState extends State<CoinsScreen> {
             return;
           }
 
-          if (mounted) {
+          if (!context.mounted) return;
+          setState(() {
+            _showConfetti = true;
+          });
+          Future.delayed(const Duration(seconds: 2), () {
+            if (!mounted) return;
             setState(() {
-              _showConfetti = true;
+              _showConfetti = false;
             });
-            Future.delayed(const Duration(seconds: 2), () {
-              if (!mounted) return;
-              setState(() {
-                _showConfetti = false;
-              });
-            });
+          });
 
-            CoinNotificationDialog.show(
-              context,
-              coinsEarned: state.increaseAmount!,
-              message: message,
-            );
-          }
+          CoinNotificationDialog.show(
+            context,
+            coinsEarned: state.increaseAmount!,
+            message: message,
+          );
         }
       },
       child: Scaffold(

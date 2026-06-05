@@ -36,6 +36,7 @@ class HomeAppBarNotificationAction extends StatelessWidget {
                 builder: (context) => const NotificationScreen(),
               ),
             );
+            if (!context.mounted) return;
             context.read<HomeBloc>().add(const FetchHomeStats(silent: true));
           },
         ),

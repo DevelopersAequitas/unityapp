@@ -96,6 +96,8 @@ class _TimelineFeedScreenState extends State<TimelineFeedScreen> {
       builder: (context) => CommentBottomSheet(post: post),
     );
 
+    if (!mounted) return;
+
     // Immediately update the post with new comment count
     if (updatedPost != null && updatedPost.comments != post.comments) {
       // Refresh posts to get updated comment count and any new comments
@@ -152,11 +154,13 @@ class _TimelineFeedScreenState extends State<TimelineFeedScreen> {
               );
               await file.writeAsBytes(bytes);
 
-              await Share.shareXFiles(
-                [XFile(file.path)],
-                text: shareText,
-                subject: 'Post from ${post.userName}',
-                sharePositionOrigin: sharePositionOrigin,
+              await SharePlus.instance.share(
+                ShareParams(
+                  text: shareText,
+                  files: [XFile(file.path)],
+                  subject: 'Post from ${post.userName}',
+                  sharePositionOrigin: sharePositionOrigin,
+                ),
               );
 
               // Clean up temporary file after a delay
@@ -174,20 +178,22 @@ class _TimelineFeedScreenState extends State<TimelineFeedScreen> {
             }
           } catch (e) {
             // If image download fails, fall back to text-only share
-            print('Error downloading image for share: $e');
+            debugPrint('Error downloading image for share: $e');
           }
         }
       }
 
       // Fallback to text-only share
-      await Share.share(
-        shareText,
-        subject: 'Post from ${post.userName}',
-        sharePositionOrigin: sharePositionOrigin,
+      await SharePlus.instance.share(
+        ShareParams(
+          text: shareText,
+          subject: 'Post from ${post.userName}',
+          sharePositionOrigin: sharePositionOrigin,
+        ),
       );
     } catch (e) {
       // Handle any errors gracefully
-      if (context.mounted) {
+      if (mounted) {
         ScaffoldMessenger.of(
           context,
         ).showSnackBar(SnackBar(content: Text('Error sharing post: $e')));

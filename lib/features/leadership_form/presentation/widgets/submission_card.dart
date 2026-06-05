@@ -46,8 +46,9 @@ class SubmissionCard extends StatelessWidget {
   String _formatDate(DateTime dt) => DateFormat('MMM d, y • h:mm a').format(dt);
 
   String _getSummary() {
-    if (submission.applyingFor == 'referring_friend')
+    if (submission.applyingFor == 'referring_friend') {
       return 'Referring: ${submission.referredName ?? "—"}';
+    }
     return 'Leadership Interest';
   }
 }

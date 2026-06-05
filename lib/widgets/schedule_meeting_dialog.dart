@@ -14,11 +14,11 @@ class ScheduleMeetingDialog extends StatefulWidget {
   final VoidCallback? onMeetingScheduled;
 
   const ScheduleMeetingDialog({
-    Key? key,
+    super.key,
     required this.peerId,
     required this.peerName,
     this.onMeetingScheduled,
-  }) : super(key: key);
+  });
 
   @override
   State<ScheduleMeetingDialog> createState() => _ScheduleMeetingDialogState();

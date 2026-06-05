@@ -192,7 +192,9 @@ class _HomeDrawerState extends State<HomeDrawer> {
       } else if (Platform.isIOS) {
         shareText += 'https://apps.apple.com/app/id1234567890';
       }
-      await Share.share(shareText);
+      await SharePlus.instance.share(
+        ShareParams(text: shareText),
+      );
     } catch (_) {}
   }
 
@@ -387,7 +389,7 @@ class _HomeDrawerState extends State<HomeDrawer> {
                           valueColor: AlwaysStoppedAnimation(Colors.white),
                         ),
                       ),
-                errorBuilder: (_, __, ___) => Center(
+                errorBuilder: (_, _, _) => Center(
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
@@ -706,22 +708,20 @@ class _HomeDrawerState extends State<HomeDrawer> {
                 _buildDrawerMenuItem(
                   icon: Iconsax.message_question,
                   title: 'Submit Feedback',
-                  onTap: () {
+                  onTap: () async {
                     Navigator.pop(context);
-                    Navigator.push(
+                    await Navigator.push(
                       context,
                       MaterialPageRoute(
                         builder: (context) => const FeedbackScreen(),
                       ),
-                    ).then((_) {
-                      if (mounted) {
-                        try {
-                          context.read<CoinBloc>().add(
+                    );
+                    if (!context.mounted) return;
+                    try {
+                      context.read<CoinBloc>().add(
                             const RefreshCoinsEvent(),
                           );
-                        } catch (_) {}
-                      }
-                    });
+                    } catch (_) {}
                   },
                 ),
 

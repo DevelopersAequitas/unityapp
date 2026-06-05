@@ -63,6 +63,7 @@ Future<void> showActivitiesBottomSheet(BuildContext context) async {
         }
 
         await AccessControlService.refreshFromServerIfPossible();
+        if (!sheetContext.mounted || !context.mounted) return;
         if (AccessControlService.isFreePeer && activity.isLockable) {
           if (!allowedTitles.contains(activity.title)) {
             Navigator.of(sheetContext).pop();
@@ -77,6 +78,7 @@ Future<void> showActivitiesBottomSheet(BuildContext context) async {
           context,
           MaterialPageRoute(builder: (context) => activity.screen),
         ).then((_) {
+          if (!context.mounted) return;
           if (activity.refreshCoins) {
             try {
               context.read<CoinBloc>().add(const RefreshCoinsEvent());

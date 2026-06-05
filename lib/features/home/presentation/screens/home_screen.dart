@@ -51,6 +51,7 @@ class HomeScreen extends StatelessWidget {
     );
 
     if (updatedPost != null && updatedPost.comments != post.comments) {
+      if (!context.mounted) return;
       context.read<PostFeedBloc>().add(const RefreshPostsEvent());
     }
   }
@@ -101,11 +102,13 @@ class HomeScreen extends StatelessWidget {
             await file.writeAsBytes(bytes);
 
             // Using Share class from share_plus package
-            await Share.shareXFiles(
-              [XFile(file.path)],
-              text: shareText,
-              subject: 'Post from ${post.userName}',
-              sharePositionOrigin: sharePositionOrigin,
+            await SharePlus.instance.share(
+              ShareParams(
+                text: shareText,
+                files: [XFile(file.path)],
+                subject: 'Post from ${post.userName}',
+                sharePositionOrigin: sharePositionOrigin,
+              ),
             );
 
             // Cleanup after a delay
@@ -122,16 +125,18 @@ class HomeScreen extends StatelessWidget {
         }
       }
 
-      await Share.share(
-        shareText,
-        subject: 'Post from ${post.userName}',
-        sharePositionOrigin: sharePositionOrigin,
+      await SharePlus.instance.share(
+        ShareParams(
+          text: shareText,
+          subject: 'Post from ${post.userName}',
+          sharePositionOrigin: sharePositionOrigin,
+        ),
       );
-    } catch (e) {
-      if (context.mounted) {
-        AppSnackBar.showError(context, 'Error sharing post: $e');
+      } catch (e) {
+        if (context.mounted) {
+          AppSnackBar.showError(context, 'Error sharing post: $e');
+        }
       }
-    }
   }
 
   void _handleReport(BuildContext context, PostModel post) {

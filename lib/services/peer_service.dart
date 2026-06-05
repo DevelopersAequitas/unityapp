@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:flutter/material.dart';
 import 'package:unity/services/api_service.dart';
 
 class PeerService {
@@ -19,7 +20,7 @@ class PeerService {
       }
       return false;
     } catch (e) {
-      print('Error blocking peer: $e');
+      debugPrint('Error blocking peer: $e');
       return false;
     }
   }
@@ -38,7 +39,7 @@ class PeerService {
       }
       return false;
     } catch (e) {
-      print('Error unblocking peer: $e');
+      debugPrint('Error unblocking peer: $e');
       return false;
     }
   }
@@ -59,7 +60,7 @@ class PeerService {
       }
       return null;
     } catch (e) {
-      print('Error getting block status: $e');
+      debugPrint('Error getting block status: $e');
       return null;
     }
   }
@@ -80,7 +81,7 @@ class PeerService {
       }
       return [];
     } catch (e) {
-      print('Error getting blocked peers: $e');
+      debugPrint('Error getting blocked peers: $e');
       return [];
     }
   }

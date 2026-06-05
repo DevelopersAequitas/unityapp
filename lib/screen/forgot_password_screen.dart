@@ -171,7 +171,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     final MediaQueryData mediaQuery = MediaQuery.of(context);
     final double h = mediaQuery.size.height;
     final double w = mediaQuery.size.width;
-    final double textScaleFactor = mediaQuery.textScaleFactor.clamp(0.8, 1.2);
+    final double textScaleFactor = mediaQuery.textScaler.scale(1.0).clamp(0.8, 1.2);
     final bool isLandscape = _isLandscape(w, h);
     final bool isSmallPhone = _isSmallPhone(w);
     final bool isTablet = _isTablet(w);

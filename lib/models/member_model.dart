@@ -291,7 +291,7 @@ class MemberDetail {
   });
 
   factory MemberDetail.fromJson(Map<String, dynamic> json) {
-    List<String> _parseList(dynamic raw) {
+    List<String> parseList(dynamic raw) {
       if (raw == null) return const [];
       final List<String> result = [];
       
@@ -370,17 +370,17 @@ class MemberDetail {
           json['medal_rank']?.toString() ??
           json['rank']?.toString() ??
           json['medalRank']?.toString(),
-      awards: _parseList(json['awards'] ?? json['awards_won']),
-      rewards: _parseList(json['rewards'] ?? json['rewards_earned']),
-      goals: _parseList(json['goals'] ?? json['my_goals']),
-      achievements: _parseList(
+      awards: parseList(json['awards'] ?? json['awards_won']),
+      rewards: parseList(json['rewards'] ?? json['rewards_earned']),
+      goals: parseList(json['goals'] ?? json['my_goals']),
+      achievements: parseList(
         json['achievements'] ?? json['major_achievements'],
       ),
-      businessKeywords: _parseList(
+      businessKeywords: parseList(
         json['business_keywords'] ?? json['keywords'] ?? json['tags'],
       ),
-      skills: _parseList(json['skills']),
-      interests: _parseList(json['interests']),
+      skills: parseList(json['skills']),
+      interests: parseList(json['interests']),
       connectionsCount:
           json['connections_count'] as int? ?? json['connections'] as int? ?? 0,
       followersCount:
@@ -440,8 +440,8 @@ class MemberDetail {
       gstNumber: json['gst_number']?.toString(),
       businessWebsite: json['business_website']?.toString(),
       superpower: json['superpower']?.toString(),
-      iCanHelpWith: _parseList(json['i_can_help_with']),
-      iAmLookingFor: _parseList(json['i_am_looking_for']),
+      iCanHelpWith: parseList(json['i_can_help_with']),
+      iAmLookingFor: parseList(json['i_am_looking_for']),
       productsServicesOffered: json['products_services_offered']?.toString(),
       secondaryMobile: json['secondary_mobile']?.toString(),
       businessAddress: json['business_address']?.toString(),
@@ -455,8 +455,8 @@ class MemberDetail {
       googleMapsLongitude: json['google_maps_longitude'] is num 
           ? (json['google_maps_longitude'] as num).toDouble() 
           : double.tryParse(json['google_maps_longitude']?.toString() ?? ''),
-      industriesOfInterest: _parseList(json['industries_of_interest'] ?? json['interested_industries']),
-      collaborationGoals: _parseList(json['collaboration_goals'] ?? json['collaboration_preferences']),
+      industriesOfInterest: parseList(json['industries_of_interest'] ?? json['interested_industries']),
+      collaborationGoals: parseList(json['collaboration_goals'] ?? json['collaboration_preferences']),
       preferredMeetingFormat: json['preferred_meeting_format']?.toString(),
       willingToMentor: json['willing_to_mentor'] == 1 || json['willing_to_mentor'] == true,
       openToCrossCityCollaboration: json['open_to_cross_city_collaboration'] == 1 || json['open_to_cross_city_collaboration'] == true,

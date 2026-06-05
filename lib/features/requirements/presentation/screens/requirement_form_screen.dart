@@ -110,6 +110,7 @@ class _RequirementFormScreenState extends State<RequirementFormScreen> {
         await _uploadImage(file);
       }
     } catch (e) {
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e'), backgroundColor: AppColor.error));
     }
   }
@@ -125,10 +126,12 @@ class _RequirementFormScreenState extends State<RequirementFormScreen> {
         });
       } else {
         setState(() => _isUploadingImage = false);
+        if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(result['message'] ?? 'Upload failed')));
       }
     } catch (e) {
       setState(() => _isUploadingImage = false);
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e')));
     }
   }
@@ -327,7 +330,7 @@ class _RequirementFormScreenState extends State<RequirementFormScreen> {
         Text(label, style: AppTypography.inputLabel),
         const SizedBox(height: 8),
         DropdownButtonFormField<String>(
-          value: value,
+          initialValue: value,
           hint: Text(hint),
           items: items.map((e) => DropdownMenuItem(value: e, child: Text(e))).toList(),
           onChanged: onChanged,

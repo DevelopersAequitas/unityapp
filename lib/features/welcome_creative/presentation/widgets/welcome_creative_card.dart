@@ -28,7 +28,7 @@ class WelcomeCreativeCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(4),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.15),
+            color: Colors.black.withValues(alpha: 0.15),
             blurRadius: 20,
             offset: const Offset(0, 10),
           ),
@@ -124,7 +124,7 @@ class WelcomeCreativeCard extends StatelessWidget {
                   child: Center(
                     child: FittedBox(
                       fit: BoxFit.scaleDown,
-                      child: Container(
+                      child: SizedBox(
                         width: cardWidth * 0.84,
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,

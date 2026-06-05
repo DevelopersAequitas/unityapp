@@ -30,7 +30,9 @@ class GratitudeScriptBloc extends Bloc<GratitudeScriptEvent, GratitudeScriptStat
     Emitter<GratitudeScriptState> emit,
   ) async {
     try {
-      await Share.share(event.text);
+      await SharePlus.instance.share(
+        ShareParams(text: event.text),
+      );
     } catch (e) {
       // Handle error if needed
     }

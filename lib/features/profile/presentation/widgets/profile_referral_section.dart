@@ -111,8 +111,10 @@ class ProfileReferralSection extends StatelessWidget {
               SizedBox(width: scaleFor(12)),
               _buildIconButton(Icons.share_outlined, () {
                 if (referralCode != null) {
-                  Share.share(
-                    "Just joined Peers Global - A powerful community where entrepreneurs grow together through collaboration.\n\nIt's World's first AI-powered Community of Collaboration.\nJoin me inside. Use my personal invite link:\nhttps://peersunity.com/register?ref=$referralCode\nSee you there",
+                  SharePlus.instance.share(
+                    ShareParams(
+                      text: "Just joined Peers Global - A powerful community where entrepreneurs grow together through collaboration.\n\nIt's World's first AI-powered Community of Collaboration.\nJoin me inside. Use my personal invite link:\nhttps://peersunity.com/register?ref=$referralCode\nSee you there",
+                    ),
                   );
                 }
               }),

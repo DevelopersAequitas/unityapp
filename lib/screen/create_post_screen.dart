@@ -509,10 +509,9 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
 
   Future<void> _createPost() async {
     await AccessControlService.refreshFromServerIfPossible();
+    if (!mounted) return;
     if (AccessControlService.isFreePeer) {
-      if (mounted) {
-        showSubscriptionBottomSheet(context);
-      }
+      showSubscriptionBottomSheet(context);
       return;
     }
 

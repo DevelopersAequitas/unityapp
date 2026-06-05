@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:unity/models/chat_models.dart';
 
@@ -112,7 +113,7 @@ class ChatCacheService {
       final String encoded = jsonEncode(chats.map((c) => c.toJson()).toList());
       await prefs.setString(_chatsDiskKey, encoded);
     } catch (e) {
-      print('Error saving chats to disk: $e');
+      debugPrint('Error saving chats to disk: $e');
     }
   }
 
@@ -133,7 +134,7 @@ class ChatCacheService {
       
       return chats;
     } catch (e) {
-      print('Error loading chats from disk: $e');
+      debugPrint('Error loading chats from disk: $e');
       return [];
     }
   }

@@ -206,25 +206,29 @@ class _ReportPostDialogHomeScreenState
               style: AppTypography.bodySmall.copyWith(color: Colors.grey),
             ),
             const SizedBox(height: 20),
-            ..._reportReasons.map((reason) {
-              final id = reason['id'];
-              final title = (reason['title'] ?? '').toString().trim();
-              if (id == null || title.isEmpty) {
-                return const SizedBox.shrink();
-              }
-              return RadioListTile<int>(
-                title: Text(title),
-                value: id as int,
-                groupValue: _selectedReasonId,
-                onChanged: (value) {
-                  setState(() {
-                    _selectedReasonId = value;
-                  });
-                },
-                activeColor: AppColor.buttonbackgroundcolor,
-                contentPadding: EdgeInsets.zero,
-              );
-            }),
+            RadioGroup<int>(
+              groupValue: _selectedReasonId,
+              onChanged: (value) {
+                setState(() {
+                  _selectedReasonId = value;
+                });
+              },
+              child: Column(
+                children: _reportReasons.map((reason) {
+                  final id = reason['id'];
+                  final title = (reason['title'] ?? '').toString().trim();
+                  if (id == null || title.isEmpty) {
+                    return const SizedBox.shrink();
+                  }
+                  return RadioListTile<int>(
+                    title: Text(title),
+                    value: id as int,
+                    activeColor: AppColor.buttonbackgroundcolor,
+                    contentPadding: EdgeInsets.zero,
+                  );
+                }).toList(),
+              ),
+            ),
             const SizedBox(height: 16),
             TextField(
               controller: _detailsController,
@@ -272,7 +276,7 @@ class _ReportPostDialogHomeScreenState
                       body: {'reason_id': _selectedReasonId},
                       requiresAuth: true,
                     );
-                    if (!mounted) return;
+                    if (!context.mounted) return;
                     if (response.statusCode == 200 ||
                         response.statusCode == 201) {
                       Navigator.pop(context);
@@ -290,7 +294,7 @@ class _ReportPostDialogHomeScreenState
                       ).showSnackBar(SnackBar(content: Text(message)));
                     }
                   } catch (e) {
-                    if (!mounted) return;
+                    if (!context.mounted) return;
                     ScaffoldMessenger.of(context).showSnackBar(
                       const SnackBar(
                         content: Text(

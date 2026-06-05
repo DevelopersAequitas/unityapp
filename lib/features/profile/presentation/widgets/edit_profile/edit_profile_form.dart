@@ -354,14 +354,14 @@ class _EditProfileFormState extends State<EditProfileForm> {
           );
           if (claimResult['success'] == true) {
             await prefs.setBool(claimKey, true);
-            if (context.mounted) {
-              await CoinNotificationDialog.show(
-                context,
-                coinsEarned: 1000,
-                message: 'Profile completed successfully!',
-              );
-              context.read<CoinBloc>().add(const RefreshCoinsEvent());
-            }
+            if (!context.mounted) return;
+            await CoinNotificationDialog.show(
+              context,
+              coinsEarned: 1000,
+              message: 'Profile completed successfully!',
+            );
+            if (!context.mounted) return;
+            context.read<CoinBloc>().add(const RefreshCoinsEvent());
           }
         } catch (e) {
           debugPrint('Error claiming profile completion coin: $e');

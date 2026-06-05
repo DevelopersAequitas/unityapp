@@ -219,13 +219,15 @@ class _MyNetworkScreenState extends State<MyNetworkScreen> {
             SizedBox(height: 8.0),
             TextButton.icon(
               onPressed: () {
-                Share.share(
-                  '''Just joined Peers Global - A powerful community where entrepreneurs grow together through collaboration.
+                SharePlus.instance.share(
+                  ShareParams(
+                    text: '''Just joined Peers Global - A powerful community where entrepreneurs grow together through collaboration.
 
 It's World's first AI-powered Community of Collaboration.
 Join me inside. Use my personal invite link:
 👉 $_cachedLink
 See you there''',
+                  ),
                 );
               },
               icon: const Icon(Icons.share, color: Colors.white, size: 18),

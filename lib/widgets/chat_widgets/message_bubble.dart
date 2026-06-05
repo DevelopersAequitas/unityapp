@@ -38,9 +38,13 @@ class MessageBubble extends StatelessWidget {
     // Map attachments
     final List<UnifiedAttachment> unifiedAttachments = message.attachments.map((a) {
       ChatAttachmentType type = ChatAttachmentType.file;
-      if (a.isImage) type = ChatAttachmentType.image;
-      else if (a.isVideo) type = ChatAttachmentType.video;
-      else if (a.isAudio) type = ChatAttachmentType.voice;
+      if (a.isImage) {
+        type = ChatAttachmentType.image;
+      } else if (a.isVideo) {
+        type = ChatAttachmentType.video;
+      } else if (a.isAudio) {
+        type = ChatAttachmentType.voice;
+      }
       
       return UnifiedAttachment(
         url: chatService.getAttachmentUrl(a.url),

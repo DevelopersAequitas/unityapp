@@ -153,6 +153,7 @@ class SharedAppBar extends StatelessWidget implements PreferredSizeWidget {
             child: InkWell(
               onTap: () async {
                 await AccessControlService.refreshFromServerIfPossible();
+                if (!context.mounted) return;
                 if (AccessControlService.isFreePeer) {
                   showSubscriptionBottomSheet(context);
                   return;

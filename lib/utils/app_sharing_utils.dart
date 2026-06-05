@@ -33,6 +33,8 @@ class AppSharingUtils {
     } else if (Platform.isIOS) {
       shareText += 'https://apps.apple.com/us/app/peers-global-unity/id6739198477';
     }
-    await Share.share(shareText);
+    await SharePlus.instance.share(
+      ShareParams(text: shareText),
+    );
   }
 }

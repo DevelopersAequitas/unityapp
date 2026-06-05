@@ -109,11 +109,12 @@ class _FullScreenImageViewerState extends State<FullScreenImageViewer> {
 
       const String websiteLink = 'https://peersunity.com';
 
-      // ignore: deprecated_member_use
-      await Share.shareXFiles(
-        [XFile(path)],
-        text:
-            'Check out my creative on Peers Global Community! 🚀\n\nConnect with us: $websiteLink\n\n#PeersGlobal #UnityPeer #Global Community',
+      await SharePlus.instance.share(
+        ShareParams(
+          text:
+              'Check out my creative on Peers Global Community! 🚀\n\nConnect with us: $websiteLink\n\n#PeersGlobal #UnityPeer #Global Community',
+          files: [XFile(path)],
+        ),
       );
     } catch (e) {
       debugPrint('Error sharing creative: $e');

@@ -1,8 +1,6 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:iconsax/iconsax.dart';
-import 'package:share_plus/share_plus.dart';
+import 'package:iconsax/iconsax.dart'; 
 import 'package:unity/bloc/coin/coin_bloc.dart';
 import 'package:unity/bloc/coin/coin_event.dart';
 import 'package:unity/features/support/presentation/screens/submit_ticket_screen.dart';
@@ -26,7 +24,6 @@ import 'package:unity/screen/event_videos_screen.dart';
 import 'package:unity/shared_widgets/shared_app_bar.dart';
 import 'package:unity/utils/dialog_utils.dart';
 import 'package:unity/utils/app_sharing_utils.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 class MenuScreen extends StatelessWidget {
   const MenuScreen({super.key});
@@ -169,15 +166,15 @@ class MenuScreen extends StatelessWidget {
     Navigator.push(context, MaterialPageRoute(builder: (context) => screen));
   }
 
-  void _navigateWithFeedbackRefresh(BuildContext context) {
-    Navigator.push(
+  void _navigateWithFeedbackRefresh(BuildContext context) async {
+    await Navigator.push(
       context,
       MaterialPageRoute(builder: (context) => const FeedbackScreen()),
-    ).then((_) {
-      try {
-        context.read<CoinBloc>().add(const RefreshCoinsEvent());
-      } catch (_) {}
-    });
+    );
+    if (!context.mounted) return;
+    try {
+      context.read<CoinBloc>().add(const RefreshCoinsEvent());
+    } catch (_) {}
   }
 
   void _showLogoutDialog(BuildContext context) {

@@ -25,8 +25,8 @@ class EventGalleryService {
   ///   'success': bool,
   ///   'message': String,
   ///   'data': {
-  ///     'items': List<dynamic>,
-  ///     'pagination': Map<String, dynamic>
+  ///     'items': List
+  ///     'pagination': Map
   ///   }
   /// }
   Future<Map<String, dynamic>> fetchEventGalleries({int page = 1}) async {
@@ -125,7 +125,7 @@ class EventGalleryService {
   /// {
   ///   'success': bool,
   ///   'message': String,
-  ///   'data': Map<String, dynamic> (event object with media[])
+  ///   'data': Map (event object with media[])
   /// }
   Future<Map<String, dynamic>> fetchEventGalleryDetail(String eventId) async {
     try {   

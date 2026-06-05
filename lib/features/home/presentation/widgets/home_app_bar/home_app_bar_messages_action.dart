@@ -35,6 +35,7 @@ class HomeAppBarMessagesAction extends StatelessWidget {
                 builder: (context) => const ChatListScreen(),
               ),
             );
+            if (!context.mounted) return;
             context.read<HomeBloc>().add(const FetchHomeStats(silent: true));
           },
         ),

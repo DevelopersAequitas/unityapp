@@ -205,25 +205,29 @@ class _ReportPostDialogTimelineState extends State<ReportPostDialogTimeline> {
             ),
             const SizedBox(height: 20),
             // Dynamic radio buttons from API
-            ..._reportReasons.map((reason) {
-              final id = reason['id'];
-              final title = (reason['title'] ?? '').toString().trim();
-              if (id == null || title.isEmpty) {
-                return const SizedBox.shrink();
-              }
-              return RadioListTile<int>(
-                title: Text(title),
-                value: id as int,
-                groupValue: _selectedReasonId,
-                onChanged: (value) {
-                  setState(() {
-                    _selectedReasonId = value;
-                  });
-                },
-                activeColor: AppColor.buttonbackgroundcolor,
-                contentPadding: EdgeInsets.zero,
-              );
-            }).toList(),
+            RadioGroup<int>(
+              groupValue: _selectedReasonId,
+              onChanged: (value) {
+                setState(() {
+                  _selectedReasonId = value;
+                });
+              },
+              child: Column(
+                children: _reportReasons.map((reason) {
+                  final id = reason['id'];
+                  final title = (reason['title'] ?? '').toString().trim();
+                  if (id == null || title.isEmpty) {
+                    return const SizedBox.shrink();
+                  }
+                  return RadioListTile<int>(
+                    title: Text(title),
+                    value: id as int,
+                    activeColor: AppColor.buttonbackgroundcolor,
+                    contentPadding: EdgeInsets.zero,
+                  );
+                }).toList(),
+              ),
+            ),
             const SizedBox(height: 16),
             // Details input
             TextField(
@@ -275,7 +279,7 @@ class _ReportPostDialogTimelineState extends State<ReportPostDialogTimeline> {
                       requiresAuth: true,
                     );
 
-                    if (!mounted) return;
+                    if (!context.mounted) return;
 
                     if (response.statusCode == 200 ||
                         response.statusCode == 201) {
@@ -294,7 +298,7 @@ class _ReportPostDialogTimelineState extends State<ReportPostDialogTimeline> {
                       ).showSnackBar(SnackBar(content: Text(message)));
                     }
                   } catch (e) {
-                    if (!mounted) return;
+                    if (!context.mounted) return;
                     ScaffoldMessenger.of(context).showSnackBar(
                       const SnackBar(
                         content: Text(

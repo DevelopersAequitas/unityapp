@@ -353,9 +353,12 @@ class _GratitudeScriptScreenState extends State<GratitudeScriptScreen> {
       );
       await file.writeAsBytes(await pdf.save());
 
-      await Share.shareXFiles([
-        XFile(file.path),
-      ], text: 'My Monthly Gratitude Script');
+      await SharePlus.instance.share(
+        ShareParams(
+          text: 'My Monthly Gratitude Script',
+          files: [XFile(file.path)],
+        ),
+      );
     } catch (e) {
       if (mounted) AppSnackBar.showError(context, 'Error generating PDF: $e');
     } finally {
@@ -380,9 +383,12 @@ class _GratitudeScriptScreenState extends State<GratitudeScriptScreen> {
           "${output.path}/Gratitude_Card_${DateTime.now().millisecondsSinceEpoch}.png",
         );
         await file.writeAsBytes(pngBytes);
-        await Share.shareXFiles([
-          XFile(file.path),
-        ], text: 'My Monthly Gratitude Card');
+        await SharePlus.instance.share(
+          ShareParams(
+            text: 'My Monthly Gratitude Card',
+            files: [XFile(file.path)],
+          ),
+        );
       }
     } catch (e) {
       if (mounted) AppSnackBar.showError(context, 'Error sharing card: $e');

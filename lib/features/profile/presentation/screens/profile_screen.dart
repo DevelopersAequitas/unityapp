@@ -75,7 +75,7 @@ class _ProfileScreenState extends State<ProfileScreen>
   int _selectedTemplateIndex = 0; // 0: Professional, 1: Modern
   bool _isDownloading = false;
   bool _isExiting = false;
-  bool _isNavigatingAway = false;
+  final bool _isNavigatingAway = false;
 
   int _selectedProfileTab = 0; // 0: Posts, 1: Creatives
   List<dynamic> _creatives = [];
@@ -206,10 +206,12 @@ class _ProfileScreenState extends State<ProfileScreen>
                 ),
               );
 
-              if (shouldExit == true && mounted) {
+              if (!context.mounted) return;
+
+              if (shouldExit == true) {
                 _isExiting = true;
                 Navigator.pop(context);
-              } else if (shouldExit == false && mounted) {
+              } else if (shouldExit == false) {
                 // User clicked "Complete Profile"
                 if (currentState is ProfileSuccess) {
                   _onEditProfile(currentState.profile);
@@ -1016,6 +1018,7 @@ class _ProfileScreenState extends State<ProfileScreen>
       ),
     );
     if (result == true) {
+      if (!mounted) return;
       context.read<ProfileBloc>().add(
         const LoadProfileEvent(isOwnProfile: true),
       );
@@ -1141,9 +1144,12 @@ class _ProfileScreenState extends State<ProfileScreen>
       await file.writeAsBytes(pdfBytes);
 
       // Share the file
-      await Share.shareXFiles([
-        XFile(file.path),
-      ], text: 'Connect with ${profile.fullName} on Peers Global Unity!');
+      await SharePlus.instance.share(
+        ShareParams(
+          text: 'Connect with ${profile.fullName} on Peers Global Unity!',
+          files: [XFile(file.path)],
+        ),
+      );
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(

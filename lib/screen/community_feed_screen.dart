@@ -563,12 +563,11 @@ class _ReportPostDialogState extends State<ReportPostDialog> {
               'Why are you reporting this? Your feedback is important to us.',
               style: AppTypography.body.withColor(Colors.grey),
             ),
-            const SizedBox(height: 20),
-            // Radio buttons
-            ..._reportReasons.map(
-              (reason) => _buildReportOption(
-                reason,
-                (value) => setState(() => _selectedReason = value),
+            RadioGroup<String>(
+              groupValue: _selectedReason,
+              onChanged: (value) => setState(() => _selectedReason = value),
+              child: Column(
+                children: _reportReasons.map((reason) => _buildReportOption(reason)).toList(),
               ),
             ),
             const SizedBox(height: 16),
@@ -629,12 +628,10 @@ class _ReportPostDialogState extends State<ReportPostDialog> {
     );
   }
 
-  Widget _buildReportOption(String label, Function(String?) onChanged) {
+  Widget _buildReportOption(String label) {
     return RadioListTile<String>(
       title: Text(label),
       value: label,
-      groupValue: _selectedReason,
-      onChanged: onChanged,
       activeColor: AppColor.buttonbackgroundcolor,
       contentPadding: EdgeInsets.zero,
     );

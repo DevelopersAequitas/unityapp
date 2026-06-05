@@ -109,8 +109,9 @@ class _RecommendPeerFormScreenState extends State<RecommendPeerFormScreen> {
       if (cityCountry.isNotEmpty) body['peer_city_country'] = cityCountry;
       final business = _peerBusinessController.text.trim();
       if (business.isNotEmpty) body['peer_business'] = business;
-      if (_peerIndustry != null && _peerIndustry!.isNotEmpty)
+      if (_peerIndustry != null && _peerIndustry!.isNotEmpty) {
         body['peer_industry'] = _peerIndustry;
+      }
       final whyValuable = _whyValuableController.text.trim();
       if (whyValuable.isNotEmpty) body['why_valuable'] = whyValuable;
       final note = _noteController.text.trim();

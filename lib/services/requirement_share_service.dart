@@ -38,9 +38,11 @@ class RequirementShareService {
     await file.writeAsBytes(imageBytes);
 
     final shareUrl = 'https://peersunity.com/requirement?id=${requirement.id}';
-    await Share.shareXFiles(
-      [XFile(file.path)],
-      text: '$shareText\n\nView details: $shareUrl',
+    await SharePlus.instance.share(
+      ShareParams(
+        text: '$shareText\n\nView details: $shareUrl',
+        files: [XFile(file.path)],
+      ),
     );
   }
 

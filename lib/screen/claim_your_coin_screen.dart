@@ -367,7 +367,7 @@ class _ClaimYourCoinScreenState extends State<ClaimYourCoinScreen>
         fields: {'meeting_date': meetingApiDate},
       );
 
-      if (!mounted) return;
+      if (!context.mounted) return;
 
       setState(() {
         _submittingCode = null;
@@ -487,7 +487,7 @@ class _ClaimYourCoinScreenState extends State<ClaimYourCoinScreen>
         fields: {'story_url': storyUrl},
       );
 
-      if (!mounted) return;
+      if (!context.mounted) return;
 
       setState(() {
         _submittingCode = null;
@@ -738,7 +738,7 @@ class _ClaimYourCoinScreenState extends State<ClaimYourCoinScreen>
         },
       );
 
-      if (!mounted) return;
+      if (!context.mounted) return;
 
       setState(() {
         _submittingCode = null;
@@ -855,7 +855,7 @@ class _ClaimYourCoinScreenState extends State<ClaimYourCoinScreen>
         fields: {'speaker_name': speakerName},
       );
 
-      if (!mounted) return;
+      if (!context.mounted) return;
 
       setState(() {
         _submittingCode = null;
@@ -1033,7 +1033,7 @@ class _ClaimYourCoinScreenState extends State<ClaimYourCoinScreen>
         fields: {'renewal_date': formattedDate},
       );
 
-      if (!mounted) return;
+      if (!context.mounted) return;
 
       setState(() {
         _submittingCode = null;
@@ -1150,7 +1150,7 @@ class _ClaimYourCoinScreenState extends State<ClaimYourCoinScreen>
         fields: {'circle_name': circleName},
       );
 
-      if (!mounted) return;
+      if (!context.mounted) return;
 
       setState(() {
         _submittingCode = null;
@@ -1435,7 +1435,7 @@ class _ClaimYourCoinScreenState extends State<ClaimYourCoinScreen>
         },
       );
 
-      if (!mounted) return;
+      if (!context.mounted) return;
 
       setState(() {
         _submittingCode = null;
@@ -1720,7 +1720,7 @@ class _ClaimYourCoinScreenState extends State<ClaimYourCoinScreen>
         },
       );
 
-      if (!mounted) return;
+      if (!context.mounted) return;
 
       setState(() {
         _submittingCode = null;

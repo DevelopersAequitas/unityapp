@@ -658,7 +658,7 @@ class _EventGalleryDetailScreenState extends State<EventGalleryDetailScreen> {
         mainAxisSpacing: 8,
       ),
       itemCount: 8,
-      itemBuilder: (_, __) => _EventGalleryShimmers.imageFill(),
+      itemBuilder: (_, _) => _EventGalleryShimmers.imageFill(),
     );
   }
 }

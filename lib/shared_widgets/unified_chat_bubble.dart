@@ -292,7 +292,7 @@ class UnifiedChatBubble extends StatelessWidget {
             width: double.infinity,
             height: 200,
             fit: BoxFit.cover,
-            errorBuilder: (_, __, ___) =>
+            errorBuilder: (_, _, _) =>
                 _buildErrorPlaceholder(attachment.name),
           ),
         );

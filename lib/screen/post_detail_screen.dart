@@ -314,8 +314,7 @@
 //     }
 //   }
 
-//   void _handleShare() {
-//     // TODO: Implement share functionality
+//   void _handleShare() { 
 //     ScaffoldMessenger.of(
 //       context,
 //     ).showSnackBar(const SnackBar(content: Text('Share feature coming soon')));
@@ -359,8 +358,7 @@
 //     }
 //   }
 
-//   void _handleReport() {
-//     // TODO: Implement report functionality
+//   void _handleReport() { 
 //     showDialog(
 //       context: context,
 //       builder: (context) => AlertDialog(

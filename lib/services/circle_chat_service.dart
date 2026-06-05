@@ -212,13 +212,15 @@ class CircleChatService {
         path.contains('.mp3') ||
         path.contains('.wav') ||
         path.contains('.aac') ||
-        path.contains('.opus'))
+        path.contains('.opus')) {
       return 'audio';
+    }
     if (path.contains('.mp4') ||
         path.contains('.mov') ||
         path.contains('.avi') ||
-        path.contains('.webm'))
+        path.contains('.webm')) {
       return 'video';
+    }
     return 'image';
   }
 

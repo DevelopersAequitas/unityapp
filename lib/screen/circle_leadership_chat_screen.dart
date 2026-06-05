@@ -481,6 +481,7 @@ class _LeadershipChatInputState extends State<_LeadershipChatInput> {
             ),
           ),
         );
+        if (!mounted) return;
         if (result != null && result['success'] == true) {
           context.read<LeadershipChatBloc>().add(
             LeadershipFilesPickedEvent([result['file'] as File]),
@@ -503,6 +504,7 @@ class _LeadershipChatInputState extends State<_LeadershipChatInput> {
           ),
         ),
       );
+      if (!mounted) return;
       if (result != null && result['success'] == true) {
         context.read<LeadershipChatBloc>().add(
           LeadershipFilesPickedEvent([result['file'] as File]),
@@ -514,6 +516,7 @@ class _LeadershipChatInputState extends State<_LeadershipChatInput> {
   Future<void> _pickVideoFromGallery() async {
     final video = await _imagePicker.pickVideo(source: ImageSource.gallery);
     if (video != null) {
+      if (!mounted) return;
       context.read<LeadershipChatBloc>().add(
         LeadershipFilesPickedEvent([File(video.path)]),
       );
@@ -610,10 +613,11 @@ class _LeadershipChatInputState extends State<_LeadershipChatInput> {
               onToggleEmoji: () {
                 setState(() {
                   _isEmojiPickerVisible = !_isEmojiPickerVisible;
-                  if (_isEmojiPickerVisible)
+                  if (_isEmojiPickerVisible) {
                     _focusNode.unfocus();
-                  else
+                  } else {
                     _focusNode.requestFocus();
+                  }
                 });
               },
               onShowAttachments: _showAttachmentOptions,

@@ -41,6 +41,7 @@ class HomeAppBarCoinsAction extends StatelessWidget {
             child: InkWell(
               onTap: () async {
                 await AccessControlService.refreshFromServerIfPossible();
+                if (!context.mounted) return;
                 if (AccessControlService.isFreePeer) {
                   showSubscriptionBottomSheet(context);
                   return;

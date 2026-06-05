@@ -231,7 +231,7 @@ class EditProfileProfessionalGoalsSection extends StatelessWidget {
       ),
       value: value,
       onChanged: onChanged,
-      activeColor: AppColor.buttonbackgroundcolor,
+      activeThumbColor: AppColor.buttonbackgroundcolor,
       contentPadding: EdgeInsets.zero,
     );
   }

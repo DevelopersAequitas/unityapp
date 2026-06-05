@@ -254,10 +254,9 @@ class _MatchesScreenState extends State<MatchesScreen> {
 
   void _onRemove(String memberId) async {
     await AccessControlService.refreshFromServerIfPossible();
+    if (!mounted) return;
     if (AccessControlService.isFreePeer) {
-      if (mounted) {
-        showSubscriptionBottomSheet(context);
-      }
+      showSubscriptionBottomSheet(context);
       return;
     }
     context.read<PeersBloc>().add(DismissMatchEvent(memberId));

@@ -433,7 +433,7 @@ class AppTypography {
 /// Usage:
 ///   AppTypography.body.withColor(Colors.red)
 ///   AppTypography.title.semiBold
-///   AppTypography.caption.withOpacity(0.7)
+///   AppTypography.caption.withValues(alpha:0.7)
 extension TextStyleExtension on TextStyle {
   /// Apply a custom color
   TextStyle withColor(Color color) => copyWith(color: color);

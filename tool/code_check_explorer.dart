@@ -302,7 +302,7 @@ void printMarkdownTree(TreeNode node, [String prefix = '']) {
 }
 
 void printSummary(List<Issue> issues, bool useMarkdown) {
-  print('\n' + '=' * 60 + '\n');
+  print('\n${'=' * 60}\n');
   if (issues.isEmpty) {
     print('🎉 No issues found! Your codebase is clean.');
     return;
@@ -317,7 +317,7 @@ void printSummary(List<Issue> issues, bool useMarkdown) {
   print('🟡 Warnings: ${warnings.length}');
   print('🔵 Lints:    ${lints.length}');
   print('Total:       ${issues.length} issue${issues.length > 1 ? 's' : ''}');
-  print('\n' + '=' * 60 + '\n');
+  print('\n${'=' * 60}\n');
 
   // Group by file
   final grouped = <String, List<Issue>>{};
