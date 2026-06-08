@@ -57,10 +57,25 @@ class CirclesBloc extends Bloc<CirclesEvent, CirclesState> {
           final circleEvents = eventsList.where((e) => e.circle?.id == circle.id).toList();
 
           final liveCount = circleEvents.where((e) => e.endAt.isAfter(now) && e.startAt.isBefore(now)).length;
-          final upcomingCount = circleEvents.where((e) => e.startAt.isAfter(now)).length;
+          final todayCount = circleEvents.where((e) {
+            final startLocal = e.startAt.toLocal();
+            final nowLocal = now.toLocal();
+            final isSameDay = startLocal.year == nowLocal.year &&
+                startLocal.month == nowLocal.month &&
+                startLocal.day == nowLocal.day;
+            final isCurrentlyRunning = now.isAfter(e.startAt) && now.isBefore(e.endAt);
+            return isSameDay && !isCurrentlyRunning && !e.endAt.isBefore(now);
+          }).length;
+          final upcomingCount = circleEvents.where((e) {
+            final startLocal = e.startAt.toLocal();
+            final nowLocal = now.toLocal();
+            final todayEnd = DateTime(nowLocal.year, nowLocal.month, nowLocal.day, 23, 59, 59, 999);
+            return e.startAt.isAfter(todayEnd);
+          }).length;
 
           return circle.copyWith(
             liveEventsCount: liveCount,
+            todayEventsCount: todayCount,
             upcomingEventsCount: upcomingCount,
           );
         }).toList();

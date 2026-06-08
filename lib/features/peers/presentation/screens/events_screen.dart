@@ -23,16 +23,13 @@ import 'package:unity/features/peers/presentation/widgets/events/event_dropdown_
 import 'package:unity/features/peers/presentation/widgets/events/event_card.dart';
 import 'package:unity/features/peers/presentation/screens/event_pass_screen.dart';
 import 'package:unity/features/peers/presentation/widgets/events/cross_circle_reason_dialog.dart';
+import 'package:unity/services/event_service.dart';
 
 class EventsScreen extends StatefulWidget {
   final String? filterCircleId;
   final String? filterCircleName;
 
-  const EventsScreen({
-    super.key,
-    this.filterCircleId,
-    this.filterCircleName,
-  });
+  const EventsScreen({super.key, this.filterCircleId, this.filterCircleName});
 
   @override
   State<EventsScreen> createState() => _EventsScreenState();
@@ -86,9 +83,20 @@ class _EventsScreenState extends State<EventsScreen> {
 
   List<EventModel> _getFilteredEvents(List<EventModel> allEvents) {
     final now = DateTime.now();
+    final todayStart = DateTime(now.year, now.month, now.day);
 
-    // 1. Filter out past/ended occurrences completely
-    final activeEvents = allEvents.where((event) => event.endAt.isAfter(now)).toList();
+    // 1. Filter out past/ended occurrences (ended before the selected date range start)
+    DateTime activeFilterStart = todayStart;
+    if (_selectedDateRange == 'This Weekend') {
+      final int weekday = now.weekday;
+      activeFilterStart = todayStart.add(Duration(days: 6 - weekday));
+    } else if (_selectedDateRange == 'This Month') {
+      activeFilterStart = DateTime(now.year, now.month, 1);
+    }
+
+    final activeEvents = allEvents
+        .where((event) => !event.endAt.toLocal().isBefore(activeFilterStart))
+        .toList();
 
     // 2. Apply standard user search & dropdown filters first
     final filteredOccurrences = activeEvents.where((event) {
@@ -110,12 +118,35 @@ class _EventsScreenState extends State<EventsScreen> {
 
       if (_selectedCategory == 'My Events') {
         final isBookmarked = _bookmarkedIds.contains(event.occurrenceId);
-        final isJoined = event.userRegistration?.isRegistered == true ||
-            event.userRegistration?.status == 'pending';
+        final isJoined = event.userRegistration != null;
         if (!isBookmarked && !isJoined) return false;
       } else if (_selectedCategory != 'All') {
+        // Retrieve user profile location info
+        final profileState = context.read<ProfileBloc>().state;
+        String? userCity;
+        String? userState;
+        String? userCountry;
+        if (profileState is ProfileSuccess) {
+          userCity = profileState.profile.city;
+          userState = profileState.profile.state;
+          userCountry = profileState.profile.country;
+        }
+
         String scope = 'National';
-        if (event.circle != null || event.eventType == 'circle_meeting') {
+        if (event.eventCategory != null && event.eventCategory!.isNotEmpty) {
+          final cat = event.eventCategory!.trim().toLowerCase();
+          if (cat == 'circle') {
+            scope = 'Circle';
+          } else if (cat == 'city') {
+            scope = 'City';
+          } else if (cat == 'state') {
+            scope = 'State';
+          } else if (cat == 'national') {
+            scope = 'National';
+          } else {
+            scope = cat[0].toUpperCase() + cat.substring(1);
+          }
+        } else if (event.circle != null || event.eventType == 'circle_meeting') {
           scope = 'Circle';
         } else if (event.location?.state != null &&
             event.location!.state!.isNotEmpty) {
@@ -135,8 +166,63 @@ class _EventsScreenState extends State<EventsScreen> {
           scope = 'City';
         }
 
-        if (scope.toLowerCase() != _selectedCategory.toLowerCase()) {
-          return false;
+        final selCat = _selectedCategory.toLowerCase();
+        
+        final List<String> eventLocationParts = [];
+        if (event.locationText != null) eventLocationParts.add(event.locationText!);
+        if (event.location?.city != null) eventLocationParts.add(event.location!.city!);
+        if (event.location?.state != null) eventLocationParts.add(event.location!.state!);
+        if (event.location?.venueName != null) eventLocationParts.add(event.location!.venueName!);
+        if (event.location?.addressLine != null) eventLocationParts.add(event.location!.addressLine!);
+        if (event.location?.text != null) eventLocationParts.add(event.location!.text!);
+        
+        final combinedEventLocation = eventLocationParts.join(' ').trim().toLowerCase();
+
+        if (selCat == 'circle') {
+          if (scope.toLowerCase() != 'circle') return false;
+        } else if (selCat == 'city') {
+          bool matchesCity = false;
+          if (userCity != null && userCity.isNotEmpty) {
+            final uc = userCity.trim().toLowerCase();
+            if (combinedEventLocation.contains(uc)) {
+              matchesCity = true;
+            }
+          }
+          if (userCity != null && userCity.isNotEmpty) {
+            if (!matchesCity) return false;
+          } else {
+            if (scope.toLowerCase() != 'city') return false;
+          }
+        } else if (selCat == 'state') {
+          bool matchesState = false;
+          if (userState != null && userState.isNotEmpty) {
+            final us = userState.trim().toLowerCase();
+            if (combinedEventLocation.contains(us)) {
+              matchesState = true;
+            }
+          }
+          if (userState != null && userState.isNotEmpty) {
+            if (!matchesState) return false;
+          } else {
+            if (scope.toLowerCase() != 'state') return false;
+          }
+        } else if (selCat == 'national') {
+          bool matchesNational = false;
+          if (userCountry != null && userCountry.isNotEmpty) {
+            final uco = userCountry.trim().toLowerCase();
+            if (combinedEventLocation.contains(uco) ||
+                combinedEventLocation.contains('india') ||
+                combinedEventLocation.contains('national')) {
+              matchesNational = true;
+            }
+          }
+          if (userCountry != null && userCountry.isNotEmpty) {
+            if (!matchesNational) return false;
+          } else {
+            if (scope.toLowerCase() != 'national') return false;
+          }
+        } else {
+          if (scope.toLowerCase() != selCat) return false;
         }
       }
 
@@ -167,22 +253,27 @@ class _EventsScreenState extends State<EventsScreen> {
       }
 
       if (_selectedDateRange != 'All') {
-        final today = DateTime(now.year, now.month, now.day);
-        final start = event.startAt;
-        final startDay = DateTime(start.year, start.month, start.day);
+        final todayStart = DateTime(now.year, now.month, now.day);
+        final todayEnd = DateTime(now.year, now.month, now.day, 23, 59, 59, 999);
 
         switch (_selectedDateRange) {
           case 'Today':
-            if (startDay != today) return false;
+            if (event.startAt.isAfter(todayEnd) || event.endAt.isBefore(todayStart)) {
+              return false;
+            }
             break;
           case 'This Weekend':
-            final daysUntilSaturday = DateTime.saturday - now.weekday;
-            final saturday = today.add(Duration(days: daysUntilSaturday));
-            final sunday = saturday.add(const Duration(days: 1));
-            if (startDay != saturday && startDay != sunday) return false;
+            final int weekday = now.weekday;
+            final DateTime saturdayStart = todayStart.add(Duration(days: 6 - weekday));
+            final DateTime sundayEnd = todayStart.add(Duration(days: 8 - weekday)).subtract(const Duration(milliseconds: 1));
+            if (event.startAt.isAfter(sundayEnd) || event.endAt.isBefore(saturdayStart)) {
+              return false;
+            }
             break;
           case 'This Month':
-            if (start.year != now.year || start.month != now.month) {
+            final startOfMonth = DateTime(now.year, now.month, 1);
+            final endOfMonth = DateTime(now.year, now.month + 1, 1).subtract(const Duration(milliseconds: 1));
+            if (event.startAt.isAfter(endOfMonth) || event.endAt.isBefore(startOfMonth)) {
               return false;
             }
             break;
@@ -215,7 +306,12 @@ class _EventsScreenState extends State<EventsScreen> {
           } else if (state.registrationErrorMessage != null) {
             AppSnackBar.showError(context, state.registrationErrorMessage!);
           }
-          if (state.checkoutUrl != null && state.checkoutUrl!.isNotEmpty) {
+          if (state.registrationData != null &&
+              (state.registrationData!['payment_required'] == true ||
+                  state.registrationData!['requires_payment'] == true)) {
+            _showPaymentBottomSheet(context, state.registrationData!);
+          } else if (state.checkoutUrl != null &&
+              state.checkoutUrl!.isNotEmpty) {
             _openUrl(state.checkoutUrl!);
           }
         }
@@ -227,8 +323,8 @@ class _EventsScreenState extends State<EventsScreen> {
           child: RefreshIndicator(
             onRefresh: () async {
               context.read<EventBloc>().add(
-                    const FetchEventsEvent(forceRefresh: true),
-                  );
+                const FetchEventsEvent(forceRefresh: true),
+              );
             },
             color: AppColor.primary,
             child: Column(
@@ -239,32 +335,27 @@ class _EventsScreenState extends State<EventsScreen> {
                 else ...[
                   EventCategoryRow(
                     selectedCategory: _selectedCategory,
-                    onCategorySelected: (cat) => setState(() => _selectedCategory = cat),
-                  ),
-                  EventDropdownFilters(
-                    selectedFormat: _selectedFormat,
-                    selectedOpenTo: _selectedOpenTo,
-                    selectedDateRange: _selectedDateRange,
-                    selectedTopic: _selectedTopic,
-                    onFormatChanged: (val) => setState(() => _selectedFormat = val),
-                    onOpenToChanged: (val) => setState(() => _selectedOpenTo = val),
-                    onDateRangeChanged: (val) => setState(() => _selectedDateRange = val),
-                    onTopicChanged: (val) => setState(() => _selectedTopic = val),
+                    onCategorySelected: (cat) =>
+                        setState(() => _selectedCategory = cat),
                   ),
                 ],
                 const SizedBox(height: 8),
                 Expanded(
-                  child: BlocBuilder<EventBloc, EventBlocState>(
-                    builder: (context, state) {
-                      if (state is EventLoading) {
-                        return const EventLoadingSkeleton();
-                      } else if (state is EventLoaded) {
-                        final filtered = _getFilteredEvents(state.events);
-                        return _buildEventsList(filtered, state.isRegistering);
-                      } else if (state is EventError) {
-                        return _buildErrorState(state.message);
-                      }
-                      return const EventLoadingSkeleton();
+                  child: BlocBuilder<ProfileBloc, ProfileState>(
+                    builder: (context, profileState) {
+                      return BlocBuilder<EventBloc, EventBlocState>(
+                        builder: (context, state) {
+                          if (state is EventLoading) {
+                            return const EventLoadingSkeleton();
+                          } else if (state is EventLoaded) {
+                            final filtered = _getFilteredEvents(state.events);
+                            return _buildEventsList(filtered, state.isRegistering);
+                          } else if (state is EventError) {
+                            return _buildErrorState(state.message);
+                          }
+                          return const EventLoadingSkeleton();
+                        },
+                      );
                     },
                   ),
                 ),
@@ -285,21 +376,25 @@ class _EventsScreenState extends State<EventsScreen> {
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                  color: const Color(0xFFF1F5F9),
-                  width: 1.2,
-                ),
+                border: Border.all(color: const Color(0xFFF1F5F9), width: 1.2),
               ),
               padding: const EdgeInsets.symmetric(horizontal: 12),
               child: Row(
                 children: [
-                  const Icon(Iconsax.search_normal_1, color: Colors.grey, size: 16),
+                  const Icon(
+                    Iconsax.search_normal_1,
+                    color: Colors.grey,
+                    size: 16,
+                  ),
                   const SizedBox(width: 8),
                   Expanded(
                     child: TextField(
                       controller: _searchController,
                       autofocus: true,
-                      style: const TextStyle(fontSize: 14, color: Color(0xFF1E293B)),
+                      style: const TextStyle(
+                        fontSize: 14,
+                        color: Color(0xFF1E293B),
+                      ),
                       decoration: const InputDecoration(
                         hintText: 'Search events...',
                         border: InputBorder.none,
@@ -316,7 +411,11 @@ class _EventsScreenState extends State<EventsScreen> {
                         _isSearching = false;
                       });
                     },
-                    child: const Icon(Icons.close, color: Colors.grey, size: 18),
+                    child: const Icon(
+                      Icons.close,
+                      color: Colors.grey,
+                      size: 18,
+                    ),
                   ),
                 ],
               ),
@@ -329,7 +428,11 @@ class _EventsScreenState extends State<EventsScreen> {
           ? null
           : [
               IconButton(
-                icon: const Icon(Iconsax.search_normal_1, color: Color(0xFF1F2937), size: 22),
+                icon: const Icon(
+                  Iconsax.search_normal_1,
+                  color: Color(0xFF1F2937),
+                  size: 22,
+                ),
                 onPressed: () => setState(() => _isSearching = true),
               ),
               _buildAvatar(),
@@ -347,9 +450,11 @@ class _EventsScreenState extends State<EventsScreen> {
           name = state.profile.fullName;
         }
         final resolvedUrl = MediaUrlUtils.resolveMediaUrl(avatarUrl);
-        final hasImage = resolvedUrl.isNotEmpty &&
+        final hasImage =
+            resolvedUrl.isNotEmpty &&
             !resolvedUrl.contains('peersuser.png') &&
-            (resolvedUrl.startsWith('http') || resolvedUrl.startsWith('assets/'));
+            (resolvedUrl.startsWith('http') ||
+                resolvedUrl.startsWith('assets/'));
 
         String initials = 'PK';
         if (name.isNotEmpty && name != 'Unity') {
@@ -441,7 +546,8 @@ class _EventsScreenState extends State<EventsScreen> {
       itemCount: events.length,
       itemBuilder: (context, index) {
         final event = events[index];
-        final isCirclePeer = event.circle != null &&
+        final isCirclePeer =
+            event.circle != null &&
             joinedCircles.any(
               (c) => c.id.toString() == event.circle!.id.toString(),
             );
@@ -466,7 +572,10 @@ class _EventsScreenState extends State<EventsScreen> {
           onRegisterTap: () => _handleRegistrationTap(event, isCirclePeer),
           onShowQRCodeTap: () => _showQRCodeDialog(event),
           onCancelAttendanceTap: () {
-            AppSnackBar.showInfo(context, "Response updated: You won't be attending.");
+            AppSnackBar.showInfo(
+              context,
+              "Response updated: You won't be attending.",
+            );
           },
           onOpenUrl: _openUrl,
         );
@@ -477,9 +586,7 @@ class _EventsScreenState extends State<EventsScreen> {
   void _showQRCodeDialog(EventModel event) {
     Navigator.push(
       context,
-      MaterialPageRoute(
-        builder: (context) => EventPassScreen(event: event),
-      ),
+      MaterialPageRoute(builder: (context) => EventPassScreen(event: event)),
     );
   }
 
@@ -505,14 +612,19 @@ class _EventsScreenState extends State<EventsScreen> {
             ElevatedButton(
               onPressed: () {
                 context.read<EventBloc>().add(
-                      const FetchEventsEvent(forceRefresh: true),
-                    );
+                  const FetchEventsEvent(forceRefresh: true),
+                );
               },
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColor.primary,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
               ),
-              child: const Text('Try Again', style: TextStyle(color: Colors.white)),
+              child: const Text(
+                'Try Again',
+                style: TextStyle(color: Colors.white),
+              ),
             ),
           ],
         ),
@@ -523,17 +635,24 @@ class _EventsScreenState extends State<EventsScreen> {
   void _handleRegistrationTap(EventModel event, bool isCirclePeer) {
     final isCrossCircle = event.circle != null && !isCirclePeer;
 
-    if (!isCrossCircle && !event.canRegister && event.canRegisterReason != null) {
+    if (!isCrossCircle &&
+        !event.canRegister &&
+        event.canRegisterReason != null) {
       showDialog(
         context: context,
         builder: (context) => AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+          ),
           title: const Text('Registration Restricted'),
           content: Text(event.canRegisterReason!),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context),
-              child: const Text('OK', style: TextStyle(color: AppColor.primary)),
+              child: const Text(
+                'OK',
+                style: TextStyle(color: AppColor.primary),
+              ),
             ),
           ],
         ),
@@ -541,19 +660,19 @@ class _EventsScreenState extends State<EventsScreen> {
       return;
     }
 
-    if (isCrossCircle) {
+    if (isCrossCircle && event.userRegistration?.status != 'approved') {
       CrossCircleReasonDialog.show(
         context,
         eventTitle: event.title,
         onSubmit: (reason) {
           context.read<EventBloc>().add(
-                RegisterForEventEvent(
-                  occurrenceId: event.occurrenceId,
-                  eventId: event.eventId,
-                  isCrossCircle: true,
-                  requestReason: reason,
-                ),
-              );
+            RegisterForEventEvent(
+              occurrenceId: event.occurrenceId,
+              eventId: event.eventId,
+              isCrossCircle: true,
+              requestReason: reason,
+            ),
+          );
         },
       );
       return;
@@ -563,14 +682,16 @@ class _EventsScreenState extends State<EventsScreen> {
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+          ),
           title: const Text('Confirm RSVP'),
           content: Text(
             isCirclePeer
                 ? 'Do you want to RSVP for free to "${event.title}" as a Circle Member?'
                 : event.isPaid
-                    ? 'Do you want to RSVP for "${event.title}"?\nTicket Price: ₹${event.ticketPrice}'
-                    : 'Do you want to RSVP for "${event.title}"?',
+                ? 'Do you want to RSVP for "${event.title}"?\nTicket Price: ₹${event.ticketPrice}'
+                : 'Do you want to RSVP for "${event.title}"?',
           ),
           actions: [
             TextButton(
@@ -581,18 +702,23 @@ class _EventsScreenState extends State<EventsScreen> {
               onPressed: () {
                 Navigator.pop(dialogContext);
                 context.read<EventBloc>().add(
-                      RegisterForEventEvent(
-                        occurrenceId: event.occurrenceId,
-                        eventId: event.eventId,
-                        isCrossCircle: false,
-                      ),
-                    );
+                  RegisterForEventEvent(
+                    occurrenceId: event.occurrenceId,
+                    eventId: event.eventId,
+                    isCrossCircle: false,
+                  ),
+                );
               },
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColor.primary,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
               ),
-              child: const Text('Confirm', style: TextStyle(color: Colors.white)),
+              child: const Text(
+                'Confirm',
+                style: TextStyle(color: Colors.white),
+              ),
             ),
           ],
         );
@@ -614,11 +740,7 @@ class _EventsScreenState extends State<EventsScreen> {
       ),
       child: Row(
         children: [
-          const Icon(
-            Iconsax.activity,
-            color: AppColor.primary,
-            size: 20,
-          ),
+          const Icon(Iconsax.activity, color: AppColor.primary, size: 20),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -656,6 +778,243 @@ class _EventsScreenState extends State<EventsScreen> {
           ),
         ],
       ),
+    );
+  }
+
+  void _showPaymentBottomSheet(
+    BuildContext context,
+    Map<String, dynamic> regData,
+  ) {
+    final registrationId = regData['registration_id']?.toString() ?? '';
+    final checkoutUrl =
+        regData['checkout_url']?.toString() ??
+        regData['payment_url']?.toString() ??
+        '';
+    final amount = regData['amount']?.toString() ?? '0.00';
+    final currency = regData['currency']?.toString() ?? 'INR';
+    final message =
+        regData['message']?.toString() ??
+        'Payment is required to complete your registration.';
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (sheetContext) {
+        bool verifying = false;
+
+        return StatefulBuilder(
+          builder: (dialogContext, setModalState) {
+            return Container(
+              decoration: const BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+              ),
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 40,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: Colors.grey.shade300,
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  const Icon(
+                    Icons.payment_rounded,
+                    color: Color(0xFF6366F1),
+                    size: 48,
+                  ),
+                  const SizedBox(height: 16),
+                  const Text(
+                    'Event Registration Payment',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.bold,
+                      color: Color(0xFF1E293B),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    message,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      fontSize: 14,
+                      color: Color(0xFF64748B),
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+                  Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF8FAFC),
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: const Color(0xFFE2E8F0)),
+                    ),
+                    child: Column(
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            const Text(
+                              'Type',
+                              style: TextStyle(
+                                color: Color(0xFF64748B),
+                                fontSize: 14,
+                              ),
+                            ),
+                            const Text(
+                              'Cross Circle Member',
+                              style: TextStyle(
+                                color: Color(0xFF1E293B),
+                                fontWeight: FontWeight.bold,
+                                fontSize: 14,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            const Text(
+                              'Amount Due',
+                              style: TextStyle(
+                                color: Color(0xFF64748B),
+                                fontSize: 14,
+                              ),
+                            ),
+                            Text(
+                              '$currency $amount',
+                              style: const TextStyle(
+                                color: Color(0xFF6366F1),
+                                fontWeight: FontWeight.bold,
+                                fontSize: 18,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+                  ElevatedButton.icon(
+                    onPressed: checkoutUrl.isNotEmpty
+                        ? () => _openUrl(checkoutUrl)
+                        : null,
+                    icon: const Icon(Icons.open_in_new, color: Colors.white),
+                    label: const Text(
+                      'Pay Now',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 16,
+                      ),
+                    ),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF6366F1),
+                      padding: const EdgeInsets.symmetric(vertical: 16),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      elevation: 0,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  OutlinedButton.icon(
+                    onPressed: verifying || registrationId.isEmpty
+                        ? null
+                        : () async {
+                            setModalState(() => verifying = true);
+                            try {
+                              final response = await EventService()
+                                  .checkPaymentStatus(registrationId);
+                              if (response['success'] == true) {
+                                final data = response['data'] ?? {};
+                                final isRegistered =
+                                    data['is_registered'] == true ||
+                                    data['status'] == 'completed' ||
+                                    data['payment_status'] == 'completed';
+
+                                if (isRegistered) {
+                                  if (context.mounted) {
+                                    AppSnackBar.showSuccess(
+                                      context,
+                                      'Payment completed successfully! Registration confirmed.',
+                                    );
+                                    context.read<EventBloc>().add(
+                                      const FetchEventsEvent(
+                                        forceRefresh: true,
+                                      ),
+                                    );
+                                    Navigator.pop(sheetContext);
+                                  }
+                                  return;
+                                }
+                              }
+                              if (context.mounted) {
+                                AppSnackBar.showInfo(
+                                  context,
+                                  'Payment status is pending. Please complete the payment.',
+                                );
+                              }
+                            } catch (e) {
+                              if (context.mounted) {
+                                AppSnackBar.showError(
+                                  context,
+                                  'Error verifying payment status: $e',
+                                );
+                              }
+                            } finally {
+                              setModalState(() => verifying = false);
+                            }
+                          },
+                    icon: verifying
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Color(0xFF6366F1),
+                            ),
+                          )
+                        : const Icon(
+                            Icons.check_circle_outline,
+                            color: Color(0xFF6366F1),
+                          ),
+                    label: Text(
+                      verifying ? 'Verifying...' : 'Verify Payment',
+                      style: const TextStyle(
+                        color: Color(0xFF6366F1),
+                        fontWeight: FontWeight.bold,
+                        fontSize: 16,
+                      ),
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(vertical: 16),
+                      side: const BorderSide(
+                        color: Color(0xFF6366F1),
+                        width: 1.5,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                ],
+              ),
+            );
+          },
+        );
+      },
     );
   }
 }

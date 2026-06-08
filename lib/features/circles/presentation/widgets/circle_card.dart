@@ -11,7 +11,8 @@ import 'package:unity/features/circle_details/data/datasources/circle_details_re
 import 'package:unity/features/circle_details/presentation/screens/circle_details_screen.dart'
     as migrated;
 import '../../domain/entities/circle_entity.dart';
-import 'package:unity/features/peers/presentation/screens/events_screen.dart' as events_view;
+import 'package:unity/features/peers/presentation/screens/events_screen.dart'
+    as events_view;
 
 class CircleCard extends StatelessWidget {
   final CircleEntity circle;
@@ -188,6 +189,16 @@ class CircleCard extends StatelessWidget {
                                 icon: Icons.play_circle_fill_rounded,
                                 scaleFor: scaleFor,
                               ),
+                            if (circle.todayEventsCount > 0)
+                              _buildClickableEventBadge(
+                                context,
+                                label: '${circle.todayEventsCount} Today',
+                                bgColor: const Color(0xFFFFF7ED),
+                                textColor: const Color(0xFFB45309),
+                                iconColor: const Color(0xFFD97706),
+                                icon: Icons.today_rounded,
+                                scaleFor: scaleFor,
+                              ),
                             if (circle.upcomingEventsCount > 0)
                               _buildClickableEventBadge(
                                 context,
@@ -271,13 +282,13 @@ class CircleCard extends StatelessWidget {
   ) {
     return Container(
       padding: EdgeInsets.symmetric(
-        horizontal: scaleFor(10),
+        // horizontal: scaleFor(10),
         vertical: scaleFor(6),
       ),
-      decoration: BoxDecoration(
-        color: bgColor,
-        borderRadius: BorderRadius.circular(8),
-      ),
+      // decoration: BoxDecoration(
+      //   color: bgColor,
+      //   borderRadius: BorderRadius.circular(8),
+      // ),
       child: Row(
         children: [
           Icon(icon, color: textColor, size: 14),

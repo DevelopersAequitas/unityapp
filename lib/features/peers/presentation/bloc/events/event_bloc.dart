@@ -54,23 +54,22 @@ class EventBloc extends Bloc<EventBlocEvent, EventBlocState> {
             if (match != null && match is Map<String, dynamic>) {
               final status = match['status']?.toString();
               final registrationId = match['registration_id']?.toString();
-              final isApproved = status == 'approved';
 
               if (e.userRegistration == null ||
                   e.userRegistration!.status == null ||
                   e.userRegistration!.status!.isEmpty) {
                 return e.copyWith(
                   userRegistration: UserRegistrationInfo(
-                    isRegistered: isApproved,
+                    isRegistered: false,
                     registrationId: registrationId,
                     status: status,
-                    paymentStatus: isApproved ? 'completed' : 'pending',
+                    paymentStatus: 'pending',
                   ),
                 );
               } else {
                 return e.copyWith(
                   userRegistration: UserRegistrationInfo(
-                    isRegistered: e.userRegistration!.isRegistered || isApproved,
+                    isRegistered: e.userRegistration!.isRegistered,
                     registrationId: e.userRegistration!.registrationId ?? registrationId,
                     status: status ?? e.userRegistration!.status,
                     paymentStatus: e.userRegistration!.paymentStatus,
@@ -176,6 +175,7 @@ class EventBloc extends Bloc<EventBlocEvent, EventBlocState> {
                   ? 'Registration request submitted successfully!' 
                   : 'Successfully registered for event!'),
           checkoutUrl: checkoutUrl,
+          registrationData: registrationData is Map<String, dynamic> ? registrationData : null,
         ));
       } else {
         emit(currentState.copyWith(

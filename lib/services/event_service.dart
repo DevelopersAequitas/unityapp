@@ -193,4 +193,31 @@ class EventService {
       };
     }
   }
+
+  /// Checks the payment status of an event registration request by registration ID.
+  Future<Map<String, dynamic>> checkPaymentStatus(String registrationId) async {
+    try {
+      final response = await _apiService.get(
+        '/events/registrations/$registrationId/payment-status',
+        requiresAuth: true,
+      );
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        final decoded = jsonDecode(response.body) as Map<String, dynamic>;
+        return decoded;
+      } else {
+        final errorMsg = _apiService.extractErrorMessage(response);
+        return {
+          'success': false,
+          'message': errorMsg,
+        };
+      }
+    } catch (e) {
+      debugPrint('EventService checkPaymentStatus error: $e');
+      return {
+        'success': false,
+        'message': 'Failed to check payment status. Please try again.',
+      };
+    }
+  }
 }

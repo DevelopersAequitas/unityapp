@@ -41,6 +41,9 @@ class EventCard extends StatelessWidget {
     final now = DateTime.now();
     final isLive = now.isAfter(event.startAt) && now.isBefore(event.endAt);
     final isEnded = now.isAfter(event.endAt);
+    final isToday = event.startAt.year == now.year &&
+        event.startAt.month == now.month &&
+        event.startAt.day == now.day;
     final durationHours =
         event.endAt.difference(event.startAt).inMinutes / 60.0;
 
@@ -133,7 +136,7 @@ class EventCard extends StatelessWidget {
                 children: [
                   if (event.circle != null &&
                       event.circle!.name.trim().toLowerCase() !=
-                          event.title.trim().toLowerCase()) ...[
+                           event.title.trim().toLowerCase()) ...[
                     Row(
                       children: [
                         const Icon(
@@ -210,6 +213,8 @@ class EventCard extends StatelessWidget {
                                   ? const Color(0xFFECFDF5)
                                   : isLive
                                   ? const Color(0xFFFEF2F2)
+                                  : isToday && !isEnded
+                                  ? const Color(0xFFFFF7ED)
                                   : isEnded
                                   ? const Color(0xFFF1F5F9)
                                   : const Color(0xFFECFDF5),
@@ -230,6 +235,8 @@ class EventCard extends StatelessWidget {
                                     decoration: BoxDecoration(
                                       color: isLive
                                           ? const Color(0xFFEF4444)
+                                          : isToday && !isEnded
+                                          ? const Color(0xFFD97706)
                                           : isEnded
                                           ? const Color(0xFF64748B)
                                           : const Color(0xFF059669),
@@ -242,6 +249,8 @@ class EventCard extends StatelessWidget {
                                       ? 'Registered'
                                       : isLive
                                       ? 'Live Now'
+                                      : isToday && !isEnded
+                                      ? 'Today'
                                       : isEnded
                                       ? 'Ended'
                                       : 'Upcoming',
@@ -250,6 +259,8 @@ class EventCard extends StatelessWidget {
                                         ? const Color(0xFF059669)
                                         : isLive
                                         ? const Color(0xFFEF4444)
+                                        : isToday && !isEnded
+                                        ? const Color(0xFFD97706)
                                         : isEnded
                                         ? const Color(0xFF64748B)
                                         : const Color(0xFF059669),

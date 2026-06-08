@@ -32,8 +32,13 @@ class EventDetailsSpeakers extends StatelessWidget {
             itemBuilder: (context, idx) {
               final sp = speakers[idx];
               final initials = sp.name.isNotEmpty
-                  ? sp.name.split(' ').map((e) => e.isNotEmpty ? e[0] : '').take(2).join().toUpperCase()
-                  : 'S';
+                  ? sp.name
+                        .split(' ')
+                        .map((e) => e.isNotEmpty ? e[0] : '')
+                        .take(2)
+                        .join()
+                        .toUpperCase()
+                  : '';
               return Container(
                 margin: const EdgeInsets.only(bottom: 12),
                 padding: const EdgeInsets.all(12),
@@ -47,7 +52,8 @@ class EventDetailsSpeakers extends StatelessWidget {
                     CircleAvatar(
                       radius: 24,
                       backgroundColor: const Color(0xFF6366F1),
-                      backgroundImage: sp.photoUrl != null && sp.photoUrl!.isNotEmpty
+                      backgroundImage:
+                          sp.photoUrl != null && sp.photoUrl!.isNotEmpty
                           ? NetworkImage(sp.photoUrl!)
                           : null,
                       child: sp.photoUrl == null || sp.photoUrl!.isEmpty
@@ -67,15 +73,15 @@ class EventDetailsSpeakers extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            sp.name,
+                            sp.name.toUpperCase(),
                             style: const TextStyle(
                               color: Color(0xFF1F2937),
-                              fontWeight: FontWeight.bold,
-                              fontSize: 15,
+                              fontWeight: FontWeight.w500,
+                              fontSize: 14,
                             ),
                           ),
                           Text(
-                            '${sp.designation ?? 'Speaker'} · ${sp.company ?? ''}',
+                            sp.company ?? '',
                             style: const TextStyle(
                               color: Color(0xFF6B7280),
                               fontSize: 13,

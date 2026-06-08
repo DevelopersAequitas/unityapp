@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity/shared_widgets/shared_app_bar.dart';
-import 'package:unity/shared_widgets/app_snackbar.dart';
 import 'package:unity/models/event_model.dart';
 import 'package:unity/features/peers/presentation/bloc/events/event_bloc.dart';
 import 'package:unity/features/peers/presentation/bloc/events/event_state.dart';
@@ -13,6 +12,10 @@ import 'package:unity/features/peers/presentation/widgets/events/event_details_a
 import 'package:unity/features/peers/presentation/widgets/events/event_details_speakers.dart';
 import 'package:unity/features/peers/presentation/widgets/events/event_details_what_youll_gain.dart';
 import 'package:unity/features/peers/presentation/widgets/events/event_details_organizer.dart';
+import 'package:unity/features/peers/presentation/widgets/events/event_cta_button.dart';
+
+import 'package:share_plus/share_plus.dart';
+import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 
 class EventDetailsScreen extends StatefulWidget {
   final EventModel event;
@@ -49,8 +52,6 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final isRegistered = _currentEvent.userRegistration?.isRegistered == true;
-
     return Scaffold(
       backgroundColor: Colors.white,
       appBar: SharedAppBar(
@@ -63,8 +64,53 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
         actions: [
           IconButton(
             icon: const Icon(Icons.share_outlined, color: Color(0xFF1F2937)),
-            onPressed: () {
-              AppSnackBar.showInfo(context, 'Event link copied to clipboard!');
+            onPressed: () async {
+              showDialog(
+                context: context,
+                barrierDismissible: false,
+                builder: (context) => const Center(
+                  child: CircularProgressIndicator(color: Colors.white),
+                ),
+              );
+
+              try {
+                final imageUrl = _currentEvent.resolvedImageUrl;
+                String? localPath;
+                if (imageUrl.startsWith('http')) {
+                  final file = await DefaultCacheManager().getSingleFile(imageUrl);
+                  localPath = file.path;
+                }
+
+                if (context.mounted) Navigator.pop(context); // Dismiss loading dialog
+
+                final title = _currentEvent.title;
+                final date = _currentEvent.displayDate;
+                final time = _currentEvent.displayTime;
+                final venue = _currentEvent.locationText ?? _currentEvent.location?.venueName ?? '';
+                final locationInfo = venue.isNotEmpty ? '\nLocation: $venue' : '';
+                final shareText = 'Check out this event: "$title"\nDate: $date\nTime: $time$locationInfo\n\nJoin us on Peers Global Unity!';
+
+                if (localPath != null) {
+                  await SharePlus.instance.share(
+                    ShareParams(
+                      text: shareText,
+                      files: [XFile(localPath)],
+                    ),
+                  );
+                } else {
+                  await SharePlus.instance.share(ShareParams(text: shareText));
+                }
+              } catch (e) {
+                if (context.mounted) Navigator.pop(context); // Dismiss loading dialog
+                final title = _currentEvent.title;
+                final date = _currentEvent.displayDate;
+                final time = _currentEvent.displayTime;
+                final venue = _currentEvent.locationText ?? _currentEvent.location?.venueName ?? '';
+                final locationInfo = venue.isNotEmpty ? '\nLocation: $venue' : '';
+                final shareText = 'Check out this event: "$title"\nDate: $date\nTime: $time$locationInfo\n\nJoin us on Peers Global Unity!';
+                
+                await SharePlus.instance.share(ShareParams(text: shareText));
+              }
             },
           ),
         ],
@@ -76,7 +122,8 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
               (e) => e.occurrenceId == _currentEvent.occurrenceId,
               orElse: () => _currentEvent,
             );
-            if (updatedEvent.userRegistration?.isRegistered != _currentEvent.userRegistration?.isRegistered) {
+            if (updatedEvent.userRegistration?.isRegistered !=
+                _currentEvent.userRegistration?.isRegistered) {
               setState(() {
                 _currentEvent = updatedEvent;
               });
@@ -94,42 +141,49 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
               EventDetailsAbout(description: _currentEvent.description),
               EventDetailsAgenda(agenda: _currentEvent.agenda),
               EventDetailsSpeakers(speakers: _currentEvent.speakers),
-              EventDetailsWhatYoullGain(whatYoullGain: _currentEvent.whatYoullGain),
+              EventDetailsWhatYoullGain(
+                whatYoullGain: _currentEvent.whatYoullGain,
+              ),
               EventDetailsOrganizer(organizer: _currentEvent.organizer),
-              
+
               // Brochure & RSVP Panel
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 16.0),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20.0,
+                  vertical: 16.0,
+                ),
                 child: Column(
                   children: [
-                    SizedBox(
-                      width: double.infinity,
-                      child: ElevatedButton.icon(
-                        onPressed: () {
-                          AppSnackBar.showInfo(context, 'Downloading event brochure...');
-                        },
-                        icon: const Icon(Icons.download, color: Color(0xFF1F2937)),
-                        label: const Text(
-                          'Download Event Brochure',
-                          style: TextStyle(
-                            color: Color(0xFF1F2937),
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFFF3F4F6),
-                          padding: const EdgeInsets.symmetric(vertical: 14),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          elevation: 0,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 24),
+                    // SizedBox(
+                    //   width: double.infinity,
+                    //   child: ElevatedButton.icon(
+                    //     onPressed: () {
+                    //       AppSnackBar.showInfo(context, 'Downloading event brochure...');
+                    //     },
+                    //     icon: const Icon(Icons.download, color: Color(0xFF1F2937)),
+                    //     label: const Text(
+                    //       'Download Event Brochure',
+                    //       style: TextStyle(
+                    //         color: Color(0xFF1F2937),
+                    //         fontWeight: FontWeight.bold,
+                    //       ),
+                    //     ),
+                    //     style: ElevatedButton.styleFrom(
+                    //       backgroundColor: const Color(0xFFF3F4F6),
+                    //       padding: const EdgeInsets.symmetric(vertical: 14),
+                    //       shape: RoundedRectangleBorder(
+                    //         borderRadius: BorderRadius.circular(12),
+                    //       ),
+                    //       elevation: 0,
+                    //     ),
+                    //   ),
+                    // ),
+                    // const SizedBox(height: 24),
                     Center(
                       child: Text(
-                        widget.isCirclePeer ? 'Free for Members' : '₹${_currentEvent.ticketPrice} for Guests',
+                        widget.isCirclePeer
+                            ? 'Free for Members'
+                            : '₹${_currentEvent.ticketPrice} for Guests',
                         style: const TextStyle(
                           color: Color(0xFF4B5563),
                           fontWeight: FontWeight.bold,
@@ -138,46 +192,33 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
                       ),
                     ),
                     const SizedBox(height: 12),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: ElevatedButton(
-                            onPressed: isRegistered ? widget.onShowQRCodeTap : widget.onRegisterTap,
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: isRegistered ? const Color(0xFF6366F1) : const Color(0xFFFF2E93),
-                              padding: const EdgeInsets.symmetric(vertical: 14),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(16),
-                              ),
-                              elevation: 0,
-                            ),
-                            child: isRegistered
-                                ? Row(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: const [
-                                      Icon(Icons.qr_code, color: Colors.white, size: 20),
-                                      SizedBox(width: 8),
-                                      Text(
-                                        'View QR',
-                                        style: TextStyle(
-                                          color: Colors.white,
-                                          fontWeight: FontWeight.bold,
-                                          fontSize: 15,
-                                        ),
-                                      ),
-                                    ],
-                                  )
-                                : Text(
-                                    widget.isCirclePeer ? "I'm Attendee" : "Register Now",
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 15,
-                                    ),
-                                  ),
+                    BlocBuilder<EventBloc, EventBlocState>(
+                      builder: (context, state) {
+                        final isRegisteringGlobal =
+                            state is EventLoaded && state.isRegistering;
+                        final now = DateTime.now();
+                        final isLive =
+                            now.isAfter(_currentEvent.startAt) &&
+                            now.isBefore(_currentEvent.endAt);
+
+                        return SizedBox(
+                          width: double.infinity,
+                          child: EventCTAButton(
+                            event: _currentEvent,
+                            isRegisteringGlobal: isRegisteringGlobal,
+                            isLive: isLive,
+                            isRegistered:
+                                _currentEvent.userRegistration?.isRegistered ==
+                                true,
+                            isCirclePeer: widget.isCirclePeer,
+                            hasAnyCircle: widget.hasAnyCircle,
+                            onRegisterTap: widget.onRegisterTap,
+                            onShowQRCodeTap: widget.onShowQRCodeTap,
+                            onCancelAttendanceTap: widget.onCancelAttendanceTap,
+                            onOpenUrl: widget.onOpenUrl,
                           ),
-                        ),
-                      ],
+                        );
+                      },
                     ),
                     const SizedBox(height: 24),
                   ],

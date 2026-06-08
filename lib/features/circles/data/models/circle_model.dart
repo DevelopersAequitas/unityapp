@@ -20,6 +20,7 @@ class CircleModel extends CircleEntity {
     super.categories = const [],
     super.currentUserRole,
     super.liveEventsCount = 0,
+    super.todayEventsCount = 0,
     super.upcomingEventsCount = 0,
   });
 
@@ -69,6 +70,7 @@ class CircleModel extends CircleEntity {
     final dynamic rankingJson = json['circle_ranking'];
 
     final int liveEventsCount = _parseInt(json['live_events_count']) ?? 0;
+    final int todayEventsCount = _parseInt(json['today_events_count']) ?? 0;
     final int upcomingEventsCount = _parseInt(json['upcoming_events_count']) ?? 0;
 
     return CircleModel(
@@ -102,6 +104,7 @@ class CircleModel extends CircleEntity {
           const [],
       currentUserRole: json['role']?.toString(),
       liveEventsCount: liveEventsCount,
+      todayEventsCount: todayEventsCount,
       upcomingEventsCount: upcomingEventsCount,
     );
   }

@@ -18,6 +18,7 @@ class EventLoaded extends EventBlocState {
   final String? registrationSuccessMessage;
   final String? registrationErrorMessage;
   final String? checkoutUrl;
+  final Map<String, dynamic>? registrationData;
   final String? error;
 
   const EventLoaded({
@@ -26,6 +27,7 @@ class EventLoaded extends EventBlocState {
     this.registrationSuccessMessage,
     this.registrationErrorMessage,
     this.checkoutUrl,
+    this.registrationData,
     this.error,
   });
 
@@ -35,6 +37,7 @@ class EventLoaded extends EventBlocState {
     String? registrationSuccessMessage,
     String? registrationErrorMessage,
     String? checkoutUrl,
+    Map<String, dynamic>? registrationData,
     String? error,
   }) {
     return EventLoaded(
@@ -43,6 +46,7 @@ class EventLoaded extends EventBlocState {
       registrationSuccessMessage: registrationSuccessMessage,
       registrationErrorMessage: registrationErrorMessage,
       checkoutUrl: checkoutUrl,
+      registrationData: registrationData ?? this.registrationData,
       error: error ?? this.error,
     );
   }
@@ -54,6 +58,7 @@ class EventLoaded extends EventBlocState {
         registrationSuccessMessage,
         registrationErrorMessage,
         checkoutUrl,
+        registrationData,
         error,
       ];
 }

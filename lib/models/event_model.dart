@@ -93,13 +93,13 @@ class EventModel {
     DateTime parseDate(dynamic value) {
       if (value == null) return DateTime.now();
       try {
-        final String str = value.toString();
-        DateTime parsed = DateTime.parse(str);
-        if (!str.endsWith('Z') && !str.contains(RegExp(r'[+-]\d\d:?\d\d$'))) {
-          // Timezone naive, assume UTC first
-          parsed = DateTime.parse('${str}Z');
+        String str = value.toString();
+        if (str.endsWith('Z')) {
+          str = str.substring(0, str.length - 1);
+        } else {
+          str = str.replaceFirst(RegExp(r'[+-]\d\d:?\d\d$'), '');
         }
-        return parsed.toLocal();
+        return DateTime.parse(str);
       } catch (_) {
         return DateTime.now();
       }

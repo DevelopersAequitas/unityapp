@@ -62,6 +62,108 @@ class EventCTAButton extends StatelessWidget {
         event.userRegistration?.status == 'requested' ||
         event.userRegistration?.status == 'pending' ||
         event.userRegistration?.status == 'pending_approval';
+    final isCrossCircle = event.circle != null && !isCirclePeer;
+
+    if (isCrossCircle) {
+      if (isRegistered) {
+        if (isLive && event.onlineMeetingUrl != null) {
+          return ElevatedButton.icon(
+            onPressed: () => onOpenUrl(event.onlineMeetingUrl!),
+            icon: const Icon(Icons.sensors, color: Colors.white, size: 18),
+            label: const Text(
+              'Join Now — Live',
+              style: TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.bold,
+                fontSize: 15,
+              ),
+            ),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFFFF2E93),
+              padding: const EdgeInsets.symmetric(vertical: 14),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+              ),
+              elevation: 0,
+            ),
+          );
+        }
+
+        if (event.qrCheckinEnabled) {
+          return ElevatedButton.icon(
+            onPressed: onShowQRCodeTap,
+            icon: const Icon(Icons.qr_code, color: Colors.white, size: 18),
+            label: const Text(
+              'View QR Code',
+              style: TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.bold,
+                fontSize: 15,
+              ),
+            ),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFF6366F1),
+              padding: const EdgeInsets.symmetric(vertical: 14),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+              ),
+              elevation: 0,
+            ),
+          );
+        } else {
+          return ElevatedButton.icon(
+            onPressed: null,
+            icon: const Icon(
+              Icons.check_circle_outline,
+              color: Colors.white,
+              size: 18,
+            ),
+            label: const Text(
+              'Registered',
+              style: TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.bold,
+                fontSize: 15,
+              ),
+            ),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFF10B981),
+              padding: const EdgeInsets.symmetric(vertical: 14),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+              ),
+              elevation: 0,
+            ),
+          );
+        }
+      }
+
+    if (isPendingPayment && (hasCheckoutUrl || event.zohoFormUrl != null)) {
+      return ElevatedButton.icon(
+        onPressed: () => onOpenUrl(
+          hasCheckoutUrl
+              ? event.userRegistration!.checkoutUrl!
+              : event.zohoFormUrl!,
+        ),
+        icon: const Icon(Icons.payment, color: Colors.white, size: 18),
+        label: const Text(
+          'Complete Payment',
+          style: TextStyle(
+            color: Colors.white,
+            fontWeight: FontWeight.bold,
+            fontSize: 15,
+          ),
+        ),
+        style: ElevatedButton.styleFrom(
+          backgroundColor: const Color(0xFFF59E0B),
+          padding: const EdgeInsets.symmetric(vertical: 14),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+          elevation: 0,
+        ),
+      );
+    }
 
     if (isRequested) {
       return ElevatedButton.icon(
@@ -72,7 +174,7 @@ class EventCTAButton extends StatelessWidget {
           size: 18,
         ),
         label: const Text(
-          'Pending',
+          'Pending Approval',
           style: TextStyle(
             color: Colors.white70,
             fontWeight: FontWeight.bold,
@@ -89,6 +191,78 @@ class EventCTAButton extends StatelessWidget {
         ),
       );
     }
+
+    if (event.userRegistration?.status == 'approved') {
+      return ElevatedButton.icon(
+        onPressed: onRegisterTap,
+        icon: const Icon(Icons.app_registration, color: Colors.white, size: 18),
+        label: const Text(
+          'Register Now',
+          style: TextStyle(
+            color: Colors.white,
+            fontWeight: FontWeight.bold,
+            fontSize: 15,
+          ),
+        ),
+        style: ElevatedButton.styleFrom(
+          backgroundColor: const Color(0xFF00B574),
+          padding: const EdgeInsets.symmetric(vertical: 14),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+          elevation: 0,
+        ),
+      );
+    }
+
+    return ElevatedButton.icon(
+      onPressed: onRegisterTap,
+      icon: const Icon(Icons.bookmark_add_outlined, color: Colors.white, size: 18),
+      label: const Text(
+        'Book Seat',
+        style: TextStyle(
+          color: Colors.white,
+          fontWeight: FontWeight.bold,
+          fontSize: 15,
+        ),
+      ),
+      style: ElevatedButton.styleFrom(
+        backgroundColor: const Color(0xFF6366F1),
+        padding: const EdgeInsets.symmetric(vertical: 14),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+        ),
+        elevation: 0,
+      ),
+    );
+  }
+
+  if (isRequested) {
+    return ElevatedButton.icon(
+      onPressed: null,
+      icon: const Icon(
+        Icons.hourglass_empty,
+        color: Colors.white70,
+        size: 18,
+      ),
+      label: const Text(
+        'Pending',
+        style: TextStyle(
+          color: Colors.white70,
+          fontWeight: FontWeight.bold,
+          fontSize: 15,
+        ),
+      ),
+      style: ElevatedButton.styleFrom(
+        backgroundColor: const Color(0xFF64748B),
+        padding: const EdgeInsets.symmetric(vertical: 14),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+        ),
+        elevation: 0,
+      ),
+    );
+  }
 
     // 1. Circle Member Flow (User is a member of the event's circle)
     if (isCirclePeer) {

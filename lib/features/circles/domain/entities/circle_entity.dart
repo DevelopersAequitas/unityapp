@@ -19,6 +19,7 @@ class CircleEntity extends Equatable {
   final List<Map<String, dynamic>> categories;
   final String? currentUserRole;
   final int liveEventsCount;
+  final int todayEventsCount;
   final int upcomingEventsCount;
 
   const CircleEntity({
@@ -40,6 +41,7 @@ class CircleEntity extends Equatable {
     this.categories = const [],
     this.currentUserRole,
     this.liveEventsCount = 0,
+    this.todayEventsCount = 0,
     this.upcomingEventsCount = 0,
   });
 
@@ -62,6 +64,7 @@ class CircleEntity extends Equatable {
     List<Map<String, dynamic>>? categories,
     String? currentUserRole,
     int? liveEventsCount,
+    int? todayEventsCount,
     int? upcomingEventsCount,
   }) {
     return CircleEntity(
@@ -83,6 +86,7 @@ class CircleEntity extends Equatable {
       categories: categories ?? this.categories,
       currentUserRole: currentUserRole ?? this.currentUserRole,
       liveEventsCount: liveEventsCount ?? this.liveEventsCount,
+      todayEventsCount: todayEventsCount ?? this.todayEventsCount,
       upcomingEventsCount: upcomingEventsCount ?? this.upcomingEventsCount,
     );
   }
@@ -107,6 +111,7 @@ class CircleEntity extends Equatable {
         categories,
         currentUserRole,
         liveEventsCount,
+        todayEventsCount,
         upcomingEventsCount,
       ];
 }

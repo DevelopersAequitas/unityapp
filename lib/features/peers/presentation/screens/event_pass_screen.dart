@@ -11,6 +11,12 @@ import 'package:unity/features/profile/presentation/bloc/profile_bloc.dart';
 import 'package:unity/features/profile/presentation/bloc/profile_state.dart';
 import 'package:intl/intl.dart';
 import 'package:http/http.dart' as http;
+import 'dart:io';
+import 'dart:ui' as ui;
+import 'package:flutter/rendering.dart';
+import 'package:gal/gal.dart';
+import 'package:share_plus/share_plus.dart';
+import 'package:path_provider/path_provider.dart';
 
 class EventPassScreen extends StatefulWidget {
   final EventModel event;
@@ -27,6 +33,111 @@ class _EventPassScreenState extends State<EventPassScreen> {
   String? _errorMessage;
   Map<String, dynamic>? _registrationData;
   String? _svgContent;
+
+  final GlobalKey _passKey = GlobalKey();
+  bool _isSaving = false;
+  bool _isSharing = false;
+
+  Future<String?> _capturePassImage() async {
+    try {
+      final boundary = _passKey.currentContext?.findRenderObject() as RenderRepaintBoundary?;
+      if (boundary == null) return null;
+
+      final image = await boundary.toImage(pixelRatio: 3.0);
+      final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
+      if (byteData == null) return null;
+
+      final buffer = byteData.buffer.asUint8List();
+      final tempDir = await getTemporaryDirectory();
+      final file = await File('${tempDir.path}/event_pass_${widget.event.occurrenceId}.png').create();
+      await file.writeAsBytes(buffer);
+      return file.path;
+    } catch (e) {
+      debugPrint('Error capturing pass image: $e');
+      return null;
+    }
+  }
+
+  Future<void> _downloadPass() async {
+    if (_isSaving || _isSharing) return;
+    setState(() {
+      _isSaving = true;
+    });
+
+    try {
+      final path = await _capturePassImage();
+      if (path == null) {
+        throw Exception('Failed to generate pass image');
+      }
+
+      final hasAccess = await Gal.hasAccess();
+      if (!hasAccess) {
+        final granted = await Gal.requestAccess();
+        if (!granted) {
+          throw Exception('Gallery access denied');
+        }
+      }
+
+      await Gal.putImage(path);
+      if (mounted) {
+        AppSnackBar.showSuccess(
+          context,
+          'Pass downloaded to Gallery!',
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        AppSnackBar.showError(
+          context,
+          'Failed to download pass: ${e.toString().replaceAll('Exception: ', '')}',
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isSaving = false;
+        });
+      }
+    }
+  }
+
+  Future<void> _sharePass() async {
+    if (_isSaving || _isSharing) return;
+    setState(() {
+      _isSharing = true;
+    });
+
+    try {
+      final path = await _capturePassImage();
+      if (path == null) {
+        throw Exception('Failed to generate pass image');
+      }
+
+      final eventTitle = widget.event.title;
+      final displayTime = _formatDateTimeString(_registrationData?['start_at']?.toString());
+      final shareText = 'Check out my Event Pass for "$eventTitle" on $displayTime!';
+
+      await SharePlus.instance.share(
+        ShareParams(
+          text: shareText,
+          files: [XFile(path)],
+        ),
+      );
+    } catch (e) {
+      if (mounted) {
+        AppSnackBar.showError(
+          context,
+          'Failed to share pass: $e',
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isSharing = false;
+        });
+      }
+    }
+  }
 
   @override
   void initState() {
@@ -258,20 +369,22 @@ class _EventPassScreenState extends State<EventPassScreen> {
                     const SizedBox(height: 24),
 
                     // Main White Pass Card
-                    Container(
-                      padding: const EdgeInsets.all(24),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(32),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.1),
-                            blurRadius: 8,
-                            spreadRadius: 2,
-                            offset: const Offset(0, 6),
-                          ),
-                        ],
-                      ),
+                    RepaintBoundary(
+                      key: _passKey,
+                      child: Container(
+                        padding: const EdgeInsets.all(24),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(32),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.1),
+                              blurRadius: 8,
+                              spreadRadius: 2,
+                              offset: const Offset(0, 6),
+                            ),
+                          ],
+                        ),
                       child: Column(
                         children: [
                           Text(
@@ -457,6 +570,7 @@ class _EventPassScreenState extends State<EventPassScreen> {
                         ],
                       ),
                     ),
+                  ),
                     const SizedBox(height: 24),
 
                     // Action Buttons
@@ -464,20 +578,24 @@ class _EventPassScreenState extends State<EventPassScreen> {
                       children: [
                         Expanded(
                           child: ElevatedButton.icon(
-                            onPressed: () {
-                              AppSnackBar.showSuccess(
-                                context,
-                                'Pass downloaded to Gallery!',
-                              );
-                            },
-                            icon: const Icon(
-                              Icons.download,
-                              color: Color(0xFF1F2937),
-                              size: 18,
-                            ),
-                            label: const Text(
-                              'Download',
-                              style: TextStyle(
+                            onPressed: (_isSaving || _isSharing) ? null : _downloadPass,
+                            icon: _isSaving
+                                ? const SizedBox(
+                                    width: 18,
+                                    height: 18,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      color: Color(0xFF1F2937),
+                                    ),
+                                  )
+                                : const Icon(
+                                    Icons.download,
+                                    color: Color(0xFF1F2937),
+                                    size: 18,
+                                  ),
+                            label: Text(
+                              _isSaving ? 'Saving...' : 'Download',
+                              style: const TextStyle(
                                 color: Color(0xFF1F2937),
                                 fontWeight: FontWeight.bold,
                               ),
@@ -498,20 +616,24 @@ class _EventPassScreenState extends State<EventPassScreen> {
                         const SizedBox(width: 16),
                         Expanded(
                           child: ElevatedButton.icon(
-                            onPressed: () {
-                              AppSnackBar.showInfo(
-                                context,
-                                'Event Pass link shared!',
-                              );
-                            },
-                            icon: const Icon(
-                              Icons.share,
-                              color: Color(0xFF1F2937),
-                              size: 18,
-                            ),
-                            label: const Text(
-                              'Share',
-                              style: TextStyle(
+                            onPressed: (_isSaving || _isSharing) ? null : _sharePass,
+                            icon: _isSharing
+                                ? const SizedBox(
+                                    width: 18,
+                                    height: 18,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      color: Color(0xFF1F2937),
+                                    ),
+                                  )
+                                : const Icon(
+                                    Icons.share,
+                                    color: Color(0xFF1F2937),
+                                    size: 18,
+                                  ),
+                            label: Text(
+                              _isSharing ? 'Sharing...' : 'Share',
+                              style: const TextStyle(
                                 color: Color(0xFF1F2937),
                                 fontWeight: FontWeight.bold,
                               ),
