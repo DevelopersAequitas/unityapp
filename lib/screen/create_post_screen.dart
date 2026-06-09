@@ -16,6 +16,7 @@ import 'package:unity/shared_widgets/shared_app_bar.dart';
 import 'package:unity/services/firebase_analytics_service.dart';
 import 'package:unity/services/access_control_service.dart';
 import 'package:unity/widgets/subscription_bottom_sheet.dart';
+import 'package:unity/utils/link_metadata_retriever.dart';
 
 class CreatePostScreen extends StatefulWidget {
   const CreatePostScreen({super.key});
@@ -39,6 +40,8 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
   String? _userName;
   String? _profileImageUrl;
   bool _isLoadingProfile = true;
+  String? _lastCheckedUrl;
+  bool _isFetchingLinkPreview = false;
 
   final ImagePicker _picker = ImagePicker();
   final ProfileService _profileService = ProfileService();
@@ -51,13 +54,61 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
     // Log screen view for analytics
     FirebaseAnalyticsService.logScreenView(screenName: 'CreatePostScreen');
     _loadProfileData();
+    _textController.addListener(_onTextChanged);
   }
 
   @override
   void dispose() {
+    _textController.removeListener(_onTextChanged);
     _textController.dispose();
     _linkController.dispose();
     super.dispose();
+  }
+
+  void _onTextChanged() {
+    final text = _textController.text;
+    final url = LinkMetadataRetriever.extractFirstUrl(text);
+
+    if (url == null) {
+      if (_linkPreview != null) {
+        setState(() {
+          _linkPreview = null;
+        });
+      }
+      _lastCheckedUrl = null;
+      return;
+    }
+
+    if (url == _lastCheckedUrl) return;
+    _lastCheckedUrl = url;
+
+    // Only fetch link preview if no image or video is selected
+    if (_selectedImage != null || _selectedVideo != null) return;
+
+    _fetchLinkPreview(url);
+  }
+
+  Future<void> _fetchLinkPreview(String url) async {
+    if (_isFetchingLinkPreview) return;
+    setState(() {
+      _isFetchingLinkPreview = true;
+    });
+
+    try {
+      final preview = await LinkMetadataRetriever.getMetadata(url);
+      if (mounted && url == _lastCheckedUrl) {
+        setState(() {
+          _linkPreview = preview;
+        });
+      }
+    } catch (_) {
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isFetchingLinkPreview = false;
+        });
+      }
+    }
   }
 
   Future<void> _loadProfileData() async {
@@ -666,9 +717,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
           // Log post creation success event
           FirebaseAnalyticsService.logEvent(
             name: 'create_post_success',
-            parameters: {
-              'uploaded_file_id': _uploadedFileId ?? '',
-            },
+            parameters: {'uploaded_file_id': _uploadedFileId ?? ''},
           );
 
           ScaffoldMessenger.of(context).showSnackBar(
@@ -1406,6 +1455,44 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                           ),
                         ),
 
+                      if (_isFetchingLinkPreview)
+                        Container(
+                          margin: EdgeInsets.symmetric(
+                            horizontal: scaleFor(16),
+                            vertical: scaleFor(8),
+                          ),
+                          padding: EdgeInsets.all(scaleFor(16)),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(scaleFor(24)),
+                            border: Border.all(
+                              color: Colors.grey.shade100,
+                              width: 1.5,
+                            ),
+                          ),
+                          child: Row(
+                            children: [
+                              SizedBox(
+                                width: scaleFor(20),
+                                height: scaleFor(20),
+                                child: const CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  valueColor: AlwaysStoppedAnimation<Color>(
+                                    AppColor.buttonbackgroundcolor,
+                                  ),
+                                ),
+                              ),
+                              SizedBox(width: scaleFor(16)),
+                              Text(
+                                'Fetching link preview...',
+                                style: AppTypography.body.withColor(
+                                  Colors.grey.shade600,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+
                       if (_linkPreview != null)
                         Container(
                           margin: EdgeInsets.symmetric(
@@ -1414,7 +1501,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                           ),
                           decoration: BoxDecoration(
                             color: Colors.white,
-                            borderRadius: BorderRadius.circular(scaleFor(24)),
+                            borderRadius: BorderRadius.circular(scaleFor(12)),
                             border: Border.all(
                               color: Colors.grey.shade100,
                               width: 1.5,
@@ -1444,14 +1531,36 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                                     ],
                                   ),
                                   borderRadius: BorderRadius.only(
-                                    topLeft: Radius.circular(scaleFor(24)),
-                                    bottomLeft: Radius.circular(scaleFor(24)),
+                                    topLeft: Radius.circular(scaleFor(12)),
+                                    bottomLeft: Radius.circular(scaleFor(12)),
                                   ),
                                 ),
-                                child: Icon(
-                                  Icons.link_rounded,
-                                  color: AppColor.buttonbackgroundcolor,
-                                  size: scaleFor(36),
+                                child: ClipRRect(
+                                  borderRadius: BorderRadius.only(
+                                    topLeft: Radius.circular(scaleFor(12)),
+                                    bottomLeft: Radius.circular(scaleFor(12)),
+                                  ),
+                                  child: _linkPreview!.imageUrl != null
+                                      ? Image.network(
+                                          _linkPreview!.imageUrl!,
+                                          width: scaleFor(110),
+                                          height: scaleFor(110),
+                                          fit: BoxFit.cover,
+                                          errorBuilder:
+                                              (context, error, stackTrace) {
+                                                return Icon(
+                                                  Icons.link_rounded,
+                                                  color: AppColor
+                                                      .buttonbackgroundcolor,
+                                                  size: scaleFor(36),
+                                                );
+                                              },
+                                        )
+                                      : Icon(
+                                          Icons.link_rounded,
+                                          color: AppColor.buttonbackgroundcolor,
+                                          size: scaleFor(36),
+                                        ),
                                 ),
                               ),
                               Expanded(
@@ -1461,11 +1570,12 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                                     crossAxisAlignment:
                                         CrossAxisAlignment.start,
                                     children: [
-                                      Text(
-                                        _linkPreview!.siteName ?? '',
-                                        style: AppTypography.labelSmall
-                                            .withColor(Colors.grey.shade600),
-                                      ),
+                                      if (_linkPreview!.siteName != null)
+                                        Text(
+                                          _linkPreview!.siteName!.toUpperCase(),
+                                          style: AppTypography.labelSmall
+                                              .withColor(Colors.grey.shade600),
+                                        ),
                                       SizedBox(height: scaleFor(6)),
                                       Text(
                                         _linkPreview!.title,
@@ -1474,6 +1584,18 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                                         maxLines: 2,
                                         overflow: TextOverflow.ellipsis,
                                       ),
+                                      if (_linkPreview!.description != null) ...[
+                                        SizedBox(height: scaleFor(4)),
+                                        Text(
+                                          _linkPreview!.description!,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: AppTypography.bodySmall.copyWith(
+                                            color: Colors.grey.shade500,
+                                            fontSize: scaleFor(12),
+                                          ),
+                                        ),
+                                      ],
                                     ],
                                   ),
                                 ),

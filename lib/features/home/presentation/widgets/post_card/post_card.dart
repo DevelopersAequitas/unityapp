@@ -62,7 +62,10 @@ class PostCard extends StatelessWidget {
             onBlock: onBlock,
             onDelete: onDelete,
           ),
-          PostCardContent(content: post.content),
+          PostCardContent(
+            content: post.content,
+            showLinkPreview: post.imageUrl == null && post.videoUrl == null,
+          ),
           PostCollaborationInfo(post: post, currentUserId: currentUserId),
           const SizedBox(height: 4),
           PostCardMedia(post: post, onDoubleTap: _handleDoubleTap),

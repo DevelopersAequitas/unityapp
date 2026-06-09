@@ -30,5 +30,10 @@ class RegisterForEventEvent extends EventBlocEvent {
   });
 
   @override
-  List<Object?> get props => [occurrenceId, eventId, isCrossCircle, requestReason];
+  List<Object?> get props => [
+    occurrenceId,
+    eventId,
+    isCrossCircle,
+    requestReason,
+  ];
 }

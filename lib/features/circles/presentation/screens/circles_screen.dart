@@ -145,24 +145,8 @@ class _CirclesScreenState extends State<CirclesScreen>
     return SharedAppBar(
       useRoundedCorners: false,
       titleText: 'My Circle',
-      // actions: [
-      //   // IconButton(
-      //   //   onPressed: () {
-      //   //     setState(() {
-      //   //       _isSearching = !_isSearching;
-      //   //       if (!_isSearching) {
-      //   //         _searchController.clear();
-      //   //       }
-      //   //     });
-      //   //   },
-      //   //   icon: Icon(
-      //   //     _isSearching ? Iconsax.close_circle : Iconsax.search_normal_1,
-      //   //     color: _isSearching ? AppColor.error : AppColor.textPrimary,
-      //   //     size: 24,
-      //   //   ),
-      //   // ),
-      //   const SizedBox(width: 8),
-      // ],
+      canShowBack: !widget.isNestedTab,
+      automaticallyImplyLeading: !widget.isNestedTab,
     );
   }
 

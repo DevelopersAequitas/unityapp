@@ -20,6 +20,7 @@ class EventCategoryRow extends StatelessWidget {
       'City',
       'State',
       'National',
+      'Completed',
     ];
     return Container(
       height: 48,

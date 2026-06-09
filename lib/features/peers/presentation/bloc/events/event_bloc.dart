@@ -9,8 +9,8 @@ class EventBloc extends Bloc<EventBlocEvent, EventBlocState> {
   final EventService _eventService;
 
   EventBloc({EventService? eventService})
-      : _eventService = eventService ?? EventService(),
-        super(EventInitial()) {
+    : _eventService = eventService ?? EventService(),
+      super(EventInitial()) {
     on<FetchEventsEvent>(_onFetchEvents);
     on<RegisterForEventEvent>(_onRegisterForEvent);
   }
@@ -32,8 +32,10 @@ class EventBloc extends Bloc<EventBlocEvent, EventBlocState> {
         // Fetch my registration requests
         List<dynamic> requestItems = [];
         try {
-          final requestsResult = await _eventService.fetchMyRegistrationRequests();
-          if (requestsResult['success'] == true && requestsResult['data'] != null) {
+          final requestsResult = await _eventService
+              .fetchMyRegistrationRequests();
+          if (requestsResult['success'] == true &&
+              requestsResult['data'] != null) {
             final data = requestsResult['data'] as Map<String, dynamic>;
             requestItems = data['items'] as List<dynamic>? ?? [];
           }
@@ -45,9 +47,10 @@ class EventBloc extends Bloc<EventBlocEvent, EventBlocState> {
         if (requestItems.isNotEmpty) {
           events = events.map((e) {
             final match = requestItems.firstWhere(
-              (req) => req is Map<String, dynamic> &&
-                       (req['occurrence_id']?.toString() == e.occurrenceId ||
-                        req['event_id']?.toString() == e.eventId),
+              (req) =>
+                  req is Map<String, dynamic> &&
+                  (req['occurrence_id']?.toString() == e.occurrenceId ||
+                      req['event_id']?.toString() == e.eventId),
               orElse: () => null,
             );
 
@@ -70,7 +73,8 @@ class EventBloc extends Bloc<EventBlocEvent, EventBlocState> {
                 return e.copyWith(
                   userRegistration: UserRegistrationInfo(
                     isRegistered: e.userRegistration!.isRegistered,
-                    registrationId: e.userRegistration!.registrationId ?? registrationId,
+                    registrationId:
+                        e.userRegistration!.registrationId ?? registrationId,
                     status: status ?? e.userRegistration!.status,
                     paymentStatus: e.userRegistration!.paymentStatus,
                     checkoutUrl: e.userRegistration!.checkoutUrl,
@@ -116,10 +120,13 @@ class EventBloc extends Bloc<EventBlocEvent, EventBlocState> {
       }
 
       if (resolvedEventId == null || resolvedEventId.isEmpty) {
-        emit(currentState.copyWith(
-          isRegistering: false,
-          registrationErrorMessage: 'Could not resolve Event ID for registration.',
-        ));
+        emit(
+          currentState.copyWith(
+            isRegistering: false,
+            registrationErrorMessage:
+                'Could not resolve Event ID for registration.',
+          ),
+        );
         return;
       }
 
@@ -135,18 +142,23 @@ class EventBloc extends Bloc<EventBlocEvent, EventBlocState> {
             );
 
       if (result['success'] == true) {
-        final registrationData = result['data']?['user_registration'] ?? result['data'];
+        final registrationData =
+            result['data']?['user_registration'] ?? result['data'];
         String? checkoutUrl;
-        if (registrationData != null && registrationData is Map<String, dynamic>) {
-          checkoutUrl = registrationData['checkout_url']?.toString() ?? registrationData['payment_url']?.toString();
+        if (registrationData != null &&
+            registrationData is Map<String, dynamic>) {
+          checkoutUrl =
+              registrationData['checkout_url']?.toString() ??
+              registrationData['payment_url']?.toString();
         }
 
         // Optimistically update the registration status of the target event in our list
         final updatedEvents = currentState.events.map((e) {
           if (e.occurrenceId == event.occurrenceId) {
             UserRegistrationInfo? newUserReg;
-            
-            if (registrationData != null && registrationData is Map<String, dynamic>) {
+
+            if (registrationData != null &&
+                registrationData is Map<String, dynamic>) {
               newUserReg = UserRegistrationInfo.fromJson(registrationData);
             } else {
               newUserReg = UserRegistrationInfo(
@@ -158,36 +170,51 @@ class EventBloc extends Bloc<EventBlocEvent, EventBlocState> {
 
             return e.copyWith(
               userRegistration: newUserReg,
-              registeredCount: event.isCrossCircle ? e.registeredCount : e.registeredCount + 1,
-              availableSeats: !event.isCrossCircle && e.availableSeats != null && e.availableSeats! > 0 
-                  ? e.availableSeats! - 1 
+              registeredCount: event.isCrossCircle
+                  ? e.registeredCount
+                  : e.registeredCount + 1,
+              availableSeats:
+                  !event.isCrossCircle &&
+                      e.availableSeats != null &&
+                      e.availableSeats! > 0
+                  ? e.availableSeats! - 1
                   : e.availableSeats,
             );
           }
           return e;
         }).toList();
 
-        emit(currentState.copyWith(
-          events: updatedEvents,
-          isRegistering: false,
-          registrationSuccessMessage: result['message'] ?? 
-              (event.isCrossCircle 
-                  ? 'Registration request submitted successfully!' 
-                  : 'Successfully registered for event!'),
-          checkoutUrl: checkoutUrl,
-          registrationData: registrationData is Map<String, dynamic> ? registrationData : null,
-        ));
+        emit(
+          currentState.copyWith(
+            events: updatedEvents,
+            isRegistering: false,
+            registrationSuccessMessage:
+                result['message'] ??
+                (event.isCrossCircle
+                    ? 'Registration request submitted successfully!'
+                    : 'Successfully registered for event!'),
+            checkoutUrl: checkoutUrl,
+            registrationData: registrationData is Map<String, dynamic>
+                ? registrationData
+                : null,
+          ),
+        );
       } else {
-        emit(currentState.copyWith(
-          isRegistering: false,
-          registrationErrorMessage: result['message'] ?? 'Failed to register for event.',
-        ));
+        emit(
+          currentState.copyWith(
+            isRegistering: false,
+            registrationErrorMessage:
+                result['message'] ?? 'Failed to register for event.',
+          ),
+        );
       }
     } catch (e) {
-      emit(currentState.copyWith(
-        isRegistering: false,
-        registrationErrorMessage: 'An error occurred during registration: $e',
-      ));
+      emit(
+        currentState.copyWith(
+          isRegistering: false,
+          registrationErrorMessage: 'An error occurred during registration: $e',
+        ),
+      );
     }
   }
 }

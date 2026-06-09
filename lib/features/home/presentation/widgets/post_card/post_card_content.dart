@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/gestures.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:cached_network_image/cached_network_image.dart';
+import 'package:iconsax/iconsax.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/features/profile/presentation/screens/member_profile_screen.dart';
 import 'package:unity/services/members_cache_service.dart';
+import 'package:unity/utils/link_metadata_retriever.dart';
+import 'package:unity/models/post_model.dart';
 
 class TextSegment {
   final String text;
@@ -22,22 +26,35 @@ class TextSegment {
 
 class PostCardContent extends StatelessWidget {
   final String content;
+  final bool showLinkPreview;
   final ValueNotifier<bool> _isExpanded = ValueNotifier<bool>(false);
 
-  PostCardContent({super.key, required this.content});
-
+  PostCardContent({
+    super.key,
+    required this.content,
+    this.showLinkPreview = false,
+  });
 
   @override
   Widget build(BuildContext context) {
     if (content.isEmpty) return const SizedBox.shrink();
 
+    final firstUrl = showLinkPreview ? LinkMetadataRetriever.extractFirstUrl(content) : null;
+
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-      child: ValueListenableBuilder<bool>(
-        valueListenable: _isExpanded,
-        builder: (context, expanded, child) {
-          return _buildExpandableClickableText(context, content, expanded);
-        },
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          ValueListenableBuilder<bool>(
+            valueListenable: _isExpanded,
+            builder: (context, expanded, child) {
+              return _buildExpandableClickableText(context, content, expanded);
+            },
+          ),
+          if (firstUrl != null)
+            DynamicLinkPreview(url: firstUrl),
+        ],
       ),
     );
   }
@@ -213,9 +230,23 @@ class PostCardContent extends StatelessWidget {
           ),
         );
       } else if (segment.isUrl) {
+        // Shorten raw URL for a cleaner, professional display
+        String displayUrl = segment.text;
+        try {
+          final uri = Uri.parse(displayUrl.startsWith('http') ? displayUrl : 'https://$displayUrl');
+          displayUrl = uri.host;
+          if (uri.path.length > 1 && uri.path != '/') {
+            String path = uri.path;
+            if (path.length > 15) {
+              path = '${path.substring(0, 12)}...';
+            }
+            displayUrl = '$displayUrl$path';
+          }
+        } catch (_) {}
+
         spans.add(
           TextSpan(
-            text: segment.text,
+            text: displayUrl,
             style: AppTypography.bodyMedium.copyWith(
               color: Colors.blue,
               decoration: TextDecoration.underline,
@@ -282,6 +313,239 @@ class PostCardContent extends StatelessWidget {
         urlString = 'https://$urlString';
       }
       final uri = Uri.parse(urlString);
+      if (await canLaunchUrl(uri)) {
+        await launchUrl(uri, mode: LaunchMode.externalApplication);
+      }
+    } catch (_) {}
+  }
+}
+
+class DynamicLinkPreview extends StatefulWidget {
+  final String url;
+
+  const DynamicLinkPreview({super.key, required this.url});
+
+  @override
+  State<DynamicLinkPreview> createState() => _DynamicLinkPreviewState();
+}
+
+class _DynamicLinkPreviewState extends State<DynamicLinkPreview> {
+  LinkPreview? _linkPreview;
+  bool _isLoading = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadMetadata();
+  }
+
+  @override
+  void didUpdateWidget(DynamicLinkPreview oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.url != widget.url) {
+      _loadMetadata();
+    }
+  }
+
+  Future<void> _loadMetadata() async {
+    if (!mounted) return;
+    setState(() {
+      _isLoading = true;
+      _linkPreview = null;
+    });
+
+    try {
+      final preview = await LinkMetadataRetriever.getMetadata(widget.url);
+      if (mounted) {
+        setState(() {
+          _linkPreview = preview;
+          _isLoading = false;
+        });
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_isLoading) {
+      return Container(
+        margin: const EdgeInsets.only(top: 8),
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          border: Border.all(color: Colors.grey.shade200),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 80,
+              height: 80,
+              decoration: BoxDecoration(
+                color: Colors.grey.shade100,
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: const Center(
+                child: SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    valueColor: AlwaysStoppedAnimation<Color>(Colors.grey),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    width: 100,
+                    height: 12,
+                    decoration: BoxDecoration(
+                      color: Colors.grey.shade100,
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Container(
+                    width: double.infinity,
+                    height: 16,
+                    decoration: BoxDecoration(
+                      color: Colors.grey.shade100,
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    if (_linkPreview == null) return const SizedBox.shrink();
+
+    return Container(
+      margin: const EdgeInsets.only(top: 8),
+      child: InkWell(
+        onTap: _openLink,
+        borderRadius: BorderRadius.circular(12),
+        child: Container(
+          decoration: BoxDecoration(
+            border: Border.all(color: Colors.grey.shade200),
+            borderRadius: BorderRadius.circular(12),
+            color: Colors.white,
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.02),
+                blurRadius: 8,
+                offset: const Offset(0, 2),
+              ),
+            ],
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(12),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                if (_linkPreview!.imageUrl != null)
+                  CachedNetworkImage(
+                    imageUrl: _linkPreview!.imageUrl!,
+                    width: 100,
+                    height: 100,
+                    fit: BoxFit.cover,
+                    errorWidget: (context, url, error) => Container(
+                      width: 100,
+                      height: 100,
+                      color: Colors.grey.shade100,
+                      child: const Icon(Iconsax.image, color: Colors.grey, size: 28),
+                    ),
+                    placeholder: (context, url) => Container(
+                      width: 100,
+                      height: 100,
+                      color: Colors.grey.shade50,
+                      child: const Center(
+                        child: SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(strokeWidth: 1.5),
+                        ),
+                      ),
+                    ),
+                  )
+                else
+                  Container(
+                    width: 100,
+                    height: 100,
+                    color: AppColor.primary.withValues(alpha: 0.05),
+                    child: const Icon(
+                      Iconsax.link,
+                      color: AppColor.primary,
+                      size: 28,
+                    ),
+                  ),
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (_linkPreview!.siteName != null)
+                          Text(
+                            _linkPreview!.siteName!.toUpperCase(),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTypography.captionSmall.copyWith(
+                              color: Colors.grey.shade600,
+                              fontWeight: FontWeight.bold,
+                              letterSpacing: 0.5,
+                            ),
+                          ),
+                        const SizedBox(height: 4),
+                        Text(
+                          _linkPreview!.title,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTypography.body.copyWith(
+                            fontWeight: FontWeight.w600,
+                            color: AppColor.textPrimary,
+                          ),
+                        ),
+                        if (_linkPreview!.description != null) ...[
+                          const SizedBox(height: 4),
+                          Text(
+                            _linkPreview!.description!,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTypography.bodySmall.copyWith(
+                              color: Colors.grey.shade500,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openLink() async {
+    try {
+      final uri = Uri.parse(widget.url);
       if (await canLaunchUrl(uri)) {
         await launchUrl(uri, mode: LaunchMode.externalApplication);
       }

@@ -41,7 +41,8 @@ class EventCard extends StatelessWidget {
     final now = DateTime.now();
     final isLive = now.isAfter(event.startAt) && now.isBefore(event.endAt);
     final isEnded = now.isAfter(event.endAt);
-    final isToday = event.startAt.year == now.year &&
+    final isToday =
+        event.startAt.year == now.year &&
         event.startAt.month == now.month &&
         event.startAt.day == now.day;
     final durationHours =
@@ -136,7 +137,7 @@ class EventCard extends StatelessWidget {
                 children: [
                   if (event.circle != null &&
                       event.circle!.name.trim().toLowerCase() !=
-                           event.title.trim().toLowerCase()) ...[
+                          event.title.trim().toLowerCase()) ...[
                     Row(
                       children: [
                         const Icon(
@@ -202,27 +203,35 @@ class EventCard extends StatelessWidget {
                                 ),
                               ),
                             ),
-                          const SizedBox(width: 8),
                           Container(
                             padding: const EdgeInsets.symmetric(
                               horizontal: 10,
                               vertical: 5,
                             ),
                             decoration: BoxDecoration(
-                              color: isRegistered
+                              color: isEnded
+                                  ? const Color(0xFFF1F5F9)
+                                  : isRegistered
                                   ? const Color(0xFFECFDF5)
                                   : isLive
                                   ? const Color(0xFFFEF2F2)
-                                  : isToday && !isEnded
+                                  : isToday
                                   ? const Color(0xFFFFF7ED)
-                                  : isEnded
-                                  ? const Color(0xFFF1F5F9)
-                                  : const Color(0xFFECFDF5),
+                                  : const Color(0xFFEEF2FF),
                               borderRadius: BorderRadius.circular(10),
                             ),
                             child: Row(
                               children: [
-                                if (isRegistered)
+                                if (isEnded)
+                                  Container(
+                                    width: 6,
+                                    height: 6,
+                                    decoration: const BoxDecoration(
+                                      color: Color(0xFF64748B),
+                                      shape: BoxShape.circle,
+                                    ),
+                                  )
+                                else if (isRegistered)
                                   const Icon(
                                     Icons.check_circle_outline,
                                     color: Color(0xFF059669),
@@ -235,35 +244,33 @@ class EventCard extends StatelessWidget {
                                     decoration: BoxDecoration(
                                       color: isLive
                                           ? const Color(0xFFEF4444)
-                                          : isToday && !isEnded
+                                          : isToday
                                           ? const Color(0xFFD97706)
-                                          : isEnded
-                                          ? const Color(0xFF64748B)
-                                          : const Color(0xFF059669),
+                                          : const Color(0xFF4F46E5),
                                       shape: BoxShape.circle,
                                     ),
                                   ),
                                 const SizedBox(width: 4),
                                 Text(
-                                  isRegistered
+                                  isEnded
+                                      ? 'Ended'
+                                      : isRegistered
                                       ? 'Registered'
                                       : isLive
                                       ? 'Live Now'
-                                      : isToday && !isEnded
+                                      : isToday
                                       ? 'Today'
-                                      : isEnded
-                                      ? 'Ended'
                                       : 'Upcoming',
                                   style: TextStyle(
-                                    color: isRegistered
+                                    color: isEnded
+                                        ? const Color(0xFF64748B)
+                                        : isRegistered
                                         ? const Color(0xFF059669)
                                         : isLive
                                         ? const Color(0xFFEF4444)
-                                        : isToday && !isEnded
+                                        : isToday
                                         ? const Color(0xFFD97706)
-                                        : isEnded
-                                        ? const Color(0xFF64748B)
-                                        : const Color(0xFF059669),
+                                        : const Color(0xFF4F46E5),
                                     fontSize: 10,
                                     fontWeight: FontWeight.w800,
                                   ),

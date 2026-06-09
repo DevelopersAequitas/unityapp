@@ -220,4 +220,30 @@ class EventService {
       };
     }
   }
+
+  /// Fetches all events (live, today, upcoming) for a specific circle.
+  ///
+  /// GET `/events/all?circle_id={circle_id}`
+  Future<Map<String, dynamic>> fetchCircleEvents(String circleId) async {
+    try {
+      final response = await _apiService.get(
+        '/events/all?circle_id=$circleId',
+        requiresAuth: true,
+      );
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        final Map<String, dynamic> decoded = jsonDecode(response.body);
+        return decoded;
+      } else {
+        final errorMsg = _apiService.extractErrorMessage(response);
+        return {'success': false, 'message': errorMsg};
+      }
+    } catch (e) {
+      debugPrint('EventService fetchCircleEvents error: $e');
+      return {
+        'success': false,
+        'message': 'Failed to fetch circle events: $e',
+      };
+    }
+  }
 }

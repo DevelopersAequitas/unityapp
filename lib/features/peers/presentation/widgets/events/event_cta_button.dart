@@ -29,6 +29,31 @@ class EventCTAButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final now = DateTime.now();
+    final isEnded = now.isAfter(event.endAt.toLocal());
+    
+    if (isEnded) {
+      return ElevatedButton(
+        onPressed: null,
+        style: ElevatedButton.styleFrom(
+          backgroundColor: const Color(0xFFF1F5F9),
+          disabledBackgroundColor: const Color(0xFFF1F5F9),
+          padding: const EdgeInsets.symmetric(vertical: 14),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+        ),
+        child: const Text(
+          'Event Ended',
+          style: TextStyle(
+            color: Color(0xFF94A3B8),
+            fontWeight: FontWeight.bold,
+            fontSize: 15,
+          ),
+        ),
+      );
+    }
+
     if (isRegisteringGlobal) {
       return ElevatedButton(
         onPressed: null,

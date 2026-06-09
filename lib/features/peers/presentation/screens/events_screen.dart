@@ -19,7 +19,6 @@ import 'package:unity/features/peers/presentation/bloc/events/event_state.dart';
 // Split widgets
 import 'package:unity/features/peers/presentation/widgets/events/event_loading_skeleton.dart';
 import 'package:unity/features/peers/presentation/widgets/events/event_category_row.dart';
-import 'package:unity/features/peers/presentation/widgets/events/event_dropdown_filters.dart';
 import 'package:unity/features/peers/presentation/widgets/events/event_card.dart';
 import 'package:unity/features/peers/presentation/screens/event_pass_screen.dart';
 import 'package:unity/features/peers/presentation/widgets/events/cross_circle_reason_dialog.dart';
@@ -41,10 +40,10 @@ class _EventsScreenState extends State<EventsScreen> {
   String _selectedCategory = 'All';
 
   // Drop-down filters
-  String _selectedFormat = 'All';
-  String _selectedOpenTo = 'All';
-  String _selectedDateRange = 'All';
-  String _selectedTopic = 'All';
+  final String _selectedFormat = 'All';
+  final String _selectedOpenTo = 'All';
+  final String _selectedDateRange = 'All';
+  final String _selectedTopic = 'All';
 
   final Set<String> _bookmarkedIds = {};
 
@@ -85,7 +84,7 @@ class _EventsScreenState extends State<EventsScreen> {
     final now = DateTime.now();
     final todayStart = DateTime(now.year, now.month, now.day);
 
-    // 1. Filter out past/ended occurrences (ended before the selected date range start)
+    // 1. Filter out past/ended occurrences (unless Completed category is selected)
     DateTime activeFilterStart = todayStart;
     if (_selectedDateRange == 'This Weekend') {
       final int weekday = now.weekday;
@@ -94,9 +93,13 @@ class _EventsScreenState extends State<EventsScreen> {
       activeFilterStart = DateTime(now.year, now.month, 1);
     }
 
-    final activeEvents = allEvents
-        .where((event) => !event.endAt.toLocal().isBefore(activeFilterStart))
-        .toList();
+    final activeEvents = allEvents.where((event) {
+      final isEnded = now.isAfter(event.endAt.toLocal());
+      if (_selectedCategory == 'Completed') {
+        return isEnded;
+      }
+      return !isEnded && !event.endAt.toLocal().isBefore(activeFilterStart);
+    }).toList();
 
     // 2. Apply standard user search & dropdown filters first
     final filteredOccurrences = activeEvents.where((event) {
@@ -120,7 +123,8 @@ class _EventsScreenState extends State<EventsScreen> {
         final isBookmarked = _bookmarkedIds.contains(event.occurrenceId);
         final isJoined = event.userRegistration != null;
         if (!isBookmarked && !isJoined) return false;
-      } else if (_selectedCategory != 'All') {
+      } else if (_selectedCategory != 'All' &&
+          _selectedCategory != 'Completed') {
         // Retrieve user profile location info
         final profileState = context.read<ProfileBloc>().state;
         String? userCity;
@@ -132,7 +136,7 @@ class _EventsScreenState extends State<EventsScreen> {
           userCountry = profileState.profile.country;
         }
 
-        String scope = 'National';
+        String scope = 'Circle';
         if (event.eventCategory != null && event.eventCategory!.isNotEmpty) {
           final cat = event.eventCategory!.trim().toLowerCase();
           if (cat == 'circle') {
@@ -146,81 +150,107 @@ class _EventsScreenState extends State<EventsScreen> {
           } else {
             scope = cat[0].toUpperCase() + cat.substring(1);
           }
-        } else if (event.circle != null || event.eventType == 'circle_meeting') {
-          scope = 'Circle';
-        } else if (event.location?.state != null &&
-            event.location!.state!.isNotEmpty) {
-          final st = event.location!.state!.toLowerCase();
-          if (st.contains('national') ||
-              st.contains('india') ||
-              st.contains('country')) {
-            scope = 'National';
+        } else {
+          // Infer scope from location details if category is null
+          if (event.location?.state != null &&
+              event.location!.state!.isNotEmpty) {
+            final st = event.location!.state!.toLowerCase();
+            if (st.contains('national') ||
+                st.contains('india') ||
+                st.contains('country')) {
+              scope = 'National';
+            } else {
+              scope = 'State';
+            }
           } else if (event.location?.city != null &&
               event.location!.city!.isNotEmpty) {
             scope = 'City';
+          } else if (event.circle != null ||
+              event.eventType == 'circle_meeting') {
+            scope = 'Circle';
           } else {
-            scope = 'State';
+            scope = 'National';
           }
-        } else if (event.location?.city != null &&
-            event.location!.city!.isNotEmpty) {
-          scope = 'City';
         }
 
         final selCat = _selectedCategory.toLowerCase();
-        
+
         final List<String> eventLocationParts = [];
-        if (event.locationText != null) eventLocationParts.add(event.locationText!);
-        if (event.location?.city != null) eventLocationParts.add(event.location!.city!);
-        if (event.location?.state != null) eventLocationParts.add(event.location!.state!);
-        if (event.location?.venueName != null) eventLocationParts.add(event.location!.venueName!);
-        if (event.location?.addressLine != null) eventLocationParts.add(event.location!.addressLine!);
-        if (event.location?.text != null) eventLocationParts.add(event.location!.text!);
-        
-        final combinedEventLocation = eventLocationParts.join(' ').trim().toLowerCase();
+        if (event.locationText != null) {
+          eventLocationParts.add(event.locationText!);
+        }
+        if (event.location?.city != null) {
+          eventLocationParts.add(event.location!.city!);
+        }
+        if (event.location?.state != null) {
+          eventLocationParts.add(event.location!.state!);
+        }
+        if (event.location?.venueName != null) {
+          eventLocationParts.add(event.location!.venueName!);
+        }
+        if (event.location?.addressLine != null) {
+          eventLocationParts.add(event.location!.addressLine!);
+        }
+        if (event.location?.text != null) {
+          eventLocationParts.add(event.location!.text!);
+        }
+
+        final combinedEventLocation = eventLocationParts
+            .join(' ')
+            .trim()
+            .toLowerCase();
 
         if (selCat == 'circle') {
           if (scope.toLowerCase() != 'circle') return false;
         } else if (selCat == 'city') {
           bool matchesCity = false;
-          if (userCity != null && userCity.isNotEmpty) {
+          if (userCity != null && userCity.trim().isNotEmpty) {
             final uc = userCity.trim().toLowerCase();
             if (combinedEventLocation.contains(uc)) {
               matchesCity = true;
             }
           }
-          if (userCity != null && userCity.isNotEmpty) {
+          if (userCity != null && userCity.trim().isNotEmpty) {
             if (!matchesCity) return false;
           } else {
-            if (scope.toLowerCase() != 'city') return false;
+            if (scope.toLowerCase() != 'city' &&
+                (event.location?.city == null || event.location!.city!.isEmpty)) {
+              return false;
+            }
           }
         } else if (selCat == 'state') {
           bool matchesState = false;
-          if (userState != null && userState.isNotEmpty) {
+          if (userState != null && userState.trim().isNotEmpty) {
             final us = userState.trim().toLowerCase();
             if (combinedEventLocation.contains(us)) {
               matchesState = true;
             }
           }
-          if (userState != null && userState.isNotEmpty) {
+          if (userState != null && userState.trim().isNotEmpty) {
             if (!matchesState) return false;
           } else {
-            if (scope.toLowerCase() != 'state') return false;
+            if (scope.toLowerCase() != 'state' &&
+                (event.location?.state == null ||
+                    event.location!.state!.isEmpty)) {
+              return false;
+            }
           }
         } else if (selCat == 'national') {
           bool matchesNational = false;
-          if (userCountry != null && userCountry.isNotEmpty) {
+          if (userCountry != null && userCountry.trim().isNotEmpty) {
             final uco = userCountry.trim().toLowerCase();
             if (combinedEventLocation.contains(uco) ||
                 combinedEventLocation.contains('india') ||
                 combinedEventLocation.contains('national')) {
               matchesNational = true;
             }
-          }
-          if (userCountry != null && userCountry.isNotEmpty) {
-            if (!matchesNational) return false;
           } else {
-            if (scope.toLowerCase() != 'national') return false;
+            matchesNational =
+                combinedEventLocation.contains('india') ||
+                combinedEventLocation.contains('national') ||
+                scope.toLowerCase() == 'national';
           }
+          if (!matchesNational) return false;
         } else {
           if (scope.toLowerCase() != selCat) return false;
         }
@@ -254,28 +284,50 @@ class _EventsScreenState extends State<EventsScreen> {
 
       if (_selectedDateRange != 'All') {
         final todayStart = DateTime(now.year, now.month, now.day);
-        final todayEnd = DateTime(now.year, now.month, now.day, 23, 59, 59, 999);
+        final todayEnd = DateTime(
+          now.year,
+          now.month,
+          now.day,
+          23,
+          59,
+          59,
+          999,
+        );
 
         switch (_selectedDateRange) {
           case 'Today':
-            if (event.startAt.isAfter(todayEnd) || event.endAt.isBefore(todayStart)) {
+            if (event.startAt.isAfter(todayEnd) ||
+                event.endAt.isBefore(todayStart)) {
               return false;
             }
             break;
           case 'This Weekend':
             final int weekday = now.weekday;
-            final DateTime saturdayStart = todayStart.add(Duration(days: 6 - weekday));
-            final DateTime sundayEnd = todayStart.add(Duration(days: 8 - weekday)).subtract(const Duration(milliseconds: 1));
-            if (event.startAt.isAfter(sundayEnd) || event.endAt.isBefore(saturdayStart)) {
+            final DateTime saturdayStart = todayStart.add(
+              Duration(days: 6 - weekday),
+            );
+            final DateTime sundayEnd = todayStart
+                .add(Duration(days: 8 - weekday))
+                .subtract(const Duration(milliseconds: 1));
+            if (event.startAt.isAfter(sundayEnd) ||
+                event.endAt.isBefore(saturdayStart)) {
               return false;
             }
             break;
           case 'This Month':
             final startOfMonth = DateTime(now.year, now.month, 1);
-            final endOfMonth = DateTime(now.year, now.month + 1, 1).subtract(const Duration(milliseconds: 1));
-            if (event.startAt.isAfter(endOfMonth) || event.endAt.isBefore(startOfMonth)) {
+            final endOfMonth = DateTime(
+              now.year,
+              now.month + 1,
+              1,
+            ).subtract(const Duration(milliseconds: 1));
+            if (event.startAt.isAfter(endOfMonth) ||
+                event.endAt.isBefore(startOfMonth)) {
               return false;
             }
+            break;
+          case 'Completed':
+            // Already handled at activeEvents level
             break;
         }
       }
@@ -349,7 +401,10 @@ class _EventsScreenState extends State<EventsScreen> {
                             return const EventLoadingSkeleton();
                           } else if (state is EventLoaded) {
                             final filtered = _getFilteredEvents(state.events);
-                            return _buildEventsList(filtered, state.isRegistering);
+                            return _buildEventsList(
+                              filtered,
+                              state.isRegistering,
+                            );
                           } else if (state is EventError) {
                             return _buildErrorState(state.message);
                           }

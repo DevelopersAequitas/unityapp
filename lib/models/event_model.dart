@@ -92,14 +92,9 @@ class EventModel {
   factory EventModel.fromJson(Map<String, dynamic> json) {
     DateTime parseDate(dynamic value) {
       if (value == null) return DateTime.now();
+      if (value is DateTime) return value.toLocal();
       try {
-        String str = value.toString();
-        if (str.endsWith('Z')) {
-          str = str.substring(0, str.length - 1);
-        } else {
-          str = str.replaceFirst(RegExp(r'[+-]\d\d:?\d\d$'), '');
-        }
-        return DateTime.parse(str);
+        return DateTime.parse(value.toString()).toLocal();
       } catch (_) {
         return DateTime.now();
       }

@@ -13,10 +13,13 @@ import 'package:intl/intl.dart';
 import 'package:http/http.dart' as http;
 import 'dart:io';
 import 'dart:ui' as ui;
+import 'dart:async';
 import 'package:flutter/rendering.dart';
 import 'package:gal/gal.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:unity/features/peers/presentation/bloc/events/event_bloc.dart';
+import 'package:unity/features/peers/presentation/bloc/events/event_event.dart';
 
 class EventPassScreen extends StatefulWidget {
   final EventModel event;
@@ -27,7 +30,7 @@ class EventPassScreen extends StatefulWidget {
   State<EventPassScreen> createState() => _EventPassScreenState();
 }
 
-class _EventPassScreenState extends State<EventPassScreen> {
+class _EventPassScreenState extends State<EventPassScreen> with WidgetsBindingObserver {
   final EventService _eventService = EventService();
   bool _isLoading = true;
   String? _errorMessage;
@@ -38,9 +41,12 @@ class _EventPassScreenState extends State<EventPassScreen> {
   bool _isSaving = false;
   bool _isSharing = false;
 
+  Timer? _pollingTimer;
+
   Future<String?> _capturePassImage() async {
     try {
-      final boundary = _passKey.currentContext?.findRenderObject() as RenderRepaintBoundary?;
+      final boundary =
+          _passKey.currentContext?.findRenderObject() as RenderRepaintBoundary?;
       if (boundary == null) return null;
 
       final image = await boundary.toImage(pixelRatio: 3.0);
@@ -49,7 +55,9 @@ class _EventPassScreenState extends State<EventPassScreen> {
 
       final buffer = byteData.buffer.asUint8List();
       final tempDir = await getTemporaryDirectory();
-      final file = await File('${tempDir.path}/event_pass_${widget.event.occurrenceId}.png').create();
+      final file = await File(
+        '${tempDir.path}/event_pass_${widget.event.occurrenceId}.png',
+      ).create();
       await file.writeAsBytes(buffer);
       return file.path;
     } catch (e) {
@@ -80,10 +88,7 @@ class _EventPassScreenState extends State<EventPassScreen> {
 
       await Gal.putImage(path);
       if (mounted) {
-        AppSnackBar.showSuccess(
-          context,
-          'Pass downloaded to Gallery!',
-        );
+        AppSnackBar.showSuccess(context, 'Pass downloaded to Gallery!');
       }
     } catch (e) {
       if (mounted) {
@@ -114,21 +119,18 @@ class _EventPassScreenState extends State<EventPassScreen> {
       }
 
       final eventTitle = widget.event.title;
-      final displayTime = _formatDateTimeString(_registrationData?['start_at']?.toString());
-      final shareText = 'Check out my Event Pass for "$eventTitle" on $displayTime!';
+      final displayTime = _formatDateTimeString(
+        _registrationData?['start_at']?.toString(),
+      );
+      final shareText =
+          'Check out my Event Pass for "$eventTitle" on $displayTime!';
 
       await SharePlus.instance.share(
-        ShareParams(
-          text: shareText,
-          files: [XFile(path)],
-        ),
+        ShareParams(text: shareText, files: [XFile(path)]),
       );
     } catch (e) {
       if (mounted) {
-        AppSnackBar.showError(
-          context,
-          'Failed to share pass: $e',
-        );
+        AppSnackBar.showError(context, 'Failed to share pass: $e');
       }
     } finally {
       if (mounted) {
@@ -142,7 +144,59 @@ class _EventPassScreenState extends State<EventPassScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _loadRegistrationDetails();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _pollingTimer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      // Instantly refresh when user navigates back to the app from browser/zoho payment link
+      _loadRegistrationDetails();
+    }
+  }
+
+  void _startPollingIfNeeded(String? status, String? registrationId) {
+    _pollingTimer?.cancel();
+    final lowerStatus = status?.toLowerCase() ?? '';
+    if (registrationId != null &&
+        (lowerStatus.contains('pending') ||
+         lowerStatus.contains('payment') ||
+         lowerStatus == 'requested')) {
+      _pollingTimer = Timer.periodic(const Duration(seconds: 4), (timer) async {
+        await _checkPaymentStatus(registrationId);
+      });
+    }
+  }
+
+  Future<void> _checkPaymentStatus(String registrationId) async {
+    try {
+      final result = await _eventService.checkPaymentStatus(registrationId);
+      if (result['success'] == true && result['data'] != null) {
+        final data = result['data'] as Map<String, dynamic>;
+        final newStatus = data['status']?.toString();
+        final newPaymentStatus = data['payment_status']?.toString();
+
+        if (newStatus?.toLowerCase() == 'registered' ||
+            newStatus?.toLowerCase() == 'confirmed' ||
+            newPaymentStatus?.toLowerCase() == 'paid') {
+          _pollingTimer?.cancel();
+          _loadRegistrationDetails();
+          if (mounted) {
+            context.read<EventBloc>().add(const FetchEventsEvent(forceRefresh: true));
+          }
+        }
+      }
+    } catch (e) {
+      debugPrint('Error checking payment status: $e');
+    }
   }
 
   Future<void> _loadRegistrationDetails() async {
@@ -153,15 +207,29 @@ class _EventPassScreenState extends State<EventPassScreen> {
       _svgContent = null;
     });
 
+    final regId = widget.event.userRegistration?.registrationId;
+    Map<String, dynamic>? paymentStatusData;
+
+    if (regId != null && regId.isNotEmpty) {
+      try {
+        final paymentResult = await _eventService.checkPaymentStatus(regId);
+        if (paymentResult['success'] == true && paymentResult['data'] != null) {
+          paymentStatusData = paymentResult['data'] as Map<String, dynamic>;
+        }
+      } catch (e) {
+        debugPrint('Error fetching payment status directly: $e');
+      }
+    }
+
     try {
       final result = await _eventService.fetchMyRegistrations();
       if (!mounted) return;
 
+      Map<String, dynamic>? match;
       if (result['success'] == true && result['data'] != null) {
         final data = result['data'] as Map<String, dynamic>;
         final items = data['items'] as List<dynamic>? ?? [];
 
-        Map<String, dynamic>? match;
         for (var item in items) {
           if (item is Map<String, dynamic>) {
             final occurrenceId = item['occurrence_id']?.toString();
@@ -173,46 +241,89 @@ class _EventPassScreenState extends State<EventPassScreen> {
             }
           }
         }
-
-        String? svgString;
-        if (match != null) {
-          final qrCodeUrl = match['qr_code_url']?.toString() ?? '';
-          if (qrCodeUrl.toLowerCase().contains('.svg')) {
-            try {
-              final response = await http.get(Uri.parse(qrCodeUrl));
-              if (response.statusCode == 200) {
-                // Strip metadata tags to completely prevent unhandled element <metadata/> warnings
-                svgString = response.body
-                    .replaceAll(
-                      RegExp(r'<metadata[^>]*>[\s\S]*?<\/metadata>'),
-                      '',
-                    )
-                    .replaceAll(RegExp(r'<metadata\s*/?>'), '');
-              }
-            } catch (e) {
-              debugPrint('Error loading SVG contents: $e');
-            }
-          }
-        }
-
-        setState(() {
-          _registrationData = match;
-          _svgContent = svgString;
-          _isLoading = false;
-        });
-      } else {
-        setState(() {
-          _errorMessage =
-              result['message'] ?? 'Failed to load registration details.';
-          _isLoading = false;
-        });
       }
-    } catch (e) {
-      if (!mounted) return;
+
+      final Map<String, dynamic> combined = {};
+      if (match != null) {
+        combined.addAll(match);
+      }
+      if (paymentStatusData != null) {
+        // Overlay real-time payment status details
+        combined['status'] = paymentStatusData['status'] ?? combined['status'];
+        combined['payment_status'] = paymentStatusData['payment_status'] ?? combined['payment_status'];
+        combined['qr_code_url'] = paymentStatusData['qr_code_url'] ?? combined['qr_code_url'];
+        combined['registration_id'] = paymentStatusData['registration_id'] ?? combined['registration_id'];
+      }
+
+      final effectiveQrUrl = combined['qr_code_url']?.toString() ??
+          widget.event.userRegistration?.qrCodeUrl ??
+          '';
+
+      String? svgString;
+      if (effectiveQrUrl.isNotEmpty &&
+          effectiveQrUrl.toLowerCase().contains('.svg')) {
+        try {
+          final response = await http.get(Uri.parse(effectiveQrUrl));
+          if (response.statusCode == 200) {
+            svgString = response.body
+                .replaceAll(
+                  RegExp(r'<metadata[^>]*>[\s\S]*?<\/metadata>'),
+                  '',
+                )
+                .replaceAll(RegExp(r'<metadata\s*/?>'), '');
+          }
+        } catch (e) {
+          debugPrint('Error loading SVG contents: $e');
+        }
+      }
+
       setState(() {
-        _errorMessage = 'An error occurred while loading your pass.';
+        _registrationData = combined.isNotEmpty ? combined : null;
+        _svgContent = svgString;
         _isLoading = false;
       });
+
+      final effectiveRegId = combined['registration_id']?.toString() ?? regId;
+      final currentStatus = combined['status']?.toString() ??
+          widget.event.userRegistration?.status;
+      _startPollingIfNeeded(currentStatus, effectiveRegId);
+    } catch (e) {
+      if (!mounted) return;
+      final Map<String, dynamic> combined = {};
+      if (paymentStatusData != null) {
+        combined.addAll(paymentStatusData);
+      }
+      final effectiveQrUrl = combined['qr_code_url']?.toString() ??
+          widget.event.userRegistration?.qrCodeUrl ??
+          '';
+      String? svgString;
+      if (effectiveQrUrl.isNotEmpty &&
+          effectiveQrUrl.toLowerCase().contains('.svg')) {
+        try {
+          final response = await http.get(Uri.parse(effectiveQrUrl));
+          if (response.statusCode == 200) {
+            svgString = response.body
+                .replaceAll(
+                  RegExp(r'<metadata[^>]*>[\s\S]*?<\/metadata>'),
+                  '',
+                )
+                .replaceAll(RegExp(r'<metadata\s*/?>'), '');
+          }
+        } catch (err) {
+          debugPrint('Error loading fallback SVG contents: $err');
+        }
+      }
+
+      setState(() {
+        _registrationData = combined.isNotEmpty ? combined : null;
+        _svgContent = svgString;
+        _isLoading = false;
+      });
+
+      final effectiveRegId = combined['registration_id']?.toString() ?? regId;
+      final currentStatus = combined['status']?.toString() ??
+          widget.event.userRegistration?.status;
+      _startPollingIfNeeded(currentStatus, effectiveRegId);
     }
   }
 
@@ -233,8 +344,14 @@ class _EventPassScreenState extends State<EventPassScreen> {
         widget.event.userRegistration?.registrationId ??
         'PG-${widget.event.occurrenceId.substring(0, 8).toUpperCase()}';
 
-    final qrCodeUrl = _registrationData?['qr_code_url']?.toString() ?? '';
-    final status = _registrationData?['status']?.toString() ?? 'registered';
+    final qrCodeUrl =
+        _registrationData?['qr_code_url']?.toString() ??
+        widget.event.userRegistration?.qrCodeUrl ??
+        '';
+    final status =
+        _registrationData?['status']?.toString() ??
+        widget.event.userRegistration?.status ??
+        'registered';
     final isConfirmed =
         status.toLowerCase() == 'registered' ||
         status.toLowerCase() == 'confirmed';
@@ -242,11 +359,12 @@ class _EventPassScreenState extends State<EventPassScreen> {
     final displayLocation =
         _registrationData?['location_text']?.toString() ??
         widget.event.location?.venueName ??
-        widget.event.location?.city ??
+        widget.event.location?.text ??
         'Circle Conclave';
 
     final displayTime = _formatDateTimeString(
-      _registrationData?['start_at']?.toString(),
+      _registrationData?['start_at']?.toString() ??
+          widget.event.startAt.toIso8601String(),
     );
     final attendeeType =
         _registrationData?['attendee_type']?.toString() ?? 'member';
@@ -385,192 +503,197 @@ class _EventPassScreenState extends State<EventPassScreen> {
                             ),
                           ],
                         ),
-                      child: Column(
-                        children: [
-                          Text(
-                            _registrationData?['title']?.toString() ??
-                                widget.event.title,
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(
-                              color: Color(0xFF0F172A),
-                              fontSize: 20,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          const SizedBox(height: 16),
-
-                          // DateTime & Location
-                          Text.rich(
-                            TextSpan(
-                              children: [
-                                const WidgetSpan(
-                                  alignment: PlaceholderAlignment.middle,
-                                  child: Icon(
-                                    Iconsax.calendar5,
-                                    color: Color(0xFF64748B),
-                                    size: 16,
-                                  ),
-                                ),
-                                const WidgetSpan(child: SizedBox(width: 8)),
-                                TextSpan(
-                                  text: displayTime,
-                                  style: const TextStyle(
-                                    color: Color(0xFF475569),
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                                ),
-                              ],
-                            ),
-                            textAlign: TextAlign.center,
-                          ),
-                          const SizedBox(height: 8),
-                          Text.rich(
-                            TextSpan(
-                              children: [
-                                const WidgetSpan(
-                                  alignment: PlaceholderAlignment.middle,
-                                  child: Icon(
-                                    Iconsax.location5,
-                                    color: Color(0xFF64748B),
-                                    size: 16,
-                                  ),
-                                ),
-                                const WidgetSpan(child: SizedBox(width: 8)),
-                                TextSpan(
-                                  text: displayLocation,
-                                  style: const TextStyle(
-                                    color: Color(0xFF475569),
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                                ),
-                              ],
-                            ),
-                            textAlign: TextAlign.center,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          const SizedBox(height: 24),
-
-                          // QR Container
-                          Container(
-                            padding: const EdgeInsets.all(24),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFF8FAFF),
-                              borderRadius: BorderRadius.circular(24),
-                              border: Border.all(
-                                color: const Color(0xFFEEF2FF),
+                        child: Column(
+                          children: [
+                            Text(
+                              _registrationData?['title']?.toString() ??
+                                  widget.event.title,
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                color: Color(0xFF0F172A),
+                                fontSize: 20,
+                                fontWeight: FontWeight.bold,
                               ),
                             ),
-                            child: Center(
-                              child: _buildQRCodeWidget(
-                                qrCodeUrl,
-                                registrationId,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 24),
+                            const SizedBox(height: 16),
 
-                          // Booking ID Card
-                          Container(
-                            width: double.infinity,
-                            padding: const EdgeInsets.symmetric(vertical: 16),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFF8FAFF),
-                              borderRadius: BorderRadius.circular(16),
-                            ),
-                            child: Column(
-                              children: [
-                                const Text(
-                                  'Booking ID',
-                                  style: TextStyle(
-                                    color: Color(0xFF64748B),
-                                    fontSize: 13,
+                            // DateTime & Location
+                            Text.rich(
+                              TextSpan(
+                                children: [
+                                  const WidgetSpan(
+                                    alignment: PlaceholderAlignment.middle,
+                                    child: Icon(
+                                      Iconsax.calendar5,
+                                      color: Color(0xFF64748B),
+                                      size: 16,
+                                    ),
                                   ),
+                                  const WidgetSpan(child: SizedBox(width: 8)),
+                                  TextSpan(
+                                    text: displayTime,
+                                    style: const TextStyle(
+                                      color: Color(0xFF475569),
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              textAlign: TextAlign.center,
+                            ),
+                            const SizedBox(height: 8),
+                            Text.rich(
+                              TextSpan(
+                                children: [
+                                  const WidgetSpan(
+                                    alignment: PlaceholderAlignment.middle,
+                                    child: Icon(
+                                      Iconsax.location5,
+                                      color: Color(0xFF64748B),
+                                      size: 16,
+                                    ),
+                                  ),
+                                  const WidgetSpan(child: SizedBox(width: 8)),
+                                  TextSpan(
+                                    text: displayLocation,
+                                    style: const TextStyle(
+                                      color: Color(0xFF475569),
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              textAlign: TextAlign.center,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            const SizedBox(height: 24),
+
+                            // QR Container
+                            Container(
+                              padding: const EdgeInsets.all(24),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFF8FAFF),
+                                borderRadius: BorderRadius.circular(24),
+                                border: Border.all(
+                                  color: const Color(0xFFEEF2FF),
                                 ),
-                                const SizedBox(height: 4),
-                                SelectableText(
+                              ),
+                              child: Center(
+                                child: _buildQRCodeWidget(
+                                  qrCodeUrl,
                                   registrationId,
-                                  style: const TextStyle(
-                                    color: Color(0xFF0F172A),
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 16,
-                                    letterSpacing: 0.5,
-                                  ),
                                 ),
-                              ],
+                              ),
                             ),
-                          ),
-                          const SizedBox(height: 16),
+                            const SizedBox(height: 24),
 
-                          // Member Pass Profile Banner
-                          BlocBuilder<ProfileBloc, ProfileState>(
-                            builder: (context, state) {
-                              String initials = 'PK';
-                              String name = 'Unity Member';
-                              if (state is ProfileSuccess) {
-                                name = state.profile.fullName;
-                                final parts = name.trim().split(RegExp(r'\s+'));
-                                initials = parts.length > 1
-                                    ? (parts[0][0] + parts[parts.length - 1][0])
-                                          .toUpperCase()
-                                    : parts[0][0].toUpperCase();
-                              }
+                            // Booking ID Card
+                            Container(
+                              width: double.infinity,
+                              padding: const EdgeInsets.symmetric(vertical: 16),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFF8FAFF),
+                                borderRadius: BorderRadius.circular(16),
+                              ),
+                              child: Column(
+                                children: [
+                                  const Text(
+                                    'Booking ID',
+                                    style: TextStyle(
+                                      color: Color(0xFF64748B),
+                                      fontSize: 13,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  SelectableText(
+                                    registrationId,
+                                    style: const TextStyle(
+                                      color: Color(0xFF0F172A),
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 16,
+                                      letterSpacing: 0.5,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: 16),
 
-                              return Container(
-                                padding: const EdgeInsets.all(12),
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFFF5F3FF),
-                                  borderRadius: BorderRadius.circular(16),
-                                ),
-                                child: Row(
-                                  children: [
-                                    CircleAvatar(
-                                      radius: 20,
-                                      backgroundColor: const Color(0xFF6366F1),
-                                      child: Text(
-                                        initials,
-                                        style: const TextStyle(
-                                          color: Colors.white,
-                                          fontWeight: FontWeight.bold,
-                                          fontSize: 13,
+                            // Member Pass Profile Banner
+                            BlocBuilder<ProfileBloc, ProfileState>(
+                              builder: (context, state) {
+                                String initials = 'PK';
+                                String name = 'Unity Member';
+                                if (state is ProfileSuccess) {
+                                  name = state.profile.fullName;
+                                  final parts = name.trim().split(
+                                    RegExp(r'\s+'),
+                                  );
+                                  initials = parts.length > 1
+                                      ? (parts[0][0] +
+                                                parts[parts.length - 1][0])
+                                            .toUpperCase()
+                                      : parts[0][0].toUpperCase();
+                                }
+
+                                return Container(
+                                  padding: const EdgeInsets.all(12),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFF5F3FF),
+                                    borderRadius: BorderRadius.circular(16),
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      CircleAvatar(
+                                        radius: 20,
+                                        backgroundColor: const Color(
+                                          0xFF6366F1,
+                                        ),
+                                        child: Text(
+                                          initials,
+                                          style: const TextStyle(
+                                            color: Colors.white,
+                                            fontWeight: FontWeight.bold,
+                                            fontSize: 13,
+                                          ),
                                         ),
                                       ),
-                                    ),
-                                    const SizedBox(width: 12),
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          Text(
-                                            '${attendeeType.toUpperCase()} PASS',
-                                            style: const TextStyle(
-                                              color: Color(0xFF1E1B4B),
-                                              fontWeight: FontWeight.bold,
-                                              fontSize: 14,
+                                      const SizedBox(width: 12),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              '${attendeeType.toUpperCase()} PASS',
+                                              style: const TextStyle(
+                                                color: Color(0xFF1E1B4B),
+                                                fontWeight: FontWeight.bold,
+                                                fontSize: 14,
+                                              ),
                                             ),
-                                          ),
-                                          Text(
-                                            name,
-                                            style: const TextStyle(
-                                              color: Color(0xFF4F46E5),
-                                              fontSize: 12,
+                                            Text(
+                                              name,
+                                              style: const TextStyle(
+                                                color: Color(0xFF4F46E5),
+                                                fontSize: 12,
+                                              ),
                                             ),
-                                          ),
-                                        ],
+                                          ],
+                                        ),
                                       ),
-                                    ),
-                                  ],
-                                ),
-                              );
-                            },
-                          ),
-                        ],
+                                    ],
+                                  ),
+                                );
+                              },
+                            ),
+                          ],
+                        ),
                       ),
                     ),
-                  ),
                     const SizedBox(height: 24),
 
                     // Action Buttons
@@ -578,7 +701,9 @@ class _EventPassScreenState extends State<EventPassScreen> {
                       children: [
                         Expanded(
                           child: ElevatedButton.icon(
-                            onPressed: (_isSaving || _isSharing) ? null : _downloadPass,
+                            onPressed: (_isSaving || _isSharing)
+                                ? null
+                                : _downloadPass,
                             icon: _isSaving
                                 ? const SizedBox(
                                     width: 18,
@@ -616,7 +741,9 @@ class _EventPassScreenState extends State<EventPassScreen> {
                         const SizedBox(width: 16),
                         Expanded(
                           child: ElevatedButton.icon(
-                            onPressed: (_isSaving || _isSharing) ? null : _sharePass,
+                            onPressed: (_isSaving || _isSharing)
+                                ? null
+                                : _sharePass,
                             icon: _isSharing
                                 ? const SizedBox(
                                     width: 18,
