@@ -242,11 +242,15 @@ class PushNotificationService {
     const AndroidInitializationSettings initializationSettingsAndroid =
         AndroidInitializationSettings('@mipmap/ic_launcher');
     
+    // iOS: Request permissions for local notifications
     const DarwinInitializationSettings initializationSettingsIOS =
         DarwinInitializationSettings(
-      requestAlertPermission: false,
-      requestBadgePermission: false,
-      requestSoundPermission: false,
+      requestAlertPermission: true,
+      requestBadgePermission: true,
+      requestSoundPermission: true,
+      defaultPresentAlert: true,
+      defaultPresentBadge: true,
+      defaultPresentSound: true,
     );
 
     const InitializationSettings initializationSettings = InitializationSettings(
@@ -268,6 +272,25 @@ class PushNotificationService {
         }
       },
     );
+
+    // Create Android notification channel with high importance
+    if (Platform.isAndroid) {
+      final AndroidFlutterLocalNotificationsPlugin? androidImplementation =
+          _localNotificationsPlugin.resolvePlatformSpecificImplementation<
+              AndroidFlutterLocalNotificationsPlugin>();
+      
+      await androidImplementation?.createNotificationChannel(
+        const AndroidNotificationChannel(
+          'high_importance_channel',
+          'High Importance Notifications',
+          description: 'Used for foreground notifications',
+          importance: Importance.max,
+          enableVibration: true,
+          playSound: true,
+          showBadge: true,
+        ),
+      );
+    }
 
     // 1.3. Set foreground presentation options (primarily for iOS)
     await _messaging.setForegroundNotificationPresentationOptions(
@@ -317,7 +340,7 @@ class PushNotificationService {
       // Show Real System Notification (Local)
       if (title != null && body != null) {
         
-        const AndroidNotificationDetails androidDetails =
+        final AndroidNotificationDetails androidDetails =
             AndroidNotificationDetails(
           'high_importance_channel',
           'High Importance Notifications',
@@ -325,18 +348,34 @@ class PushNotificationService {
           importance: Importance.max,
           priority: Priority.high,
           showWhen: true,
+          enableVibration: true,
+          playSound: true,
+          ticker: title,
         );
 
-        const NotificationDetails platformDetails =
-            NotificationDetails(android: androidDetails, iOS: DarwinNotificationDetails());
-
-        _localNotificationsPlugin.show(
-          id: message.hashCode,
-          title: title,
-          body: body,
-          notificationDetails: platformDetails,
-          payload: jsonEncode(message.data),
+        const DarwinNotificationDetails iosDetails = DarwinNotificationDetails(
+          presentAlert: true,
+          presentBadge: true,
+          presentSound: true,
+          sound: 'default',
+          badgeNumber: 1,
         );
+
+        final NotificationDetails platformDetails =
+            NotificationDetails(android: androidDetails, iOS: iosDetails);
+
+        try {
+          _localNotificationsPlugin.show(
+            id: message.hashCode,
+            title: title,
+            body: body,
+            notificationDetails: platformDetails,
+            payload: jsonEncode(message.data),
+          );
+          debugPrint('[FCM-Local] Foreground notification shown: $title');
+        } catch (e) {
+          debugPrint('[FCM-Local] Error showing notification: $e');
+        }
       }
 
       // Emit event for real-time count updates
