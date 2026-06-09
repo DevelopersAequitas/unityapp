@@ -43,7 +43,6 @@ class DefaultFirebaseOptions {
     }
   }
 
-
   static const FirebaseOptions android = FirebaseOptions(
     apiKey: 'AIzaSyAA9_nl067JKS7Nbj4nDoJ07Xv5Pc3jb3g',
     appId: '1:1064828045029:android:3d0d09474281ec8542f60c',
