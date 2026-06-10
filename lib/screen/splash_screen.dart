@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'dart:io';
 
 import 'package:unity/bloc/auth/auth_bloc.dart';
 import 'package:unity/bloc/auth/auth_event.dart';
@@ -54,9 +55,19 @@ class _SplashScreenState extends State<SplashScreen> {
     try {
       await AccessControlService.loadFromStorage();
       _preloadChatCache();
-      PushNotificationService.instance.init();
-      // Ensure push token is regenerated and sent to backend on every launch
-      PushNotificationService.instance.sendTokenToBackendIfLoggedIn();
+      
+      // Initialize FCM service - this registers all listeners
+      await PushNotificationService.instance.init();
+      
+      // On iOS, ensure notification handlers are set up BEFORE token regeneration
+      // This is critical for handling app-launched-by-notification scenarios
+      if (Platform.isIOS) {
+        debugPrint('[SplashScreen] iOS: Waiting 500ms for notification handlers to be ready...');
+        await Future.delayed(const Duration(milliseconds: 500));
+      }
+      
+      // Note: Token regeneration is now handled by AuthBloc._onAuthLoggedIn()
+      // when the user is logged in, to avoid duplicate calls
       
       // Pre-warm the members cache early in the background (non-blocking)
       MembersCacheService.instance.preWarm();

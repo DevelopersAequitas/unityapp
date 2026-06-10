@@ -28,23 +28,38 @@ class NotificationNavigationService {
 
   /// Call this once from [PushNotificationService.init] after the widget tree
   /// is ready (i.e. after the navigator key is attached).
+  /// 
+  /// On iOS, this handles both cold-start (app launched with notification) 
+  /// and background (app resumed with notification) scenarios.
   void setupInteractiveMessageHandlers() {
     // 1. App opened from terminated state by tapping a notification.
+    // On iOS, this is critical - must check immediately on app launch.
     FirebaseMessaging.instance.getInitialMessage().then((message) {
       if (message != null) {
-        debugPrint('[FCM-Nav] App launched from terminated via notification.');
-        // Small delay to let the navigator settle after splash → main layout.
-        Future.delayed(const Duration(milliseconds: 1500), () {
+        debugPrint('[FCM-Nav] ✅ App launched from terminated via notification.');
+        debugPrint('[FCM-Nav] Initial message data: ${message.data}');
+        // Longer delay for iOS to ensure navigator is fully settled after splash → main layout.
+        Future.delayed(const Duration(milliseconds: 2000), () {
           _handleMessage(message);
         });
+      } else {
+        debugPrint('[FCM-Nav] No initial message found (app was not launched via notification)');
       }
+    }).catchError((e) {
+      debugPrint('[FCM-Nav] Error handling initial message: $e');
     });
 
     // 2. App resumed from background by tapping a notification.
-    FirebaseMessaging.onMessageOpenedApp.listen((RemoteMessage message) {
-      debugPrint('[FCM-Nav] App resumed from background via notification.');
-      _handleMessage(message);
-    });
+    FirebaseMessaging.onMessageOpenedApp.listen(
+      (RemoteMessage message) {
+        debugPrint('[FCM-Nav] ✅ App resumed from background via notification.');
+        debugPrint('[FCM-Nav] Message data: ${message.data}');
+        _handleMessage(message);
+      },
+      onError: (e) {
+        debugPrint('[FCM-Nav] Error in onMessageOpenedApp listener: $e');
+      },
+    );
   }
 
   /// Public method to handle navigation based on a data map.
@@ -60,14 +75,27 @@ class NotificationNavigationService {
   }
 
   void _processData(Map<String, dynamic> data) {
-    debugPrint('[FCM-Nav] Notification data payload: $data');
+    debugPrint('[FCM-Nav] Processing notification data: $data');
 
     final navigator = rootNavigatorKey.currentState;
     if (navigator == null) {
-      debugPrint('[FCM-Nav] Navigator not available yet, skipping.');
+      debugPrint('[FCM-Nav] ⚠️ Navigator not available yet. This may indicate the app was launched via notification.');
+      debugPrint('[FCM-Nav] Retrying navigator in 500ms...');
+      Future.delayed(const Duration(milliseconds: 500), () {
+        final retryNavigator = rootNavigatorKey.currentState;
+        if (retryNavigator != null) {
+          _processDataWithNavigator(retryNavigator, data);
+        } else {
+          debugPrint('[FCM-Nav] ❌ Navigator still not available after retry.');
+        }
+      });
       return;
     }
+    
+    _processDataWithNavigator(navigator, data);
+  }
 
+  void _processDataWithNavigator(NavigatorState navigator, Map<String, dynamic> data) {
     // --- Determine notification type from data payload ---
     // The backend typically sends one or more of these keys:
     //   type, notification_type, activity_type, notifiable_type
@@ -79,6 +107,9 @@ class NotificationNavigationService {
     final notifiableType = (data['notifiable_type'] ?? '')
         .toString()
         .toLowerCase();
+
+    debugPrint('[FCM-Nav] Notification types - type: $type, notificationType: $notificationType, '
+        'activityType: $activityType, notifiableType: $notifiableType');
 
     // Helper to check if any field contains a keyword.
     bool anyContains(String keyword) =>

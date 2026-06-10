@@ -139,33 +139,68 @@ class PushNotificationService {
 
   /// Sends a FRESH FCM token to the backend if the user is logged in.
   /// Force generates a new token on every call as requested.
+  /// On iOS, ensures APNS token is available first.
   Future<void> sendTokenToBackendIfLoggedIn() async {
     final authToken = await _authStorage.getToken();
-    if (authToken == null || authToken.isEmpty) return;
-    if (_isRegenerating) return; // Prevent recursive calls
+    if (authToken == null || authToken.isEmpty) {
+      debugPrint('[FCM] Not logged in - skipping token regeneration');
+      return;
+    }
+    if (_isRegenerating) {
+      debugPrint('[FCM] Already regenerating - skipping duplicate request');
+      return;
+    }
     
     _isRegenerating = true;
     try {
       debugPrint('[FCM] Starting forced token regeneration...');
       
+      // On iOS, ensure APNS token is available BEFORE attempting FCM token
+      if (Platform.isIOS) {
+        await _ensureAPNSTokenAvailable();
+      }
+      
       // 1. Force generate a new token by deleting the current one
       try {
         await _messaging.deleteToken();
         debugPrint('[FCM] Current token deleted to force regeneration.');
-        // Small delay to ensure internal cleanup is complete
-        await Future.delayed(const Duration(milliseconds: 500));
+        // Longer delay for iOS to ensure internal cleanup
+        await Future.delayed(Duration(milliseconds: Platform.isIOS ? 1000 : 500));
       } catch (e) {
         debugPrint('[FCM] Note: deleteToken failed: $e');
       }
 
-      // 2. Obtain the new token
-      final fcmToken = await _messaging.getToken();
-      if (fcmToken == null || fcmToken.isEmpty) {
-        debugPrint('[FCM] Failed to obtain new FCM token.');
-        return;
+      // 2. Obtain the new token with retry logic for iOS
+      String? fcmToken;
+      int tokenAttempts = 0;
+      const maxTokenAttempts = 3;
+      
+      while (tokenAttempts < maxTokenAttempts && (fcmToken == null || fcmToken.isEmpty)) {
+        try {
+          fcmToken = await _messaging.getToken();
+          if (fcmToken != null && fcmToken.isNotEmpty) {
+            debugPrint('[FCM] ✅ New token generated (attempt ${tokenAttempts + 1}): $fcmToken');
+            break;
+          } else {
+            tokenAttempts++;
+            if (tokenAttempts < maxTokenAttempts) {
+              debugPrint('[FCM] Token is empty, retrying... (${tokenAttempts}/$maxTokenAttempts)');
+              await Future.delayed(Duration(milliseconds: 500 * tokenAttempts));
+            }
+          }
+        } catch (e) {
+          tokenAttempts++;
+          debugPrint('[FCM] Error getting FCM token (attempt ${tokenAttempts}): $e');
+          if (tokenAttempts < maxTokenAttempts) {
+            await Future.delayed(Duration(milliseconds: 500 * tokenAttempts));
+          }
+        }
       }
       
-      debugPrint('[FCM] New token generated: $fcmToken');
+      if (fcmToken == null || fcmToken.isEmpty) {
+        debugPrint('❌ [FCM] Failed to obtain new FCM token after $maxTokenAttempts attempts.');
+        return;
+      }
       
       // 3. Send to both backend endpoints
       await _sendTokenToBackend(fcmToken);
@@ -175,7 +210,10 @@ class PushNotificationService {
       // Fallback: Try sending whatever token is currently available
       try {
         final currentToken = await _messaging.getToken();
-        if (currentToken != null) await _sendTokenToBackend(currentToken);
+        if (currentToken != null && currentToken.isNotEmpty) {
+          debugPrint('[FCM] Falling back to current token: $currentToken');
+          await _sendTokenToBackend(currentToken);
+        }
       } catch (_) {}
     } finally {
       _isRegenerating = false;
@@ -183,33 +221,40 @@ class PushNotificationService {
   }
 
   /// Ensures APNS token is available on iOS before getting FCM token.
-  /// Retries up to 5 times with exponential backoff if unavailable.
+  /// Retries up to 10 times with exponential backoff if unavailable.
+  /// This is critical for iOS push notifications to work properly.
   Future<void> _ensureAPNSTokenAvailable() async {
     if (!Platform.isIOS) return;
 
     int attempts = 0;
-    const maxAttempts = 5;
+    const maxAttempts = 10; // Increased from 5 to 10 for iOS reliability
 
     while (attempts < maxAttempts) {
       try {
         final apnsToken = await _messaging.getAPNSToken();
         if (apnsToken != null && apnsToken.isNotEmpty) {
-          debugPrint('[FCM] APNS token obtained: $apnsToken');
+          debugPrint('[FCM] ✅ APNS token obtained: $apnsToken');
           return;
+        } else {
+          debugPrint('[FCM] APNS token is null or empty (attempt ${attempts + 1}/$maxAttempts)');
         }
       } catch (e) {
-        debugPrint('[FCM] Error getting APNS token: $e');
+        debugPrint('[FCM] ⚠️ Error getting APNS token: $e');
       }
 
       attempts++;
       if (attempts < maxAttempts) {
-        final delayMs = 500 * (1 << (attempts - 1)); // exponential backoff
-        debugPrint('[FCM] Retrying APNS token (attempt $attempts/$maxAttempts) after ${delayMs}ms');
+        // Exponential backoff with longer delays for iOS reliability
+        // Starts at 300ms, increases exponentially: 300, 600, 1200, 2400, etc.
+        final delayMs = 300 * (1 << attempts); // 300 * 2^attempts
+        debugPrint('[FCM] Retrying APNS token (attempt ${attempts}/$maxAttempts) after ${delayMs}ms');
         await Future.delayed(Duration(milliseconds: delayMs));
       }
     }
 
-    debugPrint('[FCM] Warning: Could not obtain APNS token after $maxAttempts attempts');
+    debugPrint('[FCM] ⚠️ Could not obtain APNS token after $maxAttempts attempts. '
+        'Notifications may not work on iOS until app restart or manual trigger.');
+    // Don't throw - proceed anyway, FCM will retry internally
   }
 
   /// Initializes FCM on the Dart side.
