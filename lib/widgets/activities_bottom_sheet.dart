@@ -316,7 +316,7 @@ const List<_ActivityDefinition> _activities = [
   ),
   _ActivityDefinition(
     icon: Icons.handshake_outlined,
-    title: 'Log Collaboration',
+    title: 'Apply Collaboration',
     gradientColors: [AppColor.primary, AppColor.primaryLight],
     screen: FindBuildCollaborationsScreen(),
     refreshCoins: false,

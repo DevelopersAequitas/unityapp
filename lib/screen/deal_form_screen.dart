@@ -21,6 +21,7 @@ import 'package:unity/features/profile/presentation/bloc/profile_bloc.dart';
 import 'package:unity/features/profile/presentation/bloc/profile_event.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:http/http.dart' as http;
+import 'package:unity/widgets/form_discard_barrier.dart';
 
 class DealFormScreen extends StatefulWidget {
   const DealFormScreen({super.key});
@@ -434,9 +435,15 @@ class _DealFormScreenState extends State<DealFormScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.grey.shade100,
-      appBar: SharedAppBar(elevation: 0, titleText: 'Add Business Deal'),
+    return FormDiscardBarrier(
+      hasUnsavedChanges: () => _dealAmountController.text.trim().isNotEmpty ||
+          _commentController.text.trim().isNotEmpty ||
+          _selectedDate != null ||
+          _selectedToUserId != null ||
+          _selectedBusinessType != null,
+      child: Scaffold(
+        backgroundColor: Colors.grey.shade100,
+        appBar: SharedAppBar(elevation: 0, titleText: 'Add Business Deal'),
 
       body: Form(
         key: _formKey,
@@ -545,8 +552,9 @@ class _DealFormScreenState extends State<DealFormScreen> {
           ),
         ),
       ),
-    );
-  }
+    ),
+  );
+}
 
   String _toTitleCase(String text) {
     if (text.isEmpty) return text;

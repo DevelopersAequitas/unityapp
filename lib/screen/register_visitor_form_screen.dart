@@ -8,6 +8,7 @@ import 'package:unity/screen/register_visitor_history_screen.dart';
 import 'package:unity/services/register_visitor_history_storage.dart';
 import 'package:intl/intl.dart';
 import 'package:unity/shared_widgets/shared_app_bar.dart';
+import 'package:unity/widgets/form_discard_barrier.dart';
 
 /// Register A Visitor form – same design as Recommend A Peer (no numbers in titles).
 /// Submits to https://peersunity.com/api/v1/forms/register-visitor
@@ -150,8 +151,17 @@ class _RegisterVisitorFormScreenState extends State<RegisterVisitorFormScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColor.backgroundLight,
+    return FormDiscardBarrier(
+      hasUnsavedChanges: () => _eventNameController.text.trim().isNotEmpty ||
+          _visitorFullNameController.text.trim().isNotEmpty ||
+          _visitorMobileController.text.trim().isNotEmpty ||
+          _visitorEmailController.text.trim().isNotEmpty ||
+          _visitorCityController.text.trim().isNotEmpty ||
+          _visitorBusinessController.text.trim().isNotEmpty ||
+          _noteController.text.trim().isNotEmpty ||
+          _eventDate != null,
+      child: Scaffold(
+        backgroundColor: AppColor.backgroundLight,
       appBar: SharedAppBar(
         title: Text('Register A Visitor'),
 
@@ -446,6 +456,7 @@ class _RegisterVisitorFormScreenState extends State<RegisterVisitorFormScreen> {
       //     }
       //   },
       // ),
+      ),
     );
   }
 

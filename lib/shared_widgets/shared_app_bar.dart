@@ -108,7 +108,7 @@ class SharedAppBar extends StatelessWidget implements PreferredSizeWidget {
           (canShowBack && automaticallyImplyLeading && Navigator.canPop(context)
               ? PlatformBackButton(
                   color: contentColor,
-                  onPressed: () => Navigator.pop(context),
+                  onPressed: () => Navigator.maybePop(context),
                 )
               : null),
       title: title ?? (titleText != null ? Text(titleText!) : null),

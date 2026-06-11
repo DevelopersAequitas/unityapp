@@ -184,13 +184,13 @@ class PushNotificationService {
           } else {
             tokenAttempts++;
             if (tokenAttempts < maxTokenAttempts) {
-              debugPrint('[FCM] Token is empty, retrying... (${tokenAttempts}/$maxTokenAttempts)');
+              debugPrint('[FCM] Token is empty, retrying... ($tokenAttempts/$maxTokenAttempts)');
               await Future.delayed(Duration(milliseconds: 500 * tokenAttempts));
             }
           }
         } catch (e) {
           tokenAttempts++;
-          debugPrint('[FCM] Error getting FCM token (attempt ${tokenAttempts}): $e');
+          debugPrint('[FCM] Error getting FCM token (attempt $tokenAttempts): $e');
           if (tokenAttempts < maxTokenAttempts) {
             await Future.delayed(Duration(milliseconds: 500 * tokenAttempts));
           }
@@ -247,7 +247,7 @@ class PushNotificationService {
         // Exponential backoff with longer delays for iOS reliability
         // Starts at 300ms, increases exponentially: 300, 600, 1200, 2400, etc.
         final delayMs = 300 * (1 << attempts); // 300 * 2^attempts
-        debugPrint('[FCM] Retrying APNS token (attempt ${attempts}/$maxAttempts) after ${delayMs}ms');
+        debugPrint('[FCM] Retrying APNS token (attempt $attempts/$maxAttempts) after ${delayMs}ms');
         await Future.delayed(Duration(milliseconds: delayMs));
       }
     }

@@ -10,6 +10,7 @@ import 'package:unity/services/members_cache_service.dart';
 import 'package:unity/bloc/coin/coin_bloc.dart';
 import 'package:unity/bloc/coin/coin_event.dart';
 import 'package:unity/shared_widgets/shared_app_bar.dart';
+import 'package:unity/widgets/form_discard_barrier.dart';
 import 'package:unity/shared_widgets/app_snackbar.dart';
 import 'package:unity/shared_widgets/primary_pill_button.dart';
 import 'package:unity/widgets/coin_notification_dialog.dart';
@@ -191,8 +192,13 @@ class _TestimonialFormScreenState extends State<TestimonialFormScreen> {
           AppSnackBar.showError(context, state.error!);
         }
       },
-      child: Scaffold(
-        backgroundColor: AppColor.backgroundLight,
+      child: FormDiscardBarrier(
+        hasUnsavedChanges: () => _testimonialController.text.trim().isNotEmpty ||
+            _memberSearchController.text.trim().isNotEmpty ||
+            _selectedToUserId != null ||
+            _pickedImage != null,
+        child: Scaffold(
+          backgroundColor: AppColor.backgroundLight,
         appBar: SharedAppBar(title: const Text('Write a Testimonial')),
         body: Form(
           key: _formKey,
@@ -231,6 +237,7 @@ class _TestimonialFormScreenState extends State<TestimonialFormScreen> {
               ],
             ),
           ),
+        ),
         ),
       ),
     );

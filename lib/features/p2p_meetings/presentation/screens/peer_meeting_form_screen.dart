@@ -11,6 +11,7 @@ import 'package:unity/services/members_cache_service.dart';
 import 'package:unity/bloc/coin/coin_bloc.dart';
 import 'package:unity/bloc/coin/coin_event.dart';
 import 'package:unity/shared_widgets/shared_app_bar.dart';
+import 'package:unity/widgets/form_discard_barrier.dart';
 import 'package:unity/shared_widgets/app_snackbar.dart';
 import 'package:unity/shared_widgets/primary_pill_button.dart';
 import 'package:unity/widgets/coin_notification_dialog.dart';
@@ -278,9 +279,16 @@ class _PeerMeetingFormScreenState extends State<PeerMeetingFormScreen> {
           AppSnackBar.showError(context, state.error!);
         }
       },
-      child: Scaffold(
-        backgroundColor: AppColor.backgroundLight,
-        appBar: SharedAppBar(title: const Text('Log a Peer Meeting')),
+      child: FormDiscardBarrier(
+        hasUnsavedChanges: () => _placeController.text.trim().isNotEmpty ||
+            _remarksController.text.trim().isNotEmpty ||
+            _memberSearchController.text.trim().isNotEmpty ||
+            _selectedDate != null ||
+            _selectedPeerId != null ||
+            _pickedImage != null,
+        child: Scaffold(
+          backgroundColor: AppColor.backgroundLight,
+          appBar: SharedAppBar(title: const Text('Log a Peer Meeting')),
         body: Form(
           key: _formKey,
           child: SingleChildScrollView(
@@ -334,6 +342,7 @@ class _PeerMeetingFormScreenState extends State<PeerMeetingFormScreen> {
               ],
             ),
           ),
+        ),
         ),
       ),
     );

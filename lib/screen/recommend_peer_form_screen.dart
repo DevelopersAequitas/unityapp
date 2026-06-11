@@ -7,6 +7,7 @@ import 'package:unity/services/auth_storage.dart';
 import 'package:unity/screen/recommend_peer_history_screen.dart';
 import 'package:unity/services/recommend_peer_history_storage.dart';
 import 'package:unity/shared_widgets/shared_app_bar.dart';
+import 'package:unity/widgets/form_discard_barrier.dart';
 
 /// Recommend A Peer form – same design as Leadership Interest.
 /// Submits to https://peersunity.com/api/v1/forms/recommend-peer
@@ -159,8 +160,19 @@ class _RecommendPeerFormScreenState extends State<RecommendPeerFormScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColor.backgroundLight,
+    return FormDiscardBarrier(
+      hasUnsavedChanges: () => _peerNameController.text.trim().isNotEmpty ||
+          _peerMobileController.text.trim().isNotEmpty ||
+          _peerEmailController.text.trim().isNotEmpty ||
+          _peerCityCountryController.text.trim().isNotEmpty ||
+          _peerBusinessController.text.trim().isNotEmpty ||
+          _whyValuableController.text.trim().isNotEmpty ||
+          _noteController.text.trim().isNotEmpty ||
+          _peerIndustry != null ||
+          _howWellKnown != null ||
+          _isAware != null,
+      child: Scaffold(
+        backgroundColor: AppColor.backgroundLight,
       appBar: SharedAppBar(
        
         title: Text(
@@ -397,8 +409,9 @@ class _RecommendPeerFormScreenState extends State<RecommendPeerFormScreen> {
       //     }
       //   },
       // ),
-    );
-  }
+    ),
+  );
+}
 
   Widget _sectionCard({
     required String title,

@@ -61,11 +61,11 @@ class ActivityGridCard extends StatelessWidget {
                       size: scaleFor(24),
                     )
                   : assetIconPath != null
-                      ? Padding(
-                          padding: EdgeInsets.all(scaleFor(8)),
-                          child: Image.asset(assetIconPath!, fit: BoxFit.contain),
-                        )
-                      : Icon(effectiveIcon, color: iconColor, size: scaleFor(24)),
+                  ? Padding(
+                      padding: EdgeInsets.all(scaleFor(8)),
+                      child: Image.asset(assetIconPath!, fit: BoxFit.contain),
+                    )
+                  : Icon(effectiveIcon, color: iconColor, size: scaleFor(24)),
             ),
             SizedBox(height: scaleFor(8)),
             Padding(

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:unity/widgets/form_discard_barrier.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity/features/collaborations/domain/entities/collaboration_params.dart';
 import 'package:unity/features/collaborations/domain/entities/collaboration_type.dart';
@@ -84,122 +85,134 @@ class _CollaborationFormState extends State<CollaborationForm> {
 
   @override
   Widget build(BuildContext context) {
-    return BlocBuilder<CollaborationsBloc, CollaborationsState>(
-      builder: (context, state) {
-        if (state is CollaborationsLoading) {
-          return const Center(child: CircularProgressIndicator());
-        }
-        if (state is CollaborationsError &&
-            state is! CollaborationsDataLoaded) {
-          return Center(
-            child: PrimaryPillButton(
-              onPressed: () => context.read<CollaborationsBloc>().add(
-                LoadCollaborationsInitialData(),
+    return FormDiscardBarrier(
+      hasUnsavedChanges: () => _titleController.text.trim().isNotEmpty ||
+          _descriptionController.text.trim().isNotEmpty ||
+          _countriesController.text.trim().isNotEmpty ||
+          _selectedType != null ||
+          _selectedScope != null ||
+          _selectedPreferredModel != null ||
+          _selectedIndustry != null ||
+          _selectedBusinessStage != null ||
+          _selectedYearsInOperation != null ||
+          _selectedUrgency != null,
+      child: BlocBuilder<CollaborationsBloc, CollaborationsState>(
+        builder: (context, state) {
+          if (state is CollaborationsLoading) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (state is CollaborationsError &&
+              state is! CollaborationsDataLoaded) {
+            return Center(
+              child: PrimaryPillButton(
+                onPressed: () => context.read<CollaborationsBloc>().add(
+                  LoadCollaborationsInitialData(),
+                ),
+                label: 'Retry',
               ),
-              label: 'Retry',
-            ),
-          );
-        }
-        if (state is CollaborationsDataLoaded) {
-          return LayoutBuilder(
-            builder: (context, constraints) {
-              final isWide = constraints.maxWidth >= 700;
-              return Column(
-                children: [
-                  Expanded(
-                    child: SingleChildScrollView(
-                      padding: isWide
-                          ? const EdgeInsets.all(32)
-                          : const EdgeInsets.all(16),
-                      child: Center(
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(maxWidth: 640),
-                          child: Form(
-                            key: _formKey,
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                // _buildHeader(),
-                                // const SizedBox(height: 24),
-                                _buildSection(
-                                  title: 'What Are You Looking For?',
-                                  child: CollaborationTypeSelector(
-                                    options: state.collaborationTypes,
-                                    selectedType: _selectedType,
-                                    onChanged: (val) =>
-                                        setState(() => _selectedType = val),
-                                  ),
-                                ),
-                                const SizedBox(height: 24),
-                                _buildSection(
-                                  title: 'Opportunity Details',
-                                  child: OpportunityDetailsSection(
-                                    titleController: _titleController,
-                                    descriptionController:
-                                        _descriptionController,
-                                  ),
-                                ),
-                                const SizedBox(height: 24),
-                                _buildSection(
-                                  title: 'Scope & Geography',
-                                  child: ScopeGeographySection(
-                                    selectedScope: _selectedScope,
-                                    selectedPreferredModel:
-                                        _selectedPreferredModel,
-                                    countriesController: _countriesController,
-                                    onScopeChanged: (val) =>
-                                        setState(() => _selectedScope = val),
-                                    onModelChanged: (val) => setState(
-                                      () => _selectedPreferredModel = val,
+            );
+          }
+          if (state is CollaborationsDataLoaded) {
+            return LayoutBuilder(
+              builder: (context, constraints) {
+                final isWide = constraints.maxWidth >= 700;
+                return Column(
+                  children: [
+                    Expanded(
+                      child: SingleChildScrollView(
+                        padding: isWide
+                            ? const EdgeInsets.all(32)
+                            : const EdgeInsets.all(16),
+                        child: Center(
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 640),
+                            child: Form(
+                              key: _formKey,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  // _buildHeader(),
+                                  // const SizedBox(height: 24),
+                                  _buildSection(
+                                    title: 'What Are You Looking For?',
+                                    child: CollaborationTypeSelector(
+                                      options: state.collaborationTypes,
+                                      selectedType: _selectedType,
+                                      onChanged: (val) =>
+                                          setState(() => _selectedType = val),
                                     ),
                                   ),
-                                ),
-                                const SizedBox(height: 24),
-                                _buildSection(
-                                  title: 'Industry',
-                                  child: IndustryPickerField(
-                                    industries: state.industries,
-                                    selectedIndustry: _selectedIndustry,
-                                    onIndustrySelected: (industry) => setState(
-                                      () => _selectedIndustry = industry,
+                                  const SizedBox(height: 24),
+                                  _buildSection(
+                                    title: 'Opportunity Details',
+                                    child: OpportunityDetailsSection(
+                                      titleController: _titleController,
+                                      descriptionController:
+                                          _descriptionController,
                                     ),
                                   ),
-                                ),
-                                const SizedBox(height: 24),
-                                _buildSection(
-                                  title: 'Business Status',
-                                  child: BusinessStatusSection(
-                                    selectedBusinessStage:
-                                        _selectedBusinessStage,
-                                    selectedYearsInOperation:
-                                        _selectedYearsInOperation,
-                                    selectedUrgency: _selectedUrgency,
-                                    onStageChanged: (val) => setState(
-                                      () => _selectedBusinessStage = val,
+                                  const SizedBox(height: 24),
+                                  _buildSection(
+                                    title: 'Scope & Geography',
+                                    child: ScopeGeographySection(
+                                      selectedScope: _selectedScope,
+                                      selectedPreferredModel:
+                                          _selectedPreferredModel,
+                                      countriesController: _countriesController,
+                                      onScopeChanged: (val) =>
+                                          setState(() => _selectedScope = val),
+                                      onModelChanged: (val) => setState(
+                                        () => _selectedPreferredModel = val,
+                                      ),
                                     ),
-                                    onYearsChanged: (val) => setState(
-                                      () => _selectedYearsInOperation = val,
-                                    ),
-                                    onUrgencyChanged: (val) =>
-                                        setState(() => _selectedUrgency = val),
                                   ),
-                                ),
-                                const SizedBox(height: 40),
-                              ],
+                                  const SizedBox(height: 24),
+                                  _buildSection(
+                                    title: 'Industry',
+                                    child: IndustryPickerField(
+                                      industries: state.industries,
+                                      selectedIndustry: _selectedIndustry,
+                                      onIndustrySelected: (industry) => setState(
+                                        () => _selectedIndustry = industry,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 24),
+                                  _buildSection(
+                                    title: 'Business Status',
+                                    child: BusinessStatusSection(
+                                      selectedBusinessStage:
+                                          _selectedBusinessStage,
+                                      selectedYearsInOperation:
+                                          _selectedYearsInOperation,
+                                      selectedUrgency: _selectedUrgency,
+                                      onStageChanged: (val) => setState(
+                                        () => _selectedBusinessStage = val,
+                                      ),
+                                      onYearsChanged: (val) => setState(
+                                        () => _selectedYearsInOperation = val,
+                                      ),
+                                      onUrgencyChanged: (val) =>
+                                          setState(() => _selectedUrgency = val),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 40),
+                                ],
+                              ),
                             ),
                           ),
                         ),
                       ),
                     ),
-                  ),
-                  _buildSubmitButton(state is CollaborationsSubmitting, isWide),
-                ],
-              );
-            },
-          );
-        }
-        return const SizedBox.shrink();
-      },
+                    _buildSubmitButton(state is CollaborationsSubmitting, isWide),
+                  ],
+                );
+              },
+            );
+          }
+          return const SizedBox.shrink();
+        },
+      ),
     );
   }
 

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:unity/widgets/form_discard_barrier.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/shared_widgets/shared_app_bar.dart';
@@ -66,8 +67,13 @@ class _ReferralReceivedFormScreenState
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.grey.shade100,
+    return FormDiscardBarrier(
+      hasUnsavedChanges: () => _referrerNameController.text.trim().isNotEmpty ||
+          _referredPartyController.text.trim().isNotEmpty ||
+          _outcomesController.text.trim().isNotEmpty ||
+          _selectedReferralType != null,
+      child: Scaffold(
+        backgroundColor: Colors.grey.shade100,
       appBar: SharedAppBar(title: Text('Acknowledge Referral')),
       body: Form(
         key: _formKey,
@@ -202,6 +208,7 @@ class _ReferralReceivedFormScreenState
       //     }
       //   },
       // ),
+      ),
     );
   }
 

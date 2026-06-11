@@ -12,6 +12,7 @@ import 'package:unity/bloc/coin/coin_event.dart';
 import 'dart:convert';
 import 'package:intl/intl.dart';
 import 'package:unity/shared_widgets/shared_app_bar.dart';
+import 'package:unity/widgets/form_discard_barrier.dart';
 import 'package:unity/services/firebase_analytics_service.dart';
 
 class ReferralPassedFormScreen extends StatefulWidget {
@@ -409,8 +410,19 @@ class _ReferralPassedFormScreenState extends State<ReferralPassedFormScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.grey.shade100,
+    return FormDiscardBarrier(
+      hasUnsavedChanges: () => _referralOfController.text.trim().isNotEmpty ||
+          _phoneController.text.trim().isNotEmpty ||
+          _emailController.text.trim().isNotEmpty ||
+          _addressController.text.trim().isNotEmpty ||
+          _remarksController.text.trim().isNotEmpty ||
+          _thankYouToSearchController.text.trim().isNotEmpty ||
+          _selectedDate != null ||
+          _selectedToUserId != null ||
+          _selectedReferralType != null ||
+          _hotValue != null,
+      child: Scaffold(
+        backgroundColor: Colors.grey.shade100,
       appBar: SharedAppBar(title: Text('Submit a Referral')),
       body: Form(
         key: _formKey,
@@ -631,6 +643,7 @@ class _ReferralPassedFormScreenState extends State<ReferralPassedFormScreen> {
       //     }
       //   },
       // ),
+      ),
     );
   }
 

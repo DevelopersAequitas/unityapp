@@ -258,8 +258,8 @@ class HighlightHelper {
           ),
           GridItemDefinition(
             icon: Icons.handshake_outlined,
-            title: 'Log Collaboration',
-            onTap: () => lockableNavigate(const FindBuildCollaborationsScreen(), 'Log Collaboration'),
+            title: 'Apply Collaboration',
+            onTap: () => lockableNavigate(const FindBuildCollaborationsScreen(), 'Apply Collaboration'),
           ),
           GridItemDefinition(
             icon: Icons.group_add_outlined,

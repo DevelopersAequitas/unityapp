@@ -5,6 +5,7 @@ import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/services/profile_service.dart';
 import 'package:unity/shared_widgets/shared_app_bar.dart';
+import 'package:unity/widgets/form_discard_barrier.dart';
 
 class AskFormScreen extends StatefulWidget {
   const AskFormScreen({super.key});
@@ -203,8 +204,13 @@ class _AskFormScreenState extends State<AskFormScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.grey.shade100,
+    return FormDiscardBarrier(
+      hasUnsavedChanges: () => _subjectController.text.trim().isNotEmpty ||
+          _questionController.text.trim().isNotEmpty ||
+          _selectedCategory != null ||
+          _attachments.isNotEmpty,
+      child: Scaffold(
+        backgroundColor: Colors.grey.shade100,
       appBar: SharedAppBar(title: Text('Ask Form')),
       body: Form(
         key: _formKey,
@@ -382,6 +388,7 @@ class _AskFormScreenState extends State<AskFormScreen> {
       //     }
       //   },
       // ),
+      ),
     );
   }
 

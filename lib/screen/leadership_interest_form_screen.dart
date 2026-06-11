@@ -7,6 +7,7 @@ import 'package:unity/services/auth_storage.dart';
 import 'package:unity/features/leadership_form/presentation/screens/leadership_form_history_screen.dart';
 import 'package:unity/services/leader_form_history_storage.dart';
 import 'package:unity/shared_widgets/shared_app_bar.dart';
+import 'package:unity/widgets/form_discard_barrier.dart';
 
 /// Leadership Interest form – clean, card-based layout.
 /// Submits to https://peersunity.com/api/v1/forms/leader-interest
@@ -179,7 +180,20 @@ class _LeadershipInterestFormScreenState
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return FormDiscardBarrier(
+      hasUnsavedChanges: () => _applyingFor == 'referring_friend'
+          ? (_referredNameController.text.trim().isNotEmpty ||
+             _referredMobileController.text.trim().isNotEmpty)
+          : (_selectedLeadershipRole != null ||
+             _contributeCityController.text.trim().isNotEmpty ||
+             _primaryDomainController.text.trim().isNotEmpty ||
+             _whyInterestedController.text.trim().isNotEmpty ||
+             _excitement != null ||
+             _ownership != null ||
+             _timeCommitment != null ||
+             _hasLedBefore != null ||
+             _messageController.text.trim().isNotEmpty),
+      child: Scaffold(
       backgroundColor: AppColor.backgroundLight,
       appBar: SharedAppBar(
         backgroundColor: AppColor.background,
@@ -461,6 +475,7 @@ class _LeadershipInterestFormScreenState
             ],
           ),
         ),
+      ),
       ),
     );
   }
