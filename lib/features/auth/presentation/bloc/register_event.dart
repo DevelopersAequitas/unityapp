@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:equatable/equatable.dart';
 
 abstract class RegisterEvent extends Equatable {
@@ -13,6 +14,7 @@ class UpdatePersonalInfo extends RegisterEvent {
   final String email;
   final String phone;
   final String cityOfResidence;
+  final File? profileImageFile;
 
   const UpdatePersonalInfo({
     required this.firstName,
@@ -20,10 +22,11 @@ class UpdatePersonalInfo extends RegisterEvent {
     required this.email,
     required this.phone,
     required this.cityOfResidence,
+    this.profileImageFile,
   });
 
   @override
-  List<Object?> get props => [firstName, lastName, email, phone, cityOfResidence];
+  List<Object?> get props => [firstName, lastName, email, phone, cityOfResidence, profileImageFile];
 }
 
 class UpdateBusinessInfo extends RegisterEvent {

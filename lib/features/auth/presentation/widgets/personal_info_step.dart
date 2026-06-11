@@ -1,5 +1,7 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:unity/features/auth/presentation/bloc/register_bloc.dart';
 import 'package:unity/features/auth/presentation/bloc/register_event.dart';
 import 'package:unity/widgets/custom_textfield.dart';
@@ -24,16 +26,21 @@ class _PersonalInfoStepState extends State<PersonalInfoStep> {
   late final TextEditingController _phoneController;
   late final TextEditingController _cityController;
   List<csc.Country> _countries = [];
+  File? _selectedImage;
+  final ImagePicker _picker = ImagePicker();
+  bool _showImageError = false;
 
   @override
   void initState() {
     super.initState();
-    final params = context.read<RegisterBloc>().state.params;
+    final registerState = context.read<RegisterBloc>().state;
+    final params = registerState.params;
     _firstNameController = TextEditingController(text: params.firstName);
     _lastNameController = TextEditingController(text: params.lastName);
     _emailController = TextEditingController(text: params.email);
     _phoneController = TextEditingController(text: params.phone);
     _cityController = TextEditingController(text: params.cityOfResidence);
+    _selectedImage = registerState.profileImageFile;
     _loadCountries();
   }
 
@@ -56,8 +63,83 @@ class _PersonalInfoStepState extends State<PersonalInfoStep> {
     super.dispose();
   }
 
+  Future<void> _pickImage(ImageSource source) async {
+    try {
+      final XFile? image = await _picker.pickImage(
+        source: source,
+        maxWidth: 1000,
+        maxHeight: 1000,
+        imageQuality: 85,
+      );
+      if (image != null) {
+        setState(() {
+          _selectedImage = File(image.path);
+          _showImageError = false;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error picking image: ${e.toString()}'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    }
+  }
+
+  void _showImageSourceDialog() {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (context) => Container(
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        ),
+        child: SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                leading: const Icon(Icons.photo_library, color: AppColor.buttonbackgroundcolor),
+                title: const Text('Choose from Gallery'),
+                onTap: () {
+                  Navigator.pop(context);
+                  _pickImage(ImageSource.gallery);
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.camera_alt, color: AppColor.buttonbackgroundcolor),
+                title: const Text('Take a Photo'),
+                onTap: () {
+                  Navigator.pop(context);
+                  _pickImage(ImageSource.camera);
+                },
+              ),
+              const SizedBox(height: 8),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   void _onNext() {
-    if (_formKey.currentState!.validate()) {
+    bool isFormValid = _formKey.currentState!.validate();
+    if (_selectedImage == null) {
+      setState(() {
+        _showImageError = true;
+      });
+      isFormValid = false;
+    } else {
+      setState(() {
+        _showImageError = false;
+      });
+    }
+
+    if (isFormValid) {
       context.read<RegisterBloc>().add(
         UpdatePersonalInfo(
           firstName: _firstNameController.text.trim(),
@@ -65,6 +147,7 @@ class _PersonalInfoStepState extends State<PersonalInfoStep> {
           email: _emailController.text.trim(),
           phone: _phoneController.text.trim(),
           cityOfResidence: _cityController.text.trim(),
+          profileImageFile: _selectedImage,
         ),
       );
       context.read<RegisterBloc>().add(const NextStep());
@@ -78,22 +161,132 @@ class _PersonalInfoStepState extends State<PersonalInfoStep> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          CustomTextField(
-            controller: _firstNameController,
-            label: 'First Name',
-            hint: 'Enter your first name',
-            textCapitalization: TextCapitalization.words,
-            validator: (value) =>
-                value?.isEmpty ?? true ? 'First name is required' : null,
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Stack(
+                children: [
+                  GestureDetector(
+                    onTap: _showImageSourceDialog,
+                    child: Container(
+                      width: 80,
+                      height: 80,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: Colors.grey.shade100,
+                        border: Border.all(
+                          color: _showImageError ? Colors.red.shade700 : AppColor.buttonbackgroundcolor,
+                          width: 2,
+                        ),
+                      ),
+                      child: ClipOval(
+                        child: _selectedImage != null
+                            ? Image.file(
+                                _selectedImage!,
+                                fit: BoxFit.cover,
+                              )
+                            : Icon(
+                                Icons.person,
+                                size: 40,
+                                color: Colors.grey.shade400,
+                              ),
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    bottom: 0,
+                    right: 0,
+                    child: GestureDetector(
+                      onTap: _showImageSourceDialog,
+                      child: Container(
+                        padding: const EdgeInsets.all(6),
+                        decoration: BoxDecoration(
+                          color: AppColor.buttonbackgroundcolor,
+                          shape: BoxShape.circle,
+                          border: Border.all(color: Colors.white, width: 1.5),
+                        ),
+                        child: const Icon(
+                          Icons.camera_alt,
+                          size: 12,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Profile Picture *',
+                      style: AppTypography.inputLabel.withColor(Colors.grey.shade700),
+                    ),
+                    const SizedBox(height: 8),
+                    ElevatedButton.icon(
+                      onPressed: _showImageSourceDialog,
+                      icon: const Icon(Icons.add_a_photo, size: 16, color: Colors.white),
+                      label: Text(
+                        _selectedImage != null ? 'Change Picture' : 'Select Picture',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColor.buttonbackgroundcolor,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 12,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
-          const SizedBox(height: 16),
-          CustomTextField(
-            controller: _lastNameController,
-            label: 'Last Name',
-            hint: 'Enter your last name',
-            textCapitalization: TextCapitalization.words,
-            validator: (value) =>
-                value?.isEmpty ?? true ? 'Last name is required' : null,
+          if (_showImageError) ...[
+            const SizedBox(height: 8),
+            Padding(
+              padding: const EdgeInsets.only(left: 4.0),
+              child: Text(
+                'Profile picture is required',
+                style: TextStyle(color: Colors.red.shade700, fontSize: 12),
+              ),
+            ),
+          ],
+          const SizedBox(height: 24),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: CustomTextField(
+                  controller: _firstNameController,
+                  label: 'First Name',
+                  hint: 'First name',
+                  textCapitalization: TextCapitalization.words,
+                  validator: (value) =>
+                      value?.isEmpty ?? true ? 'First name is required' : null,
+                ),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: CustomTextField(
+                  controller: _lastNameController,
+                  label: 'Last Name',
+                  hint: 'Last name',
+                  textCapitalization: TextCapitalization.words,
+                  validator: (value) =>
+                      value?.isEmpty ?? true ? 'Last name is required' : null,
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: 16),
           CustomTextField(

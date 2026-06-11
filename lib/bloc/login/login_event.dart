@@ -44,4 +44,17 @@ class OtpVerified extends LoginEvent {
   @override
   List<Object?> get props => [email, otp, deviceName];
 }
+class LoginSubmitted extends LoginEvent {
+  final String email;
+  final String password;
+  final String deviceName;
 
+  const LoginSubmitted({
+    required this.email,
+    required this.password,
+    required this.deviceName,
+  });
+
+  @override
+  List<Object?> get props => [email, password, deviceName];
+}

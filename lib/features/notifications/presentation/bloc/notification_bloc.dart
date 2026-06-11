@@ -4,6 +4,7 @@ import 'notification_event.dart';
 import 'notification_state.dart';
 import 'package:unity/services/event_bus_service.dart';
 import '../../domain/entities/notification_item.dart';
+import 'package:unity/utils/notification_badge_helper.dart';
 
 class NotificationBloc extends Bloc<NotificationEvent, NotificationState> {
   final GetNotificationsUseCase getNotificationsUseCase;
@@ -202,5 +203,14 @@ class NotificationBloc extends Bloc<NotificationEvent, NotificationState> {
       msg = msg.substring('Exception:'.length);
     }
     return msg;
+  }
+
+  @override
+  void onChange(Change<NotificationState> change) {
+    super.onChange(change);
+    final nextState = change.nextState;
+    if (nextState is NotificationsLoaded) {
+      NotificationBadgeHelper.updateBadgeCount(nextState.notifications.length);
+    }
   }
 }

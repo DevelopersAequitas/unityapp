@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:equatable/equatable.dart';
 import 'package:unity/features/auth/domain/entities/register_params.dart';
 import 'package:unity/features/auth/data/models/category_model.dart';
@@ -11,6 +12,7 @@ class RegisterState extends Equatable {
   final String? errorMessage;
   final List<CategoryModel> mainCategories;
   final List<CategoryModel> subCategories;
+  final File? profileImageFile;
 
   const RegisterState({
     this.currentStep = 0,
@@ -19,6 +21,7 @@ class RegisterState extends Equatable {
     this.errorMessage,
     this.mainCategories = const [],
     this.subCategories = const [],
+    this.profileImageFile,
   });
 
   factory RegisterState.initial() {
@@ -34,6 +37,7 @@ class RegisterState extends Equatable {
     String? errorMessage,
     List<CategoryModel>? mainCategories,
     List<CategoryModel>? subCategories,
+    File? profileImageFile,
   }) {
     return RegisterState(
       currentStep: currentStep ?? this.currentStep,
@@ -42,6 +46,7 @@ class RegisterState extends Equatable {
       errorMessage: errorMessage,
       mainCategories: mainCategories ?? this.mainCategories,
       subCategories: subCategories ?? this.subCategories,
+      profileImageFile: profileImageFile ?? this.profileImageFile,
     );
   }
 
@@ -53,5 +58,6 @@ class RegisterState extends Equatable {
         errorMessage,
         mainCategories,
         subCategories,
+        profileImageFile,
       ];
 }

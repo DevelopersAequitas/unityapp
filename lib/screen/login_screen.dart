@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity/bloc/login/login_bloc.dart';
@@ -49,19 +50,42 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
+  bool _isDemoUser = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _emailController.addListener(_onEmailChanged);
+  }
+
+  void _onEmailChanged() {
+    final email = _emailController.text.trim().toLowerCase();
+    final isDemo = email == 'usera125@gmail.com';
+    if (isDemo != _isDemoUser) {
+      setState(() {
+        _isDemoUser = isDemo;
+      });
+    }
+  }
+
   // Form key for validation
   final _formKey = GlobalKey<FormState>();
 
   // Form Controllers
   final _emailController = TextEditingController();
+  final _passwordController = TextEditingController();
 
   // Focus Nodes
   final _emailFocus = FocusNode();
+  final _passwordFocus = FocusNode();
 
   @override
   void dispose() {
+    _emailController.removeListener(_onEmailChanged);
     _emailController.dispose();
     _emailFocus.dispose();
+    _passwordController.dispose();
+    _passwordFocus.dispose();
     super.dispose();
   }
 
@@ -80,14 +104,42 @@ class _LoginScreenState extends State<LoginScreen> {
     return null;
   }
 
-  /// Handles send OTP button press
+  /// Handles login button press
   ///
   /// Flow:
-  /// 1. Validates email field
-  /// 2. Dispatches OtpRequested event to LoginBloc
+  /// 1. Validates form fields
+  /// 2. Dispatches LoginSubmitted event to LoginBloc
   /// 3. LoginBloc handles API call and state management
+  void _handleLogin() {
+    // Validate form fields
+    if (!_formKey.currentState!.validate()) {
+      return;
+    }
+
+    // Unfocus keyboard
+    FocusScope.of(context).unfocus();
+
+    // Get device name
+    String deviceName = 'mobile';
+    try {
+      deviceName = Platform.operatingSystem;
+    } catch (e) {
+      deviceName = 'mobile';
+    }
+
+    // Dispatch LoginSubmitted event to LoginBloc
+    context.read<LoginBloc>().add(
+      LoginSubmitted(
+        email: _emailController.text.trim(),
+        password: _passwordController.text,
+        deviceName: deviceName,
+      ),
+    );
+  }
+
+  /// Handles send OTP button press (for normal users)
   void _handleSendOtp() {
-    // Validate email field
+    // Validate email field only
     if (!_formKey.currentState!.validate()) {
       return;
     }
@@ -96,10 +148,18 @@ class _LoginScreenState extends State<LoginScreen> {
     FocusScope.of(context).unfocus();
 
     // Dispatch OtpRequested event to LoginBloc
-    // LoginBloc will handle API call and emit appropriate states
     context.read<LoginBloc>().add(
       OtpRequested(email: _emailController.text.trim()),
     );
+  }
+
+  /// Handles main button action based on demo user status
+  void _handleAction() {
+    if (_isDemoUser) {
+      _handleLogin();
+    } else {
+      _handleSendOtp();
+    }
   }
 
   @override
@@ -253,16 +313,36 @@ class _LoginScreenState extends State<LoginScreen> {
                                 validator: _validateEmail,
                                 focusNode: _emailFocus,
                                 onSubmitted: (value) {
-                                  _handleSendOtp();
+                                  if (_isDemoUser) {
+                                    _passwordFocus.requestFocus();
+                                  } else {
+                                    _handleAction();
+                                  }
                                 },
                               ),
 
+                              if (_isDemoUser) ...[
+                                SizedBox(height: screenHeight * 0.025),
+
+                                /// Password Field
+                                CustomTextField(
+                                  controller: _passwordController,
+                                  label: "Password",
+                                  hint: "Enter your password",
+                                  obscureText: true,
+                                  focusNode: _passwordFocus,
+                                  onSubmitted: (value) {
+                                    _handleAction();
+                                  },
+                                ),
+                              ],
+
                               SizedBox(height: screenHeight * 0.04),
 
-                              /// Send OTP Button
+                              /// Action Button
                               CustomButton(
-                                text: "Send OTP",
-                                onPressed: _handleSendOtp,
+                                text: _isDemoUser ? "Log In" : "Send OTP",
+                                onPressed: _handleAction,
                                 isLoading: isLoading,
                                 backgroundColor: AppColor.buttonbackgroundcolor,
                                 height: screenHeight * 0.065,

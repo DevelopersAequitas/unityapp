@@ -4,6 +4,7 @@ import 'package:unity/bloc/auth/auth_state.dart';
 import 'package:unity/services/storage_service.dart';
 import 'package:unity/services/access_control_service.dart';
 import 'package:unity/services/push_notification_service.dart';
+import 'package:unity/utils/notification_badge_helper.dart';
 
 class AuthBloc extends Bloc<AuthEvent, AuthState> {
   final StorageService storageService;
@@ -54,6 +55,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
   ) async {
     await storageService.clearAuth();
     await AccessControlService.clear();
+    await NotificationBadgeHelper.clearBadge();
     emit(const AuthUnauthenticated());
   }
 }
