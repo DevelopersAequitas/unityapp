@@ -145,11 +145,13 @@ flutter:
   # To add assets to your application, add an assets section, like this:
   assets:
     - assets/unity.png
-    - assets/Peers Global Unity Logo.png
+    - assets/Peers Global Unity Logo.png  
     - assets/coin.png
     - assets/colaboration.png
     - assets/circlelogo.png
     - assets/circlelogo.svg
+    - assets/icon.png
+    - assets/qr-logo.png
     - assets/sounds/coin_reward.mp3
     - assets/animations/confetti_ubii.json
     - assets/typing.json

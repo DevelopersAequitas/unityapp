@@ -3,7 +3,6 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:qr_flutter/qr_flutter.dart';
-import 'package:flutter_animate/flutter_animate.dart';
 import 'package:iconsax/iconsax.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
@@ -35,14 +34,13 @@ class _QrMyCodeTabState extends State<QrMyCodeTab> {
 
   Future<void> _shareQrCode() async {
     if (_isSharing) return;
-    setState(() {
-      _isSharing = true;
-    });
+    setState(() => _isSharing = true);
 
     try {
       await Future.delayed(const Duration(milliseconds: 100));
 
-      final boundary = _qrKey.currentContext?.findRenderObject() as RenderRepaintBoundary?;
+      final boundary =
+          _qrKey.currentContext?.findRenderObject() as RenderRepaintBoundary?;
       if (boundary == null) throw Exception('Could not find QR code boundary');
 
       final image = await boundary.toImage(pixelRatio: 3.0);
@@ -50,7 +48,6 @@ class _QrMyCodeTabState extends State<QrMyCodeTab> {
       if (byteData == null) throw Exception('Could not generate image data');
 
       final buffer = byteData.buffer.asUint8List();
-
       final tempDir = await getTemporaryDirectory();
       final file = await File('${tempDir.path}/peers_qr_code.png').create();
       await file.writeAsBytes(buffer);
@@ -60,7 +57,8 @@ class _QrMyCodeTabState extends State<QrMyCodeTab> {
 
       await SharePlus.instance.share(
         ShareParams(
-          text: 'Connect with me on Peers Global Unity! Scan my QR code or click here: $shareUrl\n\n(Already have the app? Tap: $appUrl)',
+          text:
+              'Connect with me on Peers Global Unity! Scan my QR code or click here: $shareUrl\n\n(Already have the app? Tap: $appUrl)',
           files: [XFile(file.path)],
         ),
       );
@@ -69,11 +67,7 @@ class _QrMyCodeTabState extends State<QrMyCodeTab> {
         AppSnackBar.showError(context, 'Failed to share QR code: $e');
       }
     } finally {
-      if (mounted) {
-        setState(() {
-          _isSharing = false;
-        });
-      }
+      if (mounted) setState(() => _isSharing = false);
     }
   }
 
@@ -82,79 +76,112 @@ class _QrMyCodeTabState extends State<QrMyCodeTab> {
     final String qrData = 'https://peersunity.com/?profile=${widget.userId}';
 
     return Container(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [
-            AppColor.primary.withValues(alpha: 0.05),
-            Colors.white,
-          ],
-        ),
-      ),
+      color: const Color(0xFFF5F7FA),
       child: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 40.0),
+        padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 36.0),
         child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
           children: [
+            // ── QR Card ───────────────────────────────────────
             RepaintBoundary(
               key: _qrKey,
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 40),
                 decoration: BoxDecoration(
                   color: Colors.white,
-                  borderRadius: BorderRadius.circular(32),
+                  borderRadius: BorderRadius.circular(28),
                   boxShadow: [
                     BoxShadow(
                       color: Colors.black.withValues(alpha: 0.08),
-                      blurRadius: 30,
-                      offset: const Offset(0, 15),
+                      blurRadius: 24,
+                      offset: const Offset(0, 8),
                     ),
                   ],
-                  border: Border.all(
-                    color: AppColor.primary.withValues(alpha: 0.05),
-                    width: 1,
-                  ),
                 ),
+                padding: const EdgeInsets.fromLTRB(28, 32, 28, 28),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
+                    // App logo + name header
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        // Image.asset(
+                        //   'assets/circlelogo.png',
+                        //   width: 26,
+                        //   height: 26,
+                        //   errorBuilder: (context, e, _) => const Icon(
+                        //     Iconsax.people,
+                        //     size: 22,
+                        //     color: AppColor.primary,
+                        //   ),
+                        // ),
+                        // const SizedBox(width: 8),
+                        Text(
+                          'Peers Global Unity',
+                          style: AppTypography.caption.copyWith(
+                            color: AppColor.primary,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 0.4,
+                          ),
+                        ),
+                      ],
+                    ),
+
+                    const SizedBox(height: 24),
+
+                    // User avatar
                     Container(
-                      padding: const EdgeInsets.all(4),
-                      // decoration: BoxDecoration(
-                      //   shape: BoxShape.circle,
-                      //   border: Border.all(
-                      //     color: AppColor.primary.withValues(alpha: 0.2),
-                      //     width: 2,
-                      //   ),
-                      // ),
+                      padding: const EdgeInsets.all(3),
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: AppColor.primary.withValues(alpha: 0.3),
+                          width: 2,
+                        ),
+                      ),
                       child: widget.userAvatar != null
                           ? CircleAvatar(
-                              radius: 45,
-                              backgroundImage: widget.userAvatar!.startsWith('http')
+                              radius: 40,
+                              backgroundImage:
+                                  widget.userAvatar!.startsWith('http')
                                   ? NetworkImage(widget.userAvatar!)
-                                  : AssetImage(widget.userAvatar!) as ImageProvider,
+                                  : AssetImage(widget.userAvatar!)
+                                        as ImageProvider,
                             )
                           : CircleAvatar(
-                              radius: 45,
-                              backgroundColor: AppColor.primary.withValues(alpha: 0.1),
-                              child: const Icon(Iconsax.user, size: 40, color: AppColor.primary),
+                              radius: 40,
+                              backgroundColor: AppColor.primary.withValues(
+                                alpha: 0.08,
+                              ),
+                              child: const Icon(
+                                Iconsax.user,
+                                size: 36,
+                                color: AppColor.primary,
+                              ),
                             ),
                     ),
-                    const SizedBox(height: 20),
+
+                    const SizedBox(height: 14),
+
+                    // User name
                     Text(
                       widget.userName,
                       style: AppTypography.h3.copyWith(
                         color: AppColor.textHeading,
-                        fontWeight: FontWeight.w900,
+                        fontWeight: FontWeight.w800,
                       ),
                       textAlign: TextAlign.center,
                     ),
-                    const SizedBox(height: 8),
+
+                    const SizedBox(height: 6),
+
+                    // Member badge
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 4,
+                      ),
                       decoration: BoxDecoration(
-                        color: AppColor.primary.withValues(alpha: 0.1),
+                        color: AppColor.primary.withValues(alpha: 0.09),
                         borderRadius: BorderRadius.circular(20),
                       ),
                       child: Text(
@@ -163,92 +190,192 @@ class _QrMyCodeTabState extends State<QrMyCodeTab> {
                           color: AppColor.primary,
                           fontWeight: FontWeight.w900,
                           letterSpacing: 1.2,
+                          fontSize: 10,
                         ),
                       ),
                     ),
-                    const SizedBox(height: 32),
+
+                    const SizedBox(height: 28),
+
+                    // ── QR code with logo overlaid at center ───
                     Container(
-                      padding: const EdgeInsets.all(16),
+                      padding: const EdgeInsets.all(14),
                       decoration: BoxDecoration(
                         color: Colors.white,
-                        borderRadius: BorderRadius.circular(24),
+                        borderRadius: BorderRadius.circular(16),
                         border: Border.all(
                           color: Colors.grey.shade100,
-                          width: 1,
+                          width: 1.5,
                         ),
                       ),
-                      child: QrImageView(
-                        data: qrData,
-                        version: QrVersions.auto,
-                        size: 180.0,
-                        backgroundColor: Colors.white,
-                        errorCorrectionLevel: QrErrorCorrectLevel.M,
-                        eyeStyle: const QrEyeStyle(
-                          eyeShape: QrEyeShape.square,
-                          color: AppColor.primary,
+                      child: SizedBox(
+                        width: 190,
+                        height: 190,
+                        child: Stack(
+                          alignment: Alignment.center,
+                          children: [
+                            // 1. QR code in the background
+                            QrImageView(
+                              data: qrData,
+                              version: QrVersions.auto,
+                              size: 190.0,
+                              backgroundColor: Colors.white,
+                              errorCorrectionLevel: QrErrorCorrectLevel.H, // Higher to support center overlay
+                              eyeStyle: const QrEyeStyle(
+                                eyeShape: QrEyeShape.square,
+                                color: AppColor.primary,
+                              ),
+                              dataModuleStyle: const QrDataModuleStyle(
+                                dataModuleShape: QrDataModuleShape.circle,
+                                color: AppColor.primary,
+                              ),
+                            ),
+
+                            // 2. Center logo: assets/qr-logo.png (flat white border, radius 12, no shadow)
+                            Container(
+                              width: 50,
+                              height: 50,
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              padding: const EdgeInsets.all(2.5),
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(10),
+                                child: Image.asset(
+                                  'assets/qr-logo.png',
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (context, e, _) => Container(
+                                    decoration: BoxDecoration(
+                                      color: AppColor.primary,
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                    child: const Icon(
+                                      Iconsax.people,
+                                      color: Colors.white,
+                                      size: 20,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
-                        dataModuleStyle: const QrDataModuleStyle(
-                          dataModuleShape: QrDataModuleShape.square,
-                          color: Colors.black87,
-                        ),
+                      ),
+                    ),
+
+                    const SizedBox(height: 20),
+
+                    // Footer hint
+                    Text(
+                      'peersunity.com',
+                      style: AppTypography.caption.copyWith(
+                        color: AppColor.textTertiary,
+                        letterSpacing: 0.4,
+                        fontSize: 11,
                       ),
                     ),
                   ],
                 ),
               ),
-            ).animate().fadeIn(duration: 600.ms).scale(begin: const Offset(0.9, 0.9), curve: Curves.easeOutBack),
-            const SizedBox(height: 32),
+            ),
+
+            const SizedBox(height: 20),
+
+            // Scan hint
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Icon(
+                  Iconsax.scan,
+                  size: 14,
+                  color: AppColor.textSecondary,
+                ),
+                const SizedBox(width: 6),
+                Text(
+                  'Point any camera to scan & connect',
+                  style: AppTypography.caption.copyWith(
+                    color: AppColor.textSecondary,
+                  ),
+                ),
+              ],
+            ),
+
+            const SizedBox(height: 28),
+
+            // ── Referral card ─────────────────────────────────
             if (widget.referralCode != null) ...[
               Container(
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
-                  color: AppColor.primary.withValues(alpha: 0.05),
-                  borderRadius: BorderRadius.circular(24),
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(20),
                   border: Border.all(
                     color: AppColor.primary.withValues(alpha: 0.1),
                   ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.04),
+                      blurRadius: 12,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
                 ),
                 child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
                       children: [
-                        const Icon(Iconsax.gift, color: AppColor.primary, size: 24),
+                        Container(
+                          padding: const EdgeInsets.all(8),
+                          decoration: BoxDecoration(
+                            color: AppColor.primary.withValues(alpha: 0.08),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: const Icon(
+                            Iconsax.gift,
+                            color: AppColor.primary,
+                            size: 18,
+                          ),
+                        ),
                         const SizedBox(width: 12),
                         Text(
                           'Invite Peers',
                           style: AppTypography.titleSmall.copyWith(
                             color: AppColor.textHeading,
-                            fontWeight: FontWeight.w900,
+                            fontWeight: FontWeight.w800,
                           ),
                         ),
                       ],
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 10),
                     Text(
                       'Grow your community by inviting other entrepreneurs to collaborate.',
                       style: AppTypography.bodySmall.copyWith(
                         color: AppColor.textSecondary,
-                        height: 1.4,
+                        height: 1.5,
                       ),
                     ),
-                    const SizedBox(height: 20),
+                    const SizedBox(height: 14),
                     SizedBox(
                       width: double.infinity,
-                      height: 48,
+                      height: 46,
                       child: OutlinedButton.icon(
                         onPressed: () {
                           SharePlus.instance.share(
                             ShareParams(
-                              text: "Just joined Peers Global - A powerful community where entrepreneurs grow together through collaboration.\n\nIt's World's first AI-powered Community of Collaboration.\nJoin me inside. Use my personal invite link:\nhttps://peersunity.com/register?ref=${widget.referralCode}\nSee you there",
+                              text:
+                                  "Just joined Peers Global - A powerful community where entrepreneurs grow together through collaboration.\n\nIt's World's first AI-powered Community of Collaboration.\nJoin me inside. Use my personal invite link:\nhttps://peersunity.com/register?ref=${widget.referralCode}\nSee you there",
                             ),
                           );
                         },
-                        icon: const Icon(Iconsax.export, size: 20),
+                        icon: const Icon(Iconsax.export, size: 18),
                         label: const Text(
                           'SHARE INVITE LINK',
                           style: TextStyle(
-                            fontWeight: FontWeight.w900,
-                            letterSpacing: 1,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 0.8,
+                            fontSize: 13,
                           ),
                         ),
                         style: OutlinedButton.styleFrom(
@@ -262,12 +389,14 @@ class _QrMyCodeTabState extends State<QrMyCodeTab> {
                     ),
                   ],
                 ),
-              ).animate().fadeIn(delay: 500.ms).slideY(begin: 0.2, end: 0),
-              const SizedBox(height: 32),
+              ),
+              const SizedBox(height: 20),
             ],
+
+            // ── Share QR button ───────────────────────────────
             SizedBox(
               width: double.infinity,
-              height: 56,
+              height: 54,
               child: ElevatedButton.icon(
                 onPressed: _isSharing ? null : _shareQrCode,
                 icon: _isSharing
@@ -279,35 +408,28 @@ class _QrMyCodeTabState extends State<QrMyCodeTab> {
                           strokeWidth: 2,
                         ),
                       )
-                    : const Icon(Iconsax.share, color: Colors.white),
+                    : const Icon(Iconsax.share, color: Colors.white, size: 20),
                 label: Text(
                   _isSharing ? 'PREPARING...' : 'SHARE QR PROFILE',
                   style: const TextStyle(
                     color: Colors.white,
-                    fontSize: 16,
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: 1,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 0.8,
                   ),
                 ),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColor.primary,
-                  elevation: 4,
-                  shadowColor: AppColor.primary.withValues(alpha: 0.3),
+                  elevation: 2,
+                  shadowColor: AppColor.primary.withValues(alpha: 0.25),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(16),
                   ),
                 ),
               ),
-            ).animate().fadeIn(delay: 700.ms).slideY(begin: 0.2, end: 0),
-            const SizedBox(height: 32),
-            Text(
-              'Share your profile QR code with others to connect instantly within the Unity network.',
-              textAlign: TextAlign.center,
-              style: AppTypography.bodySmall.copyWith(
-                color: AppColor.textSecondary,
-                height: 1.5,
-              ),
-            ).animate().fadeIn(delay: 600.ms),
+            ),
+
+            const SizedBox(height: 28),
           ],
         ),
       ),
