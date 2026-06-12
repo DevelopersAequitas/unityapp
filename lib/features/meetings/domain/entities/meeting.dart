@@ -19,6 +19,46 @@ class MeetingAttendee extends Equatable {
   List<Object?> get props => [id, name, profilePhotoUrl, companyName, designation];
 }
 
+class MeetingRescheduleRequest extends Equatable {
+  final String id;
+  final String meetingRequestId;
+  final DateTime oldScheduledAt;
+  final DateTime newScheduledAt;
+  final String oldPlace;
+  final String newPlace;
+  final String reason;
+  final String status;
+  final String requestedByUserId;
+  final String requestedToUserId;
+
+  const MeetingRescheduleRequest({
+    required this.id,
+    required this.meetingRequestId,
+    required this.oldScheduledAt,
+    required this.newScheduledAt,
+    required this.oldPlace,
+    required this.newPlace,
+    required this.reason,
+    required this.status,
+    required this.requestedByUserId,
+    required this.requestedToUserId,
+  });
+
+  @override
+  List<Object?> get props => [
+        id,
+        meetingRequestId,
+        oldScheduledAt,
+        newScheduledAt,
+        oldPlace,
+        newPlace,
+        reason,
+        status,
+        requestedByUserId,
+        requestedToUserId,
+      ];
+}
+
 class Meeting extends Equatable {
   final String id;
   final String requesterId;
@@ -31,6 +71,7 @@ class Meeting extends Equatable {
   final DateTime? respondedAt;
   final MeetingAttendee requester;
   final MeetingAttendee invitee;
+  final MeetingRescheduleRequest? rescheduleRequest;
 
   const Meeting({
     required this.id,
@@ -44,6 +85,7 @@ class Meeting extends Equatable {
     this.respondedAt,
     required this.requester,
     required this.invitee,
+    this.rescheduleRequest,
   });
 
   bool get isPending => status == 'pending';
@@ -52,6 +94,7 @@ class Meeting extends Equatable {
 
   @override
   List<Object?> get props => [
-    id, requesterId, inviteeId, message, place, scheduledAt, status, createdAt, respondedAt, requester, invitee,
+    id, requesterId, inviteeId, message, place, scheduledAt, status, createdAt, respondedAt, requester, invitee, rescheduleRequest,
   ];
 }
+

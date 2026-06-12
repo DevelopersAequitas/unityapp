@@ -7,6 +7,8 @@ abstract class MeetingRemoteDataSource {
   Future<List<MeetingModel>> getPendingMeetings({int page = 1});
   Future<void> acceptMeeting(String id);
   Future<void> rejectMeeting(String id);
+  Future<void> rescheduleMeeting(String id, String newScheduledAt, String newPlace, String reason);
+  Future<void> approveReschedule(String rescheduleRequestId);
   Future<void> createMeeting({
     required String requesteeId,
     required String scheduledAt,
@@ -61,6 +63,34 @@ class MeetingRemoteDataSourceImpl implements MeetingRemoteDataSource {
   @override
   Future<void> rejectMeeting(String id) async {
     final response = await apiService.post('/p2p-meeting-requests/$id/reject', requiresAuth: true);
+    if (response.statusCode != 200 && response.statusCode != 201) {
+      throw Exception(apiService.extractErrorMessage(response));
+    }
+  }
+
+  @override
+  Future<void> rescheduleMeeting(String id, String newScheduledAt, String newPlace, String reason) async {
+    final body = {
+      'new_scheduled_at': newScheduledAt,
+      'new_place': newPlace,
+      'reason': reason,
+    };
+    final response = await apiService.post(
+      '/p2p-meeting-requests/$id/reschedule',
+      body: body,
+      requiresAuth: true,
+    );
+    if (response.statusCode != 200 && response.statusCode != 201) {
+      throw Exception(apiService.extractErrorMessage(response));
+    }
+  }
+
+  @override
+  Future<void> approveReschedule(String rescheduleRequestId) async {
+    final response = await apiService.post(
+      '/p2p-meeting-reschedule-requests/$rescheduleRequestId/approve',
+      requiresAuth: true,
+    );
     if (response.statusCode != 200 && response.statusCode != 201) {
       throw Exception(apiService.extractErrorMessage(response));
     }

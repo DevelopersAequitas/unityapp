@@ -47,6 +47,26 @@ class MeetingRepositoryImpl implements MeetingRepository {
   }
 
   @override
+  Future<void> rescheduleMeeting(
+    String id,
+    DateTime newScheduledAt,
+    String newPlace,
+    String reason,
+  ) {
+    return remoteDataSource.rescheduleMeeting(
+      id,
+      newScheduledAt.toIso8601String(),
+      newPlace,
+      reason,
+    );
+  }
+
+  @override
+  Future<void> approveReschedule(String rescheduleRequestId) {
+    return remoteDataSource.approveReschedule(rescheduleRequestId);
+  }
+
+  @override
   Future<void> createMeeting({
     required String requesteeId,
     required DateTime scheduledAt,

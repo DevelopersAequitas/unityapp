@@ -20,6 +20,36 @@ class MeetingAttendeeModel extends MeetingAttendee {
   }
 }
 
+class MeetingRescheduleRequestModel extends MeetingRescheduleRequest {
+  const MeetingRescheduleRequestModel({
+    required super.id,
+    required super.meetingRequestId,
+    required super.oldScheduledAt,
+    required super.newScheduledAt,
+    required super.oldPlace,
+    required super.newPlace,
+    required super.reason,
+    required super.status,
+    required super.requestedByUserId,
+    required super.requestedToUserId,
+  });
+
+  factory MeetingRescheduleRequestModel.fromJson(Map<String, dynamic> json) {
+    return MeetingRescheduleRequestModel(
+      id: json['reschedule_request_id']?.toString() ?? json['id']?.toString() ?? '',
+      meetingRequestId: json['p2p_meeting_request_id']?.toString() ?? json['meeting_request_id']?.toString() ?? '',
+      oldScheduledAt: json['old_scheduled_at'] != null ? DateTime.parse(json['old_scheduled_at']) : DateTime.now(),
+      newScheduledAt: json['new_scheduled_at'] != null ? DateTime.parse(json['new_scheduled_at']) : DateTime.now(),
+      oldPlace: json['old_place']?.toString() ?? '',
+      newPlace: json['new_place']?.toString() ?? '',
+      reason: json['reason']?.toString() ?? '',
+      status: json['status']?.toString() ?? 'pending',
+      requestedByUserId: json['requested_by_user_id']?.toString() ?? '',
+      requestedToUserId: json['requested_to_user_id']?.toString() ?? '',
+    );
+  }
+}
+
 class MeetingModel extends Meeting {
   const MeetingModel({
     required super.id,
@@ -33,11 +63,26 @@ class MeetingModel extends Meeting {
     super.respondedAt,
     required super.requester,
     required super.invitee,
+    super.rescheduleRequest,
   });
 
   factory MeetingModel.fromJson(Map<String, dynamic> json) {
     final requester = MeetingAttendeeModel.fromJson(json['requester'] is Map<String, dynamic> ? json['requester'] : {});
     final invitee = MeetingAttendeeModel.fromJson(json['invitee'] is Map<String, dynamic> ? json['invitee'] : {});
+    
+    MeetingRescheduleRequest? rescheduleRequest;
+    if (json['reschedule_request'] is Map<String, dynamic>) {
+      rescheduleRequest = MeetingRescheduleRequestModel.fromJson(json['reschedule_request']);
+    } else if (json['reschedule_requests'] is List && (json['reschedule_requests'] as List).isNotEmpty) {
+      final list = json['reschedule_requests'] as List;
+      final pendingReq = list.firstWhere(
+        (item) => item is Map<String, dynamic> && item['status'] == 'pending',
+        orElse: () => list.first,
+      );
+      if (pendingReq is Map<String, dynamic>) {
+        rescheduleRequest = MeetingRescheduleRequestModel.fromJson(pendingReq);
+      }
+    }
     
     return MeetingModel(
       id: json['id']?.toString() ?? '',
@@ -51,6 +96,7 @@ class MeetingModel extends Meeting {
       respondedAt: json['responded_at'] != null ? DateTime.parse(json['responded_at']) : null,
       requester: requester,
       invitee: invitee,
+      rescheduleRequest: rescheduleRequest,
     );
   }
 }

@@ -232,6 +232,8 @@ List<BlocProvider> get appBlocProviders => [
         getMeetingHistoryUseCase: GetMeetingHistoryUseCase(repository),
         acceptMeetingUseCase: AcceptMeetingUseCase(repository),
         rejectMeetingUseCase: RejectMeetingUseCase(repository),
+        rescheduleMeetingUseCase: RescheduleMeetingUseCase(repository),
+        approveRescheduleUseCase: ApproveRescheduleUseCase(repository),
         createMeetingUseCase: CreateMeetingUseCase(repository),
       );
     },
