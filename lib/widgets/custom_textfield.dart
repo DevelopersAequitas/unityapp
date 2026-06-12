@@ -17,6 +17,8 @@ class CustomTextField extends StatefulWidget {
   final void Function(String)? onSubmitted;
   final int? maxLines;
   final bool enabled;
+  final bool readOnly;
+  final VoidCallback? onTap;
   final TextCapitalization textCapitalization;
   final Widget? prefixIcon;
   final Widget? suffixIcon;
@@ -34,6 +36,8 @@ class CustomTextField extends StatefulWidget {
     this.onSubmitted,
     this.maxLines = 1,
     this.enabled = true,
+    this.readOnly = false,
+    this.onTap,
     this.textCapitalization = TextCapitalization.none,
     this.prefixIcon,
     this.suffixIcon,
@@ -78,6 +82,8 @@ class _CustomTextFieldState extends State<CustomTextField> {
           onFieldSubmitted: widget.onSubmitted,
           maxLines: widget.maxLines,
           enabled: widget.enabled,
+          readOnly: widget.readOnly,
+          onTap: widget.onTap,
           scrollPadding: widget.scrollPadding,
           decoration: InputDecoration(
             hintText: widget.hint,

@@ -35,6 +35,7 @@ class LoginBloc extends Bloc<LoginEvent, LoginState> {
     // Register event handlers
     on<OtpRequested>(_onOtpRequested);
     on<OtpVerified>(_onOtpVerified);
+    on<LoginSubmitted>(_onLoginSubmitted);
   }
 
   /// Handles OtpRequested event
@@ -64,94 +65,6 @@ class LoginBloc extends Bloc<LoginEvent, LoginState> {
       final emailRegex = RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$');
       if (!emailRegex.hasMatch(event.email.trim())) {
         emit(const LoginFailure('Please enter a valid email address'));
-        return;
-      }
-
-      // Demo/Test Mode: For usera125@gmail.com, request OTP then verify with demo OTP
-      // This ensures we get a REAL token that works with backend API
-      // Handle email with or without trailing space
-      final trimmedEmail = event.email.trim().toLowerCase();
-      if (trimmedEmail == 'usera125@gmail.com') {
-        String deviceName = 'mobile';
-        try {
-          deviceName = Platform.operatingSystem;
-        } catch (e) {
-          deviceName = 'mobile';
-        }
-
-        // First, silently request OTP to generate OTP on backend
-        // This might be needed for the backend to accept verification
-        try {
-          await authApiService.requestOtp(email: trimmedEmail);
-          // Small delay to ensure OTP is generated on backend
-          await Future.delayed(const Duration(milliseconds: 500));
-        } catch (e) {
-          // Continue even if request OTP fails
-        }
-
-        // Now verify with demo OTPs to get real token
-        // verifyOtp will try multiple demo OTPs and get real token from backend
-        final result = await authApiService.verifyOtp(
-          email: trimmedEmail,
-          otp: '0000', // Will try multiple demo OTPs in service
-          deviceName: deviceName,
-        );
-
-        // Get the real token from storage
-        String? finalToken;
-        try {
-          await Future.delayed(const Duration(milliseconds: 300));
-          finalToken = await TokenHelper.getValidToken();
-        } catch (e) {
-          finalToken = TokenHelper.extractToken(result['data']);
-        }
-        
-        if (finalToken == null || finalToken.isEmpty) {
-          try {
-            finalToken = await _authStorage.getToken();
-          } catch (e) {
-            // Ignore error
-          }
-        }
-        
-        // Only proceed if we have a real token (not demo token)
-        // If verifyOtp returned success, it means we got a real token
-        if (result['success'] == true && finalToken != null && finalToken.isNotEmpty && !finalToken.startsWith('demo_token')) {
-          // Sync in-memory membership_status from storage so premium gates
-          // work immediately on the first HomeScreen render.
-          await AccessControlService.loadFromStorage();
-          
-          // Save User ID if available
-          final userData = result['data']?['user'] ?? result['data']?['data']?['user'] ?? result['data']?['data'];
-          if (userData != null && userData['id'] != null) {
-            final userIdStr = userData['id'].toString();
-            await _authStorage.saveUserId(userIdStr);
-            FirebaseAnalyticsService.setUserId(userIdStr);
-            CrashlyticsService.setUserId(userIdStr);
-          }
-
-          emit(LoginSuccess(
-            data: result['data'] ?? {'user': {'email': trimmedEmail}},
-            token: finalToken,
-          ));
-
-          // Track User Login Event and Info for demo user
-          final user = result['data']?['user'] ?? result['data']?['data']?['user'] ?? result['data']?['data'];
-          if (user != null) {
-            PageSenseService.addUserInfo(
-              email: trimmedEmail,
-              firstName: user['name'] ?? user['first_name'] ?? 'Demo User',
-              phone: user['phone'],
-            );
-          } else {
-            PageSenseService.addUserInfo(email: trimmedEmail);
-          }
-          PageSenseService.addEvent('User_Login', attributes: {'email': trimmedEmail});
-          FirebaseAnalyticsService.logLogin(loginMethod: 'otp_demo');
-        } else {
-          // If we couldn't get real token, emit failure
-          emit(const LoginFailure('Unable to authenticate demo account. Please contact support.'));
-        }
         return;
       }
 
@@ -289,6 +202,85 @@ class LoginBloc extends Bloc<LoginEvent, LoginState> {
     } catch (e) {
       // Emit failure state with exception message
       emit(LoginFailure('Network error. Please check your connection.'));
+    }
+  }
+
+  /// Handles LoginSubmitted event (Email + Password login)
+  Future<void> _onLoginSubmitted(
+    LoginSubmitted event,
+    Emitter<LoginState> emit,
+  ) async {
+    emit(const LoginLoading());
+
+    try {
+      if (event.email.trim().isEmpty) {
+        emit(const LoginFailure('Email is required'));
+        return;
+      }
+      if (event.password.isEmpty) {
+        emit(const LoginFailure('Password is required'));
+        return;
+      }
+
+      final result = await authApiService.loginWithPassword(
+        email: event.email.trim(),
+        password: event.password,
+        deviceName: event.deviceName,
+      );
+
+      if (result['success'] == true) {
+        // Retrieve token
+        String? finalToken = await TokenHelper.getValidToken();
+        if (finalToken == null || finalToken.isEmpty) {
+          finalToken = TokenHelper.extractToken(result['data']);
+        }
+        
+        if (finalToken == null || finalToken.isEmpty) {
+          try {
+            finalToken = await _authStorage.getToken();
+          } catch (_) {}
+        }
+
+        if (finalToken == null || finalToken.isEmpty) {
+          emit(const LoginFailure('Login successful but token not found. Please try again.'));
+          return;
+        }
+
+        // Sync in-memory membership_status
+        await AccessControlService.loadFromStorage();
+        
+        // Save User ID if available
+        final userData = result['data']?['user'] ?? result['data']?['data']?['user'] ?? result['data']?['data'];
+        if (userData != null && userData['id'] != null) {
+          final userIdStr = userData['id'].toString();
+          await _authStorage.saveUserId(userIdStr);
+          FirebaseAnalyticsService.setUserId(userIdStr);
+          CrashlyticsService.setUserId(userIdStr);
+        }
+
+        emit(LoginSuccess(
+          data: result['data'],
+          token: finalToken,
+        ));
+
+        // Track User Login Event and Info
+        final user = result['data']?['user'] ?? result['data']?['data']?['user'] ?? result['data']?['data'];
+        if (user != null) {
+          PageSenseService.addUserInfo(
+            email: event.email.trim(),
+            firstName: user['name'] ?? user['first_name'] ?? '',
+            phone: user['phone'] ?? '',
+          );
+        } else {
+          PageSenseService.addUserInfo(email: event.email.trim());
+        }
+        PageSenseService.addEvent('User_Login', attributes: {'email': event.email.trim()});
+        FirebaseAnalyticsService.logLogin(loginMethod: 'password');
+      } else {
+        emit(LoginFailure(result['message'] ?? 'Login failed'));
+      }
+    } catch (e) {
+      emit(const LoginFailure('Network error. Please check your connection.'));
     }
   }
 

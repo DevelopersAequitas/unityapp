@@ -9,6 +9,7 @@ import 'package:unity/models/profile_model.dart';
 import 'package:unity/services/access_control_service.dart';
 import 'package:unity/services/event_bus_service.dart';
 import 'package:unity/utils/membership_api_dates.dart';
+import 'package:unity/utils/notification_badge_helper.dart';
 
 class HomeBloc extends Bloc<HomeEvent, HomeState> {
   final HomeRepository repository;
@@ -274,6 +275,13 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
     ));
   }
 
+  @override
+  void onChange(Change<HomeState> change) {
+    super.onChange(change);
+    if (change.nextState.unreadNotificationsCount != change.currentState.unreadNotificationsCount) {
+      NotificationBadgeHelper.updateBadgeCount(change.nextState.unreadNotificationsCount);
+    }
+  }
 
   @override
   Future<void> close() {

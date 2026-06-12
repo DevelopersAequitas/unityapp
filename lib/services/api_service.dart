@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:async';
 import 'package:http/http.dart' as http;
 import 'package:unity/core/constants/api_endpoints.dart';
 import 'package:unity/services/auth_storage.dart';
@@ -48,7 +49,9 @@ class ApiService {
       // Ensure Accept header is set to request JSON
       headers['Accept'] = 'application/json';
 
-      final response = await http.get(uri, headers: headers);
+      final response = await http
+          .get(uri, headers: headers)
+          .timeout(const Duration(seconds: 15));
       
       // Check for authentication errors
       if (isAuthenticationError(response)) {
@@ -88,7 +91,7 @@ class ApiService {
         uri,
         headers: headers,
         body: body != null ? jsonEncode(body) : null,
-      );
+      ).timeout(const Duration(seconds: 15));
       
       // Check for authentication errors (only for authenticated endpoints)
       if (requiresAuth && isAuthenticationError(response)) {
@@ -120,7 +123,7 @@ class ApiService {
         uri,
         headers: headers,
         body: body != null ? jsonEncode(body) : null,
-      );
+      ).timeout(const Duration(seconds: 15));
       
       // Check for authentication errors
       if (isAuthenticationError(response)) {
@@ -152,7 +155,7 @@ class ApiService {
         uri,
         headers: headers,
         body: body != null ? jsonEncode(body) : null,
-      );
+      ).timeout(const Duration(seconds: 15));
       
       // Check for authentication errors
       if (isAuthenticationError(response)) {
@@ -178,7 +181,9 @@ class ApiService {
       final headers = await _buildHeaders(requiresAuth: requiresAuth);
       headers['Accept'] = 'application/json';
 
-      final response = await http.delete(uri, headers: headers);
+      final response = await http
+          .delete(uri, headers: headers)
+          .timeout(const Duration(seconds: 15));
       
       // Check for authentication errors
       if (isAuthenticationError(response)) {

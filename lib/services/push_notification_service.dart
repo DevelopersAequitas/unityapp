@@ -335,6 +335,18 @@ class PushNotificationService {
           showBadge: true,
         ),
       );
+
+      await androidImplementation?.createNotificationChannel(
+        const AndroidNotificationChannel(
+          'silent_badge_channel',
+          'Silent Badge Notifications',
+          description: 'Used to display unread badge counts on Android home screen',
+          importance: Importance.min,
+          enableVibration: false,
+          playSound: false,
+          showBadge: true,
+        ),
+      );
     }
 
     // 1.3. Set foreground presentation options (primarily for iOS)

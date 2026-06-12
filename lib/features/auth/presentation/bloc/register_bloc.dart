@@ -4,6 +4,7 @@ import 'package:unity/features/auth/domain/usecases/get_main_categories_use_case
 import 'package:unity/features/auth/domain/usecases/get_sub_categories_use_case.dart';
 import 'package:unity/features/auth/presentation/bloc/register_event.dart';
 import 'package:unity/features/auth/presentation/bloc/register_state.dart';
+import 'package:unity/services/profile_service.dart';
 
 class RegisterBloc extends Bloc<RegisterEvent, RegisterState> {
   final RegisterUseCase registerUseCase;
@@ -39,7 +40,11 @@ class RegisterBloc extends Bloc<RegisterEvent, RegisterState> {
       phone: event.phone,
       cityOfResidence: event.cityOfResidence,
     );
-    emit(state.copyWith(params: updatedParams, status: RegisterStatus.initial));
+    emit(state.copyWith(
+      params: updatedParams,
+      status: RegisterStatus.initial,
+      profileImageFile: event.profileImageFile,
+    ));
   }
 
   void _onUpdateBusinessInfo(UpdateBusinessInfo event, Emitter<RegisterState> emit) {
@@ -70,6 +75,33 @@ class RegisterBloc extends Bloc<RegisterEvent, RegisterState> {
     final result = await registerUseCase(state.params);
 
     if (result.isSuccess) {
+      if (state.profileImageFile != null) {
+        try {
+          final profileService = ProfileService();
+          final uploadResult = await profileService.uploadFile(state.profileImageFile!);
+          if (uploadResult['success'] == true) {
+            final fileId = uploadResult['file_id'] as String?;
+            if (fileId != null && fileId.isNotEmpty) {
+              await profileService.updateProfile(
+                firstName: state.params.firstName,
+                lastName: state.params.lastName,
+                companyName: state.params.businessName,
+                designation: '',
+                about: '',
+                gender: 'other',
+                dob: DateTime(1990, 1, 1),
+                experienceYears: 0,
+                experienceSummary: '',
+                skills: [],
+                interests: [],
+                profilePhotoId: fileId,
+              );
+            }
+          }
+        } catch (_) {
+          // Log or handle error, but don't crash or prevent registration success
+        }
+      }
       emit(state.copyWith(status: RegisterStatus.success));
     } else {
       emit(state.copyWith(
