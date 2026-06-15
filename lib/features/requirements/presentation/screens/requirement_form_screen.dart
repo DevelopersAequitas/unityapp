@@ -9,8 +9,7 @@ import 'package:unity/services/profile_service.dart';
 import '../bloc/requirement_bloc.dart';
 import '../bloc/requirement_event.dart';
 import '../bloc/requirement_state.dart';
-import 'package:flutter_typeahead/flutter_typeahead.dart';
-import 'package:country_state_city/country_state_city.dart' as csc;
+import 'package:unity/widgets/city_search_bottom_sheet.dart';
 import 'package:iconsax/iconsax.dart';
 import 'package:unity/widgets/form_discard_barrier.dart';
 
@@ -57,14 +56,9 @@ class _RequirementFormScreenState extends State<RequirementFormScreen> {
   @override
   void initState() {
     super.initState();
-    _loadIndiaCities();
   }
 
-  Future<void> _loadIndiaCities() async {
-    try {
-      _cachedIndiaCities ??= await csc.getCountryCities('IN');
-    } catch (_) {}
-  }
+
 
   @override
   void dispose() {
@@ -179,7 +173,7 @@ class _RequirementFormScreenState extends State<RequirementFormScreen> {
     );
   }
 
-  static List<csc.City>? _cachedIndiaCities;
+
 
   @override
   Widget build(BuildContext context) {
@@ -270,82 +264,36 @@ class _RequirementFormScreenState extends State<RequirementFormScreen> {
                       children: [
                         Text('City *', style: AppTypography.inputLabel),
                         const SizedBox(height: 8),
-                        TypeAheadField<csc.City>(
+                        TextFormField(
                           controller: _cityController,
-                          direction: VerticalDirection.down,
-                          autoFlipDirection: false,
-                          suggestionsCallback: (search) async {
-                            String query = search.trim();
-                            if (query.contains(',')) {
-                              query = query.split(',').first.trim();
-                            }
-                            if (query.length < 3) return null;
-                            _cachedIndiaCities ??= await csc.getCountryCities(
-                              'IN',
-                            );
-                            return _cachedIndiaCities!
-                                .where(
-                                  (city) => city.name.toLowerCase().contains(
-                                    query.toLowerCase(),
-                                  ),
-                                )
-                                .take(10)
-                                .toList();
-                          },
-                          constraints: const BoxConstraints(maxHeight: 200),
-                          builder: (context, controller, focusNode) {
-                            return TextFormField(
-                              controller: controller,
-                              focusNode: focusNode,
-                              scrollPadding: const EdgeInsets.only(bottom: 220),
-                              decoration: InputDecoration(
-                                hintText: 'Search city (Required)',
-                                filled: true,
-                                fillColor: Colors.white,
-                                prefixIcon: const Icon(Iconsax.location),
-                                border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                  borderSide: BorderSide(
-                                    color: Colors.grey.shade300,
-                                  ),
-                                ),
+                          readOnly: true,
+                          decoration: InputDecoration(
+                            hintText: 'Select city (Required)',
+                            filled: true,
+                            fillColor: Colors.white,
+                            prefixIcon: const Icon(Iconsax.location),
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(12),
+                              borderSide: BorderSide(
+                                color: Colors.grey.shade300,
                               ),
-                              validator: (v) => (v == null || v.isEmpty)
-                                  ? 'City is required'
-                                  : null,
-                            );
-                          },
-                          itemBuilder: (context, city) {
-                            return ListTile(
-                              leading: const Icon(Iconsax.location, size: 16),
-                              title: Text(city.name, style: AppTypography.body),
-                              subtitle: Text(
-                                '${city.stateCode}, ${city.countryCode}',
-                                style: AppTypography.body
-                                    .withSize(10)
-                                    .withColor(Colors.grey),
-                              ),
-                              dense: true,
-                            );
-                          },
-                          onSelected: (city) {
-                            _cityController.text =
-                                '${city.name}, ${city.countryCode}';
-                          },
-                          debounceDuration: const Duration(milliseconds: 300),
-                          emptyBuilder: (context) {
-                            return const Padding(
-                              padding: EdgeInsets.all(16),
-                              child: Text('No city found'),
-                            );
-                          },
-                          decorationBuilder: (context, child) => Material(
-                            type: MaterialType.card,
-                            color: Colors.white,
-                            elevation: 4,
-                            borderRadius: BorderRadius.circular(12),
-                            child: child,
+                            ),
                           ),
+                          onTap: () {
+                            showModalBottomSheet(
+                              context: context,
+                              isScrollControlled: true,
+                              backgroundColor: Colors.transparent,
+                              builder: (context) => CitySearchBottomSheet(
+                                onCitySelected: (city, countryName) {
+                                  _cityController.text = '${city.name}, ${city.countryCode}';
+                                },
+                              ),
+                            );
+                          },
+                          validator: (v) => (v == null || v.isEmpty)
+                              ? 'City is required'
+                              : null,
                         ),
                       ],
                     ),

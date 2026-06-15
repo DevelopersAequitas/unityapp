@@ -7,6 +7,7 @@ import 'package:unity/services/auth_storage.dart';
 import 'package:unity/screen/recommend_peer_history_screen.dart';
 import 'package:unity/services/recommend_peer_history_storage.dart';
 import 'package:unity/shared_widgets/shared_app_bar.dart';
+import 'package:unity/widgets/city_search_bottom_sheet.dart';
 import 'package:unity/widgets/form_discard_barrier.dart';
 
 /// Recommend A Peer form – same design as Leadership Interest.
@@ -245,10 +246,29 @@ class _RecommendPeerFormScreenState extends State<RecommendPeerFormScreen> {
               const SizedBox(height: 16),
               _sectionCard(
                 title: 'Friend\'s City & Country',
-                child: _input(
-                  controller: _peerCityCountryController,
-                  label: 'City & Country',
-                  hint: 'e.g. Ahmedabad, India',
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('City & Country', style: AppTypography.inputLabel),
+                    const SizedBox(height: 6),
+                    TextFormField(
+                      controller: _peerCityCountryController,
+                      readOnly: true,
+                      decoration: _decoration(hint: 'Select city & country'),
+                      onTap: () {
+                        showModalBottomSheet(
+                          context: context,
+                          isScrollControlled: true,
+                          backgroundColor: Colors.transparent,
+                          builder: (context) => CitySearchBottomSheet(
+                            onCitySelected: (city, countryName) {
+                              _peerCityCountryController.text = '${city.name}, $countryName';
+                            },
+                          ),
+                        );
+                      },
+                    ),
+                  ],
                 ),
               ),
               const SizedBox(height: 16),

@@ -4,8 +4,7 @@ import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/widgets/custom_textfield.dart';
 import 'package:iconsax/iconsax.dart';
 
-import 'package:flutter_typeahead/flutter_typeahead.dart';
-import 'package:country_state_city/country_state_city.dart' as csc;
+import 'package:unity/widgets/city_search_bottom_sheet.dart';
 
 class EditProfileBasicInfoSection extends StatelessWidget {
   final TextEditingController firstNameController;
@@ -77,63 +76,26 @@ class EditProfileBasicInfoSection extends StatelessWidget {
         _buildGenderOption('Other', 'other'),
         _buildSectionLabel('Location', Iconsax.location),
         SizedBox(height: 12.0),
-        TypeAheadField<csc.City>(
+        CustomTextField(
           controller: cityController,
-          suggestionsCallback: (search) async {
-            if (search.length < 3) return [];
-
-            final allCities = await csc.getAllCities();
-            return allCities
-                .where(
-                  (city) =>
-                      city.name.toLowerCase().startsWith(search.toLowerCase()),
-                )
-                .take(10)
-                .toList();
-          },
-          autoFlipDirection: true,
-          constraints: const BoxConstraints(maxHeight: 200),
-          builder: (context, controller, focusNode) {
-            return CustomTextField(
-              controller: controller,
-              focusNode: focusNode,
-              label: 'City',
-              hint: 'Search city...',
-              prefixIcon: const Icon(Iconsax.location, size: 20),
-              scrollPadding: const EdgeInsets.only(bottom: 220),
-            );
-          },
-          itemBuilder: (context, city) {
-            return ListTile(
-              leading: const Icon(Iconsax.location, size: 16),
-              title: Text(city.name, style: AppTypography.body.withSize(12.0)),
-              subtitle: Text(
-                '${city.stateCode}, ${city.countryCode}',
-                style: AppTypography.body.withSize(10.0).withColor(Colors.grey),
+          label: 'City',
+          hint: 'Select city...',
+          prefixIcon: const Icon(Iconsax.location, size: 20),
+          readOnly: true,
+          onTap: () {
+            showModalBottomSheet(
+              context: context,
+              isScrollControlled: true,
+              backgroundColor: Colors.transparent,
+              builder: (context) => CitySearchBottomSheet(
+                onCitySelected: (city, countryName) {
+                  cityController.text = city.name;
+                  stateController.text = city.stateCode;
+                  countryController.text = countryName;
+                },
               ),
-              dense: true,
             );
           },
-          onSelected: (city) {
-            cityController.text = city.name;
-            stateController.text = city.stateCode;
-            countryController.text = city.countryCode;
-          },
-          debounceDuration: const Duration(milliseconds: 500),
-          emptyBuilder: (context) => Padding(
-            padding: EdgeInsets.all(12.0),
-            child: Text(
-              'No city found',
-              style: AppTypography.body.withSize(11.0).withColor(Colors.grey),
-            ),
-          ),
-          decorationBuilder: (context, child) => Material(
-            type: MaterialType.card,
-            color: Colors.white,
-            elevation: 4,
-            borderRadius: BorderRadius.circular(10.0),
-            child: child,
-          ),
         ),
         SizedBox(height: 16.0),
         Row(

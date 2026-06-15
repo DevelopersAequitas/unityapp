@@ -15,8 +15,7 @@ import 'package:unity/widgets/form_discard_barrier.dart';
 import 'package:unity/shared_widgets/app_snackbar.dart';
 import 'package:unity/shared_widgets/primary_pill_button.dart';
 import 'package:unity/widgets/coin_notification_dialog.dart';
-import 'package:flutter_typeahead/flutter_typeahead.dart';
-import 'package:country_state_city/country_state_city.dart' as csc;
+import 'package:unity/widgets/city_search_bottom_sheet.dart';
 import 'package:unity/services/firebase_analytics_service.dart';
 import '../bloc/p2p_meeting_bloc.dart';
 import '../bloc/p2p_meeting_event.dart';
@@ -69,7 +68,7 @@ class _PeerMeetingFormScreenState extends State<PeerMeetingFormScreen> {
   String? _selectedPeerName;
   List<Map<String, dynamic>> _members =
       MembersCacheService.instance.cachedMembers;
-  List<csc.Country> _countries = [];
+
 
   final ImagePicker _imagePicker = ImagePicker();
   File? _pickedImage;
@@ -80,7 +79,6 @@ class _PeerMeetingFormScreenState extends State<PeerMeetingFormScreen> {
     // Reset form state in Bloc to avoid auto-submitting or showing old uploads
     context.read<P2PMeetingBloc>().add(const ResetP2PMeetingFormEvent());
     _loadMembers();
-    _loadCountries();
     FirebaseAnalyticsService.logScreenView(screenName: 'PeerMeetingFormScreen');
 
     if (widget.prefilledPeerName != null) {
@@ -111,16 +109,6 @@ class _PeerMeetingFormScreenState extends State<PeerMeetingFormScreen> {
     } catch (_) {}
   }
 
-  Future<void> _loadCountries() async {
-    try {
-      final countries = await csc.getAllCountries();
-      if (mounted) {
-        setState(() {
-          _countries = countries;
-        });
-      }
-    } catch (_) {}
-  }
 
   Future<void> _selectDate() async {
     final now = DateTime.now();
@@ -525,141 +513,50 @@ class _PeerMeetingFormScreenState extends State<PeerMeetingFormScreen> {
       children: [
         _buildLabel('Meeting Place'),
         const SizedBox(height: 8),
-        TypeAheadField<CitySuggestion>(
+        TextFormField(
           controller: _placeController,
-          suggestionsCallback: (search) async {
-            if (search.length < 3) return [];
-            final allCities = await csc.getAllCities();
-            final filtered = allCities
-                .where(
-                  (city) =>
-                      city.name.toLowerCase().startsWith(search.toLowerCase()),
-                )
-                .take(10)
-                .toList();
-
-            final Map<String, List<csc.State>> cachedCountryStates = {};
-            final List<CitySuggestion> suggestions = [];
-
-            for (final city in filtered) {
-              final country = _countries.firstWhere(
-                (c) => c.isoCode == city.countryCode,
-                orElse: () => csc.Country(
-                  name: city.countryCode,
-                  isoCode: city.countryCode,
-                  phoneCode: '',
-                  currency: '',
-                  flag: '',
-                  latitude: '',
-                  longitude: '',
-                ),
-              );
-
-              List<csc.State> countryStates =
-                  cachedCountryStates[city.countryCode] ?? [];
-              if (!cachedCountryStates.containsKey(city.countryCode)) {
-                try {
-                  countryStates = await csc.getStatesOfCountry(
-                    city.countryCode,
-                  );
-                  cachedCountryStates[city.countryCode] = countryStates;
-                } catch (_) {}
-              }
-
-              final stateObj = countryStates.firstWhere(
-                (s) => s.isoCode == city.stateCode,
-                orElse: () => csc.State(
-                  name: city.stateCode,
-                  isoCode: city.stateCode,
-                  countryCode: city.countryCode,
-                  latitude: '',
-                  longitude: '',
-                ),
-              );
-
-              suggestions.add(
-                CitySuggestion(
-                  city: city,
-                  cityName: city.name,
-                  stateName: stateObj.name,
-                  countryName: country.name,
-                ),
-              );
-            }
-            return suggestions;
-          },
-          builder: (context, controller, focusNode) {
-            return TextFormField(
-              controller: controller,
-              focusNode: focusNode,
-              decoration: InputDecoration(
-                hintText: 'Search city (E.g., Vadodara)',
-                hintStyle: AppTypography.inputHint.copyWith(
-                  color: Colors.grey.shade400,
-                ),
-                filled: true,
-                fillColor: Colors.white,
-                contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 16,
-                  ),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide(color: AppColor.borderLight),
-                ),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide(color: AppColor.borderLight),
-                ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: const BorderSide(
-                    color: AppColor.buttonbackgroundcolor,
-                    width: 2,
-                  ),
-                ),
+          readOnly: true,
+          decoration: InputDecoration(
+            hintText: 'Select meeting place (city)',
+            hintStyle: AppTypography.inputHint.copyWith(
+              color: Colors.grey.shade400,
+            ),
+            filled: true,
+            fillColor: Colors.white,
+            contentPadding: const EdgeInsets.symmetric(
+                horizontal: 16,
+                vertical: 16,
               ),
-              validator: (v) =>
-                  v == null || v.isEmpty ? 'Please enter meeting place' : null,
-            );
-          },
-          onSelected: (suggestion) {
-            _placeController.text = suggestion.displayName;
-          },
-          itemBuilder: (context, suggestion) {
-            return Container(
-              decoration: const BoxDecoration(
-                border: Border(bottom: BorderSide(color: Color(0xFFEEEEEE))),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: BorderSide(color: AppColor.borderLight),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: BorderSide(color: AppColor.borderLight),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: const BorderSide(
+                color: AppColor.buttonbackgroundcolor,
+                width: 2,
               ),
-              child: Material(
-                color: Colors.white,
-                child: ListTile(
-                  leading: const Icon(
-                    Icons.location_on_outlined,
-                    size: 18,
-                    color: AppColor.buttonbackgroundcolor,
-                  ),
-                  title: Text(
-                    suggestion.displayName,
-                    style: AppTypography.body.copyWith(color: Colors.black),
-                  ),
-                  dense: true,
-                ),
+            ),
+          ),
+          onTap: () {
+            showModalBottomSheet(
+              context: context,
+              isScrollControlled: true,
+              backgroundColor: Colors.transparent,
+              builder: (context) => CitySearchBottomSheet(
+                onCitySelected: (city, countryName) {
+                  _placeController.text = '${city.name}, $countryName';
+                },
               ),
             );
           },
-          emptyBuilder: (context) => Container(
-            color: Colors.white,
-            padding: const EdgeInsets.all(16),
-            child: Text('No city found', style: AppTypography.body),
-          ),
-          decorationBuilder: (context, child) => Material(
-            type: MaterialType.card,
-            elevation: 4,
-            borderRadius: BorderRadius.circular(12),
-            child: child,
-          ),
-          debounceDuration: const Duration(milliseconds: 300),
+          validator: (v) =>
+              v == null || v.isEmpty ? 'Please enter meeting place' : null,
         ),
       ],
     );
@@ -983,20 +880,4 @@ class _PeerMeetingFormScreenState extends State<PeerMeetingFormScreen> {
   }
 }
 
-class CitySuggestion {
-  final csc.City city;
-  final String cityName;
-  final String stateName;
-  final String countryName;
 
-  CitySuggestion({
-    required this.city,
-    required this.cityName,
-    required this.stateName,
-    required this.countryName,
-  });
-
-  String get displayName => stateName.isNotEmpty
-      ? '$cityName, $stateName, $countryName'
-      : '$cityName, $countryName';
-}
