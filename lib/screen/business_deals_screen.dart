@@ -52,7 +52,6 @@ class _BusinessDealsScreenState extends State<BusinessDealsScreen>
     super.dispose();
   }
 
-  /// Returns the initials from a display name (e.g., "Dhvanit Khatrani" → "DK")
   String _getInitials(String name) {
     final parts = name.trim().split(RegExp(r'\s+'));
     if (parts.length >= 2) {

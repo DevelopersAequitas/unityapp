@@ -129,7 +129,7 @@ class _PeerMeetingFormScreenState extends State<PeerMeetingFormScreen> {
       context: context,
       initialDate: _selectedDate ?? today,
       firstDate: DateTime(2000),
-      lastDate: today,
+      lastDate: DateTime(now.year + 10),
       builder: (context, child) => Theme(
         data: Theme.of(context).copyWith(
           colorScheme: const ColorScheme.light(

@@ -132,11 +132,11 @@ class HomeScreen extends StatelessWidget {
           sharePositionOrigin: sharePositionOrigin,
         ),
       );
-      } catch (e) {
-        if (context.mounted) {
-          AppSnackBar.showError(context, 'Error sharing post: $e');
-        }
+    } catch (e) {
+      if (context.mounted) {
+        AppSnackBar.showError(context, 'Error sharing post: $e');
       }
+    }
   }
 
   void _handleReport(BuildContext context, PostModel post) {
@@ -269,8 +269,8 @@ class HomeScreen extends StatelessWidget {
                             onBlock: (post) => _handleBlock(context, post),
                             onDelete: (post) {
                               context.read<PostFeedBloc>().add(
-                                    DeletePostEvent(postId: post.id),
-                                  );
+                                DeletePostEvent(postId: post.id),
+                              );
                             },
                           ),
                         ),
