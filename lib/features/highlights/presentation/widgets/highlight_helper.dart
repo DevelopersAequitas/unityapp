@@ -39,6 +39,10 @@ import 'package:unity/features/support/presentation/screens/submit_ticket_screen
 import 'package:unity/utils/app_sharing_utils.dart';
 import 'package:unity/utils/dialog_utils.dart';
 import 'package:unity/features/peers/presentation/screens/events_screen.dart';
+import 'package:unity/features/highlights/presentation/screens/leadership_certification_screen.dart';
+import 'package:unity/features/highlights/presentation/screens/entrepreneur_certification_screen.dart';
+import 'package:unity/features/highlights/presentation/screens/become_a_speaker_screen.dart';
+import 'package:unity/features/highlights/presentation/screens/become_a_mentor_screen.dart';
 
 class GridItemDefinition {
   final IconData icon;
@@ -162,7 +166,21 @@ class HighlightHelper {
           GridItemDefinition(
             icon: Icons.school_rounded,
             title: 'Become a mentor',
-            onTap: () => launchUrl('https://peersglobal.com/become-a-mentor/'),
+            onTap: () async {
+              await AccessControlService.refreshFromServerIfPossible();
+              if (AccessControlService.isFreePeer) {
+                if (context.mounted) showSubscriptionBottomSheet(context);
+                return;
+              }
+              if (context.mounted) {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => const BecomeAMentorScreen(),
+                  ),
+                );
+              }
+            },
           ),
           GridItemDefinition(
             icon: Icons.mic_rounded,
@@ -173,7 +191,14 @@ class HighlightHelper {
                 if (context.mounted) showSubscriptionBottomSheet(context);
                 return;
               }
-              launchUrl('https://peersglobal.com/become-a-speaker/');
+              if (context.mounted) {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => const BecomeASpeakerScreen(),
+                  ),
+                );
+              }
             },
           ),
           GridItemDefinition(
@@ -197,7 +222,14 @@ class HighlightHelper {
                 if (context.mounted) showSubscriptionBottomSheet(context);
                 return;
               }
-              launchUrl('https://peersglobal.com/leadership-certification/');
+              if (context.mounted) {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => const LeadershipCertificationScreen(),
+                  ),
+                );
+              }
             },
           ),
           GridItemDefinition(
@@ -209,7 +241,14 @@ class HighlightHelper {
                 if (context.mounted) showSubscriptionBottomSheet(context);
                 return;
               }
-              launchUrl('https://peersglobal.com/entrepreneur-certification/');
+              if (context.mounted) {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => const EntrepreneurCertificationScreen(),
+                  ),
+                );
+              }
             },
           ),
         ],
