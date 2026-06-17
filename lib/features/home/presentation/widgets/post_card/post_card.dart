@@ -14,6 +14,7 @@ class PostCard extends StatelessWidget {
   final VoidCallback onReport;
   final VoidCallback onBlock;
   final VoidCallback? onDelete;
+  final VoidCallback? onEdit;
   final String? currentUserId;
   final String? currentUserDisplayName;
 
@@ -26,6 +27,7 @@ class PostCard extends StatelessWidget {
     required this.onReport,
     required this.onBlock,
     this.onDelete,
+    this.onEdit,
     this.currentUserId,
     this.currentUserDisplayName,
   });
@@ -61,6 +63,8 @@ class PostCard extends StatelessWidget {
             onReport: onReport,
             onBlock: onBlock,
             onDelete: onDelete,
+            onEdit: onEdit,
+            onShare: onShare,
           ),
           PostCardContent(
             content: post.content,

@@ -13,6 +13,7 @@ import 'package:unity/services/notification_navigation_service.dart';
 import 'package:unity/services/event_bus_service.dart';
 import 'package:unity/core/constants/api_endpoints.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:unity/screen/chat_screen.dart';
 
 /// PushNotificationService
 ///
@@ -394,6 +395,18 @@ class PushNotificationService {
         'title="$title", body="$body", data=${message.data}',
       );
 
+      // Check if we should suppress notifications for this chat if it is currently open
+      final type = (message.data['type'] ?? '').toString().toLowerCase();
+      final notificationType = (message.data['notification_type'] ?? '').toString().toLowerCase();
+      final isChatMessage = type.contains('message') || type.contains('chat') ||
+                            notificationType.contains('message') || notificationType.contains('chat');
+      final msgChatId = (message.data['chat_id'] ?? message.data['chatId'])?.toString();
+
+      if (isChatMessage && msgChatId != null && msgChatId.isNotEmpty && msgChatId == ChatScreen.activeChatId) {
+        debugPrint('[FCM] Suppressed foreground notification because user has this chat open ($msgChatId)');
+        return;
+      }
+
       // Show Real System Notification (Local)
       if (title != null && body != null) {
         
@@ -436,7 +449,7 @@ class PushNotificationService {
       }
 
       // Emit event for real-time count updates
-      final type = (message.data['type'] ?? '').toString().toLowerCase();
+      // final type = (message.data['type'] ?? '').toString().toLowerCase();
       
       if (type.contains('chat') || type.contains('message')) {
         EventBusService.instance.emit(AppEvent(AppEventType.newChat));

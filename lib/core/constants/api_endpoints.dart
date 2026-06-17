@@ -18,6 +18,7 @@ class ApiEndpoints {
   // Notifications
   static const String notifications = '/notifications';
   static String markNotificationRead(String id) => '/notifications/$id/read';
+  static const String markAllNotificationsRead = '/notifications/read-all';
   static const String clearNotifications = '/notifications/clear';
 
   // Follow
@@ -103,6 +104,8 @@ class ApiEndpoints {
 
   // Events
   static const String events = '/events';
+  static const String eventPopups = '/events/popups';
+  static const String allEventsWithLiveStatus = '/events/all-with-live-status';
   static String registerEvent(String occurrenceId) => '/events/$occurrenceId/register';
 
   // Contact Posts

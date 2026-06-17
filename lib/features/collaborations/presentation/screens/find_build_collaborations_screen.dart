@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:unity/theme/color/app_color.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity/features/collaborations/data/datasources/collaborations_remote_data_source.dart';
 import 'package:unity/features/collaborations/data/repositories_impl/collaborations_repository_impl.dart';
@@ -35,14 +36,7 @@ class FindBuildCollaborationsScreen extends StatelessWidget {
       },
       child: Container(
         decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              Color(0xFFDDE4FF), // More pronounced light indigo
-              Color(0xFFFFF1F1), // More pronounced light rose
-            ],
-          ),
+          gradient: AppColor.screenGradient,
         ),
         child: Scaffold(
           backgroundColor: Colors.transparent,

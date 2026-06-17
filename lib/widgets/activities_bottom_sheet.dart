@@ -490,3 +490,69 @@ class _ActivityCard extends StatelessWidget {
     );
   }
 }
+
+/// Simple bottom sheet widget used by EventPopupBottomSheet.
+class ActivitiesBottomSheet extends StatelessWidget {
+  final String title;
+  final String description;
+  final String? imageUrl;
+  final String actionLabel;
+  final VoidCallback onAction;
+
+  const ActivitiesBottomSheet({
+    Key? key,
+    required this.title,
+    required this.description,
+    this.imageUrl,
+    required this.actionLabel,
+    required this.onAction,
+  }) : super(key: key);
+
+  @override
+  Widget build(BuildContext context) {
+    return ClipRRect(
+      borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+      child: Container(
+        color: Colors.white,
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Drag handle
+            Align(
+              alignment: Alignment.center,
+              child: Container(
+                width: 40,
+                height: 4,
+                margin: const EdgeInsets.only(bottom: 12),
+                decoration: BoxDecoration(
+                  color: Colors.grey.shade300,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ),
+            Text(
+              title,
+              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 8),
+            Text(description),
+            if (imageUrl != null) ...[
+              const SizedBox(height: 12),
+              Image.network(imageUrl!),
+            ],
+            const SizedBox(height: 16),
+            Align(
+              alignment: Alignment.centerRight,
+              child: ElevatedButton(
+                onPressed: onAction,
+                child: Text(actionLabel),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

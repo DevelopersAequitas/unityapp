@@ -30,14 +30,14 @@ import 'package:unity/features/peers/presentation/bloc/peers_bloc.dart';
 import 'package:unity/features/peers/presentation/bloc/peers_state.dart';
 
 import 'package:unity/widgets/schedule_meeting_dialog.dart';
-import 'package:unity/screen/chat_screen.dart';
 import 'package:unity/services/access_control_service.dart';
 import 'package:unity/widgets/subscription_bottom_sheet.dart';
-import 'package:unity/services/chat_service.dart';
 import 'package:unity/features/profile/domain/entities/profile_entity.dart';
 import 'package:unity/widgets/profile_share_card.dart';
 import 'package:unity/widgets/profile_modern_share_card.dart';
 import 'package:unity/widgets/full_screen_image_viewer.dart';
+import 'package:unity/screen/chat_screen.dart';
+import 'package:unity/services/chat_service.dart';
 
 class MemberProfileScreen extends StatefulWidget {
   final String memberId;
@@ -104,14 +104,7 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
 
             return Container(
               decoration: const BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [
-                    Color(0xFFDDE4FF), // More pronounced light indigo
-                    Color(0xFFFFF1F1), // More pronounced light rose
-                  ],
-                ),
+                gradient: AppColor.screenGradient,
               ),
               child: Scaffold(
                 backgroundColor: Colors.transparent,
@@ -248,9 +241,7 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
                 );
                 widget.onConnectionStatusChanged?.call();
               },
-              onMessage: () async {
-                _handleMessage(context, member);
-              },
+              onMessage: () => _handleMessage(context, member),
             ),
             Container(
               width: double.infinity,
@@ -643,6 +634,8 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
     );
   }
 
+
+
   Future<void> _handleMessage(
     BuildContext context,
     ProfileEntity member,
@@ -674,14 +667,7 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
     return Container(
       padding: EdgeInsets.all(scaleFor(16)),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            Color(0xFFDDE4FF), // Light indigo
-            Color(0xFFFFF1F1), // Light rose
-          ],
-        ),
+        gradient: AppColor.screenGradient,
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.05),

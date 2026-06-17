@@ -159,9 +159,25 @@ class CircleService {
 
           final CircleModel? mapped = _mapCircleFromJsonSafe(circleJson);
           if (mapped != null) {
-            // Pass the role from the membership item
+            // Pass the role and leadership status from the membership item
             final String? role = item['role']?.toString();
-            circles.add(mapped.copyWith(currentUserRole: role));
+            final bool isLeader =
+                (item['is_leadership_member'] == true ||
+                item['is_leadership_member']?.toString() == '1' ||
+                item['is_leader'] == true ||
+                item['is_leader']?.toString() == '1' ||
+                item['current_user']?['is_leadership_member'] == true ||
+                item['current_user']?['is_leadership_member']?.toString() ==
+                    '1' ||
+                item['current_user']?['is_leader'] == true ||
+                item['current_user']?['is_leader']?.toString() == '1' ||
+                mapped.isLeadershipMember);
+            circles.add(
+              mapped.copyWith(
+                currentUserRole: role,
+                isLeadershipMember: isLeader,
+              ),
+            );
           }
         }
         return circles;
@@ -875,5 +891,4 @@ class CircleService {
       leaders: const [],
     ),
   ];
-
 }

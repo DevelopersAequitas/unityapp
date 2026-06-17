@@ -690,6 +690,20 @@ class _EventsScreenState extends State<EventsScreen> {
   void _handleRegistrationTap(EventModel event, bool isCirclePeer) {
     final isCrossCircle = event.circle != null && !isCirclePeer;
 
+    final isGlobalOrStateEvent = 
+        event.eventType.toLowerCase().contains('global') ||
+        event.eventType.toLowerCase().contains('state') ||
+        (event.eventCategory != null && (
+          event.eventCategory!.toLowerCase().contains('global') ||
+          event.eventCategory!.toLowerCase().contains('national') ||
+          event.eventCategory!.toLowerCase().contains('state')
+        ));
+        
+    final hasPaymentUrl = event.userRegistration?.checkoutUrl != null &&
+        event.userRegistration!.checkoutUrl!.isNotEmpty;
+
+    final bypassReason = isGlobalOrStateEvent || hasPaymentUrl;
+
     if (!isCrossCircle &&
         !event.canRegister &&
         event.canRegisterReason != null) {
@@ -715,7 +729,7 @@ class _EventsScreenState extends State<EventsScreen> {
       return;
     }
 
-    if (isCrossCircle && event.userRegistration?.status != 'approved') {
+    if (isCrossCircle && !bypassReason && event.userRegistration?.status != 'approved') {
       CrossCircleReasonDialog.show(
         context,
         eventTitle: event.title,
@@ -760,7 +774,7 @@ class _EventsScreenState extends State<EventsScreen> {
                   RegisterForEventEvent(
                     occurrenceId: event.occurrenceId,
                     eventId: event.eventId,
-                    isCrossCircle: false,
+                    isCrossCircle: bypassReason ? false : isCrossCircle,
                   ),
                 );
               },

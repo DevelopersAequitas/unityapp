@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'package:equatable/equatable.dart';
+import 'package:unity/models/chat_models.dart';
 
 abstract class CircleChatEvent extends Equatable {
   const CircleChatEvent();
@@ -8,101 +9,93 @@ abstract class CircleChatEvent extends Equatable {
   List<Object?> get props => [];
 }
 
-class LoadCircleMessagesEvent extends CircleChatEvent {
+class CircleChatStarted extends CircleChatEvent {
   final String circleId;
-  final int page;
-
-  const LoadCircleMessagesEvent({required this.circleId, this.page = 1});
-
-  @override
-  List<Object?> get props => [circleId, page];
-}
-
-class LoadMoreCircleMessagesEvent extends CircleChatEvent {
-  final String circleId;
-  const LoadMoreCircleMessagesEvent({required this.circleId});
+  const CircleChatStarted(this.circleId);
 
   @override
   List<Object?> get props => [circleId];
 }
 
-
-class SendCircleMessageEvent extends CircleChatEvent {
-  final String circleId;
-  final String text;
-
-  const SendCircleMessageEvent({required this.circleId, required this.text});
-
-  @override
-  List<Object?> get props => [circleId, text];
+class CircleMessagesRefreshed extends CircleChatEvent {
+  const CircleMessagesRefreshed();
 }
 
-class PollCircleMessagesEvent extends CircleChatEvent {
-  final String circleId;
+class CircleLoadMoreMessages extends CircleChatEvent {}
 
-  const PollCircleMessagesEvent({required this.circleId});
+class CircleMessageSent extends CircleChatEvent {
+  final String content;
+  const CircleMessageSent(this.content);
 
   @override
-  List<Object?> get props => [circleId];
+  List<Object?> get props => [content];
 }
 
-class FilesPickedEvent extends CircleChatEvent {
+class CircleFilesPicked extends CircleChatEvent {
   final List<File> files;
-  const FilesPickedEvent(this.files);
+  const CircleFilesPicked(this.files);
 
   @override
   List<Object?> get props => [files];
 }
 
-class FileRemovedEvent extends CircleChatEvent {
+class CircleFileRemoved extends CircleChatEvent {
   final int index;
-  const FileRemovedEvent(this.index);
+  const CircleFileRemoved(this.index);
 
   @override
   List<Object?> get props => [index];
 }
 
-class VoiceRecordingStartedEvent extends CircleChatEvent {
-  const VoiceRecordingStartedEvent();
+class CircleSelectionModeToggled extends CircleChatEvent {
+  final String? messageId;
+  const CircleSelectionModeToggled([this.messageId]);
+
+  @override
+  List<Object?> get props => [messageId];
 }
 
-class VoiceRecordingStoppedEvent extends CircleChatEvent {
-  const VoiceRecordingStoppedEvent();
+class CircleMessageSelected extends CircleChatEvent {
+  final String messageId;
+  const CircleMessageSelected(this.messageId);
+
+  @override
+  List<Object?> get props => [messageId];
 }
 
-class VoiceRecordingCancelledEvent extends CircleChatEvent {
-  const VoiceRecordingCancelledEvent();
+class CircleBulkDeleteMessages extends CircleChatEvent {
+  final List<ChatMessage> messages;
+  final bool deleteForEveryone;
+  const CircleBulkDeleteMessages(this.messages, this.deleteForEveryone);
+
+  @override
+  List<Object?> get props => [messages, deleteForEveryone];
 }
 
-class RecordingTimerUpdatedEvent extends CircleChatEvent {
+class CircleVoiceRecordingStarted extends CircleChatEvent {
+  const CircleVoiceRecordingStarted();
+}
+
+class CircleVoiceRecordingStopped extends CircleChatEvent {
+  const CircleVoiceRecordingStopped();
+}
+
+class CircleVoiceRecordingCancelled extends CircleChatEvent {
+  const CircleVoiceRecordingCancelled();
+}
+
+class CircleRecordingTimerUpdated extends CircleChatEvent {
   final int duration;
-  const RecordingTimerUpdatedEvent(this.duration);
+  const CircleRecordingTimerUpdated(this.duration);
 
   @override
   List<Object?> get props => [duration];
 }
 
-class CircleChatSelectionModeToggled extends CircleChatEvent {
-  final String? messageId;
-  const CircleChatSelectionModeToggled([this.messageId]);
+class CircleChatModeChanged extends CircleChatEvent {
+  final bool isLeadership;
+  const CircleChatModeChanged(this.isLeadership);
 
   @override
-  List<Object?> get props => [messageId];
-}
-
-class CircleChatMessageSelected extends CircleChatEvent {
-  final String messageId;
-  const CircleChatMessageSelected(this.messageId);
-
-  @override
-  List<Object?> get props => [messageId];
-}
-
-class DeleteCircleMessagesEvent extends CircleChatEvent {
-  final List<String> messageIds;
-  final bool forEveryone;
-  const DeleteCircleMessagesEvent(this.messageIds, {this.forEveryone = false});
-
-  @override
-  List<Object?> get props => [messageIds, forEveryone];
+  List<Object?> get props => [isLeadership];
 }

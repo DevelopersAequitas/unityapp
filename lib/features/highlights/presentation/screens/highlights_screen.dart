@@ -137,11 +137,7 @@ class _HighlightsScreenState extends State<HighlightsScreen> {
       },
       child: Container(
         decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [Color(0xFFDDE4FF), Color(0xFFFFF1F1)],
-          ),
+          gradient: AppColor.screenGradient,
         ),
         child: Scaffold(
           backgroundColor: Colors.transparent,

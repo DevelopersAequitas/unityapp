@@ -1,10 +1,12 @@
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:unity/features/peers/presentation/screens/my_peers_screen.dart';
-
-import 'package:unity/main.dart' show rootNavigatorKey;
 import 'package:unity/models/chat_models.dart';
 import 'package:unity/screen/chat_screen.dart';
+import 'package:unity/services/chat_service.dart';
+
+import 'package:unity/main.dart' show rootNavigatorKey;
+
 import 'package:unity/features/meetings/presentation/screens/meeting_schedule_screen.dart';
 import 'package:unity/features/notifications/presentation/screens/notification_screen.dart';
 import 'package:unity/screen/business_deals_screen.dart';
@@ -13,7 +15,7 @@ import 'package:unity/features/circle_details/presentation/screens/circle_join_r
 import 'package:unity/features/testimonials/presentation/screens/testimonials_screen.dart';
 import 'package:unity/features/requirements/presentation/screens/my_requirements_screen.dart';
 import 'package:unity/screen/register_visitor_history_screen.dart';
-import 'package:unity/services/chat_service.dart';
+
 
 /// Handles FCM notification taps by navigating to the appropriate screen.
 ///
@@ -212,6 +214,7 @@ class NotificationNavigationService {
       MaterialPageRoute(builder: (_) => const NotificationScreen()),
     );
   }
+
 
   // -------------------------------------------------------------------
   // Chat navigation helper

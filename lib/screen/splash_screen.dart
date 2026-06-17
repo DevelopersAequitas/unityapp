@@ -8,14 +8,14 @@ import 'package:unity/bloc/auth/auth_event.dart';
 import 'package:unity/constants/app_assets.dart';
 import 'package:unity/services/auth_storage.dart';
 import 'package:unity/services/access_control_service.dart';
-import 'package:unity/services/chat_cache_service.dart';
-import 'package:unity/services/chat_service.dart';
 import 'package:unity/services/push_notification_service.dart';
 import 'package:unity/services/version_check_service.dart';
 import 'package:unity/widgets/force_update_screen.dart';
 import 'package:unity/screen/main_layout_screen.dart';
 import 'package:unity/screen/welcomescreen.dart';
 import 'package:unity/services/members_cache_service.dart';
+import 'package:unity/services/chat_cache_service.dart';
+import 'package:unity/services/chat_service.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -55,6 +55,7 @@ class _SplashScreenState extends State<SplashScreen> {
     try {
       await AccessControlService.loadFromStorage();
       _preloadChatCache();
+
       
       // Initialize FCM service - this registers all listeners
       await PushNotificationService.instance.init();
@@ -171,6 +172,8 @@ class _SplashScreenState extends State<SplashScreen> {
       // Ignore
     }
   }
+
+
 
   @override
   Widget build(BuildContext context) {

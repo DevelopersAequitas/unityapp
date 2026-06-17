@@ -91,7 +91,6 @@ class ContactsService {
           fc.ContactProperty.address,
           fc.ContactProperty.organization,
           fc.ContactProperty.note,
-          
         },
       );
 
@@ -150,7 +149,9 @@ class ContactsService {
             if (abort) return;
             final name = (c.displayName ?? '').trim();
             final phone = _normalizePhone(c.phones.first.number);
-            debugPrint('[ContactsService] Uploading contact: "$name" ($phone)...');
+            debugPrint(
+              '[ContactsService] Uploading contact: "$name" ($phone)...',
+            );
             try {
               final response = await ApiService().post(
                 ApiEndpoints.contactPosts,

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity/bloc/chat_list/chat_list_event.dart';
 import 'package:unity/bloc/chat_list/chat_list_state.dart';
@@ -12,6 +13,7 @@ class ChatListBloc extends Bloc<ChatListEvent, ChatListState> {
   final ChatService _chatService;
   final ConnectionService _connectionService;
   final ChatCacheService _cacheService;
+  Timer? _heartbeatTimer;
 
   ChatListBloc({
     required ChatService chatService,
@@ -27,13 +29,14 @@ class ChatListBloc extends Bloc<ChatListEvent, ChatListState> {
     on<OpenChatRequested>(_onOpenChatRequested);
     on<LoadMoreChatList>(_onLoadMoreChatList);
 
-
     // Initial fetch
     add(const FetchChatList());
 
     // Start background heartbeat (WhatsApp style)
-    Timer.periodic(const Duration(seconds: 30), (_) {
-      add(RefreshChatListSilently());
+    _heartbeatTimer = Timer.periodic(const Duration(seconds: 30), (_) {
+      if (!isClosed) {
+        add(RefreshChatListSilently());
+      }
     });
   }
 
@@ -50,7 +53,6 @@ class ChatListBloc extends Bloc<ChatListEvent, ChatListState> {
 
     await _fetchAndEmit(emit, page: 1);
   }
-
 
   Future<void> _onRefreshChatListSilently(
     RefreshChatListSilently event,
@@ -72,7 +74,6 @@ class ChatListBloc extends Bloc<ChatListEvent, ChatListState> {
   }
 
   Future<void> _fetchAndEmit(Emitter<ChatListState> emit, {int page = 1}) async {
-
     // 1. WhatsApp Effect: Try to load from DISK first for instant display
     if (state is ChatListInitial) {
       final cachedChats = await _cacheService.loadFromDisk();
@@ -107,7 +108,12 @@ class ChatListBloc extends Bloc<ChatListEvent, ChatListState> {
     }
 
     try {
-      final connections = await _connectionService.getMyConnections(); // connections usually not paginated in this app?
+      List<MemberListItem> connections = [];
+      try {
+        connections = await _connectionService.getMyConnections();
+      } catch (e) {
+        debugPrint('[ChatListBloc] Error loading connections: $e');
+      }
       final allChats = await _chatService.getChats(page: page, perPage: 20);
 
       final chatByUserId = page == 1 ? <String, Chat>{} : Map<String, Chat>.from((state as ChatListLoaded).chatByUserId);
@@ -118,7 +124,25 @@ class ChatListBloc extends Bloc<ChatListEvent, ChatListState> {
         }
       }
 
-      final sortedUsers = _sortUsersByChatActivity(connections, chatByUserId);
+      // Merge connections with any other users who have active chats (both sides)
+      final userMap = <String, MemberListItem>{};
+      for (final conn in connections) {
+        userMap[conn.id] = conn;
+      }
+      for (final chat in allChats) {
+        final otherId = chat.otherUser?.id ?? chat.user2Id;
+        if (otherId.isNotEmpty && !userMap.containsKey(otherId)) {
+          userMap[otherId] = MemberListItem(
+            id: otherId,
+            displayName: chat.otherUser?.displayName ?? 'User',
+            profilePhotoUrl: chat.otherUser?.profilePhotoUrl,
+            companyName: chat.lastMessage?.content ?? 'Member',
+          );
+        }
+      }
+
+      final mergedUsers = userMap.values.toList();
+      final sortedUsers = _sortUsersByChatActivity(mergedUsers, chatByUserId);
       final String currentQuery = state is ChatListLoaded ? (state as ChatListLoaded).searchQuery : '';
       
       final filtered = _applySearchFilter(sortedUsers, chatByUserId, currentQuery);
@@ -162,8 +186,6 @@ class ChatListBloc extends Bloc<ChatListEvent, ChatListState> {
       }
     }
   }
-
-
 
   Future<void> _onSearchChatList(
     SearchChatList event,
@@ -293,5 +315,11 @@ class ChatListBloc extends Bloc<ChatListEvent, ChatListState> {
       } catch (_) {}
     }
     _cacheService.initCache(chats: chats.values.toList(), messagesByChat: messagesByChat);
+  }
+
+  @override
+  Future<void> close() {
+    _heartbeatTimer?.cancel();
+    return super.close();
   }
 }

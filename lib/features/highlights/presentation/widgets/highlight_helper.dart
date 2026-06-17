@@ -10,7 +10,6 @@ import 'package:unity/bloc/coin/coin_event.dart';
 import 'package:unity/features/profile/domain/entities/profile_entity.dart';
 import 'package:unity/screen/my_network_screen.dart';
 import 'package:unity/features/impact/presentation/screens/gratitude_script_screen.dart';
-import 'package:unity/screen/chat_list_screen.dart';
 import 'package:unity/features/requirements/presentation/screens/incompleted_requirements_screen.dart';
 import 'package:unity/features/collaborations/presentation/screens/incompleted_collaborations_screen.dart';
 import 'package:unity/screen/referrals_screen.dart';
@@ -130,20 +129,7 @@ class HighlightHelper {
             title: 'Gratitude Script',
             onTap: () => navigate(const GratitudeScriptScreen()),
           ),
-          GridItemDefinition(
-            icon: Icons.forum_rounded,
-            title: 'Circle chat',
-            onTap: () async {
-              await AccessControlService.refreshFromServerIfPossible();
-              if (AccessControlService.isFreePeer) {
-                if (context.mounted) showSubscriptionBottomSheet(context);
-                return;
-              }
-              if (context.mounted) {
-                navigate(const ChatListScreen(initialIndex: 1));
-              }
-            },
-          ),
+
           GridItemDefinition(
             icon: Icons.assignment_rounded,
             title: 'Open Requirement',

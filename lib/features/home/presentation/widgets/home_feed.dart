@@ -21,6 +21,7 @@ class HomeFeed extends StatefulWidget {
   final Function(PostModel) onReport;
   final Function(PostModel) onBlock;
   final Function(PostModel) onDelete;
+  final Function(PostModel)? onEdit;
   final int? livesImpacted;
   final int? coins;
 
@@ -33,6 +34,7 @@ class HomeFeed extends StatefulWidget {
     required this.onReport,
     required this.onBlock,
     required this.onDelete,
+    this.onEdit,
     this.livesImpacted = 0,
     this.coins = 0,
   });
@@ -148,6 +150,7 @@ class HomeFeedState extends State<HomeFeed> {
                   onShare: () => widget.onShare(post),
                   onReport: () => widget.onReport(post),
                   onDelete: () => widget.onDelete(post),
+                  onEdit: widget.onEdit != null ? () => widget.onEdit!(post) : null,
                   onBlock: () => widget.onBlock(post),
                   currentUserId: widget.profile?.id,
                 );

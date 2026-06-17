@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:unity/models/post_model.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/features/home/presentation/widgets/post_card/post_card.dart';
 import 'package:unity/shared_widgets/shared_app_bar.dart';
@@ -8,6 +9,12 @@ import 'package:unity/features/post_detail/presentation/bloc/post_detail_event.d
 import 'package:unity/features/post_detail/presentation/bloc/post_detail_state.dart';
 import 'package:unity/features/post_detail/presentation/widgets/post_comments_section.dart';
 import 'package:unity/features/post_detail/presentation/widgets/post_comment_input.dart';
+import 'dart:io';
+import 'package:http/http.dart' as http;
+import 'package:path_provider/path_provider.dart';
+import 'package:share_plus/share_plus.dart';
+import 'package:unity/screen/create_post_screen.dart';
+import 'package:unity/shared_widgets/app_snackbar.dart';
 
 class PostDetailView extends StatefulWidget {
   final bool useScaffold;
@@ -89,13 +96,14 @@ class _PostDetailViewState extends State<PostDetailView> {
                           const LikePostRequested(),
                         ),
                         onComment: _scrollToComments,
-                        onShare: () {},
+                        onShare: () => _handleShare(context, state.post),
                         onReport: () {},
                         onBlock: () =>
                             _handleBlock(context, state.post.userName),
                         onDelete: () => context.read<PostDetailBloc>().add(
                           const DeletePostRequested(),
                         ),
+                        onEdit: () => _handleEdit(context, state.post),
                         currentUserId: state.currentUserId,
                         currentUserDisplayName: state.currentUserDisplayName,
                       ),
@@ -163,6 +171,99 @@ class _PostDetailViewState extends State<PostDetailView> {
 
     if (confirm == true && context.mounted) {
       context.read<PostDetailBloc>().add(const BlockUserRequested());
+    }
+  }
+
+  void _handleEdit(BuildContext context, PostModel post) async {
+    final result = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(builder: (context) => CreatePostScreen(post: post)),
+    );
+    if (result == true && context.mounted) {
+      Navigator.pop(context, true);
+    }
+  }
+
+  Future<void> _handleShare(BuildContext context, PostModel post) async {
+    try {
+      final mediaQuery = MediaQuery.of(context);
+      final size = mediaQuery.size;
+      final sharePositionOrigin = Rect.fromCenter(
+        center: Offset(size.width / 2, size.height / 2),
+        width: 100,
+        height: 100,
+      );
+
+      final buffer = StringBuffer();
+      if (post.content.isNotEmpty) {
+        buffer.writeln(post.content);
+        buffer.writeln();
+      }
+
+      if (post.linkPreview != null && post.linkPreview!.url.isNotEmpty) {
+        buffer.writeln(post.linkPreview!.url);
+      }
+
+      final shareText = buffer.toString().trim().isNotEmpty
+          ? buffer.toString().trim()
+          : 'Check out this post from ${post.userName}';
+
+      // Handle media sharing (Image or Video)
+      String? mediaUrl = post.type == PostType.video
+          ? post.videoUrl
+          : post.imageUrl;
+
+      if (mediaUrl != null &&
+          mediaUrl.isNotEmpty &&
+          mediaUrl.startsWith('http')) {
+        try {
+          final response = await http.get(Uri.parse(mediaUrl));
+          if (response.statusCode == 200) {
+            final bytes = response.bodyBytes;
+            final tempDir = await getTemporaryDirectory();
+
+            // Use appropriate extension based on media type
+            final extension = post.type == PostType.video ? 'mp4' : 'jpg';
+            final file = File(
+              '${tempDir.path}/share_media_${DateTime.now().millisecondsSinceEpoch}.$extension',
+            );
+            await file.writeAsBytes(bytes);
+
+            // Using Share class from share_plus package
+            await SharePlus.instance.share(
+              ShareParams(
+                text: shareText,
+                files: [XFile(file.path)],
+                subject: 'Post from ${post.userName}',
+                sharePositionOrigin: sharePositionOrigin,
+              ),
+            );
+
+            // Cleanup after a delay
+            Future.delayed(const Duration(seconds: 10), () {
+              try {
+                if (file.existsSync()) file.deleteSync();
+              } catch (_) {}
+            });
+            return;
+          }
+        } catch (e) {
+          debugPrint('Error downloading media for share: $e');
+          // Fallback to text sharing if download fails
+        }
+      }
+
+      await SharePlus.instance.share(
+        ShareParams(
+          text: shareText,
+          subject: 'Post from ${post.userName}',
+          sharePositionOrigin: sharePositionOrigin,
+        ),
+      );
+    } catch (e) {
+      if (context.mounted) {
+        AppSnackBar.showError(context, 'Error sharing post: $e');
+      }
     }
   }
 }

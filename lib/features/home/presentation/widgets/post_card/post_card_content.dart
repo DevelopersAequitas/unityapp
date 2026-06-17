@@ -14,12 +14,14 @@ class TextSegment {
   final String text;
   final bool isUrl;
   final bool isP2PName;
+  final bool isMention;
   final String? originalName;
 
   TextSegment({
     required this.text,
     this.isUrl = false,
     this.isP2PName = false,
+    this.isMention = false,
     this.originalName,
   });
 }
@@ -39,7 +41,9 @@ class PostCardContent extends StatelessWidget {
   Widget build(BuildContext context) {
     if (content.isEmpty) return const SizedBox.shrink();
 
-    final firstUrl = showLinkPreview ? LinkMetadataRetriever.extractFirstUrl(content) : null;
+    final firstUrl = showLinkPreview
+        ? LinkMetadataRetriever.extractFirstUrl(content)
+        : null;
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
@@ -52,8 +56,7 @@ class PostCardContent extends StatelessWidget {
               return _buildExpandableClickableText(context, content, expanded);
             },
           ),
-          if (firstUrl != null)
-            DynamicLinkPreview(url: firstUrl),
+          if (firstUrl != null) DynamicLinkPreview(url: firstUrl),
         ],
       ),
     );
@@ -62,21 +65,23 @@ class PostCardContent extends StatelessWidget {
   void _navigateToMemberProfile(BuildContext context, String peerName) async {
     final cached = MembersCacheService.instance.cachedMembers;
     final normalizedSearch = peerName.toLowerCase().trim();
-    
+
     Map<String, dynamic>? matchedMember;
     for (final member in cached) {
-      final name = member['display_name']?.toString().toLowerCase().trim() ?? '';
+      final name =
+          member['display_name']?.toString().toLowerCase().trim() ?? '';
       if (name == normalizedSearch) {
         matchedMember = member;
         break;
       }
     }
-    
+
     if (matchedMember == null) {
       try {
         final members = await MembersCacheService.instance.getMembers();
         for (final member in members) {
-          final name = member['display_name']?.toString().toLowerCase().trim() ?? '';
+          final name =
+              member['display_name']?.toString().toLowerCase().trim() ?? '';
           if (name == normalizedSearch) {
             matchedMember = member;
             break;
@@ -84,7 +89,7 @@ class PostCardContent extends StatelessWidget {
         }
       } catch (_) {}
     }
-    
+
     if (matchedMember != null) {
       final memberId = matchedMember['id']?.toString() ?? '';
       if (memberId.isNotEmpty && context.mounted) {
@@ -100,7 +105,10 @@ class PostCardContent extends StatelessWidget {
 
   List<TextSegment> _parseText(String text) {
     final List<TextSegment> segments = [];
-    final p2pRegex = RegExp(r'connected with ([^,]+?),\s*exchanged', caseSensitive: false);
+    final p2pRegex = RegExp(
+      r'connected with ([^,]+?),\s*exchanged',
+      caseSensitive: false,
+    );
     final dealRegex = RegExp(
       r'made a deal with ([^,\n]+?)(?:\s+of\b|\s+for\b|\s+worth\b|\s+in\b|$)',
       caseSensitive: false,
@@ -110,6 +118,38 @@ class PostCardContent extends StatelessWidget {
       caseSensitive: false,
     );
 
+    // Build mention regex using cached member names
+    final cached = MembersCacheService.instance.cachedMembers;
+    final names = cached
+        .map((m) {
+          for (final k in [
+            'display_name',
+            'displayName',
+            'name',
+            'full_name',
+            'fullName',
+          ]) {
+            final v = m[k]?.toString().trim();
+            if (v != null && v.isNotEmpty) return v;
+          }
+          final fn = (m['first_name'] ?? m['firstName'] ?? '')
+              .toString()
+              .trim();
+          final ln = (m['last_name'] ?? m['lastName'] ?? '').toString().trim();
+          return '$fn $ln'.trim();
+        })
+        .where((name) => name.isNotEmpty)
+        .toList();
+
+    names.sort((a, b) => b.length.compareTo(a.length));
+
+    final mentionRegex = names.isNotEmpty
+        ? RegExp(
+            '@(${names.map((name) => RegExp.escape(name)).join('|')})\\b',
+            caseSensitive: false,
+          )
+        : RegExp(r'@([a-zA-Z0-9_]+(?:\s+[a-zA-Z0-9_]+){0,2})\b');
+
     int currentIndex = 0;
 
     while (currentIndex < text.length) {
@@ -118,8 +158,12 @@ class PostCardContent extends StatelessWidget {
       final p2pMatch = p2pRegex.firstMatch(remainingText);
       final dealMatch = dealRegex.firstMatch(remainingText);
       final urlMatch = urlRegex.firstMatch(remainingText);
+      final mentionMatch = mentionRegex.firstMatch(remainingText);
 
-      if (p2pMatch == null && dealMatch == null && urlMatch == null) {
+      if (p2pMatch == null &&
+          dealMatch == null &&
+          urlMatch == null &&
+          mentionMatch == null) {
         segments.add(TextSegment(text: remainingText));
         break;
       }
@@ -147,57 +191,91 @@ class PostCardContent extends StatelessWidget {
         }
       }
 
+      if (mentionMatch != null) {
+        if (earliestMatch == null || mentionMatch.start < earliestMatch.start) {
+          earliestMatch = mentionMatch;
+          type = 'mention';
+        }
+      }
+
       if (type == 'p2p' && earliestMatch != null) {
         if (earliestMatch.start > 0) {
-          segments.add(TextSegment(text: remainingText.substring(0, earliestMatch.start)));
+          segments.add(
+            TextSegment(text: remainingText.substring(0, earliestMatch.start)),
+          );
         }
 
         final fullMatchStr = earliestMatch.group(0)!;
         final peerName = earliestMatch.group(1)!;
 
         final prefix = "connected with ";
-        final prefixIndex = fullMatchStr.toLowerCase().indexOf(prefix.toLowerCase());
+        final prefixIndex = fullMatchStr.toLowerCase().indexOf(
+          prefix.toLowerCase(),
+        );
         final nameIndex = prefixIndex + prefix.length;
         final suffixIndex = nameIndex + peerName.length;
 
         segments.add(TextSegment(text: fullMatchStr.substring(0, nameIndex)));
-        segments.add(TextSegment(
-          text: peerName.toUpperCase(),
-          isP2PName: true,
-          originalName: peerName,
-        ));
+        segments.add(
+          TextSegment(
+            text: peerName.toUpperCase(),
+            isP2PName: true,
+            originalName: peerName,
+          ),
+        );
         segments.add(TextSegment(text: fullMatchStr.substring(suffixIndex)));
 
         currentIndex += earliestMatch.end;
       } else if (type == 'deal' && earliestMatch != null) {
         if (earliestMatch.start > 0) {
-          segments.add(TextSegment(text: remainingText.substring(0, earliestMatch.start)));
+          segments.add(
+            TextSegment(text: remainingText.substring(0, earliestMatch.start)),
+          );
         }
 
         final fullMatchStr = earliestMatch.group(0)!;
         final peerName = earliestMatch.group(1)!;
 
         final prefix = "made a deal with ";
-        final prefixIndex = fullMatchStr.toLowerCase().indexOf(prefix.toLowerCase());
+        final prefixIndex = fullMatchStr.toLowerCase().indexOf(
+          prefix.toLowerCase(),
+        );
         final nameIndex = prefixIndex + prefix.length;
         final suffixIndex = nameIndex + peerName.length;
 
         segments.add(TextSegment(text: fullMatchStr.substring(0, nameIndex)));
-        segments.add(TextSegment(
-          text: peerName.toUpperCase(),
-          isP2PName: true,
-          originalName: peerName,
-        ));
+        segments.add(
+          TextSegment(
+            text: peerName.toUpperCase(),
+            isP2PName: true,
+            originalName: peerName,
+          ),
+        );
         segments.add(TextSegment(text: fullMatchStr.substring(suffixIndex)));
 
         currentIndex += earliestMatch.end;
       } else if (type == 'url' && earliestMatch != null) {
         if (earliestMatch.start > 0) {
-          segments.add(TextSegment(text: remainingText.substring(0, earliestMatch.start)));
+          segments.add(
+            TextSegment(text: remainingText.substring(0, earliestMatch.start)),
+          );
         }
 
         final url = earliestMatch.group(0)!;
         segments.add(TextSegment(text: url, isUrl: true));
+
+        currentIndex += earliestMatch.end;
+      } else if (type == 'mention' && earliestMatch != null) {
+        if (earliestMatch.start > 0) {
+          segments.add(
+            TextSegment(text: remainingText.substring(0, earliestMatch.start)),
+          );
+        }
+
+        final peerName = earliestMatch.group(1)!;
+        segments.add(
+          TextSegment(text: peerName, isMention: true, originalName: peerName),
+        );
 
         currentIndex += earliestMatch.end;
       }
@@ -226,14 +304,17 @@ class PostCardContent extends StatelessWidget {
               fontWeight: FontWeight.bold,
             ),
             recognizer: TapGestureRecognizer()
-              ..onTap = () => _navigateToMemberProfile(context, segment.originalName ?? ''),
+              ..onTap = () =>
+                  _navigateToMemberProfile(context, segment.originalName ?? ''),
           ),
         );
       } else if (segment.isUrl) {
         // Shorten raw URL for a cleaner, professional display
         String displayUrl = segment.text;
         try {
-          final uri = Uri.parse(displayUrl.startsWith('http') ? displayUrl : 'https://$displayUrl');
+          final uri = Uri.parse(
+            displayUrl.startsWith('http') ? displayUrl : 'https://$displayUrl',
+          );
           displayUrl = uri.host;
           if (uri.path.length > 1 && uri.path != '/') {
             String path = uri.path;
@@ -251,7 +332,21 @@ class PostCardContent extends StatelessWidget {
               color: Colors.blue,
               decoration: TextDecoration.underline,
             ),
-            recognizer: TapGestureRecognizer()..onTap = () => _openLink(segment.text),
+            recognizer: TapGestureRecognizer()
+              ..onTap = () => _openLink(segment.text),
+          ),
+        );
+      } else if (segment.isMention) {
+        spans.add(
+          TextSpan(
+            text: segment.text,
+            style: AppTypography.bodyMedium.copyWith(
+              color: AppColor.primary,
+              fontWeight: FontWeight.bold,
+            ),
+            recognizer: TapGestureRecognizer()
+              ..onTap = () =>
+                  _navigateToMemberProfile(context, segment.originalName ?? ''),
           ),
         );
       } else {
@@ -466,7 +561,11 @@ class _DynamicLinkPreviewState extends State<DynamicLinkPreview> {
                       width: 100,
                       height: 100,
                       color: Colors.grey.shade100,
-                      child: const Icon(Iconsax.image, color: Colors.grey, size: 28),
+                      child: const Icon(
+                        Iconsax.image,
+                        color: Colors.grey,
+                        size: 28,
+                      ),
                     ),
                     placeholder: (context, url) => Container(
                       width: 100,
@@ -494,7 +593,10 @@ class _DynamicLinkPreviewState extends State<DynamicLinkPreview> {
                   ),
                 Expanded(
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       mainAxisSize: MainAxisSize.min,

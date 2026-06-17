@@ -1,18 +1,38 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:unity/models/event_popup_model.dart';
+import 'package:unity/services/event_service.dart';
+import 'package:unity/services/realtime_service.dart';
+import 'package:unity/shared_widgets/app_snackbar.dart';
+import 'package:unity/widgets/activities_bottom_sheet.dart';
+import 'package:unity/widgets/bottom_nav_bar.dart';
+import 'package:unity/widgets/event_popup_bottom_sheet.dart';
+import 'package:unity/widgets/home_drawer.dart';
+
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity/features/home/presentation/bloc/home_event.dart';
 import 'package:unity/features/home/presentation/screens/home_screen.dart';
 import 'package:unity/features/home/presentation/widgets/home_feed.dart';
 import 'package:unity/features/home/presentation/bloc/home_bloc.dart';
 import 'package:unity/features/home/presentation/bloc/home_state.dart';
+import 'package:unity/features/home/presentation/widgets/expandable_post_fab.dart';
+
 import 'package:unity/bloc/post_feed/post_feed_bloc.dart';
 import 'package:unity/bloc/post_feed/post_feed_event.dart';
+
 import 'package:unity/features/profile/presentation/bloc/profile_event.dart';
+import 'package:unity/features/profile/presentation/bloc/profile_bloc.dart';
+import 'package:unity/features/profile/presentation/bloc/profile_state.dart';
 import 'package:unity/features/profile/presentation/bloc/user_status/user_status_bloc.dart';
 import 'package:unity/features/profile/presentation/bloc/user_status/user_status_event.dart';
 import 'package:unity/features/peers/presentation/screens/my_peers_screen.dart';
 import 'package:unity/features/profile/presentation/screens/profile_screen.dart';
+
+import 'package:unity/features/peers/presentation/screens/my_peers_screen.dart';
+
 import 'package:unity/features/circles/presentation/screens/circles_screen.dart';
 import 'package:unity/features/circles/presentation/bloc/circles_bloc.dart';
 import 'package:unity/features/circles/data/repositories_impl/circle_repository_impl.dart';
@@ -20,8 +40,10 @@ import 'package:unity/features/circles/data/datasources/circle_remote_data_sourc
 import 'package:unity/features/circles/domain/usecases/get_my_circles_usecase.dart';
 import 'package:unity/features/circles/domain/usecases/get_my_join_requests_usecase.dart';
 import 'package:unity/features/circles/domain/usecases/get_all_circles_usecase.dart';
+
 import 'package:unity/features/highlights/presentation/screens/highlights_screen.dart';
 import 'package:unity/services/api_service.dart';
+import 'package:unity/services/realtime_service.dart';
 import 'package:unity/widgets/bottom_nav_bar.dart';
 import 'package:unity/widgets/activities_bottom_sheet.dart';
 import 'package:unity/widgets/home_drawer.dart';
@@ -40,6 +62,7 @@ import 'package:unity/services/members_cache_service.dart';
 import 'package:unity/services/app_navigation_service.dart';
 import 'package:unity/services/permission_flow_service.dart';
 import 'package:unity/services/contacts_service.dart';
+import 'package:unity/widgets/home_drawer.dart';
 
 /// Set to `true` to show the welcome creative dialog on every app
 /// restart (debug/testing only). Set to `false` for production.
@@ -48,6 +71,10 @@ const bool _kDebugShowWelcomeCreative = false;
 /// Set to `true` to force the 'Charter Investor' theme/tier for testing
 /// the welcome creative visuals.
 const bool _kDebugForceCharteredTier = false;
+
+/// Set to `true` to always show the event popup on every app start,
+/// ignoring the SharedPreferences "already seen" flag (debug/testing only).
+const bool _kDebugAlwaysShowEventPopup = true;
 
 class MainLayoutScreen extends StatefulWidget {
   final int initialIndex;
@@ -65,8 +92,9 @@ class MainLayoutScreen extends StatefulWidget {
 class MainLayoutScreenState extends State<MainLayoutScreen>
     with WidgetsBindingObserver {
   late int _currentIndex;
-  StreamSubscription<AppEvent>? _eventSubscription;
+  StreamSubscription<Map<String, dynamic>>? _eventPopupSubscription;
   bool _hasShownWelcomeDialog = false;
+  StreamSubscription<dynamic>? _eventSubscription;
   late HomeBloc _homeBloc;
   late ProfileBloc _profileBloc;
   late UserStatusBloc _userStatusBloc;
@@ -77,21 +105,87 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
   /// Fires `true` whenever we want the MyPeers tab to open its Connections list.
   final ValueNotifier<bool> _openConnectionsNotifier = ValueNotifier(false);
 
+  /// Handles incoming real‑time event popup payloads.
+  void _handleEventPopup(Map<String, dynamic> payload) async {
+    try {
+      final popup = EventPopupModel.fromJson(payload);
+      // Check if popup should be shown and not already seen.
+      if (!popup.showPopup) return;
+      final prefs = await SharedPreferences.getInstance();
+      final alreadySeen = prefs.getBool(popup.seenKey) ?? false;
+      if (alreadySeen) return;
+
+      if (!mounted) return;
+      showModalBottomSheet(
+        context: context,
+        isScrollControlled: true,
+        backgroundColor: Colors.transparent,
+        builder: (_) => EventPopupBottomSheet(popup: popup, onClose: () {}),
+      );
+    } catch (e) {
+      debugPrint('[MainLayoutScreen] _handleEventPopup error: $e');
+    }
+  }
+
   @override
   void initState() {
     super.initState();
     _currentIndex = widget.initialIndex;
     WidgetsBinding.instance.addObserver(this);
 
+    // Initialize realtime service after first frame to allow async calls.
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      await RealtimeService().init();
+      // Listen for real‑time popup events.
+      _eventPopupSubscription = RealtimeService().eventPopupStream.listen(
+        _handleEventPopup,
+      );
+      // Wait 2s for other startup modals (permission flow, welcome dialog) to settle.
+      await Future.delayed(const Duration(seconds: 2));
+      if (!mounted) return;
+      // Fetch the current popup configuration via HTTP on app start.
+      debugPrint('[MainLayoutScreen] Fetching event popups...');
+      final popups = await EventService().fetchEventPopups();
+      debugPrint(
+        '[MainLayoutScreen] fetchEventPopups result count: ${popups.length}',
+      );
+      if (!mounted) return;
+      if (popups.isNotEmpty) {
+        final activePopups = popups.where((p) => p.showPopup).toList();
+        if (activePopups.isNotEmpty) {
+          final prefs = await SharedPreferences.getInstance();
+          final lastCycleIndex = prefs.getInt('event_popup_cycle_index') ?? -1;
+          final nextCycleIndex = (lastCycleIndex + 1) % activePopups.length;
+
+          await prefs.setInt('event_popup_cycle_index', nextCycleIndex);
+
+          final popupToShow = activePopups[nextCycleIndex];
+          debugPrint(
+            '[MainLayoutScreen] Cycling event popups: showing index $nextCycleIndex out of ${activePopups.length} active events: ${popupToShow.eventName}',
+          );
+
+          if (mounted) {
+            showModalBottomSheet(
+              context: context,
+              isScrollControlled: true,
+              backgroundColor: Colors.transparent,
+              builder: (_) =>
+                  EventPopupBottomSheet(popup: popupToShow, onClose: () {}),
+            );
+          }
+        }
+      } else {
+        debugPrint('[MainLayoutScreen] Event popups count was 0 or null');
+      }
+    });
+
     // Register with AppNavigationService so any screen can switch tabs.
-    AppNavigationService.instance.register(
-      (tabIndex, {bool openConnections = false}) {
-        switchToPeersTab(
-          index: tabIndex,
-          openConnections: openConnections,
-        );
-      },
-    );
+    AppNavigationService.instance.register((
+      tabIndex, {
+      bool openConnections = false,
+    }) {
+      switchToPeersTab(index: tabIndex, openConnections: openConnections);
+    });
 
     _screens = [
       HomeScreen(isNestedTab: true, feedKey: _homeFeedKey),
@@ -169,7 +263,9 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
 
       // If contact permission is already granted, trigger an upload on launch to ensure synchronization
       ContactsService.hasPermission().then((granted) {
-        debugPrint('[MainLayoutScreen] Checking contact permission on launch. Granted: $granted');
+        debugPrint(
+          '[MainLayoutScreen] Checking contact permission on launch. Granted: $granted',
+        );
         if (granted) {
           ContactsService.uploadContacts();
         }
@@ -247,7 +343,8 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
     final designation = profile.designation ?? '';
     final company = profile.companyName ?? '';
     final avatar = profile.avatar;
-    final companyCategory = profile.category ?? profile.businessSubCategory ?? '';
+    final companyCategory =
+        profile.category ?? profile.businessSubCategory ?? '';
 
     // 2. Persistance: Check if we've already shown the creative for this specific status
     final prefs = await SharedPreferences.getInstance();
@@ -310,10 +407,11 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
 
   @override
   void dispose() {
-    AppNavigationService.instance.unregister();
+    _eventPopupSubscription?.cancel();
     _eventSubscription?.cancel();
     _openConnectionsNotifier.dispose();
     _homeBloc.add(const StopAutoRefresh());
+    AppNavigationService.instance.unregister();
     // Set offline status on dispose (best effort)
     _userStatusBloc.add(const UpdateMyStatus(isOnline: false));
     WidgetsBinding.instance.removeObserver(this);
@@ -350,7 +448,9 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
 
   void _onTabTapped(int index) {
     if (index == 2) {
-      FirebaseAnalyticsService.logScreenView(screenName: 'ActivitiesBottomSheet');
+      FirebaseAnalyticsService.logScreenView(
+        screenName: 'ActivitiesBottomSheet',
+      );
       showActivitiesBottomSheet(context);
       return;
     }

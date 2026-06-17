@@ -10,10 +10,10 @@ import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/shared_widgets/shared_app_bar.dart';
 import 'package:unity/widgets/peer_details_tile.dart';
 import 'package:unity/features/profile/presentation/screens/member_profile_screen.dart';
-import 'package:unity/services/chat_service.dart';
-import 'package:unity/screen/chat_screen.dart';
 import 'package:unity/services/access_control_service.dart';
 import 'package:unity/widgets/subscription_bottom_sheet.dart';
+import 'package:unity/services/chat_service.dart';
+import 'package:unity/screen/chat_screen.dart';
 
 class PeersListScreen extends StatefulWidget {
   final String title;
@@ -168,13 +168,7 @@ class _PeersListScreenState extends State<PeersListScreen> {
   @override
   Widget build(BuildContext context) {
     return Container(
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xFFDDE4FF), Color(0xFFFFF1F1)],
-        ),
-      ),
+      decoration: const BoxDecoration(gradient: AppColor.screenGradient),
       child: Scaffold(
         backgroundColor: Colors.transparent,
         appBar: SharedAppBar(
@@ -337,7 +331,8 @@ class _PeersListScreenState extends State<PeersListScreen> {
                         ((state is PeersLoaded) &&
                             state.connections.any((c) => c.id == memberId));
 
-                    final isFollowing = (state is PeersLoaded) &&
+                    final isFollowing =
+                        (state is PeersLoaded) &&
                         state.followedUserIds.contains(memberId);
 
                     return PeerDetailsTile(
@@ -347,10 +342,12 @@ class _PeersListScreenState extends State<PeersListScreen> {
                       onFollowTap: isFollowing
                           ? null
                           : () {
-                              context.read<PeersBloc>().add(FollowPeerEvent(memberId));
-                              ScaffoldMessenger.of(
-                                context,
-                              ).showSnackBar(const SnackBar(content: Text('Following')));
+                              context.read<PeersBloc>().add(
+                                FollowPeerEvent(memberId),
+                              );
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(content: Text('Following')),
+                              );
                             },
                       connectButtonText: widget.title == 'My Connections'
                           ? 'Message'
@@ -386,7 +383,9 @@ class _PeersListScreenState extends State<PeersListScreen> {
                                     await AccessControlService.refreshFromServerIfPossible();
                                     if (AccessControlService.isFreePeer) {
                                       if (context.mounted) {
-                                        await showSubscriptionBottomSheet(context);
+                                        await showSubscriptionBottomSheet(
+                                          context,
+                                        );
                                       }
                                       return;
                                     }
@@ -411,7 +410,9 @@ class _PeersListScreenState extends State<PeersListScreen> {
                                     await AccessControlService.refreshFromServerIfPossible();
                                     if (AccessControlService.isFreePeer) {
                                       if (context.mounted) {
-                                        await showSubscriptionBottomSheet(context);
+                                        await showSubscriptionBottomSheet(
+                                          context,
+                                        );
                                       }
                                       return;
                                     }

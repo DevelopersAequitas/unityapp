@@ -51,6 +51,7 @@ class ChatCacheService {
     if (_messagesCache[chatId] == null) {
       _messagesCache[chatId] = [];
     }
+    _messagesCache[chatId]!.removeWhere((m) => m.id == message.id);
     _messagesCache[chatId]!.add(message);
   }
 
@@ -59,7 +60,12 @@ class ChatCacheService {
     if (_messagesCache[chatId] == null) {
       _messagesCache[chatId] = [];
     }
-    _messagesCache[chatId]!.addAll(messages);
+    final existingIds = _messagesCache[chatId]!.map((m) => m.id).toSet();
+    for (var m in messages) {
+      if (!existingIds.contains(m.id)) {
+        _messagesCache[chatId]!.add(m);
+      }
+    }
   }
 
   /// Replace all cached messages for a chat (used after merge/poll)

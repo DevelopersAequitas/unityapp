@@ -9,14 +9,12 @@ import 'package:unity/features/profile/presentation/bloc/profile_bloc.dart';
 import 'package:unity/features/profile/presentation/bloc/profile_event.dart';
 import 'package:unity/features/profile/presentation/bloc/profile_state.dart';
 import 'package:unity/models/connection_model.dart';
-import 'package:unity/services/chat_service.dart';
 import 'package:unity/shared_widgets/shared_app_bar.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/widgets/peer_details_tile.dart';
 import 'package:unity/features/profile/presentation/screens/member_profile_screen.dart';
 import 'package:unity/features/peers/presentation/screens/peers_list_screen.dart';
-import 'package:unity/screen/chat_screen.dart';
 import 'package:unity/features/peers/presentation/screens/matches_screen.dart';
 import 'package:unity/widgets/shimmer/peer_list_shimmer.dart';
 import 'package:unity/utils/media_url_utils.dart';
@@ -151,13 +149,7 @@ class _MyPeersScreenState extends State<MyPeersScreen> {
     return Builder(
       builder: (context) {
         return Container(
-          decoration: const BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [Color(0xFFDDE4FF), Color(0xFFFFF1F1)],
-            ),
-          ),
+          decoration: const BoxDecoration(gradient: AppColor.screenGradient),
           child: Scaffold(
             backgroundColor: Colors.transparent,
             appBar: _buildAppBar(context),
@@ -444,176 +436,189 @@ class _MyPeersScreenState extends State<MyPeersScreen> {
   }
 
   Widget _buildQuickActions(BuildContext context, PeersLoaded state) {
-    return GridView.count(
-      padding: EdgeInsets.zero,
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      crossAxisCount: 2,
-      mainAxisSpacing: 8,
-      crossAxisSpacing: 8,
-      childAspectRatio: 3.4,
-      children: [
-        _buildActionCard(
-          icon: Iconsax.location,
-          label: 'Near Me',
-          onTap: () async {
-            await AccessControlService.refreshFromServerIfPossible();
-            if (AccessControlService.isFreePeer) {
-              if (context.mounted) {
-                await showSubscriptionBottomSheet(context);
-              }
-              return;
-            }
-            if (!context.mounted) return;
-            Navigator.push(
-              context,
-              MaterialPageRoute(builder: (context) => const GeoNearbyScreen()),
-            );
-          },
-        ),
-        _buildActionCard(
-          icon: Iconsax.profile_2user,
-          label: 'Connections',
-          onTap: () {
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (newContext) => BlocProvider.value(
-                  value: context.read<PeersBloc>(),
-                  child: PeersListScreen(
-                    title: 'My Connections',
-                    items: state.connections,
-                  ),
-                ),
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 0),
+      decoration: BoxDecoration(
+        color: AppColor.white,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColor.cardBorder),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.03),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: IntrinsicHeight(
+        child: Row(
+          children: [
+            Expanded(
+              child: _buildActionItem(
+                icon: Iconsax.location,
+                label: 'Near Me',
+                onTap: () async {
+                  await AccessControlService.refreshFromServerIfPossible();
+                  if (AccessControlService.isFreePeer) {
+                    if (context.mounted) {
+                      await showSubscriptionBottomSheet(context);
+                    }
+                    return;
+                  }
+                  if (!context.mounted) return;
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => const GeoNearbyScreen(),
+                    ),
+                  );
+                },
               ),
-            );
-          },
-        ),
-        _buildActionCard(
-          icon: Icons.handshake_outlined,
-          label: 'Matches',
-          onTap: () {
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (newContext) => BlocProvider.value(
-                  value: context.read<PeersBloc>(),
-                  child: const MatchesScreen(),
-                ),
+            ),
+            _buildDivider(),
+            Expanded(
+              child: _buildActionItem(
+                icon: Iconsax.profile_2user,
+                label: 'Connections',
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (newContext) => BlocProvider.value(
+                        value: context.read<PeersBloc>(),
+                        child: PeersListScreen(
+                          title: 'My Connections',
+                          items: state.connections,
+                        ),
+                      ),
+                    ),
+                  );
+                },
               ),
-            );
-          },
-        ),
-        _buildActionCard(
-          icon: Iconsax.user_add,
-          label: 'Requests',
-          badgeCount: state.incomingRequests.length,
-          onTap: () {
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (newContext) => BlocProvider.value(
-                  value: context.read<PeersBloc>(),
-                  child: PeersListScreen(
-                    title: 'Incoming Requests',
-                    items: state.incomingRequests,
-                  ),
-                ),
+            ),
+            _buildDivider(),
+            Expanded(
+              child: _buildActionItem(
+                icon: Icons.handshake_outlined,
+                label: 'Matches',
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (newContext) => BlocProvider.value(
+                        value: context.read<PeersBloc>(),
+                        child: const MatchesScreen(),
+                      ),
+                    ),
+                  );
+                },
               ),
-            );
-          },
+            ),
+            _buildDivider(),
+            Expanded(
+              child: _buildActionItem(
+                icon: Iconsax.user_add,
+                label: 'Requests',
+                badgeCount: state.incomingRequests.length,
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (newContext) => BlocProvider.value(
+                        value: context.read<PeersBloc>(),
+                        child: PeersListScreen(
+                          title: 'Incoming Requests',
+                          items: state.incomingRequests,
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ],
         ),
-      ],
+      ),
     );
   }
 
-  Widget _buildActionCard({
+  Widget _buildDivider() {
+    return Container(
+      width: 1,
+      margin: const EdgeInsets.symmetric(vertical: 4),
+      color: const Color(0xFFF1F5F9), // Very light gray divider
+    );
+  }
+
+  Widget _buildActionItem({
     required IconData icon,
     required String label,
     required VoidCallback onTap,
     int? badgeCount,
   }) {
-    return Stack(
-      clipBehavior: Clip.none,
-      children: [
-        Container(
-          height: double
-              .infinity, // Crucial: forces card to take full height of GridView cell, preventing compression!
-          decoration: BoxDecoration(
-            color: AppColor.white,
-            borderRadius: BorderRadius.circular(12), // Premium stadium border!
-            // boxShadow: [
-            //   BoxShadow(
-            //     color: Colors.black.withValues(
-            //       alpha: 0.025,
-            //     ), // Soft premium drop shadow
-            //     blurRadius: 10,
-            //     offset: const Offset(0, 4),
-            //   ),
-            // ],
-          ),
-          child: Material(
-            color: Colors.transparent,
-            child: InkWell(
-              onTap: onTap,
-              borderRadius: BorderRadius.circular(12),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16.0),
-                child: Row(
-                  children: [
-                    Icon(
-                      icon,
-                      color: const Color(0xFF3B82F6), // Vibrant blue icons
-                      size: 18,
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(16),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFEFF6FF), // Light blue background
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Icon(
+                  icon,
+                  color: const Color(0xFF1D4ED8), // Deep blue icon color
+                  size: 22,
+                ),
+              ),
+              if (badgeCount != null && badgeCount > 0)
+                Positioned(
+                  right: -4,
+                  top: -4,
+                  child: Container(
+                    padding: const EdgeInsets.all(4),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFEF4444), // Vibrant red badge
+                      shape: BoxShape.circle,
+                      border: Border.all(color: Colors.white, width: 1.5),
                     ),
-                    const SizedBox(width: 10),
-                    Expanded(
+                    constraints: const BoxConstraints(
+                      minWidth: 18,
+                      minHeight: 18,
+                    ),
+                    child: Center(
                       child: Text(
-                        label,
+                        '$badgeCount',
                         style: const TextStyle(
-                          fontWeight: FontWeight.w600,
-                          fontSize: 14,
-                          color: Color(0xFF1E293B), // Slate 800
-                          letterSpacing: 0.1,
+                          color: Colors.white,
+                          fontSize: 8.5,
+                          fontWeight: FontWeight.bold,
                         ),
                       ),
                     ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
-        if (badgeCount != null && badgeCount > 0)
-          Positioned(
-            right: 8,
-            top: 2,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-              decoration: BoxDecoration(
-                color: const Color(
-                  0xFFEF4444,
-                ), // Vibrant red notification badge
-                borderRadius: BorderRadius.circular(10),
-                boxShadow: [
-                  BoxShadow(
-                    color: const Color(0xFFEF4444).withValues(alpha: 0.3),
-                    blurRadius: 6,
-                    offset: const Offset(0, 2),
                   ),
-                ],
-              ),
-              child: Text(
-                '$badgeCount',
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 9.5,
-                  fontWeight: FontWeight.bold,
                 ),
-              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            label,
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontWeight: FontWeight.w600,
+              fontSize: 12,
+              color: Color(0xFF334155), // Slate 700
             ),
           ),
-      ],
+        ],
+      ),
     );
   }
 
@@ -762,7 +767,7 @@ class _MyPeersScreenState extends State<MyPeersScreen> {
           isFollowing: followedIds.contains(memberId),
           connectButtonText: isPending
               ? 'Requested'
-              : (isConnected ? 'Message' : 'Connect'),
+              : (isConnected ? 'Connected' : 'Connect'),
           onConnectTap: isPending
               ? null
               : () async {
@@ -785,7 +790,7 @@ class _MyPeersScreenState extends State<MyPeersScreen> {
                     ),
                   );
                 },
-          onMessageTap: isConnected ? () => _openChat(context, memberId) : null,
+          onMessageTap: null,
           onFollowTap: followedIds.contains(memberId)
               ? null
               : () {
@@ -816,25 +821,6 @@ class _MyPeersScreenState extends State<MyPeersScreen> {
         );
       }, childCount: items.length + (state.hasMoreDiscover ? 1 : 0)),
     );
-  }
-
-  Future<void> _openChat(BuildContext context, String memberId) async {
-    try {
-      final chatService = ChatService();
-      final chat = await chatService.createOrGetChatWithUser(memberId);
-      if (context.mounted) {
-        Navigator.push(
-          context,
-          MaterialPageRoute(builder: (context) => ChatScreen(chat: chat)),
-        );
-      }
-    } catch (e) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Error opening chat: $e')));
-      }
-    }
   }
 
   // dynamic _getProp(dynamic obj, String propName) {

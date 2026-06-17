@@ -8,6 +8,7 @@ import 'package:unity/bloc/post_feed/post_feed_bloc.dart';
 import 'package:unity/bloc/post_feed/post_feed_event.dart';
 import 'package:unity/bloc/coin/coin_bloc.dart';
 import 'package:unity/bloc/coin/coin_state.dart';
+import 'package:unity/screen/create_post_screen.dart';
 
 import 'package:unity/features/home/presentation/bloc/home_bloc.dart';
 import 'package:unity/features/home/presentation/bloc/home_state.dart';
@@ -24,8 +25,6 @@ import 'package:unity/screen/report_post_dialog_home.dart';
 import 'package:unity/bloc/my_circles/my_circles_bloc.dart';
 import 'package:unity/bloc/my_circles/my_circles_event.dart';
 import 'package:unity/services/circle_service.dart';
-import 'package:unity/services/circle_chat_service.dart';
-import 'package:unity/services/circle_chat_cache_service.dart';
 import 'package:unity/services/api_service.dart';
 
 class HomeScreen extends StatelessWidget {
@@ -180,6 +179,18 @@ class HomeScreen extends StatelessWidget {
     }
   }
 
+  void _handleEdit(BuildContext context, PostModel post) async {
+    final result = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(
+        builder: (context) => CreatePostScreen(post: post),
+      ),
+    );
+    if (result == true && context.mounted) {
+      context.read<PostFeedBloc>().add(const RefreshPostsEvent());
+    }
+  }
+
   // void _onTabTapped(BuildContext context, int index) {
   //   if (index == 2) {
   //     showActivitiesBottomSheet(context);
@@ -211,8 +222,6 @@ class HomeScreen extends StatelessWidget {
         BlocProvider(
           create: (context) => MyCirclesBloc(
             circleService: CircleService(),
-            chatService: CircleChatService(),
-            cacheService: CircleChatCacheService(),
           )..add(FetchMyCirclesEvent()),
         ),
       ],
@@ -239,14 +248,7 @@ class HomeScreen extends StatelessWidget {
 
                 return Container(
                   decoration: const BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [
-                        Color(0xFFDDE4FF), // More pronounced light indigo
-                        Color(0xFFFFF1F1), // More pronounced light rose
-                      ],
-                    ),
+                    gradient: AppColor.screenGradient,
                   ),
                   child: Scaffold(
                     backgroundColor: Colors.transparent,
@@ -272,6 +274,7 @@ class HomeScreen extends StatelessWidget {
                                     DeletePostEvent(postId: post.id),
                                   );
                             },
+                            onEdit: (post) => _handleEdit(context, post),
                           ),
                         ),
                       ],

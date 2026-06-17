@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:iconsax/iconsax.dart';
 import 'package:unity/shared_widgets/shared_app_bar.dart';
 import 'package:unity/screen/main_layout_screen.dart';
+import 'package:unity/theme/color/app_color.dart';
 import '../bloc/circles_bloc.dart';
 import '../bloc/circles_event.dart';
 import '../bloc/circles_state.dart';
@@ -85,11 +86,7 @@ class _CirclesScreenState extends State<CirclesScreen>
       },
       child: Container(
         decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [Color(0xFFDDE4FF), Color(0xFFFFF1F1)],
-          ),
+          gradient: AppColor.screenGradient,
         ),
         child: Scaffold(
           backgroundColor: Colors.transparent,

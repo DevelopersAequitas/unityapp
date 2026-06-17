@@ -16,8 +16,6 @@ import 'package:unity/features/peers/presentation/bloc/peers_event.dart';
 import 'package:unity/features/peers/presentation/bloc/peers_state.dart';
 import 'package:unity/features/profile/presentation/bloc/profile_bloc.dart';
 import 'package:unity/features/profile/presentation/bloc/profile_event.dart';
-import 'package:unity/screen/chat_screen.dart';
-import 'package:unity/services/chat_service.dart';
 import 'package:unity/services/access_control_service.dart';
 import 'package:unity/widgets/subscription_bottom_sheet.dart';
 
@@ -133,7 +131,7 @@ class NearbyPeersList extends StatelessWidget {
                         isFollowing: followedIds.contains(memberId),
                         connectButtonText: isPending
                             ? 'Requested'
-                            : (isConnected ? 'Message' : 'Connect'),
+                            : (isConnected ? 'Connected' : 'Connect'),
                         onConnectTap: isPending
                             ? null
                             : () async {
@@ -156,7 +154,7 @@ class NearbyPeersList extends StatelessWidget {
                                   ),
                                 );
                               },
-                        onMessageTap: isConnected ? () => _openChat(context, memberId) : null,
+                        onMessageTap: null,
                         onFollowTap: followedIds.contains(memberId)
                             ? null
                             : () {
@@ -358,22 +356,6 @@ class NearbyPeersList extends StatelessWidget {
     );
   }
 
-  Future<void> _openChat(BuildContext context, String memberId) async {
-    try {
-      final chatService = ChatService();
-      final chat = await chatService.createOrGetChatWithUser(memberId);
-      if (context.mounted) {
-        Navigator.push(
-          context,
-          MaterialPageRoute(builder: (context) => ChatScreen(chat: chat)),
-        );
-      }
-    } catch (e) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Error opening chat: $e')));
-      }
-    }
-  }
+  ////   }
+  // }
 }

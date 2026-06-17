@@ -114,4 +114,3 @@ class ChatState extends Equatable {
         isFetchingMore,
       ];
 }
-
