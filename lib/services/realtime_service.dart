@@ -27,6 +27,21 @@ class RealtimeService {
   final Map<String, Channel> _chatChannels = {};
   final AuthStorage _authStorage = AuthStorage();
 
+  // -----------------------------------------------------------------------
+  // Event Popup real-time stream
+  // -----------------------------------------------------------------------
+
+  /// Broadcast stream of raw event-popup payloads arriving from the
+  /// public `events` Reverb channel.  Consumers (e.g. MainLayoutScreen)
+  /// listen to this and display the bottom sheet when data arrives.
+  final StreamController<Map<String, dynamic>> _eventPopupController =
+      StreamController<Map<String, dynamic>>.broadcast();
+
+  Stream<Map<String, dynamic>> get eventPopupStream =>
+      _eventPopupController.stream;
+
+  Channel? _eventsChannel;
+
   /// Lazily initializes and connects the Reverb client.
   ///
   /// Configuration matches your backend description:
@@ -35,57 +50,123 @@ class RealtimeService {
   /// - Uses Authorization: Bearer for private channels
   Future<ReverbClient?> _ensureConnected() async {
     if (_client != null) return _client;
-    if (_isConnecting) return _client;
+    if (_isConnecting) return null;
 
     _isConnecting = true;
 
-    // Use a Completer so we can resolve from inside runZonedGuarded.
-    // runZonedGuarded catches ALL async exceptions thrown by the Pusher
-    // library on internal timers/microtasks that would otherwise escape
-    // our try-catch and pause the VS Code debugger.
-    final completer = Completer<ReverbClient?>();
+    final configs = [
+      {'host': 'peersunity.com', 'port': 443, 'useTLS': true},
+      {'host': 'peersunity.com', 'port': 8080, 'useTLS': false},
+      {'host': '10.0.2.2', 'port': 8080, 'useTLS': false},
+      {'host': 'localhost', 'port': 8080, 'useTLS': false},
+    ];
 
-    runZonedGuarded(() async {
-      try {
-        final client = ReverbClient.instance(
-          host: 'peersunity.com',
-          port: 443,
-          appKey: 'z8hlmhiqxac2alirbdtx',
-          useTLS: true,
-          authEndpoint: 'https://peersunity.com/broadcasting/auth',
-          authorizer: _authorizer,
-          onError: (error) {
-            debugPrint('[RealtimeService] Internal Error: $error');
-            _client?.disconnect();
-            _client = null;
-            _chatChannels.clear();
-          },
-        );
+    for (final config in configs) {
+      final host = config['host'] as String;
+      final port = config['port'] as int;
+      final useTLS = config['useTLS'] as bool;
 
-        await client.connect().timeout(const Duration(seconds: 5));
-
-        _client = client;
-        if (!completer.isCompleted) completer.complete(_client);
-      } catch (e) {
-        debugPrint('[RealtimeService] Connection failed: $e');
+      debugPrint('[RealtimeService] Attempting connection to $host:$port (useTLS: $useTLS)...');
+      
+      final completer = Completer<ReverbClient?>();
+      
+      runZonedGuarded(() async {
         try {
-          _client?.disconnect();
-        } catch (_) {}
-        _client = null;
-        if (!completer.isCompleted) completer.complete(null);
-      } finally {
-        _isConnecting = false;
-      }
-    }, (error, stack) {
-      // Catches any uncaught async exceptions from the Pusher/Reverb
-      // library internals (reconnection timers, WebSocket errors, etc.)
-      // so the debugger does not pause.
-      debugPrint('[RealtimeService] Caught zone error (ignored): $error');
-      _isConnecting = false;
-      if (!completer.isCompleted) completer.complete(null);
-    });
+          // ignore: invalid_use_of_visible_for_testing_member
+          ReverbClient.resetInstance();
+          
+          final client = ReverbClient.instance(
+            host: host,
+            port: port,
+            appKey: 'z8hlmhiqxac2alirbdtx',
+            useTLS: useTLS,
+            authEndpoint: 'https://peersunity.com/broadcasting/auth',
+            authorizer: _authorizer,
+            onError: (error) {
+              debugPrint('[RealtimeService] Error on $host:$port: $error');
+              _client?.disconnect();
+              _client = null;
+              _chatChannels.clear();
+            },
+          );
 
-    return completer.future;
+          await client.connect().timeout(const Duration(seconds: 4));
+          
+          if (!completer.isCompleted) {
+            completer.complete(client);
+          }
+        } catch (e) {
+          debugPrint('[RealtimeService] Connection failed on $host:$port: $e');
+          if (!completer.isCompleted) {
+            completer.complete(null);
+          }
+        }
+      }, (error, stack) {
+        debugPrint('[RealtimeService] Caught zone connection error for $host:$port: $error');
+        if (!completer.isCompleted) {
+          completer.complete(null);
+        }
+      });
+
+      final client = await completer.future;
+      if (client != null) {
+        debugPrint('[RealtimeService] Successfully connected to $host:$port');
+        _client = client;
+        _isConnecting = false;
+        return _client;
+      }
+    }
+
+    debugPrint('[RealtimeService] All connection attempts failed.');
+    _client = null;
+    _isConnecting = false;
+    return null;
+  }
+
+  /// Initializes the realtime service: ensures connection and subscribes to event popups.
+  Future<void> init() async {
+    final client = await _ensureConnected();
+    if (client == null) return;
+    await subscribeToEventPopups();
+  }
+
+  /// Subscribes to the public `events` channel for real‑time event pop‑ups.
+  ///
+  /// Incoming payloads are forwarded to `_eventPopupController` so UI code can
+  /// listen via `eventPopupStream`.
+  Future<void> subscribeToEventPopups() async {
+    final client = await _ensureConnected();
+    if (client == null) return;
+
+    // Prevent double‑subscription.
+    if (_eventsChannel != null) return;
+
+    try {
+      // Public channel – no auth required.
+      final channel = client.subscribeToChannel('events');
+      _eventsChannel = channel;
+
+      // Bind to the event name used by the backend.
+      channel.bind('event.popup', (String eventName, dynamic data) {
+        try {
+          // Normalise payload to Map<String, dynamic>.
+          Map<String, dynamic> payload;
+          if (data is String) {
+            payload = jsonDecode(data) as Map<String, dynamic>;
+          } else if (data is Map<String, dynamic>) {
+            payload = data;
+          } else {
+            return;
+          }
+          // Emit to the broadcast stream.
+          _eventPopupController.add(payload);
+        } catch (e) {
+          debugPrint('[RealtimeService] Event popup parse error: $e');
+        }
+      });
+    } catch (e) {
+      debugPrint('[RealtimeService] subscribeToEventPopups error: $e');
+    }
   }
 
   /// Authorizer used by private channels. Sends the same Bearer token
@@ -184,4 +265,3 @@ class RealtimeService {
     }
   }
 }
-

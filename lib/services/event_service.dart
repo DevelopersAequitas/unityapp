@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:unity/core/constants/api_endpoints.dart';
 import 'package:unity/models/event_model.dart';
+import 'package:unity/models/event_popup_model.dart';
 import 'package:unity/services/api_service.dart';
 
 class EventService {
@@ -244,6 +245,92 @@ class EventService {
         'success': false,
         'message': 'Failed to fetch circle events: $e',
       };
+    }
+  }
+
+  /// Fetches the current event popup configuration from `/events/all-with-live-status`.
+  ///
+  /// Returns an [EventPopupModel] if active events are available, prioritizing live ones.
+  Future<EventPopupModel?> fetchEventPopup() async {
+    try {
+      final response = await _apiService.get(
+        ApiEndpoints.allEventsWithLiveStatus,
+        requiresAuth: true,
+      );
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        final Map<String, dynamic> decoded = jsonDecode(response.body);
+        if (decoded['success'] == true && decoded['data'] != null) {
+          final data = decoded['data'];
+          if (data is List && data.isNotEmpty) {
+            // 1. Try to find a live event first
+            final liveEvent = data.firstWhere(
+              (item) =>
+                  item is Map<String, dynamic> &&
+                  (item['is_live_event'] == true ||
+                      item['event_status']?.toString().toLowerCase() == 'live'),
+              orElse: () => null,
+            );
+
+            if (liveEvent != null) {
+              return EventPopupModel.fromLiveStatusEvent(liveEvent as Map<String, dynamic>);
+            }
+
+            // 2. Otherwise, return the first upcoming event in the list
+            final firstEvent = data.first;
+            if (firstEvent is Map<String, dynamic>) {
+              return EventPopupModel.fromLiveStatusEvent(firstEvent);
+            }
+          }
+        }
+        debugPrint('[EventService] fetchEventPopup: no active events in response');
+        return null;
+      } else {
+        // Log unexpected status codes with response body for easier debugging.
+        debugPrint(
+          '[EventService] fetchEventPopup: HTTP ${response.statusCode} - ${response.body}',
+        );
+        return null;
+      }
+    } catch (e, stack) {
+      debugPrint('[EventService] fetchEventPopup error: $e');
+      debugPrintStack(stackTrace: stack);
+      return null;
+    }
+  }
+
+  /// Fetches all active event popup configurations from `/events/all-with-live-status`.
+  ///
+  /// Returns a list of [EventPopupModel] objects.
+  Future<List<EventPopupModel>> fetchEventPopups() async {
+    try {
+      final response = await _apiService.get(
+        ApiEndpoints.allEventsWithLiveStatus,
+        requiresAuth: true,
+      );
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        final Map<String, dynamic> decoded = jsonDecode(response.body);
+        if (decoded['success'] == true && decoded['data'] != null) {
+          final data = decoded['data'];
+          if (data is List) {
+            return data
+                .whereType<Map<String, dynamic>>()
+                .map((item) => EventPopupModel.fromLiveStatusEvent(item))
+                .toList();
+          }
+        }
+        return [];
+      } else {
+        debugPrint(
+          '[EventService] fetchEventPopups: HTTP ${response.statusCode} - ${response.body}',
+        );
+        return [];
+      }
+    } catch (e, stack) {
+      debugPrint('[EventService] fetchEventPopups error: $e');
+      debugPrintStack(stackTrace: stack);
+      return [];
     }
   }
 }

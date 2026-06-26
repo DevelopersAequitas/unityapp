@@ -145,7 +145,7 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
         if (activePopups.isNotEmpty) {
           final prefs = await SharedPreferences.getInstance();
           final lastCycleIndex = prefs.getInt('event_popup_cycle_index') ?? -1;
-          final nextCycleIndex = (lastCycleIndex + 1) % activePopups.length;
+          final int nextCycleIndex = ((lastCycleIndex + 1) % activePopups.length).toInt();
 
           await prefs.setInt('event_popup_cycle_index', nextCycleIndex);
 

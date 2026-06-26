@@ -35,6 +35,20 @@ class AppColor {
   static const backgroundDark = Color(0xFFF0F2F5); // Slightly darker background
 
   // ============================================
+  // SCREEN BACKGROUND GRADIENT
+  // ============================================
+  static const bgGradientTop = Color(0xFFEAF1FB); // light primary tint
+  static const bgGradientMid = Color(0xFFEEF3FA);
+  static const bgGradientBottom = Color(0xFFF5F7FA); // = backgroundSecondary
+
+  static const screenGradient = LinearGradient(
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+    stops: [0.0, 0.30, 1.0],
+    colors: [bgGradientTop, bgGradientMid, bgGradientBottom],
+  );
+
+  // ============================================
   // CARD COLORS
   // ============================================
   static const cardBackground = Color(0xFFFFFFFF); // White cards

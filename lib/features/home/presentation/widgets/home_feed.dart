@@ -11,6 +11,8 @@ import 'package:unity/widgets/shimmer_widget.dart';
 import 'package:unity/models/post_model.dart';
 import 'package:unity/models/profile_model.dart';
 import 'home_stats_cards.dart';
+import 'home_activity_shortcuts.dart';
+import 'home_match_suggestions.dart';
 import 'package:unity/shared_widgets/app_snackbar.dart';
 
 // Ads feature integration
@@ -125,6 +127,8 @@ class HomeFeedState extends State<HomeFeed> {
               final List<AdEntity> ads = adsState is AdsLoaded ? adsState.ads : [];
               final List<dynamic> items = [];
               items.add('stats_cards'); // Placeholder for HomeStatsCards at index 0
+              items.add('activity_shortcuts');
+              items.add('match_suggestions');
 
               int postCount = 0;
               int adIndex = 0;
@@ -176,6 +180,14 @@ class HomeFeedState extends State<HomeFeed> {
                         livesImpacted: widget.livesImpacted ?? 0,
                         coins: widget.coins ?? 0,
                       );
+                    }
+
+                    if (item == 'activity_shortcuts') {
+                      return const HomeActivityShortcuts();
+                    }
+
+                    if (item == 'match_suggestions') {
+                      return const HomeMatchSuggestions();
                     }
 
                     if (item is AdEntity) {

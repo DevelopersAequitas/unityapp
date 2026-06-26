@@ -14,6 +14,7 @@ class PostCardHeader extends StatelessWidget {
   final VoidCallback onReport;
   final VoidCallback onBlock;
   final VoidCallback? onDelete;
+  final VoidCallback? onEdit;
 
   const PostCardHeader({
     super.key,
@@ -23,6 +24,7 @@ class PostCardHeader extends StatelessWidget {
     required this.onReport,
     required this.onBlock,
     this.onDelete,
+    this.onEdit,
   });
 
   @override
@@ -111,25 +113,50 @@ class PostCardHeader extends StatelessWidget {
         final isOwnPost = currentUserId != null && post.userId == currentUserId;
         final items = <PopupMenuEntry<String>>[];
 
-        if (isOwnPost && onDelete != null) {
-          items.add(
-            const PopupMenuItem(
-              value: 'delete',
-              child: Row(
-                children: [
-                  Icon(Iconsax.trash, color: AppColor.error, size: 20),
-                  SizedBox(width: 12),
-                  Text(
-                    'Delete Post',
-                    style: TextStyle(
-                      color: AppColor.error,
-                      fontWeight: FontWeight.w500,
+        if (isOwnPost) {
+          if (onEdit != null) {
+            items.add(
+              const PopupMenuItem(
+                value: 'edit',
+                child: Row(
+                  children: [
+                    Icon(Iconsax.edit, color: AppColor.textPrimary, size: 20),
+                    SizedBox(width: 12),
+                    Text(
+                      'Edit Post',
+                      style: TextStyle(
+                        color: AppColor.textPrimary,
+                        fontWeight: FontWeight.w500,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-          );
+            );
+            if (onDelete != null) {
+              items.add(const PopupMenuDivider(height: 1));
+            }
+          }
+          if (onDelete != null) {
+            items.add(
+              const PopupMenuItem(
+                value: 'delete',
+                child: Row(
+                  children: [
+                    Icon(Iconsax.trash, color: AppColor.error, size: 20),
+                    SizedBox(width: 12),
+                    Text(
+                      'Delete Post',
+                      style: TextStyle(
+                        color: AppColor.error,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          }
         }
 
         if (!isOwnPost) {
@@ -180,6 +207,8 @@ class PostCardHeader extends StatelessWidget {
           onBlock();
         } else if (value == 'delete') {
           _showDeleteConfirmation(context);
+        } else if (value == 'edit' && onEdit != null) {
+          onEdit!();
         }
       },
     );
