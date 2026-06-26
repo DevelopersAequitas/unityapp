@@ -67,6 +67,22 @@ class ProfileScreen extends StatefulWidget {
   State<ProfileScreen> createState() => _ProfileScreenState();
 }
 
+class _ProfileEditSection {
+  final String title;
+  final String subtitle;
+  final IconData icon;
+  final int completion;
+  final int index;
+
+  const _ProfileEditSection({
+    required this.title,
+    required this.subtitle,
+    required this.icon,
+    required this.completion,
+    required this.index,
+  });
+}
+
 class _ProfileScreenState extends State<ProfileScreen>
     with WidgetsBindingObserver {
   static const double _kHorizontalPadding = 20.0;
@@ -182,7 +198,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                     style: TextStyle(fontWeight: FontWeight.bold, fontSize: 20),
                   ),
                   content: const Text(
-                    'A complete profile helps the right entrepreneurs find you, trust you, and collaborate with you. It takes 2 minutes — and it could change your next business conversation.',
+                    'A complete profile helps the right entrepreneurs find you, trust you, and collaborate with you. It takes 2 minutes and it could change your next business conversation.',
                     style: TextStyle(fontWeight: FontWeight.w200, fontSize: 16),
                   ),
                   actions: [
@@ -528,6 +544,8 @@ class _ProfileScreenState extends State<ProfileScreen>
                                   state.referralCode ?? profile.referralCode,
                               scaleFor: _scaleFor,
                             ),
+                            SizedBox(height: _scaleFor(16)),
+                            _buildProfileSectionsCard(profile),
                           ],
                           SizedBox(height: _scaleFor(16)),
                           ProfileMembershipRow(
@@ -774,6 +792,233 @@ class _ProfileScreenState extends State<ProfileScreen>
     );
   }
 
+  Widget _buildProfileSectionsCard(ProfileEntity profile) {
+    final sections = [
+      _ProfileEditSection(
+        title: 'My Identity',
+        subtitle: 'Photo, name, about, city and experience',
+        icon: Iconsax.user_edit,
+        completion: _personalCompletionPercentage(profile),
+        index: 0,
+      ),
+      _ProfileEditSection(
+        title: 'My Business',
+        subtitle: 'Company details, services and collaboration goals',
+        icon: Iconsax.briefcase,
+        completion: _businessCompletionPercentage(profile),
+        index: 1,
+      ),
+      _ProfileEditSection(
+        title: 'My Preferences',
+        subtitle: 'Skills, interests and industries',
+        icon: Iconsax.diamonds,
+        completion: _interestsCompletionPercentage(profile),
+        index: 2,
+      ),
+      _ProfileEditSection(
+        title: 'Privacy & Social',
+        subtitle: 'Visibility and social links',
+        icon: Iconsax.eye_slash,
+        completion: _privacyCompletionPercentage(profile),
+        index: 3,
+      ),
+    ];
+
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(_scaleFor(14)),
+        border: Border.all(color: AppColor.borderLight),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: EdgeInsets.fromLTRB(
+              _scaleFor(16),
+              _scaleFor(14),
+              _scaleFor(16),
+              _scaleFor(8),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'Profile Sections',
+                    style: TextStyle(
+                      color: AppColor.textHeading,
+                      fontSize: _scaleFor(16),
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+                Text(
+                  '${profile.completionPercentage}% complete',
+                  style: TextStyle(
+                    color: AppColor.buttonbackgroundcolor,
+                    fontSize: _scaleFor(12),
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          for (int i = 0; i < sections.length; i++) ...[
+            if (i > 0)
+              const Divider(
+                height: 1,
+                thickness: 1,
+                color: AppColor.borderLight,
+              ),
+            _buildProfileSectionRow(profile, sections[i]),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildProfileSectionRow(
+    ProfileEntity profile,
+    _ProfileEditSection section,
+  ) {
+    final isComplete = section.completion >= 100;
+
+    return InkWell(
+      onTap: () => _onEditProfile(profile, initialSection: section.index),
+      child: Padding(
+        padding: EdgeInsets.symmetric(
+          horizontal: _scaleFor(14),
+          vertical: _scaleFor(12),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: _scaleFor(38),
+              height: _scaleFor(38),
+              decoration: BoxDecoration(
+                color: AppColor.primary.withValues(alpha: 0.08),
+                borderRadius: BorderRadius.circular(_scaleFor(10)),
+              ),
+              child: Icon(
+                section.icon,
+                size: _scaleFor(19),
+                color: AppColor.buttonbackgroundcolor,
+              ),
+            ),
+            SizedBox(width: _scaleFor(12)),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          section.title,
+                          style: TextStyle(
+                            color: AppColor.textHeading,
+                            fontSize: _scaleFor(14),
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                      _buildSectionCompletionBadge(section.completion),
+                    ],
+                  ),
+                  SizedBox(height: _scaleFor(4)),
+                  Text(
+                    section.subtitle,
+                    style: TextStyle(
+                      color: AppColor.textSecondary,
+                      fontSize: _scaleFor(11),
+                      height: 1.25,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            SizedBox(width: _scaleFor(10)),
+            Text(
+              isComplete ? 'Edit' : 'Complete',
+              style: TextStyle(
+                color: AppColor.buttonbackgroundcolor,
+                fontSize: _scaleFor(12),
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            SizedBox(width: _scaleFor(4)),
+            Icon(
+              Iconsax.arrow_right_3,
+              size: _scaleFor(16),
+              color: AppColor.buttonbackgroundcolor,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSectionCompletionBadge(int completion) {
+    final isComplete = completion >= 100;
+
+    return Container(
+      padding: EdgeInsets.symmetric(
+        horizontal: _scaleFor(7),
+        vertical: _scaleFor(3),
+      ),
+      decoration: BoxDecoration(
+        color: isComplete
+            ? Colors.green.withValues(alpha: 0.1)
+            : AppColor.primary.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(_scaleFor(999)),
+      ),
+      child: Text(
+        isComplete ? 'Done' : '$completion%',
+        style: TextStyle(
+          color: isComplete ? Colors.green.shade700 : AppColor.primary,
+          fontSize: _scaleFor(10),
+          fontWeight: FontWeight.w800,
+        ),
+      ),
+    );
+  }
+
+  int _personalCompletionPercentage(ProfileEntity profile) {
+    int completed = 0;
+    const total = 9;
+    if (profile.firstName?.isNotEmpty ?? false) completed++;
+    if (profile.lastName?.isNotEmpty ?? false) completed++;
+    if (profile.companyName?.isNotEmpty ?? false) completed++;
+    if (profile.designation?.isNotEmpty ?? false) completed++;
+    if (profile.about?.isNotEmpty ?? false) completed++;
+    if (profile.gender != null) completed++;
+    if (profile.dob != null) completed++;
+    if (profile.experienceYears != null) completed++;
+    if (profile.experienceSummary?.isNotEmpty ?? false) completed++;
+    return ((completed / total) * 100).round().clamp(0, 100);
+  }
+
+  int _businessCompletionPercentage(ProfileEntity profile) {
+    int completed = 0;
+    const total = 5;
+    if (profile.businessType?.isNotEmpty ?? false) completed++;
+    if (profile.yearOfEstablishment != null) completed++;
+    if (profile.annualRevenueRange?.isNotEmpty ?? false) completed++;
+    if (profile.superpower?.isNotEmpty ?? false) completed++;
+    if (profile.productsServicesOffered?.isNotEmpty ?? false) completed++;
+    return ((completed / total) * 100).round().clamp(0, 100);
+  }
+
+  int _interestsCompletionPercentage(ProfileEntity profile) {
+    return (profile.skills.isNotEmpty || profile.interests.isNotEmpty)
+        ? 100
+        : 0;
+  }
+
+  int _privacyCompletionPercentage(ProfileEntity profile) {
+    return profile.contactVisibility != null ? 100 : 0;
+  }
+
   void _showShareCardDialog(ProfileEntity profile, int totalConnections) {
     // Log share profile button press
     FirebaseAnalyticsService.logButtonPress(
@@ -925,7 +1170,7 @@ class _ProfileScreenState extends State<ProfileScreen>
     );
   }
 
-  void _onEditProfile(ProfileEntity profile) async {
+  void _onEditProfile(ProfileEntity profile, {int? initialSection}) async {
     // Log edit profile button press
     FirebaseAnalyticsService.logButtonPress(
       buttonId: 'edit_profile_button',
@@ -1007,6 +1252,7 @@ class _ProfileScreenState extends State<ProfileScreen>
             profilePhotoId: profile.profilePhotoId,
             coverPhotoId: profile.coverPhotoId,
           ),
+          initialSection: initialSection,
         ),
       ),
     );

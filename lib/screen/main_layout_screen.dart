@@ -10,8 +10,7 @@ import 'package:unity/widgets/bottom_nav_bar.dart';
 import 'package:unity/widgets/event_popup_bottom_sheet.dart';
 import 'package:unity/widgets/home_drawer.dart';
 
-import 'package:shared_preferences/shared_preferences.dart';
-import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart'; 
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity/features/home/presentation/bloc/home_event.dart';
 import 'package:unity/features/home/presentation/screens/home_screen.dart';
@@ -29,9 +28,7 @@ import 'package:unity/features/profile/presentation/bloc/profile_state.dart';
 import 'package:unity/features/profile/presentation/bloc/user_status/user_status_bloc.dart';
 import 'package:unity/features/profile/presentation/bloc/user_status/user_status_event.dart';
 import 'package:unity/features/peers/presentation/screens/my_peers_screen.dart';
-import 'package:unity/features/profile/presentation/screens/profile_screen.dart';
-
-import 'package:unity/features/peers/presentation/screens/my_peers_screen.dart';
+import 'package:unity/features/profile/presentation/screens/profile_screen.dart'; 
 
 import 'package:unity/features/circles/presentation/screens/circles_screen.dart';
 import 'package:unity/features/circles/presentation/bloc/circles_bloc.dart';
@@ -42,27 +39,18 @@ import 'package:unity/features/circles/domain/usecases/get_my_join_requests_usec
 import 'package:unity/features/circles/domain/usecases/get_all_circles_usecase.dart';
 
 import 'package:unity/features/highlights/presentation/screens/highlights_screen.dart';
-import 'package:unity/services/api_service.dart';
-import 'package:unity/services/realtime_service.dart';
-import 'package:unity/widgets/bottom_nav_bar.dart';
-import 'package:unity/widgets/activities_bottom_sheet.dart';
-import 'package:unity/widgets/home_drawer.dart';
-import 'package:unity/shared_widgets/app_snackbar.dart';
+import 'package:unity/services/api_service.dart'; 
 import 'package:unity/services/firebase_analytics_service.dart';
 
-import 'package:unity/services/event_bus_service.dart';
-import 'dart:async';
-import 'package:shared_preferences/shared_preferences.dart';
-import 'package:unity/features/profile/presentation/bloc/profile_bloc.dart';
-import 'package:unity/features/profile/presentation/bloc/profile_state.dart';
+import 'package:unity/services/event_bus_service.dart'; 
 import 'package:unity/features/welcome_creative/presentation/widgets/welcome_creative_dialog.dart';
-import 'package:unity/features/home/presentation/widgets/expandable_post_fab.dart';
+ 
 import 'package:unity/screen/create_post_screen.dart';
 import 'package:unity/services/members_cache_service.dart';
 import 'package:unity/services/app_navigation_service.dart';
 import 'package:unity/services/permission_flow_service.dart';
-import 'package:unity/services/contacts_service.dart';
-import 'package:unity/widgets/home_drawer.dart';
+import 'package:unity/services/contacts_service.dart'; 
+import 'package:unity/services/notification_navigation_service.dart';
 
 /// Set to `true` to show the welcome creative dialog on every app
 /// restart (debug/testing only). Set to `false` for production.
@@ -74,7 +62,7 @@ const bool _kDebugForceCharteredTier = false;
 
 /// Set to `true` to always show the event popup on every app start,
 /// ignoring the SharedPreferences "already seen" flag (debug/testing only).
-const bool _kDebugAlwaysShowEventPopup = true;
+// const bool _kDebugAlwaysShowEventPopup = true;
 
 class MainLayoutScreen extends StatefulWidget {
   final int initialIndex;
@@ -109,11 +97,13 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
   void _handleEventPopup(Map<String, dynamic> payload) async {
     try {
       final popup = EventPopupModel.fromJson(payload);
-      // Check if popup should be shown and not already seen.
+      // Check if popup should be shown.
       if (!popup.showPopup) return;
-      final prefs = await SharedPreferences.getInstance();
-      final alreadySeen = prefs.getBool(popup.seenKey) ?? false;
-      if (alreadySeen) return;
+
+      // Ignore alreadySeen check to allow looping
+      // final prefs = await SharedPreferences.getInstance();
+      // final alreadySeen = prefs.getBool(popup.seenKey) ?? false;
+      // if (alreadySeen) return;
 
       if (!mounted) return;
       showModalBottomSheet(
@@ -261,6 +251,9 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
         PermissionFlowService.instance.checkAndShowOnboarding(context);
       }
 
+      // Mark app as ready to handle pending/incoming notification redirects
+      NotificationNavigationService.instance.setAppReadyForNavigation(true);
+
       // If contact permission is already granted, trigger an upload on launch to ensure synchronization
       ContactsService.hasPermission().then((granted) {
         debugPrint(
@@ -407,6 +400,7 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
 
   @override
   void dispose() {
+    NotificationNavigationService.instance.setAppReadyForNavigation(false);
     _eventPopupSubscription?.cancel();
     _eventSubscription?.cancel();
     _openConnectionsNotifier.dispose();

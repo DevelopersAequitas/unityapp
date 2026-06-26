@@ -24,6 +24,12 @@ import 'package:unity/features/peers/presentation/screens/event_pass_screen.dart
 import 'package:unity/features/peers/presentation/widgets/events/cross_circle_reason_dialog.dart';
 import 'package:unity/services/event_service.dart';
 
+// Ads integration
+import 'package:unity/features/ads/presentation/bloc/ads_bloc.dart';
+import 'package:unity/features/ads/presentation/bloc/ads_state.dart';
+import 'package:unity/features/ads/domain/entities/ad_entity.dart';
+import 'package:unity/features/ads/presentation/widgets/ad_card.dart';
+
 class EventsScreen extends StatefulWidget {
   final String? filterCircleId;
   final String? filterCircleName;
@@ -596,43 +602,71 @@ class _EventsScreenState extends State<EventsScreen> {
       hasAnyCircle = joinedCircles.isNotEmpty;
     }
 
-    return ListView.builder(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      itemCount: events.length,
-      itemBuilder: (context, index) {
-        final event = events[index];
-        final isCirclePeer =
-            event.circle != null &&
-            joinedCircles.any(
-              (c) => c.id.toString() == event.circle!.id.toString(),
-            );
+    return BlocBuilder<AdsBloc, AdsState>(
+      builder: (context, adsState) {
+        final List<AdEntity> ads = adsState is AdsLoaded ? adsState.ads : [];
 
-        return EventCard(
-          event: event,
-          isBookmarked: _bookmarkedIds.contains(event.occurrenceId),
-          isRegisteringGlobal: isRegisteringGlobal,
-          isCirclePeer: isCirclePeer,
-          hasAnyCircle: hasAnyCircle,
-          onBookmarkTap: () {
-            setState(() {
-              if (_bookmarkedIds.contains(event.occurrenceId)) {
-                _bookmarkedIds.remove(event.occurrenceId);
-                AppSnackBar.showInfo(context, 'Event removed from bookmarks.');
-              } else {
-                _bookmarkedIds.add(event.occurrenceId);
-                AppSnackBar.showSuccess(context, 'Event added to bookmarks!');
-              }
-            });
-          },
-          onRegisterTap: () => _handleRegistrationTap(event, isCirclePeer),
-          onShowQRCodeTap: () => _showQRCodeDialog(event),
-          onCancelAttendanceTap: () {
-            AppSnackBar.showInfo(
-              context,
-              "Response updated: You won't be attending.",
+        // Interleave ads: every 3 events, insert an ad if we have any ads
+        final List<dynamic> items = [];
+        const int recurrenceInterval = 3;
+        int eventCount = 0;
+
+        for (final event in events) {
+          items.add(event);
+          eventCount++;
+          if (eventCount % recurrenceInterval == 0) {
+            final adIndex = eventCount ~/ recurrenceInterval - 1;
+            if (adIndex < ads.length) {
+              items.add(ads[adIndex]);
+            }
+          }
+        }
+
+        return ListView.builder(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          itemCount: items.length,
+          itemBuilder: (context, index) {
+            final item = items[index];
+
+            if (item is AdEntity) {
+              return AdCard(ad: item);
+            }
+
+            final event = item as EventModel;
+            final isCirclePeer =
+                event.circle != null &&
+                joinedCircles.any(
+                  (c) => c.id.toString() == event.circle!.id.toString(),
+                );
+
+            return EventCard(
+              event: event,
+              isBookmarked: _bookmarkedIds.contains(event.occurrenceId),
+              isRegisteringGlobal: isRegisteringGlobal,
+              isCirclePeer: isCirclePeer,
+              hasAnyCircle: hasAnyCircle,
+              onBookmarkTap: () {
+                setState(() {
+                  if (_bookmarkedIds.contains(event.occurrenceId)) {
+                    _bookmarkedIds.remove(event.occurrenceId);
+                    AppSnackBar.showInfo(context, 'Event removed from bookmarks.');
+                  } else {
+                    _bookmarkedIds.add(event.occurrenceId);
+                    AppSnackBar.showSuccess(context, 'Event added to bookmarks!');
+                  }
+                });
+              },
+              onRegisterTap: () => _handleRegistrationTap(event, isCirclePeer),
+              onShowQRCodeTap: () => _showQRCodeDialog(event),
+              onCancelAttendanceTap: () {
+                AppSnackBar.showInfo(
+                  context,
+                  "Response updated: You won't be attending.",
+                );
+              },
+              onOpenUrl: _openUrl,
             );
           },
-          onOpenUrl: _openUrl,
         );
       },
     );

@@ -1,7 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:unity/models/event_popup_model.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:unity/features/peers/presentation/screens/events_screen.dart';
 import 'package:unity/utils/media_url_utils.dart';
 import 'package:unity/theme/color/app_color.dart';
@@ -53,14 +52,16 @@ class _EventPopupBottomSheetState extends State<EventPopupBottomSheet>
 
     // Initialize random confetti configs
     for (int i = 0; i < 20; i++) {
-      _confettiList.add(_ConfettiConfig(
-        angle: _random.nextDouble() * 2 * math.pi,
-        distance: 70.0 + _random.nextDouble() * 90.0,
-        size: 5.0 + _random.nextDouble() * 8.0,
-        color: _getRandomColor(),
-        isCircle: _random.nextBool(),
-        rotationSpeed: 0.4 + _random.nextDouble() * 1.2,
-      ));
+      _confettiList.add(
+        _ConfettiConfig(
+          angle: _random.nextDouble() * 2 * math.pi,
+          distance: 70.0 + _random.nextDouble() * 90.0,
+          size: 5.0 + _random.nextDouble() * 8.0,
+          color: _getRandomColor(),
+          isCircle: _random.nextBool(),
+          rotationSpeed: 0.4 + _random.nextDouble() * 1.2,
+        ),
+      );
     }
 
     _animController.forward();
@@ -68,18 +69,19 @@ class _EventPopupBottomSheetState extends State<EventPopupBottomSheet>
 
   Color _getRandomColor() {
     final colors = [
-      const Color(0xFFFF2E93),   // Vivid Pink like screenshot
-      const Color(0xFFFFD700),   // Gold
-      const Color(0xFF00E5FF),   // Cyan
-      const Color(0xFF10B981),   // Emerald Green
+      const Color(0xFFFF2E93), // Vivid Pink like screenshot
+      const Color(0xFFFFD700), // Gold
+      const Color(0xFF00E5FF), // Cyan
+      const Color(0xFF10B981), // Emerald Green
       Colors.white,
     ];
     return colors[_random.nextInt(colors.length)];
   }
 
   Future<void> _recordSeen() async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool(widget.popup.seenKey, true);
+    // Disabled to allow popups to loop indefinitely as requested by the user
+    // final prefs = await SharedPreferences.getInstance();
+    // await prefs.setBool(widget.popup.seenKey, true);
   }
 
   String _formatEventDateTime(String? startStr) {
@@ -87,28 +89,38 @@ class _EventPopupBottomSheetState extends State<EventPopupBottomSheet>
     try {
       final parts = startStr.trim().split(' ');
       if (parts.length < 2) return startStr;
-      
+
       final dateParts = parts[0].split('-');
       final timeParts = parts[1].split(':');
-      
+
       final year = int.parse(dateParts[0]);
       final month = int.parse(dateParts[1]);
       final day = int.parse(dateParts[2]);
-      
+
       final hour = int.parse(timeParts[0]);
       final minute = int.parse(timeParts[1]);
-      
+
       final months = [
-        'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-        'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
+        'Jan',
+        'Feb',
+        'Mar',
+        'Apr',
+        'May',
+        'Jun',
+        'Jul',
+        'Aug',
+        'Sep',
+        'Oct',
+        'Nov',
+        'Dec',
       ];
       final monthName = months[month - 1];
-      
+
       final isAm = hour < 12;
       final displayHour = hour == 0 ? 12 : (hour > 12 ? hour - 12 : hour);
       final displayMinute = minute.toString().padLeft(2, '0');
       final period = isAm ? 'AM' : 'PM';
-      
+
       return '$day $monthName $year  ·  $displayHour:$displayMinute $period';
     } catch (_) {
       return startStr;
@@ -147,8 +159,12 @@ class _EventPopupBottomSheetState extends State<EventPopupBottomSheet>
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
                     colors: [
-                      const Color(0xFF001F4D).withValues(alpha: 0.0), // Transparent deep navy at top
-                      const Color(0xFF001F4D).withValues(alpha: 0.88), // Shading to solid navy
+                      const Color(
+                        0xFF001F4D,
+                      ).withValues(alpha: 0.0), // Transparent deep navy at top
+                      const Color(
+                        0xFF001F4D,
+                      ).withValues(alpha: 0.88), // Shading to solid navy
                       const Color(0xFF000D20), // Solid very deep navy at bottom
                     ],
                     stops: const [0.0, 0.45, 1.0],
@@ -178,9 +194,14 @@ class _EventPopupBottomSheetState extends State<EventPopupBottomSheet>
                           children: [
                             // Confetti particles radiating
                             ..._confettiList.map((confetti) {
-                              final currentDist = confetti.distance * _scaleAnimation.value;
-                              final radX = 140.0 + math.cos(confetti.angle) * currentDist;
-                              final radY = 105.0 + math.sin(confetti.angle) * currentDist;
+                              final currentDist =
+                                  confetti.distance * _scaleAnimation.value;
+                              final radX =
+                                  140.0 +
+                                  math.cos(confetti.angle) * currentDist;
+                              final radY =
+                                  105.0 +
+                                  math.sin(confetti.angle) * currentDist;
 
                               return Positioned(
                                 left: radX,
@@ -188,14 +209,22 @@ class _EventPopupBottomSheetState extends State<EventPopupBottomSheet>
                                 child: Opacity(
                                   opacity: _opacityAnimation.value,
                                   child: Transform.rotate(
-                                    angle: confetti.rotationSpeed * _animController.value * 2 * math.pi,
+                                    angle:
+                                        confetti.rotationSpeed *
+                                        _animController.value *
+                                        2 *
+                                        math.pi,
                                     child: Container(
                                       width: confetti.size,
                                       height: confetti.size,
                                       decoration: BoxDecoration(
                                         color: confetti.color,
-                                        shape: confetti.isCircle ? BoxShape.circle : BoxShape.rectangle,
-                                        borderRadius: confetti.isCircle ? null : BorderRadius.circular(1.5),
+                                        shape: confetti.isCircle
+                                            ? BoxShape.circle
+                                            : BoxShape.rectangle,
+                                        borderRadius: confetti.isCircle
+                                            ? null
+                                            : BorderRadius.circular(1.5),
                                       ),
                                     ),
                                   ),
@@ -207,22 +236,24 @@ class _EventPopupBottomSheetState extends State<EventPopupBottomSheet>
                             ScaleTransition(
                               scale: _scaleAnimation,
                               child: Container(
-                                width: 170,
-                                height: 170,
+                                width: 240,
+                                height: 135,
                                 decoration: BoxDecoration(
                                   color: Colors.white,
-                                  borderRadius: BorderRadius.circular(32),
+                                  borderRadius: BorderRadius.circular(24),
                                   boxShadow: [
                                     BoxShadow(
-                                      color: Colors.black.withValues(alpha: 0.35),
+                                      color: Colors.black.withValues(
+                                        alpha: 0.35,
+                                      ),
                                       blurRadius: 28,
                                       offset: const Offset(0, 12),
                                     ),
                                   ],
                                 ),
-                                padding: const EdgeInsets.all(10),
+                                padding: const EdgeInsets.all(8),
                                 child: ClipRRect(
-                                  borderRadius: BorderRadius.circular(24),
+                                  borderRadius: BorderRadius.circular(16),
                                   child: _buildEventImage(resolvedImageUrl),
                                 ),
                               ),
@@ -240,18 +271,18 @@ class _EventPopupBottomSheetState extends State<EventPopupBottomSheet>
                       child: Column(
                         children: [
                           // Host
-                          if (popup.circleName.isNotEmpty)
-                            Text(
-                              popup.circleName.toUpperCase(),
-                              textAlign: TextAlign.center,
-                              style: const TextStyle(
-                                color: Color(0xFF00FFD1), // Cyan/Teal neon highlight
-                                fontSize: 12,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: 1.5,
-                              ),
-                            ),
-                          const SizedBox(height: 10),
+                          // if (popup.circleName.isNotEmpty)
+                          //   Text(
+                          //     popup.circleName.toUpperCase(),
+                          //     textAlign: TextAlign.center,
+                          //     style: const TextStyle(
+                          //       color: Color(0xFF00FFD1), // Cyan/Teal neon highlight
+                          //       fontSize: 12,
+                          //       fontWeight: FontWeight.w800,
+                          //       letterSpacing: 1.5,
+                          //     ),
+                          //   ),
+                          // const SizedBox(height: 10),
 
                           // Event Title
                           Text(
@@ -330,7 +361,9 @@ class _EventPopupBottomSheetState extends State<EventPopupBottomSheet>
                                 borderRadius: BorderRadius.circular(24),
                               ),
                               elevation: 4,
-                              shadowColor: AppColor.primary.withValues(alpha: 0.4),
+                              shadowColor: AppColor.primary.withValues(
+                                alpha: 0.4,
+                              ),
                             ),
                             child: const Text(
                               'Book Seat Now',

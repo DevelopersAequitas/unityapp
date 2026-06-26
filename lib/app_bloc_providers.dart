@@ -129,6 +129,11 @@ import 'package:unity/features/peers/presentation/bloc/events/event_bloc.dart';
 import 'package:unity/features/peers/presentation/bloc/events/event_event.dart';
 import 'package:unity/services/event_service.dart';
 
+import 'package:unity/features/ads/presentation/bloc/ads_bloc.dart';
+import 'package:unity/features/ads/presentation/bloc/ads_event.dart';
+import 'package:unity/features/ads/domain/usecases/get_ads_usecase.dart';
+import 'package:unity/features/ads/data/repositories_impl/ads_repository_impl.dart';
+
 /// All application-level [BlocProvider]s in one place.
 ///
 /// Import this file and pass [appBlocProviders] directly to
@@ -366,6 +371,14 @@ List<BlocProvider> get appBlocProviders => [
     create: (context) => EventBloc(
       eventService: EventService(),
     )..add(const FetchEventsEvent(forceRefresh: true)),
+  ),
+  BlocProvider<AdsBloc>(
+    create: (context) {
+      final repository = AdsRepositoryImpl();
+      return AdsBloc(
+        getAdsUseCase: GetAdsUseCase(repository),
+      )..add(const FetchAdsEvent(forceRefresh: true));
+    },
   ),
   BlocProvider<FeedbackBloc>(
     create: (context) {

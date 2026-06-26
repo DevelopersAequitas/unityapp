@@ -335,7 +335,9 @@ class PeersBloc extends Bloc<PeersEvent, PeersState> {
 
     try {
       await repository.acceptConnectionRequest(event.requesterId);
-      add(const LoadPeersData(forceRefresh: true));
+      final updatedIncoming = List<ConnectionRequestModel>.from(currentState.incomingRequests)
+          ..removeWhere((req) => req.memberId == event.requesterId);
+      emit(currentState.copyWith(incomingRequests: updatedIncoming));
     } catch (e) {
       emit(currentState.copyWith(errorMessage: e.toString()));
     }

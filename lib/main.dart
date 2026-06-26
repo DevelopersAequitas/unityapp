@@ -4,7 +4,6 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/services.dart';
 
-import 'package:unity/core/services/zoho_asap_service.dart';
 import 'package:unity/services/deep_link_service.dart';
 import 'package:unity/services/crashlytics_service.dart';
 import 'package:unity/services/firebase_analytics_service.dart';
@@ -75,9 +74,6 @@ void main() async {
 
   // DeepLinkService is a singleton — initialise once here, before runApp.
   DeepLinkService.instance.init();
-
-  // Initialize Zoho ASAP SDK configuration (without await to prevent blocking app startup)
-  ZohoAsapService.initialize();
 
   runApp(const MyApp());
 }

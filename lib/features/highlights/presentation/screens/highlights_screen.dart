@@ -136,12 +136,11 @@ class _HighlightsScreenState extends State<HighlightsScreen> {
         }
       },
       child: Container(
-        decoration: const BoxDecoration(
-          gradient: AppColor.screenGradient,
-        ),
+        decoration: const BoxDecoration(gradient: AppColor.screenGradient),
         child: Scaffold(
           backgroundColor: Colors.transparent,
           appBar: SharedAppBar(
+            isTransparent: true,
             title: _isSearching
                 ? Container(
                     height: 40,

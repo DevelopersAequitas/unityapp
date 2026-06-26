@@ -13,6 +13,12 @@ import 'package:unity/models/profile_model.dart';
 import 'home_stats_cards.dart';
 import 'package:unity/shared_widgets/app_snackbar.dart';
 
+// Ads feature integration
+import 'package:unity/features/ads/presentation/bloc/ads_bloc.dart';
+import 'package:unity/features/ads/presentation/bloc/ads_state.dart';
+import 'package:unity/features/ads/domain/entities/ad_entity.dart';
+import 'package:unity/features/ads/presentation/widgets/ad_card.dart';
+
 class HomeFeed extends StatefulWidget {
   final UserProfile? profile;
   final Function(PostModel) onLike;
@@ -114,48 +120,87 @@ class HomeFeedState extends State<HomeFeed> {
             );
           }
 
-          return RefreshIndicator(
-            onRefresh: () {
-              final completer = Completer<void>();
-              context.read<PostFeedBloc>().add(
-                RefreshPostsEvent(completer: completer),
+          return BlocBuilder<AdsBloc, AdsState>(
+            builder: (context, adsState) {
+              final List<AdEntity> ads = adsState is AdsLoaded ? adsState.ads : [];
+              final List<dynamic> items = [];
+              items.add('stats_cards'); // Placeholder for HomeStatsCards at index 0
+
+              int postCount = 0;
+              int adIndex = 0;
+
+              for (final post in state.posts) {
+                items.add(post);
+                postCount++;
+
+                bool shouldInsertAd = false;
+                if (postCount == 2) {
+                  shouldInsertAd = true;
+                } else if (postCount == 5) {
+                  shouldInsertAd = true;
+                } else if (postCount > 5 && (postCount - 5) % 5 == 0) {
+                  shouldInsertAd = true;
+                }
+
+                if (shouldInsertAd && adIndex < ads.length) {
+                  items.add(ads[adIndex]);
+                  adIndex++;
+                }
+              }
+
+              return RefreshIndicator(
+                onRefresh: () {
+                  final completer = Completer<void>();
+                  context.read<PostFeedBloc>().add(
+                    RefreshPostsEvent(completer: completer),
+                  );
+                  return completer.future;
+                },
+                child: ListView.builder(
+                  controller: _scrollController,
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.only(bottom: 16),
+                  itemCount: items.length + (state.isLoadingMore ? 1 : 0),
+                  itemBuilder: (context, index) {
+                    if (state.isLoadingMore && index == items.length) {
+                      return const Padding(
+                        padding: EdgeInsets.all(12.0),
+                        child: Center(child: CircularProgressIndicator()),
+                      );
+                    }
+
+                    final item = items[index];
+
+                    if (item == 'stats_cards') {
+                      return HomeStatsCards(
+                        livesImpacted: widget.livesImpacted ?? 0,
+                        coins: widget.coins ?? 0,
+                      );
+                    }
+
+                    if (item is AdEntity) {
+                      return AdCard(
+                        ad: item,
+                        screenName: 'HomeFeedScreen',
+                      );
+                    }
+
+                    final post = item as PostModel;
+                    return PostCard(
+                      post: post,
+                      onLike: () => widget.onLike(post),
+                      onComment: () => widget.onComment(post),
+                      onShare: () => widget.onShare(post),
+                      onReport: () => widget.onReport(post),
+                      onDelete: () => widget.onDelete(post),
+                      onEdit: widget.onEdit != null ? () => widget.onEdit!(post) : null,
+                      onBlock: () => widget.onBlock(post),
+                      currentUserId: widget.profile?.id,
+                    );
+                  },
+                ),
               );
-              return completer.future;
             },
-            child: ListView.builder(
-              controller: _scrollController,
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.only(bottom: 16),
-              itemCount: state.posts.length + 1 + (state.isLoadingMore ? 1 : 0),
-              itemBuilder: (context, index) {
-                if (index == 0) {
-                  return HomeStatsCards(
-                    livesImpacted: widget.livesImpacted ?? 0,
-                    coins: widget.coins ?? 0,
-                  );
-                }
-
-                if (state.isLoadingMore && index == state.posts.length + 1) {
-                  return const Padding(
-                    padding: EdgeInsets.all(12.0),
-                    child: Center(child: CircularProgressIndicator()),
-                  );
-                }
-
-                final post = state.posts[index - 1];
-                return PostCard(
-                  post: post,
-                  onLike: () => widget.onLike(post),
-                  onComment: () => widget.onComment(post),
-                  onShare: () => widget.onShare(post),
-                  onReport: () => widget.onReport(post),
-                  onDelete: () => widget.onDelete(post),
-                  onEdit: widget.onEdit != null ? () => widget.onEdit!(post) : null,
-                  onBlock: () => widget.onBlock(post),
-                  currentUserId: widget.profile?.id,
-                );
-              },
-            ),
           );
         } else if (state is PostFeedError) {
           return RefreshIndicator(

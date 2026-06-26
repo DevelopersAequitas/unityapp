@@ -90,6 +90,11 @@
                 <data android:scheme="https" />
                 <data android:host="peersunity.com" />
             </intent-filter>
+            <!-- Intent filter for FCM click action -->
+            <intent-filter>
+                <action android:name="FLUTTER_NOTIFICATION_CLICK" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
         </activity>
         <!-- UCropActivity for image_cropper plugin -->
         <activity
@@ -111,6 +116,10 @@
         <meta-data
             android:name="com.google.android.geo.API_KEY"
             android:value="AIzaSyA8U8rrNjyb8mESEltLkwXysxUXn6gVPQ4"/>
+        <!-- Default Notification Channel for FCM -->
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="high_importance_channel" />
     </application>
     <!-- Required to query activities that can process text, see:
          https://developer.android.com/training/package-visibility and

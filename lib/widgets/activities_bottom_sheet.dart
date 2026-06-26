@@ -500,13 +500,13 @@ class ActivitiesBottomSheet extends StatelessWidget {
   final VoidCallback onAction;
 
   const ActivitiesBottomSheet({
-    Key? key,
+    super.key,
     required this.title,
     required this.description,
     this.imageUrl,
     required this.actionLabel,
     required this.onAction,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {

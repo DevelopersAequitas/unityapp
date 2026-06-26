@@ -1,16 +1,18 @@
-import 'package:flutter/foundation.dart';
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:iconsax/iconsax.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:unity/core/constants/api_endpoints.dart';
+import 'package:unity/services/api_service.dart';
 import 'package:unity/services/contacts_service.dart';
 import 'package:unity/services/push_notification_service.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 
-/// Service to orchestrate a sequential permission onboarding flow on login/register.
+/// Service to orchestrate a centralized permission onboarding dashboard on login/register.
 class PermissionFlowService {
   PermissionFlowService._internal();
 
@@ -20,32 +22,58 @@ class PermissionFlowService {
 
   /// Check if the onboarding should be shown and invoke it if necessary.
   Future<void> checkAndShowOnboarding(BuildContext context, {bool force = false}) async {
-    if (kDebugMode && !force) {
-      debugPrint('[PermissionFlowService] Skipping permission onboarding in debug mode.');
-      return;
-    }
     final prefs = await SharedPreferences.getInstance();
     final completed = prefs.getBool(_onboardingCompletedKey) ?? false;
     if (completed) return;
 
+    // Check if contacts are already uploaded from the API
+    bool contactsAlreadySynced = false;
+    try {
+      debugPrint('[PermissionFlowService] Checking contact sync status from API...');
+      final res = await ApiService().get(ApiEndpoints.contactsPermission, requiresAuth: true);
+      if (res.statusCode == 200) {
+        final data = jsonDecode(res.body);
+        if (data is Map<String, dynamic>) {
+          final success = data['success'] ?? true;
+          if (success) {
+            final nestedData = data['data'];
+            if (nestedData is Map<String, dynamic>) {
+              if (nestedData['contacts_allowed'] == true) {
+                contactsAlreadySynced = true;
+              }
+            }
+          }
+        }
+      }
+    } catch (e) {
+      debugPrint('[PermissionFlowService] Error checking contacts status: $e');
+    }
+
     // Determine which permissions are missing
-    final steps = await _buildPendingSteps();
-    if (steps.isEmpty) {
-      // If all permissions are already granted, mark as completed
+    final hasNotification = await Permission.notification.status.isGranted;
+    final loc = await Geolocator.checkPermission();
+    final hasLocation = loc == LocationPermission.whileInUse || loc == LocationPermission.always;
+    final hasContacts = await Permission.contacts.status.isGranted;
+    final hasCamera = await Permission.camera.status.isGranted;
+
+    // If all required permissions are already granted or contacts are synced, and other permissions are met, mark as completed
+    if (hasNotification && hasLocation && (hasContacts || contactsAlreadySynced) && hasCamera) {
       await prefs.setBool(_onboardingCompletedKey, true);
       return;
     }
 
     if (!context.mounted) return;
 
-    // Show the bottom sheet with the sequential steps
+    // Show the bottom sheet with all permissions dashboard
     await showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       isDismissible: false,
       enableDrag: false,
       backgroundColor: Colors.transparent,
-      builder: (context) => PermissionOnboardingBottomSheet(steps: steps),
+      builder: (context) => PermissionDashboardBottomSheet(
+        contactsAlreadySynced: contactsAlreadySynced,
+      ),
     );
   }
 
@@ -54,153 +82,88 @@ class PermissionFlowService {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(_onboardingCompletedKey, true);
   }
-
-  /// Builds a list of permissions that still need to be requested.
-  Future<List<PermissionStepData>> _buildPendingSteps() async {
-    final List<PermissionStepData> steps = [];
-
-    // 1. Notification Permission Status
-    final notificationStatus = await Permission.notification.status;
-    if (!notificationStatus.isGranted && !notificationStatus.isLimited) {
-      steps.add(
-        PermissionStepData(
-          type: PermissionType.notification,
-          title: "Stay Updated",
-          description: "Allow notification access to receive instant updates on chat messages, meeting invitations, and circle updates.",
-          icon: Iconsax.notification5,
-          actionText: "Enable Notifications",
-          requestAction: () async {
-            // PushNotificationService init requests Firebase messaging permission
-            await PushNotificationService.instance.init();
-          },
-        ),
-      );
-    }
-
-    // 2. Location Permission Status
-    final locationPermission = await Geolocator.checkPermission();
-    if (locationPermission == LocationPermission.denied ||
-        locationPermission == LocationPermission.deniedForever) {
-      steps.add(
-        PermissionStepData(
-          type: PermissionType.location,
-          title: "Find Nearby Peers",
-          description: "Enable location services to discover peers near you, view maps, and explore local business events.",
-          icon: Iconsax.location5,
-          actionText: "Share Location",
-          requestAction: () async {
-            await Geolocator.requestPermission();
-          },
-        ),
-      );
-    }
-
-    // 3. Contacts Permission Status
-    final contactsStatus = await Permission.contacts.status;
-    if (!contactsStatus.isGranted && !contactsStatus.isLimited) {
-      steps.add(
-        PermissionStepData(
-          type: PermissionType.contacts,
-          title: "Connect Easily",
-          description: "Grant contact permission to find colleagues, build your business network, and send referrals seamlessly.",
-          icon: Iconsax.people5,
-          actionText: "Sync Contacts",
-          requestAction: () async {
-            // Triggers requestPermission which auto-uploads contacts if granted
-            await ContactsService.requestPermission();
-          },
-        ),
-      );
-    }
-
-    // 4. Camera Permission Status
-    final cameraStatus = await Permission.camera.status;
-    if (!cameraStatus.isGranted && !cameraStatus.isLimited) {
-      steps.add(
-        PermissionStepData(
-          type: PermissionType.camera,
-          title: "Scan QR Profiles",
-          description: "Allow camera access to instantly scan members' QR codes and visit their profile cards.",
-          icon: Iconsax.camera5,
-          actionText: "Access Camera",
-          requestAction: () async {
-            await Permission.camera.request();
-          },
-        ),
-      );
-    }
-
-    return steps;
-  }
 }
 
-enum PermissionType { notification, location, contacts, camera }
+class PermissionDashboardBottomSheet extends StatefulWidget {
+  final bool contactsAlreadySynced;
 
-class PermissionStepData {
-  final PermissionType type;
-  final String title;
-  final String description;
-  final IconData icon;
-  final String actionText;
-  final Future<void> Function() requestAction;
-
-  PermissionStepData({
-    required this.type,
-    required this.title,
-    required this.description,
-    required this.icon,
-    required this.actionText,
-    required this.requestAction,
+  const PermissionDashboardBottomSheet({
+    super.key,
+    required this.contactsAlreadySynced,
   });
-}
-
-class PermissionOnboardingBottomSheet extends StatefulWidget {
-  final List<PermissionStepData> steps;
-
-  const PermissionOnboardingBottomSheet({super.key, required this.steps});
 
   @override
-  State<PermissionOnboardingBottomSheet> createState() =>
-      _PermissionOnboardingBottomSheetState();
+  State<PermissionDashboardBottomSheet> createState() =>
+      _PermissionDashboardBottomSheetState();
 }
 
-class _PermissionOnboardingBottomSheetState
-    extends State<PermissionOnboardingBottomSheet> {
-  int _currentStepIndex = 0;
+class _PermissionDashboardBottomSheetState
+    extends State<PermissionDashboardBottomSheet> {
+  bool _notificationsGranted = false;
+  bool _locationGranted = false;
+  bool _contactsGranted = false;
+  bool _cameraGranted = false;
   bool _isRequesting = false;
 
-  PermissionStepData get _currentStep => widget.steps[_currentStepIndex];
+  @override
+  void initState() {
+    super.initState();
+    _checkCurrentPermissions();
+  }
 
-  Future<void> _handlePermissionRequest() async {
+  Future<void> _checkCurrentPermissions() async {
+    // 1. Notification
+    final notificationStatus = await Permission.notification.status;
+    final notificationVal = notificationStatus.isGranted || notificationStatus.isLimited;
+
+    // 2. Location
+    final locationPermission = await Geolocator.checkPermission();
+    final locationVal = locationPermission == LocationPermission.whileInUse ||
+        locationPermission == LocationPermission.always;
+
+    // 3. Contacts
+    final contactsStatus = await Permission.contacts.status;
+    final contactsVal = contactsStatus.isGranted || contactsStatus.isLimited || widget.contactsAlreadySynced;
+
+    // 4. Camera
+    final cameraStatus = await Permission.camera.status;
+    final cameraVal = cameraStatus.isGranted || cameraStatus.isLimited;
+
+    if (mounted) {
+      setState(() {
+        _notificationsGranted = notificationVal;
+        _locationGranted = locationVal;
+        _contactsGranted = contactsVal;
+        _cameraGranted = cameraVal;
+      });
+    }
+  }
+
+  Future<void> _handlePermissionRequest(String type) async {
     if (_isRequesting) return;
     setState(() {
       _isRequesting = true;
     });
 
     try {
-      // Execute the request action
-      await _currentStep.requestAction();
+      if (type == 'notification') {
+        await PushNotificationService.instance.init();
+      } else if (type == 'location') {
+        await Geolocator.requestPermission();
+      } else if (type == 'contacts') {
+        await ContactsService.requestPermission();
+      } else if (type == 'camera') {
+        await Permission.camera.request();
+      }
     } catch (e) {
-      debugPrint('[PermissionOnboarding] Error during request action: $e');
+      debugPrint('[PermissionDashboard] Error requesting $type: $e');
     } finally {
       if (mounted) {
         setState(() {
           _isRequesting = false;
         });
-        _moveToNextStep();
+        await _checkCurrentPermissions();
       }
-    }
-  }
-
-  void _moveToNextStep() {
-    if (_currentStepIndex < widget.steps.length - 1) {
-      setState(() {
-        _currentStepIndex++;
-      });
-    } else {
-      // Completed onboarding
-      PermissionFlowService.instance.markCompleted();
-      Navigator.of(context).pop();
     }
   }
 
@@ -208,7 +171,6 @@ class _PermissionOnboardingBottomSheetState
   Widget build(BuildContext context) {
     final double keyboardPadding = MediaQuery.of(context).viewInsets.bottom;
     final double bottomPadding = MediaQuery.of(context).padding.bottom;
-    final int totalSteps = widget.steps.length;
 
     return Container(
       padding: EdgeInsets.only(
@@ -249,115 +211,72 @@ class _PermissionOnboardingBottomSheetState
           ),
           const SizedBox(height: 24),
 
-          // Step count indicator
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                "PERMISSION WIZARD",
-                style: AppTypography.caption.copyWith(
-                  color: AppColor.primary,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: 1.5,
-                ),
-              ),
-              Text(
-                "Step ${_currentStepIndex + 1} of $totalSteps",
-                style: AppTypography.caption.copyWith(
-                  color: Colors.grey.shade500,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-
-          // Horizontal Progress Indicators
-          Row(
-            children: List.generate(totalSteps, (index) {
-              final isActive = index == _currentStepIndex;
-              final isCompleted = index < _currentStepIndex;
-              return Expanded(
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 300),
-                  height: 4,
-                  margin: EdgeInsets.only(right: index == totalSteps - 1 ? 0 : 6),
-                  decoration: BoxDecoration(
-                    color: isCompleted
-                        ? AppColor.primary
-                        : isActive
-                            ? AppColor.primary.withValues(alpha: 0.5)
-                            : Colors.grey.shade200,
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-              );
-            }),
-          ),
-          const SizedBox(height: 36),
-
-          // Icon container with animated entrance
-          Center(
-            key: ValueKey('${_currentStep.type}_icon_center'),
-            child: Container(
-              width: 100,
-              height: 100,
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [
-                    AppColor.primary.withValues(alpha: 0.15),
-                    AppColor.primary.withValues(alpha: 0.05),
-                  ],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
-                shape: BoxShape.circle,
-              ),
-              child: Icon(
-                _currentStep.icon,
-                size: 44,
-                color: AppColor.primary,
-              ),
-            )
-                .animate(key: ValueKey('${_currentStep.type}_icon_anim'))
-                .scale(duration: 400.ms, curve: Curves.easeOutBack)
-                .fadeIn(duration: 400.ms),
-          ),
-          const SizedBox(height: 28),
-
-          // Title
+          // Header Title
           Text(
-            _currentStep.title,
+            "Permissions Portal",
             textAlign: TextAlign.center,
-            style: AppTypography.h3.copyWith(
+            style: AppTypography.headingLarge.copyWith(
               color: AppColor.textHeading,
               fontWeight: FontWeight.w900,
             ),
-          )
-              .animate(key: ValueKey('${_currentStep.type}_title_anim'))
-              .fadeIn(delay: 100.ms, duration: 400.ms)
-              .slideY(begin: 0.2, end: 0, delay: 100.ms, duration: 400.ms),
-          const SizedBox(height: 12),
+          ).animate().fadeIn(duration: 300.ms).slideY(begin: 0.1, end: 0),
+          const SizedBox(height: 8),
 
-          // Description
+          // Header Subtitle
           Text(
-            _currentStep.description,
+            "Enable permissions to get the full Peers Unity experience. You can customize these details at any time.",
             textAlign: TextAlign.center,
             style: AppTypography.bodySmall.copyWith(
               color: AppColor.textSecondary,
-              height: 1.5,
+              height: 1.4,
             ),
-          )
-              .animate(key: ValueKey('${_currentStep.type}_desc_anim'))
-              .fadeIn(delay: 200.ms, duration: 400.ms)
-              .slideY(begin: 0.2, end: 0, delay: 200.ms, duration: 400.ms),
-          const SizedBox(height: 40),
+          ).animate().fadeIn(delay: 100.ms, duration: 300.ms),
+          const SizedBox(height: 28),
 
-          // Primary Request Action Button
+          // Permission Dashboard Cards List
+          Column(
+            children: [
+              _buildPermissionCard(
+                title: "Stay Updated",
+                description: "Allow notifications to receive messages, meetings, and circle updates.",
+                icon: Iconsax.notification5,
+                isGranted: _notificationsGranted,
+                onTap: () => _handlePermissionRequest('notification'),
+              ),
+              _buildPermissionCard(
+                title: "Find Nearby Peers",
+                description: "Enable location services to discover members and events near you.",
+                icon: Iconsax.location5,
+                isGranted: _locationGranted,
+                onTap: () => _handlePermissionRequest('location'),
+              ),
+              _buildPermissionCard(
+                title: "Connect Easily",
+                description: "Grant contact permission to find colleagues and build your business network.",
+                icon: Iconsax.people5,
+                isGranted: _contactsGranted,
+                onTap: () => _handlePermissionRequest('contacts'),
+                isSyncedStatus: widget.contactsAlreadySynced,
+              ),
+              _buildPermissionCard(
+                title: "Scan QR Profiles",
+                description: "Allow camera access to scan member QR codes and view cards.",
+                icon: Iconsax.camera5,
+                isGranted: _cameraGranted,
+                onTap: () => _handlePermissionRequest('camera'),
+              ),
+            ],
+          ).animate().fadeIn(delay: 200.ms, duration: 400.ms),
+          const SizedBox(height: 24),
+
+          // Primary Get Started Button
           SizedBox(
             height: 56,
             child: ElevatedButton(
-              onPressed: _isRequesting ? null : _handlePermissionRequest,
+              onPressed: () {
+                PermissionFlowService.instance.markCompleted();
+                Navigator.of(context).pop();
+              },
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColor.primary,
                 foregroundColor: Colors.white,
@@ -366,46 +285,142 @@ class _PermissionOnboardingBottomSheetState
                 ),
                 elevation: 0,
               ),
-              child: _isRequesting
-                  ? const SizedBox(
-                      width: 24,
-                      height: 24,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2.5,
-                        valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                      ),
-                    )
-                  : Text(
-                      _currentStep.actionText.toUpperCase(),
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: 1,
-                      ),
-                    ),
-            ),
-          ),
-          const SizedBox(height: 12),
-
-          // Skip / Cancel Option
-          Center(
-            child: TextButton(
-              onPressed: _isRequesting ? null : _moveToNextStep,
-              style: TextButton.styleFrom(
-                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-              ),
-              child: Text(
-                "SKIP FOR NOW",
+              child: const Text(
+                "CONTINUE TO APP",
                 style: TextStyle(
-                  color: Colors.grey.shade500,
-                  fontSize: 14,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 0.8,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: 1,
                 ),
               ),
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildPermissionCard({
+    required String title,
+    required String description,
+    required IconData icon,
+    required bool isGranted,
+    required VoidCallback onTap,
+    bool isSyncedStatus = false,
+  }) {
+    final bool showSynced = isSyncedStatus && isGranted;
+
+    return InkWell(
+      onTap: isGranted ? null : onTap,
+      borderRadius: BorderRadius.circular(20),
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 12),
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: AppColor.backgroundLight,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+            color: isGranted ? AppColor.success.withValues(alpha: 0.2) : AppColor.borderLight,
+            width: 1,
+          ),
+        ),
+        child: Row(
+          children: [
+            // Icon in colored container
+            Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                color: isGranted
+                    ? AppColor.success.withValues(alpha: 0.1)
+                    : AppColor.primary.withValues(alpha: 0.1),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                icon,
+                color: isGranted ? AppColor.success : AppColor.primary,
+                size: 20,
+              ),
+            ),
+            const SizedBox(width: 16),
+
+            // Content text
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: AppTypography.label.copyWith(
+                      color: AppColor.textHeading,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    description,
+                    style: AppTypography.caption.copyWith(
+                      color: AppColor.textSecondary,
+                      fontSize: 12,
+                      height: 1.3,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 12),
+
+            // Trailing action / badge
+            if (isGranted)
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                decoration: BoxDecoration(
+                  color: AppColor.successLight,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.check,
+                      size: 14,
+                      color: AppColor.success,
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      showSynced ? "Synced" : "Enabled",
+                      style: AppTypography.caption.copyWith(
+                        color: AppColor.success,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 11,
+                      ),
+                    ),
+                  ],
+                ),
+              )
+            else
+              ElevatedButton(
+                onPressed: _isRequesting ? null : onTap,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColor.primary.withValues(alpha: 0.1),
+                  foregroundColor: AppColor.primary,
+                  elevation: 0,
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+                child: Text(
+                  "Enable",
+                  style: AppTypography.buttonSmall.copyWith(
+                    color: AppColor.primary,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 12,
+                  ),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }
