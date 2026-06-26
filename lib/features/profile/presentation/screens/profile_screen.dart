@@ -11,8 +11,6 @@ import 'package:unity/features/profile/domain/entities/activity_summary_entity.d
 import 'package:unity/features/profile/presentation/screens/activity_summary_screen.dart';
 import 'package:unity/features/profile/presentation/widgets/profile_header.dart';
 import 'package:unity/features/profile/presentation/widgets/profile_completion_banner.dart';
-import 'package:unity/features/profile/presentation/widgets/profile_posts_grid.dart';
-import 'package:unity/features/profile/presentation/widgets/profile_creatives_grid.dart';
 import 'package:unity/services/post_service.dart';
 import 'package:unity/features/profile/presentation/widgets/profile_extensive_info.dart';
 import 'package:unity/features/profile/presentation/widgets/profile_shimmer.dart';
@@ -21,6 +19,7 @@ import 'package:unity/features/profile/presentation/widgets/profile_membership_r
 import 'package:unity/features/profile/presentation/widgets/profile_connection_buttons.dart';
 import 'package:unity/features/profile/presentation/widgets/profile_circles_section.dart';
 import 'package:unity/features/profile/presentation/widgets/profile_social_links_section.dart';
+import 'package:unity/features/profile/presentation/widgets/profile_collab_preferences.dart';
 import 'package:unity/shared_widgets/primary_pill_button.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/shared_widgets/shared_app_bar.dart';
@@ -29,7 +28,13 @@ import 'package:unity/features/profile/presentation/screens/followers_list_scree
 import 'package:unity/features/peers/presentation/bloc/peers_bloc.dart';
 import 'package:unity/features/peers/presentation/bloc/peers_state.dart';
 import 'package:unity/features/peers/presentation/screens/peers_list_screen.dart';
-import 'package:unity/features/post_detail/presentation/screens/post_detail_screen.dart';
+
+import 'package:unity/features/home/presentation/widgets/post_card/post_card.dart';
+import 'package:unity/bloc/post_feed/post_feed_bloc.dart';
+import 'package:unity/bloc/post_feed/post_feed_event.dart';
+import 'package:unity/theme/typography/app_typography.dart';
+import 'package:unity/models/post_model.dart';
+import 'package:unity/widgets/comment_bottom_sheet.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:unity/models/profile_model.dart';
@@ -67,25 +72,9 @@ class ProfileScreen extends StatefulWidget {
   State<ProfileScreen> createState() => _ProfileScreenState();
 }
 
-class _ProfileEditSection {
-  final String title;
-  final String subtitle;
-  final IconData icon;
-  final int completion;
-  final int index;
-
-  const _ProfileEditSection({
-    required this.title,
-    required this.subtitle,
-    required this.icon,
-    required this.completion,
-    required this.index,
-  });
-}
-
 class _ProfileScreenState extends State<ProfileScreen>
     with WidgetsBindingObserver {
-  static const double _kHorizontalPadding = 20.0;
+  static const double _kHorizontalPadding = 16.0;
   final GlobalKey _shareKey = GlobalKey();
 
   int _selectedTemplateIndex = 0; // 0: Professional, 1: Modern
@@ -93,11 +82,14 @@ class _ProfileScreenState extends State<ProfileScreen>
   bool _isExiting = false;
   final bool _isNavigatingAway = false;
 
-  int _selectedProfileTab = 0; // 0: Posts, 1: Creatives
   List<dynamic> _creatives = [];
   bool _isLoadingCreatives = false;
   String? _creativesError;
   final PostService _postService = PostService();
+
+  final Map<String, bool> _likedStates = {};
+  final Map<String, int> _likeCounts = {};
+  final Map<String, int> _commentCounts = {};
 
   double _scaleFor(double val) {
     final w = MediaQuery.sizeOf(context).width;
@@ -133,6 +125,84 @@ class _ProfileScreenState extends State<ProfileScreen>
         _isLoadingCreatives = false;
       });
     }
+  }
+
+  PostModel _mapCreativeToPost(dynamic creative, ProfileEntity profile) {
+    String? imageUrl;
+    String title = 'Creative';
+    String? description;
+    String? dateStr;
+    int likesCount = 0;
+    int commentsCount = 0;
+    String id = creative.hashCode.toString();
+    bool isLiked = false;
+
+    if (creative is Map) {
+      id = creative['id']?.toString() ?? creative.hashCode.toString();
+      imageUrl =
+          creative['creative_url']?.toString() ??
+          creative['creative_image']?.toString() ??
+          creative['creative_image_url']?.toString() ??
+          creative['image_url']?.toString() ??
+          creative['image']?.toString();
+
+      if (imageUrl == null || imageUrl.isEmpty) {
+        final meta = creative['meta'];
+        if (meta is Map) {
+          imageUrl =
+              meta['creative_image']?.toString() ??
+              meta['image_url']?.toString();
+        }
+      }
+
+      title = creative['title']?.toString() ?? 'Creative';
+      description =
+          creative['description']?.toString() ??
+          creative['caption']?.toString();
+      dateStr =
+          creative['created_at']?.toString() ??
+          creative['date']?.toString() ??
+          creative['posted_at']?.toString();
+
+      final rawLikes = creative['likes_count'] ?? creative['likes'];
+      if (rawLikes is int) likesCount = rawLikes;
+      final rawComments = creative['comments_count'] ?? creative['comments'];
+      if (rawComments is int) commentsCount = rawComments;
+
+      isLiked = creative['is_liked'] == true || creative['isLiked'] == true;
+    }
+
+    String content = title;
+    if (description != null && description.isNotEmpty) {
+      if (content.isNotEmpty) {
+        content += '\n$description';
+      } else {
+        content = description;
+      }
+    }
+
+    DateTime timestamp = DateTime.now();
+    if (dateStr != null && dateStr.isNotEmpty) {
+      try {
+        timestamp = DateTime.parse(dateStr);
+      } catch (_) {}
+    }
+
+    return PostModel(
+      id: id,
+      userId: profile.id,
+      userName: profile.fullName,
+      userAvatar: profile.avatar,
+      content: content,
+      timestamp: timestamp,
+      type: PostType.image,
+      imageUrl: imageUrl,
+      likes: likesCount,
+      comments: commentsCount,
+      isLiked: isLiked,
+      commentList: const [],
+      medalRank: profile.medalRank,
+    );
   }
 
   @override
@@ -236,9 +306,7 @@ class _ProfileScreenState extends State<ProfileScreen>
             });
           },
           child: Container(
-            decoration: const BoxDecoration(
-              gradient: AppColor.screenGradient,
-            ),
+            decoration: const BoxDecoration(gradient: AppColor.screenGradient),
             child: Scaffold(
               backgroundColor: Colors.transparent,
               appBar: SharedAppBar(
@@ -407,6 +475,15 @@ class _ProfileScreenState extends State<ProfileScreen>
       return hasImage || hasVideo;
     }).toList();
 
+    final List<PostModel> mergedList = [];
+    mergedList.addAll(mediaPosts);
+    if (widget.isOwnProfile && _creatives.isNotEmpty) {
+      for (final creative in _creatives) {
+        mergedList.add(_mapCreativeToPost(creative, profile));
+      }
+    }
+    mergedList.sort((a, b) => b.timestamp.compareTo(a.timestamp));
+
     return RefreshIndicator(
       onRefresh: () async {
         context.read<ProfileBloc>().add(
@@ -446,6 +523,9 @@ class _ProfileScreenState extends State<ProfileScreen>
                           .count ??
                       0,
                   location: profile.location,
+                  city: profile.city,
+                  state: profile.state,
+                  country: profile.country,
                   horizontalPadding: _kHorizontalPadding,
                   scaleFor: _scaleFor,
                   isLoadingConnections: state.isLoadingConnections,
@@ -544,8 +624,6 @@ class _ProfileScreenState extends State<ProfileScreen>
                                   state.referralCode ?? profile.referralCode,
                               scaleFor: _scaleFor,
                             ),
-                            SizedBox(height: _scaleFor(16)),
-                            _buildProfileSectionsCard(profile),
                           ],
                           SizedBox(height: _scaleFor(16)),
                           ProfileMembershipRow(
@@ -567,6 +645,19 @@ class _ProfileScreenState extends State<ProfileScreen>
                             profile: profile,
                             scaleFor: _scaleFor,
                           ),
+                          if (profile.willingToMentor ||
+                              profile.openToCrossCityCollaboration ||
+                              profile.openToSpeakingAtEvents) ...[
+                            SizedBox(height: _scaleFor(16)),
+                            ProfileCollabPreferences(
+                              willingToMentor: profile.willingToMentor,
+                              openToCrossCityCollaboration:
+                                  profile.openToCrossCityCollaboration,
+                              openToSpeakingAtEvents:
+                                  profile.openToSpeakingAtEvents,
+                              scaleFor: _scaleFor,
+                            ),
+                          ],
                           if (!widget.isOwnProfile) ...[
                             SizedBox(height: _scaleFor(16)),
                             ProfileConnectionButtons(
@@ -579,444 +670,176 @@ class _ProfileScreenState extends State<ProfileScreen>
                             profile: profile,
                             scaleFor: _scaleFor,
                           ),
-                          if (widget.isOwnProfile) ...[
-                            SizedBox(height: _scaleFor(24)),
-                            Container(
-                              padding: const EdgeInsets.all(4),
-                              decoration: BoxDecoration(
-                                color: Colors.white.withValues(alpha: 0.5),
-                                borderRadius: BorderRadius.circular(12),
-                                border: Border.all(
-                                  color: Colors.white.withValues(alpha: 0.8),
-                                  width: 1.5,
-                                ),
-                                // boxShadow: [
-                                //   BoxShadow(
-                                //     color: Colors.black.withValues(alpha: 0.05),
-                                //     blurRadius: 10,
-                                //     offset: const Offset(0, 4),
-                                //   ),
-                                // ],
-                              ),
-                              child: Row(
-                                children: [
-                                  Expanded(
-                                    child: GestureDetector(
-                                      onTap: () {
-                                        setState(() {
-                                          _selectedProfileTab = 0;
-                                        });
-                                      },
-                                      child: AnimatedContainer(
-                                        duration: const Duration(
-                                          milliseconds: 200,
-                                        ),
-                                        padding: const EdgeInsets.symmetric(
-                                          vertical: 12,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: _selectedProfileTab == 0
-                                              ? Colors.white
-                                              : Colors.transparent,
-                                          borderRadius: BorderRadius.circular(
-                                            8,
-                                          ),
-                                          boxShadow: _selectedProfileTab == 0
-                                              ? [
-                                                  BoxShadow(
-                                                    color: Colors.black
-                                                        .withValues(alpha: 0.1),
-                                                    blurRadius: 6,
-                                                    offset: const Offset(0, 2),
-                                                  ),
-                                                ]
-                                              : null,
-                                        ),
-                                        alignment: Alignment.center,
-                                        child: Text(
-                                          'Posts (${mediaPosts.length})',
-                                          style: TextStyle(
-                                            color: _selectedProfileTab == 0
-                                                ? AppColor.textHeading
-                                                : AppColor.textSecondary,
-                                            fontWeight: _selectedProfileTab == 0
-                                                ? FontWeight.w800
-                                                : FontWeight.w500,
-                                            fontSize: _scaleFor(14),
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                  Expanded(
-                                    child: GestureDetector(
-                                      onTap: () {
-                                        setState(() {
-                                          _selectedProfileTab = 1;
-                                        });
-                                      },
-                                      child: AnimatedContainer(
-                                        duration: const Duration(
-                                          milliseconds: 200,
-                                        ),
-                                        padding: const EdgeInsets.symmetric(
-                                          vertical: 12,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: _selectedProfileTab == 1
-                                              ? Colors.white
-                                              : Colors.transparent,
-                                          borderRadius: BorderRadius.circular(
-                                            8,
-                                          ),
-                                          boxShadow: _selectedProfileTab == 1
-                                              ? [
-                                                  BoxShadow(
-                                                    color: Colors.black
-                                                        .withValues(alpha: 0.1),
-                                                    blurRadius: 6,
-                                                    offset: const Offset(0, 2),
-                                                  ),
-                                                ]
-                                              : null,
-                                        ),
-                                        alignment: Alignment.center,
-                                        child: Text(
-                                          'Creatives (${_creatives.length})',
-                                          style: TextStyle(
-                                            color: _selectedProfileTab == 1
-                                                ? AppColor.textHeading
-                                                : AppColor.textSecondary,
-                                            fontWeight: _selectedProfileTab == 1
-                                                ? FontWeight.w800
-                                                : FontWeight.w500,
-                                            fontSize: _scaleFor(14),
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
+                          SizedBox(height: _scaleFor(24)),
+                          Text(
+                            'Posts'.toUpperCase(),
+                            style: AppTypography.caption.copyWith(
+                              color: AppColor.textTertiary,
+                              letterSpacing: 1.2,
+                              fontWeight: FontWeight.w700,
                             ),
-                            SizedBox(height: _scaleFor(16)),
-                            if (_selectedProfileTab == 0) ...[
-                              ProfilePostsGrid(
-                                posts: mediaPosts,
-                                isLoading: state.isLoadingPosts,
-                                scaleFor: _scaleFor,
-                                onPostTap: (post) {
-                                  Navigator.push(
-                                    context,
-                                    MaterialPageRoute(
-                                      builder: (context) => PostDetailScreen(
-                                        post: post,
-                                        currentUserId: state.profile.id,
-                                        currentUserDisplayName:
-                                            state.profile.fullName,
-                                      ),
-                                    ),
-                                  );
-                                },
-                              ),
-                            ] else ...[
-                              if (_creativesError != null)
-                                Container(
-                                  padding: EdgeInsets.symmetric(
-                                    vertical: _scaleFor(24),
-                                  ),
-                                  alignment: Alignment.center,
-                                  child: Column(
-                                    children: [
-                                      Text(
-                                        _creativesError!,
-                                        style: TextStyle(
-                                          color: Colors.redAccent,
-                                          fontSize: _scaleFor(14),
-                                        ),
-                                      ),
-                                      SizedBox(height: _scaleFor(12)),
-                                      ElevatedButton(
-                                        onPressed: _fetchCreatives,
-                                        child: const Text('Retry'),
-                                      ),
-                                    ],
-                                  ),
-                                )
-                              else
-                                ProfileCreativesGrid(
-                                  creatives: _creatives,
-                                  isLoading: _isLoadingCreatives,
-                                  scaleFor: _scaleFor,
-                                ),
-                            ],
-                          ] else ...[
-                            Text(
-                              'Posts',
-                              style: TextStyle(
-                                fontSize: _scaleFor(18),
-                                fontWeight: FontWeight.w800,
-                                color: AppColor.textHeading,
-                              ),
-                            ),
-                            SizedBox(height: _scaleFor(16)),
-                            ProfilePostsGrid(
-                              posts: mediaPosts,
-                              isLoading: state.isLoadingPosts,
-                              scaleFor: _scaleFor,
-                              onPostTap: (post) {
-                                Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (context) => PostDetailScreen(
-                                      post: post,
-                                      currentUserId: state.profile.id,
-                                      currentUserDisplayName:
-                                          state.profile.fullName,
-                                    ),
-                                  ),
-                                );
-                              },
-                            ),
-                          ],
-                          SizedBox(height: _scaleFor(40)),
+                          ),
+                          SizedBox(height: _scaleFor(12)),
                         ]
                         .animate(interval: 50.ms)
                         .fade(duration: 500.ms)
                         .slideY(begin: 0.1, end: 0, curve: Curves.easeOutQuad),
               ),
             ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildProfileSectionsCard(ProfileEntity profile) {
-    final sections = [
-      _ProfileEditSection(
-        title: 'My Identity',
-        subtitle: 'Photo, name, about, city and experience',
-        icon: Iconsax.user_edit,
-        completion: _personalCompletionPercentage(profile),
-        index: 0,
-      ),
-      _ProfileEditSection(
-        title: 'My Business',
-        subtitle: 'Company details, services and collaboration goals',
-        icon: Iconsax.briefcase,
-        completion: _businessCompletionPercentage(profile),
-        index: 1,
-      ),
-      _ProfileEditSection(
-        title: 'My Preferences',
-        subtitle: 'Skills, interests and industries',
-        icon: Iconsax.diamonds,
-        completion: _interestsCompletionPercentage(profile),
-        index: 2,
-      ),
-      _ProfileEditSection(
-        title: 'Privacy & Social',
-        subtitle: 'Visibility and social links',
-        icon: Iconsax.eye_slash,
-        completion: _privacyCompletionPercentage(profile),
-        index: 3,
-      ),
-    ];
-
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(_scaleFor(14)),
-        border: Border.all(color: AppColor.borderLight),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: EdgeInsets.fromLTRB(
-              _scaleFor(16),
-              _scaleFor(14),
-              _scaleFor(16),
-              _scaleFor(8),
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    'Profile Sections',
-                    style: TextStyle(
-                      color: AppColor.textHeading,
-                      fontSize: _scaleFor(16),
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
+            if (state.isLoadingPosts ||
+                (widget.isOwnProfile &&
+                    _isLoadingCreatives &&
+                    mergedList.isEmpty))
+              const Center(
+                child: Padding(
+                  padding: EdgeInsets.symmetric(vertical: 24),
+                  child: CircularProgressIndicator(),
                 ),
-                Text(
-                  '${profile.completionPercentage}% complete',
-                  style: TextStyle(
-                    color: AppColor.buttonbackgroundcolor,
-                    fontSize: _scaleFor(12),
-                    fontWeight: FontWeight.w800,
-                  ),
+              )
+            else if (_creativesError != null &&
+                widget.isOwnProfile &&
+                mergedList.isEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: _kHorizontalPadding,
                 ),
-              ],
-            ),
-          ),
-          for (int i = 0; i < sections.length; i++) ...[
-            if (i > 0)
-              const Divider(
-                height: 1,
-                thickness: 1,
-                color: AppColor.borderLight,
-              ),
-            _buildProfileSectionRow(profile, sections[i]),
-          ],
-        ],
-      ),
-    );
-  }
-
-  Widget _buildProfileSectionRow(
-    ProfileEntity profile,
-    _ProfileEditSection section,
-  ) {
-    final isComplete = section.completion >= 100;
-
-    return InkWell(
-      onTap: () => _onEditProfile(profile, initialSection: section.index),
-      child: Padding(
-        padding: EdgeInsets.symmetric(
-          horizontal: _scaleFor(14),
-          vertical: _scaleFor(12),
-        ),
-        child: Row(
-          children: [
-            Container(
-              width: _scaleFor(38),
-              height: _scaleFor(38),
-              decoration: BoxDecoration(
-                color: AppColor.primary.withValues(alpha: 0.08),
-                borderRadius: BorderRadius.circular(_scaleFor(10)),
-              ),
-              child: Icon(
-                section.icon,
-                size: _scaleFor(19),
-                color: AppColor.buttonbackgroundcolor,
-              ),
-            ),
-            SizedBox(width: _scaleFor(12)),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
+                child: Container(
+                  padding: EdgeInsets.symmetric(vertical: _scaleFor(24)),
+                  alignment: Alignment.center,
+                  child: Column(
                     children: [
-                      Expanded(
-                        child: Text(
-                          section.title,
-                          style: TextStyle(
-                            color: AppColor.textHeading,
-                            fontSize: _scaleFor(14),
-                            fontWeight: FontWeight.w800,
-                          ),
+                      Text(
+                        _creativesError!,
+                        style: TextStyle(
+                          color: Colors.redAccent,
+                          fontSize: _scaleFor(14),
                         ),
                       ),
-                      _buildSectionCompletionBadge(section.completion),
+                      SizedBox(height: _scaleFor(12)),
+                      ElevatedButton(
+                        onPressed: _fetchCreatives,
+                        child: const Text('Retry'),
+                      ),
                     ],
                   ),
-                  SizedBox(height: _scaleFor(4)),
-                  Text(
-                    section.subtitle,
-                    style: TextStyle(
-                      color: AppColor.textSecondary,
-                      fontSize: _scaleFor(11),
-                      height: 1.25,
-                    ),
+                ),
+              )
+            else if (mergedList.isEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: _kHorizontalPadding,
+                ),
+                child: Container(
+                  height: _scaleFor(160),
+                  alignment: Alignment.center,
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        Icons.grid_off_outlined,
+                        size: _scaleFor(48),
+                        color: AppColor.textTertiary.withValues(alpha: 0.5),
+                      ),
+                      SizedBox(height: _scaleFor(12)),
+                      Text(
+                        'No Posts Yet',
+                        style: TextStyle(
+                          color: AppColor.textTertiary,
+                          fontSize: _scaleFor(14),
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ],
                   ),
-                ],
+                ),
+              )
+            else
+              ListView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                itemCount: mergedList.length,
+                itemBuilder: (context, index) {
+                  final post = mergedList[index];
+                  final isLiked = _likedStates[post.id] ?? post.isLiked;
+                  final likesCount = _likeCounts[post.id] ?? post.likes;
+                  final commentsCount =
+                      _commentCounts[post.id] ?? post.comments;
+
+                  final displayPost = post.copyWith(
+                    isLiked: isLiked,
+                    likes: likesCount,
+                    comments: commentsCount,
+                  );
+
+                  return PostCard(
+                    post: displayPost,
+                    onLike: () {
+                      final currentLiked =
+                          _likedStates[post.id] ?? post.isLiked;
+                      final newLiked = !currentLiked;
+                      final currentLikes = _likeCounts[post.id] ?? post.likes;
+                      final newLikes = newLiked
+                          ? currentLikes + 1
+                          : (currentLikes > 0 ? currentLikes - 1 : 0);
+
+                      setState(() {
+                        _likedStates[post.id] = newLiked;
+                        _likeCounts[post.id] = newLikes;
+                      });
+
+                      context.read<PostFeedBloc>().add(
+                        ToggleLikeEvent(postId: post.id, isLiked: currentLiked),
+                      );
+                    },
+                    onComment: () async {
+                      final updatedPost = await showModalBottomSheet<PostModel>(
+                        context: context,
+                        isScrollControlled: true,
+                        backgroundColor: Colors.transparent,
+                        builder: (context) => CommentBottomSheet(post: post),
+                      );
+                      if (updatedPost != null) {
+                        setState(() {
+                          _commentCounts[post.id] = updatedPost.comments;
+                          _likeCounts[post.id] = updatedPost.likes;
+                          _likedStates[post.id] = updatedPost.isLiked;
+                        });
+                        if (context.mounted) {
+                          context.read<ProfileBloc>().add(
+                            LoadProfileEvent(
+                              isOwnProfile: widget.userId == null,
+                            ),
+                          );
+                        }
+                      }
+                    },
+                    onShare: () async {
+                      try {
+                        final shareText = displayPost.content.isNotEmpty
+                            ? displayPost.content
+                            : 'Check out this post from ${displayPost.userName}';
+                        await SharePlus.instance.share(
+                          ShareParams(
+                            text: shareText,
+                            subject: 'Post from ${displayPost.userName}',
+                          ),
+                        );
+                      } catch (e) {
+                        debugPrint('Error sharing: $e');
+                      }
+                    },
+                    onReport: () {},
+                    onBlock: () {},
+                    currentUserId: state.profile.id,
+                    currentUserDisplayName: state.profile.fullName,
+                  );
+                },
               ),
-            ),
-            SizedBox(width: _scaleFor(10)),
-            Text(
-              isComplete ? 'Edit' : 'Complete',
-              style: TextStyle(
-                color: AppColor.buttonbackgroundcolor,
-                fontSize: _scaleFor(12),
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-            SizedBox(width: _scaleFor(4)),
-            Icon(
-              Iconsax.arrow_right_3,
-              size: _scaleFor(16),
-              color: AppColor.buttonbackgroundcolor,
-            ),
+            SizedBox(height: _scaleFor(40)),
           ],
         ),
       ),
     );
-  }
-
-  Widget _buildSectionCompletionBadge(int completion) {
-    final isComplete = completion >= 100;
-
-    return Container(
-      padding: EdgeInsets.symmetric(
-        horizontal: _scaleFor(7),
-        vertical: _scaleFor(3),
-      ),
-      decoration: BoxDecoration(
-        color: isComplete
-            ? Colors.green.withValues(alpha: 0.1)
-            : AppColor.primary.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(_scaleFor(999)),
-      ),
-      child: Text(
-        isComplete ? 'Done' : '$completion%',
-        style: TextStyle(
-          color: isComplete ? Colors.green.shade700 : AppColor.primary,
-          fontSize: _scaleFor(10),
-          fontWeight: FontWeight.w800,
-        ),
-      ),
-    );
-  }
-
-  int _personalCompletionPercentage(ProfileEntity profile) {
-    int completed = 0;
-    const total = 9;
-    if (profile.firstName?.isNotEmpty ?? false) completed++;
-    if (profile.lastName?.isNotEmpty ?? false) completed++;
-    if (profile.companyName?.isNotEmpty ?? false) completed++;
-    if (profile.designation?.isNotEmpty ?? false) completed++;
-    if (profile.about?.isNotEmpty ?? false) completed++;
-    if (profile.gender != null) completed++;
-    if (profile.dob != null) completed++;
-    if (profile.experienceYears != null) completed++;
-    if (profile.experienceSummary?.isNotEmpty ?? false) completed++;
-    return ((completed / total) * 100).round().clamp(0, 100);
-  }
-
-  int _businessCompletionPercentage(ProfileEntity profile) {
-    int completed = 0;
-    const total = 5;
-    if (profile.businessType?.isNotEmpty ?? false) completed++;
-    if (profile.yearOfEstablishment != null) completed++;
-    if (profile.annualRevenueRange?.isNotEmpty ?? false) completed++;
-    if (profile.superpower?.isNotEmpty ?? false) completed++;
-    if (profile.productsServicesOffered?.isNotEmpty ?? false) completed++;
-    return ((completed / total) * 100).round().clamp(0, 100);
-  }
-
-  int _interestsCompletionPercentage(ProfileEntity profile) {
-    return (profile.skills.isNotEmpty || profile.interests.isNotEmpty)
-        ? 100
-        : 0;
-  }
-
-  int _privacyCompletionPercentage(ProfileEntity profile) {
-    return profile.contactVisibility != null ? 100 : 0;
   }
 
   void _showShareCardDialog(ProfileEntity profile, int totalConnections) {

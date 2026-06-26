@@ -29,6 +29,10 @@ class ProfileHeader extends StatelessWidget {
   final VoidCallback? onFollowersTap;
   final VoidCallback? onConnectionsTap;
   final String? location;
+  final String? city;
+  final String? state;
+  final String? country;
+  final String? membershipStatus;
 
   const ProfileHeader({
     super.key,
@@ -39,6 +43,9 @@ class ProfileHeader extends StatelessWidget {
     this.designation,
     this.companyName,
     this.location,
+    this.city,
+    this.state,
+    this.country,
     required this.completionPercentage,
     this.medalRank,
     required this.posts,
@@ -55,197 +62,191 @@ class ProfileHeader extends StatelessWidget {
     this.onAvatarTap,
     this.onFollowersTap,
     this.onConnectionsTap,
+    this.membershipStatus,
   });
 
-  double get _coverBandHeight => scaleFor(100);
+  double get _coverBandHeight => scaleFor(130);
 
   @override
   Widget build(BuildContext context) {
-    final double r = scaleFor(45);
-    final double ringStroke = scaleFor(4);
-    final double ringPad = scaleFor(3);
-    final double outerR = r + ringPad + ringStroke;
-
-    final double overlapHeight = outerR * 0.9;
-    final double topSpace = _coverBandHeight - overlapHeight;
+    final double avatarSize = scaleFor(82);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        // ── Cover + Headcard stack ─────────────────────────────────
         Stack(
           clipBehavior: Clip.none,
           children: [
-            // 1. Cover Photo
+            // Cover photo
             _buildCoverLayer(),
 
-            // 2. Avatar, Stats and Info Column
+            // Headcard white card below cover
             Padding(
-              padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  SizedBox(height: topSpace),
-
-                  // Avatar and Stats Row
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      // Avatar
-                      GestureDetector(
-                        onTap: onAvatarTap,
-                        child: UserStatusAvatar(
-                          userId: userId,
-                          avatarUrl: avatarUrl,
-                          userName: fullName,
-                          completionPercentage: completionPercentage,
-                          medalRank: medalRank,
-                          size: outerR * 2.2,
-                        ),
-                      ),
-                      SizedBox(width: scaleFor(16)),
-
-                      // Stats Row next to Avatar
-                      Expanded(
-                        child: Container(
-                          margin: EdgeInsets.only(bottom: scaleFor(8)),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              // First Row: Posts, Connections, Followers, Badges
-                              Row(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
-                                children: [
-                                  _buildStatItem(
-                                    'Posts',
-                                    NumberFormat.decimalPattern(
-                                      'en_us',
-                                    ).format(posts),
-                                  ),
-                                  _buildDivider(),
-                                  _buildStatItem(
-                                    'Connections',
-                                    isLoadingConnections
-                                        ? '...'
-                                        : NumberFormat.decimalPattern(
-                                            'en_us',
-                                          ).format(connections),
-                                    onTap: onConnectionsTap,
-                                  ),
-                                  _buildDivider(),
-                                  _buildStatItem(
-                                    'Followers',
-                                    NumberFormat.decimalPattern(
-                                      'en_us',
-                                    ).format(followers),
-                                    onTap: onFollowersTap,
-                                  ),
-                                  _buildDivider(),
-                                  _buildStatItem(
-                                    'Badges',
-                                    NumberFormat.decimalPattern(
-                                      'en_us',
-                                    ).format(badges),
-                                  ),
-                                ],
-                              ),
-                            ],
+              padding: EdgeInsets.only(top: _coverBandHeight - scaleFor(20)),
+              child: Container(
+                margin: EdgeInsets.symmetric(horizontal: horizontalPadding),
+                padding: EdgeInsets.fromLTRB(
+                  scaleFor(16),
+                  scaleFor(16),
+                  scaleFor(16),
+                  scaleFor(16),
+                ),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(scaleFor(16)),
+                  border: Border.all(color: AppColor.borderLight),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.04),
+                      blurRadius: 12,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Action buttons at the top right (next to avatar)
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        if (isOwnProfile) ...[
+                          _buildTonalButton(
+                            icon: Iconsax.edit,
+                            label: 'Edit',
+                            onTap: onEditProfile ?? () {},
+                          ),
+                          SizedBox(width: scaleFor(8)),
+                          _buildGhostCircleButton(
+                            icon: Icons.ios_share_outlined,
+                            onTap: onShareProfile ?? () {},
+                          ),
+                        ] else
+                          SizedBox(
+                            height: scaleFor(34),
+                          ), // Spacer to maintain size when no buttons
+                      ],
+                    ),
+                    // City below buttons row
+                    if (_buildLocationLabel() != null)
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: Padding(
+                          padding: EdgeInsets.only(top: scaleFor(6)),
+                          child: _buildPill(
+                            icon: Icons.location_on_outlined,
+                            label: _buildLocationLabel()!,
+                            iconColor: AppColor.textSecondary,
+                            bgColor: AppColor.backgroundSecondary,
+                            textColor: AppColor.textSecondary,
                           ),
                         ),
                       ),
-                    ],
-                  ),
+                    SizedBox(height: scaleFor(0)),
 
-                  SizedBox(height: scaleFor(12)),
-
-                  // Name, Designation & Location Row
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.start,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      // Info Section
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              fullName.toUpperCase(),
-                              style: AppTypography.h3.copyWith(
-                                color: AppColor.textPrimary,
-
-                                fontSize: scaleFor(22),
+                    // ── Identity ──────────────────────────────────
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        // Name
+                        Text(
+                          fullName.toUpperCase(),
+                          style: AppTypography.headingMedium.copyWith(
+                            fontSize: scaleFor(18),
+                            fontWeight: FontWeight.w500,
+                            color: AppColor.textHeading,
+                            letterSpacing: 1.1,
+                          ),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        // Role at Company
+                        if (designation != null || companyName != null)
+                          Padding(
+                            padding: EdgeInsets.only(top: scaleFor(2)),
+                            child: Text(
+                              _buildDesignationText(),
+                              style: AppTypography.bodySmall.copyWith(
+                                color: AppColor.textSecondary,
+                                fontWeight: FontWeight.w500,
+                                fontSize: scaleFor(13),
                               ),
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                             ),
+                          ),
+                      ],
+                    ),
 
-                            // Designation & Company
-                            if (designation != null || companyName != null)
-                              Padding(
-                                padding: EdgeInsets.only(top: scaleFor(2)),
-                                child: Text(
-                                  _buildDesignationText(),
-                                  style: AppTypography.bodySmall.copyWith(
-                                    color: AppColor.textTertiary,
-                                    fontWeight: FontWeight.w500,
-                                    fontSize: scaleFor(16),
-                                  ),
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
+                    SizedBox(height: scaleFor(16)),
+                    Divider(height: 1, color: AppColor.dividerLight),
+                    SizedBox(height: scaleFor(12)),
 
-                            // Location / City
-                            if (location != null && location!.isNotEmpty)
-                              Padding(
-                                padding: EdgeInsets.only(top: scaleFor(4)),
-                                child: Row(
-                                  children: [
-                                    Icon(
-                                      Icons.location_on_outlined,
-                                      size: scaleFor(18),
-                                      color: AppColor.textTertiary,
-                                    ),
-                                    SizedBox(width: scaleFor(4)),
-                                    Text(
-                                      location!,
-                                      style: AppTypography.bodySmall.copyWith(
-                                        color: AppColor.textTertiary,
-                                        fontWeight: FontWeight.w500,
-                                        fontSize: scaleFor(16),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                          ],
+                    // ── Stats row ──────────────────────────────────
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceAround,
+                      children: [
+                        _buildStatItem(
+                          'Posts',
+                          NumberFormat.compact().format(posts),
+                          null,
                         ),
-                      ),
-
-                      // Action Icons on the right
-                      if (isOwnProfile) ...[
-                        SizedBox(width: scaleFor(12)),
-                        Row(
-                          children: [
-                            _buildIconButton(
-                              icon: Iconsax.edit,
-                              onTap: onEditProfile ?? () {},
-                              color: AppColor.primary,
-                              isPrimary: true,
-                            ),
-                            SizedBox(width: scaleFor(10)),
-                            _buildIconButton(
-                              icon: Icons.share_outlined,
-                              onTap: onShareProfile ?? () {},
-                              color: AppColor.textPrimary,
-                              isPrimary: false,
-                            ),
-                          ],
+                        _buildStatDivider(),
+                        _buildStatItem(
+                          'Connections',
+                          isLoadingConnections
+                              ? '...'
+                              : NumberFormat.compact().format(connections),
+                          onConnectionsTap,
+                        ),
+                        _buildStatDivider(),
+                        _buildStatItem(
+                          'Followers',
+                          NumberFormat.compact().format(followers),
+                          onFollowersTap,
+                        ),
+                        _buildStatDivider(),
+                        _buildStatItem(
+                          'Badges',
+                          NumberFormat.compact().format(badges),
+                          null,
                         ),
                       ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+
+            // ── Avatar — overlaps cover and headcard ────────────
+            Positioned(
+              top: _coverBandHeight - avatarSize / 2.0,
+              left: horizontalPadding + scaleFor(16),
+              child: GestureDetector(
+                onTap: onAvatarTap,
+                child: Container(
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(color: Colors.white, width: 3),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.12),
+                        blurRadius: 10,
+                        offset: const Offset(0, 4),
+                      ),
                     ],
                   ),
-                ],
+                  child: UserStatusAvatar(
+                    userId: userId,
+                    avatarUrl: avatarUrl,
+                    userName: fullName,
+                    completionPercentage: completionPercentage,
+                    medalRank: medalRank,
+                    size: avatarSize,
+                    // showRing: false,
+                  ),
+                ),
               ),
             ),
           ],
@@ -254,33 +255,136 @@ class ProfileHeader extends StatelessWidget {
     );
   }
 
-  Widget _buildIconButton({
+  // ── Helper Widgets ────────────────────────────────────────────────
+
+  Widget _buildTonalButton({
     required IconData icon,
+    required String label,
     required VoidCallback onTap,
-    required Color color,
-    required bool isPrimary,
   }) {
     return Material(
       color: Colors.transparent,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(scaleFor(12)),
+        borderRadius: BorderRadius.circular(scaleFor(10)),
         child: Container(
-          padding: EdgeInsets.all(scaleFor(10)),
-          decoration: BoxDecoration(
-            color: isPrimary
-                ? AppColor.primary.withValues(alpha: 0.1)
-                : Colors.grey.shade100,
-            borderRadius: BorderRadius.circular(scaleFor(12)),
+          padding: EdgeInsets.symmetric(
+            horizontal: scaleFor(12),
+            vertical: scaleFor(7),
           ),
-          child: Icon(
-            icon,
-            size: scaleFor(24),
-            color: isPrimary ? AppColor.primary : AppColor.textPrimary,
+          decoration: BoxDecoration(
+            color: AppColor.primary.withValues(alpha: 0.1),
+            borderRadius: BorderRadius.circular(scaleFor(10)),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: scaleFor(15), color: AppColor.primary),
+              SizedBox(width: scaleFor(5)),
+              Text(
+                label,
+                style: TextStyle(
+                  color: AppColor.primary,
+                  fontSize: scaleFor(12),
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
           ),
         ),
       ),
     );
+  }
+
+  Widget _buildGhostCircleButton({
+    required IconData icon,
+    required VoidCallback onTap,
+  }) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(scaleFor(24)),
+        child: Container(
+          padding: EdgeInsets.all(scaleFor(8)),
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            border: Border.all(color: AppColor.borderLight),
+            color: AppColor.backgroundSecondary,
+          ),
+          child: Icon(icon, size: scaleFor(16), color: AppColor.textSecondary),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildPill({
+    IconData? icon,
+    required String label,
+    required Color bgColor,
+    required Color textColor,
+    Color? iconColor,
+  }) {
+    return Container(
+      padding: EdgeInsets.symmetric(
+        horizontal: scaleFor(8),
+        vertical: scaleFor(4),
+      ),
+      decoration: BoxDecoration(
+        color: bgColor,
+        borderRadius: BorderRadius.circular(scaleFor(20)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (icon != null) ...[
+            Icon(icon, size: scaleFor(11), color: iconColor ?? textColor),
+            SizedBox(width: scaleFor(3)),
+          ],
+          Text(
+            label,
+            style: TextStyle(
+              color: textColor,
+              fontSize: scaleFor(11),
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildStatItem(String label, String value, VoidCallback? onTap) {
+    return GestureDetector(
+      onTap: onTap,
+      behavior: HitTestBehavior.opaque,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            value,
+            style: TextStyle(
+              color: AppColor.textHeading,
+              fontWeight: FontWeight.w600,
+              fontSize: scaleFor(16),
+            ),
+          ),
+          SizedBox(height: scaleFor(2)),
+          Text(
+            label,
+            style: TextStyle(
+              color: AppColor.textSecondary,
+              fontSize: scaleFor(10),
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildStatDivider() {
+    return Container(height: scaleFor(28), width: 1, color: AppColor.divider);
   }
 
   String _buildDesignationText() {
@@ -290,68 +394,67 @@ class ProfileHeader extends StatelessWidget {
     return designation ?? companyName ?? '';
   }
 
-  Widget _buildDivider() {
-    return Container(
-      height: scaleFor(20),
-      width: 1,
-      color: Colors.grey.shade200,
-    );
-  }
-
-  Widget _buildStatItem(String label, String value, {VoidCallback? onTap}) {
-    return GestureDetector(
-      onTap: onTap,
-      behavior: HitTestBehavior.opaque,
-      child: Container(
-        padding: EdgeInsets.symmetric(
-          horizontal: scaleFor(2),
-          vertical: scaleFor(8),
-        ),
-        child: Column(
-          children: [
-            Text(
-              value,
-              style: AppTypography.bodyLarge.copyWith(
-                color: AppColor.textHeading,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-            Text(
-              label,
-              style: AppTypography.caption.copyWith(
-                color: AppColor.textSecondary,
-                fontSize: scaleFor(10),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
+  String? _buildLocationLabel() {
+    final parts = [city, state, country]
+        .where((s) => s != null && s.trim().isNotEmpty)
+        .map((s) => s!.trim())
+        .toList();
+    if (parts.isNotEmpty) {
+      return parts.join(', ');
+    }
+    if (location != null && location!.isNotEmpty) {
+      return location;
+    }
+    return null;
   }
 
   Widget _buildCoverLayer() {
     if (coverUrl != null && coverUrl!.isNotEmpty) {
       if (coverUrl!.startsWith('http')) {
-        return Image.network(
-          coverUrl!,
-          fit: BoxFit.cover,
-          alignment: Alignment.center,
-          width: double.infinity,
-          height: _coverBandHeight,
-          errorBuilder: (_, _, _) => _buildPlaceholder(),
+        return Stack(
+          children: [
+            Image.network(
+              coverUrl!,
+              fit: BoxFit.cover,
+              alignment: Alignment.center,
+              width: double.infinity,
+              height: _coverBandHeight,
+              errorBuilder: (_, _, _) => _buildPlaceholder(),
+            ),
+            _buildCoverGradient(),
+          ],
         );
       } else {
-        return Image.asset(
-          coverUrl!,
-          fit: BoxFit.cover,
-          alignment: Alignment.center,
-          width: double.infinity,
-          height: _coverBandHeight,
-          errorBuilder: (_, _, _) => _buildPlaceholder(),
+        return Stack(
+          children: [
+            Image.asset(
+              coverUrl!,
+              fit: BoxFit.cover,
+              alignment: Alignment.center,
+              width: double.infinity,
+              height: _coverBandHeight,
+              errorBuilder: (_, _, _) => _buildPlaceholder(),
+            ),
+            _buildCoverGradient(),
+          ],
         );
       }
     }
     return _buildPlaceholder();
+  }
+
+  Widget _buildCoverGradient() {
+    return Positioned.fill(
+      child: Container(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Colors.transparent, Colors.black.withValues(alpha: 0.15)],
+          ),
+        ),
+      ),
+    );
   }
 
   Widget _buildPlaceholder() {
@@ -363,17 +466,17 @@ class ProfileHeader extends StatelessWidget {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            AppColor.primary.withValues(alpha: 0.2),
-            AppColor.secondary.withValues(alpha: 0.2),
+            AppColor.primary.withValues(alpha: 0.25),
+            AppColor.secondary.withValues(alpha: 0.25),
           ],
         ),
       ),
       child: Center(
         child: Opacity(
-          opacity: 0.1,
+          opacity: 0.12,
           child: Image.asset(
             'assets/circlelogo.png',
-            width: scaleFor(100),
+            width: scaleFor(80),
             errorBuilder: (_, _, _) => const Icon(Icons.image, size: 48),
           ),
         ),

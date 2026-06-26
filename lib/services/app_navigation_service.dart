@@ -9,10 +9,20 @@ class AppNavigationService {
   static final AppNavigationService instance = AppNavigationService._();
 
   /// Called by [MainLayoutScreenState] to register its action handler.
-  void Function(int tabIndex, {bool openConnections})? _switchTabCallback;
+  void Function(
+    int tabIndex, {
+    bool openConnections,
+    int? circlesSubTab,
+  })? _switchTabCallback;
 
   /// [MainLayoutScreenState] registers itself here in [initState].
-  void register(void Function(int tabIndex, {bool openConnections}) callback) {
+  void register(
+    void Function(
+      int tabIndex, {
+      bool openConnections,
+      int? circlesSubTab,
+    }) callback,
+  ) {
     _switchTabCallback = callback;
   }
 
@@ -23,8 +33,16 @@ class AppNavigationService {
 
   /// Switch to tab [tabIndex].  If [openConnections] is true the MyPeers tab
   /// will immediately navigate to the Connections sub-list.
-  void switchTab(int tabIndex, {bool openConnections = false}) {
-    _switchTabCallback?.call(tabIndex, openConnections: openConnections);
+  void switchTab(
+    int tabIndex, {
+    bool openConnections = false,
+    int? circlesSubTab,
+  }) {
+    _switchTabCallback?.call(
+      tabIndex,
+      openConnections: openConnections,
+      circlesSubTab: circlesSubTab,
+    );
   }
 
   /// Convenience: switch to MyPeers (tab 1) and open Connections list.

@@ -22,7 +22,7 @@ final GlobalKey<NavigatorState> rootNavigatorKey = GlobalKey<NavigatorState>();
 
 /// Top-level background message handler for Firebase Cloud Messaging (FCM).
 /// This MUST be a top-level function for iOS background notification handling.
-/// 
+///
 /// Called by iOS when a notification arrives while app is in background or terminated.
 @pragma('vm:entry-point')
 Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
@@ -30,18 +30,22 @@ Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   if (Firebase.apps.isNotEmpty) {
     debugPrint('[FCM-BG] Firebase already initialized in background isolate');
   } else {
-    await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+    await Firebase.initializeApp(
+      options: DefaultFirebaseOptions.currentPlatform,
+    );
   }
-  debugPrint('[FCM-BG] Background message received in isolate: ${message.messageId}');
+  debugPrint(
+    '[FCM-BG] Background message received in isolate: ${message.messageId}',
+  );
 }
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   http_overrides.initHttpOverrides();
-  
+
   // Initialize Firebase FIRST - required before registering background handler
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
-  
+
   // CRITICAL: Register background message handler IMMEDIATELY after Firebase init
   // This must happen before runApp() so iOS can properly route background notifications
   FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
@@ -59,7 +63,7 @@ void main() async {
   } catch (e) {
     debugPrint('Failed to restore analytics user ID on startup: $e');
   }
-  
+
   // Initialize Crashlytics error handlers
   CrashlyticsService.initialize();
 
@@ -103,9 +107,9 @@ class MyApp extends StatelessWidget {
         navigatorObservers: [FirebaseAnalyticsService.observer],
         builder: (context, child) {
           return MediaQuery(
-            data: MediaQuery.of(context).copyWith(
-              textScaler: TextScaler.noScaling,
-            ),
+            data: MediaQuery.of(
+              context,
+            ).copyWith(textScaler: TextScaler.noScaling),
             child: child!,
           );
         },

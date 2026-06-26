@@ -18,6 +18,21 @@ class MyCirclesBloc extends Bloc<MyCirclesEvent, MyCirclesState> {
     FetchMyCirclesEvent event,
     Emitter<MyCirclesState> emit,
   ) async {
+    // 1. Emit cached circles first for instant UI response if not loaded yet
+    if (state is! MyCirclesLoaded) {
+      try {
+        final cachedCircles = await _circleService.getCachedMyCircles();
+        if (cachedCircles.isNotEmpty) {
+          emit(MyCirclesLoaded(
+            circles: cachedCircles,
+            currentPage: 1,
+            hasReachedMax: true,
+            isFetchingMore: false,
+          ));
+        }
+      } catch (_) {}
+    }
+
     if (state is! MyCirclesLoaded) {
       emit(MyCirclesLoading());
     }

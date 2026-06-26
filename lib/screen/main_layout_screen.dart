@@ -93,6 +93,9 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
   /// Fires `true` whenever we want the MyPeers tab to open its Connections list.
   final ValueNotifier<bool> _openConnectionsNotifier = ValueNotifier(false);
 
+  /// Fires the sub-tab index whenever we want the Circles tab to switch to a specific sub-tab.
+  final ValueNotifier<int?> _circlesSubTabNotifier = ValueNotifier<int?>(null);
+
   /// Handles incoming real‑time event popup payloads.
   void _handleEventPopup(Map<String, dynamic> payload) async {
     try {
@@ -173,8 +176,13 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
     AppNavigationService.instance.register((
       tabIndex, {
       bool openConnections = false,
+      int? circlesSubTab,
     }) {
-      switchToPeersTab(index: tabIndex, openConnections: openConnections);
+      switchToPeersTab(
+        index: tabIndex,
+        openConnections: openConnections,
+        circlesSubTab: circlesSubTab,
+      );
     });
 
     _screens = [
@@ -195,7 +203,10 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
             getAllCirclesUseCase: GetAllCirclesUseCase(repository),
           );
         },
-        child: const CirclesScreen(isNestedTab: true),
+        child: CirclesScreen(
+          isNestedTab: true,
+          subTabNotifier: _circlesSubTabNotifier,
+        ),
       ),
       const HighlightsScreen(isNestedTab: true),
     ];
@@ -404,6 +415,7 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
     _eventPopupSubscription?.cancel();
     _eventSubscription?.cancel();
     _openConnectionsNotifier.dispose();
+    _circlesSubTabNotifier.dispose();
     _homeBloc.add(const StopAutoRefresh());
     AppNavigationService.instance.unregister();
     // Set offline status on dispose (best effort)
@@ -485,7 +497,11 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
   /// Switch to tab [index] (default: 1 = MyPeers).
   /// If [openConnections] is true the MyPeers tab will immediately navigate
   /// to the Connections sub-list without pushing a new route.
-  void switchToPeersTab({int index = 1, bool openConnections = false}) {
+  void switchToPeersTab({
+    int index = 1,
+    bool openConnections = false,
+    int? circlesSubTab,
+  }) {
     setState(() {
       _currentIndex = index;
     });
@@ -496,6 +512,12 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
       // Reset after one frame so repeated taps work correctly.
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _openConnectionsNotifier.value = false;
+      });
+    }
+    if (circlesSubTab != null) {
+      _circlesSubTabNotifier.value = circlesSubTab;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _circlesSubTabNotifier.value = null;
       });
     }
     final tabNames = {

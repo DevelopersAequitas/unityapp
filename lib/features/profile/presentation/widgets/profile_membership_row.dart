@@ -49,9 +49,8 @@ class ProfileMembershipRow extends StatelessWidget {
   }
 
   String _formatMembershipStatus(String? status) {
-    if (status == null || status.trim().isEmpty) return 'Free Pee';
+    if (status == null || status.trim().isEmpty) return 'Free Peer';
     if (status.toLowerCase() == 'free_peer') return 'Free Peer';
-
     return status
         .split('_')
         .map((word) {
@@ -66,16 +65,18 @@ class ProfileMembershipRow extends StatelessWidget {
     final dateFormat = DateFormat('MMM dd, yyyy');
     final hasDates =
         profile.membershipStartsAt != null || profile.membershipEndsAt != null;
-    final showRenewButton = profile.isOwnProfile &&
+    final showRenewButton =
+        profile.isOwnProfile &&
         (isExpired || isFree || isNearExpiry) &&
         onRenewPressed != null;
 
     bool isUpgrade = true;
     if (profile.membershipStartsAt != null &&
         profile.membershipEndsAt != null) {
-      final difference = profile.membershipEndsAt!
-          .difference(profile.membershipStartsAt!)
-          .inDays;
+      final difference =
+          profile.membershipEndsAt!
+              .difference(profile.membershipStartsAt!)
+              .inDays;
       if (difference > 3) {
         isUpgrade = false;
       }
@@ -85,144 +86,228 @@ class ProfileMembershipRow extends StatelessWidget {
 
     final buttonLabel = isUpgrade ? 'Upgrade' : 'Renew';
 
-    return Container(
-      padding: EdgeInsets.symmetric(
-        horizontal: scaleFor(16),
-        vertical: scaleFor(hasDates ? 16 : 12),
-      ),
-      decoration: BoxDecoration(
-        color: AppColor.background,
-        borderRadius: BorderRadius.circular(scaleFor(12)),
-        border: Border.all(color: AppColor.borderLight),
-      ),
-      child: Column(
-        children: [
-          Row(
-            children: [
-              Icon(
-                Icons.verified_user_outlined,
-                size: scaleFor(20),
-                color: isExpired ? Colors.red.shade700 : AppColor.primary,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // Section header with "Manage" link
+        Row(
+          children: [
+            Text(
+              'Membership'.toUpperCase(),
+              style: AppTypography.caption.copyWith(
+                color: AppColor.textTertiary,
+                letterSpacing: 1.2,
+                fontWeight: FontWeight.w700,
               ),
-              SizedBox(width: scaleFor(12)),
-              Expanded(
-                child: RichText(
-                  text: TextSpan(
-                    style: AppTypography.bodySmall,
-                    children: [
-                      TextSpan(
-                        text: 'Membership  |  ',
-                        style: TextStyle(color: AppColor.textSecondary),
+            ),
+            const Spacer(),
+            if (showRenewButton)
+              GestureDetector(
+                onTap: onRenewPressed,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      'Manage',
+                      style: TextStyle(
+                        color: AppColor.primary,
+                        fontSize: scaleFor(12),
+                        fontWeight: FontWeight.w600,
                       ),
-                      TextSpan(
-                        text: _formatMembershipStatus(profile.membershipStatus),
-                        style: TextStyle(
-                          color: isExpired
-                              ? Colors.red.shade600
-                              : AppColor.textHeading,
-                          fontWeight: FontWeight.w700,
-                          fontSize: scaleFor(14),
-                        ),
-                      ),
-                    ],
-                  ),
+                    ),
+                    Icon(
+                      Icons.chevron_right,
+                      size: scaleFor(16),
+                      color: AppColor.primary,
+                    ),
+                  ],
                 ),
               ),
-              if (showRenewButton) ...[
-                SizedBox(width: scaleFor(12)),
-                // PrimaryPillButton(
-                //   onPressed: onRenewPressed,
+          ],
+        ),
+        SizedBox(height: scaleFor(10)),
+        // Card
+        Container(
+          padding: EdgeInsets.all(scaleFor(14)),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(scaleFor(14)),
+            border: Border.all(color: AppColor.borderLight),
+          ),
+          child: Column(
+            children: [
+              // Top row: icon + plan name + status badge
+              Row(
+                children: [
+                  Container(
+                    padding: EdgeInsets.all(scaleFor(10)),
+                    decoration: BoxDecoration(
+                      color: isExpired
+                          ? Colors.red.shade50
+                          : AppColor.primary.withValues(alpha: 0.08),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      Icons.verified_user_outlined,
+                      size: scaleFor(18),
+                      color: isExpired ? Colors.red.shade600 : AppColor.primary,
+                    ),
+                  ),
+                  SizedBox(width: scaleFor(12)),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Plan',
+                          style: TextStyle(
+                            color: AppColor.textSecondary,
+                            fontSize: scaleFor(10),
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                        SizedBox(height: scaleFor(1)),
+                        Text(
+                          _formatMembershipStatus(profile.membershipStatus),
+                          style: TextStyle(
+                            color: isExpired
+                                ? Colors.red.shade600
+                                : AppColor.textHeading,
+                            fontWeight: FontWeight.w600,
+                            fontSize: scaleFor(14),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  // Status badge
+                  Container(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: scaleFor(10),
+                      vertical: scaleFor(4),
+                    ),
+                    decoration: BoxDecoration(
+                      color: isExpired
+                          ? Colors.red.shade50
+                          : isFree
+                          ? Colors.grey.shade100
+                          : Colors.green.shade50,
+                      borderRadius: BorderRadius.circular(scaleFor(20)),
+                    ),
+                    child: Text(
+                      isExpired
+                          ? 'Expired'
+                          : isFree
+                          ? 'Free'
+                          : 'Active',
+                      style: TextStyle(
+                        color: isExpired
+                            ? Colors.red.shade600
+                            : isFree
+                            ? Colors.grey.shade600
+                            : Colors.green.shade700,
+                        fontSize: scaleFor(11),
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  if (showRenewButton) ...[
+                    SizedBox(width: scaleFor(8)),
+                    PrimaryPillButton(
+                      label: buttonLabel.toUpperCase(),
+                      elevation: 0,
+                      onPressed: onRenewPressed,
+                      borderRadius: 20.0,
+                      height: 28.0,
+                      minWidth: 72.0,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 4,
+                      ),
+                      textStyle: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
 
-                //   label: buttonLabel,
-                // ),
-                PrimaryPillButton(
-                  label: buttonLabel.toUpperCase(),
-                  elevation: 0,
-                  onPressed: onRenewPressed,
-                  borderRadius: 20.0,
-                  height: 28.0,
-                  minWidth: 80.0,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 4,
-                  ),
-                  textStyle: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w500,
-                  ),
-                  // isAnimated: true,
+              if (hasDates) ...[
+                SizedBox(height: scaleFor(14)),
+                Divider(height: 1, color: AppColor.borderLight),
+                SizedBox(height: scaleFor(14)),
+                // 2-col date grid
+                Row(
+                  children: [
+                    if (profile.membershipStartsAt != null)
+                      Expanded(
+                        child: _buildDateCell(
+                          'Joined on',
+                          dateFormat.format(profile.membershipStartsAt!),
+                          Icons.calendar_today_outlined,
+                          isExpiry: false,
+                        ),
+                      ),
+                    if (profile.membershipStartsAt != null &&
+                        profile.membershipEndsAt != null)
+                      Container(
+                        height: scaleFor(32),
+                        width: 1,
+                        color: AppColor.borderLight,
+                        margin: EdgeInsets.symmetric(
+                          horizontal: scaleFor(16),
+                        ),
+                      ),
+                    if (profile.membershipEndsAt != null)
+                      Expanded(
+                        child: _buildDateCell(
+                          'Expires on',
+                          dateFormat.format(profile.membershipEndsAt!),
+                          Icons.event_busy_outlined,
+                          isExpiry: true,
+                        ),
+                      ),
+                  ],
                 ),
               ],
             ],
           ),
-          if (hasDates) ...[
-            SizedBox(height: scaleFor(16)),
-            const Divider(height: 1, color: AppColor.borderLight),
-            SizedBox(height: scaleFor(16)),
-            Row(
-              children: [
-                if (profile.membershipStartsAt != null)
-                  Expanded(
-                    child: _buildDateInfo(
-                      'Joined On',
-                      dateFormat.format(profile.membershipStartsAt!),
-                      Icons.calendar_today_outlined,
-                    ),
-                  ),
-                if (profile.membershipStartsAt != null &&
-                    profile.membershipEndsAt != null)
-                  Container(
-                    height: scaleFor(30),
-                    width: 1,
-                    color: AppColor.borderLight,
-                    margin: EdgeInsets.symmetric(horizontal: scaleFor(16)),
-                  ),
-                if (profile.membershipEndsAt != null)
-                  Expanded(
-                    child: _buildDateInfo(
-                      'Expires On',
-                      dateFormat.format(profile.membershipEndsAt!),
-                      Icons.event_busy_outlined,
-                      isExpiry: true,
-                    ),
-                  ),
-              ],
-            ),
-          ],
-        ],
-      ),
+        ),
+      ],
     );
   }
 
-  Widget _buildDateInfo(
+  Widget _buildDateCell(
     String label,
     String date,
     IconData icon, {
-    bool isExpiry = false,
+    required bool isExpiry,
   }) {
-    final dateColor = (isExpiry && isExpired)
-        ? Colors.red.shade700
-        : (isExpiry ? Colors.orange.shade800 : AppColor.textHeading);
+    final dateColor =
+        (isExpiry && isExpired)
+            ? Colors.red.shade700
+            : (isExpiry ? Colors.orange.shade800 : AppColor.textHeading);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
           children: [
-            Icon(icon, size: scaleFor(14), color: AppColor.textSecondary),
-            SizedBox(width: scaleFor(6)),
+            Icon(icon, size: scaleFor(12), color: AppColor.textSecondary),
+            SizedBox(width: scaleFor(5)),
             Text(
               label,
               style: TextStyle(
-                fontSize: scaleFor(11),
+                fontSize: scaleFor(10),
                 color: AppColor.textSecondary,
                 fontWeight: FontWeight.w500,
               ),
             ),
           ],
         ),
-        SizedBox(height: scaleFor(4)),
+        SizedBox(height: scaleFor(3)),
         Text(
           date,
           style: TextStyle(

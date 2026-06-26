@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:unity/services/access_control_service.dart';
 import 'package:unity/services/api_service.dart';
+import 'package:unity/services/database_service.dart';
 
 /// A singleton in-memory cache for the members list.
 /// Avoids redundant `/members` API calls across screens like
@@ -88,7 +89,31 @@ class MembersCacheService {
       return _currentUserId;
     }
 
-    // Try SharedPreferences cache first
+    // Try DatabaseService first
+    try {
+      final profileData = await DatabaseService.instance.get('current_user_profile');
+      if (profileData != null && profileData is Map<String, dynamic>) {
+        _currentUserProfile = profileData;
+        final nestedUser = profileData['user'];
+        final userMap = nestedUser is Map
+            ? Map<String, dynamic>.from(nestedUser)
+            : profileData;
+        _currentUserId = userMap['id']?.toString() ?? profileData['id']?.toString() ?? '';
+        _currentUserDisplayName = _parseSessionDisplayName(userMap) ?? _parseSessionDisplayName(profileData);
+        _currentUserAvatarUrl = userMap['avatar']?.toString() ??
+            userMap['profile_pic']?.toString() ??
+            userMap['image_url']?.toString() ??
+            userMap['profile_photo_url']?.toString() ??
+            (userMap['profile_photo'] is Map ? userMap['profile_photo']['url']?.toString() : null) ??
+            '';
+        try {
+          await AccessControlService.initFromProfile(userMap);
+        } catch (_) {}
+        return _currentUserId;
+      }
+    } catch (_) {}
+
+    // Fallback to SharedPreferences cache
     try {
       final prefs = await SharedPreferences.getInstance();
       _currentUserId = prefs.getString('current_user_id');
@@ -122,8 +147,32 @@ class MembersCacheService {
       return _currentUserProfile;
     }
 
-    // Try SharedPreferences cache first
+    // Try DatabaseService first
     if (!forceRefresh) {
+      try {
+        final profileData = await DatabaseService.instance.get('current_user_profile');
+        if (profileData != null && profileData is Map<String, dynamic>) {
+          _currentUserProfile = profileData;
+          final nestedUser = profileData['user'];
+          final userMap = nestedUser is Map
+              ? Map<String, dynamic>.from(nestedUser)
+              : profileData;
+          _currentUserId = userMap['id']?.toString() ?? profileData['id']?.toString() ?? '';
+          _currentUserDisplayName = _parseSessionDisplayName(userMap) ?? _parseSessionDisplayName(profileData);
+          _currentUserAvatarUrl = userMap['avatar']?.toString() ??
+              userMap['profile_pic']?.toString() ??
+              userMap['image_url']?.toString() ??
+              userMap['profile_photo_url']?.toString() ??
+              (userMap['profile_photo'] is Map ? userMap['profile_photo']['url']?.toString() : null) ??
+              '';
+          try {
+            await AccessControlService.initFromProfile(userMap);
+          } catch (_) {}
+          return _currentUserProfile;
+        }
+      } catch (_) {}
+
+      // Try SharedPreferences cache second
       try {
         final prefs = await SharedPreferences.getInstance();
         _currentUserId = prefs.getString('current_user_id');
@@ -172,7 +221,10 @@ class MembersCacheService {
               '';
           _currentUserProfile = root;
 
-          // Save to SharedPreferences for offline instant access
+          // Save to SQLite Database Cache
+          await DatabaseService.instance.set('current_user_profile', root);
+
+          // Save to SharedPreferences for offline instant access (compatibility)
           final prefs = await SharedPreferences.getInstance();
           await prefs.setString('current_user_id', _currentUserId!);
           if (_currentUserDisplayName != null) {
@@ -201,6 +253,9 @@ class MembersCacheService {
     _currentUserDisplayName = null;
     _currentUserAvatarUrl = null;
     _currentUserProfile = null;
+    try {
+      await DatabaseService.instance.clear();
+    } catch (_) {}
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.remove('current_user_id');
@@ -239,24 +294,29 @@ class MembersCacheService {
 
   Future<List<Map<String, dynamic>>> _loadFromPrefs() async {
     try {
+      // 1. Try our own SQLite Database cache first
+      final dbCached = await DatabaseService.instance.get('cached_members');
+      if (dbCached != null && dbCached is List) {
+        final list = _normalizeMembers(dbCached);
+        if (list.isNotEmpty) return list;
+      }
+
+      // 2. Try SharedPreferences backup
       final prefs = await SharedPreferences.getInstance();
-      
-      // 1. Try our own cache key first
       final cached = prefs.getString(_prefsKey);
       if (cached != null && cached.isNotEmpty) {
         final data = jsonDecode(cached);
         final list = _extractMembersList(data);
-        if (list.isNotEmpty) return list;
+        if (list.isNotEmpty) return _normalizeMembers(list);
       }
 
-      // 2. Fallback to peers_discovery_cache_v2 (populated by ConnectionService)
-      final fallbackCached = prefs.getString('peers_discovery_cache_v2');
-      if (fallbackCached != null && fallbackCached.isNotEmpty) {
-        final data = jsonDecode(fallbackCached);
-        final list = _extractMembersList(data);
+      // 3. Fallback to peers_discovery_cache_v2 (populated by ConnectionService)
+      final fallbackCached = await DatabaseService.instance.get('peers_discovery_cache_v2');
+      if (fallbackCached != null) {
+        final list = _extractMembersList(fallbackCached);
         if (list.isNotEmpty) {
           final currentId = prefs.getString('current_user_id') ?? _currentUserId;
-          return list.where((member) {
+          return _normalizeMembers(list).where((member) {
             final memberId = member['id']?.toString() ?? '';
             final displayName = member['display_name']?.toString() ?? '';
 
@@ -275,6 +335,10 @@ class MembersCacheService {
 
   Future<void> _saveToPrefs(List<Map<String, dynamic>> members) async {
     try {
+      // Save to SQLite database cache
+      await DatabaseService.instance.set('cached_members', members);
+
+      // Save to SharedPreferences backup
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(
         _prefsKey,
@@ -300,7 +364,7 @@ class MembersCacheService {
 
       final apiService = ApiService();
       final response = await apiService.get(
-        '/members?per_page=1000',
+        '/members/limited?per_page=1000',
         requiresAuth: true,
       );
 
@@ -308,7 +372,8 @@ class MembersCacheService {
 
       if (response.statusCode == 200 || response.statusCode == 201) {
         final data = jsonDecode(response.body);
-        final members = _extractMembersList(data);
+        final rawMembers = _extractMembersList(data);
+        final members = _normalizeMembers(rawMembers);
 
         // Filter out current user and invalid members
         final validMembers = members.where((member) {
@@ -336,6 +401,35 @@ class MembersCacheService {
     } finally {
       _isFetching = false;
     }
+  }
+
+  List<Map<String, dynamic>> _normalizeMembers(List<dynamic> rawList) {
+    return rawList.map((m) {
+      if (m is! Map) return <String, dynamic>{};
+      final member = Map<String, dynamic>.from(m);
+      
+      final String name = member['display_name']?.toString() ?? member['name']?.toString() ?? '';
+      final String photo = member['profile_photo_url']?.toString() ?? member['profile_photo_image']?.toString() ?? '';
+      final String company = member['company_name']?.toString() ?? member['business_name']?.toString() ?? member['company']?.toString() ?? '';
+      
+      int? impact;
+      final impactVal = member['life_impacted_count'] ?? member['total_life_impact'] ?? member['lifeImpactedCount'];
+      if (impactVal != null) {
+        if (impactVal is num) {
+          impact = impactVal.toInt();
+        } else {
+          impact = int.tryParse(impactVal.toString());
+        }
+      }
+
+      member['display_name'] = name;
+      member['profile_photo_url'] = photo;
+      member['company_name'] = company;
+      if (impact != null) {
+        member['life_impacted_count'] = impact;
+      }
+      return member;
+    }).where((m) => m.isNotEmpty).toList();
   }
 
   List<Map<String, dynamic>> _extractMembersList(dynamic data) {

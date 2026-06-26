@@ -73,7 +73,7 @@ class MemberListItem {
     }
 
     // Handle display_name with fallback to first_name + last_name
-    String displayName = json['display_name']?.toString() ?? '';
+    String displayName = json['display_name']?.toString() ?? json['name']?.toString() ?? '';
     if (displayName.isEmpty) {
       final firstName = json['first_name']?.toString() ?? '';
       final lastName = json['last_name']?.toString() ?? '';
@@ -88,7 +88,9 @@ class MemberListItem {
     // Ensure consistent capitalization for display name, company and city
     displayName = StringUtils.capitalizeEachWord(displayName);
     final companyName = StringUtils.capitalizeEachWord(
-      json['company_name']?.toString() ?? json['company']?.toString(),
+      json['company_name']?.toString() ??
+          json['company']?.toString() ??
+          json['business_name']?.toString(),
     );
     
     String formattedCityName = StringUtils.capitalizeEachWord(cityName ?? '');
@@ -105,16 +107,18 @@ class MemberListItem {
     // Handle profile photo URL - check multiple possible field names
     String? profilePhotoUrl =
         json['profile_photo_url']?.toString() ??
+        json['profile_photo_image']?.toString() ??
         json['profile_photo']?.toString() ??
         json['avatar']?.toString() ??
         json['photo_url']?.toString();
 
     int? lifeImpactedCount;
-    if (json['life_impacted_count'] != null) {
-      if (json['life_impacted_count'] is num) {
-        lifeImpactedCount = (json['life_impacted_count'] as num).toInt();
+    final lifeImpactValue = json['life_impacted_count'] ?? json['total_life_impact'];
+    if (lifeImpactValue != null) {
+      if (lifeImpactValue is num) {
+        lifeImpactedCount = lifeImpactValue.toInt();
       } else {
-        lifeImpactedCount = int.tryParse(json['life_impacted_count'].toString());
+        lifeImpactedCount = int.tryParse(lifeImpactValue.toString());
       }
     }
 

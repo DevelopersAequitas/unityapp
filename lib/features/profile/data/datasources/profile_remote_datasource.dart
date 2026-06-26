@@ -257,6 +257,7 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
       companyName: detail.companyName,
       designation: detail.designation,
       businessType: detail.businessType,
+      city: detail.city?.name,
       location: detail.city?.name,
       awards: detail.awards,
       rewards: detail.rewards,

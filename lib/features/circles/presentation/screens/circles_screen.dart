@@ -22,7 +22,12 @@ import 'package:unity/services/api_service.dart';
 
 class CirclesScreen extends StatefulWidget {
   final bool isNestedTab;
-  const CirclesScreen({super.key, this.isNestedTab = false});
+  final ValueNotifier<int?>? subTabNotifier;
+  const CirclesScreen({
+    super.key,
+    this.isNestedTab = false,
+    this.subTabNotifier,
+  });
 
   @override
   State<CirclesScreen> createState() => _CirclesScreenState();
@@ -48,10 +53,28 @@ class _CirclesScreenState extends State<CirclesScreen>
     });
 
     context.read<CirclesBloc>().add(const FetchCirclesDataEvent());
+    widget.subTabNotifier?.addListener(_onSubTabNotifierChanged);
+  }
+
+  void _onSubTabNotifierChanged() {
+    final val = widget.subTabNotifier?.value;
+    if (val != null && mounted) {
+      _tabController.animateTo(val);
+    }
+  }
+
+  @override
+  void didUpdateWidget(CirclesScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.subTabNotifier != widget.subTabNotifier) {
+      oldWidget.subTabNotifier?.removeListener(_onSubTabNotifierChanged);
+      widget.subTabNotifier?.addListener(_onSubTabNotifierChanged);
+    }
   }
 
   @override
   void dispose() {
+    widget.subTabNotifier?.removeListener(_onSubTabNotifierChanged);
     _tabController.dispose();
     _searchController.dispose();
     super.dispose();

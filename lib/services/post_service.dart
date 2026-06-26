@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:unity/services/api_service.dart';
+import 'package:unity/services/database_service.dart';
 
 /// PostService - Handles post-related API calls
 ///
@@ -68,20 +69,15 @@ class PostService {
         }
 
         // Cache this page
-        final prefs = await SharedPreferences.getInstance();
-        await prefs.setString('cached_posts_feed_page_$page', responseBody);
+        await DatabaseService.instance.set('cached_posts_feed_page_$page', responseBody);
 
         // Also cache page 1 as the main feed cache for quick reference
         if (page == 1) {
-          await prefs.setString('cached_posts_feed', responseBody);
+          await DatabaseService.instance.set('cached_posts_feed', responseBody);
           // Clear subsequent pages cache to avoid stale offline data
-          final keys = prefs.getKeys();
-          for (final key in keys) {
-            if (key.startsWith('cached_posts_feed_page_') &&
-                key != 'cached_posts_feed_page_1') {
-              await prefs.remove(key);
-            }
-          }
+          await DatabaseService.instance.removeByPrefix('cached_posts_feed_page_');
+          // Restore page 1 cache since we just cleared the prefix
+          await DatabaseService.instance.set('cached_posts_feed_page_1', responseBody);
         }
 
         final data = jsonDecode(responseBody);
@@ -155,20 +151,34 @@ class PostService {
     String defaultMessage,
   ) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
-
       // Try to load the specific page cache first
-      String? cached = prefs.getString('cached_posts_feed_page_$page');
-
-      // If specific page cache not found and we are on page 1, try generic page 1 cache
-      if (cached == null && page == 1) {
-        cached = prefs.getString('cached_posts_feed');
+      final cachedData = await DatabaseService.instance.get('cached_posts_feed_page_$page');
+      dynamic data = cachedData;
+      
+      // Fallback: If not found in SQLite, try SharedPreferences cache
+      if (data == null) {
+        final prefs = await SharedPreferences.getInstance();
+        String? cachedStr = prefs.getString('cached_posts_feed_page_$page');
+        if (cachedStr == null && page == 1) {
+          cachedStr = prefs.getString('cached_posts_feed');
+        }
+        if (cachedStr != null) {
+          data = jsonDecode(cachedStr);
+        }
       }
 
-      if (cached != null) {
-        final data = jsonDecode(cached);
+      // If specific page cache not found and we are on page 1, try generic page 1 cache from SQLite
+      if (data == null && page == 1) {
+        data = await DatabaseService.instance.get('cached_posts_feed');
+      }
 
+      if (data != null) {
         Map<String, dynamic>? responseData;
+        if (data is String) {
+          try {
+            data = jsonDecode(data);
+          } catch (_) {}
+        }
         if (data is Map<String, dynamic>) {
           if (data.containsKey('data') && data['data'] is Map) {
             responseData = data['data'] as Map<String, dynamic>;
@@ -193,6 +203,11 @@ class PostService {
     }
 
     return {'success': false, 'message': defaultMessage};
+  }
+
+  /// Get cached posts for instant presentation on app startup
+  Future<Map<String, dynamic>> getCachedPosts({int page = 1}) async {
+    return await _tryLoadCachedPosts(page, 'No cache found');
   }
 
   /// Likes a post

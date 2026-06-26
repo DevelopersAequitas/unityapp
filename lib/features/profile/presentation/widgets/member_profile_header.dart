@@ -1,42 +1,53 @@
 import 'package:flutter/material.dart';
 import 'package:unity/features/profile/domain/entities/profile_entity.dart';
-
-import 'package:unity/utils/media_url_utils.dart';
 import 'package:unity/theme/color/app_color.dart';
+import 'package:unity/theme/typography/app_typography.dart';
+import 'package:unity/utils/media_url_utils.dart';
 import 'package:unity/widgets/user_status_avatar.dart';
 
 class MemberProfileHeader extends StatelessWidget {
   final ProfileEntity member;
+  final int postsCount;
   final bool isConnecting;
   final bool isActionLoading;
   final VoidCallback? onAvatarTap;
   final VoidCallback? onConnect;
   final VoidCallback? onFollow;
   final VoidCallback? onMessage;
+  /// Real connections from PeersBloc — used for the face-stack in the
+  /// "people in your network" row. Each entry is a (name, avatarUrl) record.
+  final List<({String name, String avatarUrl})> networkConnections;
 
   const MemberProfileHeader({
     super.key,
     required this.member,
+    this.postsCount = 0,
     this.isConnecting = false,
     this.isActionLoading = false,
     this.onAvatarTap,
     this.onConnect,
     this.onFollow,
     this.onMessage,
+    this.networkConnections = const [],
   });
 
   @override
   Widget build(BuildContext context) {
-    double scaleFor(double val) => val;
+    final double w = MediaQuery.sizeOf(context).width;
+    double scaleFor(double val) => w >= 600 ? val * 1.15 : val;
 
     final coverImageUrl = MediaUrlUtils.resolveMediaUrl(member.coverPhotoId);
     final hasCoverImage = coverImageUrl.isNotEmpty;
 
-    final coverHeight = scaleFor(120);
-    final avatarRadius = scaleFor(45);
+    final coverHeight = scaleFor(132);
+    final avatarRadius = scaleFor(46);
+
+    final status = member.connectionStatus?.toLowerCase() ?? 'none';
 
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        // Cover Photo & Avatar overlap Stack
         Stack(
           clipBehavior: Clip.none,
           children: [
@@ -44,21 +55,35 @@ class MemberProfileHeader extends StatelessWidget {
             Container(
               width: double.infinity,
               height: coverHeight,
-              color: Colors.grey.shade100,
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  colors: [
+                    Color(0xFF1E3A8A),
+                    Color(0xFF1D4ED8),
+                    Color(0xFF3B6EF0),
+                  ],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+                image: hasCoverImage
+                    ? DecorationImage(
+                        image: NetworkImage(coverImageUrl),
+                        fit: BoxFit.cover,
+                      )
+                    : null,
+              ),
               child: hasCoverImage
-                  ? Image.network(
-                      coverImageUrl,
-                      fit: BoxFit.cover,
-                      width: double.infinity,
-                      height: coverHeight,
-                      alignment: Alignment.center,
-                      errorBuilder: (context, error, stackTrace) =>
-                          _buildCoverFallback(scaleFor, coverHeight),
-                    )
-                  : _buildCoverFallback(scaleFor, coverHeight),
+                  ? null
+                  : Center(
+                      child: Icon(
+                        Icons.image_outlined,
+                        color: Colors.white.withValues(alpha: 0.3),
+                        size: scaleFor(32),
+                      ),
+                    ),
             ),
 
-            // Subtle Gradient Overlay for Cover
+            // Subtle cover overlay
             Positioned.fill(
               child: Container(
                 decoration: BoxDecoration(
@@ -66,71 +91,517 @@ class MemberProfileHeader extends StatelessWidget {
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
                     colors: [
-                      Colors.black.withValues(alpha: 0.1),
+                      Colors.black.withValues(alpha: 0.20),
                       Colors.transparent,
-                      Colors.black.withValues(alpha: 0.2),
                     ],
                   ),
                 ),
               ),
             ),
-
-            // Profile Picture - Half overlapping cover
-            Positioned(
-              bottom: -avatarRadius,
-              left: scaleFor(20),
-              child: GestureDetector(
-                onTap: onAvatarTap,
-                child: Hero(
-                  tag: 'profile_${member.id}',
-                  child: Container(
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.15),
-                          blurRadius: 10,
-                          offset: const Offset(0, 4),
-                        ),
-                      ],
-                    ),
-                    child: UserStatusAvatar(
-                      userId: member.id,
-                      avatarUrl: member.avatar,
-                      userName: member.fullName,
-                      size: avatarRadius * 2,
-                      showRank: false,
-                    ),
-                  ),
-                ),
-              ),
-            ),
           ],
         ),
 
-        // Extra spacing for avatar overlap
-        SizedBox(height: avatarRadius + scaleFor(10)),
+        // Headcard Card Overlapping
+        Transform.translate(
+          offset: Offset(0, -scaleFor(32)),
+          child: Container(
+            margin: EdgeInsets.symmetric(horizontal: scaleFor(12)),
+            padding: EdgeInsets.fromLTRB(
+              scaleFor(14),
+              0,
+              scaleFor(14),
+              scaleFor(0),
+            ),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(scaleFor(22)),
+              border: Border.all(color: AppColor.borderLight),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.06),
+                  blurRadius: 4,
+                  offset: const Offset(0, 1),
+                ),
+              ],
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Top Row (Avatar overlapping & Connection Status Chip)
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Avatar wrapping
+                    Transform.translate(
+                      offset: Offset(0, -scaleFor(42)),
+                      child: GestureDetector(
+                        onTap: onAvatarTap,
+                        child: Stack(
+                          clipBehavior: Clip.none,
+                          children: [
+                            Container(
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: Colors.white,
+                                  width: scaleFor(4),
+                                ),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: Colors.black.withValues(alpha: 0.16),
+                                    blurRadius: 16,
+                                    offset: const Offset(0, 6),
+                                  ),
+                                ],
+                              ),
+                              child: UserStatusAvatar(
+                                userId: member.id,
+                                avatarUrl: member.avatar,
+                                userName: member.fullName,
+                                size: avatarRadius * 2,
+                                showRank: false,
+                              ),
+                            ),
+                            // Verification Badge overlay
+                            if (member.badges > 0)
+                              Positioned(
+                                right: scaleFor(1),
+                                bottom: scaleFor(1),
+                                child: Container(
+                                  width: scaleFor(25),
+                                  height: scaleFor(25),
+                                  decoration: BoxDecoration(
+                                    color: AppColor.primary,
+                                    shape: BoxShape.circle,
+                                    border: Border.all(
+                                      color: Colors.white,
+                                      width: scaleFor(3),
+                                    ),
+                                  ),
+                                  child: Icon(
+                                    Icons.check,
+                                    color: Colors.white,
+                                    size: scaleFor(12),
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+
+                    // Connection Chip (Top-right of card)
+                    Padding(
+                      padding: EdgeInsets.only(top: scaleFor(14)),
+                      child: _buildConnectionChip(status, scaleFor),
+                    ),
+                  ],
+                ),
+
+                // Name & Role Details
+                Transform.translate(
+                  offset: Offset(0, -scaleFor(20)),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Text(
+                            member.fullName,
+                            style: AppTypography.headingLarge.copyWith(
+                              fontSize: scaleFor(21),
+                              fontWeight: FontWeight.w800,
+                              height: 1.12,
+                            ),
+                          ),
+                          if (member.badges > 0) ...[
+                            SizedBox(width: scaleFor(6)),
+                            Icon(
+                              Icons.verified,
+                              color: AppColor.primary,
+                              size: scaleFor(19),
+                            ),
+                          ],
+                        ],
+                      ),
+                      if (member.designation != null &&
+                          member.designation!.isNotEmpty) ...[
+                        SizedBox(height: scaleFor(6)),
+                        RichText(
+                          text: TextSpan(
+                            style: AppTypography.bodySmall.copyWith(
+                              fontSize: scaleFor(13.5),
+                              color: Colors.grey.shade700,
+                              fontWeight: FontWeight.w600,
+                            ),
+                            children: [
+                              TextSpan(text: '${member.designation} at '),
+                              TextSpan(
+                                text: member.companyName ?? '',
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                  color: Colors.black,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+
+                      // Location & Industry Pills
+                      SizedBox(height: scaleFor(9)),
+                      Wrap(
+                        spacing: scaleFor(7),
+                        runSpacing: scaleFor(7),
+                        children: [
+                          if (_buildLocationLabel() != null)
+                            _buildPill(
+                              icon: Icons.location_on_outlined,
+                              label: _buildLocationLabel()!,
+                              backgroundColor: Colors.grey.shade100,
+                              textColor: Colors.grey.shade800,
+                              scaleFor: scaleFor,
+                            ),
+                          if (member.businessType != null &&
+                              member.businessType!.isNotEmpty)
+                            _buildPill(
+                              icon: Icons.chair_alt_outlined,
+                              label: member.businessType!,
+                              backgroundColor: const Color(0xFFEFEAFE),
+                              textColor: const Color(0xFF6D44D6),
+                              scaleFor: scaleFor,
+                            ),
+                        ],
+                      ),
+
+                      // Stats Row
+                      SizedBox(height: scaleFor(12)),
+                      Container(
+                        padding: EdgeInsets.symmetric(vertical: scaleFor(9)),
+                        decoration: BoxDecoration(
+                          color: Colors.grey.shade50,
+                          borderRadius: BorderRadius.circular(scaleFor(12)),
+                        ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                          children: [
+                            _buildStatItem('Posts', postsCount, scaleFor),
+                            _buildStatItem(
+                              'Connections',
+                              member.connectionsCount,
+                              scaleFor,
+                            ),
+                            _buildStatItem(
+                              'Followers',
+                              member.followersCount,
+                              scaleFor,
+                            ),
+                          ],
+                        ),
+                      ),
+
+                      // Network Connections Row — shows real data from PeersBloc
+                      if (!member.isOwnProfile && networkConnections.isNotEmpty) ...[
+                        SizedBox(height: scaleFor(11)),
+                        const Divider(height: 1, thickness: 1),
+                        SizedBox(height: scaleFor(11)),
+                        _buildNetworkRow(scaleFor),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
       ],
     );
   }
 
-  Widget _buildCoverFallback(double Function(double) scaleFor, double height) {
-    return Container(
-      width: double.infinity,
-      height: height,
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            AppColor.primaryUltraLight,
-            AppColor.primaryUltraLight.withValues(alpha: 0.8),
-            Colors.white.withValues(alpha: 0.5),
-          ],
+  Widget _buildNetworkRow(double Function(double) scaleFor) {
+    final shown = networkConnections.take(3).toList();
+    final overflow = networkConnections.length - shown.length;
+    final faceSize = scaleFor(28);
+    final faceStep = scaleFor(18);
+    final totalWidth = faceStep * (shown.length - 1) + faceSize +
+        (overflow > 0 ? faceStep + faceSize : 0);
+
+    // Build description text
+    final names = shown.map((c) => c.name.split(' ').first).toList();
+    String nameStr;
+    if (names.length == 1) {
+      nameStr = names[0];
+    } else if (names.length == 2) {
+      nameStr = '${names[0]} & ${names[1]}';
+    } else {
+      nameStr = '${names[0]}, ${names[1]} & ${names[2]}';
+    }
+    final extraText = overflow > 0 ? ' & $overflow others' : '';
+    final totalCount = networkConnections.length;
+
+    return Row(
+      children: [
+        // Face stack
+        SizedBox(
+          width: totalWidth,
+          height: faceSize,
+          child: Stack(
+            children: [
+              for (int i = 0; i < shown.length; i++)
+                Positioned(
+                  left: i * faceStep,
+                  child: _buildNetworkFace(
+                    shown[i].name,
+                    shown[i].avatarUrl,
+                    faceSize,
+                  ),
+                ),
+              if (overflow > 0)
+                Positioned(
+                  left: shown.length * faceStep,
+                  child: Container(
+                    width: faceSize,
+                    height: faceSize,
+                    decoration: BoxDecoration(
+                      color: AppColor.primaryUltraLight,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: Colors.white, width: 2),
+                    ),
+                    alignment: Alignment.center,
+                    child: Text(
+                      '+$overflow',
+                      style: TextStyle(
+                        fontSize: scaleFor(9.5),
+                        fontWeight: FontWeight.w700,
+                        color: AppColor.primary,
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
         ),
+        SizedBox(width: scaleFor(10)),
+        Expanded(
+          child: RichText(
+            text: TextSpan(
+              style: TextStyle(
+                fontSize: scaleFor(11.5),
+                color: Colors.grey.shade700,
+                height: 1.35,
+                fontFamily: 'Manrope',
+              ),
+              children: [
+                TextSpan(
+                  text: '$totalCount people in your network\n',
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w700,
+                    color: Colors.black,
+                  ),
+                ),
+                TextSpan(
+                  text: '$nameStr$extraText',
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildNetworkFace(String name, String avatarUrl, double size) {
+    final hasAvatar = avatarUrl.isNotEmpty;
+    final initials = name.trim().split(' ')
+        .where((p) => p.isNotEmpty)
+        .take(2)
+        .map((p) => p[0].toUpperCase())
+        .join();
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        border: Border.all(color: Colors.white, width: 2),
+        color: hasAvatar ? null : AppColor.primaryUltraLight,
+        image: hasAvatar
+            ? DecorationImage(
+                image: NetworkImage(avatarUrl),
+                fit: BoxFit.cover,
+              )
+            : null,
+      ),
+      alignment: Alignment.center,
+      child: hasAvatar
+          ? null
+          : Text(
+              initials,
+              style: TextStyle(
+                fontSize: size * 0.35,
+                fontWeight: FontWeight.w700,
+                color: AppColor.primary,
+              ),
+            ),
+    );
+  }
+
+  Widget _buildStatItem(
+    String label,
+    int value,
+    double Function(double) scaleFor,
+  ) {
+    return Column(
+      children: [
+        Text(
+          value.toString(),
+          style: AppTypography.headingMedium.copyWith(
+            fontSize: scaleFor(18),
+            fontWeight: FontWeight.w800,
+            color: Colors.black,
+            height: 1.0,
+          ),
+        ),
+        SizedBox(height: scaleFor(5)),
+        Text(
+          label,
+          style: AppTypography.captionSmall.copyWith(
+            fontSize: scaleFor(10.5),
+            fontWeight: FontWeight.w600,
+            color: Colors.grey.shade500,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildPill({
+    required IconData icon,
+    required String label,
+    required Color backgroundColor,
+    required Color textColor,
+    required double Function(double) scaleFor,
+  }) {
+    return Container(
+      height: scaleFor(27),
+      padding: EdgeInsets.symmetric(horizontal: scaleFor(11)),
+      decoration: BoxDecoration(
+        color: backgroundColor,
+        borderRadius: BorderRadius.circular(scaleFor(100)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: scaleFor(15), color: textColor),
+          SizedBox(width: scaleFor(5)),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: scaleFor(11.5),
+              fontWeight: FontWeight.w600,
+              color: textColor,
+            ),
+          ),
+        ],
       ),
     );
   }
 
+  Widget _buildConnectionChip(String status, double Function(double) scaleFor) {
+    if (status == 'connected') {
+      return Container(
+        height: scaleFor(30),
+        padding: EdgeInsets.only(left: scaleFor(11), right: scaleFor(13)),
+        decoration: BoxDecoration(
+          color: AppColor.successLight,
+          borderRadius: BorderRadius.circular(scaleFor(100)),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.check_circle,
+              size: scaleFor(16),
+              color: AppColor.success,
+            ),
+            SizedBox(width: scaleFor(6)),
+            Text(
+              'Connected',
+              style: TextStyle(
+                fontSize: scaleFor(11.5),
+                fontWeight: FontWeight.w700,
+                color: AppColor.success,
+              ),
+            ),
+          ],
+        ),
+      );
+    } else if (status == 'pending' || status == 'requested') {
+      return Container(
+        height: scaleFor(30),
+        padding: EdgeInsets.only(left: scaleFor(11), right: scaleFor(13)),
+        decoration: BoxDecoration(
+          color: AppColor.warningLight,
+          borderRadius: BorderRadius.circular(scaleFor(100)),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.schedule, size: scaleFor(16), color: AppColor.warning),
+            SizedBox(width: scaleFor(6)),
+            Text(
+              'Request sent',
+              style: TextStyle(
+                fontSize: scaleFor(11.5),
+                fontWeight: FontWeight.w700,
+                color: AppColor.warning,
+              ),
+            ),
+          ],
+        ),
+      );
+    } else {
+      return Container(
+        height: scaleFor(30),
+        padding: EdgeInsets.only(left: scaleFor(11), right: scaleFor(13)),
+        decoration: BoxDecoration(
+          color: Colors.grey.shade100,
+          borderRadius: BorderRadius.circular(scaleFor(100)),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.person_add_outlined,
+              size: scaleFor(16),
+              color: Colors.grey.shade600,
+            ),
+            SizedBox(width: scaleFor(6)),
+            Text(
+              'Not in network',
+              style: TextStyle(
+                fontSize: scaleFor(11.5),
+                fontWeight: FontWeight.w700,
+                color: Colors.grey.shade600,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+  }
 
+  String? _buildLocationLabel() {
+    final parts = [member.city, member.state, member.country]
+        .where((s) => s != null && s.trim().isNotEmpty)
+        .map((s) => s!.trim())
+        .toList();
+    if (parts.isNotEmpty) {
+      return parts.join(', ');
+    }
+    if (member.location != null && member.location!.isNotEmpty) {
+      return member.location;
+    }
+    return null;
+  }
 }

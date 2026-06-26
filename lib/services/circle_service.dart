@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:unity/core/constants/api_endpoints.dart';
 import '../models/circle_model.dart';
 import 'package:unity/services/api_service.dart';
+import 'package:unity/services/database_service.dart';
 
 /// Service responsible for fetching Circle data for both the Home screen
 /// "circle features" row and the full Circles feed.
@@ -115,77 +116,107 @@ class CircleService {
       );
 
       if (response.statusCode == 200 || response.statusCode == 201) {
-        // _logLongString(
-        //   'CircleService: fetchMyCircles response: ${response.body}',
-        // );
-        final dynamic decoded = jsonDecode(response.body);
-
-        // Handle variations in response structure
-        final dynamic root = decoded is Map<String, dynamic>
-            ? (decoded['data'] ?? decoded['items'] ?? decoded)
-            : decoded;
-
-        // Aggressively find the list of items
-        List<dynamic> items = [];
-        if (root is List) {
-          items = root;
-        } else if (root is Map<String, dynamic>) {
-          // Check common keys for lists
-          final possibleList =
-              root['items'] ?? root['data'] ?? root['circles'] ?? root['list'];
-          if (possibleList is List) {
-            items = possibleList;
-          } else {
-            // If still not found, check if any value is a list
-            for (final value in root.values) {
-              if (value is List) {
-                items = value;
-                break;
-              }
-            }
-          }
-        }
-
-        final circles = <CircleModel>[];
-        for (final item in items) {
-          if (item is! Map<String, dynamic>) continue;
-
-          // Try to get circle data directly from item, or from nested 'circle' key
-          final Map<String, dynamic> circleJson =
-              (item.containsKey('circle') &&
-                  item['circle'] is Map<String, dynamic>)
-              ? item['circle'] as Map<String, dynamic>
-              : item;
-
-          final CircleModel? mapped = _mapCircleFromJsonSafe(circleJson);
-          if (mapped != null) {
-            // Pass the role and leadership status from the membership item
-            final String? role = item['role']?.toString();
-            final bool isLeader =
-                (item['is_leadership_member'] == true ||
-                item['is_leadership_member']?.toString() == '1' ||
-                item['is_leader'] == true ||
-                item['is_leader']?.toString() == '1' ||
-                item['current_user']?['is_leadership_member'] == true ||
-                item['current_user']?['is_leadership_member']?.toString() ==
-                    '1' ||
-                item['current_user']?['is_leader'] == true ||
-                item['current_user']?['is_leader']?.toString() == '1' ||
-                mapped.isLeadershipMember);
-            circles.add(
-              mapped.copyWith(
-                currentUserRole: role,
-                isLeadershipMember: isLeader,
-              ),
-            );
-          }
-        }
-        return circles;
+        // Cache in SQLite database
+        await DatabaseService.instance.set('my_joined_circles', response.body);
+        return _parseCircles(response.body);
       }
     } catch (e) {
       debugPrint('Error fetching my circles: $e');
     }
+
+    // Try loading from SQLite database offline cache
+    try {
+      final cachedBody = await DatabaseService.instance.get('my_joined_circles');
+      if (cachedBody != null && cachedBody is String) {
+        final parsed = _parseCircles(cachedBody);
+        if (parsed.isNotEmpty) return parsed;
+      }
+    } catch (e) {
+      debugPrint('Error loading cached circles: $e');
+    }
+
     return const <CircleModel>[];
+  }
+
+  /// Get cached circles for instant presentation on app startup
+  Future<List<CircleModel>> getCachedMyCircles() async {
+    try {
+      final cachedBody = await DatabaseService.instance.get('my_joined_circles');
+      if (cachedBody != null && cachedBody is String) {
+        return _parseCircles(cachedBody);
+      }
+    } catch (_) {}
+    return const <CircleModel>[];
+  }
+
+  List<CircleModel> _parseCircles(String responseBody) {
+    try {
+      final dynamic decoded = jsonDecode(responseBody);
+
+      // Handle variations in response structure
+      final dynamic root = decoded is Map<String, dynamic>
+          ? (decoded['data'] ?? decoded['items'] ?? decoded)
+          : decoded;
+
+      // Aggressively find the list of items
+      List<dynamic> items = [];
+      if (root is List) {
+        items = root;
+      } else if (root is Map<String, dynamic>) {
+        // Check common keys for lists
+        final possibleList =
+            root['items'] ?? root['data'] ?? root['circles'] ?? root['list'];
+        if (possibleList is List) {
+          items = possibleList;
+        } else {
+          // If still not found, check if any value is a list
+          for (final value in root.values) {
+            if (value is List) {
+              items = value;
+              break;
+            }
+          }
+        }
+      }
+
+      final circles = <CircleModel>[];
+      for (final item in items) {
+        if (item is! Map<String, dynamic>) continue;
+
+        // Try to get circle data directly from item, or from nested 'circle' key
+        final Map<String, dynamic> circleJson =
+            (item.containsKey('circle') &&
+                item['circle'] is Map<String, dynamic>)
+            ? item['circle'] as Map<String, dynamic>
+            : item;
+
+        final CircleModel? mapped = _mapCircleFromJsonSafe(circleJson);
+        if (mapped != null) {
+          // Pass the role and leadership status from the membership item
+          final String? role = item['role']?.toString();
+          final bool isLeader =
+              (item['is_leadership_member'] == true ||
+              item['is_leadership_member']?.toString() == '1' ||
+              item['is_leader'] == true ||
+              item['is_leader']?.toString() == '1' ||
+              item['current_user']?['is_leadership_member'] == true ||
+              item['current_user']?['is_leadership_member']?.toString() ==
+                  '1' ||
+              item['current_user']?['is_leader'] == true ||
+              item['current_user']?['is_leader']?.toString() == '1' ||
+              mapped.isLeadershipMember);
+          circles.add(
+            mapped.copyWith(
+              currentUserRole: role,
+              isLeadershipMember: isLeader,
+            ),
+          );
+        }
+      }
+      return circles;
+    } catch (_) {
+      return [];
+    }
   }
 
   Future<List<CircleModel>> fetchMyLeadershipCircles() async {

@@ -56,15 +56,15 @@ class ProfileExtensiveInfo extends StatelessWidget {
             Icons.group_work_outlined,
           ),
 
-        if (profile.willingToMentor ||
-            profile.openToCrossCityCollaboration ||
-            profile.openToSpeakingAtEvents)
-          _buildListSection('Preferences', [
-            if (profile.willingToMentor) 'Willing to Mentor',
-            if (profile.openToCrossCityCollaboration)
-              'Open to Cross-City Collaboration',
-            if (profile.openToSpeakingAtEvents) 'Open to Speaking at Events',
-          ], Icons.settings_suggest_outlined),
+        // if (profile.willingToMentor ||
+        //     profile.openToCrossCityCollaboration ||
+        //     profile.openToSpeakingAtEvents)
+        // _buildListSection('Preferences', [
+        //   if (profile.willingToMentor) 'Willing to Mentor',
+        //   if (profile.openToCrossCityCollaboration)
+        //     'Open to Cross-City Collaboration',
+        //   if (profile.openToSpeakingAtEvents) 'Open to Speaking at Events',
+        // ], Icons.settings_suggest_outlined),
       ],
     );
   }

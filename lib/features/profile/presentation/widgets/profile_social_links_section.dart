@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:unity/features/profile/domain/entities/profile_entity.dart';
 import 'package:unity/theme/color/app_color.dart';
+import 'package:unity/theme/typography/app_typography.dart';
 import 'package:url_launcher/url_launcher.dart';
-import 'package:flutter_animate/flutter_animate.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:unity/features/profile/presentation/widgets/twitter_x_button.dart';
 
@@ -20,94 +20,79 @@ class ProfileSocialLinksSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final List<Map<String, dynamic>> activeLinks = [];
 
-    // Helper to add link if valid
     void addLinkIfValid({
       required String platform,
       required String? value,
       required Widget iconWidget,
       required String defaultUrlPrefix,
-      Color? backgroundColor,
-      Color? borderColor,
     }) {
       if (value != null && value.trim().isNotEmpty) {
         String url = value.trim();
-        // If it's a username/handle, construct full URL
         if (!url.startsWith('http://') && !url.startsWith('https://')) {
           if (url.contains('.') && !url.startsWith('@')) {
             url = 'https://$url';
           } else {
-            // Strip leading '@' if present
-            final cleanHandle = url.startsWith('@') ? url.substring(1) : url;
+            final cleanHandle =
+                url.startsWith('@') ? url.substring(1) : url;
             url = '$defaultUrlPrefix$cleanHandle';
           }
         }
-
         activeLinks.add({
           'platform': platform,
           'url': url,
           'icon': iconWidget,
-          'backgroundColor': backgroundColor ?? Colors.white,
-          'borderColor': borderColor ?? AppColor.borderLight,
         });
       }
     }
 
     // 1. LinkedIn
-    final linkedinVal =
-        profile.socialLinks?.linkedin ?? profile.linkedinProfile;
     addLinkIfValid(
       platform: 'LinkedIn',
-      value: linkedinVal,
+      value: profile.socialLinks?.linkedin ?? profile.linkedinProfile,
       iconWidget: FaIcon(
         FontAwesomeIcons.linkedin,
         color: const Color(0xFF0A66C2),
-        size: scaleFor(24),
+        size: scaleFor(22),
       ),
       defaultUrlPrefix: 'https://linkedin.com/in/',
     );
 
     // 2. Instagram
-    final instagramVal =
-        profile.socialLinks?.instagram ?? profile.instagramHandle;
     addLinkIfValid(
       platform: 'Instagram',
-      value: instagramVal,
+      value: profile.socialLinks?.instagram ?? profile.instagramHandle,
       iconWidget: FaIcon(
         FontAwesomeIcons.instagram,
         color: const Color(0xFFE1306C),
-        size: scaleFor(24),
+        size: scaleFor(22),
       ),
       defaultUrlPrefix: 'https://instagram.com/',
     );
 
     // 3. Facebook
-    final facebookVal =
-        profile.socialLinks?.facebook ?? profile.facebookProfile;
     addLinkIfValid(
       platform: 'Facebook',
-      value: facebookVal,
+      value: profile.socialLinks?.facebook ?? profile.facebookProfile,
       iconWidget: FaIcon(
         FontAwesomeIcons.facebook,
         color: const Color(0xFF1877F2),
-        size: scaleFor(24),
+        size: scaleFor(22),
       ),
       defaultUrlPrefix: 'https://facebook.com/',
     );
 
     // 4. Twitter / X
-    final twitterVal = profile.twitterHandle;
     addLinkIfValid(
       platform: 'Twitter / X',
-      value: twitterVal,
+      value: profile.twitterHandle,
       iconWidget: const SizedBox.shrink(),
       defaultUrlPrefix: 'https://x.com/',
     );
 
     // 5. YouTube
-    final youtubeVal = profile.youtubeChannel;
     addLinkIfValid(
       platform: 'YouTube',
-      value: youtubeVal,
+      value: profile.youtubeChannel,
       iconWidget: FaIcon(
         FontAwesomeIcons.youtube,
         color: const Color(0xFFFF0000),
@@ -116,102 +101,80 @@ class ProfileSocialLinksSection extends StatelessWidget {
       defaultUrlPrefix: 'https://youtube.com/@',
     );
 
-    // 6. Website / Other Website
-    final websiteVal =
-        profile.socialLinks?.website ??
-        profile.businessWebsite ??
-        profile.otherWebsite;
+    // 6. Website
     addLinkIfValid(
       platform: 'Website',
-      value: websiteVal,
+      value:
+          profile.socialLinks?.website ??
+          profile.businessWebsite ??
+          profile.otherWebsite,
       iconWidget: Icon(
         Icons.language,
         color: AppColor.primary,
-        size: scaleFor(26),
+        size: scaleFor(24),
       ),
       defaultUrlPrefix: 'https://',
     );
 
     if (activeLinks.isEmpty) return const SizedBox.shrink();
 
-    return Container(
-      width: double.infinity,
-      padding: EdgeInsets.all(scaleFor(16)),
-      decoration: BoxDecoration(
-        color: AppColor.background,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColor.borderLight),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(Icons.link, size: scaleFor(20), color: AppColor.primary),
-              SizedBox(width: scaleFor(10)),
-              Text(
-                'Social Connections',
-                style: TextStyle(
-                  fontSize: scaleFor(14),
-                  fontWeight: FontWeight.w700,
-                  color: AppColor.textHeading,
-                ),
-              ),
-            ],
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // Section header
+        Text(
+          'Social Connections'.toUpperCase(),
+          style: AppTypography.caption.copyWith(
+            color: AppColor.textTertiary,
+            letterSpacing: 1.2,
+            fontWeight: FontWeight.w700,
           ),
-          SizedBox(height: scaleFor(16)),
-          Wrap(
-            spacing: scaleFor(14),
-            runSpacing: scaleFor(14),
+        ),
+        SizedBox(height: scaleFor(10)),
+        // Card with icons
+        Container(
+          width: double.infinity,
+          padding: EdgeInsets.all(scaleFor(16)),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(scaleFor(14)),
+            border: Border.all(color: AppColor.borderLight),
+          ),
+          child: Wrap(
+            spacing: scaleFor(12),
+            runSpacing: scaleFor(12),
             children: activeLinks.map((link) {
               if (link['platform'] == 'Twitter / X') {
-                return TwitterXButton(url: link['url']!, scaleFor: scaleFor);
+                return TwitterXButton(
+                  url: link['url']!,
+                  scaleFor: scaleFor,
+                );
               }
-              final bg = link['backgroundColor'] as Color;
-              final border = link['borderColor'] as Color;
               return Tooltip(
-                message: 'Open ${link['platform']}',
-                child:
-                    GestureDetector(
-                          onTap: () => _launchUrl(
-                            context,
-                            link['url']!,
-                            link['platform']!,
-                          ),
-                          child: Container(
-                            width: scaleFor(48),
-                            height: scaleFor(48),
-                            decoration: BoxDecoration(
-                              color: bg,
-                              borderRadius: BorderRadius.circular(scaleFor(10)),
-                              border: Border.all(color: border),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: Colors.black.withValues(alpha: 0.04),
-                                  blurRadius: 6,
-                                  offset: const Offset(0, 2),
-                                ),
-                              ],
-                            ),
-                            alignment: Alignment.center,
-                            child: link['icon'] as Widget,
-                          ),
-                        )
-                        .animate(
-                          onPlay: (controller) =>
-                              controller.repeat(reverse: true),
-                        )
-                        .scale(
-                          begin: const Offset(1.0, 1.0),
-                          end: const Offset(1.03, 1.03),
-                          duration: 2000.ms,
-                          curve: Curves.easeInOut,
-                        ),
+                message: link['platform'] as String,
+                child: GestureDetector(
+                  onTap: () => _launchUrl(
+                    context,
+                    link['url']! as String,
+                    link['platform']! as String,
+                  ),
+                  child: Container(
+                    width: scaleFor(52),
+                    height: scaleFor(52),
+                    decoration: BoxDecoration(
+                      color: AppColor.backgroundSecondary,
+                      borderRadius: BorderRadius.circular(scaleFor(12)),
+                      border: Border.all(color: AppColor.borderLight),
+                    ),
+                    alignment: Alignment.center,
+                    child: link['icon'] as Widget,
+                  ),
+                ),
               );
             }).toList(),
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 
@@ -231,7 +194,7 @@ class ProfileSocialLinksSection extends StatelessWidget {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Could not open $label Profile'),
+            content: Text('Could not open $label'),
             backgroundColor: Colors.redAccent,
           ),
         );

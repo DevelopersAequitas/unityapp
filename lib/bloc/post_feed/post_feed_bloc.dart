@@ -26,10 +26,42 @@ class PostFeedBloc extends Bloc<PostFeedEvent, PostFeedState> {
     FetchPostsEvent event,
     Emitter<PostFeedState> emit,
   ) async {
-    emit(const PostFeedLoading());
+    final page = event.page ?? 1;
+
+    // 1. Emit cached posts first for instant UI response if page is 1 and not loaded yet
+    if (page == 1 && state is! PostFeedLoaded) {
+      try {
+        final cacheResult = await _postService.getCachedPosts(page: 1);
+        if (cacheResult['success'] == true) {
+          final data = cacheResult['data'];
+          final items = data['items'] as List<dynamic>? ?? [];
+          final pagination = data['pagination'] as Map<String, dynamic>? ?? {};
+
+          final posts = items
+              .map((item) => PostModel.fromJson(item as Map<String, dynamic>))
+              .toList();
+
+          final currentPage = pagination['current_page'] as int? ?? 1;
+          final lastPage = pagination['last_page'] as int? ?? 1;
+          final hasMore = currentPage < lastPage;
+
+          if (posts.isNotEmpty) {
+            emit(PostFeedLoaded(
+              posts: posts,
+              currentPage: currentPage,
+              lastPage: lastPage,
+              hasMore: hasMore,
+            ));
+          }
+        }
+      } catch (_) {}
+    }
+
+    if (state is! PostFeedLoaded) {
+      emit(const PostFeedLoading());
+    }
 
     try {
-      final page = event.page ?? 1;
       final result = await _postService.fetchPosts(page: page);
 
       if (result['success'] == true) {
@@ -52,10 +84,14 @@ class PostFeedBloc extends Bloc<PostFeedEvent, PostFeedState> {
           hasMore: hasMore,
         ));
       } else {
-        emit(PostFeedError(result['message'] ?? 'Failed to fetch posts'));
+        if (state is! PostFeedLoaded) {
+          emit(PostFeedError(result['message'] ?? 'Failed to fetch posts'));
+        }
       }
     } catch (e) {
-      emit(PostFeedError('Error: ${e.toString()}'));
+      if (state is! PostFeedLoaded) {
+        emit(PostFeedError('Error: ${e.toString()}'));
+      }
     }
   }
 

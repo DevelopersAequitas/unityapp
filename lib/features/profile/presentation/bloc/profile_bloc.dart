@@ -22,6 +22,8 @@ import 'package:unity/features/profile/domain/usecases/cancel_connection_request
 import 'package:unity/features/profile/domain/usecases/get_followers_usecase.dart';
 import 'package:unity/features/profile/domain/usecases/get_activity_summary_usecase.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:unity/services/database_service.dart';
+import 'package:unity/features/profile/data/models/profile_model.dart';
 import 'package:unity/features/profile/presentation/bloc/profile_event.dart';
 import 'package:unity/features/profile/presentation/bloc/profile_state.dart';
 import 'package:unity/features/profile/data/datasources/profile_remote_datasource.dart';
@@ -306,7 +308,15 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
 
       // 1. Try to show cached data immediately for "Instant-On" experience
       if (event.isOwnProfile && event.providedProfile == null) {
-        final cached = getCachedProfileUseCase();
+        var cached = getCachedProfileUseCase();
+        if (cached == null) {
+          try {
+            final profileData = await DatabaseService.instance.get('current_user_profile');
+            if (profileData != null && profileData is Map<String, dynamic>) {
+              cached = ProfileModel.fromJson(profileData, isOwnProfile: true);
+            }
+          } catch (_) {}
+        }
         if (cached != null) {
           final currentState = state;
           String? existingCode;

@@ -33,22 +33,28 @@ class ProfilePostsGrid extends StatelessWidget {
       return _buildEmptyState();
     }
 
-    return GridView.builder(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      itemCount: filteredPosts.length,
-      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 3,
-        crossAxisSpacing: scaleFor(2),
-        mainAxisSpacing: scaleFor(2),
+    return SizedBox(
+      height: scaleFor(120),
+      child: ListView.builder(
+        scrollDirection: Axis.horizontal,
+        itemCount: filteredPosts.length,
+        itemBuilder: (context, index) {
+          final post = filteredPosts[index];
+          return GestureDetector(
+            onTap: () => onPostTap(post),
+            child: Container(
+              width: scaleFor(120),
+              margin: EdgeInsets.only(right: scaleFor(8)),
+              clipBehavior: Clip.antiAlias,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(scaleFor(12)),
+                border: Border.all(color: AppColor.borderLight),
+              ),
+              child: _buildPostItem(post),
+            ),
+          );
+        },
       ),
-      itemBuilder: (context, index) {
-        final post = filteredPosts[index];
-        return GestureDetector(
-          onTap: () => onPostTap(post),
-          child: _buildPostItem(post),
-        );
-      },
     );
   }
 
@@ -139,16 +145,19 @@ class ProfilePostsGrid extends StatelessWidget {
   }
 
   Widget _buildShimmerGrid() {
-    return GridView.builder(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      itemCount: 9,
-      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 3,
-        crossAxisSpacing: scaleFor(2),
-        mainAxisSpacing: scaleFor(2),
+    return SizedBox(
+      height: scaleFor(120),
+      child: ListView.builder(
+        scrollDirection: Axis.horizontal,
+        itemCount: 4,
+        itemBuilder: (context, index) => Padding(
+          padding: EdgeInsets.only(right: scaleFor(8)),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(scaleFor(12)),
+            child: ShimmerContainer(width: scaleFor(120), height: scaleFor(120)),
+          ),
+        ),
       ),
-      itemBuilder: (_, child) => const ShimmerContainer(width: 100, height: 100),
     );
   }
 }

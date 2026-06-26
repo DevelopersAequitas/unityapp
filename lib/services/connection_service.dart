@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:unity/services/api_service.dart';
+import 'package:unity/services/database_service.dart';
 import 'package:unity/models/member_model.dart';
 import 'package:unity/models/profile_match_model.dart';
 
@@ -15,7 +16,7 @@ class ConnectionService {
   }) async {
     try {
       final response = await _apiService.get(
-        '/members?page=$page&per_page=$limit',
+        '/members/limited?page=$page&per_page=$limit',
         requiresAuth: true,
       );
 
@@ -23,8 +24,7 @@ class ConnectionService {
         final data = jsonDecode(response.body);
         List<dynamic> items = _extractItems(data);
 
-        // Incremental caching logic
-        final prefs = await SharedPreferences.getInstance();
+        // Incremental caching logic using SQLite DatabaseService
         const cacheKey = 'peers_discovery_cache_v2';
 
         debugPrint(
@@ -32,20 +32,33 @@ class ConnectionService {
         );
 
         if (page == 1) {
-          await prefs.setString(cacheKey, response.body);
+          await DatabaseService.instance.set(cacheKey, response.body);
+          // Also save in SharedPreferences backup for fallback
+          try {
+            final prefs = await SharedPreferences.getInstance();
+            await prefs.setString(cacheKey, response.body);
+          } catch (_) {}
         } else {
-          final cached = prefs.getString(cacheKey);
+          var cached = await DatabaseService.instance.get(cacheKey);
+          if (cached == null) {
+            try {
+              final prefs = await SharedPreferences.getInstance();
+              final cachedStr = prefs.getString(cacheKey);
+              if (cachedStr != null) cached = jsonDecode(cachedStr);
+            } catch (_) {}
+          }
           if (cached != null) {
-            final cachedData = jsonDecode(cached);
-            final cachedItems = _extractItems(cachedData);
+            final cachedItems = _extractItems(cached);
             // Merge new items
             final newItems = [...cachedItems, ...items];
-            await prefs.setString(
-              cacheKey,
-              jsonEncode({
-                'data': {'items': newItems},
-              }),
-            );
+            final mergedData = {
+              'data': {'items': newItems},
+            };
+            await DatabaseService.instance.set(cacheKey, mergedData);
+            try {
+              final prefs = await SharedPreferences.getInstance();
+              await prefs.setString(cacheKey, jsonEncode(mergedData));
+            } catch (_) {}
           }
         }
 
@@ -85,11 +98,14 @@ class ConnectionService {
     } catch (e) {
       if (page == 1) {
         try {
-          final prefs = await SharedPreferences.getInstance();
-          final cached = prefs.getString('peers_discovery_cache_v2');
+          var cached = await DatabaseService.instance.get('peers_discovery_cache_v2');
+          if (cached == null) {
+            final prefs = await SharedPreferences.getInstance();
+            final cachedStr = prefs.getString('peers_discovery_cache_v2');
+            if (cachedStr != null) cached = jsonDecode(cachedStr);
+          }
           if (cached != null) {
-            final data = jsonDecode(cached);
-            List<dynamic> items = _extractItems(data);
+            List<dynamic> items = _extractItems(cached);
             return items.map((item) {
               if (item is Map<String, dynamic>) {
                 try {
@@ -116,7 +132,7 @@ class ConnectionService {
   /// Search members
   Future<List<MemberListItem>> searchMembers(String query) async {
     try {
-      final response = await _apiService.get('/members', requiresAuth: true);
+      final response = await _apiService.get('/members/limited', requiresAuth: true);
 
       if (response.statusCode == 200 || response.statusCode == 201) {
         final data = jsonDecode(response.body);
@@ -159,12 +175,15 @@ class ConnectionService {
   /// Get cached members
   Future<List<MemberListItem>> getCachedMembers() async {
     try {
-      final prefs = await SharedPreferences.getInstance();
       const cacheKey = 'peers_discovery_cache_v2';
-      final cached = prefs.getString(cacheKey);
+      var cached = await DatabaseService.instance.get(cacheKey);
+      if (cached == null) {
+        final prefs = await SharedPreferences.getInstance();
+        final cachedStr = prefs.getString(cacheKey);
+        if (cachedStr != null) cached = jsonDecode(cachedStr);
+      }
       if (cached != null) {
-        final data = jsonDecode(cached);
-        List<dynamic> items = _extractItems(data);
+        List<dynamic> items = _extractItems(cached);
         debugPrint(
           '\x1B[33m[DEBUG] ConnectionService: Retrieved ${items.length} members from cache\x1B[0m',
         );
