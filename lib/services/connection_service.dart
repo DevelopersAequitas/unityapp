@@ -86,7 +86,7 @@ class ConnectionService {
       if (page == 1) {
         try {
           final prefs = await SharedPreferences.getInstance();
-          final cached = prefs.getString('cached_all_members');
+          final cached = prefs.getString('peers_discovery_cache_v2');
           if (cached != null) {
             final data = jsonDecode(cached);
             List<dynamic> items = _extractItems(data);

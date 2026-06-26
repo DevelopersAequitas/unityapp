@@ -22,8 +22,13 @@ BoxDecoration get _profileSettingsGradientDecoration => const BoxDecoration(
 
 class EditProfileScreen extends StatelessWidget {
   final UserProfile profile;
+  final int? initialSection;
 
-  const EditProfileScreen({super.key, required this.profile});
+  const EditProfileScreen({
+    super.key,
+    required this.profile,
+    this.initialSection,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -50,7 +55,10 @@ class EditProfileScreen extends StatelessWidget {
                 Expanded(
                   child: SingleChildScrollView(
                     padding: const EdgeInsets.fromLTRB(16.0, 8.0, 16.0, 32.0),
-                    child: EditProfileForm(profile: profile),
+                    child: EditProfileForm(
+                      profile: profile,
+                      initialSection: initialSection,
+                    ),
                   ),
                 ),
               ],

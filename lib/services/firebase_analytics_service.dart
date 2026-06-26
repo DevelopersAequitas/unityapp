@@ -143,4 +143,22 @@ class FirebaseAnalyticsService {
       }
     }
   }
+
+  /// Log an ad impression with ad details.
+  static Future<void> logAdImpression({
+    required String adId,
+    required String adTitle,
+    required String screenName,
+    Map<String, Object>? additionalParams,
+  }) async {
+    await logEvent(
+      name: 'ad_impression',
+      parameters: {
+        'ad_id': adId,
+        'ad_title': adTitle,
+        'screen_name': screenName,
+        ...?additionalParams,
+      },
+    );
+  }
 }

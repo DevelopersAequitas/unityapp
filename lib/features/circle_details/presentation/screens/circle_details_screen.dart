@@ -9,6 +9,8 @@ import 'package:unity/features/circle_join/data/repositories_impl/circle_join_re
 import 'package:unity/shared_widgets/marquee_text.dart';
 import 'package:unity/services/access_control_service.dart';
 import 'package:unity/widgets/subscription_bottom_sheet.dart';
+import 'package:unity/models/circle_model.dart';
+import 'package:unity/screen/circle_chat_screen.dart';
 
 import '../bloc/circle_details_bloc.dart';
 import '../widgets/circle_hero_background.dart';
@@ -33,13 +35,11 @@ class CircleDetailsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final width = MediaQuery.of(context).size.width;
-    final shortestSide = MediaQuery.of(context).size.shortestSide;
     final padding = (width < 360 ? 16.0 : (width > 840 ? 24.0 : 20.0)).clamp(
       16.0,
       24.0,
     );
-    final heroLogoSize = (shortestSide * 0.22).clamp(64.0, 96.0);
-    final avatarSize = (shortestSide * 0.14).clamp(40.0, 64.0);
+    final avatarSize = (MediaQuery.of(context).size.shortestSide * 0.14).clamp(40.0, 64.0);
 
     return BlocBuilder<CircleDetailsBloc, CircleDetailsState>(
       builder: (context, state) {
@@ -52,12 +52,17 @@ class CircleDetailsScreen extends StatelessWidget {
           return Scaffold(
             backgroundColor: AppColor.backgroundSecondary,
             appBar: AppBar(
-              backgroundColor: AppColor.buttonbackgroundcolor,
+              backgroundColor: AppColor.backgroundSecondary,
               elevation: 0,
-              leading: const BackButton(color: Colors.white),
+              scrolledUnderElevation: 0,
+              leading: const BackButton(color: AppColor.textPrimary),
+              centerTitle: true,
               title: MarqueeText(
                 text: initialName ?? 'Circle Details',
-                style: AppTypography.title.copyWith(color: Colors.white),
+                style: AppTypography.title.copyWith(
+                  color: AppColor.textPrimary,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
             ),
             body: const Center(
@@ -72,16 +77,35 @@ class CircleDetailsScreen extends StatelessWidget {
 
         if (state is CircleDetailsError) {
           return Scaffold(
+            backgroundColor: AppColor.backgroundSecondary,
+            appBar: AppBar(
+              backgroundColor: AppColor.backgroundSecondary,
+              elevation: 0,
+              scrolledUnderElevation: 0,
+              leading: const BackButton(color: AppColor.textPrimary),
+              centerTitle: true,
+              title: Text(
+                'Error',
+                style: AppTypography.title.copyWith(
+                  color: AppColor.textPrimary,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
             body: Center(
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Text('Error: ${state.message}'),
+                  Text('Error: ${state.message}', style: AppTypography.body),
+                  const SizedBox(height: 16),
                   ElevatedButton(
                     onPressed: () => context.read<CircleDetailsBloc>().add(
                       FetchCircleDetailsEvent(circleId),
                     ),
-                    child: const Text('Retry'),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColor.primary,
+                    ),
+                    child: const Text('Retry', style: TextStyle(color: Colors.white)),
                   ),
                 ],
               ),
@@ -91,64 +115,54 @@ class CircleDetailsScreen extends StatelessWidget {
 
         if (state is CircleDetailsLoaded) {
           final circle = state.circle;
-          final primary = _getBannerColor(circle.bannerColor);
 
           return Scaffold(
             backgroundColor: AppColor.backgroundSecondary,
+            appBar: AppBar(
+              backgroundColor: AppColor.backgroundSecondary,
+              elevation: 0,
+              scrolledUnderElevation: 0,
+              leading: const BackButton(color: AppColor.textPrimary),
+              centerTitle: true,
+              title: Text(
+                'Circle Details',
+                style: AppTypography.title.copyWith(
+                  color: AppColor.textPrimary,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
             body: Stack(
               children: [
-                CustomScrollView(
-                  slivers: [
-                    SliverAppBar(
-                      expandedHeight: 240,
-                      pinned: true,
-                      stretch: true,
-                      backgroundColor: primary,
-                      elevation: 0,
-                      leading: const BackButton(color: Colors.white),
-                      title: MarqueeText(
-                        text: circle.name,
-                        style: AppTypography.title.copyWith(
-                          color: Colors.white,
-                        ),
-                      ),
-                      flexibleSpace: FlexibleSpaceBar(
-                        background: CircleHeroBackground(
+                SingleChildScrollView(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        CircleHeroBackground(
                           circle: circle,
-                          heroLogoSize: heroLogoSize,
+                          heroLogoSize: 64.0,
                           padding: padding,
                         ),
-                        stretchModes: const [
-                          StretchMode.zoomBackground,
-                          StretchMode.blurBackground,
-                        ],
-                      ),
-                    ),
-                    SliverToBoxAdapter(
-                      child: Padding(
-                        padding: EdgeInsets.all(12),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            CircleAboutSection(circle: circle),
-                            const SizedBox(height: 8),
-                            CircleDescriptionSection(circle: circle),
-                            const SizedBox(height: 8),
-                            CircleLogisticsSection(circle: circle),
-                            const SizedBox(height: 8),
-                            CircleLeadershipSection(circle: circle),
-                            const SizedBox(height: 8),
-                            CirclePeersSection(
-                              circle: circle,
-                              members: state.members,
-                              avatarSize: avatarSize,
-                            ),
-                            const SizedBox(height: 100),
-                          ],
+                        const SizedBox(height: 12),
+                        CircleAboutSection(circle: circle),
+                        const SizedBox(height: 12),
+                        CircleDescriptionSection(circle: circle),
+                        const SizedBox(height: 12),
+                        CircleLogisticsSection(circle: circle),
+                        const SizedBox(height: 12),
+                        CircleLeadershipSection(circle: circle),
+                        const SizedBox(height: 12),
+                        CirclePeersSection(
+                          circle: circle,
+                          members: state.members,
+                          avatarSize: avatarSize,
                         ),
-                      ),
+                        const SizedBox(height: 100),
+                      ],
                     ),
-                  ],
+                  ),
                 ),
                 Positioned(
                   bottom: 0,
@@ -158,6 +172,7 @@ class CircleDetailsScreen extends StatelessWidget {
                     circle: circle,
                     hasPendingRequest: state.hasPendingRequest,
                     onJoinTap: () => _onJoinTap(context, circle),
+                    onMessageTap: () => _onMessageTap(context, circle),
                   ),
                 ),
               ],
@@ -167,6 +182,57 @@ class CircleDetailsScreen extends StatelessWidget {
 
         return const SizedBox.shrink();
       },
+    );
+  }
+
+  void _onMessageTap(BuildContext context, CircleDetailsEntity circle) {
+    final circleModel = CircleModel(
+      id: circle.id,
+      name: circle.name,
+      tagline: circle.tagline,
+      bannerColor: circle.bannerColor,
+      icon: circle.icon,
+      memberCount: circle.memberCount,
+      activityFrequency: circle.activityFrequency,
+      description: circle.description,
+      isJoined: circle.isJoined,
+      type: circle.type,
+      country: circle.country,
+      industryTag: circle.industryTag,
+      launchDate: circle.launchDate,
+      meetingDate: circle.meetingDate,
+      meetingRepeat: circle.meetingRepeat,
+      cityState: circle.cityState,
+      cityName: circle.cityState.split(',').first.trim(),
+      founderName: circle.founderName,
+      founderCity: circle.founderCity,
+      founderCompany: circle.founderCompany,
+      directorName: circle.directorName,
+      directorCity: circle.directorCity,
+      directorCompany: circle.directorCompany,
+      industryDirectorName: circle.industryDirectorName,
+      industryDirectorCity: circle.industryDirectorCity,
+      industryDirectorCompany: circle.industryDirectorCompany,
+      stage: circle.stage,
+      ranking: circle.ranking,
+      activities: const [],
+      members: circle.members.map((m) => CircleMember(
+        id: m.id,
+        name: m.name,
+        username: m.username,
+        avatar: m.avatar,
+        companyName: m.companyName,
+        role: m.role,
+        bio: m.bio,
+      )).toList(),
+      leaders: const [],
+    );
+
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => CircleChatScreen(circle: circleModel),
+      ),
     );
   }
 
@@ -211,19 +277,5 @@ class CircleDetailsScreen extends StatelessWidget {
       );
     }
   }
-
-  Color _getBannerColor(String color) {
-    switch (color) {
-      case 'purple':
-        return AppColor.buttonbackgroundcolor;
-      case 'orange':
-        return Colors.orange;
-      case 'green':
-        return Colors.green;
-      case 'dark':
-        return Colors.grey.shade800;
-      default:
-        return AppColor.buttonbackgroundcolor;
-    }
-  }
 }
+

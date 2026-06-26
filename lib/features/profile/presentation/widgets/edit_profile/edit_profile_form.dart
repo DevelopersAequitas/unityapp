@@ -28,7 +28,13 @@ import 'package:unity/utils/dialog_utils.dart';
 
 class EditProfileForm extends StatefulWidget {
   final UserProfile profile;
-  const EditProfileForm({super.key, required this.profile});
+  final int? initialSection;
+
+  const EditProfileForm({
+    super.key,
+    required this.profile,
+    this.initialSection,
+  });
 
   @override
   State<EditProfileForm> createState() => _EditProfileFormState();
@@ -106,6 +112,27 @@ class _EditProfileFormState extends State<EditProfileForm> {
   void initState() {
     super.initState();
     _initControllers();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || widget.initialSection == null) return;
+      _openInitialSection(widget.initialSection!);
+    });
+  }
+
+  void _openInitialSection(int section) {
+    switch (section) {
+      case 0:
+        _openPersonalDetails(context);
+        break;
+      case 1:
+        _openWorkDetails(context);
+        break;
+      case 2:
+        _openManageInterests(context);
+        break;
+      case 3:
+        _openManagePrivacy(context);
+        break;
+    }
   }
 
   void _initControllers() {

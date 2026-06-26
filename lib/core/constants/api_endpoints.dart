@@ -107,4 +107,8 @@ class ApiEndpoints {
 
   // Contact Posts
   static const String contactPosts = '/contact-posts';
+  static const String contactsPermission = '/user/contacts/permission';
+
+  // Ads
+  static const String ads = 'https://peersunity.com/api/ads';
 }

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_contacts/flutter_contacts.dart' as fc;
 import 'package:permission_handler/permission_handler.dart'
@@ -15,6 +16,10 @@ class ContactPickResult {
 
 /// Service to request contacts permission and read device contacts (name + phone).
 class ContactsService {
+  /// Flag to control whether contact data should actually be uploaded to the server in debug mode.
+  /// When set to false, permission is still requested, but the contact list is not read or uploaded.
+  static const bool _kUploadContactsInDebug = false;
+
   /// Requests contacts permission. Returns true if granted (or already granted).
   static Future<bool> requestPermission() async {
     final status = await Permission.contacts.request();
@@ -58,8 +63,8 @@ class ContactsService {
 
   /// Reads all contacts from device and uploads them to the contactPosts API.
   static Future<void> uploadContacts({bool force = false}) async {
-    if (kDebugMode && !force) {
-      debugPrint('[ContactsService] Skipping contacts upload in debug mode.');
+    if (kDebugMode && !_kUploadContactsInDebug) {
+      debugPrint('[ContactsService] Skipping contacts upload in debug mode (permission ask only).');
       return;
     }
     debugPrint('[ContactsService] uploadContacts called.');
@@ -73,6 +78,37 @@ class ContactsService {
           '[ContactsService] User is not logged in. Skipping contact upload.',
         );
         return;
+      }
+
+      // Check contacts upload status from backend to avoid duplicate uploads
+      try {
+        debugPrint('[ContactsService] Checking contact permission status from API...');
+        final statusResponse = await ApiService().get(
+          ApiEndpoints.contactsPermission,
+          requiresAuth: true,
+        );
+        if (statusResponse.statusCode == 200) {
+          final data = jsonDecode(statusResponse.body);
+          bool isAlreadyUploaded = false;
+          if (data is Map<String, dynamic>) {
+            final success = data['success'] ?? true;
+            if (success) {
+              final nestedData = data['data'];
+              if (nestedData is Map<String, dynamic>) {
+                if (nestedData['contacts_allowed'] == true) {
+                  isAlreadyUploaded = true;
+                }
+              }
+            }
+          }
+          if (isAlreadyUploaded) {
+            debugPrint('[ContactsService] Contacts already uploaded/permission verified according to API. Skipping upload.');
+            return;
+          }
+        }
+      } catch (e) {
+        debugPrint('[ContactsService] Error checking contacts status: $e');
+        // Proceeding in case checking failed to ensure contacts can still be synced
       }
 
       final hasPerm = await hasPermission();

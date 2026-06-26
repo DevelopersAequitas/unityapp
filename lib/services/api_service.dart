@@ -27,7 +27,9 @@ class ApiService {
 
   /// Helper to get Uri for an endpoint
   Uri getUri(String endpoint) {
-    return Uri.parse('$baseUrl$endpoint');
+    return endpoint.startsWith('http')
+        ? Uri.parse(endpoint)
+        : Uri.parse('$baseUrl$endpoint');
   }
 
   /// Makes a GET request to the specified endpoint
@@ -43,7 +45,9 @@ class ApiService {
     bool requiresAuth = true,
   }) async {
     try {
-      final uri = Uri.parse('$baseUrl$endpoint');
+      final uri = endpoint.startsWith('http')
+          ? Uri.parse(endpoint)
+          : Uri.parse('$baseUrl$endpoint');
       final headers = await _buildHeaders(requiresAuth: requiresAuth);
       
       // Ensure Accept header is set to request JSON
@@ -80,7 +84,9 @@ class ApiService {
     bool requiresAuth = false,
   }) async {
     try {
-      final uri = Uri.parse('$baseUrl$endpoint');
+      final uri = endpoint.startsWith('http')
+          ? Uri.parse(endpoint)
+          : Uri.parse('$baseUrl$endpoint');
       final headers = await _buildHeaders(requiresAuth: requiresAuth);
       
       // Add Content-Type header for POST requests
@@ -114,7 +120,9 @@ class ApiService {
     bool requiresAuth = true,
   }) async {
     try {
-      final uri = Uri.parse('$baseUrl$endpoint');
+      final uri = endpoint.startsWith('http')
+          ? Uri.parse(endpoint)
+          : Uri.parse('$baseUrl$endpoint');
       final headers = await _buildHeaders(requiresAuth: requiresAuth);
       headers['Content-Type'] = 'application/json; charset=utf-8';
       headers['Accept'] = 'application/json';
@@ -146,7 +154,9 @@ class ApiService {
     bool requiresAuth = true,
   }) async {
     try {
-      final uri = Uri.parse('$baseUrl$endpoint');
+      final uri = endpoint.startsWith('http')
+          ? Uri.parse(endpoint)
+          : Uri.parse('$baseUrl$endpoint');
       final headers = await _buildHeaders(requiresAuth: requiresAuth);
       headers['Content-Type'] = 'application/json; charset=utf-8';
       headers['Accept'] = 'application/json';
@@ -177,7 +187,9 @@ class ApiService {
     bool requiresAuth = true,
   }) async {
     try {
-      final uri = Uri.parse('$baseUrl$endpoint');
+      final uri = endpoint.startsWith('http')
+          ? Uri.parse(endpoint)
+          : Uri.parse('$baseUrl$endpoint');
       final headers = await _buildHeaders(requiresAuth: requiresAuth);
       headers['Accept'] = 'application/json';
 

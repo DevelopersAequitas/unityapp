@@ -23,8 +23,8 @@ class ActivityGridCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final containerColor = locked
-        ? const Color(0xFFF1F3F5)
-        : const Color(0xFFF4F7FB);
+        ? const Color.fromARGB(255, 255, 255, 255)
+        : const Color.fromARGB(255, 255, 255, 255);
 
     final iconColor = locked ? AppColor.textTertiary : AppColor.primary;
     final effectiveIcon = locked ? Icons.lock_outline_rounded : icon;
