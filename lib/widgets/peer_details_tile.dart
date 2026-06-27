@@ -534,8 +534,10 @@ dynamic _getProp(dynamic obj, String propName) {
       }
       if (propName == 'profilePhotoUrl') {
         return user?['profile_photo_url'] ??
+            user?['profile_photo_image'] ??
             user?['avatar'] ??
             obj['profile_photo_url'] ??
+            obj['profile_photo_image'] ??
             obj['avatar'];
       }
       if (propName == 'companyName') {
@@ -547,8 +549,10 @@ dynamic _getProp(dynamic obj, String propName) {
       if (propName == 'designation') {
         return user?['designation'] ??
             user?['position'] ??
+            user?['business_name'] ??
             obj['designation'] ??
-            obj['position'];
+            obj['position'] ??
+            obj['business_name'];
       }
       if (propName == 'cityName') {
         return user?['city_name'] ??
@@ -581,8 +585,10 @@ dynamic _getProp(dynamic obj, String propName) {
       if (propName == 'lifeImpactedCount') {
         return user?['life_impacted_count'] ??
             user?['lifeImpactedCount'] ??
+            user?['total_life_impact'] ??
             obj['life_impacted_count'] ??
-            obj['lifeImpactedCount'];
+            obj['lifeImpactedCount'] ??
+            obj['total_life_impact'];
       }
       return user?[propName] ?? obj[propName];
     }
@@ -607,9 +613,13 @@ dynamic _getProp(dynamic obj, String propName) {
         return obj.profilePhotoUrl;
       } catch (_) {
         try {
-          return obj.avatar;
+          return obj.profilePhotoImage;
         } catch (_) {
-          return null;
+          try {
+            return obj.avatar;
+          } catch (_) {
+            return null;
+          }
         }
       }
     }
@@ -646,7 +656,11 @@ dynamic _getProp(dynamic obj, String propName) {
         try {
           return obj.position;
         } catch (_) {
-          return null;
+          try {
+            return obj.businessName;
+          } catch (_) {
+            return null;
+          }
         }
       }
     }
@@ -668,7 +682,11 @@ dynamic _getProp(dynamic obj, String propName) {
       try {
         return obj.lifeImpactedCount;
       } catch (_) {
-        return null;
+        try {
+          return obj.totalLifeImpact;
+        } catch (_) {
+          return null;
+        }
       }
     }
 

@@ -136,6 +136,11 @@ class PeersBloc extends Bloc<PeersEvent, PeersState> {
                 .where((m) => m.id != currentUserId)
                 .toList();
           }
+          final matches = filteredInitialList.where((m) {
+            return m.profileMatch == null ||
+                m.profileMatch!.percentage >= 10;
+          }).toList();
+
           emit(
             PeersLoaded(
               discoverMembers: filteredInitialList,
@@ -143,6 +148,7 @@ class PeersBloc extends Bloc<PeersEvent, PeersState> {
               incomingRequests: const [],
               sentRequests: const [],
               blockedUserIds: const {},
+              matches: matches,
               currentUserId: currentUserId,
               hasMoreDiscover: cachedMembers.length > 100,
               isLoadingMore: false,
@@ -153,7 +159,7 @@ class PeersBloc extends Bloc<PeersEvent, PeersState> {
       } catch (_) {}
     }
 
-    if (event.forceRefresh || state is PeersInitial) {
+    if ((event.forceRefresh && state is! PeersLoaded) || state is PeersInitial) {
       emit(PeersLoading());
     }
 
@@ -203,8 +209,8 @@ class PeersBloc extends Bloc<PeersEvent, PeersState> {
 
       // Locally filter discover members for matches (>= 50%) and exclude existing connections
       final matches = discoverMembers.where((m) {
-        return m.profileMatch != null &&
-            m.profileMatch!.percentage >= 10 &&
+        return (m.profileMatch == null ||
+            m.profileMatch!.percentage >= 10) &&
             !excludedIds.contains(m.id);
       }).toList();
 
