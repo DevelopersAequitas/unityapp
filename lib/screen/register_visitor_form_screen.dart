@@ -8,6 +8,7 @@ import 'package:unity/screen/register_visitor_history_screen.dart';
 import 'package:unity/services/register_visitor_history_storage.dart';
 import 'package:intl/intl.dart';
 import 'package:unity/shared_widgets/shared_app_bar.dart';
+import 'package:unity/widgets/city_search_bottom_sheet.dart';
 import 'package:unity/widgets/form_discard_barrier.dart';
 
 /// Register A Visitor form – same design as Recommend A Peer (no numbers in titles).
@@ -302,10 +303,29 @@ class _RegisterVisitorFormScreenState extends State<RegisterVisitorFormScreen> {
               const SizedBox(height: 16),
               _sectionCard(
                 title: 'Visitor city',
-                child: _input(
-                  controller: _visitorCityController,
-                  label: 'City',
-                  hint: 'e.g. Ahmedabad',
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('City', style: AppTypography.inputLabel),
+                    const SizedBox(height: 6),
+                    TextFormField(
+                      controller: _visitorCityController,
+                      readOnly: true,
+                      decoration: _decoration(hint: 'Select city'),
+                      onTap: () {
+                        showModalBottomSheet(
+                          context: context,
+                          isScrollControlled: true,
+                          backgroundColor: Colors.transparent,
+                          builder: (context) => CitySearchBottomSheet(
+                            onCitySelected: (city, countryName) {
+                              _visitorCityController.text = city.name;
+                            },
+                          ),
+                        );
+                      },
+                    ),
+                  ],
                 ),
               ),
               const SizedBox(height: 16),

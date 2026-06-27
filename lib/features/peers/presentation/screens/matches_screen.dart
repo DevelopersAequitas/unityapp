@@ -60,7 +60,11 @@ class _MatchesScreenState extends State<MatchesScreen> {
   Widget build(BuildContext context) {
     return Container(
       decoration: const BoxDecoration(
-        gradient: AppColor.screenGradient,
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFFF8FAFF), Color(0xFFFFF5F5)],
+        ),
       ),
       child: Scaffold(
         backgroundColor: Colors.transparent,

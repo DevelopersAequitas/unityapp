@@ -87,19 +87,7 @@ class EventCTAButton extends StatelessWidget {
         event.userRegistration?.status == 'requested' ||
         event.userRegistration?.status == 'pending' ||
         event.userRegistration?.status == 'pending_approval';
-
-    final isGlobalOrStateEvent = 
-        event.eventType.toLowerCase().contains('global') ||
-        event.eventType.toLowerCase().contains('state') ||
-        (event.eventCategory != null && (
-          event.eventCategory!.toLowerCase().contains('global') ||
-          event.eventCategory!.toLowerCase().contains('national') ||
-          event.eventCategory!.toLowerCase().contains('state')
-        ));
-        
-    final bypassReason = isGlobalOrStateEvent || hasCheckoutUrl;
-
-    final isCrossCircle = event.circle != null && !isCirclePeer && !bypassReason;
+    final isCrossCircle = event.circle != null && !isCirclePeer;
 
     if (isCrossCircle) {
       if (isRegistered) {

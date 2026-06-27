@@ -3,8 +3,8 @@ import 'package:iconsax/iconsax.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/models/profile_match_model.dart';
 import 'package:unity/utils/media_url_utils.dart';
-import 'package:unity/services/access_control_service.dart';
 import 'package:unity/services/chat_service.dart';
+import 'package:unity/services/access_control_service.dart';
 import 'package:unity/screen/chat_screen.dart';
 
 class PeerDetailsTile extends StatefulWidget {
@@ -302,7 +302,8 @@ class _PeerDetailsTileState extends State<PeerDetailsTile> {
                           icon: _isConnected
                               ? Iconsax.message
                               : (_isPending
-                                    ? Icons.access_time_rounded // Watch / loading icon
+                                    ? Icons
+                                          .access_time_rounded // Watch / loading icon
                                     : Iconsax.user_add),
                           color: const Color(0xFF3B82F6), // Always blue icon
                           bgColor: const Color(

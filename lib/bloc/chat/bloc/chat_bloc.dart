@@ -54,17 +54,19 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
     on<RecordingTimerUpdated>(_onRecordingTimerUpdated);
     on<BlockStatusRefreshed>(_onBlockStatusRefreshed);
     on<PeerUnblocked>(_onPeerUnblocked);
+    on<LoadMoreMessages>(_onLoadMoreMessages);
+
 
     _pollTimer = Timer.periodic(const Duration(seconds: 5), (_) {
-      if (!isClosed) {
-        add(const MessagesRefreshed());
-      }
+      add(const MessagesRefreshed());
     });
     
     _setupRealtime();
   }
 
   void _setupRealtime() {
+    // runZonedGuarded catches any uncaught async exceptions from the
+    // Pusher/Reverb library internals so the IDE debugger won't pause.
     runZonedGuarded(() {
       _realtimeService.subscribeToTyping(
         chatId: chat.id,
@@ -81,6 +83,7 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
         // Realtime non-critical
       });
     }, (error, stack) {
+      // Silently swallow Pusher/Reverb internal exceptions
       debugPrint('[ChatBloc] Realtime zone error (ignored): $error');
     });
   }
@@ -90,7 +93,7 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
     try {
       List<ChatMessage> msgs = _cacheService.getCachedMessages(chat.id);
       if (msgs.isEmpty) {
-        msgs = await _chatService.getMessages(chat.id, page: 1, perPage: 100);
+        msgs = await _chatService.getMessages(chat.id, page: 1, perPage: 20);
         _cacheService.addMessagesToCache(chat.id, msgs);
       }
 
@@ -104,13 +107,15 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
         unreadFromOtherCount: metadata.count,
         firstUnreadMessageId: metadata.firstId,
         currentPage: 1,
-        hasReachedMax: true,
+        hasReachedMax: msgs.length < 20,
         isFetchingMore: false,
       ));
+
 
       await _chatService.markChatRead(chat.id);
       EventBusService.instance.emit(AppEvent(AppEventType.refreshAll));
       
+      // Fetch block status
       _fetchBlockStatus();
       
       add(const MessagesRefreshed());
@@ -123,18 +128,21 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
     if (state.status == ChatStatus.loading) return;
     
     try {
-      final msgs = await _chatService.getMessages(chat.id, page: 1, perPage: 100);
+      final msgs = await _chatService.getMessages(chat.id, page: 1, perPage: 20);
       msgs.sort((a, b) => b.createdAt.compareTo(a.createdAt));
       
       if (msgs.isEmpty && state.messages.isEmpty) return;
 
-      final updatedMessages = _mergeMessages(state.messages, msgs, isRefresh: true);
+      // Simple merge for new messages
+      final updatedMessages = _mergeMessages(state.messages, msgs);
 
+      // Skip emit if messages haven't actually changed — avoids needless rebuilds
       final hasChanged = updatedMessages.length != state.messages.length ||
           !_messageListsEqual(updatedMessages, state.messages);
 
       if (!hasChanged) return;
 
+      // Update the in-memory cache so re-opening this chat is instant
       _cacheService.replaceMessagesInCache(chat.id, updatedMessages);
 
       final metadata = _calculateUnreadMetadata(updatedMessages);
@@ -150,6 +158,7 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
     } catch (_) {}
   }
 
+  /// Fast equality check: compare message IDs and read-status only
   bool _messageListsEqual(List<ChatMessage> a, List<ChatMessage> b) {
     if (a.length != b.length) return false;
     for (int i = 0; i < a.length; i++) {
@@ -160,62 +169,41 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
     return true;
   }
 
+  Future<void> _onLoadMoreMessages(LoadMoreMessages event, Emitter<ChatState> emit) async {
+    if (state.status != ChatStatus.loaded || state.hasReachedMax || state.isFetchingMore) return;
 
-
-  List<ChatMessage> _mergeMessages(
-    List<ChatMessage> existing,
-    List<ChatMessage> fresh, {
-    bool isRefresh = false,
-  }) {
-    if (fresh.isEmpty) {
-      if (isRefresh) {
-        // If the fresh page is completely empty, all messages on the server are deleted (for page 1).
-        // Discard all except temporary sending messages.
-        return existing.where((m) => m.id.startsWith('temp-')).toList();
+    emit(state.copyWith(isFetchingMore: true));
+    try {
+      final nextPage = state.currentPage + 1;
+      final msgs = await _chatService.getMessages(chat.id, page: nextPage, perPage: 20);
+      
+      if (msgs.isEmpty) {
+        emit(state.copyWith(hasReachedMax: true, isFetchingMore: false));
+      } else {
+        msgs.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+        final updatedMessages = _mergeMessages(state.messages, msgs);
+        emit(state.copyWith(
+          messages: updatedMessages,
+          currentPage: nextPage,
+          isFetchingMore: false,
+          hasReachedMax: msgs.length < 20,
+        ));
       }
-      return existing;
-    }
-
-    if (isRefresh) {
-      final oldestFreshTime = fresh.last.createdAt;
-      final freshMap = {for (var m in fresh) m.id: m};
-      final List<ChatMessage> merged = [];
-
-      // Filter existing messages: remove those within the timeframe of page 1
-      // that are missing from the fresh page (which means they were deleted).
-      for (final m in existing) {
-        if (freshMap.containsKey(m.id)) {
-          merged.add(freshMap[m.id]!);
-        } else {
-          final isTemp = m.id.startsWith('temp-');
-          final isOlderThanFresh = !m.createdAt.isAfter(oldestFreshTime);
-          if (isTemp || isOlderThanFresh) {
-            merged.add(m);
-          }
-        }
-      }
-
-      // Add new fresh messages
-      final existingIds = {for (var m in existing) m.id};
-      for (final m in fresh) {
-        if (!existingIds.contains(m.id)) {
-          merged.add(m);
-        }
-      }
-
-      merged.sort((a, b) => b.createdAt.compareTo(a.createdAt));
-      return merged;
-    } else {
-      // Normal merge (for initial load or older history pages)
-      final Map<String, ChatMessage> map = {for (var m in existing) m.id: m};
-      for (var m in fresh) {
-        map[m.id] = m;
-      }
-      final merged = map.values.toList();
-      merged.sort((a, b) => b.createdAt.compareTo(a.createdAt));
-      return merged;
+    } catch (_) {
+      emit(state.copyWith(isFetchingMore: false));
     }
   }
+
+  List<ChatMessage> _mergeMessages(List<ChatMessage> existing, List<ChatMessage> fresh) {
+    final Map<String, ChatMessage> map = {for (var m in existing) m.id: m};
+    for (var m in fresh) {
+      map[m.id] = m;
+    }
+    final list = map.values.toList();
+    list.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    return list;
+  }
+
 
   Future<void> _onMessageSent(MessageSent event, Emitter<ChatState> emit) async {
     final text = event.content.trim();
@@ -264,6 +252,7 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
         messages: updatedMessages,
         selectedFiles: filesToSend, // Re-add files so user can try again
       ));
+      // In a real app we might emit a "failure" state or a one-time error effect
     }
   }
 
@@ -343,15 +332,6 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
       return;
     }
 
-    // Optimistically update the local list immediately
-    final updatedMessages = state.messages.where((m) => !messagesToDelete.any((dm) => dm.id == m.id)).toList();
-    emit(state.copyWith(
-      isSelectionMode: false, 
-      selectedMessageIds: const {},
-      messages: updatedMessages,
-    ));
-
-    // Execute backend deletion in background
     try {
       for (final msg in messagesToDelete) {
         final isMine = msg.senderId == currentUserId;
@@ -361,8 +341,15 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
           await _chatService.deleteMessageForMe(msg.id);
         }
       }
-    } catch (e, stack) {
-      debugPrint('[ChatBloc] Error deleting messages on backend: $e\n$stack');
+      
+      final updatedMessages = state.messages.where((m) => !messagesToDelete.any((dm) => dm.id == m.id)).toList();
+      emit(state.copyWith(
+        isSelectionMode: false, 
+        selectedMessageIds: const {},
+        messages: updatedMessages,
+      ));
+    } catch (_) {
+      // Handle error
     }
   }
 
@@ -371,9 +358,7 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
       await _voiceRecordingService.startRecording();
       emit(state.copyWith(isRecordingVoice: true, recordingDurationSeconds: 0));
       _recordingTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
-        if (!isClosed) {
-          add(RecordingTimerUpdated(timer.tick));
-        }
+        add(RecordingTimerUpdated(timer.tick));
       });
     } catch (_) {}
   }
@@ -387,7 +372,6 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
         recordingDurationSeconds: 0,
         selectedFiles: [...state.selectedFiles, file],
       ));
-      add(const MessageSent(''));
     } else {
       emit(state.copyWith(isRecordingVoice: false, recordingDurationSeconds: 0));
     }
@@ -455,7 +439,7 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
     try {
       await _realtimeService.unsubscribeFromChat(chat.id);
     } catch (_) {
-      // Ignore errors during cleanup
+      // Ignore errors during cleanup to prevent crashes on back navigation
     }
     return super.close();
   }

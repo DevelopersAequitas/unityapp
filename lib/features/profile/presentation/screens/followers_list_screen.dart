@@ -49,7 +49,14 @@ class _FollowersListScreenState extends State<FollowersListScreen> {
   Widget build(BuildContext context) {
     return Container(
       decoration: const BoxDecoration(
-        gradient: AppColor.screenGradient,
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            Color(0xFFDDE4FF), // Light indigo
+            Color(0xFFFFF1F1), // Light rose
+          ],
+        ),
       ),
       child: Scaffold(
         backgroundColor: Colors.transparent,

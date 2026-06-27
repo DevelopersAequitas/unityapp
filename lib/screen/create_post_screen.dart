@@ -3,7 +3,6 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:unity/features/home/presentation/widgets/post_card/optimized_video_player.dart';
 import 'package:unity/models/post_model.dart';
 import 'package:unity/screen/image_editor_screen.dart';
 import 'package:unity/theme/color/app_color.dart';
@@ -19,11 +18,9 @@ import 'package:unity/services/access_control_service.dart';
 import 'package:unity/widgets/subscription_bottom_sheet.dart';
 import 'package:unity/utils/link_metadata_retriever.dart';
 import 'package:unity/widgets/form_discard_barrier.dart';
-import 'package:unity/services/members_cache_service.dart';
 
 class CreatePostScreen extends StatefulWidget {
-  final PostModel? post;
-  const CreatePostScreen({super.key, this.post});
+  const CreatePostScreen({super.key});
 
   @override
   State<CreatePostScreen> createState() => _CreatePostScreenState();
@@ -32,7 +29,6 @@ class CreatePostScreen extends StatefulWidget {
 class _CreatePostScreenState extends State<CreatePostScreen> {
   final TextEditingController _textController = TextEditingController();
   final TextEditingController _linkController = TextEditingController();
-  final FocusNode _descriptionFocusNode = FocusNode();
   File? _selectedImage;
   File? _selectedVideo;
   LinkPreview? _linkPreview;
@@ -40,7 +36,6 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
   bool _isUploading = false;
   String? _uploadedFileId;
   String? _uploadProgressMessage;
-  bool _clearExistingMedia = false;
 
   // User profile data
   String? _userName;
@@ -49,49 +44,18 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
   String? _lastCheckedUrl;
   bool _isFetchingLinkPreview = false;
 
-  // @mention state
-  bool _showMentionSuggestions = false;
-  String _mentionQuery = '';
-  int _mentionStartIndex = -1;
-  List<Map<String, dynamic>> _mentionSuggestions = [];
-  List<Map<String, dynamic>> _allMembers = [];
-  bool _isLoadingMembers = false;
-  final LayerLink _mentionLayerLink = LayerLink();
-  OverlayEntry? _mentionOverlayEntry;
-
   final ImagePicker _picker = ImagePicker();
   final ProfileService _profileService = ProfileService();
   final AuthStorage _authStorage = AuthStorage();
   final ApiService _apiService = ApiService();
-  final MembersCacheService _membersCache = MembersCacheService.instance;
 
   @override
   void initState() {
     super.initState();
     // Log screen view for analytics
     FirebaseAnalyticsService.logScreenView(screenName: 'CreatePostScreen');
-    if (widget.post != null) {
-      _textController.text = widget.post!.content;
-    }
     _loadProfileData();
     _textController.addListener(_onTextChanged);
-    _loadMembers();
-  }
-
-  Future<void> _loadMembers() async {
-    if (_isLoadingMembers) return;
-    setState(() => _isLoadingMembers = true);
-    try {
-      final members = await _membersCache.getMembers();
-      if (mounted) {
-        setState(() {
-          _allMembers = members;
-          _isLoadingMembers = false;
-        });
-      }
-    } catch (_) {
-      if (mounted) setState(() => _isLoadingMembers = false);
-    }
   }
 
   @override
@@ -99,154 +63,11 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
     _textController.removeListener(_onTextChanged);
     _textController.dispose();
     _linkController.dispose();
-    _descriptionFocusNode.dispose();
-    _removeMentionOverlay();
     super.dispose();
   }
 
-  void _removeMentionOverlay() {
-    _mentionOverlayEntry?.remove();
-    _mentionOverlayEntry = null;
-  }
-
-  void _showMentionOverlay() {
-    _removeMentionOverlay();
-    _mentionOverlayEntry = OverlayEntry(
-      builder: (context) => _MentionSuggestionsOverlay(
-        layerLink: _mentionLayerLink,
-        suggestions: _mentionSuggestions,
-        isLoading: _isLoadingMembers,
-        onSelect: _onMemberSelected,
-      ),
-    );
-    Overlay.of(context).insert(_mentionOverlayEntry!);
-  }
-
-  void _onMemberSelected(Map<String, dynamic> member) {
-    final displayName = _getMemberDisplayName(member);
-    final text = _textController.text;
-    if (_mentionStartIndex < 0 || _mentionStartIndex >= text.length) return;
-
-    final before = text.substring(0, _mentionStartIndex);
-    final afterMentionEnd = text.substring(_mentionStartIndex + 1 + _mentionQuery.length);
-    final newText = '$before@$displayName $afterMentionEnd';
-
-    _textController.value = TextEditingValue(
-      text: newText,
-      selection: TextSelection.collapsed(
-        offset: before.length + 1 + displayName.length + 1,
-      ),
-    );
-
-    setState(() {
-      _showMentionSuggestions = false;
-      _mentionQuery = '';
-      _mentionStartIndex = -1;
-      _mentionSuggestions = [];
-    });
-    _removeMentionOverlay();
-  }
-
-  List<String> _extractMentionedUserIds(String text) {
-    if (text.isEmpty || _allMembers.isEmpty) return [];
-
-    final Set<String> mentionedIds = {};
-    
-    // Sort members by display name length descending to match longer names first
-    final sortedMembers = List<Map<String, dynamic>>.from(_allMembers)
-      ..sort((a, b) {
-        final aName = _getMemberDisplayName(a);
-        final bName = _getMemberDisplayName(b);
-        return bName.length.compareTo(aName.length);
-      });
-
-    // Check for occurrences of "@DisplayName" in the text
-    for (final member in sortedMembers) {
-      final name = _getMemberDisplayName(member);
-      if (name.isEmpty) continue;
-      
-      final id = member['id']?.toString() ?? '';
-      if (id.isEmpty) continue;
-
-      final escapedName = RegExp.escape(name);
-      final regex = RegExp('@$escapedName\\b', caseSensitive: false);
-      
-      if (regex.hasMatch(text)) {
-        mentionedIds.add(id);
-      }
-    }
-
-    return mentionedIds.toList();
-  }
-
-  String _getMemberDisplayName(Map<String, dynamic> member) {
-    for (final k in ['display_name', 'displayName', 'name', 'full_name', 'fullName']) {
-      final v = member[k]?.toString().trim();
-      if (v != null && v.isNotEmpty) return v;
-    }
-    final fn = (member['first_name'] ?? member['firstName'] ?? '').toString().trim();
-    final ln = (member['last_name'] ?? member['lastName'] ?? '').toString().trim();
-    return '$fn $ln'.trim().isNotEmpty ? '$fn $ln'.trim() : 'Unknown';
-  }
-
-
-
   void _onTextChanged() {
     final text = _textController.text;
-    final selection = _textController.selection;
-
-    // --- @mention detection ---
-    if (selection.isValid && selection.isCollapsed) {
-      final cursorPos = selection.baseOffset;
-      final textBeforeCursor = text.substring(0, cursorPos);
-
-      // Find the last @ before cursor that starts a mention
-      final atIdx = textBeforeCursor.lastIndexOf('@');
-      if (atIdx >= 0) {
-        final afterAt = textBeforeCursor.substring(atIdx + 1);
-        // Valid mention query: no spaces, max 50 chars
-        if (!afterAt.contains(' ') && afterAt.length <= 50) {
-          final query = afterAt.toLowerCase();
-          final filtered = _allMembers.where((m) {
-            final name = _getMemberDisplayName(m).toLowerCase();
-            return name.contains(query);
-          }).take(8).toList();
-
-          if (filtered.isNotEmpty || query.isEmpty) {
-            setState(() {
-              _showMentionSuggestions = true;
-              _mentionQuery = afterAt;
-              _mentionStartIndex = atIdx;
-              _mentionSuggestions = filtered;
-            });
-            _showMentionOverlay();
-          } else {
-            setState(() {
-              _showMentionSuggestions = false;
-              _mentionSuggestions = [];
-            });
-            _removeMentionOverlay();
-          }
-        } else {
-          if (_showMentionSuggestions) {
-            setState(() => _showMentionSuggestions = false);
-            _removeMentionOverlay();
-          }
-        }
-      } else {
-        if (_showMentionSuggestions) {
-          setState(() => _showMentionSuggestions = false);
-          _removeMentionOverlay();
-        }
-      }
-    } else {
-      if (_showMentionSuggestions) {
-        setState(() => _showMentionSuggestions = false);
-        _removeMentionOverlay();
-      }
-    }
-    // --- end @mention detection ---
-
     final url = LinkMetadataRetriever.extractFirstUrl(text);
 
     if (url == null) {
@@ -493,7 +314,6 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
             _linkPreview = null;
             _uploadedFileId =
                 null; // Reset uploaded file ID when new media is selected
-            _clearExistingMedia = true;
           });
         }
       }
@@ -655,7 +475,6 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
           _linkPreview = null;
           _uploadedFileId =
               null; // Reset uploaded file ID when new media is selected
-          _clearExistingMedia = true;
         });
       }
     } catch (e) {
@@ -807,8 +626,6 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
         return;
       }
 
-      final mentionedIds = _extractMentionedUserIds(contentText);
-
       // Prepare request body for post creation
       // API format: content_text, media array with id and type
       // Note: content_text is always included (even if empty), and media is added when image/video is attached
@@ -817,7 +634,6 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
             ? '\u200B'
             : contentText, // Send a zero-width space if empty to bypass backend validation
         'visibility': 'public', // Default visibility
-        'is_mention': mentionedIds,
       };
 
       // Build media array if image or video is selected
@@ -844,14 +660,10 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
         requestBody['media'] = [
           {'id': _uploadedFileId, 'type': mediaType},
         ];
-      } else if (widget.post != null) {
-        if (_clearExistingMedia) {
-          requestBody['media'] = [];
-        }
       }
 
       // Debug: Print what we're sending
-      debugPrint('=== POST CREATION/EDIT DEBUG ===');
+      debugPrint('=== POST CREATION DEBUG ===');
       debugPrint('Text field value: "$contentText"');
       debugPrint('Content length: ${contentText.length}');
       debugPrint('Has image: ${_selectedImage != null}');
@@ -859,18 +671,12 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
       debugPrint('Uploaded file ID: $_uploadedFileId');
       debugPrint('Full request body: $requestBody');
 
-      // Create/Update post via API endpoint
-      final response = widget.post != null
-          ? await _apiService.put(
-              '/posts/${widget.post!.id}',
-              body: requestBody,
-              requiresAuth: true,
-            )
-          : await _apiService.post(
-              '/posts',
-              body: requestBody,
-              requiresAuth: true,
-            );
+      // Create post via API endpoint
+      final response = await _apiService.post(
+        '/posts',
+        body: requestBody,
+        requiresAuth: true,
+      );
 
       // Debug: Print response
       debugPrint('Response status: ${response.statusCode}');
@@ -903,33 +709,28 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
         }
 
         if (response.statusCode == 200 || response.statusCode == 201) {
-          // Post created/updated successfully
+          // Post created successfully
           setState(() {
             _isLoading = false;
           });
 
-          Navigator.pop(context, true);
+          Navigator.pop(context);
 
           // Refresh the posts feed
           context.read<PostFeedBloc>().add(const RefreshPostsEvent());
 
-          // Log post creation/update success event
+          // Log post creation success event
           FirebaseAnalyticsService.logEvent(
-            name: widget.post != null ? 'edit_post_success' : 'create_post_success',
-            parameters: {
-              'uploaded_file_id': _uploadedFileId ?? '',
-              if (widget.post != null) 'post_id': widget.post!.id,
-            },
+            name: 'create_post_success',
+            parameters: {'uploaded_file_id': _uploadedFileId ?? ''},
           );
 
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(
-                widget.post != null
-                    ? 'Post Updated Successfully!'
-                    : (_uploadedFileId != null
-                        ? 'Post Created Successfully With Media!'
-                        : 'Post Created Successfully!'),
+                _uploadedFileId != null
+                    ? 'Post Created Successfully With Media!'
+                    : 'Post Created Successfully!',
               ),
               backgroundColor: Colors.green,
             ),
@@ -1032,19 +833,11 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
         : (screenWidth * 0.75).clamp(220, 380);
 
     return FormDiscardBarrier(
-      hasUnsavedChanges: () {
-        if (widget.post != null) {
-          final textChanged =
-              _textController.text.trim() != widget.post!.content.trim();
-          final mediaChanged =
-              _selectedImage != null || _selectedVideo != null || _clearExistingMedia;
-          return textChanged || mediaChanged;
-        }
-        return _textController.text.trim().isNotEmpty ||
-            _selectedImage != null ||
-            _selectedVideo != null ||
-            _linkPreview != null;
-      },
+      hasUnsavedChanges: () =>
+          _textController.text.trim().isNotEmpty ||
+          _selectedImage != null ||
+          _selectedVideo != null ||
+          _linkPreview != null,
       child: Scaffold(
         backgroundColor: const Color(0xFFF8F9FA),
         appBar: SharedAppBar(
@@ -1060,7 +853,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
             onPressed: () => Navigator.maybePop(context),
           ),
           title: Text(
-            widget.post != null ? 'Edit Post' : 'Create Post',
+            'Create Post',
             style: AppTypography.appBarTitle.bold.withColor(
               const Color(0xFF1A1A1A),
             ),
@@ -1125,7 +918,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                             ),
                           )
                         : Text(
-                            widget.post != null ? 'Save' : 'Publish',
+                            'Publish',
                             style: AppTypography.button.bold.withColor(
                               Colors.white,
                             ),
@@ -1149,9 +942,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                     ),
                     const SizedBox(height: 20),
                     Text(
-                      widget.post != null
-                          ? 'Updating your post...'
-                          : 'Publishing your post...',
+                      'Publishing your post...',
                       style: AppTypography.body.withColor(Colors.grey.shade600),
                     ),
                   ],
@@ -1282,9 +1073,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                         SizedBox(height: scaleFor(12)),
 
                         // Text input card
-                        CompositedTransformTarget(
-                          link: _mentionLayerLink,
-                          child: Container(
+                        Container(
                           margin: EdgeInsets.symmetric(
                             horizontal: scaleFor(16),
                           ),
@@ -1302,12 +1091,11 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                           padding: EdgeInsets.all(scaleFor(20)),
                           child: TextField(
                             controller: _textController,
-                            focusNode: _descriptionFocusNode,
                             maxLines: null,
                             minLines: 1,
                             textInputAction: TextInputAction.newline,
                             decoration: InputDecoration(
-                              hintText: "What's on your mind? Use @ to mention someone",
+                              hintText: "What's on your mind?",
                               border: InputBorder.none,
                               hintStyle: AppTypography.inputHint.withColor(
                                 Colors.grey.shade400,
@@ -1318,162 +1106,8 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                             ),
                           ),
                         ),
-                        ),
 
                         SizedBox(height: scaleFor(12)),
-
-                        // Network Image Preview (if editing and not cleared/overridden)
-                        if (_selectedImage == null &&
-                            _selectedVideo == null &&
-                            widget.post != null &&
-                            !_clearExistingMedia &&
-                            widget.post!.imageUrl != null)
-                          Container(
-                            margin: EdgeInsets.symmetric(
-                              horizontal: scaleFor(16),
-                              vertical: scaleFor(8),
-                            ),
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(scaleFor(24)),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: Colors.black.withValues(alpha: 0.08),
-                                  blurRadius: 24,
-                                  offset: const Offset(0, 8),
-                                ),
-                              ],
-                            ),
-                            child: ClipRRect(
-                              borderRadius: BorderRadius.circular(scaleFor(24)),
-                              child: Stack(
-                                children: [
-                                  Image.network(
-                                    widget.post!.imageUrl!,
-                                    width: double.infinity,
-                                    height: mediaPreviewHeight,
-                                    fit: BoxFit.cover,
-                                  ),
-                                  Positioned(
-                                    top: scaleFor(16),
-                                    right: scaleFor(16),
-                                    child: Material(
-                                      color: Colors.transparent,
-                                      child: InkWell(
-                                        onTap: () {
-                                          setState(() {
-                                            _clearExistingMedia = true;
-                                          });
-                                        },
-                                        borderRadius: BorderRadius.circular(
-                                          scaleFor(20),
-                                        ),
-                                        child: Container(
-                                          padding: EdgeInsets.all(scaleFor(10)),
-                                          decoration: BoxDecoration(
-                                            color: Colors.black.withValues(
-                                              alpha: 0.6,
-                                            ),
-                                            shape: BoxShape.circle,
-                                            border: Border.all(
-                                              color: Colors.white.withValues(
-                                                alpha: 0.3,
-                                              ),
-                                              width: 1.5,
-                                            ),
-                                          ),
-                                          child: Icon(
-                                            Icons.close_rounded,
-                                            color: Colors.white,
-                                            size: scaleFor(20),
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-
-                        // Network Video Preview (if editing and not cleared/overridden)
-                        if (_selectedImage == null &&
-                            _selectedVideo == null &&
-                            widget.post != null &&
-                            !_clearExistingMedia &&
-                            widget.post!.videoUrl != null)
-                          Container(
-                            margin: EdgeInsets.symmetric(
-                              horizontal: scaleFor(16),
-                              vertical: scaleFor(8),
-                            ),
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(scaleFor(24)),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: Colors.black.withValues(alpha: 0.08),
-                                  blurRadius: 24,
-                                  offset: const Offset(0, 8),
-                                ),
-                              ],
-                            ),
-                            child: ClipRRect(
-                              borderRadius: BorderRadius.circular(scaleFor(24)),
-                              child: Stack(
-                                children: [
-                                  SizedBox(
-                                    width: double.infinity,
-                                    height: mediaPreviewHeight,
-                                    child: OptimizedVideoPlayer(
-                                      videoUrl: widget.post!.videoUrl!,
-                                      aspectRatio: widget.post!.aspectRatio,
-                                      autoPlay: false,
-                                      loop: true,
-                                      startMuted: true,
-                                    ),
-                                  ),
-                                  Positioned(
-                                    top: scaleFor(16),
-                                    right: scaleFor(16),
-                                    child: Material(
-                                      color: Colors.transparent,
-                                      child: InkWell(
-                                        onTap: () {
-                                          setState(() {
-                                            _clearExistingMedia = true;
-                                          });
-                                        },
-                                        borderRadius: BorderRadius.circular(
-                                          scaleFor(20),
-                                        ),
-                                        child: Container(
-                                          padding: EdgeInsets.all(scaleFor(10)),
-                                          decoration: BoxDecoration(
-                                            color: Colors.black.withValues(
-                                              alpha: 0.6,
-                                            ),
-                                            shape: BoxShape.circle,
-                                            border: Border.all(
-                                              color: Colors.white.withValues(
-                                                alpha: 0.3,
-                                              ),
-                                              width: 1.5,
-                                            ),
-                                          ),
-                                          child: Icon(
-                                            Icons.close_rounded,
-                                            color: Colors.white,
-                                            size: scaleFor(20),
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
 
                         // Media preview
                         if (_selectedImage != null)
@@ -2250,332 +1884,6 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                     ),
                   ],
                 ),
-        ),
-      ),
-    );
-  }
-  
-}
-
-// ---------------------------------------------------------------------------
-// @Mention Suggestions Overlay Widget
-// ---------------------------------------------------------------------------
-class _MentionSuggestionsOverlay extends StatefulWidget {
-  final LayerLink layerLink;
-  final List<Map<String, dynamic>> suggestions;
-  final bool isLoading;
-  final void Function(Map<String, dynamic> member) onSelect;
-
-  const _MentionSuggestionsOverlay({
-    required this.layerLink,
-    required this.suggestions,
-    required this.isLoading,
-    required this.onSelect,
-  });
-
-  @override
-  State<_MentionSuggestionsOverlay> createState() =>
-      _MentionSuggestionsOverlayState();
-}
-
-class _MentionSuggestionsOverlayState
-    extends State<_MentionSuggestionsOverlay>
-    with SingleTickerProviderStateMixin {
-  late AnimationController _animController;
-  late Animation<double> _fadeAnim;
-  late Animation<Offset> _slideAnim;
-
-  @override
-  void initState() {
-    super.initState();
-    _animController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 200),
-    );
-    _fadeAnim = CurvedAnimation(parent: _animController, curve: Curves.easeOut);
-    _slideAnim = Tween<Offset>(
-      begin: const Offset(0, -0.05),
-      end: Offset.zero,
-    ).animate(CurvedAnimation(parent: _animController, curve: Curves.easeOut));
-    _animController.forward();
-  }
-
-  @override
-  void dispose() {
-    _animController.dispose();
-    super.dispose();
-  }
-
-  String _getDisplayName(Map<String, dynamic> member) {
-    for (final k in ['display_name', 'displayName', 'name', 'full_name', 'fullName']) {
-      final v = member[k]?.toString().trim();
-      if (v != null && v.isNotEmpty) return v;
-    }
-    final fn = (member['first_name'] ?? member['firstName'] ?? '').toString().trim();
-    final ln = (member['last_name'] ?? member['lastName'] ?? '').toString().trim();
-    return '$fn $ln'.trim().isNotEmpty ? '$fn $ln'.trim() : 'Unknown';
-  }
-
-  String? _getAvatar(Map<String, dynamic> member) {
-    final direct = member['avatar']?.toString() ??
-        member['profile_pic']?.toString() ??
-        member['image_url']?.toString() ??
-        member['profile_photo_url']?.toString();
-    if (direct != null && direct.startsWith('http')) return direct;
-    final photo = member['profile_photo'];
-    if (photo is Map) {
-      final url = photo['url']?.toString();
-      if (url != null && url.startsWith('http')) return url;
-    }
-    return null;
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Positioned(
-      width: 300,
-      child: CompositedTransformFollower(
-        link: widget.layerLink,
-        showWhenUnlinked: false,
-        offset: const Offset(16, 8),
-        targetAnchor: Alignment.bottomLeft,
-        followerAnchor: Alignment.topLeft,
-        child: FadeTransition(
-          opacity: _fadeAnim,
-          child: SlideTransition(
-            position: _slideAnim,
-            child: Material(
-              color: Colors.transparent,
-              child: Container(
-                constraints: const BoxConstraints(maxHeight: 280),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(16),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.12),
-                      blurRadius: 24,
-                      offset: const Offset(0, 8),
-                    ),
-                    BoxShadow(
-                      color: AppColor.buttonbackgroundcolor.withValues(alpha: 0.06),
-                      blurRadius: 12,
-                      offset: const Offset(0, 2),
-                    ),
-                  ],
-                  border: Border.all(
-                    color: Colors.grey.shade100,
-                    width: 1.5,
-                  ),
-                ),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(16),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      // Header
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 10,
-                        ),
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            colors: [
-                              AppColor.buttonbackgroundcolor.withValues(alpha: 0.06),
-                              AppColor.buttonbackgroundcolor.withValues(alpha: 0.02),
-                            ],
-                          ),
-                          border: Border(
-                            bottom: BorderSide(
-                              color: Colors.grey.shade100,
-                              width: 1,
-                            ),
-                          ),
-                        ),
-                        child: Row(
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.all(5),
-                              decoration: BoxDecoration(
-                                color: AppColor.buttonbackgroundcolor
-                                    .withValues(alpha: 0.1),
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                              child: Icon(
-                                Icons.alternate_email_rounded,
-                                color: AppColor.buttonbackgroundcolor,
-                                size: 14,
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Text(
-                              'Mention a member',
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                                color: AppColor.buttonbackgroundcolor,
-                                letterSpacing: 0.2,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-
-                      // Content
-                      if (widget.isLoading && widget.suggestions.isEmpty)
-                        Padding(
-                          padding: const EdgeInsets.all(20),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              SizedBox(
-                                width: 16,
-                                height: 16,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  valueColor: AlwaysStoppedAnimation<Color>(
-                                    AppColor.buttonbackgroundcolor,
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(width: 10),
-                              Text(
-                                'Loading members...',
-                                style: TextStyle(
-                                  fontSize: 13,
-                                  color: Colors.grey.shade500,
-                                ),
-                              ),
-                            ],
-                          ),
-                        )
-                      else if (widget.suggestions.isEmpty)
-                        Padding(
-                          padding: const EdgeInsets.all(20),
-                          child: Text(
-                            'No members found',
-                            style: TextStyle(
-                              fontSize: 13,
-                              color: Colors.grey.shade400,
-                            ),
-                          ),
-                        )
-                      else
-                        Flexible(
-                          child: ListView.separated(
-                            shrinkWrap: true,
-                            padding: const EdgeInsets.symmetric(vertical: 6),
-                            itemCount: widget.suggestions.length,
-                            separatorBuilder: (_, _) => Divider(
-                              height: 1,
-                              thickness: 1,
-                              color: Colors.grey.shade50,
-                              indent: 56,
-                              endIndent: 16,
-                            ),
-                            itemBuilder: (context, index) {
-                              final member = widget.suggestions[index];
-                              final name = _getDisplayName(member);
-                              final avatarUrl = _getAvatar(member);
-                              final initial =
-                                  name.isNotEmpty ? name[0].toUpperCase() : '?';
-
-                              return InkWell(
-                                onTap: () => widget.onSelect(member),
-                                child: Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 12,
-                                    vertical: 8,
-                                  ),
-                                  child: Row(
-                                    children: [
-                                      // Avatar
-                                      Container(
-                                        width: 36,
-                                        height: 36,
-                                        decoration: BoxDecoration(
-                                          shape: BoxShape.circle,
-                                          gradient: avatarUrl == null
-                                              ? LinearGradient(
-                                                  colors: [
-                                                    AppColor.buttonbackgroundcolor,
-                                                    AppColor.buttonbackgroundcolor
-                                                        .withValues(alpha: 0.7),
-                                                  ],
-                                                )
-                                              : null,
-                                          image: avatarUrl != null
-                                              ? DecorationImage(
-                                                  image: NetworkImage(avatarUrl),
-                                                  fit: BoxFit.cover,
-                                                  onError: (_, _) {},
-                                                )
-                                              : null,
-                                        ),
-                                        child: avatarUrl == null
-                                            ? Center(
-                                                child: Text(
-                                                  initial,
-                                                  style: const TextStyle(
-                                                    color: Colors.white,
-                                                    fontSize: 14,
-                                                    fontWeight: FontWeight.w700,
-                                                  ),
-                                                ),
-                                              )
-                                            : null,
-                                      ),
-                                      const SizedBox(width: 10),
-                                      // Name + @handle
-                                      Expanded(
-                                        child: Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          mainAxisSize: MainAxisSize.min,
-                                          children: [
-                                            Text(
-                                              name,
-                                              style: const TextStyle(
-                                                fontSize: 13,
-                                                fontWeight: FontWeight.w600,
-                                                color: Color(0xFF1A1A1A),
-                                              ),
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                            ),
-                                            Text(
-                                              '@${name.replaceAll(' ', '').toLowerCase()}',
-                                              style: TextStyle(
-                                                fontSize: 11,
-                                                color: AppColor.buttonbackgroundcolor
-                                                    .withValues(alpha: 0.7),
-                                              ),
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                      // Tap hint
-                                      Icon(
-                                        Icons.add_circle_outline_rounded,
-                                        size: 16,
-                                        color: Colors.grey.shade300,
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              );
-                            },
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
         ),
       ),
     );

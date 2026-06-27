@@ -2,9 +2,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:unity/bloc/auth/auth_bloc.dart';
 import 'package:unity/bloc/auth/auth_event.dart';
-import 'package:unity/bloc/chat_list/chat_list_bloc.dart';
-import 'package:unity/services/chat_service.dart';
-import 'package:unity/services/chat_cache_service.dart';
 import 'package:unity/bloc/coin/coin_bloc.dart';
 import 'package:unity/bloc/coin/coin_event.dart';
 import 'package:unity/features/feedback/data/datasources/feedback_remote_data_source.dart';
@@ -32,7 +29,11 @@ import 'package:unity/features/profile/domain/usecases/update_online_status_usec
 import 'package:unity/services/auth_api_service.dart';
 import 'package:unity/services/storage_service.dart';
 import 'package:unity/services/api_service.dart';
+import 'package:unity/services/chat_cache_service.dart';
+import 'package:unity/services/chat_service.dart';
 import 'package:unity/services/connection_service.dart';
+
+import 'package:unity/bloc/chat_list/chat_list_bloc.dart';
 
 import 'package:unity/features/requirements/data/datasources/requirement_remote_data_source.dart';
 import 'package:unity/features/requirements/data/repositories_impl/requirement_repository_impl.dart';
@@ -184,7 +185,13 @@ List<BlocProvider> get appBlocProviders => [
   BlocProvider<PostFeedBloc>(
     create: (context) => PostFeedBloc()..add(const FetchPostsEvent(page: 1)),
   ),
-
+  BlocProvider<ChatListBloc>(
+    create: (context) => ChatListBloc(
+      chatService: ChatService(),
+      connectionService: ConnectionService(),
+      cacheService: ChatCacheService(),
+    ),
+  ),
   BlocProvider<RequirementBloc>(
     create: (context) {
       final apiService = ApiService();
@@ -407,12 +414,5 @@ List<BlocProvider> get appBlocProviders => [
         uploadTestimonialMediaUseCase: UploadTestimonialMediaUseCase(repository),
       );
     },
-  ),
-  BlocProvider<ChatListBloc>(
-    create: (context) => ChatListBloc(
-      chatService: ChatService(),
-      connectionService: ConnectionService(),
-      cacheService: ChatCacheService(),
-    ),
   ),
 ];

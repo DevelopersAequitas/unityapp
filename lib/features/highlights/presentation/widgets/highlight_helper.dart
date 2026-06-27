@@ -10,6 +10,7 @@ import 'package:unity/bloc/coin/coin_event.dart';
 import 'package:unity/features/profile/domain/entities/profile_entity.dart';
 import 'package:unity/screen/my_network_screen.dart';
 import 'package:unity/features/impact/presentation/screens/gratitude_script_screen.dart';
+import 'package:unity/screen/chat_list_screen.dart';
 import 'package:unity/features/requirements/presentation/screens/incompleted_requirements_screen.dart';
 import 'package:unity/features/collaborations/presentation/screens/incompleted_collaborations_screen.dart';
 import 'package:unity/screen/referrals_screen.dart';
@@ -39,10 +40,6 @@ import 'package:unity/features/support/presentation/screens/submit_ticket_screen
 import 'package:unity/utils/app_sharing_utils.dart';
 import 'package:unity/utils/dialog_utils.dart';
 import 'package:unity/features/peers/presentation/screens/events_screen.dart';
-import 'package:unity/features/highlights/presentation/screens/leadership_certification_screen.dart';
-import 'package:unity/features/highlights/presentation/screens/entrepreneur_certification_screen.dart';
-import 'package:unity/features/highlights/presentation/screens/become_a_speaker_screen.dart';
-import 'package:unity/features/highlights/presentation/screens/become_a_mentor_screen.dart';
 
 class GridItemDefinition {
   final IconData icon;
@@ -133,7 +130,20 @@ class HighlightHelper {
             title: 'Gratitude Script',
             onTap: () => navigate(const GratitudeScriptScreen()),
           ),
-
+          GridItemDefinition(
+            icon: Icons.forum_rounded,
+            title: 'Circle chat',
+            onTap: () async {
+              await AccessControlService.refreshFromServerIfPossible();
+              if (AccessControlService.isFreePeer) {
+                if (context.mounted) showSubscriptionBottomSheet(context);
+                return;
+              }
+              if (context.mounted) {
+                navigate(const ChatListScreen(initialIndex: 1));
+              }
+            },
+          ),
           GridItemDefinition(
             icon: Icons.assignment_rounded,
             title: 'Open Requirement',
@@ -166,21 +176,7 @@ class HighlightHelper {
           GridItemDefinition(
             icon: Icons.school_rounded,
             title: 'Become a mentor',
-            onTap: () async {
-              await AccessControlService.refreshFromServerIfPossible();
-              if (AccessControlService.isFreePeer) {
-                if (context.mounted) showSubscriptionBottomSheet(context);
-                return;
-              }
-              if (context.mounted) {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => const BecomeAMentorScreen(),
-                  ),
-                );
-              }
-            },
+            onTap: () => launchUrl('https://peersglobal.com/become-a-mentor/'),
           ),
           GridItemDefinition(
             icon: Icons.mic_rounded,
@@ -191,14 +187,7 @@ class HighlightHelper {
                 if (context.mounted) showSubscriptionBottomSheet(context);
                 return;
               }
-              if (context.mounted) {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => const BecomeASpeakerScreen(),
-                  ),
-                );
-              }
+              launchUrl('https://peersglobal.com/become-a-speaker/');
             },
           ),
           GridItemDefinition(
@@ -222,14 +211,7 @@ class HighlightHelper {
                 if (context.mounted) showSubscriptionBottomSheet(context);
                 return;
               }
-              if (context.mounted) {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => const LeadershipCertificationScreen(),
-                  ),
-                );
-              }
+              launchUrl('https://peersglobal.com/leadership-certification/');
             },
           ),
           GridItemDefinition(
@@ -241,14 +223,7 @@ class HighlightHelper {
                 if (context.mounted) showSubscriptionBottomSheet(context);
                 return;
               }
-              if (context.mounted) {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => const EntrepreneurCertificationScreen(),
-                  ),
-                );
-              }
+              launchUrl('https://peersglobal.com/entrepreneur-certification/');
             },
           ),
         ],

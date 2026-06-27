@@ -23,6 +23,7 @@ class MessagesRefreshed extends ChatEvent {
 
 class LoadMoreMessages extends ChatEvent {}
 
+
 class MessageSent extends ChatEvent {
   final String content;
   const MessageSent(this.content);

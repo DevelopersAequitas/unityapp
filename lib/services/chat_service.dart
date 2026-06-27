@@ -5,7 +5,6 @@ import 'package:http/http.dart' as http;
 import 'package:unity/models/chat_models.dart';
 import 'package:unity/services/api_service.dart';
 import 'package:unity/services/auth_storage.dart';
-import 'package:http_parser/http_parser.dart';
 
 /// ChatService - wraps PeersUnity chat endpoints.
 ///
@@ -203,11 +202,16 @@ class ChatService {
     throw Exception('Failed to send message: $msg');
   }
 
-  /// Send a message with optional attachments (images/videos/files).
+  /// Send a message with optional attachments (images/videos).
   ///
   /// POST /chats/{chatId}/messages (multipart/form-data)
   /// - content: optional text message
   /// - files[]: array of files to attach
+  ///
+  /// Supports:
+  /// - Only text message (content only)
+  /// - Only files (files[] only)
+  /// - Both text and files
   Future<ChatMessage> sendMessageWithAttachments(
     String chatId, {
     String? content,
@@ -249,7 +253,7 @@ class ChatService {
           'files[]',
           file.path,
           filename: fileName,
-          contentType: mimeType != null ? MediaType.parse(mimeType) : null,
+          contentType: mimeType != null ? http.MediaType.parse(mimeType) : null,
         ),
       );
     }
@@ -368,12 +372,14 @@ class ChatService {
         requiresAuth: true,
       );
 
-      // Best-effort only
+      // Best-effort only: backend returns JSON with `is_typing: true`,
+      // but the UI doesn't need the value – we just fire-and-forget.
       if (response.statusCode != 200 && response.statusCode != 201) {
-        // Ignore non‑success
+        // Ignore non‑success; typing indicator is non‑critical.
       }
     } catch (_) {
-      // Ignore errors here
+      // Typing indicator should never break the chat UI,
+      // so we intentionally ignore errors here.
     }
   }
 
@@ -387,32 +393,25 @@ class ChatService {
         requiresAuth: true,
       );
 
-      // Best-effort only
+      // Backend returns `is_typing: false`; UI does not need this value.
       if (response.statusCode != 200 && response.statusCode != 201) {
-        // Ignore non‑success
+        // Ignore non‑success; typing indicator is non‑critical.
       }
     } catch (_) {
-      // Ignore errors here
+      // Ignore errors to keep UX smooth.
     }
   }
 
   /// Delete a message only for the current user (removes from your view).
   ///
-  /// Try POST first since custom actions are POST, fallback to DELETE.
+  /// POST /messages/{messageId}/delete-for-me
   Future<void> deleteMessageForMe(String messageId) async {
-    var response = await _apiService.post(
+    final response = await _apiService.post(
       '/messages/$messageId/delete-for-me',
       requiresAuth: true,
     );
 
-    if (response.statusCode == 405) {
-      response = await _apiService.delete(
-        '/messages/$messageId/delete-for-me',
-        requiresAuth: true,
-      );
-    }
-
-    if (response.statusCode != 200 && response.statusCode != 201 && response.statusCode != 204) {
+    if (response.statusCode != 200 && response.statusCode != 201) {
       final msg = _apiService.extractErrorMessage(response);
       throw Exception('Failed to delete message for you: $msg');
     }
@@ -420,372 +419,16 @@ class ChatService {
 
   /// Delete a message for everyone in the chat (like WhatsApp "Delete for everyone").
   ///
-  /// Try POST first since custom actions are POST, fallback to DELETE.
+  /// POST /messages/{messageId}/delete-for-everyone
   Future<void> deleteMessageForEveryone(String messageId) async {
-    var response = await _apiService.post(
+    final response = await _apiService.post(
       '/messages/$messageId/delete-for-everyone',
       requiresAuth: true,
     );
 
-    if (response.statusCode == 405) {
-      response = await _apiService.delete(
-        '/messages/$messageId/delete-for-everyone',
-        requiresAuth: true,
-      );
-    }
-
-    if (response.statusCode != 200 && response.statusCode != 201 && response.statusCode != 204) {
+    if (response.statusCode != 200 && response.statusCode != 201) {
       final msg = _apiService.extractErrorMessage(response);
       throw Exception('Failed to delete message for everyone: $msg');
     }
   }
-
-  /// Fetch circle messages.
-  ///
-  /// GET /circles/{circleId}/chat/messages
-  Future<List<ChatMessage>> getCircleMessages(
-    String circleId, {
-    int page = 1,
-    int perPage = 50,
-  }) async {
-    final response = await _apiService.get(
-      '/circles/$circleId/chat/messages?page=$page&per_page=$perPage',
-      requiresAuth: true,
-    );
-
-    if (response.statusCode == 200 || response.statusCode == 201) {
-      final data = jsonDecode(response.body);
-      dynamic container = data;
-      if (container is Map<String, dynamic> && container['data'] != null) {
-        container = container['data'];
-      }
-
-      List<dynamic> items;
-      if (container is List) {
-        items = container;
-      } else if (container is Map<String, dynamic>) {
-        items =
-            (container['messages'] as List<dynamic>?) ??
-            (container['items'] as List<dynamic>?) ??
-            (container['data'] as List<dynamic>?) ??
-            const [];
-      } else {
-        items = const [];
-      }
-
-      return items
-          .whereType<Map<String, dynamic>>()
-          .map(ChatMessage.fromJson)
-          .toList();
-    }
-
-    final msg = _apiService.extractErrorMessage(response);
-    throw Exception('Failed to load circle messages: $msg');
-  }
-
-  /// Send a message in a circle (text only).
-  ///
-  /// POST /circles/{circleId}/chat/messages
-  Future<ChatMessage> sendCircleMessage(String circleId, String content) async {
-    final response = await _apiService.post(
-      '/circles/$circleId/chat/messages',
-      body: {
-        'content': content,
-        'message_text': content,
-      },
-      requiresAuth: true,
-    );
-
-    if (response.statusCode == 200 || response.statusCode == 201) {
-      final data = jsonDecode(response.body);
-      final msgJson = (data is Map<String, dynamic>) ? data['data'] : null;
-      if (msgJson is Map<String, dynamic>) {
-        return ChatMessage.fromJson(msgJson);
-      }
-      throw Exception('Invalid send circle message response format');
-    }
-
-    final msg = _apiService.extractErrorMessage(response);
-    throw Exception('Failed to send circle message: $msg');
-  }
-
-  /// Send a circle message with optional attachments (images/videos/files).
-  ///
-  /// POST /circles/{circleId}/chat/messages (multipart/form-data)
-  /// - message_text: optional text message
-  /// - attachment: single file to attach
-  Future<ChatMessage> sendCircleMessageWithAttachments(
-    String circleId, {
-    String? content,
-    List<File>? files,
-  }) async {
-    // If no files, use the simple text-only method
-    if (files == null || files.isEmpty) {
-      if (content == null || content.trim().isEmpty) {
-        throw Exception('Circle message must have content or attachments');
-      }
-      return sendCircleMessage(circleId, content);
-    }
-
-    final token = await _authStorage.getToken();
-    if (token == null || token.isEmpty) {
-      throw Exception('Not authenticated');
-    }
-
-    final uri = Uri.parse('${ApiService.baseUrl}/circles/$circleId/chat/messages');
-    final request = http.MultipartRequest('POST', uri);
-
-    // Add authorization header
-    request.headers['Authorization'] = 'Bearer $token';
-    request.headers['Accept'] = 'application/json';
-
-    // Add content/message_text if provided
-    if (content != null && content.trim().isNotEmpty) {
-      request.fields['content'] = content.trim();
-      request.fields['message_text'] = content.trim();
-    }
-
-    // Add file under 'attachment' key as required by the API
-    final file = files.first;
-    final fileName = file.path.split('/').last.split('\\').last;
-    final mimeType = _getMimeType(fileName);
-
-    request.files.add(
-      await http.MultipartFile.fromPath(
-        'attachment',
-        file.path,
-        filename: fileName,
-        contentType: mimeType != null ? MediaType.parse(mimeType) : null,
-      ),
-    );
-
-    try {
-      final streamedResponse = await request.send();
-      final response = await http.Response.fromStream(streamedResponse);
-
-      if (response.statusCode == 200 || response.statusCode == 201) {
-        final data = jsonDecode(response.body);
-        final msgJson = (data is Map<String, dynamic>) ? data['data'] : null;
-        if (msgJson is Map<String, dynamic>) {
-          return ChatMessage.fromJson(msgJson);
-        }
-        throw Exception('Invalid send circle message response format');
-      }
-
-      final errorBody = jsonDecode(response.body);
-      final errorMsg = errorBody['message'] ?? 'Failed to send circle message';
-      throw Exception(errorMsg);
-    } catch (e) {
-      if (e is Exception) rethrow;
-      throw Exception('Failed to send circle message: $e');
-    }
-  }
-
-  /// Delete a circle message.
-  ///
-  /// DELETE /circles/{circleId}/chat/messages/{messageId}
-  Future<void> deleteCircleMessage(String circleId, String messageId) async {
-    final response = await _apiService.delete(
-      '/circles/$circleId/chat/messages/$messageId',
-      requiresAuth: true,
-    );
-
-    if (response.statusCode != 200 &&
-        response.statusCode != 201 &&
-        response.statusCode != 204) {
-      final msg = _apiService.extractErrorMessage(response);
-      throw Exception('Failed to delete circle message: $msg');
-    }
-  }
-
-  /// Fetch circle leadership messages.
-  ///
-  /// GET /circles/{circleId}/leadership-chat/messages
-  Future<List<ChatMessage>> getCircleLeadershipMessages(
-    String circleId, {
-    int page = 1,
-    int perPage = 50,
-  }) async {
-    final response = await _apiService.get(
-      '/circles/$circleId/leadership-chat/messages?page=$page&per_page=$perPage',
-      requiresAuth: true,
-    );
-
-    if (response.statusCode == 200 || response.statusCode == 201) {
-      final data = jsonDecode(response.body);
-      dynamic container = data;
-      if (container is Map<String, dynamic> && container['data'] != null) {
-        container = container['data'];
-      }
-
-      List<dynamic> items;
-      if (container is List) {
-        items = container;
-      } else if (container is Map<String, dynamic>) {
-        items =
-            (container['messages'] as List<dynamic>?) ??
-            (container['items'] as List<dynamic>?) ??
-            (container['data'] as List<dynamic>?) ??
-            const [];
-      } else {
-        items = const [];
-      }
-
-      return items
-          .whereType<Map<String, dynamic>>()
-          .map(ChatMessage.fromJson)
-          .toList();
-    }
-
-    final msg = _apiService.extractErrorMessage(response);
-    throw Exception('Failed to load leadership circle messages: $msg');
-  }
-
-  /// Send a message in a circle leadership chat (text only).
-  ///
-  /// POST /circles/{circleId}/leadership-chat/messages
-  Future<ChatMessage> sendCircleLeadershipMessage(String circleId, String content) async {
-    final response = await _apiService.post(
-      '/circles/$circleId/leadership-chat/messages',
-      body: {
-        'content': content,
-        'message_text': content,
-      },
-      requiresAuth: true,
-    );
-
-    if (response.statusCode == 200 || response.statusCode == 201) {
-      final data = jsonDecode(response.body);
-      final msgJson = (data is Map<String, dynamic>) ? data['data'] : null;
-      if (msgJson is Map<String, dynamic>) {
-        return ChatMessage.fromJson(msgJson);
-      }
-      throw Exception('Invalid send circle leadership message response format');
-    }
-
-    final msg = _apiService.extractErrorMessage(response);
-    throw Exception('Failed to send circle leadership message: $msg');
-  }
-
-  /// Send a circle leadership message with optional attachments (images/videos/files).
-  ///
-  /// POST /circles/{circleId}/leadership-chat/messages (multipart/form-data)
-  /// - message_text: optional text message
-  /// - attachment: single file to attach
-  Future<ChatMessage> sendCircleLeadershipMessageWithAttachments(
-    String circleId, {
-    String? content,
-    List<File>? files,
-  }) async {
-    // If no files, use the simple text-only method
-    if (files == null || files.isEmpty) {
-      if (content == null || content.trim().isEmpty) {
-        throw Exception('Circle leadership message must have content or attachments');
-      }
-      return sendCircleLeadershipMessage(circleId, content);
-    }
-
-    final token = await _authStorage.getToken();
-    if (token == null || token.isEmpty) {
-      throw Exception('Not authenticated');
-    }
-
-    final uri = Uri.parse('${ApiService.baseUrl}/circles/$circleId/leadership-chat/messages');
-    final request = http.MultipartRequest('POST', uri);
-
-    // Add authorization header
-    request.headers['Authorization'] = 'Bearer $token';
-    request.headers['Accept'] = 'application/json';
-
-    // Add content/message_text if provided
-    if (content != null && content.trim().isNotEmpty) {
-      request.fields['content'] = content.trim();
-      request.fields['message_text'] = content.trim();
-    }
-
-    // Add file under 'attachment' key as required by the API
-    final file = files.first;
-    final fileName = file.path.split('/').last.split('\\').last;
-    final mimeType = _getMimeType(fileName);
-
-    request.files.add(
-      await http.MultipartFile.fromPath(
-        'attachment',
-        file.path,
-        filename: fileName,
-        contentType: mimeType != null ? MediaType.parse(mimeType) : null,
-      ),
-    );
-
-    try {
-      final streamedResponse = await request.send();
-      final response = await http.Response.fromStream(streamedResponse);
-
-      if (response.statusCode == 200 || response.statusCode == 201) {
-        final data = jsonDecode(response.body);
-        final msgJson = (data is Map<String, dynamic>) ? data['data'] : null;
-        if (msgJson is Map<String, dynamic>) {
-          return ChatMessage.fromJson(msgJson);
-        }
-        throw Exception('Invalid send circle leadership message response format');
-      }
-
-      final errorBody = jsonDecode(response.body);
-      final errorMsg = errorBody['message'] ?? 'Failed to send circle leadership message';
-      throw Exception(errorMsg);
-    } catch (e) {
-      if (e is Exception) rethrow;
-      throw Exception('Failed to send circle leadership message: $e');
-    }
-  }
-
-  /// Delete a circle leadership message for me.
-  ///
-  /// POST/DELETE /circles/{circleId}/leadership-chat/messages/{messageId}/delete-for-me
-  Future<void> deleteCircleLeadershipMessageForMe(String circleId, String messageId) async {
-    var response = await _apiService.post(
-      '/circles/$circleId/leadership-chat/messages/$messageId/delete-for-me',
-      requiresAuth: true,
-    );
-
-    if (response.statusCode == 405) {
-      response = await _apiService.delete(
-        '/circles/$circleId/leadership-chat/messages/$messageId/delete-for-me',
-        requiresAuth: true,
-      );
-    }
-
-    if (response.statusCode != 200 &&
-        response.statusCode != 201 &&
-        response.statusCode != 204) {
-      final msg = _apiService.extractErrorMessage(response);
-      throw Exception('Failed to delete circle leadership message for you: $msg');
-    }
-  }
-
-  /// Delete a circle leadership message for everyone.
-  ///
-  /// POST/DELETE /circles/{circleId}/leadership-chat/messages/{messageId}/delete-for-everyone
-  Future<void> deleteCircleLeadershipMessageForEveryone(String circleId, String messageId) async {
-    var response = await _apiService.post(
-      '/circles/$circleId/leadership-chat/messages/$messageId/delete-for-everyone',
-      requiresAuth: true,
-    );
-
-    if (response.statusCode == 405) {
-      response = await _apiService.delete(
-        '/circles/$circleId/leadership-chat/messages/$messageId/delete-for-everyone',
-        requiresAuth: true,
-      );
-    }
-
-    if (response.statusCode != 200 &&
-        response.statusCode != 201 &&
-        response.statusCode != 204) {
-      final msg = _apiService.extractErrorMessage(response);
-      throw Exception('Failed to delete circle leadership message for everyone: $msg');
-    }
-  }
 }
-
-

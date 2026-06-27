@@ -38,7 +38,14 @@ class _ForceUpdateScreenState extends State<ForceUpdateScreen> {
             // Background with home tab gradient
             Container(
               decoration: const BoxDecoration(
-                gradient: AppColor.screenGradient,
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    Color(0xFFDDE4FF), // Light indigo
+                    Color(0xFFFFF1F1), // Light rose
+                  ],
+                ),
               ),
             ),
 

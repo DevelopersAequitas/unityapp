@@ -7,6 +7,8 @@ import 'package:unity/features/peers/presentation/bloc/peers_event.dart';
 import 'package:unity/features/peers/presentation/bloc/peers_state.dart';
 import 'package:unity/features/profile/presentation/bloc/profile_bloc.dart';
 import 'package:unity/features/profile/presentation/bloc/profile_event.dart';
+import 'package:unity/screen/chat_screen.dart';
+import 'package:unity/services/chat_service.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/widgets/user_status_avatar.dart';
 import 'package:unity/services/access_control_service.dart';
@@ -167,39 +169,43 @@ class CircleMemberTile extends StatelessWidget {
                       children: [
                         _buildCircularButton(
                           icon: isConnected
-                              ? Icons.check
+                              ? Iconsax.message5
                               : (isPending
                                     ? Iconsax.timer
                                     : Icons.handshake_outlined),
-                          color: isConnected ? Colors.green : const Color(0xFF3B82F6),
-                          bgColor: isConnected ? const Color(0xFFE8F5E9) : const Color(0xFFEFF6FF),
-                          onTap: isPending || isConnected
+                          color: const Color(0xFF3B82F6),
+                          bgColor: const Color(0xFFEFF6FF),
+                          onTap: isPending
                               ? null
                               : () async {
-                                  await AccessControlService.refreshFromServerIfPossible();
-                                  if (AccessControlService.isFreePeer) {
-                                    if (context.mounted) {
-                                      await showSubscriptionBottomSheet(context);
+                                  if (isConnected) {
+                                    _openChat(context, member.id);
+                                  } else {
+                                    await AccessControlService.refreshFromServerIfPossible();
+                                    if (AccessControlService.isFreePeer) {
+                                      if (context.mounted) {
+                                        await showSubscriptionBottomSheet(context);
+                                      }
+                                      return;
                                     }
-                                    return;
-                                  }
-                                  if (!context.mounted) return;
-                                  context.read<ProfileBloc>().add(
-                                    ConnectUserEvent(member.id),
-                                  );
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(
-                                      content: Text(
-                                        'Connection request sent',
+                                    if (!context.mounted) return;
+                                    context.read<ProfileBloc>().add(
+                                      ConnectUserEvent(member.id),
+                                    );
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      const SnackBar(
+                                        content: Text(
+                                          'Connection request sent',
+                                        ),
                                       ),
-                                    ),
-                                  );
-                                  context.read<PeersBloc>().add(
-                                    SyncPeerStatusLocally(
-                                      memberId: member.id,
-                                      status: 'pending',
-                                    ),
-                                  );
+                                    );
+                                    context.read<PeersBloc>().add(
+                                      SyncPeerStatusLocally(
+                                        memberId: member.id,
+                                        status: 'pending',
+                                      ),
+                                    );
+                                  }
                                 },
                         ),
                         const SizedBox(height: 8),
@@ -260,5 +266,22 @@ class CircleMemberTile extends StatelessWidget {
     );
   }
 
-
+  Future<void> _openChat(BuildContext context, String memberId) async {
+    try {
+      final chatService = ChatService();
+      final chat = await chatService.createOrGetChatWithUser(memberId);
+      if (context.mounted) {
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (context) => ChatScreen(chat: chat)),
+        );
+      }
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Error opening chat: $e')));
+      }
+    }
+  }
 }

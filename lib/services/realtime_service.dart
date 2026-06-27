@@ -123,7 +123,6 @@ class RealtimeService {
     return null;
   }
 
-  /// Authorizer used by private channels. Sends the same Bearer token
   /// Initializes the realtime service: ensures connection and subscribes to event popups.
   Future<void> init() async {
     final client = await _ensureConnected();
@@ -132,44 +131,45 @@ class RealtimeService {
   }
 
   /// Subscribes to the public `events` channel for real‑time event pop‑ups.
-///
-/// Incoming payloads are forwarded to `_eventPopupController` so UI code can
-/// listen via `eventPopupStream`.
-Future<void> subscribeToEventPopups() async {
-  final client = await _ensureConnected();
-  if (client == null) return;
+  ///
+  /// Incoming payloads are forwarded to `_eventPopupController` so UI code can
+  /// listen via `eventPopupStream`.
+  Future<void> subscribeToEventPopups() async {
+    final client = await _ensureConnected();
+    if (client == null) return;
 
-  // Prevent double‑subscription.
-  if (_eventsChannel != null) return;
+    // Prevent double‑subscription.
+    if (_eventsChannel != null) return;
 
-  try {
-    // Public channel – no auth required.
-    final channel = client.subscribeToChannel('events');
-    _eventsChannel = channel;
+    try {
+      // Public channel – no auth required.
+      final channel = client.subscribeToChannel('events');
+      _eventsChannel = channel;
 
-    // Bind to the event name used by the backend.
-    channel.bind('event.popup', (String eventName, dynamic data) {
-      try {
-        // Normalise payload to Map<String, dynamic>.
-        Map<String, dynamic> payload;
-        if (data is String) {
-          payload = jsonDecode(data) as Map<String, dynamic>;
-        } else if (data is Map<String, dynamic>) {
-          payload = data;
-        } else {
-          return;
+      // Bind to the event name used by the backend.
+      channel.bind('event.popup', (String eventName, dynamic data) {
+        try {
+          // Normalise payload to Map<String, dynamic>.
+          Map<String, dynamic> payload;
+          if (data is String) {
+            payload = jsonDecode(data) as Map<String, dynamic>;
+          } else if (data is Map<String, dynamic>) {
+            payload = data;
+          } else {
+            return;
+          }
+          // Emit to the broadcast stream.
+          _eventPopupController.add(payload);
+        } catch (e) {
+          debugPrint('[RealtimeService] Event popup parse error: $e');
         }
-        // Emit to the broadcast stream.
-        _eventPopupController.add(payload);
-      } catch (e) {
-        debugPrint('[RealtimeService] Event popup parse error: $e');
-      }
-    });
-  } catch (e) {
-    debugPrint('[RealtimeService] subscribeToEventPopups error: $e');
+      });
+    } catch (e) {
+      debugPrint('[RealtimeService] subscribeToEventPopups error: $e');
+    }
   }
-}
 
+  /// Authorizer used by private channels. Sends the same Bearer token
   /// that your HTTP APIs use.
   Future<Map<String, String>> _authorizer(
     String channelName,
@@ -265,4 +265,3 @@ Future<void> subscribeToEventPopups() async {
     }
   }
 }
-

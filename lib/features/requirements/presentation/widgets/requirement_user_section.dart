@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/services/connection_service.dart';
+import 'package:unity/services/chat_service.dart';
 import 'package:unity/services/profile_service.dart';
+import 'package:unity/screen/chat_screen.dart';
 import 'package:unity/models/member_model.dart';
 import '../../domain/entities/requirement.dart';
 
@@ -39,11 +41,34 @@ class RequirementUserSection extends StatelessWidget {
     }
   }
 
-
+  Future<void> _messageUser(
+    BuildContext context,
+    ChatService chatService,
+  ) async {
+    try {
+      final chat = await chatService.createOrGetChatWithUser(user.id);
+      if (context.mounted) {
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (context) => ChatScreen(chat: chat)),
+        );
+      }
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(e.toString()),
+            backgroundColor: AppColor.error,
+          ),
+        );
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final connectionService = ConnectionService();
+    final chatService = ChatService();
     final profileService = ProfileService();
 
     return FutureBuilder<Map<String, dynamic>>(
@@ -100,12 +125,12 @@ class RequirementUserSection extends StatelessWidget {
                 if (!isOwner && !isMe)
                   isConnected
                       ? OutlinedButton.icon(
-                          onPressed: null,
-                          icon: const Icon(Icons.check, size: 16),
-                          label: const Text('Connected'),
+                          onPressed: () => _messageUser(context, chatService),
+                          icon: const Icon(Icons.message, size: 16),
+                          label: const Text('Message'),
                           style: OutlinedButton.styleFrom(
-                            foregroundColor: Colors.grey,
-                            side: const BorderSide(color: Colors.grey),
+                            foregroundColor: AppColor.primary,
+                            side: const BorderSide(color: AppColor.primary),
                           ),
                         )
                       : ElevatedButton.icon(

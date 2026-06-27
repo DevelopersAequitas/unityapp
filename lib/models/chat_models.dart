@@ -17,28 +17,14 @@ class ChatUser {
   });
 
   factory ChatUser.fromJson(Map<String, dynamic> json) {
-    final nameVal = json['display_name']?.toString() ?? json['name']?.toString();
-    final first = json['first_name']?.toString();
-    final last = json['last_name']?.toString();
-
-    String derivedDisplayName = '';
-    if (nameVal != null && nameVal.trim().isNotEmpty) {
-      derivedDisplayName = nameVal.trim();
-    } else {
-      derivedDisplayName = '${first ?? ''} ${last ?? ''}'.trim();
-    }
-    if (derivedDisplayName.isEmpty) {
-      derivedDisplayName = 'User';
-    }
-
     return ChatUser(
       id: json['id']?.toString() ?? '',
-      displayName: derivedDisplayName,
-      firstName: first ?? nameVal?.split(' ').first ?? 'User',
-      lastName: last,
-      profilePhotoUrl: json['profile_photo_url']?.toString() ??
-          json['avatar']?.toString() ??
-          json['avatar_url']?.toString(),
+      displayName:
+          json['display_name']?.toString() ??
+          '${json['first_name'] ?? ''} ${json['last_name'] ?? ''}'.trim(),
+      firstName: json['first_name']?.toString(),
+      lastName: json['last_name']?.toString(),
+      profilePhotoUrl: json['profile_photo_url']?.toString(),
     );
   }
 
@@ -61,82 +47,6 @@ bool _parseIsRead(dynamic value) {
   return s == 'true' || s == '1';
 }
 
-class BackendTimeDetector {
-  static bool? _isUtc;
-
-  static void registerSample(DateTime localParsed, DateTime utcParsed) {
-    if (_isUtc != null) return;
-    final now = DateTime.now();
-
-    final localDiff = now.difference(localParsed).abs();
-    final utcDiff = now.difference(utcParsed).abs();
-
-    if (localDiff.inMinutes < 60 || utcDiff.inMinutes < 60) {
-      if (utcDiff < localDiff - const Duration(minutes: 15)) {
-        _isUtc = true;
-      } else if (localDiff < utcDiff - const Duration(minutes: 15)) {
-        _isUtc = false;
-      }
-    }
-  }
-
-  static bool get isUtc => _isUtc ?? true;
-}
-
-DateTime _parseDateTime(dynamic value) {
-  if (value == null) return DateTime.now();
-  if (value is int) {
-    return DateTime.fromMillisecondsSinceEpoch(
-      value > 1000000000000 ? value : value * 1000,
-    ).toLocal();
-  }
-  final s = value.toString().trim();
-  if (s.isEmpty) return DateTime.now();
-
-  String normalized = s;
-  if (normalized.contains(' ')) {
-    normalized = normalized.replaceFirst(' ', 'T');
-  }
-
-  if (normalized.contains('Z') ||
-      normalized.contains('+') ||
-      RegExp(r'-\d{2}:?\d{2}$').hasMatch(normalized)) {
-    final parsed = DateTime.tryParse(normalized);
-    if (parsed != null) {
-      final local = parsed.toLocal();
-      return local;
-    }
-    return DateTime.now();
-  }
-
-  final asLocal = DateTime.tryParse(normalized) ?? DateTime.now();
-  final asUtc =
-      DateTime.tryParse('${normalized}Z')?.toLocal() ?? DateTime.now();
-
-  BackendTimeDetector.registerSample(asLocal, asUtc);
-
-  if (BackendTimeDetector._isUtc == true) {
-    return asUtc;
-  } else if (BackendTimeDetector._isUtc == false) {
-    return asLocal;
-  }
-
-  final now = DateTime.now();
-  if (asUtc.isAfter(now.add(const Duration(minutes: 2)))) {
-    BackendTimeDetector._isUtc = false;
-    return asLocal;
-  }
-
-  return asUtc;
-}
-
-DateTime? _parseDateTimeNullable(dynamic value) {
-  if (value == null) return null;
-  final s = value.toString().trim();
-  if (s.isEmpty) return null;
-  return _parseDateTime(value);
-}
-
 /// Attachment model for chat messages (images, videos, files)
 class ChatAttachment {
   final String fileId;
@@ -157,17 +67,14 @@ class ChatAttachment {
 
   factory ChatAttachment.fromJson(Map<String, dynamic> json) {
     return ChatAttachment(
-      fileId: json['file_id']?.toString() ?? json['id']?.toString() ?? '',
-      kind:
-          json['kind']?.toString() ??
-          json['message_type']?.toString() ??
-          'file',
-      name: json['name']?.toString() ?? json['file_name']?.toString() ?? '',
-      mime: json['mime']?.toString() ?? json['mime_type']?.toString() ?? '',
+      fileId: json['file_id']?.toString() ?? '',
+      kind: json['kind']?.toString() ?? 'file',
+      name: json['name']?.toString() ?? '',
+      mime: json['mime']?.toString() ?? '',
       size: json['size'] is int
           ? json['size']
           : int.tryParse(json['size']?.toString() ?? '0') ?? 0,
-      url: json['url']?.toString() ?? json['file_url']?.toString() ?? '',
+      url: json['url']?.toString() ?? '',
     );
   }
 
@@ -241,26 +148,17 @@ class ChatMessage {
           .whereType<Map<String, dynamic>>()
           .map((a) => ChatAttachment.fromJson(a))
           .toList();
-    } else if (json['attachment'] != null) {
-      if (json['attachment'] is Map<String, dynamic>) {
-        attachments = [
-          ChatAttachment.fromJson(json['attachment'] as Map<String, dynamic>),
-        ];
-      }
     }
 
     return ChatMessage(
       id: json['id']?.toString() ?? '',
-      chatId:
-          json['chat_id']?.toString() ?? json['circle_id']?.toString() ?? '',
-      senderId: json['sender_id']?.toString() ??
-          json['user_id']?.toString() ??
-          (json['sender'] is Map ? json['sender']['id']?.toString() : null) ??
-          '',
-      content:
-          json['content']?.toString() ?? json['message_text']?.toString() ?? '',
+      chatId: json['chat_id']?.toString() ?? '',
+      senderId: json['sender_id']?.toString() ?? '',
+      content: json['content']?.toString() ?? '',
       isRead: _parseIsRead(json['is_read']),
-      createdAt: _parseDateTime(json['created_at']),
+      createdAt:
+          DateTime.tryParse(json['created_at']?.toString() ?? '') ??
+          DateTime.now(),
       sender: json['sender'] is Map<String, dynamic>
           ? ChatUser.fromJson(json['sender'] as Map<String, dynamic>)
           : null,
@@ -325,9 +223,9 @@ class Chat {
       id: json['id']?.toString() ?? '',
       user1Id: json['user1_id']?.toString() ?? '',
       user2Id: json['user2_id']?.toString() ?? '',
-      lastMessageAt: _parseDateTimeNullable(json['last_message_at']),
-      createdAt: _parseDateTime(json['created_at']),
-      updatedAt: _parseDateTime(json['updated_at']),
+      lastMessageAt: DateTime.tryParse(json['last_message_at']?.toString() ?? ''),
+      createdAt: DateTime.tryParse(json['created_at']?.toString() ?? '') ?? DateTime.now(),
+      updatedAt: DateTime.tryParse(json['updated_at']?.toString() ?? '') ?? DateTime.now(),
       otherUser: json['other_user'] is Map<String, dynamic>
           ? ChatUser.fromJson(json['other_user'] as Map<String, dynamic>)
           : null,

@@ -10,7 +10,7 @@ import 'package:unity/shared_widgets/marquee_text.dart';
 import 'package:unity/services/access_control_service.dart';
 import 'package:unity/widgets/subscription_bottom_sheet.dart';
 import 'package:unity/models/circle_model.dart';
-import 'package:unity/screen/circle_chat_screen.dart';
+import 'package:unity/screen/circle_group_chat_screen.dart';
 
 import '../bloc/circle_details_bloc.dart';
 import '../widgets/circle_hero_background.dart';
@@ -231,7 +231,7 @@ class CircleDetailsScreen extends StatelessWidget {
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (context) => CircleChatScreen(circle: circleModel),
+        builder: (context) => CircleGroupChatScreen(circle: circleModel),
       ),
     );
   }

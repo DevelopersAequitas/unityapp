@@ -19,7 +19,7 @@ class AppTheme {
       ),
 
       // Scaffold Background
-      scaffoldBackgroundColor: AppColor.backgroundSecondary,
+      scaffoldBackgroundColor: AppColor.background,
 
       // AppBar Theme
       appBarTheme: AppBarTheme(

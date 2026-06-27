@@ -17,7 +17,6 @@ import 'dart:io';
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 import 'package:unity/screen/report_post_dialog_timeline.dart';
-import 'package:unity/screen/create_post_screen.dart';
 
 class TimelineFeedScreen extends StatefulWidget {
   final bool showOnlyVideos;
@@ -235,23 +234,13 @@ class _TimelineFeedScreenState extends State<TimelineFeedScreen> {
       ),
     );
 
-    if (confirm == true && mounted) {
-      context.read<PostFeedBloc>().add(BlockUserEvent(userId: post.userId));
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('User blocked successfully')),
-      );
-    }
-  }
-
-  void _handleEdit(PostModel post) async {
-    final result = await Navigator.push<bool>(
-      context,
-      MaterialPageRoute(
-        builder: (context) => CreatePostScreen(post: post),
-      ),
-    );
-    if (result == true && mounted) {
-      context.read<PostFeedBloc>().add(const RefreshPostsEvent());
+    if (confirm == true) {
+      if (mounted) {
+        context.read<PostFeedBloc>().add(BlockUserEvent(userId: post.userId));
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('User blocked successfully')),
+        );
+      }
     }
   }
 
@@ -409,7 +398,6 @@ class _TimelineFeedScreenState extends State<TimelineFeedScreen> {
                         DeletePostEvent(postId: post.id),
                       );
                     },
-                    onEdit: () => _handleEdit(post),
                     onBlock: () => _handleBlock(post),
                     currentUserId: _currentUserId,
                   );

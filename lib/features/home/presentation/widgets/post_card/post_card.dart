@@ -64,7 +64,6 @@ class PostCard extends StatelessWidget {
             onBlock: onBlock,
             onDelete: onDelete,
             onEdit: onEdit,
-            onShare: onShare,
           ),
           PostCardContent(
             content: post.content,

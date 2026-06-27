@@ -112,8 +112,7 @@ class EventService {
       final response = await _apiService.post(
         '/events/$eventId/occurrences/$occurrenceId/registration-request',
         body: {
-          'request_reason':
-              requestReason != null && requestReason.trim().isNotEmpty
+          'request_reason': requestReason != null && requestReason.trim().isNotEmpty
               ? requestReason.trim()
               : 'I want to attend this event as a cross-circle member.',
         },
@@ -182,7 +181,10 @@ class EventService {
         return decoded;
       } else {
         final errorMsg = _apiService.extractErrorMessage(response);
-        return {'success': false, 'message': errorMsg};
+        return {
+          'success': false,
+          'message': errorMsg,
+        };
       }
     } catch (e) {
       debugPrint('EventService fetchMyRegistrationRequests error: $e');
@@ -206,7 +208,10 @@ class EventService {
         return decoded;
       } else {
         final errorMsg = _apiService.extractErrorMessage(response);
-        return {'success': false, 'message': errorMsg};
+        return {
+          'success': false,
+          'message': errorMsg,
+        };
       }
     } catch (e) {
       debugPrint('EventService checkPaymentStatus error: $e');
@@ -236,7 +241,10 @@ class EventService {
       }
     } catch (e) {
       debugPrint('EventService fetchCircleEvents error: $e');
-      return {'success': false, 'message': 'Failed to fetch circle events: $e'};
+      return {
+        'success': false,
+        'message': 'Failed to fetch circle events: $e',
+      };
     }
   }
 

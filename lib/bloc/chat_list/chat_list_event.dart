@@ -36,3 +36,4 @@ class OpenChatRequested extends ChatListEvent {
 class RefreshChatListSilently extends ChatListEvent {}
 
 class LoadMoreChatList extends ChatListEvent {}
+

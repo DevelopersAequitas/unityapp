@@ -32,14 +32,14 @@ import 'package:unity/features/peers/presentation/bloc/peers_bloc.dart';
 import 'package:unity/features/peers/presentation/bloc/peers_state.dart';
 
 import 'package:unity/widgets/schedule_meeting_dialog.dart';
+import 'package:unity/screen/chat_screen.dart';
 import 'package:unity/services/access_control_service.dart';
 import 'package:unity/widgets/subscription_bottom_sheet.dart';
+import 'package:unity/services/chat_service.dart';
 import 'package:unity/features/profile/domain/entities/profile_entity.dart';
 import 'package:unity/widgets/profile_share_card.dart';
 import 'package:unity/widgets/profile_modern_share_card.dart';
 import 'package:unity/widgets/full_screen_image_viewer.dart';
-import 'package:unity/screen/chat_screen.dart';
-import 'package:unity/services/chat_service.dart';
 
 class MemberProfileScreen extends StatefulWidget {
   final String memberId;
@@ -110,7 +110,14 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
 
             return Container(
               decoration: const BoxDecoration(
-                gradient: AppColor.screenGradient,
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    Color(0xFFDDE4FF), // More pronounced light indigo
+                    Color(0xFFFFF1F1), // More pronounced light rose
+                  ],
+                ),
               ),
               child: Scaffold(
                 backgroundColor: Colors.transparent,

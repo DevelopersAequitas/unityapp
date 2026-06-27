@@ -74,6 +74,7 @@ class ChatListLoaded extends ChatListState {
       ];
 }
 
+
 class ChatListError extends ChatListState {
   final String message;
   const ChatListError(this.message);

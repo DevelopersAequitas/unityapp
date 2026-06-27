@@ -5,17 +5,20 @@ import 'package:unity/features/notifications/domain/entities/notification_item.d
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/shared_widgets/shared_app_bar.dart';
-
+import 'package:unity/screen/chat_screen.dart';
+import 'package:unity/models/chat_models.dart';
 import 'package:unity/screen/business_deals_screen.dart';
 import 'package:unity/screen/referrals_screen.dart';
 import 'package:unity/features/circle_details/presentation/screens/circle_join_requests_screen.dart';
 import 'package:unity/screen/register_visitor_history_screen.dart';
 import 'package:unity/features/testimonials/presentation/screens/testimonials_screen.dart';
 import 'package:unity/features/requirements/presentation/screens/my_requirements_screen.dart';
-
+import 'package:unity/services/chat_service.dart';
 import 'package:unity/features/peers/presentation/screens/my_peers_screen.dart';
 import 'package:intl/intl.dart';
-
+import 'package:unity/models/circle_model.dart';
+import 'package:unity/screen/circle_group_chat_screen.dart';
+import 'package:unity/screen/circle_leadership_chat_screen.dart';
 import '../bloc/notification_bloc.dart';
 import '../bloc/notification_event.dart';
 import '../bloc/notification_state.dart';
@@ -80,11 +83,98 @@ class _NotificationScreenState extends State<NotificationScreen> {
 
     Widget? target;
 
-    if (item.isMessage) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Chat feature is no longer available.')),
+    // Check if it's a circle-related message
+    final circleId = data['circle_id']?.toString() ?? payload['circle_id']?.toString();
+    
+    if (item.isMessage && circleId != null && circleId.isNotEmpty) {
+      final circleName = data['circle_name']?.toString() ?? payload['circle_name']?.toString() ?? 'Circle';
+      
+      final isLeadership = notificationType.contains('leadership') ||
+          itemTypeLower.contains('leadership') ||
+          notifiableType.contains('leadership') ||
+          activityType.contains('leadership') ||
+          data['chat_type']?.toString().toLowerCase() == 'leadership' ||
+          payload['chat_type']?.toString().toLowerCase() == 'leadership';
+
+      if (isLeadership) {
+        target = CircleLeadershipChatScreen(
+          circle: CircleModel(
+            id: circleId,
+            name: circleName,
+            tagline: '', bannerColor: '', icon: '', memberCount: 0, activityFrequency: '', description: '', activities: const [], members: const [], leaders: const [],
+          ),
         );
+      } else {
+        target = CircleGroupChatScreen(
+          circle: CircleModel(
+            id: circleId,
+            name: circleName,
+            tagline: '', bannerColor: '', icon: '', memberCount: 0, activityFrequency: '', description: '', activities: const [], members: const [], leaders: const [],
+          ),
+        );
+      }
+    }
+    else if (item.isMessage) {
+      final sender = payload['sender'];
+      final chatId = payload['chat_id']?.toString();
+      final senderId =
+          (sender is Map<String, dynamic> ? sender['id']?.toString() : null) ??
+          payload['user_id']?.toString();
+
+      if (chatId == null && senderId == null) {
+        if (mounted) {
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(const SnackBar(content: Text('Invalid chat data')));
+        }
+        return;
+      }
+
+      // Show a loader if we need to fetch chat details
+      showDialog(
+        context: context,
+        barrierDismissible: false,
+        builder: (_) => const Center(child: CircularProgressIndicator()),
+      );
+
+      try {
+        final chatService = ChatService();
+        Chat? chat;
+
+        if (chatId != null && chatId.isNotEmpty) {
+          final chats = await chatService.getChats(perPage: 100);
+          for (final c in chats) {
+            if (c.id == chatId) {
+              chat = c;
+              break;
+            }
+          }
+        }
+
+        if (chat == null && senderId != null && senderId.isNotEmpty) {
+          chat = await chatService.createOrGetChatWithUser(senderId);
+        }
+
+        if (mounted) {
+          Navigator.pop(context); // Close loader
+          if (chat != null) {
+            await Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => ChatScreen(chat: chat!)),
+            );
+          } else {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('Could not open chat')),
+            );
+          }
+        }
+      } catch (e) {
+        if (mounted) Navigator.pop(context); // Close loader
+        if (mounted) {
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text('Error opening chat: $e')));
+        }
       }
       return;
     }
@@ -206,7 +296,11 @@ class _NotificationScreenState extends State<NotificationScreen> {
   Widget build(BuildContext context) {
     return Container(
       decoration: const BoxDecoration(
-        gradient: AppColor.screenGradient,
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFFDDE4FF), Color(0xFFFFF1F1)],
+        ),
       ),
       child: Scaffold(
         backgroundColor: Colors.transparent,
