@@ -76,7 +76,7 @@ class _HomeStatsCardsState extends State<HomeStatsCards> {
                   builder: (context) => const LeaderboardScreen(),
                 ),
               ),
-            ),
+            ), 
           ),
           const SizedBox(width: 8),
           Expanded(
@@ -226,7 +226,7 @@ class _LiveIndicatorState extends State<LiveIndicator>
     with SingleTickerProviderStateMixin {
   late AnimationController _controller;
   late Animation<double> _animation;
-
+ 
   @override
   void initState() {
     super.initState();
