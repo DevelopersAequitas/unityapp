@@ -112,10 +112,13 @@ class ApiEndpoints {
   static const String contactPosts = '/contact-posts';
   static const String contactsPermission = '/user/contacts/permission';
 
-  // Ads
-  static const String ads = 'https://peersunity.com/api/ads';
-
   // Timezone
   static const String updateTimezone = '/profile/timezone';
+  
+  // Mutual Connections
+  static String mutualConnections(String userId) => '/network/mutual-connections/$userId';
+
+  // Ads
+  static const String ads = 'https://peersunity.com/api/ads';
 }
 

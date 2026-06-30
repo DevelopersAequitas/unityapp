@@ -399,7 +399,7 @@ class _HomeMatchSuggestionsState extends State<HomeMatchSuggestions> {
               ),
               const SizedBox(height: 8),
             ],
-          ),
+          ),             
         );
       },
     );

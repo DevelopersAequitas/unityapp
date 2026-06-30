@@ -498,6 +498,26 @@ class ConnectionService {
       throw Exception('Error loading connections: $e');
     }
   }
+
+  /// Get mutual connections for a peer
+  Future<Map<String, dynamic>> getMutualConnections(String peerId) async {
+    try {
+      final response = await _apiService.get(
+        '/network/mutual-connections/$peerId',
+        requiresAuth: true,
+      );
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        final data = jsonDecode(response.body);
+        if (data['success'] == true) {
+          return data;
+        }
+      }
+      return {'success': false, 'message': 'Failed to load mutual connections.'};
+    } catch (e) {
+      debugPrint('Error getting mutual connections: $e');
+      return {'success': false, 'message': e.toString()};
+    }
+  }
 }
 
 List<dynamic> _extractItems(dynamic data) {

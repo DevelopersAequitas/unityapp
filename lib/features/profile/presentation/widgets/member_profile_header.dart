@@ -17,6 +17,8 @@ class MemberProfileHeader extends StatelessWidget {
   /// Real connections from PeersBloc — used for the face-stack in the
   /// "people in your network" row. Each entry is a (name, avatarUrl) record.
   final List<({String name, String avatarUrl})> networkConnections;
+  final bool isMutual;
+  final VoidCallback? onNetworkRowTap;
 
   const MemberProfileHeader({
     super.key,
@@ -29,6 +31,8 @@ class MemberProfileHeader extends StatelessWidget {
     this.onFollow,
     this.onMessage,
     this.networkConnections = const [],
+    this.isMutual = false,
+    this.onNetworkRowTap,
   });
 
   @override
@@ -340,74 +344,89 @@ class MemberProfileHeader extends StatelessWidget {
     final extraText = overflow > 0 ? ' & $overflow others' : '';
     final totalCount = networkConnections.length;
 
-    return Row(
-      children: [
-        // Face stack
-        SizedBox(
-          width: totalWidth,
-          height: faceSize,
-          child: Stack(
-            children: [
-              for (int i = 0; i < shown.length; i++)
-                Positioned(
-                  left: i * faceStep,
-                  child: _buildNetworkFace(
-                    shown[i].name,
-                    shown[i].avatarUrl,
-                    faceSize,
-                  ),
-                ),
-              if (overflow > 0)
-                Positioned(
-                  left: shown.length * faceStep,
-                  child: Container(
-                    width: faceSize,
-                    height: faceSize,
-                    decoration: BoxDecoration(
-                      color: AppColor.primaryUltraLight,
-                      shape: BoxShape.circle,
-                      border: Border.all(color: Colors.white, width: 2),
-                    ),
-                    alignment: Alignment.center,
-                    child: Text(
-                      '+$overflow',
-                      style: TextStyle(
-                        fontSize: scaleFor(9.5),
-                        fontWeight: FontWeight.w700,
-                        color: AppColor.primary,
+    return InkWell(
+      onTap: onNetworkRowTap,
+      borderRadius: BorderRadius.circular(scaleFor(8)),
+      child: Padding(
+        padding: EdgeInsets.symmetric(vertical: scaleFor(4)),
+        child: Row(
+          children: [
+            // Face stack
+            SizedBox(
+              width: totalWidth,
+              height: faceSize,
+              child: Stack(
+                children: [
+                  for (int i = 0; i < shown.length; i++)
+                    Positioned(
+                      left: i * faceStep,
+                      child: _buildNetworkFace(
+                        shown[i].name,
+                        shown[i].avatarUrl,
+                        faceSize,
                       ),
                     ),
-                  ),
-                ),
-            ],
-          ),
-        ),
-        SizedBox(width: scaleFor(10)),
-        Expanded(
-          child: RichText(
-            text: TextSpan(
-              style: TextStyle(
-                fontSize: scaleFor(11.5),
-                color: Colors.grey.shade700,
-                height: 1.35,
-                fontFamily: 'Manrope',
+                  if (overflow > 0)
+                    Positioned(
+                      left: shown.length * faceStep,
+                      child: Container(
+                        width: faceSize,
+                        height: faceSize,
+                        decoration: BoxDecoration(
+                          color: AppColor.primaryUltraLight,
+                          shape: BoxShape.circle,
+                          border: Border.all(color: Colors.white, width: 2),
+                        ),
+                        alignment: Alignment.center,
+                        child: Text(
+                          '+$overflow',
+                          style: TextStyle(
+                            fontSize: scaleFor(9.5),
+                            fontWeight: FontWeight.w700,
+                            color: AppColor.primary,
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
               ),
-              children: [
-                TextSpan(
-                  text: '$totalCount people in your network\n',
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w700,
-                    color: Colors.black,
-                  ),
-                ),
-                TextSpan(
-                  text: '$nameStr$extraText',
-                ),
-              ],
             ),
-          ),
+            SizedBox(width: scaleFor(10)),
+            Expanded(
+              child: RichText(
+                text: TextSpan(
+                  style: TextStyle(
+                    fontSize: scaleFor(11.5),
+                    color: Colors.grey.shade700,
+                    height: 1.35,
+                    fontFamily: 'Manrope',
+                  ),
+                  children: [
+                    TextSpan(
+                      text: isMutual
+                          ? '$totalCount mutual connections\n'
+                          : '$totalCount people in your network\n',
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w700,
+                        color: Colors.black,
+                      ),
+                    ),
+                    TextSpan(
+                      text: '$nameStr$extraText',
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            if (onNetworkRowTap != null)
+              Icon(
+                Icons.arrow_forward_ios,
+                size: scaleFor(12),
+                color: Colors.grey.shade400,
+              ),
+          ],
         ),
-      ],
+      ),
     );
   }
 

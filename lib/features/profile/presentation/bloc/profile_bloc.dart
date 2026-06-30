@@ -28,6 +28,7 @@ import 'package:unity/features/profile/presentation/bloc/profile_event.dart';
 import 'package:unity/features/profile/presentation/bloc/profile_state.dart';
 import 'package:unity/features/profile/data/datasources/profile_remote_datasource.dart';
 import 'package:unity/features/profile/data/repositories_impl/profile_repository_impl.dart';
+import 'package:unity/services/auth_storage.dart';
 
 class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
   static ProfileBloc create() {
@@ -366,6 +367,12 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
       // Apply initial follow status if provided (sync from list)
       if (event.initialIsFollowing != null) {
         profile = profile.copyWith(isFollowing: event.initialIsFollowing!);
+      }
+
+      if (event.isOwnProfile) {
+        try {
+          await AuthStorage().saveUserId(profile.id);
+        } catch (_) {}
       }
 
       final currentState = state;
