@@ -29,6 +29,7 @@ class ProfileModel extends ProfileEntity {
     super.state,
     super.country,
     super.preferredLanguage,
+    super.timezone,
     super.businessLogoId,
     super.businessCategoryId,
     super.businessSubCategory,
@@ -364,6 +365,7 @@ class ProfileModel extends ProfileEntity {
           ? profileData['country']['name']?.toString()
           : profileData['country']?.toString(),
       preferredLanguage: profileData['preferred_language']?.toString(),
+      timezone: profileData['timezone']?.toString(),
 
       businessLogoId: profileData['business_logo_id']?.toString(),
       businessCategoryId: profileData['business_category_id']?.toString(),

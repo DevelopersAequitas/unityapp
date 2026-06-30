@@ -58,7 +58,7 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
 
 
     _pollTimer = Timer.periodic(const Duration(seconds: 5), (_) {
-      add(const MessagesRefreshed());
+      addSafe(const MessagesRefreshed());
     });
     
     _setupRealtime();
@@ -76,7 +76,7 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
           final currentUserId = otherId == chat.user1Id ? chat.user2Id : chat.user1Id;
           
           if (userId != currentUserId && chatId == chat.id) {
-            add(OtherTypingStatusChanged(isTyping));
+            addSafe(OtherTypingStatusChanged(isTyping));
           }
         },
       ).catchError((e) {
@@ -118,7 +118,7 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
       // Fetch block status
       _fetchBlockStatus();
       
-      add(const MessagesRefreshed());
+      addSafe(const MessagesRefreshed());
     } catch (e) {
       emit(state.copyWith(status: ChatStatus.error, error: e.toString()));
     }
@@ -358,7 +358,7 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
       await _voiceRecordingService.startRecording();
       emit(state.copyWith(isRecordingVoice: true, recordingDurationSeconds: 0));
       _recordingTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
-        add(RecordingTimerUpdated(timer.tick));
+        addSafe(RecordingTimerUpdated(timer.tick));
       });
     } catch (_) {}
   }
@@ -411,7 +411,7 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
     try {
       final status = await _peerService.getBlockStatus(otherId);
       if (status != null) {
-        add(BlockStatusRefreshed(
+        addSafe(BlockStatusRefreshed(
           isBlockedByMe: status['is_blocked_by_me'] ?? false,
           hasBlockedMe: status['has_blocked_me'] ?? false,
         ));
@@ -429,6 +429,12 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
         _fetchBlockStatus();
       }
     } catch (_) {}
+  }
+
+  void addSafe(ChatEvent event) {
+    if (!isClosed) {
+      add(event);
+    }
   }
 
   @override

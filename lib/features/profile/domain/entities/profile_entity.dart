@@ -34,6 +34,7 @@ class ProfileEntity {
   final String? state;
   final String? country;
   final String? preferredLanguage;
+  final String? timezone;
 
   // Business details
   final String? businessLogoId;
@@ -131,6 +132,7 @@ class ProfileEntity {
     this.state,
     this.country,
     this.preferredLanguage,
+    this.timezone,
     this.businessLogoId,
     this.businessCategoryId,
     this.businessSubCategory,
@@ -282,6 +284,7 @@ class ProfileEntity {
     String? state,
     String? country,
     String? preferredLanguage,
+    String? timezone,
     String? businessLogoId,
     String? businessCategoryId,
     String? businessSubCategory,
@@ -372,6 +375,7 @@ class ProfileEntity {
       state: state ?? this.state,
       country: country ?? this.country,
       preferredLanguage: preferredLanguage ?? this.preferredLanguage,
+      timezone: timezone ?? this.timezone,
       businessLogoId: businessLogoId ?? this.businessLogoId,
       businessCategoryId: businessCategoryId ?? this.businessCategoryId,
       businessSubCategory: businessSubCategory ?? this.businessSubCategory,

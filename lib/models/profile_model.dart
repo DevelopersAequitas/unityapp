@@ -29,6 +29,7 @@ class UserProfile {
   final String? state;
   final String? country;
   final String? preferredLanguage;
+  final String? timezone;
   
   // Business details
   final String? businessLogoId;
@@ -123,6 +124,7 @@ class UserProfile {
     this.state,
     this.country,
     this.preferredLanguage,
+    this.timezone,
     this.businessLogoId,
     this.businessCategoryId,
     this.businessSubCategory,
