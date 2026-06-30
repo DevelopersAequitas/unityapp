@@ -4,7 +4,6 @@ import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/features/p2p_meetings/presentation/screens/p2p_meetings_screen.dart';
 import 'package:unity/screen/referrals_screen.dart';
 import 'package:unity/screen/business_deals_screen.dart';
-import 'package:unity/features/peers/presentation/screens/events_screen.dart';
 import 'package:unity/features/requirements/presentation/screens/my_requirements_screen.dart';
 
 class HomeActivityShortcuts extends StatelessWidget {
@@ -30,12 +29,6 @@ class HomeActivityShortcuts extends StatelessWidget {
         title: 'Business Deal',
         color: AppColor.primary,
         screen: const BusinessDealsScreen(),
-      ),
-      _ShortcutItem(
-        icon: Icons.calendar_month_outlined,
-        title: 'Events',
-        color: AppColor.primary,
-        screen: const EventsScreen(),
       ),
       _ShortcutItem(
         icon: Icons.campaign_outlined,

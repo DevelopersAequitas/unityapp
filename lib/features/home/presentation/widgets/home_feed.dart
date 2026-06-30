@@ -128,15 +128,25 @@ class HomeFeedState extends State<HomeFeed> {
               final List<dynamic> items = [];
               items.add('stats_cards'); // Placeholder for HomeStatsCards at index 0
               items.add('activity_shortcuts');
-              items.add('match_suggestions');
 
               int postCount = 0;
               int adIndex = 0;
+              int suggestionsOffset = 0;
 
               for (final post in state.posts) {
                 items.add(post);
                 postCount++;
 
+                // Insert match suggestions: after the first post, and then after every 5 posts
+                if (postCount == 1) {
+                  items.add('match_suggestions_$suggestionsOffset');
+                  suggestionsOffset += 5;
+                } else if (postCount > 1 && (postCount - 1) % 5 == 0) {
+                  items.add('match_suggestions_$suggestionsOffset');
+                  suggestionsOffset += 5;
+                }
+
+                // Insert ads
                 bool shouldInsertAd = false;
                 if (postCount == 2) {
                   shouldInsertAd = true;
@@ -186,8 +196,10 @@ class HomeFeedState extends State<HomeFeed> {
                       return const HomeActivityShortcuts();
                     }
 
-                    if (item == 'match_suggestions') {
-                      return const HomeMatchSuggestions();
+                    if (item is String && item.startsWith('match_suggestions_')) {
+                      final offsetStr = item.substring('match_suggestions_'.length);
+                      final offset = int.tryParse(offsetStr) ?? 0;
+                      return HomeMatchSuggestions(displayOffset: offset);
                     }
 
                     if (item is AdEntity) {
