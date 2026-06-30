@@ -1,11 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:iconsax/iconsax.dart';
-import 'package:unity/theme/color/app_color.dart';
-import 'package:unity/models/profile_match_model.dart';
 import 'package:unity/utils/media_url_utils.dart';
-import 'package:unity/services/chat_service.dart';
-import 'package:unity/services/access_control_service.dart';
+import 'package:unity/widgets/schedule_meeting_dialog.dart';
 import 'package:unity/screen/chat_screen.dart';
+import 'package:unity/services/chat_service.dart';
 
 class PeerDetailsTile extends StatefulWidget {
   final dynamic member;
@@ -42,7 +40,6 @@ class PeerDetailsTile extends StatefulWidget {
 }
 
 class _PeerDetailsTileState extends State<PeerDetailsTile> {
-  late bool _isFollowing;
   late bool _isConnected;
   late bool _isPending;
 
@@ -66,338 +63,196 @@ class _PeerDetailsTileState extends State<PeerDetailsTile> {
     final isPending =
         widget.connectButtonText?.toLowerCase() == 'pending' ||
         widget.connectButtonText?.toLowerCase() == 'requested';
-    // BUG FIX: isPending is ONLY for connect status — do NOT merge it into _isFollowing.
-    // Follow state is driven exclusively by widget.isFollowing.
-    _isFollowing = widget.isFollowing;
     _isConnected = widget.isConnected;
     _isPending = isPending;
   }
 
-  String get _memberId {
-    final item = widget.member;
-    try {
-      if (item == null) return '';
-      if (item is Map) {
-        final user = item['user'] ?? item['from_user'] ?? item['to_user'];
-        if (user is Map) {
-          return (user['id'] ?? user['userId'] ?? '').toString();
-        }
-        return (item['id'] ?? item['userId'] ?? item['memberId'] ?? '')
-            .toString();
-      }
-      try {
-        return (item.id ?? '').toString();
-      } catch (_) {
-        try {
-          return (item.memberId ?? '').toString();
-        } catch (_) {
-          try {
-            return (item.userId ?? '').toString();
-          } catch (_) {
-            return '';
-          }
-        }
-      }
-    } catch (_) {
-      return '';
-    }
-  }
-
-  Future<void> _openChat(BuildContext context, String memberId) async {
-    try {
-      final chatService = ChatService();
-      final chat = await chatService.createOrGetChatWithUser(memberId);
-      if (context.mounted) {
-        Navigator.push(
-          context,
-          MaterialPageRoute(builder: (context) => ChatScreen(chat: chat)),
-        );
-      }
-    } catch (e) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Error opening chat: $e')));
-      }
-    }
-  }
-
-  Color _getInitialsColor(String name) {
-    if (name.isEmpty) return const Color(0xFF3B82F6); // Blue default
-    final int hash = name.codeUnits.fold(0, (prev, element) => prev + element);
-    final List<Color> colors = [
-      const Color(0xFF3B82F6), // Blue
-      const Color(0xFF8B5CF6), // Purple
-      const Color(0xFFEC4899), // Pink
-      const Color(0xFFF59E0B), // Amber/Orange
-      const Color(0xFF10B981), // Emerald/Green
-      const Color(0xFF6366F1), // Indigo
+  Color _initialsColor(String name) {
+    if (name.isEmpty) return const Color(0xFF6366F1);
+    final hash = name.codeUnits.fold(0, (p, e) => p + e);
+    const palette = [
+      Color(0xFF6366F1),
+      Color(0xFF8B5CF6),
+      Color(0xFFEC4899),
+      Color(0xFFF59E0B),
+      Color(0xFF10B981),
+      Color(0xFF3B82F6),
+      Color(0xFF14B8A6),
     ];
-    return colors[hash.abs() % colors.length];
-  }
-
-  Widget _buildCircularButton({
-    required IconData icon,
-    required Color color,
-    required Color bgColor,
-    required VoidCallback? onTap,
-  }) {
-    return Material(
-      color: Colors.transparent,
-      child: Ink(
-        width: 34,
-        height: 34,
-        decoration: BoxDecoration(color: bgColor, shape: BoxShape.circle),
-        child: InkWell(
-          onTap: onTap,
-          customBorder: const CircleBorder(),
-          child: Center(child: Icon(icon, color: color, size: 16)),
-        ),
-      ),
-    );
+    return palette[hash.abs() % palette.length];
   }
 
   @override
   Widget build(BuildContext context) {
-    final displayName =
-        _getProp(widget.member, 'displayName') ?? 'Unity Member';
-    final avatarUrl = _getProp(widget.member, 'profilePhotoUrl') ?? '';
-    final companyName = _getProp(widget.member, 'companyName');
-    final designation = _getProp(widget.member, 'designation');
-    final category = _getProp(widget.member, 'category');
-    final city =
-        _getProp(widget.member, 'cityName') ?? _getProp(widget.member, 'city');
-    final profileMatch =
-        _getProp(widget.member, 'profileMatch') as ProfileMatchModel?;
+    final m = widget.member;
+    final String name = _getProp(m, 'displayName') ?? 'Unity Member';
+    final String avatar = _getProp(m, 'profilePhotoUrl') ?? '';
+    final String? designation = _getProp(m, 'designation');
+    final String? company = _getProp(m, 'companyName');
+    final String? category = _getProp(m, 'category');
+    final String? city = _getProp(m, 'cityName') ?? _getProp(m, 'city');
+    final int lifeImpacted =
+        int.tryParse((_getProp(m, 'lifeImpactedCount') ?? '0').toString()) ?? 0;
+    final bool isVerified = lifeImpacted > 0;
 
-    // final memberId = _getProp(widget.member, 'id') ?? '';
+    // subtitle: "Designation · Company"
+    final String subtitle = [
+      if (designation != null && designation.trim().isNotEmpty)
+        designation.trim(),
+      if (company != null && company.trim().isNotEmpty) company.trim(),
+    ].join(' · ');
 
-    // Resolve real lifeImpactedCount from database with realistic fallback
-    final rawLifeImpacted = _getProp(widget.member, 'lifeImpactedCount');
-    final lifeImpactedCount = rawLifeImpacted != null
-        ? (int.tryParse(rawLifeImpacted.toString()) ?? 0)
-        : 0;
-
-    // Build the clean combined description paragraph
-    String descText = '';
-    if (designation != null && designation.toString().trim().isNotEmpty) {
-      descText += designation.toString().trim();
-    }
-    if (companyName != null && companyName.toString().trim().isNotEmpty) {
-      if (descText.isNotEmpty) descText += ' at ';
-      descText += companyName.toString().trim();
-    }
-    if (category != null && category.toString().trim().isNotEmpty) {
-      if (descText.isNotEmpty) descText += ', ';
-      descText += category.toString().trim();
-    }
-    if (descText.isEmpty) {
-      descText = 'Unity Member';
+    // category chip (first segment only)
+    String? chipLabel;
+    if (category != null && category.trim().isNotEmpty) {
+      chipLabel = category.split('>').first.trim();
+      if (chipLabel.length > 14) chipLabel = '${chipLabel.substring(0, 12)}..';
     }
 
-    final cityText = city != null && city.toString().trim().isNotEmpty
-        ? city.toString().trim()
-        : '';
+    final String? cityLabel =
+        city != null && city.trim().isNotEmpty ? city.trim() : null;
 
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: widget.onTap,
-        borderRadius: BorderRadius.circular(16),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
+    return InkWell(
+      onTap: widget.onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            _buildAvatar(avatar, name),
+            const SizedBox(width: 12),
+
+            // Info column
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Avatar Section
-                  _buildAvatar(avatarUrl, displayName),
-                  const SizedBox(width: 12),
-
-                  // Info Section
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisAlignment: MainAxisAlignment.start,
-                      children: [
-                        // Name and Star Score
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.center,
-                          mainAxisAlignment: MainAxisAlignment.start,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Flexible(
-                              child: Text(
-                                displayName.toUpperCase(),
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w500,
-                                  color: AppColor.textPrimary,
-                                  // letterSpacing: 0.2,
-                                ),
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                            const SizedBox(width: 6),
-                            const Icon(
-                              Icons.person,
-                              color: AppColor.primary,
-                              size: 18,
-                            ),
-                            const SizedBox(width: 2),
-                            Text(
-                              '$lifeImpactedCount',
-                              style: const TextStyle(
-                                fontSize: 13,
-                                // fontWeight: FontWeight.bold,
-                                color: AppColor.primary,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 2),
-                        // Location text (e.g. Mumbai, India)
-                        if (cityText.isNotEmpty) ...[
-                          Text(
-                            cityText,
-                            style: const TextStyle(
-                              fontSize: 13,
-                              color: Color(0xFF64748B), // Slate-500
-                              fontWeight: FontWeight.w500,
-                            ),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          const SizedBox(height: 4),
-                        ],
-
-                        // Professional description/designation
-                        Text(
-                          descText,
+                  // Name + verified tick + coin count (immediately after name)
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          name,
                           style: const TextStyle(
-                            fontSize: 13,
-                            color: Color(0xFF64748B),
-                            // height: 1.35,
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                            color: Color(0xFF0F172A),
                           ),
-                          maxLines: 4,
+                          maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
+                      ),
+                      if (isVerified) ...[
+                        const SizedBox(width: 4),
+                        const Icon(
+                          Icons.verified_rounded,
+                          size: 15,
+                          color: Color(0xFF3B82F6),
+                        ),
                       ],
-                    ),
+                      // Show for all users (even if count is 0)
+                      const SizedBox(width: 6),
+                      Image.asset(
+                        'assets/coin.png',
+                        width: 12,
+                        height: 12,
+                        fit: BoxFit.contain,
+                        color: const Color(0xFF6366F1),
+                      ),
+                      const SizedBox(width: 3),
+                      Text(
+                        '$lifeImpacted',
+                        style: const TextStyle(
+                          fontSize: 11.5,
+                          color: Color(0xFF6366F1),
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(width: 8),
 
-                  // Action Buttons Section on the right
-                  if (widget.action != null && widget.showActionOnRight)
-                    widget.action!
-                  else if (widget.action == null)
-                    Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        // Top Action Button (Connect / Message / Pending)
-                        _buildCircularButton(
-                          icon: _isConnected
-                              ? Iconsax.message
-                              : (_isPending
-                                    ? Icons
-                                          .access_time_rounded // Watch / loading icon
-                                    : Iconsax.user_add),
-                          color: const Color(0xFF3B82F6), // Always blue icon
-                          bgColor: const Color(
-                            0xFFEFF6FF,
-                          ), // Always light blue background
-                          onTap: _isConnected
-                              ? (widget.onMessageTap ??
-                                    () {
-                                      final memberId = _memberId;
-                                      if (memberId.isNotEmpty) {
-                                        _openChat(context, memberId);
-                                      }
-                                    })
-                              : (_isPending
-                                    ? null
-                                    : () {
-                                        if (AccessControlService.isFreePeer) {
-                                          widget.onConnectTap?.call();
-                                          return;
-                                        }
-                                        setState(() {
-                                          _isPending = true;
-                                        });
-                                        widget.onConnectTap?.call();
-                                      }),
+                  if (subtitle.isNotEmpty) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle,
+                      style: const TextStyle(
+                        fontSize: 12.5,
+                        color: Color(0xFF64748B),
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+
+                  const SizedBox(height: 6),
+
+                  // Chip + city
+                  Row(
+                    children: [
+                      if (chipLabel != null) _buildChip(chipLabel),
+                      if (chipLabel != null && cityLabel != null)
+                        const SizedBox(width: 6),
+                      if (cityLabel != null) ...[
+                        const Icon(
+                          Iconsax.location,
+                          size: 11,
+                          color: Color(0xFF94A3B8),
                         ),
-                        const SizedBox(height: 8),
-                        // Bottom Action Button (Follow / Like)
-                        _buildCircularButton(
-                          icon: _isFollowing ? Icons.thumb_up : Iconsax.like_1,
-                          color: const Color(0xFF8B5CF6), // Follow purple
-                          bgColor: const Color(
-                            0xFFF5F3FF,
-                          ), // Light purple background
-                          onTap: _isFollowing
-                              ? null
-                              : () {
-                                  setState(() {
-                                    _isFollowing = true;
-                                  });
-                                  widget.onFollowTap?.call();
-                                },
+                        const SizedBox(width: 3),
+                        Flexible(
+                          child: Text(
+                            cityLabel,
+                            style: const TextStyle(
+                              fontSize: 11.5,
+                              color: Color(0xFF94A3B8),
+                              fontWeight: FontWeight.w500,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
                         ),
                       ],
-                    )
-                  else
-                  // Match Percentage or Indicator if action is null but match exists
-                  if (profileMatch != null)
-                    _buildMatchIndicator(profileMatch.percentage),
+                    ],
+                  ),
                 ],
               ),
+            ),
 
-              // If a custom action is provided (like Incoming Request Accept/Decline), render it here!
-              if (widget.action != null && !widget.showActionOnRight) ...[
-                const SizedBox(height: 12),
-                widget.action!,
-              ],
-            ],
-          ),
+            const SizedBox(width: 10),
+            widget.action ?? _buildActionButtons(context),
+          ],
         ),
       ),
     );
   }
 
   Widget _buildAvatar(String url, String name) {
-    final resolvedUrl = MediaUrlUtils.resolveMediaUrl(url);
+    final resolved = MediaUrlUtils.resolveMediaUrl(url);
     final hasImage =
-        resolvedUrl.isNotEmpty &&
-        !resolvedUrl.contains('peersuser.png') &&
-        (resolvedUrl.startsWith('http') || resolvedUrl.startsWith('assets/'));
+        resolved.isNotEmpty &&
+        !resolved.contains('peersuser.png') &&
+        (resolved.startsWith('http') || resolved.startsWith('assets/'));
 
     String initials = '?';
     if (name.isNotEmpty) {
       final parts = name.trim().split(RegExp(r'\s+'));
-      if (parts.length > 1) {
-        initials = (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
-      } else {
-        initials = parts[0][0].toUpperCase();
-      }
+      initials =
+          parts.length > 1
+              ? (parts[0][0] + parts[parts.length - 1][0]).toUpperCase()
+              : parts[0][0].toUpperCase();
     }
 
-    final avatarBgColor = _getInitialsColor(name);
-
     return Container(
-      width: 54,
-      height: 54,
+      width: 52,
+      height: 52,
       decoration: BoxDecoration(
-        color: hasImage ? Colors.grey[200] : avatarBgColor,
+        color: hasImage ? const Color(0xFFF1F5F9) : _initialsColor(name),
         shape: BoxShape.circle,
         image: hasImage
             ? DecorationImage(
-                image: resolvedUrl.startsWith('http')
-                    ? NetworkImage(resolvedUrl)
-                    : AssetImage(resolvedUrl) as ImageProvider,
+                image: resolved.startsWith('http')
+                    ? NetworkImage(resolved)
+                    : AssetImage(resolved) as ImageProvider,
                 fit: BoxFit.cover,
               )
             : null,
@@ -408,7 +263,7 @@ class _PeerDetailsTileState extends State<PeerDetailsTile> {
                 initials,
                 style: const TextStyle(
                   color: Colors.white,
-                  fontSize: 18,
+                  fontSize: 17,
                   fontWeight: FontWeight.bold,
                 ),
               ),
@@ -417,32 +272,146 @@ class _PeerDetailsTileState extends State<PeerDetailsTile> {
     );
   }
 
-  Widget _buildMatchIndicator(int percentage) {
-    return CustomPaint(
-      painter: _MatchBorderPainter(
-        percentage: percentage.toDouble(),
-        color: AppColor.success,
-        strokeWidth: 2,
+  Widget _buildChip(String label) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF1F5F9),
+        borderRadius: BorderRadius.circular(6),
       ),
+      child: Text(
+        label,
+        style: const TextStyle(
+          fontSize: 11,
+          color: Color(0xFF475569),
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildActionButtons(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        _buildConnectBtn(context),
+        const SizedBox(height: 6),
+        _buildMsgBtn(context),
+      ],
+    );
+  }
+
+  Widget _buildConnectBtn(BuildContext context) {
+    if (_isPending) {
+      return _pillBtn(
+        label: 'Requested',
+        icon: Icons.access_time_rounded,
+        onTap: null,
+        color: const Color(0xFF94A3B8),
+      );
+    }
+    if (_isConnected) {
+      final m = widget.member;
+      final String name = _getProp(m, 'displayName') ?? 'Unity Member';
+      final String peerId = _getProp(m, 'id') ?? '';
+      return _pillBtn(
+        label: 'P2P Meeting',
+        icon: Icons.calendar_month_outlined,
+        onTap: () {
+          showDialog(
+            context: context,
+            builder: (innerContext) => ScheduleMeetingDialog(
+              peerId: peerId,
+              peerName: name,
+              onMeetingScheduled: () {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Meeting scheduled successfully!'),
+                  ),
+                );
+              },
+            ),
+          );
+        },
+        color: const Color(0xFF6366F1),
+      );
+    }
+    return _pillBtn(
+      label: 'Connect',
+      icon: Iconsax.user_add,
+      onTap: () {
+        setState(() => _isPending = true);
+        widget.onConnectTap?.call();
+      },
+      color: const Color(0xFF6366F1),
+    );
+  }
+
+  Widget _buildMsgBtn(BuildContext context) {
+    final m = widget.member;
+    final String peerId = _getProp(m, 'id') ?? '';
+    return _pillBtn(
+      label: 'Message',
+      icon: Iconsax.message,
+      onTap: widget.onMessageTap ??
+          () async {
+            try {
+              final chat = await ChatService().createOrGetChatWithUser(peerId);
+              if (context.mounted) {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (context) => ChatScreen(chat: chat)),
+                );
+              }
+            } catch (e) {
+              if (context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text('Error opening chat: $e')),
+                );
+              }
+            }
+          },
+      color: const Color(0xFF3B82F6),
+      outlined: true,
+    );
+  }
+
+  Widget _pillBtn({
+    required String label,
+    required IconData icon,
+    required VoidCallback? onTap,
+    required Color color,
+    bool outlined = false,
+  }) {
+    final disabled = onTap == null;
+    final effectiveColor =
+        disabled ? const Color(0xFFCBD5E1) : color;
+    return GestureDetector(
+      onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-        child: Column(
+        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+        decoration: BoxDecoration(
+          color: outlined
+              ? Colors.transparent
+              : effectiveColor.withValues(alpha: disabled ? 0.07 : 0.10),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+            color: effectiveColor.withValues(alpha: outlined ? 0.35 : 0.25),
+            width: 1,
+          ),
+        ),
+        child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
+            Icon(icon, size: 11, color: effectiveColor),
+            const SizedBox(width: 4),
             Text(
-              '$percentage%',
-              style: const TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.bold,
-                color: AppColor.textPrimary,
-              ),
-            ),
-            const Text(
-              'match',
+              label,
               style: TextStyle(
-                fontSize: 9,
-                color: AppColor.textSecondary,
-                fontWeight: FontWeight.w500,
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+                color: effectiveColor,
               ),
             ),
           ],
@@ -452,95 +421,32 @@ class _PeerDetailsTileState extends State<PeerDetailsTile> {
   }
 }
 
-class _MatchBorderPainter extends CustomPainter {
-  final double percentage;
-  final Color color;
-  final double strokeWidth;
-
-  _MatchBorderPainter({
-    required this.percentage,
-    required this.color,
-    required this.strokeWidth,
-  });
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final w = size.width;
-    final h = size.height;
-    final r = 12.0; // Radius
-
-    final rect = Offset.zero & size;
-    final rrect = RRect.fromRectAndRadius(rect, Radius.circular(r));
-
-    // Background light border
-    final bgPaint = Paint()
-      ..color = color.withValues(alpha: 0.1)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = strokeWidth;
-    canvas.drawRRect(rrect, bgPaint);
-
-    // Active percentage border
-    final paint = Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = strokeWidth
-      ..strokeCap = StrokeCap.round;
-
-    // Define path starting from top center
-    final path = Path();
-    path.moveTo(w / 2, 0);
-    path.lineTo(w - r, 0);
-    path.arcToPoint(Offset(w, r), radius: Radius.circular(r));
-    path.lineTo(w, h - r);
-    path.arcToPoint(Offset(w - r, h), radius: Radius.circular(r));
-    path.lineTo(r, h);
-    path.arcToPoint(Offset(0, h - r), radius: Radius.circular(r));
-    path.lineTo(0, r);
-    path.arcToPoint(Offset(r, 0), radius: Radius.circular(r));
-    path.lineTo(w / 2, 0);
-
-    final metrics = path.computeMetrics().first;
-    final extractPath = metrics.extractPath(
-      0,
-      metrics.length * (percentage / 100),
-    );
-
-    canvas.drawPath(extractPath, paint);
-  }
-
-  @override
-  bool shouldRepaint(covariant _MatchBorderPainter oldDelegate) {
-    return oldDelegate.percentage != percentage || oldDelegate.color != color;
-  }
-}
-
+// ─────────────────────────────────────────────────────────────────────────────
+// Property Extractor Utility
+// ─────────────────────────────────────────────────────────────────────────────
 dynamic _getProp(dynamic obj, String propName) {
   try {
     if (obj == null) return null;
-
-    if (obj is Map<String, dynamic>) {
-      final user = (obj['user'] is Map)
-          ? obj['user'] as Map<String, dynamic>
-          : null;
+    if (obj is Map) {
+      final user =
+          (obj['user'] is Map) ? obj['user'] as Map<dynamic, dynamic> : null;
       if (propName == 'displayName') {
         return user?['name'] ??
             user?['display_name'] ??
-            user?['full_name'] ??
-            user?['fullName'] ??
             obj['name'] ??
             obj['display_name'] ??
-            obj['full_name'] ??
-            obj['fullName'];
+            obj['full_name'];
       }
       if (propName == 'profilePhotoUrl') {
         return user?['profile_photo_url'] ??
+            user?['profile_photo'] ??
             user?['avatar'] ??
             obj['profile_photo_url'] ??
+            obj['profile_photo'] ??
             obj['avatar'];
       }
       if (propName == 'companyName') {
         return user?['company_name'] ??
-            user?['company'] ??
             obj['company_name'] ??
             obj['company'];
       }
@@ -580,8 +486,10 @@ dynamic _getProp(dynamic obj, String propName) {
       }
       if (propName == 'lifeImpactedCount') {
         return user?['life_impacted_count'] ??
+            user?['total_life_impact'] ??
             user?['lifeImpactedCount'] ??
             obj['life_impacted_count'] ??
+            obj['total_life_impact'] ??
             obj['lifeImpactedCount'];
       }
       return user?[propName] ?? obj[propName];
@@ -668,7 +576,11 @@ dynamic _getProp(dynamic obj, String propName) {
       try {
         return obj.lifeImpactedCount;
       } catch (_) {
-        return null;
+        try {
+          return obj.totalLifeImpact;
+        } catch (_) {
+          return null;
+        }
       }
     }
 

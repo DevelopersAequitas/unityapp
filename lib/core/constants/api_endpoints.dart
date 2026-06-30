@@ -114,4 +114,7 @@ class ApiEndpoints {
 
   // Ads
   static const String ads = 'https://peersunity.com/api/ads';
+
+  // Mutual Connections
+  static String mutualConnections(String userId) => '/network/mutual-connections/$userId';
 }

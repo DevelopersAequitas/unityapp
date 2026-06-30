@@ -59,7 +59,7 @@ class MemberProfileExpertiseSection extends StatelessWidget {
                 if (skills.isNotEmpty) ...[
                   _buildSubGroupHeader('Skills', scaleFor),
                   SizedBox(height: scaleFor(8)),
-                  _buildChipsRow(skills, isSkill: true, scaleFor: scaleFor),
+                  _buildChipsRow(skills, isSkill: true, scaleFor: scaleFor, maxWidth: w - scaleFor(56)),
                 ],
 
                 // Open to Collaborate
@@ -67,7 +67,7 @@ class MemberProfileExpertiseSection extends StatelessWidget {
                   if (skills.isNotEmpty) SizedBox(height: scaleFor(16)),
                   _buildSubGroupHeader('Open to Collaborate on', scaleFor),
                   SizedBox(height: scaleFor(8)),
-                  _buildChipsRow(collaboration, isSkill: false, scaleFor: scaleFor),
+                  _buildChipsRow(collaboration, isSkill: false, scaleFor: scaleFor, maxWidth: w - scaleFor(56)),
                 ],
 
                 // Interests
@@ -75,7 +75,7 @@ class MemberProfileExpertiseSection extends StatelessWidget {
                   if (skills.isNotEmpty || collaboration.isNotEmpty) SizedBox(height: scaleFor(16)),
                   _buildSubGroupHeader('Interests', scaleFor),
                   SizedBox(height: scaleFor(8)),
-                  _buildChipsRow(interests, isSkill: false, scaleFor: scaleFor),
+                  _buildChipsRow(interests, isSkill: false, scaleFor: scaleFor, maxWidth: w - scaleFor(56)),
                 ],
               ],
             ),
@@ -101,6 +101,7 @@ class MemberProfileExpertiseSection extends StatelessWidget {
     List<String> items, {
     required bool isSkill,
     required double Function(double) scaleFor,
+    required double maxWidth,
   }) {
     return Wrap(
       spacing: scaleFor(7),
@@ -109,6 +110,9 @@ class MemberProfileExpertiseSection extends StatelessWidget {
         return Container(
           height: scaleFor(30),
           padding: EdgeInsets.symmetric(horizontal: scaleFor(12)),
+          constraints: BoxConstraints(
+            maxWidth: maxWidth,
+          ),
           decoration: BoxDecoration(
             color: isSkill ? AppColor.primaryUltraLight : Colors.grey.shade50,
             borderRadius: BorderRadius.circular(scaleFor(100)),
@@ -127,12 +131,16 @@ class MemberProfileExpertiseSection extends StatelessWidget {
                 ),
                 SizedBox(width: scaleFor(6)),
               ],
-              Text(
-                item,
-                style: TextStyle(
-                  fontSize: scaleFor(12),
-                  fontWeight: FontWeight.w600,
-                  color: isSkill ? AppColor.primary : Colors.grey.shade800,
+              Flexible(
+                child: Text(
+                  item,
+                  style: TextStyle(
+                    fontSize: scaleFor(12),
+                    fontWeight: FontWeight.w600,
+                    color: isSkill ? AppColor.primary : Colors.grey.shade800,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
               ),
             ],
