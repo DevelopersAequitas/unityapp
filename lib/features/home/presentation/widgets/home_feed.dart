@@ -6,6 +6,7 @@ import 'package:unity/bloc/post_feed/post_feed_bloc.dart';
 import 'package:unity/bloc/post_feed/post_feed_event.dart';
 import 'package:unity/bloc/post_feed/post_feed_state.dart';
 import 'package:unity/theme/typography/app_typography.dart';
+import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/features/home/presentation/widgets/post_card/post_card.dart';
 import 'package:unity/widgets/shimmer_widget.dart';
 import 'package:unity/models/post_model.dart';
@@ -14,6 +15,7 @@ import 'home_stats_cards.dart';
 import 'home_activity_shortcuts.dart';
 import 'home_match_suggestions.dart';
 import 'package:unity/shared_widgets/app_snackbar.dart';
+import 'package:unity/services/notification_navigation_service.dart';
 
 // Ads feature integration
 import 'package:unity/features/ads/presentation/bloc/ads_bloc.dart';
@@ -124,9 +126,14 @@ class HomeFeedState extends State<HomeFeed> {
 
           return BlocBuilder<AdsBloc, AdsState>(
             builder: (context, adsState) {
-              final List<AdEntity> ads = adsState is AdsLoaded ? adsState.ads : [];
+              final List<AdEntity> ads = adsState is AdsLoaded
+                  ? adsState.ads
+                  : [];
               final List<dynamic> items = [];
-              items.add('stats_cards'); // Placeholder for HomeStatsCards at index 0
+              items.add(
+                'stats_cards',
+              ); // Placeholder for HomeStatsCards at index 0
+              items.add('test_buttons'); // Temporary testing buttons
               items.add('activity_shortcuts');
 
               int postCount = 0;
@@ -192,21 +199,141 @@ class HomeFeedState extends State<HomeFeed> {
                       );
                     }
 
+                    if (item == 'test_buttons') {
+                      return Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16.0,
+                          vertical: 8.0,
+                        ),
+                        child: Card(
+                          elevation: 0,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            side: BorderSide(color: AppColor.cardBorder),
+                          ),
+                          color: AppColor.cardBackground,
+                          child: Padding(
+                            padding: const EdgeInsets.all(12.0),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  '🛠️ Test Notification Routing',
+                                  style: AppTypography.titleSmall.copyWith(
+                                    color: AppColor.primary,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                                const SizedBox(height: 10),
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: ElevatedButton(
+                                        style: ElevatedButton.styleFrom(
+                                          backgroundColor: AppColor.primary,
+                                          foregroundColor: Colors.white,
+                                          padding: const EdgeInsets.symmetric(
+                                            vertical: 8,
+                                          ),
+                                          shape: RoundedRectangleBorder(
+                                            borderRadius: BorderRadius.circular(
+                                              8,
+                                            ),
+                                          ),
+                                        ),
+                                        onPressed: () {
+                                          NotificationNavigationService.instance
+                                              .handleNotificationData({
+                                                'navigation_screen':
+                                                    '/newsletter',
+                                              });
+                                        },
+                                        child: const Text(
+                                          'Newsletter',
+                                          style: TextStyle(fontSize: 12),
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      child: ElevatedButton(
+                                        style: ElevatedButton.styleFrom(
+                                          backgroundColor: AppColor.primary,
+                                          foregroundColor: Colors.white,
+                                          padding: const EdgeInsets.symmetric(
+                                            vertical: 8,
+                                          ),
+                                          shape: RoundedRectangleBorder(
+                                            borderRadius: BorderRadius.circular(
+                                              8,
+                                            ),
+                                          ),
+                                        ),
+                                        onPressed: () {
+                                          NotificationNavigationService.instance
+                                              .handleNotificationData({
+                                                'navigation_screen':
+                                                    '/categories',
+                                              });
+                                        },
+                                        child: const Text(
+                                          'Categories',
+                                          style: TextStyle(fontSize: 12),
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      child: ElevatedButton(
+                                        style: ElevatedButton.styleFrom(
+                                          backgroundColor: AppColor.primary,
+                                          foregroundColor: Colors.white,
+                                          padding: const EdgeInsets.symmetric(
+                                            vertical: 8,
+                                          ),
+                                          shape: RoundedRectangleBorder(
+                                            borderRadius: BorderRadius.circular(
+                                              8,
+                                            ),
+                                          ),
+                                        ),
+                                        onPressed: () {
+                                          NotificationNavigationService.instance
+                                              .handleNotificationData({
+                                                'navigation_screen':
+                                                    '/impact-cycle',
+                                              });
+                                        },
+                                        child: const Text(
+                                          'Impact Cycle',
+                                          style: TextStyle(fontSize: 12),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      );
+                    }
+
                     if (item == 'activity_shortcuts') {
                       return const HomeActivityShortcuts();
                     }
 
-                    if (item is String && item.startsWith('match_suggestions_')) {
-                      final offsetStr = item.substring('match_suggestions_'.length);
+                    if (item is String &&
+                        item.startsWith('match_suggestions_')) {
+                      final offsetStr = item.substring(
+                        'match_suggestions_'.length,
+                      );
                       final offset = int.tryParse(offsetStr) ?? 0;
                       return HomeMatchSuggestions(displayOffset: offset);
                     }
 
                     if (item is AdEntity) {
-                      return AdCard(
-                        ad: item,
-                        screenName: 'HomeFeedScreen',
-                      );
+                      return AdCard(ad: item, screenName: 'HomeFeedScreen');
                     }
 
                     final post = item as PostModel;
@@ -217,7 +344,9 @@ class HomeFeedState extends State<HomeFeed> {
                       onShare: () => widget.onShare(post),
                       onReport: () => widget.onReport(post),
                       onDelete: () => widget.onDelete(post),
-                      onEdit: widget.onEdit != null ? () => widget.onEdit!(post) : null,
+                      onEdit: widget.onEdit != null
+                          ? () => widget.onEdit!(post)
+                          : null,
                       onBlock: () => widget.onBlock(post),
                       currentUserId: widget.profile?.id,
                     );

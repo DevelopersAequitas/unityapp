@@ -14,6 +14,9 @@ class ApiEndpoints {
   static const String pushTokenRegistration = '/user/push-token';
   static const String circleCategories = '/circle-categories';
   static String subCategories(int id) => '/circle-categories/$id';
+  static const String newsletter = '/newsletter/latest';
+  static const String activeImpactCycle = '/life-impact/cycles/active';
+
 
   // Notifications
   static const String notifications = '/notifications';

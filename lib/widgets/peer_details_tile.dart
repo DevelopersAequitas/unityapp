@@ -145,23 +145,23 @@ class _PeerDetailsTileState extends State<PeerDetailsTile> {
                         ),
                       ],
                       // Show for all users (even if count is 0)
-                      const SizedBox(width: 6),
-                      Image.asset(
-                        'assets/coin.png',
-                        width: 12,
-                        height: 12,
-                        fit: BoxFit.contain,
-                        color: AppColor.primary,
-                      ),
-                      const SizedBox(width: 3),
-                      Text(
-                        '$lifeImpacted',
-                        style: const TextStyle(
-                          fontSize: 11.5,
-                          color: AppColor.primary,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
+                      // const SizedBox(width: 6),
+                      // Image.asset(
+                      //   'assets/coin.png',
+                      //   width: 12,
+                      //   height: 12,
+                      //   fit: BoxFit.contain,
+                      //   color: const Color(0xFF6366F1),
+                      // ),
+                      // const SizedBox(width: 3),
+                      // Text(
+                      //   '$lifeImpacted',
+                      //   style: const TextStyle(
+                      //     fontSize: 11.5,
+                      //     color: Color(0xFF6366F1),
+                      //     fontWeight: FontWeight.w700,
+                      //   ),
+                      // ),
                     ],
                   ),
 

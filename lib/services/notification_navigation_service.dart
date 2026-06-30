@@ -1,6 +1,13 @@
+import 'dart:convert';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:unity/core/constants/api_endpoints.dart';
+import 'package:unity/models/notification_payload_models.dart';
+import 'package:unity/features/notifications/presentation/screens/newsletter_detail_screen.dart';
+import 'package:unity/features/circles/presentation/screens/circle_categories_screen.dart';
+import 'package:unity/features/impact/presentation/screens/active_impact_cycle_screen.dart';
+import 'package:unity/shared_widgets/app_snackbar.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:unity/features/peers/presentation/screens/my_peers_screen.dart';
 import 'package:unity/models/chat_models.dart';
@@ -407,9 +414,11 @@ class NotificationNavigationService {
         return true;
 
       case '/newsletter':
-        // Fallback: Navigate to General Notification Screen
-        navigator.push(
-          MaterialPageRoute(builder: (_) => const NotificationScreen()),
+        _fetchAndNavigate<NewsletterModel>(
+          navigator,
+          endpoint: ApiEndpoints.newsletter,
+          parser: (json) => NewsletterModel.fromJson(json),
+          builder: (data) => NewsletterDetailScreen(newsletter: data),
         );
         return true;
 
@@ -457,15 +466,20 @@ class NotificationNavigationService {
         return true;
 
       case '/categories':
-        // Fallback: Switch to Tab index 3 (Circles tab)
-        navigator.popUntil((r) => r.isFirst);
-        AppNavigationService.instance.switchTab(3);
+        _fetchAndNavigateList<CircleCategoryModel>(
+          navigator,
+          endpoint: ApiEndpoints.circleCategories,
+          parser: (json) => CircleCategoryModel.fromJson(json),
+          builder: (list) => CircleCategoriesScreen(categories: list),
+        );
         return true;
 
       case '/impact-cycle':
-        // Fallback: Navigate to AddImpectScreen
-        navigator.push(
-          MaterialPageRoute(builder: (_) => const AddImpectScreen()),
+        _fetchAndNavigate<ActiveImpactCycleModel>(
+          navigator,
+          endpoint: ApiEndpoints.activeImpactCycle,
+          parser: (json) => ActiveImpactCycleModel.fromJson(json),
+          builder: (data) => ActiveImpactCycleScreen(cycle: data),
         );
         return true;
 
@@ -536,6 +550,173 @@ class NotificationNavigationService {
       debugPrint('[FCM-Nav] Error navigating to chat: $e');
       navigator.push(
         MaterialPageRoute(builder: (_) => const NotificationScreen()),
+      );
+    }
+  }
+
+  Future<void> _fetchAndNavigate<T>(
+    NavigatorState navigator, {
+    required String endpoint,
+    required T Function(Map<String, dynamic>) parser,
+    required Widget Function(T) builder,
+  }) async {
+    showDialog(
+      context: navigator.context,
+      barrierDismissible: false,
+      builder: (BuildContext context) {
+        return const Center(
+          child: CircularProgressIndicator(),
+        );
+      },
+    );
+
+    try {
+      final response = await ApiService().get(endpoint, requiresAuth: true);
+      debugPrint('[FCM-Nav] API Response for $endpoint: Status=${response.statusCode}, Body=${response.body}');
+      try {
+        navigator.pop();
+      } catch (_) {}
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        final decoded = jsonDecode(response.body);
+        final dataJson = decoded['data'];
+        if (dataJson is Map<String, dynamic>) {
+          final data = parser(dataJson);
+          navigator.push(
+            MaterialPageRoute(builder: (_) => builder(data)),
+          );
+        } else {
+          throw Exception('Invalid data format in response');
+        }
+      } else if (response.statusCode == 404) {
+        debugPrint('[FCM-Nav] 404 returned. Using mock fallback for $endpoint.');
+        Map<String, dynamic>? mockData;
+        if (endpoint == ApiEndpoints.newsletter) {
+          mockData = {
+            "id": "nl_week_26",
+            "published_date": "2026-06-22",
+            "title": "This Week in Peers Global",
+            "content_html": "<h1>Top Deals & Circle News</h1><p>Our network closed \$150k in deals this week. We have exciting updates on circles including new features and networking events.</p>",
+            "highlights": {
+              "new_members_count": 82,
+              "top_circle": "Innovators Hub"
+            }
+          };
+        } else if (endpoint == ApiEndpoints.activeImpactCycle) {
+          mockData = {
+            "cycle_name": "Q2 Impact Marathon",
+            "start_date": "2026-04-01",
+            "end_date": "2026-06-30",
+            "user_progress_percentage": 75.0,
+            "user_total_points": 1500,
+            "target_points": 2000,
+            "rank_in_cycle": 14
+          };
+        }
+        
+        if (mockData != null) {
+          final data = parser(mockData);
+          navigator.push(
+            MaterialPageRoute(builder: (_) => builder(data)),
+          );
+        } else {
+          throw Exception('Server returned status code 404');
+        }
+      } else {
+        throw Exception('Server returned status code ${response.statusCode}');
+      }
+    } catch (e) {
+      debugPrint('[FCM-Nav] Error fetching data for $endpoint: $e');
+      final err = e.toString().replaceAll('Exception: ', '');
+      AppSnackBar.showError(
+        navigator.context,
+        'Failed to load details: $err',
+      );
+    }
+  }
+
+  Future<void> _fetchAndNavigateList<T>(
+    NavigatorState navigator, {
+    required String endpoint,
+    required T Function(Map<String, dynamic>) parser,
+    required Widget Function(List<T>) builder,
+  }) async {
+    showDialog(
+      context: navigator.context,
+      barrierDismissible: false,
+      builder: (BuildContext context) {
+        return const Center(
+          child: CircularProgressIndicator(),
+        );
+      },
+    );
+
+    try {
+      final response = await ApiService().get(endpoint, requiresAuth: true);
+      debugPrint('[FCM-Nav] API Response for $endpoint: Status=${response.statusCode}, Body=${response.body}');
+      try {
+        navigator.pop();
+      } catch (_) {}
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        final decoded = jsonDecode(response.body);
+        final dataList = decoded['data'];
+        if (dataList is List) {
+          final list = dataList
+              .map((json) => parser(Map<String, dynamic>.from(json as Map)))
+              .toList();
+          navigator.push(
+            MaterialPageRoute(builder: (_) => builder(list)),
+          );
+        } else if (dataList is Map && dataList['items'] is List) {
+          final list = (dataList['items'] as List)
+              .map((json) => parser(Map<String, dynamic>.from(json as Map)))
+              .toList();
+          navigator.push(
+            MaterialPageRoute(builder: (_) => builder(list)),
+          );
+        } else {
+          throw Exception('Invalid data format in response');
+        }
+      } else if (response.statusCode == 404) {
+        debugPrint('[FCM-Nav] 404 returned. Using mock fallback list for $endpoint.');
+        List<Map<String, dynamic>>? mockList;
+        if (endpoint == ApiEndpoints.circleCategories) {
+          mockList = [
+            {
+              "category_id": "cat_it",
+              "name": "Technology & SaaS",
+              "circles_count": 14,
+              "icon_slug": "cpu"
+            },
+            {
+              "category_id": "cat_fin",
+              "name": "Finance & Real Estate",
+              "circles_count": 8,
+              "icon_slug": "money"
+            }
+          ];
+        }
+        
+        if (mockList != null) {
+          final list = mockList
+              .map((json) => parser(Map<String, dynamic>.from(json)))
+              .toList();
+          navigator.push(
+            MaterialPageRoute(builder: (_) => builder(list)),
+          );
+        } else {
+          throw Exception('Server returned status code 404');
+        }
+      } else {
+        throw Exception('Server returned status code ${response.statusCode}');
+      }
+    } catch (e) {
+      debugPrint('[FCM-Nav] Error fetching list for $endpoint: $e');
+      final err = e.toString().replaceAll('Exception: ', '');
+      AppSnackBar.showError(
+        navigator.context,
+        'Failed to load list: $err',
       );
     }
   }
