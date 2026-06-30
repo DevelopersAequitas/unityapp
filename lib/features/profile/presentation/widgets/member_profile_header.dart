@@ -211,12 +211,16 @@ class MemberProfileHeader extends StatelessWidget {
                     children: [
                       Row(
                         children: [
-                          Text(
-                            member.fullName,
-                            style: AppTypography.headingLarge.copyWith(
-                              fontSize: scaleFor(21),
-                              fontWeight: FontWeight.w800,
-                              height: 1.12,
+                          Flexible(
+                            child: Text(
+                              member.fullName,
+                              style: AppTypography.headingLarge.copyWith(
+                                fontSize: scaleFor(21),
+                                fontWeight: FontWeight.w800,
+                                height: 1.12,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                             ),
                           ),
                           if (member.badges > 0) ...[

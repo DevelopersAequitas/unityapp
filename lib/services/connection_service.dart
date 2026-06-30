@@ -24,7 +24,8 @@ class ConnectionService {
         final data = jsonDecode(response.body);
         List<dynamic> items = _extractItems(data);
 
-        // Incremental caching logic using SQLite DatabaseService
+        // Incremental caching logic using SQLite DatabaseSer
+        // vice
         const cacheKey = 'peers_discovery_cache_v2';
 
         debugPrint(
@@ -98,7 +99,9 @@ class ConnectionService {
     } catch (e) {
       if (page == 1) {
         try {
-          var cached = await DatabaseService.instance.get('peers_discovery_cache_v2');
+          var cached = await DatabaseService.instance.get(
+            'peers_discovery_cache_v2',
+          );
           if (cached == null) {
             final prefs = await SharedPreferences.getInstance();
             final cachedStr = prefs.getString('peers_discovery_cache_v2');
@@ -132,7 +135,10 @@ class ConnectionService {
   /// Search members
   Future<List<MemberListItem>> searchMembers(String query) async {
     try {
-      final response = await _apiService.get('/members/limited', requiresAuth: true);
+      final response = await _apiService.get(
+        '/members/limited',
+        requiresAuth: true,
+      );
 
       if (response.statusCode == 200 || response.statusCode == 201) {
         final data = jsonDecode(response.body);
@@ -222,7 +228,15 @@ class ConnectionService {
       if (response.statusCode == 200 || response.statusCode == 201) {
         final data = jsonDecode(response.body);
         if (data is Map<String, dynamic> && data.containsKey('data')) {
-          return MemberDetail.fromJson(data['data'] as Map<String, dynamic>);
+          final payload = data['data'];
+          if (payload is Map<String, dynamic>) {
+            return MemberDetail.fromJson(payload);
+          } else if (payload is List && payload.isNotEmpty) {
+            final first = payload.first;
+            if (first is Map<String, dynamic>) {
+              return MemberDetail.fromJson(first);
+            }
+          }
         }
         throw Exception('Invalid response format');
       } else {
@@ -244,9 +258,15 @@ class ConnectionService {
       if (response.statusCode == 200 || response.statusCode == 201) {
         final data = jsonDecode(response.body);
         if (data is Map<String, dynamic> && data.containsKey('data')) {
-          return ConnectionResponse.fromJson(
-            data['data'] as Map<String, dynamic>,
-          );
+          final payload = data['data'];
+          if (payload is Map<String, dynamic>) {
+            return ConnectionResponse.fromJson(payload);
+          } else if (payload is List && payload.isNotEmpty) {
+            final first = payload.first;
+            if (first is Map<String, dynamic>) {
+              return ConnectionResponse.fromJson(first);
+            }
+          }
         }
         throw Exception('Invalid response format');
       } else {
@@ -506,13 +526,19 @@ class ConnectionService {
         '/network/mutual-connections/$peerId',
         requiresAuth: true,
       );
+
+      debugPrint('Mutual connections response: ${response.body}');
+
       if (response.statusCode == 200 || response.statusCode == 201) {
         final data = jsonDecode(response.body);
         if (data['success'] == true) {
           return data;
         }
       }
-      return {'success': false, 'message': 'Failed to load mutual connections.'};
+      return {
+        'success': false,
+        'message': 'Failed to load mutual connections.',
+      };
     } catch (e) {
       debugPrint('Error getting mutual connections: $e');
       return {'success': false, 'message': e.toString()};

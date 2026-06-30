@@ -8,10 +8,12 @@ import 'package:url_launcher/url_launcher.dart';
 
 class MemberProfileContactSection extends StatelessWidget {
   final ProfileEntity member;
+  final ProfileEntity? ownProfile;
 
   const MemberProfileContactSection({
     super.key,
     required this.member,
+    this.ownProfile,
   });
 
   @override
@@ -32,12 +34,19 @@ class MemberProfileContactSection extends StatelessWidget {
     } else if (visibility == 'circle_only') {
       bool hasCommonCircle = false;
       try {
-        final profileState = context.read<ProfileBloc>().state;
-        if (profileState is ProfileSuccess) {
-          final ownProfile = profileState.profile;
-          final ownCircleIds = ownProfile.joinedCircles.map((c) => c.id).toSet();
+        final currentOwnProfile = ownProfile;
+        if (currentOwnProfile != null) {
+          final ownCircleIds = currentOwnProfile.joinedCircles.map((c) => c.id).toSet();
           final memberCircleIds = member.joinedCircles.map((c) => c.id).toSet();
           hasCommonCircle = ownCircleIds.intersection(memberCircleIds).isNotEmpty;
+        } else {
+          final profileState = context.read<ProfileBloc>().state;
+          if (profileState is ProfileSuccess) {
+            final ownProfileFallback = profileState.profile;
+            final ownCircleIds = ownProfileFallback.joinedCircles.map((c) => c.id).toSet();
+            final memberCircleIds = member.joinedCircles.map((c) => c.id).toSet();
+            hasCommonCircle = ownCircleIds.intersection(memberCircleIds).isNotEmpty;
+          }
         }
       } catch (_) {}
       canShowContact = hasCommonCircle;

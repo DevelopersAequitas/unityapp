@@ -496,11 +496,23 @@ class ProfileModel extends ProfileEntity {
   }
 
   static Map<String, dynamic> _extractProfilePayload(dynamic data) {
+    if (data is List && data.isNotEmpty) {
+      final first = data.first;
+      if (first is Map) {
+        return Map<String, dynamic>.from(first);
+      }
+    }
     if (data is! Map) return <String, dynamic>{};
     final m = Map<String, dynamic>.from(data);
     final inner = m['data'];
     if (inner is Map) {
       return Map<String, dynamic>.from(inner);
+    }
+    if (inner is List && inner.isNotEmpty) {
+      final first = inner.first;
+      if (first is Map) {
+        return Map<String, dynamic>.from(first);
+      }
     }
     return m;
   }

@@ -76,44 +76,77 @@ class PeerDetailsLeaderboardTile extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
+                  // User Name
                   Text(
-                    displayName,
+                    displayName.toUpperCase(),
                     style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w500,
                       color: AppColor.textPrimary,
                     ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
-                  const SizedBox(height: 2),
-                  if (designation != null || companyName != null)
+
+                  // City
+                  if (city != null && city.toString().trim().isNotEmpty) ...[
+                    const SizedBox(height: 2),
                     Text(
-                      [designation, companyName]
-                          .where((e) => e != null && e.toString().isNotEmpty)
-                          .join(' @ '),
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: AppColor.textSecondary.withValues(alpha: 0.8),
+                      city.toString().trim(),
+                      style: const TextStyle(
+                        fontSize: 12.5,
+                        color: AppColor.textPrimary,
+                        fontWeight: FontWeight.w500,
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
-                  if (category != null || city != null)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 2),
-                      child: Text(
-                        [category, city]
-                            .where((e) => e != null && e.toString().isNotEmpty)
-                            .join(' | '),
-                        style: TextStyle(
-                          fontSize: 11,
-                          color: AppColor.textTertiary.withValues(alpha: 0.7),
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                  ],
+
+                  // Category (Business Type)
+                  if (category != null && category.toString().trim().isNotEmpty) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      category.toString().split('>').first.trim(),
+                      style: const TextStyle(
+                        fontSize: 12.5,
+                        color: AppColor.textPrimary,
+                        fontWeight: FontWeight.w500,
                       ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
+                  ],
+
+                  // Business Name (Company)
+                  if (companyName != null && companyName.toString().trim().isNotEmpty) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      companyName.toString().trim(),
+                      style: const TextStyle(
+                        fontSize: 12.5,
+                        color: AppColor.textPrimary,
+                        fontWeight: FontWeight.w500,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+
+                  // Designation
+                  if (designation != null && designation.toString().trim().isNotEmpty) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      designation.toString().trim(),
+                      style: const TextStyle(
+                        fontSize: 12.5,
+                        color: AppColor.textPrimary,
+                        fontWeight: FontWeight.w500,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -150,9 +183,20 @@ class PeerDetailsLeaderboardTile extends StatelessWidget {
         if (propName == 'id' || propName == 'userId') {
           return obj['id'] ?? obj['userId'] ?? user?['id'] ?? user?['userId'] ?? obj['memberId'];
         }
-        if (propName == 'city') return obj['city'] ?? obj['cityName'] ?? obj['city_name'] ?? obj['description'] ?? user?['city'] ?? user?['cityName'] ?? user?['city_name'] ?? user?['description'];
+        if (propName == 'city') {
+          final rawCity = obj['city'] ?? obj['cityName'] ?? obj['city_name'] ?? obj['description'] ?? user?['city'] ?? user?['cityName'] ?? user?['city_name'] ?? user?['description'];
+          if (rawCity is Map) {
+            return rawCity['name']?.toString() ?? rawCity['city_name']?.toString();
+          }
+          return rawCity;
+        }
         if (propName == 'designation') return obj['designation'] ?? obj['position'] ?? user?['designation'] ?? user?['position'];
-        if (propName == 'category') return obj['category'] ?? user?['category'];
+        if (propName == 'category') {
+          return obj['category'] ??
+              user?['category'] ??
+              obj['business_type'] ??
+              user?['business_type'];
+        }
         
         return obj[propName] ?? user?[propName];
       }
@@ -177,9 +221,40 @@ class PeerDetailsLeaderboardTile extends StatelessWidget {
       }
       if (propName == 'companyName') return obj.companyName ?? obj.company;
       if (propName == 'designation') return obj.designation;
-      if (propName == 'city') return obj.city ?? obj.cityName ?? obj.description;
+      if (propName == 'city') {
+        try {
+          final rawCity = obj.city;
+          if (rawCity is Map) {
+            return rawCity['name']?.toString() ?? rawCity['city_name']?.toString();
+          }
+          if (rawCity != null) {
+            try {
+              return (rawCity as dynamic).name?.toString();
+            } catch (_) {
+              return rawCity.toString();
+            }
+          }
+        } catch (_) {}
+        try {
+          return obj.cityName;
+        } catch (_) {}
+        try {
+          return obj.description;
+        } catch (_) {}
+        return null;
+      }
       if (propName == 'designation') return obj.designation ?? obj.position;
-      if (propName == 'category') return obj.category;
+      if (propName == 'category') {
+        try {
+          return obj.category;
+        } catch (_) {
+          try {
+            return (obj as dynamic).businessType;
+          } catch (_) {
+            return null;
+          }
+        }
+      }
       
       if (propName == 'id' || propName == 'userId') {
         try { return obj.id; } catch (_) {

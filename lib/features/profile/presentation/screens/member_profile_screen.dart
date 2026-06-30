@@ -105,6 +105,15 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
             ? peersState.followedUserIds.contains(widget.memberId)
             : null);
 
+    // Retrieve the logged-in user's own profile from the root ProfileBloc
+    ProfileEntity? ownProfile;
+    try {
+      final rootProfileState = context.read<ProfileBloc>().state;
+      if (rootProfileState is ProfileSuccess) {
+        ownProfile = rootProfileState.profile;
+      }
+    } catch (_) {}
+
     return BlocProvider<ProfileBloc>(
       create: (context) => ProfileBloc.create()
         ..add(
@@ -185,7 +194,7 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
                           ),
                         ),
                       ),
-                    _buildBody(context, state, scaleFor),
+                    _buildBody(context, state, scaleFor, ownProfile),
                     if (_isDownloading)
                       Container(
                         color: Colors.black.withValues(alpha: 0.3),
@@ -207,6 +216,7 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
     BuildContext context,
     ProfileState state,
     double Function(double) scaleFor,
+    ProfileEntity? ownProfile,
   ) {
     if (state is ProfileLoading) {
       return const Center(child: CircularProgressIndicator());
@@ -296,7 +306,10 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
             MemberProfileAboutSection(member: member),
 
             // Contact Card (masked/unmasked connections)
-            MemberProfileContactSection(member: member),
+            MemberProfileContactSection(
+              member: member,
+              ownProfile: ownProfile,
+            ),
 
             // Professional Experience Row Card
             MemberProfileExperience(member: member),

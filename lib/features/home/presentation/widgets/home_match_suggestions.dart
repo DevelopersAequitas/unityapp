@@ -339,8 +339,8 @@ class _HomeMatchSuggestionsState extends State<HomeMatchSuggestions> {
                     isFollowing: isFollowing,
                     onTap: () => _navigateToProfile(context, member.id),
                     showActionOnRight: true,
-                    action: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
+                    action: Row(
+                      mainAxisSize: MainAxisSize.min,
                       children: [
                         _buildCustomActionButton(
                           icon: isConnected
@@ -385,7 +385,7 @@ class _HomeMatchSuggestionsState extends State<HomeMatchSuggestions> {
                                   );
                                 },
                         ),
-                        const SizedBox(height: 8),
+                        const SizedBox(width: 8),
                         _buildCustomActionButton(
                           icon: Iconsax.message,
                           color: AppColor.primary,

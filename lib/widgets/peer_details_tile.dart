@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:iconsax/iconsax.dart';
+import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/utils/media_url_utils.dart';
 import 'package:unity/widgets/schedule_meeting_dialog.dart';
 import 'package:unity/screen/chat_screen.dart';
@@ -95,13 +96,6 @@ class _PeerDetailsTileState extends State<PeerDetailsTile> {
         int.tryParse((_getProp(m, 'lifeImpactedCount') ?? '0').toString()) ?? 0;
     final bool isVerified = lifeImpacted > 0;
 
-    // subtitle: "Designation · Company"
-    final String subtitle = [
-      if (designation != null && designation.trim().isNotEmpty)
-        designation.trim(),
-      if (company != null && company.trim().isNotEmpty) company.trim(),
-    ].join(' · ');
-
     // category chip (first segment only)
     String? chipLabel;
     if (category != null && category.trim().isNotEmpty) {
@@ -132,10 +126,10 @@ class _PeerDetailsTileState extends State<PeerDetailsTile> {
                     children: [
                       Flexible(
                         child: Text(
-                          name,
+                          name.toUpperCase(),
                           style: const TextStyle(
                             fontSize: 15,
-                            fontWeight: FontWeight.w700,
+                            fontWeight: FontWeight.w500,
                             color: Color(0xFF0F172A),
                           ),
                           maxLines: 1,
@@ -157,54 +151,37 @@ class _PeerDetailsTileState extends State<PeerDetailsTile> {
                         width: 12,
                         height: 12,
                         fit: BoxFit.contain,
-                        color: const Color(0xFF6366F1),
+                        color: AppColor.primary,
                       ),
                       const SizedBox(width: 3),
                       Text(
                         '$lifeImpacted',
                         style: const TextStyle(
                           fontSize: 11.5,
-                          color: Color(0xFF6366F1),
+                          color: AppColor.primary,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
                     ],
                   ),
 
-                  if (subtitle.isNotEmpty) ...[
+                  // City Row
+                  if (cityLabel != null) ...[
                     const SizedBox(height: 2),
-                    Text(
-                      subtitle,
-                      style: const TextStyle(
-                        fontSize: 12.5,
-                        color: Color(0xFF64748B),
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ],
-
-                  const SizedBox(height: 6),
-
-                  // Chip + city
-                  Row(
-                    children: [
-                      if (chipLabel != null) _buildChip(chipLabel),
-                      if (chipLabel != null && cityLabel != null)
-                        const SizedBox(width: 6),
-                      if (cityLabel != null) ...[
+                    Row(
+                      children: [
                         const Icon(
                           Iconsax.location,
                           size: 11,
-                          color: Color(0xFF94A3B8),
+                          color: Color(0xFF0F172A),
                         ),
                         const SizedBox(width: 3),
                         Flexible(
                           child: Text(
                             cityLabel,
                             style: const TextStyle(
-                              fontSize: 11.5,
-                              color: Color(0xFF94A3B8),
+                              fontSize: 12.5,
+                              color: Color(0xFF0F172A),
                               fontWeight: FontWeight.w500,
                             ),
                             maxLines: 1,
@@ -212,8 +189,53 @@ class _PeerDetailsTileState extends State<PeerDetailsTile> {
                           ),
                         ),
                       ],
-                    ],
-                  ),
+                    ),
+                  ],
+
+                  // Business Name (Category / Business Type)
+                  if (chipLabel != null) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      chipLabel,
+                      style: const TextStyle(
+                        fontSize: 12.5,
+                        color: Color(0xFF0F172A),
+                        fontWeight: FontWeight.w500,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+
+                  // Company Name
+                  if (company != null && company.trim().isNotEmpty) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      company.trim(),
+                      style: const TextStyle(
+                        fontSize: 12.5,
+                        color: Color(0xFF0F172A),
+                        fontWeight: FontWeight.w500,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+
+                  // Designation
+                  if (designation != null && designation.trim().isNotEmpty) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      designation.trim(),
+                      style: const TextStyle(
+                        fontSize: 12.5,
+                        color: Color(0xFF0F172A),
+                        fontWeight: FontWeight.w500,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -272,31 +294,12 @@ class _PeerDetailsTileState extends State<PeerDetailsTile> {
     );
   }
 
-  Widget _buildChip(String label) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(
-        color: const Color(0xFFF1F5F9),
-        borderRadius: BorderRadius.circular(6),
-      ),
-      child: Text(
-        label,
-        style: const TextStyle(
-          fontSize: 11,
-          color: Color(0xFF475569),
-          fontWeight: FontWeight.w600,
-        ),
-      ),
-    );
-  }
-
   Widget _buildActionButtons(BuildContext context) {
-    return Column(
+    return Row(
       mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.end,
       children: [
         _buildConnectBtn(context),
-        const SizedBox(height: 6),
+        const SizedBox(width: 8),
         _buildMsgBtn(context),
       ],
     );
@@ -334,7 +337,7 @@ class _PeerDetailsTileState extends State<PeerDetailsTile> {
             ),
           );
         },
-        color: const Color(0xFF6366F1),
+        color: AppColor.primary,
       );
     }
     return _pillBtn(
@@ -344,7 +347,7 @@ class _PeerDetailsTileState extends State<PeerDetailsTile> {
         setState(() => _isPending = true);
         widget.onConnectTap?.call();
       },
-      color: const Color(0xFF6366F1),
+      color: AppColor.primary,
     );
   }
 
@@ -372,7 +375,7 @@ class _PeerDetailsTileState extends State<PeerDetailsTile> {
               }
             }
           },
-      color: const Color(0xFF3B82F6),
+      color: AppColor.primary,
       outlined: true,
     );
   }
@@ -390,32 +393,18 @@ class _PeerDetailsTileState extends State<PeerDetailsTile> {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+        padding: const EdgeInsets.all(8),
         decoration: BoxDecoration(
           color: outlined
               ? Colors.transparent
               : effectiveColor.withValues(alpha: disabled ? 0.07 : 0.10),
-          borderRadius: BorderRadius.circular(20),
+          shape: BoxShape.circle,
           border: Border.all(
             color: effectiveColor.withValues(alpha: outlined ? 0.35 : 0.25),
             width: 1,
           ),
         ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 11, color: effectiveColor),
-            const SizedBox(width: 4),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w600,
-                color: effectiveColor,
-              ),
-            ),
-          ],
-        ),
+        child: Icon(icon, size: 16, color: effectiveColor),
       ),
     );
   }
@@ -461,12 +450,16 @@ dynamic _getProp(dynamic obj, String propName) {
             obj['business_name'];
       }
       if (propName == 'cityName') {
-        return user?['city_name'] ??
+        final rawCity = user?['city_name'] ??
             user?['city'] ??
             user?['description'] ??
             obj['city_name'] ??
             obj['city'] ??
             obj['description'];
+        if (rawCity is Map) {
+          return rawCity['name']?.toString() ?? rawCity['city_name']?.toString();
+        }
+        return rawCity?.toString();
       }
       if (propName == 'category') {
         final cats = user?['categories'] ?? obj['categories'];
@@ -483,7 +476,10 @@ dynamic _getProp(dynamic obj, String propName) {
           }
           if (segments.isNotEmpty) return segments.join(' > ');
         }
-        return user?['category'] ?? obj['category'];
+        return user?['category'] ??
+            obj['category'] ??
+            user?['business_type'] ??
+            obj['business_type'];
       }
       if (propName == 'profileMatch') {
         return user?['profileMatch'] ?? obj['profileMatch'];
@@ -542,18 +538,26 @@ dynamic _getProp(dynamic obj, String propName) {
     }
     if (propName == 'cityName') {
       try {
-        return obj.cityName;
-      } catch (_) {
-        try {
-          return obj.city;
-        } catch (_) {
+        final rawCity = obj.cityName;
+        if (rawCity != null) return rawCity;
+      } catch (_) {}
+      try {
+        final rawCity = obj.city;
+        if (rawCity is Map) {
+          return rawCity['name']?.toString() ?? rawCity['city_name']?.toString();
+        }
+        if (rawCity != null) {
           try {
-            return obj.description;
+            return (rawCity as dynamic).name?.toString();
           } catch (_) {
-            return null;
+            return rawCity.toString();
           }
         }
-      }
+      } catch (_) {}
+      try {
+        return obj.description;
+      } catch (_) {}
+      return null;
     }
     if (propName == 'designation') {
       try {
