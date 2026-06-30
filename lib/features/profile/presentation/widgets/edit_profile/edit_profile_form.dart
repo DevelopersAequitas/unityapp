@@ -346,7 +346,9 @@ class _EditProfileFormState extends State<EditProfileForm> {
         facebookProfile: _facebookController.text.trim(),
         youtubeChannel: _youtubeChannelController.text.trim(),
         otherWebsite: _websiteController.text.trim(),
-        contactVisibility: _contactVisibility ?? 'connections',
+        contactVisibility: (_contactVisibility == 'connections')
+            ? 'connected_only'
+            : (_contactVisibility ?? 'everyone'),
         businessAddress: _businessAddressController.text.trim(),
         businessCity: _businessCityController.text.trim(),
         businessState: _businessStateController.text.trim(),

@@ -16,6 +16,8 @@ import 'package:unity/widgets/force_update_screen.dart';
 import 'package:unity/screen/main_layout_screen.dart';
 import 'package:unity/screen/welcomescreen.dart';
 import 'package:unity/services/members_cache_service.dart';
+import 'package:flutter_timezone/flutter_timezone.dart';
+import 'package:unity/services/profile_service.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -87,6 +89,7 @@ class _SplashScreenState extends State<SplashScreen> {
       if (!mounted) return;
 
       if (hasValidToken) {
+        _updateTimezoneInBackground();
         context.read<AuthBloc>().add(AuthLoggedIn(token));
         Navigator.of(context).pushAndRemoveUntil(
           PageRouteBuilder(
@@ -169,6 +172,17 @@ class _SplashScreenState extends State<SplashScreen> {
       }
     } catch (e) {
       // Ignore
+    }
+  }
+
+  Future<void> _updateTimezoneInBackground() async {
+    try {
+      final timezone = await FlutterTimezone.getLocalTimezone();
+      final profileService = ProfileService();
+      final response = await profileService.updateTimezone(timezone.identifier);
+      debugPrint('[TimezoneUpdate] Background timezone update response: $response');
+    } catch (e) {
+      debugPrint('[TimezoneUpdate] Error updating timezone in background: $e');
     }
   }
 

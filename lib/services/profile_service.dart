@@ -216,6 +216,7 @@ class ProfileService {
     bool? openToCrossCityCollaboration,
     bool? openToSpeakingAtEvents,
     List<ProfileMediaEntity>? media,
+    String? timezone,
   }) async {
     try {
       // Get token to verify user is authenticated
@@ -298,6 +299,7 @@ class ProfileService {
         // Add cover photo ID if provided
         if (coverPhotoId != null && coverPhotoId.isNotEmpty)
           'cover_photo_id': coverPhotoId,
+        'timezone': ?timezone,
       };
 
       // Make PUT request to http://peersunity.com/api/v1/profile
@@ -674,7 +676,65 @@ class ProfileService {
     }
   }
 
+  /// Updates user's local timezone
+  ///
+  /// Since the dedicated /profile/timezone endpoint is not available,
+  /// this attempts to update the timezone field on the user profile via PATCH or PUT /profile.
+  Future<Map<String, dynamic>> updateTimezone(String timezone) async {
+    try {
+      debugPrint('[TimezoneUpdate] Attempting to update timezone to "$timezone" via PATCH /profile...');
+      final patchResponse = await _apiService.patch(
+        '/profile',
+        body: {'timezone': timezone},
+        requiresAuth: true,
+      );
+      
+      debugPrint('[TimezoneUpdate] PATCH /profile status: ${patchResponse.statusCode}');
+      debugPrint('[TimezoneUpdate] PATCH /profile body: ${patchResponse.body}');
+
+      if (patchResponse.statusCode == 200 || patchResponse.statusCode == 201) {
+        return {
+          'success': true,
+          'data': jsonDecode(patchResponse.body),
+          'message': 'Timezone updated successfully via PATCH /profile',
+        };
+      }
+
+      // If PATCH is not supported (404/405/400) or returns validation error, try PUT
+      debugPrint('[TimezoneUpdate] Attempting to update timezone via PUT /profile...');
+      final putResponse = await _apiService.put(
+        '/profile',
+        body: {'timezone': timezone},
+        requiresAuth: true,
+      );
+      
+      debugPrint('[TimezoneUpdate] PUT /profile status: ${putResponse.statusCode}');
+      debugPrint('[TimezoneUpdate] PUT /profile body: ${putResponse.body}');
+
+      if (putResponse.statusCode == 200 || putResponse.statusCode == 201) {
+        return {
+          'success': true,
+          'data': jsonDecode(putResponse.body),
+          'message': 'Timezone updated successfully via PUT /profile',
+        };
+      }
+
+      // If both fail, return the error message from the PUT request
+      return {
+        'success': false,
+        'message': _apiService.extractErrorMessage(putResponse),
+      };
+    } catch (e) {
+      debugPrint('[TimezoneUpdate] Exception updating timezone: $e');
+      return {
+        'success': false,
+        'message': 'Network error or exception occurred: $e',
+      };
+    }
+  }
+
   /// Fetches online status for current user's connections
+
   ///
   /// API Endpoint: GET http://peersunity.com/api/v1/members/my-connections-online-status
   Future<Map<String, dynamic>> getConnectionsOnlineStatus() async {

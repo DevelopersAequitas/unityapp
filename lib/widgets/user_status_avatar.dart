@@ -25,7 +25,7 @@ class UserStatusAvatar extends StatelessWidget {
     required this.avatarUrl,
     this.userName,
     this.medalRank,
-    this.size = 80,
+    this.size = 100,
     this.showRank = true,
     this.completionPercentage,
     this.city,
@@ -44,9 +44,8 @@ class UserStatusAvatar extends StatelessWidget {
         final isOnline = state.onlineUsers[userId] ?? false;
         // Don't show online status for the current user themselves
         final showOnline = (userId != state.myUserId) && isOnline;
-        
+
         return AnimatedRankAvatar(
-          
           avatarUrl: avatarUrl,
           userName: userName,
           medalRank: medalRank,

@@ -29,7 +29,7 @@ class AnimatedRankAvatar extends StatelessWidget {
     this.userName,
     this.completionPercentage = 0,
     this.medalRank,
-    this.size = 80,
+    this.size = 100,
     this.showRank = true,
     this.isOnline = false,
     this.city,
@@ -78,7 +78,7 @@ class AnimatedRankAvatar extends StatelessWidget {
     //     RankUtils.getRankAsset(medalRank) != null;
 
     // final badgeSize = size * 0.68; // Increased from 0.60 for better visibility
-    final avatarRadius = (size / 2) - 2;
+    final avatarRadius = (size / 2) - 0.2;
     final isDefault = _isDefaultAvatar();
     String initials = '?';
     if (userName != null && userName!.trim().isNotEmpty) {

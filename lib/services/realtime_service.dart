@@ -181,6 +181,7 @@ class RealtimeService {
     }
     return {
       'Authorization': 'Bearer $token',
+      'Accept': 'application/json',
     };
   }
 

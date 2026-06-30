@@ -19,6 +19,9 @@ class ProfileHeader extends StatelessWidget {
   final int followers;
   final int badges;
   final int referrals;
+  final int p2pMeetings;
+  final int businessDeals;
+  final int testimonials;
   final double horizontalPadding;
   final double Function(double) scaleFor;
   final bool isLoadingConnections;
@@ -32,6 +35,7 @@ class ProfileHeader extends StatelessWidget {
   final String? city;
   final String? state;
   final String? country;
+  final String? timezone;
   final String? membershipStatus;
 
   const ProfileHeader({
@@ -46,6 +50,7 @@ class ProfileHeader extends StatelessWidget {
     this.city,
     this.state,
     this.country,
+    this.timezone,
     required this.completionPercentage,
     this.medalRank,
     required this.posts,
@@ -53,6 +58,9 @@ class ProfileHeader extends StatelessWidget {
     required this.followers,
     required this.badges,
     this.referrals = 0,
+    this.p2pMeetings = 0,
+    this.businessDeals = 0,
+    this.testimonials = 0,
     required this.horizontalPadding,
     required this.scaleFor,
     this.isLoadingConnections = false,
@@ -69,7 +77,7 @@ class ProfileHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final double avatarSize = scaleFor(82);
+    final double avatarSize = scaleFor(100);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -132,15 +140,51 @@ class ProfileHeader extends StatelessWidget {
                     if (_buildLocationLabel() != null)
                       Align(
                         alignment: Alignment.centerRight,
-                        child: Padding(
-                          padding: EdgeInsets.only(top: scaleFor(6)),
-                          child: _buildPill(
-                            icon: Icons.location_on_outlined,
-                            label: _buildLocationLabel()!,
-                            iconColor: AppColor.textSecondary,
-                            bgColor: AppColor.backgroundSecondary,
-                            textColor: AppColor.textSecondary,
-                          ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Padding(
+                              padding: EdgeInsets.only(top: scaleFor(6)),
+                              child: _buildPill(
+                                icon: Icons.location_on_outlined,
+                                label: _buildLocationLabel()!,
+                                iconColor: AppColor.textSecondary,
+                                bgColor: AppColor.backgroundSecondary,
+                                textColor: AppColor.textSecondary,
+                              ),
+                            ),
+                            if (timezone != null && timezone!.trim().isNotEmpty)
+                              Padding(
+                                padding: EdgeInsets.only(
+                                  top: scaleFor(4),
+                                  right: scaleFor(4),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      Icons.access_time,
+                                      size: scaleFor(11),
+                                      color: AppColor.textSecondary,
+                                    ),
+                                    SizedBox(width: scaleFor(3)),
+                                    Flexible(
+                                      child: Text(
+                                        timezone!.trim(),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          color: AppColor.textSecondary,
+                                          fontSize: scaleFor(11),
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                          ],
                         ),
                       ),
                     SizedBox(height: scaleFor(0)),
@@ -214,6 +258,37 @@ class ProfileHeader extends StatelessWidget {
                         ),
                       ],
                     ),
+                    SizedBox(height: scaleFor(12)),
+                    Divider(height: 1, color: AppColor.dividerLight),
+                    SizedBox(height: scaleFor(12)),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceAround,
+                      children: [
+                        _buildStatItem(
+                          'P2P Meetings',
+                          NumberFormat.compact().format(p2pMeetings),
+                          null,
+                        ),
+                        _buildStatDivider(),
+                        _buildStatItem(
+                          'Referrals',
+                          NumberFormat.compact().format(referrals),
+                          null,
+                        ),
+                        _buildStatDivider(),
+                        _buildStatItem(
+                          'Business Deals',
+                          NumberFormat.compact().format(businessDeals),
+                          null,
+                        ),
+                        _buildStatDivider(),
+                        _buildStatItem(
+                          'Testimonials',
+                          NumberFormat.compact().format(testimonials),
+                          null,
+                        ),
+                      ],
+                    ),
                   ],
                 ),
               ),
@@ -222,7 +297,7 @@ class ProfileHeader extends StatelessWidget {
             // ── Avatar — overlaps cover and headcard ────────────
             Positioned(
               top: _coverBandHeight - avatarSize / 2.0,
-              left: horizontalPadding + scaleFor(16),
+              left: horizontalPadding + scaleFor(24),
               child: GestureDetector(
                 onTap: onAvatarTap,
                 child: Container(
@@ -341,12 +416,16 @@ class ProfileHeader extends StatelessWidget {
             Icon(icon, size: scaleFor(11), color: iconColor ?? textColor),
             SizedBox(width: scaleFor(3)),
           ],
-          Text(
-            label,
-            style: TextStyle(
-              color: textColor,
-              fontSize: scaleFor(11),
-              fontWeight: FontWeight.w600,
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: textColor,
+                fontSize: scaleFor(11),
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ),
         ],

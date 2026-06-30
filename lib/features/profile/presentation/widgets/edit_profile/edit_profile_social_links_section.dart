@@ -99,9 +99,14 @@ class EditProfileSocialLinksSection extends StatelessWidget {
   Widget _buildVisibilityDropdown() {
     final options = [
       {'value': 'everyone', 'label': 'Everyone'},
-      {'value': 'connections', 'label': 'Circle Only'},
+      {'value': 'connected_only', 'label': 'Connected Only'},
+      {'value': 'circle_only', 'label': 'Circle Only'},
       {'value': 'hidden', 'label': 'Hidden'},
     ];
+
+    final String currentVisibility = (contactVisibility == 'connections')
+        ? 'connected_only'
+        : (contactVisibility ?? 'everyone');
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -119,9 +124,9 @@ class EditProfileSocialLinksSection extends StatelessWidget {
           ),
           child: DropdownButtonHideUnderline(
             child: DropdownButton<String>(
-              value: options.any((o) => o['value'] == contactVisibility)
-                  ? contactVisibility
-                  : 'connections',
+              value: options.any((o) => o['value'] == currentVisibility)
+                  ? currentVisibility
+                  : 'everyone',
               isExpanded: true,
               items: options.map((option) {
                 return DropdownMenuItem<String>(

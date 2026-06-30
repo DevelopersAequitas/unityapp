@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity/features/profile/domain/entities/profile_entity.dart';
+import 'package:unity/features/profile/presentation/bloc/profile_bloc.dart';
+import 'package:unity/features/profile/presentation/bloc/profile_state.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -18,6 +21,29 @@ class MemberProfileContactSection extends StatelessWidget {
 
     final status = member.connectionStatus?.toLowerCase() ?? 'none';
     final isConnected = status == 'connected';
+
+    final visibility = member.contactVisibility?.toLowerCase() ?? 'everyone';
+    bool canShowContact = false;
+
+    if (visibility == 'everyone') {
+      canShowContact = true;
+    } else if (visibility == 'connected_only' || visibility == 'connections') {
+      canShowContact = isConnected;
+    } else if (visibility == 'circle_only') {
+      bool hasCommonCircle = false;
+      try {
+        final profileState = context.read<ProfileBloc>().state;
+        if (profileState is ProfileSuccess) {
+          final ownProfile = profileState.profile;
+          final ownCircleIds = ownProfile.joinedCircles.map((c) => c.id).toSet();
+          final memberCircleIds = member.joinedCircles.map((c) => c.id).toSet();
+          hasCommonCircle = ownCircleIds.intersection(memberCircleIds).isNotEmpty;
+        }
+      } catch (_) {}
+      canShowContact = hasCommonCircle;
+    } else if (visibility == 'hidden') {
+      canShowContact = false;
+    }
 
     final showEmail = member.email != null && member.email!.trim().isNotEmpty;
     final showPhone = member.phone != null && member.phone!.trim().isNotEmpty;
@@ -61,11 +87,11 @@ class MemberProfileContactSection extends StatelessWidget {
                   _buildContactRow(
                     icon: Icons.mail_outline_rounded,
                     label: 'Email',
-                    value: isConnected ? member.email! : _maskEmail(member.email!),
+                    value: canShowContact ? member.email! : _maskEmail(member.email!),
                     actionIcon: Icons.send_rounded,
                     actionTooltip: 'Send Email',
                     onAction: () => _launchUrl('mailto:${member.email}'),
-                    isLocked: !isConnected,
+                    isLocked: !canShowContact,
                     scaleFor: scaleFor,
                   ),
 
@@ -74,11 +100,11 @@ class MemberProfileContactSection extends StatelessWidget {
                   _buildContactRow(
                     icon: Icons.call_outlined,
                     label: 'Phone',
-                    value: isConnected ? member.phone! : _maskPhone(member.phone!),
+                    value: canShowContact ? member.phone! : _maskPhone(member.phone!),
                     actionIcon: Icons.call,
                     actionTooltip: 'Call Phone',
                     onAction: () => _launchUrl('tel:${member.phone}'),
-                    isLocked: !isConnected,
+                    isLocked: !canShowContact,
                     scaleFor: scaleFor,
                   ),
 
@@ -91,8 +117,8 @@ class MemberProfileContactSection extends StatelessWidget {
                     scaleFor: scaleFor,
                   ),
 
-                // Locked Banner if not connected
-                if (!isConnected)
+                // Locked Banner if not allowed
+                if (!canShowContact)
                   Container(
                     width: double.infinity,
                     padding: EdgeInsets.all(scaleFor(12)),
@@ -126,12 +152,20 @@ class MemberProfileContactSection extends StatelessWidget {
                                 fontFamily: 'Manrope',
                               ),
                               children: [
-                                const TextSpan(
-                                  text: 'Connect to view full contact details. ',
-                                  style: TextStyle(fontWeight: FontWeight.w700),
+                                TextSpan(
+                                  text: visibility == 'circle_only'
+                                      ? 'Join a common circle to view contact details. '
+                                      : visibility == 'hidden'
+                                          ? 'Contact details are private. '
+                                          : 'Connect to view full contact details. ',
+                                  style: const TextStyle(fontWeight: FontWeight.w700),
                                 ),
                                 TextSpan(
-                                  text: 'Email & phone are shared once ${member.firstName ?? member.fullName} accepts.',
+                                  text: visibility == 'circle_only'
+                                      ? 'Become part of the same circles to see the email and phone.'
+                                      : visibility == 'hidden'
+                                          ? 'The user has hidden their contact information.'
+                                          : 'Email & phone are shared once ${member.firstName ?? member.fullName} accepts.',
                                 ),
                               ],
                             ),

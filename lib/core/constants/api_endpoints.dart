@@ -114,4 +114,8 @@ class ApiEndpoints {
 
   // Ads
   static const String ads = 'https://peersunity.com/api/ads';
+
+  // Timezone
+  static const String updateTimezone = '/profile/timezone';
 }
+

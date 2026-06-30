@@ -506,7 +506,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                   companyName: profile.companyName,
                   completionPercentage: profile.completionPercentage,
                   medalRank: profile.medalRank,
-                  posts: mediaPosts.length,
+                  posts: mediaPosts.length + (widget.isOwnProfile ? _creatives.length : 0),
                   connections: state.totalConnections,
                   followers: state.totalFollowers,
                   badges: profile.badges,
@@ -522,10 +522,56 @@ class _ProfileScreenState extends State<ProfileScreen>
                           )
                           .count ??
                       0,
+                  p2pMeetings:
+                      state.activitySummary?.activities
+                          .firstWhere(
+                            (a) => a.key.toLowerCase().contains('p2p') ||
+                                   a.label.toLowerCase().contains('p2p') ||
+                                   a.key.toLowerCase().contains('meeting') ||
+                                   a.label.toLowerCase().contains('meeting'),
+                            orElse: () => const ActivityItemEntity(
+                              key: 'p2p_meetings',
+                              label: 'P2P Meetings',
+                              count: 0,
+                            ),
+                          )
+                          .count ??
+                      0,
+                  businessDeals:
+                      state.activitySummary?.activities
+                          .firstWhere(
+                            (a) => a.key.toLowerCase().contains('business') ||
+                                   a.label.toLowerCase().contains('business') ||
+                                   a.key.toLowerCase().contains('deal') ||
+                                   a.label.toLowerCase().contains('deal') ||
+                                   a.key.toLowerCase().contains('thank') ||
+                                   a.label.toLowerCase().contains('thank'),
+                            orElse: () => const ActivityItemEntity(
+                              key: 'business_deals',
+                              label: 'Business Deals',
+                              count: 0,
+                            ),
+                          )
+                          .count ??
+                      0,
+                  testimonials:
+                      state.activitySummary?.activities
+                          .firstWhere(
+                            (a) => a.key.toLowerCase().contains('testimonial') ||
+                                   a.label.toLowerCase().contains('testimonial'),
+                            orElse: () => const ActivityItemEntity(
+                              key: 'testimonials',
+                              label: 'Testimonials',
+                              count: 0,
+                            ),
+                          )
+                          .count ??
+                      0,
                   location: profile.location,
                   city: profile.city,
                   state: profile.state,
                   country: profile.country,
+                  timezone: profile.timezone,
                   horizontalPadding: _kHorizontalPadding,
                   scaleFor: _scaleFor,
                   isLoadingConnections: state.isLoadingConnections,
@@ -1027,6 +1073,7 @@ class _ProfileScreenState extends State<ProfileScreen>
             state: profile.state,
             country: profile.country,
             preferredLanguage: profile.preferredLanguage,
+            timezone: profile.timezone,
             businessLogoId: profile.businessLogoId,
             businessCategoryId: profile.businessCategoryId,
             businessSubCategory: profile.businessSubCategory,
