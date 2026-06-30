@@ -14,6 +14,7 @@ import 'package:unity/services/chat_service.dart';
 import 'package:unity/screen/chat_screen.dart';
 import 'package:unity/services/access_control_service.dart';
 import 'package:unity/widgets/subscription_bottom_sheet.dart';
+import 'package:unity/services/auth_storage.dart';
 
 class PeersListScreen extends StatefulWidget {
   final String title;
@@ -28,25 +29,41 @@ class _PeersListScreenState extends State<PeersListScreen> {
   final TextEditingController _searchController = TextEditingController();
   bool _isSearching = false;
   late List<dynamic> _filteredItems;
+  String? _resolvedCurrentUserId;
 
   @override
   void initState() {
     super.initState();
     final peersState = context.read<PeersBloc>().state;
-    final currentUserId = (peersState is PeersLoaded)
-        ? peersState.currentUserId
-        : null;
+    _resolvedCurrentUserId = (peersState is PeersLoaded) ? peersState.currentUserId : null;
     _filteredItems = widget.items.where((item) {
       final memberId = _getProp(item, 'id');
-      return memberId != currentUserId;
+      return memberId != _resolvedCurrentUserId;
     }).toList();
+    _resolveCurrentUserIdAndFilter();
+  }
+
+  Future<void> _resolveCurrentUserIdAndFilter() async {
+    if (_resolvedCurrentUserId == null || _resolvedCurrentUserId!.isEmpty) {
+      try {
+        final id = await AuthStorage().getUserId();
+        if (id != null && id.isNotEmpty) {
+          _resolvedCurrentUserId = id;
+          if (mounted) {
+            setState(() {
+              _filteredItems = widget.items.where((item) {
+                final memberId = _getProp(item, 'id');
+                return memberId != _resolvedCurrentUserId;
+              }).toList();
+            });
+          }
+        }
+      } catch (_) {}
+    }
   }
 
   void _filterItems(String query) {
-    final peersState = context.read<PeersBloc>().state;
-    final currentUserId = (peersState is PeersLoaded)
-        ? peersState.currentUserId
-        : null;
+    final currentUserId = _resolvedCurrentUserId;
     setState(() {
       if (query.isEmpty) {
         _filteredItems = widget.items.where((item) {
@@ -78,6 +95,54 @@ class _PeersListScreenState extends State<PeersListScreen> {
   dynamic _getProp(dynamic obj, String propName) {
     try {
       if (obj == null) return null;
+      if (obj is Map) {
+        final user =
+            (obj['user'] is Map) ? obj['user'] as Map<dynamic, dynamic> : null;
+        if (propName == 'displayName') {
+          return user?['name'] ??
+              user?['display_name'] ??
+              obj['name'] ??
+              obj['display_name'] ??
+              obj['full_name'];
+        }
+        if (propName == 'name') {
+          return user?['name'] ??
+              user?['display_name'] ??
+              obj['name'] ??
+              obj['display_name'] ??
+              obj['full_name'];
+        }
+        if (propName == 'companyName') {
+          return user?['company_name'] ??
+              obj['company_name'] ??
+              obj['company'];
+        }
+        if (propName == 'designation') {
+          return user?['designation'] ??
+              user?['position'] ??
+              obj['designation'] ??
+              obj['position'] ??
+              obj['headline'];
+        }
+        if (propName == 'cityName') {
+          return user?['city_name'] ??
+              user?['city'] ??
+              user?['description'] ??
+              obj['city_name'] ??
+              obj['city'] ??
+              obj['description'] ??
+              obj['location'];
+        }
+        if (propName == 'id') {
+          return user?['uuid'] ??
+              user?['id'] ??
+              obj['uuid'] ??
+              obj['id'] ??
+              obj['memberId'];
+        }
+        return user?[propName] ?? obj[propName];
+      }
+
       if (propName == 'displayName') {
         try {
           return obj.displayName;
@@ -265,7 +330,10 @@ class _PeersListScreenState extends State<PeersListScreen> {
                 );
               }
               setState(() {
-                final currentUserId = state.currentUserId;
+                if (state.currentUserId != null && state.currentUserId!.isNotEmpty) {
+                  _resolvedCurrentUserId = state.currentUserId;
+                }
+                final currentUserId = _resolvedCurrentUserId;
                 // Update based on which list we are showing
                 if (widget.title == 'Incoming Requests') {
                   final oldLength = _filteredItems.length;
@@ -326,7 +394,7 @@ class _PeersListScreenState extends State<PeersListScreen> {
                     } else if (item is SentRequestModel) {
                       memberId = item.memberId;
                     } else {
-                      memberId = item.id;
+                      memberId = _getProp(item, 'id') ?? '';
                     }
 
                     // final profileMatch =
@@ -344,22 +412,8 @@ class _PeersListScreenState extends State<PeersListScreen> {
                       member: item,
                       isConnected: isConnected,
                       isFollowing: isFollowing,
-                      onFollowTap: isFollowing
-                          ? null
-                          : () {
-                              context.read<PeersBloc>().add(FollowPeerEvent(memberId));
-                              ScaffoldMessenger.of(
-                                context,
-                              ).showSnackBar(const SnackBar(content: Text('Following')));
-                            },
-                      connectButtonText: widget.title == 'My Connections'
-                          ? 'Message'
-                          : 'Connect',
-                      onConnectTap: widget.title == 'My Connections'
-                          ? () => _openChat(context, memberId)
-                          : null,
-                      onViewProfileTap: () {
-                        // Navigate to profile
+                      onMessageTap: () => _openChat(context, memberId),
+                      onTap: () {
                         final bool? isFollowing = (state is PeersLoaded)
                             ? state.followedUserIds.contains(memberId)
                             : null;
@@ -373,7 +427,6 @@ class _PeersListScreenState extends State<PeersListScreen> {
                           ),
                         );
                       },
-                      showActionOnRight: true,
                       action: item is ConnectionRequestModel
                           ? Column(
                               mainAxisAlignment: MainAxisAlignment.center,
@@ -427,20 +480,6 @@ class _PeersListScreenState extends State<PeersListScreen> {
                               ],
                             )
                           : null,
-                      onTap: () {
-                        final bool? isFollowing = (state is PeersLoaded)
-                            ? state.followedUserIds.contains(memberId)
-                            : null;
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) => MemberProfileScreen(
-                              memberId: memberId,
-                              initialIsFollowing: isFollowing,
-                            ),
-                          ),
-                        );
-                      },
                     );
                   },
                 ),

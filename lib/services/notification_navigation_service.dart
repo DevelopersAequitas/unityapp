@@ -1,5 +1,7 @@
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:unity/features/peers/presentation/screens/my_peers_screen.dart';
 import 'package:unity/models/chat_models.dart';
 import 'package:unity/screen/chat_screen.dart';
@@ -16,6 +18,29 @@ import 'package:unity/features/circle_details/presentation/screens/circle_join_r
 import 'package:unity/features/testimonials/presentation/screens/testimonials_screen.dart';
 import 'package:unity/features/requirements/presentation/screens/my_requirements_screen.dart';
 import 'package:unity/screen/register_visitor_history_screen.dart';
+
+// Mapped screens imports
+import 'package:unity/features/peers/presentation/screens/matches_screen.dart';
+import 'package:unity/features/circle_details/presentation/screens/circle_details_screen.dart' as migrated_circle;
+import 'package:unity/features/circle_details/presentation/bloc/circle_details_bloc.dart';
+import 'package:unity/features/circle_details/domain/usecases/circle_details_usecases.dart';
+import 'package:unity/features/circle_details/data/repositories_impl/circle_details_repository_impl.dart';
+import 'package:unity/features/circle_details/data/datasources/circle_details_remote_data_source.dart';
+import 'package:unity/features/leaderboard/presentation/screens/leaderboard_screen.dart';
+import 'package:unity/screen/coins_screen.dart';
+import 'package:unity/features/peers/presentation/screens/events_screen.dart';
+import 'package:unity/screen/deal_form_screen.dart';
+import 'package:unity/features/testimonials/presentation/screens/testimonial_form_screen.dart';
+import 'package:unity/screen/add_impect_screen.dart';
+import 'package:unity/screen/my_activity_screen.dart';
+import 'package:unity/features/collaborations/presentation/screens/find_build_collaborations_screen.dart';
+import 'package:unity/screen/event_gallery_screen.dart';
+import 'package:unity/screen/leadership_interest_form_screen.dart';
+import 'package:unity/features/profile/presentation/screens/member_profile_screen.dart';
+import 'package:unity/screen/recommend_peer_form_screen.dart';
+import 'package:unity/services/app_navigation_service.dart';
+import 'package:unity/services/api_service.dart';
+
 
 
 /// Handles FCM notification taps by navigating to the appropriate screen.
@@ -130,7 +155,18 @@ class NotificationNavigationService {
         return;
       }
 
-      // --- Determine notification type from data payload ---
+      // --- 1. Route based on explicit navigation_screen path ---
+      final rawScreen = (data['navigation_screen'] ?? '').toString().trim();
+      if (rawScreen.isNotEmpty) {
+        final cleanScreen = rawScreen.startsWith('/') ? rawScreen : '/$rawScreen';
+        debugPrint('[FCM-Nav] Found navigation_screen path: $cleanScreen');
+
+        if (_handleNavigationScreenRoute(navigator, cleanScreen, data)) {
+          return;
+        }
+      }
+
+      // --- 2. Fallback to existing keyword-based mapping ---
       // The backend typically sends one or more of these keys:
       //   type, notification_type, activity_type, notifiable_type
       final type = (data['type'] ?? '').toString().toLowerCase();
@@ -142,7 +178,7 @@ class NotificationNavigationService {
           .toString()
           .toLowerCase();
 
-      debugPrint('[FCM-Nav] Notification types - type: $type, notificationType: $notificationType, '
+      debugPrint('[FCM-Nav] Falling back to keyword matching - type: $type, notificationType: $notificationType, '
           'activityType: $activityType, notifiableType: $notifiableType');
 
       // Helper to check if any field contains a keyword.
@@ -152,27 +188,21 @@ class NotificationNavigationService {
           activityType.contains(keyword) ||
           notifiableType.contains(keyword);
 
-      // --- 1. Chat / Message ---
+      // --- Chat / Message ---
       if (anyContains('message') || anyContains('chat')) {
         _navigateToChat(navigator, data);
         return;
       }
 
-      // --- 2. Connection ---
+      // --- Connection ---
       if (anyContains('connection')) {
-        if (notificationType.contains('accepted')) {
-          navigator.push(
-            MaterialPageRoute(builder: (_) => const MyPeersScreen()),
-          );
-        } else {
-          navigator.push(
-            MaterialPageRoute(builder: (_) => const MyPeersScreen()),
-          );
-        }
+        navigator.push(
+          MaterialPageRoute(builder: (_) => const MyPeersScreen()),
+        );
         return;
       }
 
-      // --- 3. P2P Meeting / Meeting Request ---
+      // --- P2P Meeting / Meeting Request ---
       if (anyContains('meeting') || anyContains('p2p')) {
         navigator.push(
           MaterialPageRoute(builder: (_) => const MeetingScheduleScreen()),
@@ -180,7 +210,7 @@ class NotificationNavigationService {
         return;
       }
 
-      // --- 4. Circle ---
+      // --- Circle ---
       if (anyContains('circle')) {
         navigator.push(
           MaterialPageRoute(
@@ -190,7 +220,7 @@ class NotificationNavigationService {
         return;
       }
 
-      // --- 5. Business Deal ---
+      // --- Business Deal ---
       if (anyContains('business_deal')) {
         navigator.push(
           MaterialPageRoute(
@@ -200,7 +230,7 @@ class NotificationNavigationService {
         return;
       }
 
-      // --- 6. Testimonial ---
+      // --- Testimonial ---
       if (anyContains('testimonial')) {
         navigator.push(
           MaterialPageRoute(builder: (_) => const TestimonialsScreen()),
@@ -208,7 +238,7 @@ class NotificationNavigationService {
         return;
       }
 
-      // --- 7. Referral ---
+      // --- Referral ---
       if (anyContains('referral')) {
         navigator.push(
           MaterialPageRoute(builder: (_) => const ReferralsScreen()),
@@ -216,7 +246,7 @@ class NotificationNavigationService {
         return;
       }
 
-      // --- 8. Requirement ---
+      // --- Requirement ---
       if (anyContains('requirement')) {
         navigator.push(
           MaterialPageRoute(builder: (_) => const MyRequirementsScreen()),
@@ -224,7 +254,7 @@ class NotificationNavigationService {
         return;
       }
 
-      // --- 9. Visitor Registration ---
+      // --- Visitor Registration ---
       if (anyContains('visitor') || anyContains('register_visitor')) {
         navigator.push(
           MaterialPageRoute(builder: (_) => const RegisterVisitorHistoryScreen()),
@@ -243,6 +273,210 @@ class NotificationNavigationService {
       );
     } catch (e, st) {
       debugPrint('[FCM-Nav] Error in _processDataWithNavigator: $e\n$st');
+    }
+  }
+
+  /// Maps explicit navigation routes to their respective screens.
+  bool _handleNavigationScreenRoute(
+    NavigatorState navigator,
+    String route,
+    Map<String, dynamic> data,
+  ) {
+    switch (route.toLowerCase()) {
+      case '/home':
+        // Pop all dynamic pages to return to main IndexedStack, then switch to Tab 0 (Home Feed)
+        navigator.popUntil((r) => r.isFirst);
+        AppNavigationService.instance.switchTab(0);
+        return true;
+
+      case '/peer-discovery':
+        navigator.push(
+          MaterialPageRoute(builder: (_) => const MatchesScreen()),
+        );
+        return true;
+
+      case '/circle-details':
+        final circleId = data['circle_id']?.toString() ?? data['id']?.toString();
+        if (circleId != null && circleId.isNotEmpty) {
+          navigator.push(
+            MaterialPageRoute(
+              builder: (_) => BlocProvider(
+                create: (context) => CircleDetailsBloc(
+                  getCircleDetailsUseCase: GetCircleDetailsUseCase(
+                    CircleDetailsRepositoryImpl(CircleDetailsRemoteDataSourceImpl(ApiService())),
+                  ),
+                  getCircleMembersUseCase: GetCircleMembersUseCase(
+                    CircleDetailsRepositoryImpl(CircleDetailsRemoteDataSourceImpl(ApiService())),
+                  ),
+                  checkJoinRequestUseCase: CheckJoinRequestUseCase(
+                    CircleDetailsRepositoryImpl(CircleDetailsRemoteDataSourceImpl(ApiService())),
+                  ),
+                ),
+                child: migrated_circle.CircleDetailsScreen(
+                  circleId: circleId,
+                ),
+              ),
+            ),
+          );
+        } else {
+          debugPrint('[FCM-Nav] Missing circle_id/id for /circle-details, switching to Circles tab.');
+          navigator.popUntil((r) => r.isFirst);
+          AppNavigationService.instance.switchTab(3); // Circles list tab
+        }
+        return true;
+
+      case '/leaderboard':
+        navigator.push(
+          MaterialPageRoute(builder: (_) => const LeaderboardScreen()),
+        );
+        return true;
+
+      case '/wallet':
+        navigator.push(
+          MaterialPageRoute(builder: (_) => const CoinsScreen()),
+        );
+        return true;
+
+      case '/referral':
+        navigator.push(
+          MaterialPageRoute(builder: (_) => const ReferralsScreen()),
+        );
+        return true;
+
+      case '/events':
+        navigator.push(
+          MaterialPageRoute(builder: (_) => const EventsScreen()),
+        );
+        return true;
+
+      case '/log-deal':
+        navigator.push(
+          MaterialPageRoute(builder: (_) => const DealFormScreen()),
+        );
+        return true;
+
+      case '/testimonials':
+        navigator.push(
+          MaterialPageRoute(builder: (_) => const TestimonialFormScreen()),
+        );
+        return true;
+
+      case '/life-impact':
+        navigator.push(
+          MaterialPageRoute(builder: (_) => const AddImpectScreen()),
+        );
+        return true;
+
+      case '/daily-summary':
+        // Fallback: Navigate to MyActivityScreen
+        navigator.push(
+          MaterialPageRoute(builder: (_) => const MyActivityScreen()),
+        );
+        return true;
+
+      case '/collaboration':
+        navigator.push(
+          MaterialPageRoute(builder: (_) => const FindBuildCollaborationsScreen()),
+        );
+        return true;
+
+      case '/industry-insights':
+        // Fallback: Navigate to General Notification Screen
+        navigator.push(
+          MaterialPageRoute(builder: (_) => const NotificationScreen()),
+        );
+        return true;
+
+      case '/rewards-store':
+        // Fallback: Navigate to CoinsScreen
+        navigator.push(
+          MaterialPageRoute(builder: (_) => const CoinsScreen()),
+        );
+        return true;
+
+      case '/event-gallery':
+        navigator.push(
+          MaterialPageRoute(builder: (_) => const EventGalleryScreen()),
+        );
+        return true;
+
+      case '/leadership-application':
+        navigator.push(
+          MaterialPageRoute(builder: (_) => const LeadershipInterestFormScreen()),
+        );
+        return true;
+
+      case '/newsletter':
+        // Fallback: Navigate to General Notification Screen
+        navigator.push(
+          MaterialPageRoute(builder: (_) => const NotificationScreen()),
+        );
+        return true;
+
+      case '/leader-profile':
+        final leaderId = data['leader_id']?.toString() ??
+            data['member_id']?.toString() ??
+            data['user_id']?.toString() ??
+            data['id']?.toString();
+        if (leaderId != null && leaderId.isNotEmpty) {
+          navigator.push(
+            MaterialPageRoute(
+              builder: (_) => MemberProfileScreen(memberId: leaderId),
+            ),
+          );
+        } else {
+          debugPrint('[FCM-Nav] Missing leader/member identifier for /leader-profile, showing notifications.');
+          navigator.push(
+            MaterialPageRoute(builder: (_) => const NotificationScreen()),
+          );
+        }
+        return true;
+
+      case '/deals':
+        final adUrl = data['ad_url']?.toString() ?? data['url']?.toString();
+        if (adUrl != null && adUrl.isNotEmpty) {
+          final uri = Uri.tryParse(adUrl);
+          if (uri != null) {
+            launchUrl(uri, mode: LaunchMode.externalApplication).catchError((e) {
+              debugPrint('[FCM-Nav] Failed to launch external ad URL: $e');
+              navigator.push(
+                MaterialPageRoute(
+                  builder: (_) => const BusinessDealsScreen(initialTab: 1),
+                ),
+              );
+              return true;
+            });
+            return true;
+          }
+        }
+        navigator.push(
+          MaterialPageRoute(
+            builder: (_) => const BusinessDealsScreen(initialTab: 1),
+          ),
+        );
+        return true;
+
+      case '/categories':
+        // Fallback: Switch to Tab index 3 (Circles tab)
+        navigator.popUntil((r) => r.isFirst);
+        AppNavigationService.instance.switchTab(3);
+        return true;
+
+      case '/impact-cycle':
+        // Fallback: Navigate to AddImpectScreen
+        navigator.push(
+          MaterialPageRoute(builder: (_) => const AddImpectScreen()),
+        );
+        return true;
+
+      case '/recommendation':
+        navigator.push(
+          MaterialPageRoute(builder: (_) => const RecommendPeerFormScreen()),
+        );
+        return true;
+
+      default:
+        return false;
     }
   }
 

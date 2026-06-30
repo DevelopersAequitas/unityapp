@@ -40,6 +40,8 @@ import 'package:unity/features/profile/domain/entities/profile_entity.dart';
 import 'package:unity/widgets/profile_share_card.dart';
 import 'package:unity/widgets/profile_modern_share_card.dart';
 import 'package:unity/widgets/full_screen_image_viewer.dart';
+import 'package:unity/services/connection_service.dart';
+import 'package:unity/features/peers/presentation/screens/peers_list_screen.dart';
 
 class MemberProfileScreen extends StatefulWidget {
   final String memberId;
@@ -68,13 +70,40 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
   final Map<String, int> _likeCounts = {};
   final Map<String, int> _commentCounts = {};
 
+  List<Map<String, dynamic>> _mutualConnections = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadMutualConnections();
+  }
+
+  void _loadMutualConnections() async {
+    if (!mounted) return;
+    try {
+      final response = await ConnectionService().getMutualConnections(widget.memberId);
+      if (response['success'] == true && mounted) {
+        final data = response['data'] as Map<String, dynamic>?;
+        if (data != null) {
+          final conns = data['connections'] as List<dynamic>? ?? [];
+          setState(() {
+            _mutualConnections = conns.cast<Map<String, dynamic>>();
+          });
+        }
+      }
+    } catch (_) {}
+  }
+
   @override
   Widget build(BuildContext context) {
     double scaleFor(double val) => val;
 
     final peersState = context.read<PeersBloc>().state;
-    final bool? isFollowing = widget.initialIsFollowing ?? 
-        ((peersState is PeersLoaded) ? peersState.followedUserIds.contains(widget.memberId) : null);
+    final bool? isFollowing =
+        widget.initialIsFollowing ??
+        ((peersState is PeersLoaded)
+            ? peersState.followedUserIds.contains(widget.memberId)
+            : null);
 
     return BlocProvider<ProfileBloc>(
       create: (context) => ProfileBloc.create()
@@ -218,17 +247,30 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
               postsCount: mediaPosts.length,
               isConnecting: state.isConnecting,
               isActionLoading: state.isActionLoading,
-              networkConnections: () {
-                final peersState = context.read<PeersBloc>().state;
-                if (peersState is PeersLoaded &&
-                    peersState.connections.isNotEmpty) {
-                  return <({String name, String avatarUrl})>[
-                    for (final c in peersState.connections)
-                      (name: c.name, avatarUrl: c.avatar),
-                  ];
-                }
-                return <({String name, String avatarUrl})>[];
-              }(),
+              networkConnections: [
+                for (final c in _mutualConnections)
+                  (
+                    name: c['name']?.toString() ?? '',
+                    avatarUrl: c['profile_photo']?.toString() ?? '',
+                  ),
+              ],
+              isMutual: true,
+              onNetworkRowTap: _mutualConnections.isEmpty
+                  ? null
+                  : () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (ctx) => BlocProvider.value(
+                            value: context.read<PeersBloc>(),
+                            child: PeersListScreen(
+                              title: 'Mutual Connections',
+                              items: _mutualConnections,
+                            ),
+                          ),
+                        ),
+                      );
+                    },
               onAvatarTap: () {
                 if (member.avatar.isNotEmpty) {
                   Navigator.push(
@@ -246,7 +288,7 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
               onFollow: () => _handleFollowAction(context, member),
               onMessage: () => _handleMessage(context, member),
             ),
-            
+
             // Intro Video (if exists)
             MemberProfileIntroVideo(member: member, scaleFor: scaleFor),
 
@@ -268,7 +310,10 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
             // Posts Section
             if (mediaPosts.isNotEmpty) ...[
               Padding(
-                padding: EdgeInsets.symmetric(horizontal: scaleFor(16), vertical: scaleFor(6)),
+                padding: EdgeInsets.symmetric(
+                  horizontal: scaleFor(16),
+                  vertical: scaleFor(6),
+                ),
                 child: Text(
                   'POSTS',
                   style: TextStyle(
@@ -288,7 +333,8 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
                   final post = mediaPosts[index];
                   final isLiked = _likedStates[post.id] ?? post.isLiked;
                   final likesCount = _likeCounts[post.id] ?? post.likes;
-                  final commentsCount = _commentCounts[post.id] ?? post.comments;
+                  final commentsCount =
+                      _commentCounts[post.id] ?? post.comments;
 
                   final displayPost = post.copyWith(
                     isLiked: isLiked,
@@ -299,7 +345,8 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
                   return PostCard(
                     post: displayPost,
                     onLike: () {
-                      final currentLiked = _likedStates[post.id] ?? post.isLiked;
+                      final currentLiked =
+                          _likedStates[post.id] ?? post.isLiked;
                       final newLiked = !currentLiked;
                       final currentLikes = _likeCounts[post.id] ?? post.likes;
                       final newLikes = newLiked
@@ -336,15 +383,13 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
                             ? displayPost.content
                             : 'Check out this post from ${displayPost.userName}';
                         await SharePlus.instance.share(
-                          ShareParams(
-                            text: shareText,
-                          ),
+                          ShareParams(text: shareText),
                         );
                       } catch (e) {
                         if (context.mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(content: Text('Error: $e')),
-                          );
+                          ScaffoldMessenger.of(
+                            context,
+                          ).showSnackBar(SnackBar(content: Text('Error: $e')));
                         }
                       }
                     },
@@ -773,21 +818,19 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
     }
   }
 
-  Future<void> _handleFollowAction(BuildContext context, ProfileEntity member) async {
+  Future<void> _handleFollowAction(
+    BuildContext context,
+    ProfileEntity member,
+  ) async {
     if (member.isFollowing) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('You are already following this user'),
-        ),
+        const SnackBar(content: Text('You are already following this user')),
       );
       return;
     }
     context.read<ProfileBloc>().add(ToggleFollowEvent(widget.memberId));
     context.read<PeersBloc>().add(
-      SyncPeerStatusLocally(
-        memberId: widget.memberId,
-        isFollowing: true,
-      ),
+      SyncPeerStatusLocally(memberId: widget.memberId, isFollowing: true),
     );
     widget.onConnectionStatusChanged?.call();
   }
@@ -819,7 +862,13 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
               children: [
                 // Primary Action Button (Connect, Message, or Request Sent)
                 Expanded(
-                  child: _buildPrimaryStickyButton(context, state, member, status, scaleFor),
+                  child: _buildPrimaryStickyButton(
+                    context,
+                    state,
+                    member,
+                    status,
+                    scaleFor,
+                  ),
                 ),
                 SizedBox(width: scaleFor(9)),
                 // Secondary action: Schedule Meeting if connected, "Say Hi" if not connected
@@ -908,7 +957,11 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
         border: Border.all(color: AppColor.borderLight, width: 1.5),
       ),
       child: IconButton(
-        icon: Icon(Icons.calendar_month_outlined, color: AppColor.primary, size: scaleFor(22)),
+        icon: Icon(
+          Icons.calendar_month_outlined,
+          color: AppColor.primary,
+          size: scaleFor(22),
+        ),
         tooltip: 'Schedule Meeting',
         onPressed: () {
           showDialog(
@@ -918,7 +971,9 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
               peerName: member.fullName,
               onMeetingScheduled: () {
                 ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Meeting scheduled successfully!')),
+                  const SnackBar(
+                    content: Text('Meeting scheduled successfully!'),
+                  ),
                 );
               },
             ),
@@ -956,7 +1011,11 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
     );
   }
 
-  Widget _buildHintText(String status, ProfileEntity member, double Function(double) scaleFor) {
+  Widget _buildHintText(
+    String status,
+    ProfileEntity member,
+    double Function(double) scaleFor,
+  ) {
     final isConnected = status == 'connected';
     final isPending = status == 'pending' || status == 'requested';
 
@@ -982,12 +1041,16 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
         children: [
           Icon(Icons.schedule, color: AppColor.warning, size: scaleFor(13)),
           SizedBox(width: scaleFor(4)),
-          Text(
-            'Waiting for ${member.firstName ?? member.fullName} to accept · you can still message & follow',
-            style: TextStyle(
-              fontSize: scaleFor(10.5),
-              fontWeight: FontWeight.w600,
-              color: Colors.grey.shade500,
+          Flexible(
+            child: Text(
+              'Waiting for ${member.firstName ?? member.fullName} to accept · you can still message & follow',
+              style: TextStyle(
+                fontSize: scaleFor(10.5),
+                fontWeight: FontWeight.w600,
+                color: Colors.grey.shade500,
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
             ),
           ),
         ],
@@ -996,7 +1059,11 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
       return Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(Icons.lock_outline_rounded, color: Colors.grey.shade400, size: scaleFor(13)),
+          Icon(
+            Icons.lock_outline_rounded,
+            color: Colors.grey.shade400,
+            size: scaleFor(13),
+          ),
           SizedBox(width: scaleFor(4)),
           Text(
             'Connect to unlock contact details & collaboration',
@@ -1053,10 +1120,10 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
                 overflow: TextOverflow.ellipsis,
               ),
         style: ElevatedButton.styleFrom(
-          backgroundColor: backgroundColor ??
-              (isPrimary ? AppColor.primary : Colors.white),
-          foregroundColor: textColor ??
-              (isPrimary ? Colors.white : AppColor.primary),
+          backgroundColor:
+              backgroundColor ?? (isPrimary ? AppColor.primary : Colors.white),
+          foregroundColor:
+              textColor ?? (isPrimary ? Colors.white : AppColor.primary),
           elevation: isPrimary ? 2 : 0,
           padding: EdgeInsets.symmetric(horizontal: scaleFor(16)),
           shape: RoundedRectangleBorder(
