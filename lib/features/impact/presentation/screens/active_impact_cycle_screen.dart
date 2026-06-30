@@ -195,6 +195,16 @@ class ActiveImpactCycleScreen extends StatelessWidget {
                             color: AppColor.textHeading,
                           ),
                         ),
+                        if (cycle.badgeTier != null && cycle.badgeTier!.isNotEmpty) ...[
+                          const SizedBox(height: 4),
+                          Text(
+                            'Tier: ${cycle.badgeTier}',
+                            style: AppTypography.bodySmall.copyWith(
+                              color: AppColor.primary,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ],
                       ],
                     ),
                   ),

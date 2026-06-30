@@ -129,9 +129,15 @@ class NotificationNavigationService {
   void _processData(Map<String, dynamic> data) {
     debugPrint('[FCM-Nav] Processing notification data: $data');
 
+    Map<String, dynamic> payload = data;
+    if (data['data'] is Map) {
+      payload = Map<String, dynamic>.from(data['data'] as Map);
+      debugPrint('[FCM-Nav] Unpacked nested data map: $payload');
+    }
+
     if (!_isAppReadyForNavigation) {
       debugPrint('[FCM-Nav] App not ready yet. Storing notification payload as pending.');
-      _pendingNotificationData = data;
+      _pendingNotificationData = payload;
       return;
     }
 
@@ -141,7 +147,7 @@ class NotificationNavigationService {
       Future.delayed(const Duration(milliseconds: 500), () {
         final retryNavigator = rootNavigatorKey.currentState;
         if (retryNavigator != null) {
-          _processDataWithNavigator(retryNavigator, data);
+          _processDataWithNavigator(retryNavigator, payload);
         } else {
           debugPrint('[FCM-Nav] ❌ Navigator still not available after retry.');
         }
@@ -149,11 +155,15 @@ class NotificationNavigationService {
       return;
     }
     
-    _processDataWithNavigator(navigator, data);
+    _processDataWithNavigator(navigator, payload);
   }
 
   void _processDataWithNavigator(NavigatorState navigator, Map<String, dynamic> data) async {
     try {
+      Map<String, dynamic> payload = data;
+      if (data['data'] is Map) {
+        payload = Map<String, dynamic>.from(data['data'] as Map);
+      }
       // Guard: Ensure user is logged in
       final token = await AuthStorage().getToken();
       final isLoggedIn = token != null && token.isNotEmpty && token.trim().isNotEmpty;
@@ -163,12 +173,12 @@ class NotificationNavigationService {
       }
 
       // --- 1. Route based on explicit navigation_screen path ---
-      final rawScreen = (data['navigation_screen'] ?? '').toString().trim();
+      final rawScreen = (payload['navigation_screen'] ?? '').toString().trim();
       if (rawScreen.isNotEmpty) {
         final cleanScreen = rawScreen.startsWith('/') ? rawScreen : '/$rawScreen';
         debugPrint('[FCM-Nav] Found navigation_screen path: $cleanScreen');
 
-        if (_handleNavigationScreenRoute(navigator, cleanScreen, data)) {
+        if (_handleNavigationScreenRoute(navigator, cleanScreen, payload)) {
           return;
         }
       }
@@ -176,12 +186,12 @@ class NotificationNavigationService {
       // --- 2. Fallback to existing keyword-based mapping ---
       // The backend typically sends one or more of these keys:
       //   type, notification_type, activity_type, notifiable_type
-      final type = (data['type'] ?? '').toString().toLowerCase();
-      final notificationType = (data['notification_type'] ?? '')
+      final type = (payload['type'] ?? '').toString().toLowerCase();
+      final notificationType = (payload['notification_type'] ?? '')
           .toString()
           .toLowerCase();
-      final activityType = (data['activity_type'] ?? '').toString().toLowerCase();
-      final notifiableType = (data['notifiable_type'] ?? '')
+      final activityType = (payload['activity_type'] ?? '').toString().toLowerCase();
+      final notifiableType = (payload['notifiable_type'] ?? '')
           .toString()
           .toLowerCase();
 
@@ -580,8 +590,8 @@ class NotificationNavigationService {
       if (response.statusCode == 200 || response.statusCode == 201) {
         final decoded = jsonDecode(response.body);
         final dataJson = decoded['data'];
-        if (dataJson is Map<String, dynamic>) {
-          final data = parser(dataJson);
+        if (dataJson is Map) {
+          final data = parser(Map<String, dynamic>.from(dataJson));
           navigator.push(
             MaterialPageRoute(builder: (_) => builder(data)),
           );
@@ -628,10 +638,12 @@ class NotificationNavigationService {
     } catch (e) {
       debugPrint('[FCM-Nav] Error fetching data for $endpoint: $e');
       final err = e.toString().replaceAll('Exception: ', '');
-      AppSnackBar.showError(
-        navigator.context,
-        'Failed to load details: $err',
-      );
+      if (navigator.mounted) {
+        AppSnackBar.showError(
+          navigator.context,
+          'Failed to load details: $err',
+        );
+      }
     }
   }
 
@@ -714,10 +726,12 @@ class NotificationNavigationService {
     } catch (e) {
       debugPrint('[FCM-Nav] Error fetching list for $endpoint: $e');
       final err = e.toString().replaceAll('Exception: ', '');
-      AppSnackBar.showError(
-        navigator.context,
-        'Failed to load list: $err',
-      );
+      if (navigator.mounted) {
+        AppSnackBar.showError(
+          navigator.context,
+          'Failed to load list: $err',
+        );
+      }
     }
   }
 }
