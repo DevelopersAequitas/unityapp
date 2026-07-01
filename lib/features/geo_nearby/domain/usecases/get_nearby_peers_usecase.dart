@@ -6,7 +6,7 @@ class GetNearbyPeersUseCase {
 
   GetNearbyPeersUseCase(this.repository);
 
-  Future<List<GeoPeer>> call({double radiusKm = 10.0, int limit = 50}) async {
+  Future<List<GeoPeer>> call({double? radiusKm, int limit = 50}) async {
     return await repository.getNearbyPeers(radiusKm, limit);
   }
 }

@@ -13,7 +13,18 @@ import 'package:unity/services/profile_service.dart';
 import 'package:unity/services/support_service.dart';
 
 class SubmitTicketScreen extends StatefulWidget {
-  const SubmitTicketScreen({super.key});
+  final String? initialSubject;
+  final String? initialDescription;
+  final String? preSelectedScreenshotPath;
+  final String? screenName;
+
+  const SubmitTicketScreen({
+    super.key,
+    this.initialSubject,
+    this.initialDescription,
+    this.preSelectedScreenshotPath,
+    this.screenName,
+  });
 
   @override
   State<SubmitTicketScreen> createState() => _SubmitTicketScreenState();
@@ -39,6 +50,63 @@ class _SubmitTicketScreenState extends State<SubmitTicketScreen> {
     super.initState();
     _cubit = SubmitTicketCubit(SupportService());
     _prefillFromProfile();
+    if (widget.initialSubject != null) {
+      _subjectController.text = widget.initialSubject!;
+    }
+    if (widget.initialDescription != null) {
+      _descController.text = widget.initialDescription!;
+    }
+    if (widget.preSelectedScreenshotPath != null) {
+      final file = File(widget.preSelectedScreenshotPath!);
+      if (file.existsSync()) {
+        final xFile = XFile(file.path);
+        _attachments.add(xFile);
+        _uploadPreSelectedScreenshot(file);
+      }
+    }
+  }
+
+  Future<void> _uploadPreSelectedScreenshot(File file) async {
+    setState(() {
+      _isUploadingImage = true;
+    });
+    try {
+      final uploadResult = await _profileService.uploadFile(file);
+      if (mounted) {
+        if (uploadResult['success'] == true) {
+          final fileId = uploadResult['file_id']?.toString();
+          if (fileId != null) {
+            while (_uploadedMediaIds.length < _attachments.length) {
+              _uploadedMediaIds.add('');
+            }
+            _uploadedMediaIds[_attachments.length - 1] = fileId;
+          }
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Screenshot Uploaded Successfully')),
+          );
+        } else {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                uploadResult['message'] ?? 'Failed To Upload Screenshot',
+              ),
+            ),
+          );
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Error Uploading Screenshot: ${e.toString()}')),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isUploadingImage = false;
+        });
+      }
+    }
   }
 
   Future<void> _prefillFromProfile() async {

@@ -19,7 +19,7 @@ class GeoNearbyRepositoryImpl implements GeoNearbyRepository {
   }
 
   @override
-  Future<List<GeoPeer>> getNearbyPeers(double radiusKm, int limit) async {
+  Future<List<GeoPeer>> getNearbyPeers(double? radiusKm, int limit) async {
     return await remoteDataSource.getNearbyPeers(radiusKm, limit);
   }
 

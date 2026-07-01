@@ -12,6 +12,7 @@ import 'package:unity/features/profile/presentation/bloc/profile_bloc.dart';
 import 'package:unity/features/profile/presentation/bloc/profile_state.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/widgets/shimmer/peer_list_shimmer.dart';
+import 'package:unity/shared_widgets/error_state_view.dart';
 
 enum PeersViewType { discover, connections, requests }
 
@@ -265,7 +266,11 @@ class _MyPeersScreenState extends State<MyPeersScreen> {
       );
     }
     if (state is PeersError) {
-      return Center(child: Text('Error: ${state.message}'));
+      return ErrorStateView(
+        errorMessage: state.message,
+        screenName: 'My Peers',
+        onRetry: () => context.read<PeersBloc>().add(const LoadPeersData(forceRefresh: true)),
+      );
     }
     if (state is PeersLoaded) {
       return _buildLoaded(context, state);

@@ -118,7 +118,7 @@ class PeersStatsRow extends StatelessWidget {
   List<_StatItem> _buildStats(BuildContext context) => [
     _StatItem(
       label: 'Near Me',
-      count: null,
+      count: state.nearbyPeersCount,
       onTap: () async {
         await AccessControlService.refreshFromServerIfPossible();
         if (AccessControlService.isFreePeer) {

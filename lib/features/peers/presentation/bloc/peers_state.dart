@@ -28,6 +28,7 @@ class PeersLoaded extends PeersState {
   final int discoverPage;
   final String? currentUserId;
   final String? errorMessage;
+  final int? nearbyPeersCount;
 
   const PeersLoaded({
     required this.discoverMembers,
@@ -44,6 +45,7 @@ class PeersLoaded extends PeersState {
     this.discoverPage = 1,
     this.currentUserId,
     this.errorMessage,
+    this.nearbyPeersCount,
   });
 
   @override
@@ -62,6 +64,7 @@ class PeersLoaded extends PeersState {
         discoverPage,
         currentUserId,
         errorMessage,
+        nearbyPeersCount,
       ];
 
   PeersLoaded copyWith({
@@ -78,6 +81,7 @@ class PeersLoaded extends PeersState {
     bool? isSearching,
     int? discoverPage,
     String? errorMessage,
+    int? nearbyPeersCount,
   }) {
     return PeersLoaded(
       discoverMembers: discoverMembers ?? this.discoverMembers,
@@ -92,8 +96,9 @@ class PeersLoaded extends PeersState {
       isLoadingMore: isLoadingMore ?? this.isLoadingMore,
       isSearching: isSearching ?? this.isSearching,
       discoverPage: discoverPage ?? this.discoverPage,
-      currentUserId: currentUserId ?? currentUserId,
+      currentUserId: currentUserId,
       errorMessage: errorMessage ?? this.errorMessage,
+      nearbyPeersCount: nearbyPeersCount ?? this.nearbyPeersCount,
     );
   }
 }

@@ -4,6 +4,7 @@ import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/shared_widgets/shared_app_bar.dart';
 import 'package:unity/widgets/shimmer_widget.dart';
+import 'package:unity/shared_widgets/error_state_view.dart';
 import '../bloc/p2p_meeting_bloc.dart';
 import '../bloc/p2p_meeting_event.dart';
 import '../bloc/p2p_meeting_state.dart';
@@ -218,25 +219,10 @@ class _P2PMeetingsScreenState extends State<P2PMeetingsScreen>
   }
 
   Widget _buildErrorState(String message, VoidCallback onRetry) {
-    return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(Icons.error_outline, size: 64, color: Colors.red.shade300),
-          const SizedBox(height: 16),
-          Text(message, style: TextStyle(color: AppColor.textSecondary), textAlign: TextAlign.center),
-          const SizedBox(height: 16),
-          ElevatedButton(
-            onPressed: onRetry,
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColor.buttonbackgroundcolor,
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-            ),
-            child: const Text('Retry', style: TextStyle(color: Colors.white)),
-          ),
-        ],
-      ),
+    return ErrorStateView(
+      errorMessage: message,
+      screenName: 'P2P Meetings',
+      onRetry: onRetry,
     );
   }
 

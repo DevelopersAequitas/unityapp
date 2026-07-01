@@ -79,6 +79,7 @@ class ApiEndpoints {
   static const String updateLocation = '/geo/update-location';
   static const String geoVisibility = '/geo/visibility';
   static const String nearbyPeers = '/geo/nearby-peers';
+  static const String peersCount500km = '/geo/peers-count-500km';
 
   // Collaborations
   static const String industriesTree = '/industries/tree';
