@@ -75,7 +75,7 @@ class ActiveImpactCycleScreen extends StatelessWidget {
                   Text(
                     'Timeframe: ${cycle.startDate} to ${cycle.endDate}',
                     style: AppTypography.bodySmall.copyWith(
-                      color: Colors.white70,
+                      color: Colors.white70,  
                     ),
                   ),
                 ],
