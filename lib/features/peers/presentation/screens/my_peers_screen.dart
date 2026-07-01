@@ -11,6 +11,7 @@ import 'package:unity/features/peers/presentation/widgets/peers_list_widgets.dar
 import 'package:unity/features/profile/presentation/bloc/profile_bloc.dart';
 import 'package:unity/features/profile/presentation/bloc/profile_state.dart';
 import 'package:unity/theme/color/app_color.dart';
+import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/widgets/shimmer/peer_list_shimmer.dart';
 import 'package:unity/shared_widgets/error_state_view.dart';
 
@@ -72,6 +73,16 @@ class _MyPeersScreenState extends State<MyPeersScreen> {
     super.initState();
     _scrollController.addListener(_onScroll);
     widget.openConnectionsNotifier?.addListener(_onOpenConnectionsNotifier);
+
+    // Auto-load peers data if state is initial or error state (e.g. from app launch)
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        final peersBloc = context.read<PeersBloc>();
+        if (peersBloc.state is PeersInitial || peersBloc.state is PeersError) {
+          peersBloc.add(const LoadPeersData(forceRefresh: true));
+        }
+      }
+    });
   }
 
   @override
@@ -266,11 +277,7 @@ class _MyPeersScreenState extends State<MyPeersScreen> {
       );
     }
     if (state is PeersError) {
-      return ErrorStateView(
-        errorMessage: state.message,
-        screenName: 'My Peers',
-        onRetry: () => context.read<PeersBloc>().add(const LoadPeersData(forceRefresh: true)),
-      );
+      return Center(child: Text('Error: ${state.message}'));
     }
     if (state is PeersLoaded) {
       return _buildLoaded(context, state);
