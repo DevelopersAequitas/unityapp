@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:iconsax/iconsax.dart'; 
 import 'package:unity/bloc/coin/coin_bloc.dart';
 import 'package:unity/bloc/coin/coin_event.dart';
+import 'package:unity/screen/debug_notifications_screen.dart';
 import 'package:unity/features/support/presentation/screens/submit_ticket_screen.dart';
 import 'package:unity/features/meetings/presentation/screens/meeting_schedule_screen.dart';
 import 'package:unity/features/menu/presentation/bloc/menu_bloc.dart';
@@ -142,6 +144,13 @@ class MenuScreen extends StatelessWidget {
                         onTap: () =>
                             _navigate(context, const CollaborationHistoryScreen()),
                       ),
+                      if (kDebugMode)
+                        MenuItemTile(
+                          icon: Iconsax.code,
+                          title: 'Debug Notifications',
+                          onTap: () =>
+                              _navigate(context, const DebugNotificationsScreen()),
+                        ),
                       MenuItemTile(
                         icon: Iconsax.logout,
                         title: 'Logout',

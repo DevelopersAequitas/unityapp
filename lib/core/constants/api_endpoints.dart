@@ -123,5 +123,13 @@ class ApiEndpoints {
 
   // Ads
   static const String ads = 'https://peersunity.com/api/ads';
+
+  // Notification API Extensions
+  static const String dailySummary = '/activities/daily-summary';
+  static const String industryInsights = '/insights/industry';
+  static const String rewardsStore = '/rewards/store/items';
+  static const String newsletter = '/newsletter/latest';
+  static const String activeImpactCycle = '/life-impact/cycles/active';
 }
+
 
