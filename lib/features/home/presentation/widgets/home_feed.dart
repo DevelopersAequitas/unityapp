@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -133,24 +134,29 @@ class HomeFeedState extends State<HomeFeed> {
               items.add(
                 'stats_cards',
               ); // Placeholder for HomeStatsCards at index 0
-              items.add('test_buttons'); // Temporary testing buttons
               items.add('activity_shortcuts');
 
+              final random = Random(42); // Seeded random to ensure layout stability on rebuilds
               int postCount = 0;
               int adIndex = 0;
               int suggestionsOffset = 0;
+              // First suggestion is after post 1. Next is after a random interval of 20 to 30 posts.
+              int nextSuggestionPostCount = 1;
 
               for (final post in state.posts) {
                 items.add(post);
                 postCount++;
 
-                // Insert match suggestions: after the first post, and then after every 5 posts
-                if (postCount == 1) {
+                // Insert match suggestions: first one is after the first post, then randomly every 20 to 30 posts
+                if (postCount == nextSuggestionPostCount) {
                   items.add('match_suggestions_$suggestionsOffset');
                   suggestionsOffset += 5;
-                } else if (postCount > 1 && (postCount - 1) % 5 == 0) {
-                  items.add('match_suggestions_$suggestionsOffset');
-                  suggestionsOffset += 5;
+                  
+                  if (postCount == 1) {
+                    nextSuggestionPostCount = 1 + 20 + random.nextInt(11); // 20 to 30 posts after post 1
+                  } else {
+                    nextSuggestionPostCount = postCount + 20 + random.nextInt(11); // 20 to 30 posts after the current block
+                  }
                 }
 
                 // Insert ads
@@ -196,126 +202,6 @@ class HomeFeedState extends State<HomeFeed> {
                       return HomeStatsCards(
                         livesImpacted: widget.livesImpacted ?? 0,
                         coins: widget.coins ?? 0,
-                      );
-                    }
-
-                    if (item == 'test_buttons') {
-                      return Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 16.0,
-                          vertical: 8.0,
-                        ),
-                        child: Card(
-                          elevation: 0,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                            side: BorderSide(color: AppColor.cardBorder),
-                          ),
-                          color: AppColor.cardBackground,
-                          child: Padding(
-                            padding: const EdgeInsets.all(12.0),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  '🛠️ Test Notification Routing',
-                                  style: AppTypography.titleSmall.copyWith(
-                                    color: AppColor.primary,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                                const SizedBox(height: 10),
-                                Row(
-                                  children: [
-                                    Expanded(
-                                      child: ElevatedButton(
-                                        style: ElevatedButton.styleFrom(
-                                          backgroundColor: AppColor.primary,
-                                          foregroundColor: Colors.white,
-                                          padding: const EdgeInsets.symmetric(
-                                            vertical: 8,
-                                          ),
-                                          shape: RoundedRectangleBorder(
-                                            borderRadius: BorderRadius.circular(
-                                              8,
-                                            ),
-                                          ),
-                                        ),
-                                        onPressed: () {
-                                          NotificationNavigationService.instance
-                                              .handleNotificationData({
-                                                'navigation_screen':
-                                                    '/newsletter',
-                                              });
-                                        },
-                                        child: const Text(
-                                          'Newsletter',
-                                          style: TextStyle(fontSize: 12),
-                                        ),
-                                      ),
-                                    ),
-                                    const SizedBox(width: 8),
-                                    Expanded(
-                                      child: ElevatedButton(
-                                        style: ElevatedButton.styleFrom(
-                                          backgroundColor: AppColor.primary,
-                                          foregroundColor: Colors.white,
-                                          padding: const EdgeInsets.symmetric(
-                                            vertical: 8,
-                                          ),
-                                          shape: RoundedRectangleBorder(
-                                            borderRadius: BorderRadius.circular(
-                                              8,
-                                            ),
-                                          ),
-                                        ),
-                                        onPressed: () {
-                                          NotificationNavigationService.instance
-                                              .handleNotificationData({
-                                                'navigation_screen':
-                                                    '/categories',
-                                              });
-                                        },
-                                        child: const Text(
-                                          'Categories',
-                                          style: TextStyle(fontSize: 12),
-                                        ),
-                                      ),
-                                    ),
-                                    const SizedBox(width: 8),
-                                    Expanded(
-                                      child: ElevatedButton(
-                                        style: ElevatedButton.styleFrom(
-                                          backgroundColor: AppColor.primary,
-                                          foregroundColor: Colors.white,
-                                          padding: const EdgeInsets.symmetric(
-                                            vertical: 8,
-                                          ),
-                                          shape: RoundedRectangleBorder(
-                                            borderRadius: BorderRadius.circular(
-                                              8,
-                                            ),
-                                          ),
-                                        ),
-                                        onPressed: () {
-                                          NotificationNavigationService.instance
-                                              .handleNotificationData({
-                                                'navigation_screen':
-                                                    '/impact-cycle',
-                                              });
-                                        },
-                                        child: const Text(
-                                          'Impact Cycle',
-                                          style: TextStyle(fontSize: 12),
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
                       );
                     }
 

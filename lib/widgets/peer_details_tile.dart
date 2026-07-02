@@ -103,8 +103,9 @@ class _PeerDetailsTileState extends State<PeerDetailsTile> {
       if (chipLabel.length > 14) chipLabel = '${chipLabel.substring(0, 12)}..';
     }
 
-    final String? cityLabel =
-        city != null && city.trim().isNotEmpty ? city.trim() : null;
+    final String? cityLabel = city != null && city.trim().isNotEmpty
+        ? city.trim()
+        : null;
 
     return InkWell(
       onTap: widget.onTap,
@@ -258,10 +259,9 @@ class _PeerDetailsTileState extends State<PeerDetailsTile> {
     String initials = '?';
     if (name.isNotEmpty) {
       final parts = name.trim().split(RegExp(r'\s+'));
-      initials =
-          parts.length > 1
-              ? (parts[0][0] + parts[parts.length - 1][0]).toUpperCase()
-              : parts[0][0].toUpperCase();
+      initials = parts.length > 1
+          ? (parts[0][0] + parts[parts.length - 1][0]).toUpperCase()
+          : parts[0][0].toUpperCase();
     }
 
     return Container(
@@ -357,14 +357,17 @@ class _PeerDetailsTileState extends State<PeerDetailsTile> {
     return _pillBtn(
       label: 'Message',
       icon: Iconsax.message,
-      onTap: widget.onMessageTap ??
+      onTap:
+          widget.onMessageTap ??
           () async {
             try {
               final chat = await ChatService().createOrGetChatWithUser(peerId);
               if (context.mounted) {
                 Navigator.push(
                   context,
-                  MaterialPageRoute(builder: (context) => ChatScreen(chat: chat)),
+                  MaterialPageRoute(
+                    builder: (context) => ChatScreen(chat: chat),
+                  ),
                 );
               }
             } catch (e) {
@@ -388,8 +391,7 @@ class _PeerDetailsTileState extends State<PeerDetailsTile> {
     bool outlined = false,
   }) {
     final disabled = onTap == null;
-    final effectiveColor =
-        disabled ? const Color(0xFFCBD5E1) : color;
+    final effectiveColor = disabled ? const Color(0xFFCBD5E1) : color;
     return GestureDetector(
       onTap: onTap,
       child: Container(
@@ -417,8 +419,9 @@ dynamic _getProp(dynamic obj, String propName) {
   try {
     if (obj == null) return null;
     if (obj is Map) {
-      final user =
-          (obj['user'] is Map) ? obj['user'] as Map<dynamic, dynamic> : null;
+      final user = (obj['user'] is Map)
+          ? obj['user'] as Map<dynamic, dynamic>
+          : null;
       if (propName == 'displayName') {
         return user?['name'] ??
             user?['display_name'] ??
@@ -437,9 +440,7 @@ dynamic _getProp(dynamic obj, String propName) {
             obj['avatar'];
       }
       if (propName == 'companyName') {
-        return user?['company_name'] ??
-            obj['company_name'] ??
-            obj['company'];
+        return user?['company_name'] ?? obj['company_name'] ?? obj['company'];
       }
       if (propName == 'designation') {
         return user?['designation'] ??
@@ -450,14 +451,16 @@ dynamic _getProp(dynamic obj, String propName) {
             obj['business_name'];
       }
       if (propName == 'cityName') {
-        final rawCity = user?['city_name'] ??
+        final rawCity =
+            user?['city_name'] ??
             user?['city'] ??
             user?['description'] ??
             obj['city_name'] ??
             obj['city'] ??
             obj['description'];
         if (rawCity is Map) {
-          return rawCity['name']?.toString() ?? rawCity['city_name']?.toString();
+          return rawCity['name']?.toString() ??
+              rawCity['city_name']?.toString();
         }
         return rawCity?.toString();
       }
@@ -544,7 +547,8 @@ dynamic _getProp(dynamic obj, String propName) {
       try {
         final rawCity = obj.city;
         if (rawCity is Map) {
-          return rawCity['name']?.toString() ?? rawCity['city_name']?.toString();
+          return rawCity['name']?.toString() ??
+              rawCity['city_name']?.toString();
         }
         if (rawCity != null) {
           try {

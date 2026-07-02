@@ -79,26 +79,7 @@ class _HomeMatchSuggestionsState extends State<HomeMatchSuggestions> {
     }
   }
 
-  Widget _buildCustomActionButton({
-    required IconData icon,
-    required Color color,
-    required Color bgColor,
-    required VoidCallback? onTap,
-  }) {
-    return Material(
-      color: Colors.transparent,
-      child: Ink(
-        width: 32,
-        height: 32,
-        decoration: BoxDecoration(color: bgColor, shape: BoxShape.circle),
-        child: InkWell(
-          onTap: onTap,
-          customBorder: const CircleBorder(),
-          child: Center(child: Icon(icon, color: color, size: 15)),
-        ),
-      ),
-    );
-  }
+
 
   Widget _buildShimmerLoading() {
     return Column(
@@ -232,7 +213,7 @@ class _HomeMatchSuggestionsState extends State<HomeMatchSuggestions> {
     return BlocBuilder<PeersBloc, PeersState>(
       builder: (context, state) {
         if (state is PeersLoading || state is PeersInitial) {
-          return _buildShimmerLoading();
+          return const SizedBox.shrink();
         }
 
         if (state is! PeersLoaded || state.matches.isEmpty) {
@@ -255,7 +236,13 @@ class _HomeMatchSuggestionsState extends State<HomeMatchSuggestions> {
           try {
             final match = state.matches.firstWhere((m) => m.id == id);
             if (!_dismissedIds.contains(id)) {
-              shuffledMatches.add(match);
+              final hasDetails = (match.companyName != null && match.companyName!.trim().isNotEmpty) ||
+                  (match.city != null && match.city!.trim().isNotEmpty) ||
+                  (match.designation != null && match.designation!.trim().isNotEmpty) ||
+                  (match.category != null && match.category!.trim().isNotEmpty);
+              if (hasDetails) {
+                shuffledMatches.add(match);
+              }
             }
           } catch (_) {}
         }
@@ -339,61 +326,36 @@ class _HomeMatchSuggestionsState extends State<HomeMatchSuggestions> {
                     isFollowing: isFollowing,
                     onTap: () => _navigateToProfile(context, member.id),
                     showActionOnRight: true,
-                    action: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        _buildCustomActionButton(
-                          icon: isConnected
-                              ? Icons.check
-                              : (isPending
-                                    ? Icons.access_time_rounded
-                                    : Iconsax.user_add),
-                          color: isPending
-                              ? AppColor.textTertiary
-                              : (isConnected ? Colors.green : AppColor.primary),
-                          bgColor: isPending
-                              ? Colors.grey.shade100
-                              : (isConnected
-                                    ? Colors.green.withValues(alpha: 0.08)
-                                    : AppColor.primary.withValues(alpha: 0.08)),
-                          onTap: isConnected || isPending
-                              ? null
-                              : () async {
-                                  await AccessControlService.refreshFromServerIfPossible();
-                                  if (AccessControlService.isFreePeer) {
-                                    if (context.mounted) {
-                                      await showSubscriptionBottomSheet(
-                                        context,
-                                      );
-                                    }
-                                    return;
-                                  }
-                                  if (!context.mounted) return;
-                                  context.read<ProfileBloc>().add(
-                                    ConnectUserEvent(member.id),
-                                  );
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(
-                                      content: Text('Connection request sent'),
-                                    ),
-                                  );
-                                  context.read<PeersBloc>().add(
-                                    SyncPeerStatusLocally(
-                                      memberId: member.id,
-                                      status: 'pending',
-                                    ),
-                                  );
-                                },
-                        ),
-                        const SizedBox(width: 8),
-                        _buildCustomActionButton(
-                          icon: Iconsax.message,
-                          color: AppColor.primary,
-                          bgColor: AppColor.primary.withValues(alpha: 0.08),
-                          onTap: () => _openChat(context, member.id),
-                        ),
-                      ],
-                    ),
+                    connectButtonText: isPending ? 'Requested' : null,
+                    onConnectTap: isPending
+                        ? null
+                        : () async {
+                            await AccessControlService.refreshFromServerIfPossible();
+                            if (AccessControlService.isFreePeer) {
+                              if (context.mounted) {
+                                await showSubscriptionBottomSheet(
+                                  context,
+                                );
+                              }
+                              return;
+                            }
+                            if (!context.mounted) return;
+                            context.read<ProfileBloc>().add(
+                              ConnectUserEvent(member.id),
+                            );
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text('Connection request sent'),
+                              ),
+                            );
+                            context.read<PeersBloc>().add(
+                              SyncPeerStatusLocally(
+                                memberId: member.id,
+                                status: 'pending',
+                              ),
+                            );
+                          },
+                    onMessageTap: () => _openChat(context, member.id),
                   );
                 },
               ),
