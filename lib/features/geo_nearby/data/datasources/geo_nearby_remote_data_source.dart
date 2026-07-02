@@ -9,7 +9,7 @@ import 'package:http/http.dart' as http;
 abstract class GeoNearbyRemoteDataSource {
   Future<void> updateLocation(double latitude, double longitude);
   Future<void> toggleVisibility(bool isVisible);
-  Future<List<GeoPeerModel>> getNearbyPeers(double radiusKm, int limit);
+  Future<List<GeoPeerModel>> getNearbyPeers(double? radiusKm, int limit);
   Future<List<LatLng>> getDirections(LatLng origin, LatLng destination);
 }
 
@@ -56,10 +56,18 @@ class GeoNearbyRemoteDataSourceImpl implements GeoNearbyRemoteDataSource {
   }
 
   @override
-  Future<List<GeoPeerModel>> getNearbyPeers(double radiusKm, int limit) async {
+  Future<List<GeoPeerModel>> getNearbyPeers(double? radiusKm, int limit) async {
     try {
+      final queryParams = <String, String>{
+        'limit': '$limit',
+      };
+      if (radiusKm != null) {
+        queryParams['radius_km'] = '$radiusKm';
+      }
+      final queryString = Uri(queryParameters: queryParams).query;
+
       final response = await apiService.get(
-        '${ApiEndpoints.nearbyPeers}?radius_km=$radiusKm&limit=$limit',
+        '${ApiEndpoints.nearbyPeers}?$queryString',
         requiresAuth: true,
       );
 

@@ -14,8 +14,7 @@ class ApiEndpoints {
   static const String pushTokenRegistration = '/user/push-token';
   static const String circleCategories = '/circle-categories';
   static String subCategories(int id) => '/circle-categories/$id';
-  static const String newsletter = '/newsletter/latest';
-  static const String activeImpactCycle = '/life-impact/cycles/active';
+  
 
 
   // Notifications
@@ -79,6 +78,7 @@ class ApiEndpoints {
   static const String updateLocation = '/geo/update-location';
   static const String geoVisibility = '/geo/visibility';
   static const String nearbyPeers = '/geo/nearby-peers';
+  static const String peersCount500km = '/geo/peers-count-500km';
 
   // Collaborations
   static const String industriesTree = '/industries/tree';
@@ -123,5 +123,13 @@ class ApiEndpoints {
 
   // Ads
   static const String ads = 'https://peersunity.com/api/ads';
+
+  // Notification API Extensions
+  static const String dailySummary = '/activities/daily-summary';
+  static const String industryInsights = '/insights/industry';
+  static const String rewardsStore = '/rewards/store/items';
+  static const String newsletter = '/newsletter/latest';
+  static const String activeImpactCycle = '/life-impact/cycles/active';
 }
+
 

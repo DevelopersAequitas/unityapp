@@ -4,6 +4,7 @@ import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/shared_widgets/shared_app_bar.dart';
 import 'package:unity/widgets/shimmer_widget.dart';
+import 'package:unity/shared_widgets/error_state_view.dart';
 import '../bloc/testimonial_bloc.dart';
 import '../bloc/testimonial_event.dart';
 import '../bloc/testimonial_state.dart';
@@ -296,31 +297,10 @@ class _TestimonialsScreenState extends State<TestimonialsScreen>
   }
 
   Widget _buildErrorState(String message, VoidCallback onRetry) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(Icons.error_outline, size: 64, color: AppColor.error),
-            const SizedBox(height: 16),
-            Text('Error', style: AppTypography.headingMedium.withColor(AppColor.error)),
-            const SizedBox(height: 8),
-            Text(message, style: AppTypography.body.withColor(AppColor.textSecondary), textAlign: TextAlign.center),
-            const SizedBox(height: 24),
-            ElevatedButton.icon(
-              onPressed: onRetry,
-              icon: const Icon(Icons.refresh),
-              label: const Text('Retry'),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColor.buttonbackgroundcolor,
-                foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-              ),
-            ),
-          ],
-        ),
-      ),
+    return ErrorStateView(
+      errorMessage: message,
+      screenName: 'Testimonials',
+      onRetry: onRetry,
     );
   }
 }

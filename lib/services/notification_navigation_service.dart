@@ -1,12 +1,9 @@
 import 'dart:convert';
+
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity/core/constants/api_endpoints.dart';
-import 'package:unity/models/notification_payload_models.dart';
-import 'package:unity/features/notifications/presentation/screens/newsletter_detail_screen.dart';
-import 'package:unity/features/circles/presentation/screens/circle_categories_screen.dart';
-import 'package:unity/features/impact/presentation/screens/active_impact_cycle_screen.dart';
 import 'package:unity/shared_widgets/app_snackbar.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:unity/features/peers/presentation/screens/my_peers_screen.dart';
@@ -28,7 +25,8 @@ import 'package:unity/screen/register_visitor_history_screen.dart';
 
 // Mapped screens imports
 import 'package:unity/features/peers/presentation/screens/matches_screen.dart';
-import 'package:unity/features/circle_details/presentation/screens/circle_details_screen.dart' as migrated_circle;
+import 'package:unity/features/circle_details/presentation/screens/circle_details_screen.dart'
+    as migrated_circle;
 import 'package:unity/features/circle_details/presentation/bloc/circle_details_bloc.dart';
 import 'package:unity/features/circle_details/domain/usecases/circle_details_usecases.dart';
 import 'package:unity/features/circle_details/data/repositories_impl/circle_details_repository_impl.dart';
@@ -47,8 +45,6 @@ import 'package:unity/features/profile/presentation/screens/member_profile_scree
 import 'package:unity/screen/recommend_peer_form_screen.dart';
 import 'package:unity/services/app_navigation_service.dart';
 import 'package:unity/services/api_service.dart';
-
-
 
 /// Handles FCM notification taps by navigating to the appropriate screen.
 ///
@@ -70,10 +66,12 @@ class NotificationNavigationService {
     _isAppReadyForNavigation = ready;
     debugPrint('[FCM-Nav] App ready for navigation set to: $ready');
     if (ready && _pendingNotificationData != null) {
-      debugPrint('[FCM-Nav] App is now ready. Processing pending notification: $_pendingNotificationData');
+      debugPrint(
+        '[FCM-Nav] App is now ready. Processing pending notification: $_pendingNotificationData',
+      );
       final data = _pendingNotificationData!;
       _pendingNotificationData = null;
-      
+
       final navigator = rootNavigatorKey.currentState;
       if (navigator != null) {
         _processDataWithNavigator(navigator, data);
@@ -83,23 +81,30 @@ class NotificationNavigationService {
 
   /// Call this once from [PushNotificationService.init] after the widget tree
   /// is ready (i.e. after the navigator key is attached).
-  /// 
-  /// On iOS, this handles both cold-start (app launched with notification) 
+  ///
+  /// On iOS, this handles both cold-start (app launched with notification)
   /// and background (app resumed with notification) scenarios.
   void setupInteractiveMessageHandlers() {
     // 1. App opened from terminated state by tapping a notification.
     // On iOS, this is critical - must check immediately on app launch.
-    FirebaseMessaging.instance.getInitialMessage().then((message) {
-      if (message != null) {
-        debugPrint('[FCM-Nav] ✅ App launched from terminated via notification.');
-        debugPrint('[FCM-Nav] Initial message data: ${message.data}');
-        _handleMessage(message);
-      } else {
-        debugPrint('[FCM-Nav] No initial message found (app was not launched via notification)');
-      }
-    }).catchError((e) {
-      debugPrint('[FCM-Nav] Error handling initial message: $e');
-    });
+    FirebaseMessaging.instance
+        .getInitialMessage()
+        .then((message) {
+          if (message != null) {
+            debugPrint(
+              '[FCM-Nav] ✅ App launched from terminated via notification.',
+            );
+            debugPrint('[FCM-Nav] Initial message data: ${message.data}');
+            _handleMessage(message);
+          } else {
+            debugPrint(
+              '[FCM-Nav] No initial message found (app was not launched via notification)',
+            );
+          }
+        })
+        .catchError((e) {
+          debugPrint('[FCM-Nav] Error handling initial message: $e');
+        });
 
     // 2. App resumed from background by tapping a notification.
     FirebaseMessaging.onMessageOpenedApp.listen(
@@ -136,14 +141,18 @@ class NotificationNavigationService {
     }
 
     if (!_isAppReadyForNavigation) {
-      debugPrint('[FCM-Nav] App not ready yet. Storing notification payload as pending.');
+      debugPrint(
+        '[FCM-Nav] App not ready yet. Storing notification payload as pending.',
+      );
       _pendingNotificationData = payload;
       return;
     }
 
     final navigator = rootNavigatorKey.currentState;
     if (navigator == null) {
-      debugPrint('[FCM-Nav] ⚠️ Navigator not available yet. Retrying in 500ms...');
+      debugPrint(
+        '[FCM-Nav] ⚠️ Navigator not available yet. Retrying in 500ms...',
+      );
       Future.delayed(const Duration(milliseconds: 500), () {
         final retryNavigator = rootNavigatorKey.currentState;
         if (retryNavigator != null) {
@@ -154,11 +163,14 @@ class NotificationNavigationService {
       });
       return;
     }
-    
+
     _processDataWithNavigator(navigator, payload);
   }
 
-  void _processDataWithNavigator(NavigatorState navigator, Map<String, dynamic> data) async {
+  void _processDataWithNavigator(
+    NavigatorState navigator,
+    Map<String, dynamic> data,
+  ) async {
     try {
       Map<String, dynamic> payload = data;
       if (data['data'] is Map) {
@@ -166,16 +178,21 @@ class NotificationNavigationService {
       }
       // Guard: Ensure user is logged in
       final token = await AuthStorage().getToken();
-      final isLoggedIn = token != null && token.isNotEmpty && token.trim().isNotEmpty;
+      final isLoggedIn =
+          token != null && token.isNotEmpty && token.trim().isNotEmpty;
       if (!isLoggedIn) {
-        debugPrint('[FCM-Nav] User is not logged in. Aborting notification navigation.');
+        debugPrint(
+          '[FCM-Nav] User is not logged in. Aborting notification navigation.',
+        );
         return;
       }
 
       // --- 1. Route based on explicit navigation_screen path ---
       final rawScreen = (payload['navigation_screen'] ?? '').toString().trim();
       if (rawScreen.isNotEmpty) {
-        final cleanScreen = rawScreen.startsWith('/') ? rawScreen : '/$rawScreen';
+        final cleanScreen = rawScreen.startsWith('/')
+            ? rawScreen
+            : '/$rawScreen';
         debugPrint('[FCM-Nav] Found navigation_screen path: $cleanScreen');
 
         if (_handleNavigationScreenRoute(navigator, cleanScreen, payload)) {
@@ -190,13 +207,17 @@ class NotificationNavigationService {
       final notificationType = (payload['notification_type'] ?? '')
           .toString()
           .toLowerCase();
-      final activityType = (payload['activity_type'] ?? '').toString().toLowerCase();
+      final activityType = (payload['activity_type'] ?? '')
+          .toString()
+          .toLowerCase();
       final notifiableType = (payload['notifiable_type'] ?? '')
           .toString()
           .toLowerCase();
 
-      debugPrint('[FCM-Nav] Falling back to keyword matching - type: $type, notificationType: $notificationType, '
-          'activityType: $activityType, notifiableType: $notifiableType');
+      debugPrint(
+        '[FCM-Nav] Falling back to keyword matching - type: $type, notificationType: $notificationType, '
+        'activityType: $activityType, notifiableType: $notifiableType',
+      );
 
       // Helper to check if any field contains a keyword.
       bool anyContains(String keyword) =>
@@ -274,7 +295,9 @@ class NotificationNavigationService {
       // --- Visitor Registration ---
       if (anyContains('visitor') || anyContains('register_visitor')) {
         navigator.push(
-          MaterialPageRoute(builder: (_) => const RegisterVisitorHistoryScreen()),
+          MaterialPageRoute(
+            builder: (_) => const RegisterVisitorHistoryScreen(),
+          ),
         );
         return;
       }
@@ -313,30 +336,37 @@ class NotificationNavigationService {
         return true;
 
       case '/circle-details':
-        final circleId = data['circle_id']?.toString() ?? data['id']?.toString();
+        final circleId =
+            data['circle_id']?.toString() ?? data['id']?.toString();
         if (circleId != null && circleId.isNotEmpty) {
           navigator.push(
             MaterialPageRoute(
               builder: (_) => BlocProvider(
                 create: (context) => CircleDetailsBloc(
                   getCircleDetailsUseCase: GetCircleDetailsUseCase(
-                    CircleDetailsRepositoryImpl(CircleDetailsRemoteDataSourceImpl(ApiService())),
+                    CircleDetailsRepositoryImpl(
+                      CircleDetailsRemoteDataSourceImpl(ApiService()),
+                    ),
                   ),
                   getCircleMembersUseCase: GetCircleMembersUseCase(
-                    CircleDetailsRepositoryImpl(CircleDetailsRemoteDataSourceImpl(ApiService())),
+                    CircleDetailsRepositoryImpl(
+                      CircleDetailsRemoteDataSourceImpl(ApiService()),
+                    ),
                   ),
                   checkJoinRequestUseCase: CheckJoinRequestUseCase(
-                    CircleDetailsRepositoryImpl(CircleDetailsRemoteDataSourceImpl(ApiService())),
+                    CircleDetailsRepositoryImpl(
+                      CircleDetailsRemoteDataSourceImpl(ApiService()),
+                    ),
                   ),
                 ),
-                child: migrated_circle.CircleDetailsScreen(
-                  circleId: circleId,
-                ),
+                child: migrated_circle.CircleDetailsScreen(circleId: circleId),
               ),
             ),
           );
         } else {
-          debugPrint('[FCM-Nav] Missing circle_id/id for /circle-details, switching to Circles tab.');
+          debugPrint(
+            '[FCM-Nav] Missing circle_id/id for /circle-details, switching to Circles tab.',
+          );
           navigator.popUntil((r) => r.isFirst);
           AppNavigationService.instance.switchTab(3); // Circles list tab
         }
@@ -349,9 +379,7 @@ class NotificationNavigationService {
         return true;
 
       case '/wallet':
-        navigator.push(
-          MaterialPageRoute(builder: (_) => const CoinsScreen()),
-        );
+        navigator.push(MaterialPageRoute(builder: (_) => const CoinsScreen()));
         return true;
 
       case '/referral':
@@ -361,9 +389,7 @@ class NotificationNavigationService {
         return true;
 
       case '/events':
-        navigator.push(
-          MaterialPageRoute(builder: (_) => const EventsScreen()),
-        );
+        navigator.push(MaterialPageRoute(builder: (_) => const EventsScreen()));
         return true;
 
       case '/log-deal':
@@ -393,7 +419,9 @@ class NotificationNavigationService {
 
       case '/collaboration':
         navigator.push(
-          MaterialPageRoute(builder: (_) => const FindBuildCollaborationsScreen()),
+          MaterialPageRoute(
+            builder: (_) => const FindBuildCollaborationsScreen(),
+          ),
         );
         return true;
 
@@ -406,9 +434,7 @@ class NotificationNavigationService {
 
       case '/rewards-store':
         // Fallback: Navigate to CoinsScreen
-        navigator.push(
-          MaterialPageRoute(builder: (_) => const CoinsScreen()),
-        );
+        navigator.push(MaterialPageRoute(builder: (_) => const CoinsScreen()));
         return true;
 
       case '/event-gallery':
@@ -419,21 +445,22 @@ class NotificationNavigationService {
 
       case '/leadership-application':
         navigator.push(
-          MaterialPageRoute(builder: (_) => const LeadershipInterestFormScreen()),
+          MaterialPageRoute(
+            builder: (_) => const LeadershipInterestFormScreen(),
+          ),
         );
         return true;
 
       case '/newsletter':
-        _fetchAndNavigate<NewsletterModel>(
-          navigator,
-          endpoint: ApiEndpoints.newsletter,
-          parser: (json) => NewsletterModel.fromJson(json),
-          builder: (data) => NewsletterDetailScreen(newsletter: data),
+        // Fallback: Navigate to General Notification Screen
+        navigator.push(
+          MaterialPageRoute(builder: (_) => const NotificationScreen()),
         );
         return true;
 
       case '/leader-profile':
-        final leaderId = data['leader_id']?.toString() ??
+        final leaderId =
+            data['leader_id']?.toString() ??
             data['member_id']?.toString() ??
             data['user_id']?.toString() ??
             data['id']?.toString();
@@ -444,7 +471,9 @@ class NotificationNavigationService {
             ),
           );
         } else {
-          debugPrint('[FCM-Nav] Missing leader/member identifier for /leader-profile, showing notifications.');
+          debugPrint(
+            '[FCM-Nav] Missing leader/member identifier for /leader-profile, showing notifications.',
+          );
           navigator.push(
             MaterialPageRoute(builder: (_) => const NotificationScreen()),
           );
@@ -456,7 +485,9 @@ class NotificationNavigationService {
         if (adUrl != null && adUrl.isNotEmpty) {
           final uri = Uri.tryParse(adUrl);
           if (uri != null) {
-            launchUrl(uri, mode: LaunchMode.externalApplication).catchError((e) {
+            launchUrl(uri, mode: LaunchMode.externalApplication).catchError((
+              e,
+            ) {
               debugPrint('[FCM-Nav] Failed to launch external ad URL: $e');
               navigator.push(
                 MaterialPageRoute(
@@ -476,20 +507,15 @@ class NotificationNavigationService {
         return true;
 
       case '/categories':
-        _fetchAndNavigateList<CircleCategoryModel>(
-          navigator,
-          endpoint: ApiEndpoints.circleCategories,
-          parser: (json) => CircleCategoryModel.fromJson(json),
-          builder: (list) => CircleCategoriesScreen(categories: list),
-        );
+        // Fallback: Switch to Tab index 3 (Circles tab)
+        navigator.popUntil((r) => r.isFirst);
+        AppNavigationService.instance.switchTab(3);
         return true;
 
       case '/impact-cycle':
-        _fetchAndNavigate<ActiveImpactCycleModel>(
-          navigator,
-          endpoint: ApiEndpoints.activeImpactCycle,
-          parser: (json) => ActiveImpactCycleModel.fromJson(json),
-          builder: (data) => ActiveImpactCycleScreen(cycle: data),
+        // Fallback: Navigate to AddImpectScreen
+        navigator.push(
+          MaterialPageRoute(builder: (_) => const AddImpectScreen()),
         );
         return true;
 
@@ -503,7 +529,6 @@ class NotificationNavigationService {
         return false;
     }
   }
-
 
   // -------------------------------------------------------------------
   // Chat navigation helper
@@ -574,15 +599,15 @@ class NotificationNavigationService {
       context: navigator.context,
       barrierDismissible: false,
       builder: (BuildContext context) {
-        return const Center(
-          child: CircularProgressIndicator(),
-        );
+        return const Center(child: CircularProgressIndicator());
       },
     );
 
     try {
       final response = await ApiService().get(endpoint, requiresAuth: true);
-      debugPrint('[FCM-Nav] API Response for $endpoint: Status=${response.statusCode}, Body=${response.body}');
+      debugPrint(
+        '[FCM-Nav] API Response for $endpoint: Status=${response.statusCode}, Body=${response.body}',
+      );
       try {
         navigator.pop();
       } catch (_) {}
@@ -592,25 +617,26 @@ class NotificationNavigationService {
         final dataJson = decoded['data'];
         if (dataJson is Map) {
           final data = parser(Map<String, dynamic>.from(dataJson));
-          navigator.push(
-            MaterialPageRoute(builder: (_) => builder(data)),
-          );
+          navigator.push(MaterialPageRoute(builder: (_) => builder(data)));
         } else {
           throw Exception('Invalid data format in response');
         }
       } else if (response.statusCode == 404) {
-        debugPrint('[FCM-Nav] 404 returned. Using mock fallback for $endpoint.');
+        debugPrint(
+          '[FCM-Nav] 404 returned. Using mock fallback for $endpoint.',
+        );
         Map<String, dynamic>? mockData;
         if (endpoint == ApiEndpoints.newsletter) {
           mockData = {
             "id": "nl_week_26",
             "published_date": "2026-06-22",
             "title": "This Week in Peers Global",
-            "content_html": "<h1>Top Deals & Circle News</h1><p>Our network closed \$150k in deals this week. We have exciting updates on circles including new features and networking events.</p>",
+            "content_html":
+                "<h1>Top Deals & Circle News</h1><p>Our network closed \$150k in deals this week. We have exciting updates on circles including new features and networking events.</p>",
             "highlights": {
               "new_members_count": 82,
-              "top_circle": "Innovators Hub"
-            }
+              "top_circle": "Innovators Hub",
+            },
           };
         } else if (endpoint == ApiEndpoints.activeImpactCycle) {
           mockData = {
@@ -620,15 +646,13 @@ class NotificationNavigationService {
             "user_progress_percentage": 75.0,
             "user_total_points": 1500,
             "target_points": 2000,
-            "rank_in_cycle": 14
+            "rank_in_cycle": 14,
           };
         }
-        
+
         if (mockData != null) {
           final data = parser(mockData);
-          navigator.push(
-            MaterialPageRoute(builder: (_) => builder(data)),
-          );
+          navigator.push(MaterialPageRoute(builder: (_) => builder(data)));
         } else {
           throw Exception('Server returned status code 404');
         }
@@ -657,15 +681,15 @@ class NotificationNavigationService {
       context: navigator.context,
       barrierDismissible: false,
       builder: (BuildContext context) {
-        return const Center(
-          child: CircularProgressIndicator(),
-        );
+        return const Center(child: CircularProgressIndicator());
       },
     );
 
     try {
       final response = await ApiService().get(endpoint, requiresAuth: true);
-      debugPrint('[FCM-Nav] API Response for $endpoint: Status=${response.statusCode}, Body=${response.body}');
+      debugPrint(
+        '[FCM-Nav] API Response for $endpoint: Status=${response.statusCode}, Body=${response.body}',
+      );
       try {
         navigator.pop();
       } catch (_) {}
@@ -677,21 +701,19 @@ class NotificationNavigationService {
           final list = dataList
               .map((json) => parser(Map<String, dynamic>.from(json as Map)))
               .toList();
-          navigator.push(
-            MaterialPageRoute(builder: (_) => builder(list)),
-          );
+          navigator.push(MaterialPageRoute(builder: (_) => builder(list)));
         } else if (dataList is Map && dataList['items'] is List) {
           final list = (dataList['items'] as List)
               .map((json) => parser(Map<String, dynamic>.from(json as Map)))
               .toList();
-          navigator.push(
-            MaterialPageRoute(builder: (_) => builder(list)),
-          );
+          navigator.push(MaterialPageRoute(builder: (_) => builder(list)));
         } else {
           throw Exception('Invalid data format in response');
         }
       } else if (response.statusCode == 404) {
-        debugPrint('[FCM-Nav] 404 returned. Using mock fallback list for $endpoint.');
+        debugPrint(
+          '[FCM-Nav] 404 returned. Using mock fallback list for $endpoint.',
+        );
         List<Map<String, dynamic>>? mockList;
         if (endpoint == ApiEndpoints.circleCategories) {
           mockList = [
@@ -699,24 +721,22 @@ class NotificationNavigationService {
               "category_id": "cat_it",
               "name": "Technology & SaaS",
               "circles_count": 14,
-              "icon_slug": "cpu"
+              "icon_slug": "cpu",
             },
             {
               "category_id": "cat_fin",
               "name": "Finance & Real Estate",
               "circles_count": 8,
-              "icon_slug": "money"
-            }
+              "icon_slug": "money",
+            },
           ];
         }
-        
+
         if (mockList != null) {
           final list = mockList
               .map((json) => parser(Map<String, dynamic>.from(json)))
               .toList();
-          navigator.push(
-            MaterialPageRoute(builder: (_) => builder(list)),
-          );
+          navigator.push(MaterialPageRoute(builder: (_) => builder(list)));
         } else {
           throw Exception('Server returned status code 404');
         }
@@ -727,10 +747,7 @@ class NotificationNavigationService {
       debugPrint('[FCM-Nav] Error fetching list for $endpoint: $e');
       final err = e.toString().replaceAll('Exception: ', '');
       if (navigator.mounted) {
-        AppSnackBar.showError(
-          navigator.context,
-          'Failed to load list: $err',
-        );
+        AppSnackBar.showError(navigator.context, 'Failed to load list: $err');
       }
     }
   }

@@ -171,6 +171,7 @@ class PeersBloc extends Bloc<PeersEvent, PeersState> {
         repository.getSentRequests(),
         repository.getBlockedUserIds(),
         getFollowingUserIdsUseCase(),
+        repository.getNearbyPeersCount(),
       ]);
 
       final currentUserId = await getCurrentUserIdUseCase();
@@ -190,6 +191,7 @@ class PeersBloc extends Bloc<PeersEvent, PeersState> {
       final followedIds = results[5] as Set<String>;
       final sentRequests = (results[3] as List).cast<SentRequestModel>();
       final blocked = results[4] as Set<String>;
+      final nearbyCount = results[6] as int?;
 
       final mergedFollowedIds = Set<String>.from(followedIds);
 
@@ -232,6 +234,7 @@ class PeersBloc extends Bloc<PeersEvent, PeersState> {
           discoverPage: 1,
           hasMoreDiscover: (results[0] as List).length >= 100,
           currentUserId: currentUserId,
+          nearbyPeersCount: nearbyCount,
         ),
       );
     } catch (e) {

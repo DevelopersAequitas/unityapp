@@ -236,4 +236,24 @@ class PeersRepositoryImpl implements PeersRepository {
     }
     return {};
   }
+
+  @override
+  Future<int?> getNearbyPeersCount() async {
+    try {
+      final response = await apiService.get(
+        ApiEndpoints.peersCount500km,
+        requiresAuth: true,
+      );
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        final data = jsonDecode(response.body);
+        if (data['success'] == true && data['data'] != null) {
+          return data['data']['count'] as int?;
+        }
+      }
+      return null;
+    } catch (e) {
+      debugPrint('Error fetching nearby peers count: $e');
+      return null;
+    }
+  }
 }

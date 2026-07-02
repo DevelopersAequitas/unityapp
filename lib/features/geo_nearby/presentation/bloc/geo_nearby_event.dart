@@ -12,8 +12,8 @@ abstract class GeoNearbyEvent extends Equatable {
 class InitializeGeoNearbyEvent extends GeoNearbyEvent {}
 
 class FetchNearbyPeersEvent extends GeoNearbyEvent {
-  final double radiusKm;
-  const FetchNearbyPeersEvent({this.radiusKm = 100.0});
+  final double? radiusKm;
+  const FetchNearbyPeersEvent({this.radiusKm});
 
   @override
   List<Object?> get props => [radiusKm];

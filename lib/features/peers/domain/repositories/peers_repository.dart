@@ -16,4 +16,5 @@ abstract class PeersRepository {
   Future<Set<String>> getBlockedUserIds();
   Future<String?> getCurrentUserId();
   Future<Set<String>> getFollowingUserIds();
+  Future<int?> getNearbyPeersCount();
 }
