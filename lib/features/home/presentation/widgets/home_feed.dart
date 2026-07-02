@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -133,24 +134,29 @@ class HomeFeedState extends State<HomeFeed> {
               items.add(
                 'stats_cards',
               ); // Placeholder for HomeStatsCards at index 0
-              items.add('test_buttons'); // Temporary testing buttons
               items.add('activity_shortcuts');
 
+              final random = Random(42); // Seeded random to ensure layout stability on rebuilds
               int postCount = 0;
               int adIndex = 0;
               int suggestionsOffset = 0;
+              // First suggestion is after post 1. Next is after a random interval of 20 to 30 posts.
+              int nextSuggestionPostCount = 1;
 
               for (final post in state.posts) {
                 items.add(post);
                 postCount++;
 
-                // Insert match suggestions: after the first post, and then after every 5 posts
-                if (postCount == 1) {
+                // Insert match suggestions: first one is after the first post, then randomly every 20 to 30 posts
+                if (postCount == nextSuggestionPostCount) {
                   items.add('match_suggestions_$suggestionsOffset');
                   suggestionsOffset += 5;
-                } else if (postCount > 1 && (postCount - 1) % 5 == 0) {
-                  items.add('match_suggestions_$suggestionsOffset');
-                  suggestionsOffset += 5;
+                  
+                  if (postCount == 1) {
+                    nextSuggestionPostCount = 1 + 20 + random.nextInt(11); // 20 to 30 posts after post 1
+                  } else {
+                    nextSuggestionPostCount = postCount + 20 + random.nextInt(11); // 20 to 30 posts after the current block
+                  }
                 }
 
                 // Insert ads

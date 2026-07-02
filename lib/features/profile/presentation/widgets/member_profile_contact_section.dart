@@ -297,8 +297,14 @@ class MemberProfileContactSection extends StatelessWidget {
 
   Future<void> _launchUrl(String urlString) async {
     final uri = Uri.parse(urlString);
-    if (await canLaunchUrl(uri)) {
-      await launchUrl(uri);
+    try {
+      if (await canLaunchUrl(uri)) {
+        await launchUrl(uri);
+      } else {
+        await launchUrl(uri);
+      }
+    } catch (_) {
+      // Catch exceptions silently if launching fails (e.g. no mail application or dialer available)
     }
   }
 }
