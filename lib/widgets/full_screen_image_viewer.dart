@@ -146,14 +146,11 @@ class _FullScreenImageViewerState extends State<FullScreenImageViewer> {
                 Navigator.of(context).pop();
               }
             },
-            child: Container(
-              color: Colors.transparent,
-              width: double.infinity,
-              height: double.infinity,
-              child: Center(
-                child: InteractiveViewer(
-                  minScale: 0.5,
-                  maxScale: 4.0,
+            child: SizedBox.expand(
+              child: InteractiveViewer(
+                minScale: 0.5,
+                maxScale: 4.0,
+                child: Center(
                   child: Hero(
                     tag: widget.heroTag ?? widget.imageUrl,
                     child: widget.isNetworkImage

@@ -92,28 +92,28 @@ class MemberProfileContactSection extends StatelessWidget {
             child: Column(
               children: [
                 // Email Row
-                if (showEmail)
+                if (showEmail && canShowContact)
                   _buildContactRow(
                     icon: Icons.mail_outline_rounded,
                     label: 'Email',
-                    value: canShowContact ? member.email! : _maskEmail(member.email!),
+                    value: member.email!,
                     actionIcon: Icons.send_rounded,
                     actionTooltip: 'Send Email',
                     onAction: () => _launchUrl('mailto:${member.email}'),
-                    isLocked: !canShowContact,
+                    isLocked: false,
                     scaleFor: scaleFor,
                   ),
 
                 // Phone Row
-                if (showPhone)
+                if (showPhone && canShowContact)
                   _buildContactRow(
                     icon: Icons.call_outlined,
                     label: 'Phone',
-                    value: canShowContact ? member.phone! : _maskPhone(member.phone!),
+                    value: member.phone!,
                     actionIcon: Icons.call,
                     actionTooltip: 'Call Phone',
                     onAction: () => _launchUrl('tel:${member.phone}'),
-                    isLocked: !canShowContact,
+                    isLocked: false,
                     scaleFor: scaleFor,
                   ),
 
@@ -275,21 +275,7 @@ class MemberProfileContactSection extends StatelessWidget {
     );
   }
 
-  String _maskEmail(String email) {
-    if (email.isEmpty) return '';
-    final parts = email.split('@');
-    if (parts.length != 2) return email;
-    final name = parts[0];
-    if (name.length <= 2) return '***@${parts[1]}';
-    return '${name.substring(0, 2)}•••••@${parts[1]}';
-  }
 
-  String _maskPhone(String phone) {
-    if (phone.isEmpty || phone.length < 4) return '';
-    final firstTwo = phone.substring(0, 2);
-    final lastTwo = phone.substring(phone.length - 2);
-    return '$firstTwo•••••$lastTwo';
-  }
 
   String? _buildLocationLabel(bool isConnected) {
     if (isConnected) {

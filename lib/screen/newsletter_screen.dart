@@ -32,6 +32,7 @@ class _NewsletterScreenState extends State<NewsletterScreen> {
 
     try {
       final response = await _apiService.get(ApiEndpoints.newsletter, requiresAuth: true);
+      debugPrint('[API-Log] Newsletter Response: Status=${response.statusCode}, Body=${response.body}');
       if (response.statusCode == 200) {
         final body = jsonDecode(response.body);
         if (body['success'] == true && body['data'] != null) {

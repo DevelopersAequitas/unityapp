@@ -136,6 +136,27 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
             widget.onConnectionStatusChanged?.call();
             Navigator.pop(context);
           }
+          if (state is ProfileSuccess) {
+            final visibility =
+                state.profile.contactVisibility?.toLowerCase() ?? 'everyone';
+            final status =
+                state.profile.connectionStatus?.toLowerCase() ?? 'none';
+            debugPrint(
+              '\x1B[35m==================================================\x1B[0m',
+            );
+            debugPrint(
+              '\x1B[33m[Peer-Profile] Opening Peer Profile: ${state.profile.fullName}\x1B[0m',
+            );
+            debugPrint(
+              '\x1B[36m[Peer-Profile] Contact Visibility Status: $visibility\x1B[0m',
+            );
+            debugPrint(
+              '\x1B[32m[Peer-Profile] Peer Connection Status: $status\x1B[0m',
+            );
+            debugPrint(
+              '\x1B[35m==================================================\x1B[0m',
+            );
+          }
         },
         child: BlocBuilder<ProfileBloc, ProfileState>(
           builder: (context, state) {

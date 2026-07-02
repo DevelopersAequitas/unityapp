@@ -74,15 +74,17 @@ class _TestimonialsScreenState extends State<TestimonialsScreen>
             iconTheme: const IconThemeData(color: Colors.white),
             elevation: 0,
           ),
-          body: Center(
+          body: SizedBox.expand(
             child: InteractiveViewer(
               minScale: 0.5,
               maxScale: 4.0,
-              child: Image.network(
-                imageUrl,
-                fit: BoxFit.contain,
-                errorBuilder: (context, error, stackTrace) => const Center(
-                  child: Icon(Icons.broken_image, size: 64, color: Colors.white70),
+              child: Center(
+                child: Image.network(
+                  imageUrl,
+                  fit: BoxFit.contain,
+                  errorBuilder: (context, error, stackTrace) => const Center(
+                    child: Icon(Icons.broken_image, size: 64, color: Colors.white70),
+                  ),
                 ),
               ),
             ),

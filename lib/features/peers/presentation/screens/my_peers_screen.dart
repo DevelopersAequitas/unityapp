@@ -11,9 +11,7 @@ import 'package:unity/features/peers/presentation/widgets/peers_list_widgets.dar
 import 'package:unity/features/profile/presentation/bloc/profile_bloc.dart';
 import 'package:unity/features/profile/presentation/bloc/profile_state.dart';
 import 'package:unity/theme/color/app_color.dart';
-import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/widgets/shimmer/peer_list_shimmer.dart';
-import 'package:unity/shared_widgets/error_state_view.dart';
 
 enum PeersViewType { discover, connections, requests }
 

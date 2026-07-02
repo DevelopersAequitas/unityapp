@@ -37,7 +37,6 @@ import 'package:unity/features/peers/presentation/screens/events_screen.dart';
 import 'package:unity/screen/deal_form_screen.dart';
 import 'package:unity/features/testimonials/presentation/screens/testimonial_form_screen.dart';
 import 'package:unity/screen/add_impect_screen.dart';
-import 'package:unity/screen/my_activity_screen.dart';
 import 'package:unity/features/collaborations/presentation/screens/find_build_collaborations_screen.dart';
 import 'package:unity/screen/event_gallery_screen.dart';
 import 'package:unity/screen/leadership_interest_form_screen.dart';
@@ -45,6 +44,14 @@ import 'package:unity/features/profile/presentation/screens/member_profile_scree
 import 'package:unity/screen/recommend_peer_form_screen.dart';
 import 'package:unity/services/app_navigation_service.dart';
 import 'package:unity/services/api_service.dart';
+
+import 'package:unity/screen/daily_summary_screen.dart';
+import 'package:unity/screen/industry_insights_screen.dart';
+import 'package:unity/screen/newsletter_screen.dart';
+import 'package:unity/screen/claim_your_coin_screen.dart';
+import 'package:unity/features/circles/presentation/screens/circle_categories_screen.dart';
+import 'package:unity/features/impact/presentation/screens/active_impact_cycle_screen.dart';
+import 'package:unity/models/notification_payload_models.dart';
 
 /// Handles FCM notification taps by navigating to the appropriate screen.
 ///
@@ -411,9 +418,8 @@ class NotificationNavigationService {
         return true;
 
       case '/daily-summary':
-        // Fallback: Navigate to MyActivityScreen
         navigator.push(
-          MaterialPageRoute(builder: (_) => const MyActivityScreen()),
+          MaterialPageRoute(builder: (_) => const DailySummaryScreen()),
         );
         return true;
 
@@ -426,15 +432,15 @@ class NotificationNavigationService {
         return true;
 
       case '/industry-insights':
-        // Fallback: Navigate to General Notification Screen
         navigator.push(
-          MaterialPageRoute(builder: (_) => const NotificationScreen()),
+          MaterialPageRoute(builder: (_) => const IndustryInsightsScreen()),
         );
         return true;
 
       case '/rewards-store':
-        // Fallback: Navigate to CoinsScreen
-        navigator.push(MaterialPageRoute(builder: (_) => const CoinsScreen()));
+        navigator.push(
+          MaterialPageRoute(builder: (_) => const ClaimYourCoinScreen()),
+        );
         return true;
 
       case '/event-gallery':
@@ -452,9 +458,8 @@ class NotificationNavigationService {
         return true;
 
       case '/newsletter':
-        // Fallback: Navigate to General Notification Screen
         navigator.push(
-          MaterialPageRoute(builder: (_) => const NotificationScreen()),
+          MaterialPageRoute(builder: (_) => const NewsletterScreen()),
         );
         return true;
 
@@ -507,16 +512,28 @@ class NotificationNavigationService {
         return true;
 
       case '/categories':
-        // Fallback: Switch to Tab index 3 (Circles tab)
-        navigator.popUntil((r) => r.isFirst);
-        AppNavigationService.instance.switchTab(3);
+      case '/circle-categories':
+        _fetchAndNavigateList<CircleCategoryModel>(
+          navigator,
+          endpoint: ApiEndpoints.circleCategories,
+          parser: (json) => CircleCategoryModel.fromJson(json),
+          builder: (list) => CircleCategoriesScreen(categories: list),
+        );
         return true;
 
       case '/impact-cycle':
-        // Fallback: Navigate to AddImpectScreen
-        navigator.push(
-          MaterialPageRoute(builder: (_) => const AddImpectScreen()),
+      case '/life-impact/cycles/active':
+        _fetchAndNavigate<ActiveImpactCycleModel>(
+          navigator,
+          endpoint: ApiEndpoints.activeImpactCycle,
+          parser: (json) => ActiveImpactCycleModel.fromJson(json),
+          builder: (cycle) => ActiveImpactCycleScreen(cycle: cycle),
         );
+        return true;
+
+      case '/explore-circles':
+        navigator.popUntil((r) => r.isFirst);
+        AppNavigationService.instance.switchTab(3, circlesSubTab: 1);
         return true;
 
       case '/recommendation':

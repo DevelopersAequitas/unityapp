@@ -31,7 +31,13 @@ class _DailySummaryScreenState extends State<DailySummaryScreen> {
     });
 
     try {
-      final response = await _apiService.get(ApiEndpoints.dailySummary, requiresAuth: true);
+      final response = await _apiService.get(
+        ApiEndpoints.dailySummary,
+        requiresAuth: true,
+      );
+      debugPrint(
+        '[API-Log] Daily Summary Response: Status=${response.statusCode}, Body=${response.body}',
+      );
       if (response.statusCode == 200) {
         final body = jsonDecode(response.body);
         if (body['success'] == true && body['data'] != null) {
@@ -53,7 +59,8 @@ class _DailySummaryScreenState extends State<DailySummaryScreen> {
       }
     } catch (e) {
       setState(() {
-        _errorMessage = 'An error occurred. Please check your internet connection.';
+        _errorMessage =
+            'An error occurred. Please check your internet connection.';
         _isLoading = false;
       });
     }
@@ -64,7 +71,10 @@ class _DailySummaryScreenState extends State<DailySummaryScreen> {
     return Scaffold(
       backgroundColor: const Color(0xFFF8F9FA),
       appBar: AppBar(
-        title: Text('Daily Activity Summary', style: AppTypography.headingLarge),
+        title: Text(
+          'Daily Activity Summary',
+          style: AppTypography.headingLarge,
+        ),
         backgroundColor: Colors.white,
         elevation: 0,
         leading: IconButton(
@@ -96,7 +106,11 @@ class _DailySummaryScreenState extends State<DailySummaryScreen> {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const Icon(Icons.error_outline_rounded, color: AppColor.error, size: 64),
+                const Icon(
+                  Icons.error_outline_rounded,
+                  color: AppColor.error,
+                  size: 64,
+                ),
                 const SizedBox(height: 16),
                 Text(
                   _errorMessage!,
@@ -110,7 +124,10 @@ class _DailySummaryScreenState extends State<DailySummaryScreen> {
                   label: const Text('Try Again'),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColor.primary,
-                    padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 24,
+                      vertical: 12,
+                    ),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
                     ),
@@ -124,17 +141,32 @@ class _DailySummaryScreenState extends State<DailySummaryScreen> {
     }
 
     if (_summaryData == null) {
-      return const Center(
-        child: Text('No daily summary data available.'),
-      );
+      return const Center(child: Text('No daily summary data available.'));
     }
 
-    final String summaryDate = _summaryData!['date'] ?? 'Today';
-    final int circlesActive = _summaryData!['circles_active_count'] ?? 0;
-    final int newMessages = _summaryData!['new_messages_count'] ?? 0;
+    final String summaryDate = _summaryData!['summary_date'] ?? _summaryData!['date'] ?? 'Today';
+    final String circleMetricTitle = _summaryData!.containsKey('activity_score') ? 'Activity Score' : 'Active Circles';
+    final String circleMetricValue = (_summaryData!['activity_score'] ?? _summaryData!['circles_active_count'] ?? 0).toString();
+    final int newMessages = _summaryData!['unread_messages_count'] ?? _summaryData!['new_messages_count'] ?? 0;
     final double dealsValue = (_summaryData!['deals_value_logged'] ?? 0).toDouble();
-    final List<dynamic> trending = _summaryData!['trending_topics'] ?? [];
-    final String highlights = _summaryData!['highlights'] ?? 'No highlights available.';
+
+    final List<dynamic> rawTrending = _summaryData!['trending_topics'] ?? [];
+    final List<Map<String, dynamic>> trending = [];
+    for (var item in rawTrending) {
+      if (item is String) {
+        trending.add({
+          'topic': item,
+          'posts_count': 0,
+        });
+      } else if (item is Map) {
+        trending.add({
+          'topic': item['topic']?.toString() ?? '',
+          'posts_count': int.tryParse(item['posts_count']?.toString() ?? '') ?? 0,
+        });
+      }
+    }
+
+    final String highlights = _summaryData!['highlights'] ?? 'Check back later for trending updates in your network.';
 
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
@@ -150,7 +182,11 @@ class _DailySummaryScreenState extends State<DailySummaryScreen> {
           ),
           child: Row(
             children: [
-              const Icon(Icons.calendar_today_rounded, color: AppColor.primary, size: 20),
+              const Icon(
+                Icons.calendar_today_rounded,
+                color: AppColor.primary,
+                size: 20,
+              ),
               const SizedBox(width: 12),
               Text(
                 'Summary for: $summaryDate',
@@ -173,8 +209,8 @@ class _DailySummaryScreenState extends State<DailySummaryScreen> {
           childAspectRatio: 1.25,
           children: [
             _buildMetricCard(
-              title: 'Active Circles',
-              value: '$circlesActive',
+              title: circleMetricTitle,
+              value: circleMetricValue,
               icon: Icons.group_work_rounded,
               gradient: const [Color(0xFF0047AB), Color(0xFF1E6BC7)],
             ),
@@ -221,7 +257,11 @@ class _DailySummaryScreenState extends State<DailySummaryScreen> {
                   color: const Color(0xFFFEF3C7),
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: const Icon(Icons.star_rounded, color: Colors.amber, size: 24),
+                child: const Icon(
+                  Icons.star_rounded,
+                  color: Colors.amber,
+                  size: 24,
+                ),
               ),
               const SizedBox(width: 16),
               Expanded(
@@ -230,10 +270,7 @@ class _DailySummaryScreenState extends State<DailySummaryScreen> {
                   children: [
                     Text('Community Highlight', style: AppTypography.label),
                     const SizedBox(height: 6),
-                    Text(
-                      highlights,
-                      style: AppTypography.bodyMedium,
-                    ),
+                    Text(highlights, style: AppTypography.bodyMedium),
                   ],
                 ),
               ),
@@ -256,7 +293,10 @@ class _DailySummaryScreenState extends State<DailySummaryScreen> {
               final String topicName = topicItem['topic'] ?? '';
               final int postsCount = topicItem['posts_count'] ?? 0;
               return Container(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 14,
+                ),
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(12),
@@ -264,23 +304,29 @@ class _DailySummaryScreenState extends State<DailySummaryScreen> {
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.trending_up_rounded, color: AppColor.primary, size: 20),
+                    const Icon(
+                      Icons.trending_up_rounded,
+                      color: AppColor.primary,
+                      size: 20,
+                    ),
                     const SizedBox(width: 12),
                     Expanded(
-                      child: Text(
-                        topicName,
-                        style: AppTypography.labelMedium,
-                      ),
+                      child: Text(topicName, style: AppTypography.labelMedium),
                     ),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
                       decoration: BoxDecoration(
                         color: AppColor.primaryUltraLight,
                         borderRadius: BorderRadius.circular(20),
                       ),
                       child: Text(
                         '$postsCount posts',
-                        style: AppTypography.caption.bold.withColor(AppColor.primary),
+                        style: AppTypography.caption.bold.withColor(
+                          AppColor.primary,
+                        ),
                       ),
                     ),
                   ],
@@ -324,7 +370,11 @@ class _DailySummaryScreenState extends State<DailySummaryScreen> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Icon(icon, color: Colors.white, size: 24),
-              const Icon(Icons.chevron_right_rounded, color: Colors.white54, size: 20),
+              const Icon(
+                Icons.chevron_right_rounded,
+                color: Colors.white54,
+                size: 20,
+              ),
             ],
           ),
           Column(
@@ -348,7 +398,7 @@ class _DailySummaryScreenState extends State<DailySummaryScreen> {
                 ),
               ),
             ],
-          )
+          ),
         ],
       ),
     );
@@ -413,7 +463,11 @@ class _DailySummaryScreenState extends State<DailySummaryScreen> {
               ],
             ),
           ),
-          const Icon(Icons.arrow_forward_ios_rounded, color: Colors.white70, size: 16),
+          const Icon(
+            Icons.arrow_forward_ios_rounded,
+            color: Colors.white70,
+            size: 16,
+          ),
         ],
       ),
     );

@@ -38,6 +38,7 @@ class _RewardsStoreScreenState extends State<RewardsStoreScreen> {
 
     try {
       final response = await _apiService.get(ApiEndpoints.rewardsStore, requiresAuth: true);
+      debugPrint('[API-Log] Rewards Store Response: Status=${response.statusCode}, Body=${response.body}');
       if (response.statusCode == 200) {
         final body = jsonDecode(response.body);
         if (body['success'] == true && body['data'] != null && body['data']['items'] != null) {

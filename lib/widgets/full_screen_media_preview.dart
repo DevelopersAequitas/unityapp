@@ -77,13 +77,15 @@ class _FullScreenMediaPreviewState extends State<FullScreenMediaPreview> {
       body: Stack(
         children: [
           // Content
-          Center(
-            child: widget.isVideo
-                ? (_chewieController != null && _chewieController!.videoPlayerController.value.isInitialized
-                    ? Chewie(controller: _chewieController!)
-                    : const CircularProgressIndicator(color: Colors.white))
-                : _buildImageViewer(),
-          ),
+          widget.isVideo
+              ? Center(
+                  child: _chewieController != null &&
+                          _chewieController!
+                              .videoPlayerController.value.isInitialized
+                      ? Chewie(controller: _chewieController!)
+                      : const CircularProgressIndicator(color: Colors.white),
+                )
+              : _buildImageViewer(),
 
           // Back Button
           Positioned(
@@ -112,39 +114,57 @@ class _FullScreenMediaPreviewState extends State<FullScreenMediaPreview> {
   }
 
   Widget _buildImageViewer() {
-    return InteractiveViewer(
-      minScale: 0.5,
-      maxScale: 4.0,
-      child: Hero(
-        tag: widget.heroTag ?? widget.mediaUrl,
-        child: Image.network(
-          widget.mediaUrl,
-          fit: BoxFit.contain,
-          loadingBuilder: (context, child, loadingProgress) {
-            if (loadingProgress == null) return child;
-            return Center(
-              child: CircularProgressIndicator(
-                value: loadingProgress.expectedTotalBytes != null
-                    ? loadingProgress.cumulativeBytesLoaded /
-                        loadingProgress.expectedTotalBytes!
-                    : null,
-                color: Colors.white,
-              ),
-            );
-          },
-          errorBuilder: (context, error, stackTrace) => Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(Iconsax.image, color: Colors.white54, size: 64),
-              const SizedBox(height: 16),
-              Text(
-                'Failed to load image',
-                style: AppTypography.bodySmall.copyWith(color: Colors.white70),
-              ),
-            ],
+    final isNetworkImage = widget.mediaUrl.startsWith('http://') ||
+        widget.mediaUrl.startsWith('https://');
+    return SizedBox.expand(
+      child: InteractiveViewer(
+        minScale: 0.5,
+        maxScale: 4.0,
+        child: Center(
+          child: Hero(
+            tag: widget.heroTag ?? widget.mediaUrl,
+            child: isNetworkImage
+                ? Image.network(
+                    widget.mediaUrl,
+                    fit: BoxFit.contain,
+                    loadingBuilder: (context, child, loadingProgress) {
+                      if (loadingProgress == null) return child;
+                      return Center(
+                        child: CircularProgressIndicator(
+                          value: loadingProgress.expectedTotalBytes != null
+                              ? loadingProgress.cumulativeBytesLoaded /
+                                  loadingProgress.expectedTotalBytes!
+                              : null,
+                          color: Colors.white,
+                        ),
+                      );
+                    },
+                    errorBuilder: (context, error, stackTrace) =>
+                        _buildErrorPlaceholder(),
+                  )
+                : Image.asset(
+                    widget.mediaUrl,
+                    fit: BoxFit.contain,
+                    errorBuilder: (context, error, stackTrace) =>
+                        _buildErrorPlaceholder(),
+                  ),
           ),
         ),
       ),
+    );
+  }
+
+  Widget _buildErrorPlaceholder() {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const Icon(Iconsax.image, color: Colors.white54, size: 64),
+        const SizedBox(height: 16),
+        Text(
+          'Failed to load image',
+          style: AppTypography.bodySmall.copyWith(color: Colors.white70),
+        ),
+      ],
     );
   }
 }

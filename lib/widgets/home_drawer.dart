@@ -192,9 +192,7 @@ class _HomeDrawerState extends State<HomeDrawer> {
       } else if (Platform.isIOS) {
         shareText += 'https://apps.apple.com/app/id1234567890';
       }
-      await SharePlus.instance.share(
-        ShareParams(text: shareText),
-      );
+      await SharePlus.instance.share(ShareParams(text: shareText));
     } catch (_) {}
   }
 
@@ -299,7 +297,7 @@ class _HomeDrawerState extends State<HomeDrawer> {
     bool isSmallScreen = false,
   }) {
     final double iconSize = isSmallScreen ? 28 : 36;
-    
+
     Widget iconWidget;
     if (type == 'instagram') {
       iconWidget = ShaderMask(
@@ -318,19 +316,13 @@ class _HomeDrawerState extends State<HomeDrawer> {
             Color(0xFFFFDC80),
           ],
         ).createShader(bounds),
-        child: FaIcon(
-          icon,
-          color: Colors.white,
-          size: iconSize,
-        ),
+        child: FaIcon(icon, color: Colors.white, size: iconSize),
       );
     } else {
-      final Color iconColor = type == 'facebook' ? const Color(0xFF1877F2) : const Color(0xFF0A66C2);
-      iconWidget = FaIcon(
-        icon,
-        color: iconColor,
-        size: iconSize,
-      );
+      final Color iconColor = type == 'facebook'
+          ? const Color(0xFF1877F2)
+          : const Color(0xFF0A66C2);
+      iconWidget = FaIcon(icon, color: iconColor, size: iconSize);
     }
 
     return Material(
@@ -375,37 +367,39 @@ class _HomeDrawerState extends State<HomeDrawer> {
             iconTheme: const IconThemeData(color: Colors.white),
             elevation: 0,
           ),
-          body: Center(
+          body: SizedBox.expand(
             child: InteractiveViewer(
               minScale: 0.5,
               maxScale: 4.0,
-              child: Image.network(
-                imageUrl,
-                fit: BoxFit.contain,
-                loadingBuilder: (_, child, prog) => prog == null
-                    ? child
-                    : const Center(
-                        child: CircularProgressIndicator(
-                          valueColor: AlwaysStoppedAnimation(Colors.white),
+              child: Center(
+                child: Image.network(
+                  imageUrl,
+                  fit: BoxFit.contain,
+                  loadingBuilder: (_, child, prog) => prog == null
+                      ? child
+                      : const Center(
+                          child: CircularProgressIndicator(
+                            valueColor: AlwaysStoppedAnimation(Colors.white),
+                          ),
                         ),
-                      ),
-                errorBuilder: (_, _, _) => Center(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const Icon(
-                        Iconsax.image,
-                        size: 64,
-                        color: Colors.white70,
-                      ),
-                      const SizedBox(height: 16),
-                      Text(
-                        'Failed',
-                        style: AppTypography.bodyLarge.copyWith(
+                  errorBuilder: (_, _, _) => Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Icon(
+                          Iconsax.image,
+                          size: 64,
                           color: Colors.white70,
                         ),
-                      ),
-                    ],
+                        const SizedBox(height: 16),
+                        Text(
+                          'Failed',
+                          style: AppTypography.bodyLarge.copyWith(
+                            color: Colors.white70,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -718,9 +712,7 @@ class _HomeDrawerState extends State<HomeDrawer> {
                     );
                     if (!context.mounted) return;
                     try {
-                      context.read<CoinBloc>().add(
-                            const RefreshCoinsEvent(),
-                          );
+                      context.read<CoinBloc>().add(const RefreshCoinsEvent());
                     } catch (_) {}
                   },
                 ),

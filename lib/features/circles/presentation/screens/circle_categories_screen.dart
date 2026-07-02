@@ -3,6 +3,7 @@ import 'package:unity/models/notification_payload_models.dart';
 import 'package:unity/shared_widgets/shared_app_bar.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
+import 'category_circles_screen.dart';
 
 class CircleCategoriesScreen extends StatelessWidget {
   final List<CircleCategoryModel> categories;
@@ -73,11 +74,12 @@ class CircleCategoriesScreen extends StatelessWidget {
                   child: InkWell(
                     borderRadius: BorderRadius.circular(16.0),
                     onTap: () {
-                      // Navigate or filter circles by category (optional fallback)
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text('Selected category: ${category.name}'),
-                          duration: const Duration(seconds: 1),
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => CategoryCirclesScreen(
+                            category: category,
+                          ),
                         ),
                       );
                     },
