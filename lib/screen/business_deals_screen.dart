@@ -32,6 +32,9 @@ class _BusinessDealsScreenState extends State<BusinessDealsScreen>
   String? _errorGiven;
   String? _errorReceived;
 
+  int? _businessDealsGivenCount;
+  int? _businessDealsReceivedCount;
+
   @override
   void initState() {
     super.initState();
@@ -43,6 +46,7 @@ class _BusinessDealsScreenState extends State<BusinessDealsScreen>
     );
     _loadGivenDeals();
     _loadReceivedDeals();
+    _loadStats();
   }
 
   @override
@@ -112,6 +116,10 @@ class _BusinessDealsScreenState extends State<BusinessDealsScreen>
             }
 
             setState(() {
+              final count = _extractTotalCount(data);
+              if (count != null) {
+                _businessDealsGivenCount = count;
+              }
               _givenDeals = deals;
               _isLoadingGiven = false;
             });
@@ -199,6 +207,10 @@ class _BusinessDealsScreenState extends State<BusinessDealsScreen>
             }
 
             setState(() {
+              final count = _extractTotalCount(data);
+              if (count != null) {
+                _businessDealsReceivedCount = count;
+              }
               _receivedDeals = deals;
               _isLoadingReceived = false;
             });
@@ -237,6 +249,75 @@ class _BusinessDealsScreenState extends State<BusinessDealsScreen>
         });
       }
     }
+  }
+
+  Future<void> _loadStats() async {
+    try {
+      final authStorage = AuthStorage();
+      final userId = await authStorage.getUserId();
+      if (userId == null || userId.isEmpty) {
+        return;
+      }
+
+      final apiService = ApiService();
+      final response = await apiService.get(
+        '/users/$userId/business-deals/stats',
+        requiresAuth: true,
+      );
+
+      if (!mounted) return;
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        final data = jsonDecode(response.body);
+        if (data['success'] == true && data['data'] != null) {
+          final stats = data['data'];
+          setState(() {
+            _businessDealsGivenCount = stats['business_deals_given'] is int
+                ? stats['business_deals_given'] as int
+                : int.tryParse(stats['business_deals_given']?.toString() ?? '') ?? 0;
+            _businessDealsReceivedCount = stats['business_deals_received'] is int
+                ? stats['business_deals_received'] as int
+                : int.tryParse(stats['business_deals_received']?.toString() ?? '') ?? 0;
+          });
+        }
+      }
+    } catch (e) {
+      debugPrint('Error loading business deals stats: $e');
+    }
+  }
+
+  int? _extractTotalCount(dynamic data) {
+    try {
+      if (data is Map<String, dynamic>) {
+        if (data['data'] is Map<String, dynamic>) {
+          final dataMap = data['data'] as Map<String, dynamic>;
+          if (dataMap['meta'] is Map<String, dynamic>) {
+            final meta = dataMap['meta'] as Map<String, dynamic>;
+            if (meta['total'] != null) {
+              return int.tryParse(meta['total'].toString());
+            }
+          }
+        }
+        if (data['meta'] is Map<String, dynamic>) {
+          final meta = data['meta'] as Map<String, dynamic>;
+          if (meta['total'] != null) {
+            return int.tryParse(meta['total'].toString());
+          }
+        }
+        if (data['total'] != null) {
+          return int.tryParse(data['total'].toString());
+        }
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  int _getGivenCount() {
+    return _businessDealsGivenCount ?? _givenDeals.length;
+  }
+
+  int _getReceivedCount() {
+    return _businessDealsReceivedCount ?? _receivedDeals.length;
   }
 
   String _formatCurrency(String amount) {
@@ -535,9 +616,9 @@ class _BusinessDealsScreenState extends State<BusinessDealsScreen>
             unselectedLabelColor: AppColor.textSecondary,
             indicatorColor: AppColor.primary,
             indicatorWeight: 3,
-            tabs: const [
-              Tab(text: 'Business Deal Received'),
-              Tab(text: 'Business Deal Given'),
+            tabs: [
+              Tab(text: 'Business Deal Received (${_getReceivedCount()})'),
+              Tab(text: 'Business Deal Given (${_getGivenCount()})'),
             ],
           ),
         ),

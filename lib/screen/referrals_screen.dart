@@ -30,6 +30,9 @@ class _ReferralsScreenState extends State<ReferralsScreen>
   String? _errorMessage;
   final ApiService _apiService = ApiService();
 
+  int? _referralsGivenCount;
+  int? _referralsReceivedCount;
+
   @override
   void initState() {
     super.initState();
@@ -42,6 +45,7 @@ class _ReferralsScreenState extends State<ReferralsScreen>
 
     // Load initial tab data
     _loadGivenReferrals();
+    _loadStats();
   }
 
   @override
@@ -110,6 +114,10 @@ class _ReferralsScreenState extends State<ReferralsScreen>
         _givenReferrals.sort((a, b) => b.createdAt.compareTo(a.createdAt));
 
         setState(() {
+          final count = _extractTotalCount(data);
+          if (count != null) {
+            _referralsGivenCount = count;
+          }
           _isLoadingGiven = false;
         });
       } else {
@@ -172,6 +180,10 @@ class _ReferralsScreenState extends State<ReferralsScreen>
         _receivedReferrals.sort((a, b) => b.createdAt.compareTo(a.createdAt));
 
         setState(() {
+          final count = _extractTotalCount(data);
+          if (count != null) {
+            _referralsReceivedCount = count;
+          }
           _isLoadingReceived = false;
         });
       } else {
@@ -188,6 +200,76 @@ class _ReferralsScreenState extends State<ReferralsScreen>
         });
       }
     }
+  }
+
+  Future<void> _loadStats() async {
+    try {
+      final authStorage = AuthStorage();
+      final userId = await authStorage.getUserId();
+      if (userId == null || userId.isEmpty) {
+        return;
+      }
+
+      final response = await _apiService.get(
+        '/referrals/stats/$userId',
+        requiresAuth: true,
+      );
+
+      if (!mounted) return;
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        final data = jsonDecode(response.body);
+        if (data['success'] == true && data['data'] != null) {
+          final counts = data['data']['counts'];
+          if (counts != null) {
+            setState(() {
+              _referralsGivenCount = counts['referrals_given'] is int
+                  ? counts['referrals_given'] as int
+                  : int.tryParse(counts['referrals_given']?.toString() ?? '') ?? 0;
+              _referralsReceivedCount = counts['referrals_received'] is int
+                  ? counts['referrals_received'] as int
+                  : int.tryParse(counts['referrals_received']?.toString() ?? '') ?? 0;
+            });
+          }
+        }
+      }
+    } catch (e) {
+      debugPrint('Error loading referral stats: $e');
+    }
+  }
+
+  int? _extractTotalCount(dynamic data) {
+    try {
+      if (data is Map<String, dynamic>) {
+        if (data['data'] is Map<String, dynamic>) {
+          final dataMap = data['data'] as Map<String, dynamic>;
+          if (dataMap['meta'] is Map<String, dynamic>) {
+            final meta = dataMap['meta'] as Map<String, dynamic>;
+            if (meta['total'] != null) {
+              return int.tryParse(meta['total'].toString());
+            }
+          }
+        }
+        if (data['meta'] is Map<String, dynamic>) {
+          final meta = data['meta'] as Map<String, dynamic>;
+          if (meta['total'] != null) {
+            return int.tryParse(meta['total'].toString());
+          }
+        }
+        if (data['total'] != null) {
+          return int.tryParse(data['total'].toString());
+        }
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  int _getGivenCount() {
+    return _referralsGivenCount ?? _givenReferrals.length;
+  }
+
+  int _getReceivedCount() {
+    return _referralsReceivedCount ?? _receivedReferrals.length;
   }
 
   List<dynamic> _extractItems(dynamic data) {
@@ -424,7 +506,7 @@ class _ReferralsScreenState extends State<ReferralsScreen>
     );
   }
 
-  Widget _buildCustomTab(String label, int index) {
+  Widget _buildCustomTab(String label, int count, int index) {
     return GestureDetector(
       onTap: () {
         _tabController.animateTo(index);
@@ -456,7 +538,7 @@ class _ReferralsScreenState extends State<ReferralsScreen>
             ),
             child: Center(
               child: Text(
-                label,
+                '$label ($count)',
                 textAlign: TextAlign.center,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
@@ -569,9 +651,21 @@ class _ReferralsScreenState extends State<ReferralsScreen>
                 // Custom Tabs with Underline Indicator
                 Row(
                   children: [
-                    Expanded(child: _buildCustomTab('Referrals Given', 0)),
+                    Expanded(
+                      child: _buildCustomTab(
+                        'Referrals Given',
+                        _getGivenCount(),
+                        0,
+                      ),
+                    ),
                     SizedBox(width: 8.0),
-                    Expanded(child: _buildCustomTab('Referrals Received', 1)),
+                    Expanded(
+                      child: _buildCustomTab(
+                        'Referrals Received',
+                        _getReceivedCount(),
+                        1,
+                      ),
+                    ),
                   ],
                 ),
               ],
@@ -674,6 +768,7 @@ class _ReferralsScreenState extends State<ReferralsScreen>
                   ),
                 ).then((_) {
                   // Refresh data after returning from form
+                  _loadStats();
                   if (_tabController.index == 0) {
                     _loadGivenReferrals();
                   } else {

@@ -5,6 +5,9 @@ import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/shared_widgets/shared_app_bar.dart';
 import 'package:unity/widgets/shimmer_widget.dart';
 import 'package:unity/shared_widgets/error_state_view.dart';
+import 'package:unity/services/api_service.dart';
+import 'package:unity/services/auth_storage.dart';
+import 'dart:convert';
 import '../bloc/p2p_meeting_bloc.dart';
 import '../bloc/p2p_meeting_event.dart';
 import '../bloc/p2p_meeting_state.dart';
@@ -22,6 +25,10 @@ class _P2PMeetingsScreenState extends State<P2PMeetingsScreen>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
   final TextEditingController _searchController = TextEditingController();
+  final ApiService _apiService = ApiService();
+
+  int? _iInitiatedCount;
+  int? _peerInitiatedCount;
 
   @override
   void initState() {
@@ -33,6 +40,7 @@ class _P2PMeetingsScreenState extends State<P2PMeetingsScreen>
       }
     });
     _loadTab(0);
+    _loadStats();
   }
 
   @override
@@ -43,71 +51,123 @@ class _P2PMeetingsScreenState extends State<P2PMeetingsScreen>
   }
 
   void _loadTab(int index, {bool isRefresh = false}) {
+    if (isRefresh) {
+      _loadStats();
+    }
     final filter = index == 0 ? 'given' : 'received';
     context.read<P2PMeetingBloc>().add(
           FetchP2PMeetingsEvent(filter: filter, isRefresh: isRefresh),
         );
   }
 
+  Future<void> _loadStats() async {
+    try {
+      final authStorage = AuthStorage();
+      final userId = await authStorage.getUserId();
+      if (userId == null || userId.isEmpty) {
+        return;
+      }
+
+      final response = await _apiService.get(
+        '/p2p-meetings/user/$userId',
+        requiresAuth: true,
+      );
+
+      if (!mounted) return;
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        final data = jsonDecode(response.body);
+        if (data['success'] == true && data['data'] != null) {
+          final summary = data['data'];
+          setState(() {
+            _iInitiatedCount = summary['i_initiated'] is int
+                ? summary['i_initiated'] as int
+                : int.tryParse(summary['i_initiated']?.toString() ?? '') ?? 0;
+            _peerInitiatedCount = summary['peer_initiated'] is int
+                ? summary['peer_initiated'] as int
+                : int.tryParse(summary['peer_initiated']?.toString() ?? '') ?? 0;
+          });
+        }
+      }
+    } catch (e) {
+      debugPrint('Error loading P2P meeting stats: $e');
+    }
+  }
+
+  int _getInitiatedCount(P2PMeetingState state) {
+    return _iInitiatedCount ?? state.initiatedMeetings.length;
+  }
+
+  int _getPeerInitiatedCount(P2PMeetingState state) {
+    return _peerInitiatedCount ?? state.peerInitiatedMeetings.length;
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColor.backgroundLight,
-      appBar: SharedAppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text('P2P Meetings'),
-            Text('Manage your peer meetings', style: AppTypography.appBarSubtitle),
-          ],
-        ),
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(60),
-          child: Container(
-            color: Colors.white,
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-            child: TabBar(
-              controller: _tabController,
-              indicatorColor: AppColor.buttonbackgroundcolor,
-              indicatorWeight: 3,
-              indicatorSize: TabBarIndicatorSize.label,
-              labelColor: AppColor.buttonbackgroundcolor,
-              unselectedLabelColor: AppColor.textSecondary,
-              labelStyle: AppTypography.tabLabelSelected,
-              unselectedLabelStyle: AppTypography.tabLabel.copyWith(fontWeight: FontWeight.w500),
-              tabs: const [
-                Tab(text: 'I Initiated'),
-                Tab(text: 'Peer Initiated'),
+    return BlocBuilder<P2PMeetingBloc, P2PMeetingState>(
+      builder: (context, state) {
+        final initiatedCount = _getInitiatedCount(state);
+        final peerInitiatedCount = _getPeerInitiatedCount(state);
+
+        return Scaffold(
+          backgroundColor: AppColor.backgroundLight,
+          appBar: SharedAppBar(
+            backgroundColor: Colors.white,
+            elevation: 0,
+            title: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('P2P Meetings'),
+                Text('Manage your peer meetings', style: AppTypography.appBarSubtitle),
               ],
             ),
+            bottom: PreferredSize(
+              preferredSize: const Size.fromHeight(60),
+              child: Container(
+                color: Colors.white,
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                child: TabBar(
+                  controller: _tabController,
+                  indicatorColor: AppColor.buttonbackgroundcolor,
+                  indicatorWeight: 3,
+                  indicatorSize: TabBarIndicatorSize.label,
+                  labelColor: AppColor.buttonbackgroundcolor,
+                  unselectedLabelColor: AppColor.textSecondary,
+                  labelStyle: AppTypography.tabLabelSelected,
+                  unselectedLabelStyle: AppTypography.tabLabel.copyWith(fontWeight: FontWeight.w500),
+                  tabs: [
+                    Tab(text: 'I Initiated ($initiatedCount)'),
+                    Tab(text: 'Peer Initiated ($peerInitiatedCount)'),
+                  ],
+                ),
+              ),
+            ),
           ),
-        ),
-      ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () {
-          Navigator.push(
-            context,
-            MaterialPageRoute(builder: (context) => const PeerMeetingFormScreen()),
-          ).then((value) {
-            if (value == true) {
-              _loadTab(_tabController.index, isRefresh: true);
-            }
-          });
-        },
-        backgroundColor: AppColor.buttonbackgroundcolor,
-        elevation: 4,
-        icon: const Icon(Icons.add, color: Colors.white),
-        label: Text('Add P2P Meeting', style: AppTypography.button),
-      ),
-      body: TabBarView(
-        controller: _tabController,
-        children: [
-          _buildMeetingsList(isInitiated: true),
-          _buildMeetingsList(isInitiated: false),
-        ],
-      ),
+          floatingActionButton: FloatingActionButton.extended(
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (context) => const PeerMeetingFormScreen()),
+              ).then((value) {
+                if (value == true) {
+                  _loadTab(_tabController.index, isRefresh: true);
+                }
+              });
+            },
+            backgroundColor: AppColor.buttonbackgroundcolor,
+            elevation: 4,
+            icon: const Icon(Icons.add, color: Colors.white),
+            label: Text('Add P2P Meeting', style: AppTypography.button),
+          ),
+          body: TabBarView(
+            controller: _tabController,
+            children: [
+              _buildMeetingsList(isInitiated: true),
+              _buildMeetingsList(isInitiated: false),
+            ],
+          ),
+        );
+      },
     );
   }
 
