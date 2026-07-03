@@ -15,6 +15,7 @@ import 'package:unity/models/profile_model.dart';
 import 'home_stats_cards.dart';
 import 'home_activity_shortcuts.dart';
 import 'home_match_suggestions.dart';
+import 'package:unity/features/brand_partners/presentation/widgets/brand_partners_carousel.dart';
 import 'package:unity/shared_widgets/app_snackbar.dart';
 import 'package:unity/services/notification_navigation_service.dart';
 
@@ -135,6 +136,7 @@ class HomeFeedState extends State<HomeFeed> {
                 'stats_cards',
               ); // Placeholder for HomeStatsCards at index 0
               items.add('activity_shortcuts');
+              items.add('brand_partners');
 
               final random = Random(42); // Seeded random to ensure layout stability on rebuilds
               int postCount = 0;
@@ -415,6 +417,10 @@ class HomeFeedState extends State<HomeFeed> {
 
                     if (item == 'activity_shortcuts') {
                       return const HomeActivityShortcuts();
+                    }
+
+                    if (item == 'brand_partners') {
+                      return const BrandPartnersCarousel();
                     }
 
                     if (item is String &&
