@@ -31,6 +31,7 @@ class _ScheduleMeetingDialogState extends State<ScheduleMeetingDialog> {
 
   DateTime? _selectedDate;
   TimeOfDay? _selectedTime;
+  bool _isSubmitting = false;
 
   @override
   void dispose() {
@@ -96,6 +97,8 @@ class _ScheduleMeetingDialogState extends State<ScheduleMeetingDialog> {
       _selectedTime!.minute,
     );
 
+    setState(() => _isSubmitting = true);
+
     context.read<MeetingBloc>().add(
       CreateMeetingRequestEvent(
         requesteeId: widget.peerId,
@@ -110,17 +113,24 @@ class _ScheduleMeetingDialogState extends State<ScheduleMeetingDialog> {
   Widget build(BuildContext context) {
     return BlocConsumer<MeetingBloc, MeetingState>(
       listener: (context, state) {
-        if (state.successMessage == 'Meeting request sent successfully') {
-          widget.onMeetingScheduled?.call();
-          Navigator.pop(context, true);
-        } else if (state.error != null && state.isSentLoading == false) {
-          // We only want to show error here if it's relevant to THIS action
-          // But state.error is global in my current MeetingState.
-          // A more robust way would be a specific ActionState, but this works for now.
+        if (_isSubmitting) {
+          if (state.successMessage == 'Meeting request sent successfully') {
+            setState(() => _isSubmitting = false);
+            widget.onMeetingScheduled?.call();
+            Navigator.pop(context, true);
+          } else if (state.error != null && state.isSentLoading == false) {
+            setState(() => _isSubmitting = false);
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(state.error!),
+                backgroundColor: AppColor.error,
+              ),
+            );
+          }
         }
       },
       builder: (context, state) {
-        final isLoading = state.isSentLoading;
+        final isLoading = _isSubmitting || state.isSentLoading;
 
         return Dialog(
           backgroundColor: AppColor.background,
@@ -202,7 +212,8 @@ class _ScheduleMeetingDialogState extends State<ScheduleMeetingDialog> {
                         const SizedBox(width: 12),
                         Expanded(
                           child: PrimaryPillButton(
-                            onPressed: _scheduleMeeting,
+                            onPressed: isLoading ? null : _scheduleMeeting,
+                            isLoading: isLoading,
                             label: 'Schedule',
                           ),
                         ),

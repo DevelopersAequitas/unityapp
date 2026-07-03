@@ -360,7 +360,12 @@ class _MeetingCard extends StatelessWidget {
                     .bold,
               ),
             ),
-            title: Text(otherUser.name, style: AppTypography.titleSmall.bold),
+            title: Text(
+              otherUser.name,
+              style: AppTypography.titleSmall.bold,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
             subtitle: Text(
               otherUser.companyName ?? 'Independent',
               maxLines: 1,
@@ -860,11 +865,28 @@ class _StatusBadge extends StatelessWidget {
   final String status;
   const _StatusBadge({required this.status});
 
+  String get _displayStatus {
+    switch (status.toLowerCase()) {
+      case 'reschedule_requested':
+        return 'RESCHEDULE';
+      case 'pending':
+        return 'PENDING';
+      case 'accepted':
+        return 'ACCEPTED';
+      case 'rejected':
+        return 'REJECTED';
+      default:
+        return status.replaceAll('_', ' ').toUpperCase();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     Color color = AppColor.primary;
-    if (status == 'accepted') color = AppColor.success;
-    if (status == 'rejected') color = AppColor.error;
+    final normalized = status.toLowerCase();
+    if (normalized == 'accepted') color = AppColor.success;
+    if (normalized == 'rejected') color = AppColor.error;
+    if (normalized == 'reschedule_requested') color = AppColor.warning;
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
@@ -873,7 +895,7 @@ class _StatusBadge extends StatelessWidget {
         borderRadius: BorderRadius.circular(8),
       ),
       child: Text(
-        status.toUpperCase(),
+        _displayStatus,
         style: AppTypography.labelSmall.withColor(color).bold,
       ),
     );
