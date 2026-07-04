@@ -164,7 +164,7 @@ class _SplashScreenState extends State<SplashScreen> {
         final chat = chats[i];
         chatCacheService.updateChat(chat);
         try {
-          final messages = await chatService.getMessages(chat.id, perPage: 20);
+          final messages = await chatService.getMessages(chat.id);
           chatCacheService.addMessagesToCache(chat.id, messages);
         } catch (e) {
           // Ignore

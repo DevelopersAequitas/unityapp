@@ -18,7 +18,6 @@ import 'package:unity/features/peers/presentation/screens/my_peers_screen.dart';
 import 'package:intl/intl.dart';
 import 'package:unity/models/circle_model.dart';
 import 'package:unity/screen/circle_group_chat_screen.dart';
-import 'package:unity/screen/circle_leadership_chat_screen.dart';
 import '../bloc/notification_bloc.dart';
 import '../bloc/notification_event.dart';
 import '../bloc/notification_state.dart';
@@ -97,13 +96,13 @@ class _NotificationScreenState extends State<NotificationScreen> {
           payload['chat_type']?.toString().toLowerCase() == 'leadership';
 
       if (isLeadership) {
-        target = CircleLeadershipChatScreen(
-          circle: CircleModel(
-            id: circleId,
-            name: circleName,
-            tagline: '', bannerColor: '', icon: '', memberCount: 0, activityFrequency: '', description: '', activities: const [], members: const [], leaders: const [],
-          ),
-        );
+        // target = LeadershipChatScreen(
+        //   circle: CircleModel(
+        //     id: circleId,
+        //     name: circleName,
+        //     tagline: '', bannerColor: '', icon: '', memberCount: 0, activityFrequency: '', description: '', activities: const [], members: const [], leaders: const [],
+        //   ),
+        // );
       } else {
         target = CircleGroupChatScreen(
           circle: CircleModel(

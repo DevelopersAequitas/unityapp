@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity/bloc/chat_list/chat_list_bloc.dart';
 import 'package:unity/bloc/chat_list/chat_list_event.dart';

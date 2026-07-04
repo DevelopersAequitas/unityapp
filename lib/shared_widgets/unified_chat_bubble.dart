@@ -68,15 +68,13 @@ class UnifiedChatBubble extends StatelessWidget {
     final bool hasContent =
         content.trim().isNotEmpty && !content.startsWith('[Sending');
 
-    // WhatsApp style colors
+    // Premium Brand styles (replacing WhatsApp style)
     final Color bubbleColor = isMine
-        ? (isLeadership
-              ? AppColor.chatLeadersSentBubble
-              : AppColor.chatSentBubble)
-        : AppColor.chatReceivedBubble;
+        ? (isLeadership ? AppColor.secondary : AppColor.primary)
+        : const Color(0xFFF1F3F5);
 
-    final Color textColor = AppColor.textPrimary;
-    final Color timeColor = AppColor.textSecondary;
+    final Color textColor = isMine ? Colors.white : AppColor.textPrimary;
+    final Color timeColor = isMine ? Colors.white.withValues(alpha: 0.7) : AppColor.textSecondary;
 
     return GestureDetector(
       onLongPress: onLongPress,
@@ -211,8 +209,8 @@ class UnifiedChatBubble extends StatelessWidget {
                                         isRead ? Icons.done_all : Icons.done,
                                         size: 14,
                                         color: isRead
-                                            ? Colors.blue
-                                            : AppColor.textTertiary,
+                                            ? Colors.white
+                                            : Colors.white.withValues(alpha: 0.5),
                                       ),
                                     ],
                                   ],

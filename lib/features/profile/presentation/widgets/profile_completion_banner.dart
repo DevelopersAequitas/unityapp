@@ -116,6 +116,6 @@ class ProfileCompletionBanner extends StatelessWidget {
           ),
         ],
       ),
-    ).animate().fadeIn(duration: 500.ms).slideY(begin: 0.15, end: 0);
+    );
   }
 }

@@ -170,13 +170,6 @@ class MemberProfileSocialLinks extends StatelessWidget {
                   child: link['icon'] as Widget,
                 ),
               ),
-            )
-            .animate(onPlay: (controller) => controller.repeat(reverse: true))
-            .scale(
-              begin: const Offset(1.0, 1.0),
-              end: const Offset(1.03, 1.03),
-              duration: 2000.ms,
-              curve: Curves.easeInOut,
             );
           }).toList(),
         ),

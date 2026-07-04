@@ -14,7 +14,8 @@ class BrandPartnerDetailsScreen extends StatefulWidget {
   const BrandPartnerDetailsScreen({super.key, required this.partnerId});
 
   @override
-  State<BrandPartnerDetailsScreen> createState() => _BrandPartnerDetailsScreenState();
+  State<BrandPartnerDetailsScreen> createState() =>
+      _BrandPartnerDetailsScreenState();
 }
 
 class _BrandPartnerDetailsScreenState extends State<BrandPartnerDetailsScreen> {
@@ -52,13 +53,15 @@ class _BrandPartnerDetailsScreenState extends State<BrandPartnerDetailsScreen> {
           });
         } else {
           setState(() {
-            _error = decoded['message'] ?? 'Failed to load brand partner details';
+            _error =
+                decoded['message'] ?? 'Failed to load brand partner details';
             _isLoading = false;
           });
         }
       } else {
         setState(() {
-          _error = 'Failed to load brand partner details (Status: ${response.statusCode})';
+          _error =
+              'Failed to load brand partner details (Status: ${response.statusCode})';
           _isLoading = false;
         });
       }
@@ -118,7 +121,9 @@ class _BrandPartnerDetailsScreenState extends State<BrandPartnerDetailsScreen> {
                 Text(
                   _error ?? 'Brand partner not found',
                   textAlign: TextAlign.center,
-                  style: AppTypography.bodyMedium.copyWith(color: AppColor.textSecondary),
+                  style: AppTypography.bodyMedium.copyWith(
+                    color: AppColor.textSecondary,
+                  ),
                 ),
                 const SizedBox(height: 16),
                 ElevatedButton(
@@ -140,75 +145,76 @@ class _BrandPartnerDetailsScreenState extends State<BrandPartnerDetailsScreen> {
 
     return Scaffold(
       backgroundColor: AppColor.backgroundLight,
-      body: CustomScrollView(
-        slivers: [
-          // Header Cover Image and Name
-          SliverAppBar(
-            expandedHeight: 240,
-            pinned: true,
-            backgroundColor: AppColor.primary,
-            elevation: 0,
-            leading: CircleAvatar(
-              backgroundColor: Colors.black.withValues(alpha: 0.4),
-              child: IconButton(
-                icon: const Icon(Icons.arrow_back, color: Colors.white),
-                onPressed: () => Navigator.pop(context),
-              ),
-            ),
-            flexibleSpace: FlexibleSpaceBar(
-              background: Stack(
-                fit: StackFit.expand,
-                children: [
-                  partner.coverImageUrl.isNotEmpty
+      body: SingleChildScrollView(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // Header Image with Back button and profile card overlay
+            Stack(
+              clipBehavior: Clip.none,
+              children: [
+                // Cover Image
+                Container(
+                  height: 220,
+                  width: double.infinity,
+                  color: AppColor.primary,
+                  child: partner.coverImageUrl.isNotEmpty
                       ? Image.network(
                           partner.coverImageUrl,
                           fit: BoxFit.cover,
-                          errorBuilder: (context, error, stackTrace) => Container(
-                            color: AppColor.primary,
-                          ),
+                          errorBuilder: (context, error, stackTrace) =>
+                              Container(color: AppColor.primary),
                         )
-                      : Container(color: AppColor.primary),
-                  Positioned.fill(
-                    child: Container(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [
-                            Colors.black.withValues(alpha: 0.3),
-                            Colors.transparent,
-                            Colors.black.withValues(alpha: 0.6),
-                          ],
-                        ),
+                      : null,
+                ),
+                // Gradient Overlay
+                Positioned.fill(
+                  child: Container(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          Colors.black.withValues(alpha: 0.3),
+                          Colors.transparent,
+                          Colors.black.withValues(alpha: 0.5),
+                        ],
                       ),
                     ),
                   ),
-                ],
-              ),
-            ),
-          ),
-
-          SliverList(
-            delegate: SliverChildListDelegate([
-              // Floating profile card
-              Transform.translate(
-                offset: const Offset(0, -32),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                ),
+                // Back Button
+                Positioned(
+                  top: MediaQuery.of(context).padding.top + 8,
+                  left: 16,
+                  child: CircleAvatar(
+                    backgroundColor: Colors.black.withValues(alpha: 0.4),
+                    child: IconButton(
+                      icon: const Icon(Icons.arrow_back, color: Colors.white),
+                      onPressed: () => Navigator.pop(context),
+                    ),
+                  ),
+                ),
+                // Profile Card
+                Positioned(
+                  left: 16,
+                  right: 16,
+                  bottom: -170,
                   child: Container(
                     decoration: BoxDecoration(
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(20),
                       boxShadow: [
                         BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.05),
-                          blurRadius: 10,
+                          color: Colors.black.withValues(alpha: 0.06),
+                          blurRadius: 12,
                           offset: const Offset(0, 4),
                         ),
                       ],
                     ),
                     padding: const EdgeInsets.all(20),
                     child: Column(
+                      mainAxisSize: MainAxisSize.min,
                       children: [
                         Row(
                           children: [
@@ -218,7 +224,10 @@ class _BrandPartnerDetailsScreenState extends State<BrandPartnerDetailsScreen> {
                               height: 60,
                               decoration: BoxDecoration(
                                 shape: BoxShape.circle,
-                                border: Border.all(color: Colors.white, width: 3),
+                                border: Border.all(
+                                  color: Colors.white,
+                                  width: 3,
+                                ),
                                 color: Colors.white,
                                 boxShadow: [
                                   BoxShadow(
@@ -232,12 +241,17 @@ class _BrandPartnerDetailsScreenState extends State<BrandPartnerDetailsScreen> {
                                     ? Image.network(
                                         partner.logoUrl,
                                         fit: BoxFit.cover,
-                                        errorBuilder: (context, error, stackTrace) => Icon(
-                                          Icons.business,
-                                          color: AppColor.primary,
-                                        ),
+                                        errorBuilder:
+                                            (context, error, stackTrace) =>
+                                                Icon(
+                                                  Icons.business,
+                                                  color: AppColor.primary,
+                                                ),
                                       )
-                                    : Icon(Icons.business, color: AppColor.primary),
+                                    : Icon(
+                                        Icons.business,
+                                        color: AppColor.primary,
+                                      ),
                               ),
                             ),
                             const SizedBox(width: 16),
@@ -272,7 +286,10 @@ class _BrandPartnerDetailsScreenState extends State<BrandPartnerDetailsScreen> {
                                   if (partner.category != null) ...[
                                     const SizedBox(height: 6),
                                     Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 10,
+                                        vertical: 4,
+                                      ),
                                       decoration: BoxDecoration(
                                         color: AppColor.primaryUltraLight,
                                         borderRadius: BorderRadius.circular(12),
@@ -296,148 +313,214 @@ class _BrandPartnerDetailsScreenState extends State<BrandPartnerDetailsScreen> {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                           children: [
-                            if (partner.website != null && partner.website!.isNotEmpty)
+                            if (partner.website != null &&
+                                partner.website!.isNotEmpty)
                               _buildActionCircle(
                                 icon: Icons.language,
                                 label: 'Website',
                                 color: Colors.blue,
                                 onTap: () => _launchUrl(partner.website!),
                               ),
-                            if (partner.contactNumber != null && partner.contactNumber!.isNotEmpty)
+                            if (partner.contactNumber != null &&
+                                partner.contactNumber!.isNotEmpty)
                               _buildActionCircle(
                                 icon: Icons.phone,
                                 label: 'Call',
                                 color: Colors.green,
-                                onTap: () => _launchUrl('tel:${partner.contactNumber}'),
+                                onTap: () =>
+                                    _launchUrl('tel:${partner.contactNumber}'),
                               ),
-                            if (partner.contactEmail != null && partner.contactEmail!.isNotEmpty)
+                            if (partner.contactEmail != null &&
+                                partner.contactEmail!.isNotEmpty)
                               _buildActionCircle(
                                 icon: Icons.email,
                                 label: 'Email',
                                 color: Colors.orange,
-                                onTap: () => _launchUrl('mailto:${partner.contactEmail}'),
+                                onTap: () => _launchUrl(
+                                  'mailto:${partner.contactEmail}',
+                                ),
                               ),
-                            if (partner.whatsapp != null && partner.whatsapp!.isNotEmpty)
+                            if (partner.whatsapp != null &&
+                                partner.whatsapp!.isNotEmpty)
                               _buildActionCircle(
                                 icon: Icons.chat,
                                 label: 'WhatsApp',
                                 color: const Color(0xFF25D366),
-                                onTap: () => _launchUrl('https://wa.me/${partner.whatsapp}'),
+                                onTap: () => _launchUrl(
+                                  'https://wa.me/${partner.whatsapp}',
+                                ),
                               ),
                           ],
                         ),
                       ],
                     ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(
+              height: 186,
+            ), // Spacer for the overlapping profile card
+            // Offer block (if present)
+            if (partner.offerTitle != null && partner.offerTitle!.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: AppColor.successLight.withValues(alpha: 0.4),
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(
+                      color: AppColor.success.withValues(alpha: 0.3),
+                      width: 1.5,
+                    ),
+                  ),
+                  padding: const EdgeInsets.all(20),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Icon(
+                            Icons.local_offer,
+                            color: AppColor.success,
+                            size: 24,
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            'Special Offer',
+                            style: AppTypography.title.copyWith(
+                              color: AppColor.success,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        partner.offerTitle!,
+                        style: AppTypography.bodyLarge.copyWith(
+                          fontWeight: FontWeight.bold,
+                          color: AppColor.textHeading,
+                        ),
+                      ),
+                      if (partner.offerDescription != null &&
+                          partner.offerDescription!.isNotEmpty) ...[
+                        const SizedBox(height: 8),
+                        Text(
+                          partner.offerDescription!,
+                          style: AppTypography.bodyMedium.copyWith(
+                            color: AppColor.textBody,
+                          ),
+                        ),
+                      ],
+                      if (partner.couponCode != null &&
+                          partner.couponCode!.isNotEmpty) ...[
+                        const SizedBox(height: 16),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 12,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: AppColor.success.withValues(alpha: 0.5),
+                              width: 1.5,
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'COUPON CODE',
+                                    style: AppTypography.captionSmall.copyWith(
+                                      color: AppColor.textSecondary,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    partner.couponCode!,
+                                    style: AppTypography.title.copyWith(
+                                      color: AppColor.success,
+                                      fontWeight: FontWeight.w800,
+                                      letterSpacing: 1.2,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              ElevatedButton.icon(
+                                onPressed: () =>
+                                    _copyToClipboard(partner.couponCode!),
+                                icon: const Icon(Icons.copy, size: 16),
+                                label: const Text('Copy'),
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: AppColor.success,
+                                  foregroundColor: Colors.white,
+                                  elevation: 0,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ],
                   ),
                 ),
               ),
 
-              // Offer block (if present)
-              if (partner.offerTitle != null && partner.offerTitle!.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                  child: Container(
-                    decoration: BoxDecoration(
-                      color: AppColor.successLight.withValues(alpha: 0.4),
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: AppColor.success.withValues(alpha: 0.3), width: 1.5),
+            // About Section
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+              child: Container(
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(16),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.03),
+                      blurRadius: 8,
+                      offset: const Offset(0, 2),
                     ),
-                    padding: const EdgeInsets.all(20),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Icon(Icons.local_offer, color: AppColor.success, size: 24),
-                            const SizedBox(width: 8),
-                            Text(
-                              'Special Offer',
-                              style: AppTypography.title.copyWith(
-                                color: AppColor.success,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 12),
-                        Text(
-                          partner.offerTitle!,
-                          style: AppTypography.bodyLarge.copyWith(
-                            fontWeight: FontWeight.bold,
-                            color: AppColor.textHeading,
-                          ),
-                        ),
-                        if (partner.offerDescription != null && partner.offerDescription!.isNotEmpty) ...[
-                          const SizedBox(height: 8),
-                          Text(
-                            partner.offerDescription!,
-                            style: AppTypography.bodyMedium.copyWith(
-                              color: AppColor.textBody,
-                            ),
-                          ),
-                        ],
-                        if (partner.couponCode != null && partner.couponCode!.isNotEmpty) ...[
-                          const SizedBox(height: 16),
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(
-                                color: AppColor.success.withValues(alpha: 0.5),
-                                width: 1.5,
-                                style: BorderStyle.solid,
-                              ),
-                            ),
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      'COUPON CODE',
-                                      style: AppTypography.captionSmall.copyWith(
-                                        color: AppColor.textSecondary,
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 4),
-                                    Text(
-                                      partner.couponCode!,
-                                      style: AppTypography.title.copyWith(
-                                        color: AppColor.success,
-                                        fontWeight: FontWeight.w800,
-                                        letterSpacing: 1.2,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                ElevatedButton.icon(
-                                  onPressed: () => _copyToClipboard(partner.couponCode!),
-                                  icon: const Icon(Icons.copy, size: 16),
-                                  label: const Text('Copy'),
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: AppColor.success,
-                                    foregroundColor: Colors.white,
-                                    elevation: 0,
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(8),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
+                  ],
                 ),
+                padding: const EdgeInsets.all(20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'About the Brand',
+                      style: AppTypography.title.copyWith(
+                        fontWeight: FontWeight.bold,
+                        color: AppColor.textHeading,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      partner.description.isNotEmpty
+                          ? partner.description
+                          : partner.shortDescription,
+                      style: AppTypography.bodyMedium.copyWith(
+                        color: AppColor.textBody,
+                        height: 1.5,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
 
-              // About Section
+            // Address Section (if present)
+            if (partner.address != null && partner.address!.trim().isNotEmpty)
               Padding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
                 child: Container(
                   decoration: BoxDecoration(
                     color: Colors.white,
@@ -455,78 +538,39 @@ class _BrandPartnerDetailsScreenState extends State<BrandPartnerDetailsScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'About the Brand',
+                        'Office Address',
                         style: AppTypography.title.copyWith(
                           fontWeight: FontWeight.bold,
                           color: AppColor.textHeading,
                         ),
                       ),
                       const SizedBox(height: 12),
-                      Text(
-                        partner.description.isNotEmpty
-                            ? partner.description
-                            : partner.shortDescription,
-                        style: AppTypography.bodyMedium.copyWith(
-                          color: AppColor.textBody,
-                          height: 1.5,
-                        ),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Icon(
+                            Icons.location_on,
+                            color: AppColor.primary,
+                            size: 20,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              partner.address!.trim(),
+                              style: AppTypography.bodyMedium.copyWith(
+                                color: AppColor.textBody,
+                                height: 1.4,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                   ),
                 ),
               ),
-
-              // Address Section (if present)
-              if (partner.address != null && partner.address!.trim().isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
-                  child: Container(
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(16),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.03),
-                          blurRadius: 8,
-                          offset: const Offset(0, 2),
-                        ),
-                      ],
-                    ),
-                    padding: const EdgeInsets.all(20),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Office Address',
-                          style: AppTypography.title.copyWith(
-                            fontWeight: FontWeight.bold,
-                            color: AppColor.textHeading,
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Icon(Icons.location_on, color: AppColor.primary, size: 20),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: Text(
-                                partner.address!.trim(),
-                                style: AppTypography.bodyMedium.copyWith(
-                                  color: AppColor.textBody,
-                                  height: 1.4,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-            ]),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -570,10 +614,7 @@ class _BrandPartnerDetailsScreenState extends State<BrandPartnerDetailsScreen> {
         children: [
           // Header Cover image shimmer
           ShimmerWidget(
-            child: Container(
-              height: 240,
-              color: Colors.grey.shade300,
-            ),
+            child: Container(height: 240, color: Colors.grey.shade300),
           ),
           // Content block shimmer
           Expanded(
