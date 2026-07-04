@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:iconsax/iconsax.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity/features/collaborations/presentation/screens/find_build_collaborations_screen.dart';
 import 'package:unity/features/requirements/presentation/screens/my_requirements_screen.dart';
@@ -272,7 +273,7 @@ class _ActivityDefinition {
 
 const List<_ActivityDefinition> _activities = [
   _ActivityDefinition(
-    icon: Icons.calendar_month_outlined,
+    icon: Iconsax.calendar_2,
     title: 'Events',
     gradientColors: [AppColor.primary, AppColor.primaryLight],
     screen: EventsScreen(),
@@ -280,70 +281,70 @@ const List<_ActivityDefinition> _activities = [
     isLockable: false,
   ),
   _ActivityDefinition(
-    icon: Icons.person_add_outlined,
+    icon: Iconsax.user_tick,
     title: 'Referral',
     gradientColors: [AppColor.primary, AppColor.primaryLight],
     screen: ReferralsScreen(),
     refreshCoins: true,
   ),
   _ActivityDefinition(
-    icon: Icons.business_center_outlined,
+    icon: Iconsax.briefcase,
     title: 'Business Deal',
     gradientColors: [AppColor.primary, AppColor.primaryLight],
     screen: BusinessDealsScreen(),
     refreshCoins: true,
   ),
   _ActivityDefinition(
-    icon: Icons.people_outline_rounded,
+    icon: Iconsax.people,
     title: 'P2P Meeting',
     gradientColors: [AppColor.primary, AppColor.primaryLight],
     screen: P2PMeetingsScreen(),
     refreshCoins: false,
   ),
   _ActivityDefinition(
-    icon: Icons.rate_review_outlined,
+    icon: Iconsax.like_dislike,
     title: 'Testimonial',
     gradientColors: [AppColor.primary, AppColor.primaryLight],
     screen: TestimonialsScreen(),
     refreshCoins: true,
   ),
   _ActivityDefinition(
-    icon: Icons.campaign_outlined,
+    icon: Iconsax.message_add,
     title: 'Post an Ask',
     gradientColors: [AppColor.primary, AppColor.primaryLight],
     screen: MyRequirementsScreen(),
     refreshCoins: true,
   ),
   _ActivityDefinition(
-    icon: Icons.handshake_outlined,
+    icon: Iconsax.refresh,
     title: 'Apply Collaboration',
     gradientColors: [AppColor.primary, AppColor.primaryLight],
     screen: FindBuildCollaborationsScreen(),
     refreshCoins: false,
   ),
   _ActivityDefinition(
-    icon: Icons.group_add_outlined,
+    icon: Iconsax.people,
     title: 'Collaboration Ask',
     gradientColors: [AppColor.primary, AppColor.primaryLight],
     screen: AskFormScreen(),
     refreshCoins: true,
   ),
   _ActivityDefinition(
-    icon: Icons.person_pin_circle_outlined,
+    icon: Iconsax.profile_add,
     title: 'Register Visitor',
     gradientColors: [AppColor.primary, AppColor.primaryLight],
     screen: RegisterVisitorFormScreen(),
     refreshCoins: true,
   ),
   _ActivityDefinition(
-    icon: Icons.add_task_outlined,
+    icon: Iconsax.activity,
     title: 'Add Impact',
     gradientColors: [AppColor.primary, AppColor.primaryLight],
     screen: AddImpectScreen(),
     refreshCoins: true,
   ),
   _ActivityDefinition(
-    icon: Icons.circle,
+    icon: Iconsax.coin,
     title: 'Claim Coins',
     gradientColors: [AppColor.primary, AppColor.primaryLight],
     screen: ClaimYourCoinScreen(),
@@ -354,7 +355,7 @@ const List<_ActivityDefinition> _activities = [
 
 const List<_ActivityDefinition> _impactActivities = [
   _ActivityDefinition(
-    icon: Icons.favorite_outline_rounded,
+    icon: Iconsax.status,
     title: 'My Impact Score',
     gradientColors: [AppColor.primary, AppColor.primaryLight],
     screen: LifeImpactHistoryScreen(),
@@ -362,7 +363,7 @@ const List<_ActivityDefinition> _impactActivities = [
     isLockable: false,
   ),
   _ActivityDefinition(
-    icon: Icons.emoji_events_outlined,
+    icon: Iconsax.medal,
     title: 'My Badges',
     gradientColors: [AppColor.primary, AppColor.primaryLight],
     screen: CoinMilestonesScreen(),
@@ -370,7 +371,7 @@ const List<_ActivityDefinition> _impactActivities = [
     isLockable: false,
   ),
   _ActivityDefinition(
-    icon: Icons.monetization_on_outlined,
+    icon: Iconsax.empty_wallet,
     title: 'My Coins',
     gradientColors: [AppColor.primary, AppColor.primaryLight],
     screen: CoinsScreen(),
@@ -378,7 +379,7 @@ const List<_ActivityDefinition> _impactActivities = [
     isLockable: false,
   ),
   _ActivityDefinition(
-    icon: Icons.history_rounded,
+    icon: Iconsax.clock,
     title: 'Collaboration History',
     gradientColors: [AppColor.primary, AppColor.primaryLight],
     screen: CollaborationHistoryScreen(),
@@ -386,7 +387,7 @@ const List<_ActivityDefinition> _impactActivities = [
     isLockable: false,
   ),
   _ActivityDefinition(
-    icon: Icons.share_location_outlined,
+    icon: Iconsax.share,
     title: 'My Referrals',
     gradientColors: [AppColor.primary, AppColor.primaryLight],
     screen: ReferralsScreen(),
@@ -394,7 +395,7 @@ const List<_ActivityDefinition> _impactActivities = [
     isLockable: false,
   ),
   _ActivityDefinition(
-    icon: Icons.volunteer_activism_outlined,
+    icon: Iconsax.heart,
     title: 'Gratitude Score',
     gradientColors: [AppColor.primary, AppColor.primaryLight],
     screen: TestimonialsScreen(),
