@@ -101,11 +101,12 @@ class _CircleGroupChatContentState extends State<_CircleGroupChatContent> {
   }
 
   Future<void> _pickImageFromGallery() async {
+    final bloc = context.read<CircleChatBloc>();
     final images = await _imagePicker.pickMultiImage(imageQuality: 80);
     if (images.isNotEmpty) {
       for (final image in images) {
         if (!mounted) return;
-        context.read<CircleChatBloc>().add(
+        bloc.add(
           SendCircleMessageEvent(
             circleId: widget.circle.id,
             messageText: '[Image]',
@@ -114,7 +115,8 @@ class _CircleGroupChatContentState extends State<_CircleGroupChatContent> {
         await _chatService.sendCircleMessageWithFiles(widget.circle.id, '', [
           File(image.path),
         ]);
-        context.read<CircleChatBloc>().add(
+        if (!mounted) return;
+        bloc.add(
           LoadCircleMessagesEvent(circleId: widget.circle.id),
         );
       }
@@ -125,7 +127,8 @@ class _CircleGroupChatContentState extends State<_CircleGroupChatContent> {
     final video = await _imagePicker.pickVideo(source: ImageSource.gallery);
     if (video != null) {
       if (!mounted) return;
-      context.read<CircleChatBloc>().add(
+      final bloc = context.read<CircleChatBloc>();
+      bloc.add(
         SendCircleMessageEvent(
           circleId: widget.circle.id,
           messageText: '[Video]',
@@ -134,7 +137,8 @@ class _CircleGroupChatContentState extends State<_CircleGroupChatContent> {
       await _chatService.sendCircleMessageWithFiles(widget.circle.id, '', [
         File(video.path),
       ]);
-      context.read<CircleChatBloc>().add(
+      if (!mounted) return;
+      bloc.add(
         LoadCircleMessagesEvent(circleId: widget.circle.id),
       );
     }
@@ -144,7 +148,8 @@ class _CircleGroupChatContentState extends State<_CircleGroupChatContent> {
     final photo = await _imagePicker.pickImage(source: ImageSource.camera);
     if (photo != null) {
       if (!mounted) return;
-      context.read<CircleChatBloc>().add(
+      final bloc = context.read<CircleChatBloc>();
+      bloc.add(
         SendCircleMessageEvent(
           circleId: widget.circle.id,
           messageText: '[Photo]',
@@ -153,7 +158,8 @@ class _CircleGroupChatContentState extends State<_CircleGroupChatContent> {
       await _chatService.sendCircleMessageWithFiles(widget.circle.id, '', [
         File(photo.path),
       ]);
-      context.read<CircleChatBloc>().add(
+      if (!mounted) return;
+      bloc.add(
         LoadCircleMessagesEvent(circleId: widget.circle.id),
       );
     }
@@ -291,7 +297,17 @@ class _CircleGroupChatContentState extends State<_CircleGroupChatContent> {
 
   @override
   Widget build(BuildContext context) {
-    return BlocBuilder<CircleChatBloc, CircleChatState>(
+    return BlocConsumer<CircleChatBloc, CircleChatState>(
+      listener: (context, state) {
+        if (state is CircleChatLoaded && state.error != null) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(state.error!),
+              backgroundColor: Colors.red,
+            ),
+          );
+        }
+      },
       builder: (context, state) {
         final isSelectionMode =
             state is CircleChatLoaded && state.isSelectionMode;

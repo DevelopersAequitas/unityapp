@@ -17,10 +17,15 @@ class CircleChatSender {
   String get name => displayName;
 
   factory CircleChatSender.fromJson(Map<String, dynamic> json) {
+    var displayName = json['display_name']?.toString() ??
+        json['name']?.toString() ??
+        '${json['first_name'] ?? ''} ${json['last_name'] ?? ''}'.trim();
+    if (displayName.isEmpty) {
+      displayName = 'Member';
+    }
     return CircleChatSender(
       id: json['id']?.toString() ?? '',
-      displayName: json['display_name']?.toString() ??
-          '${json['first_name'] ?? ''} ${json['last_name'] ?? ''}'.trim(),
+      displayName: displayName,
       profilePhotoUrl: json['profile_photo_url']?.toString(),
       medal: json['medal']?.toString() ?? json['current_medal']?.toString(),
     );
