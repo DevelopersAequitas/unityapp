@@ -37,6 +37,7 @@ import 'package:unity/screen/chat_screen.dart';
 import 'package:unity/services/access_control_service.dart';
 import 'package:unity/widgets/subscription_bottom_sheet.dart';
 import 'package:unity/services/chat_service.dart';
+import 'package:unity/models/chat_models.dart';
 import 'package:unity/features/profile/domain/entities/profile_entity.dart';
 import 'package:unity/widgets/profile_share_card.dart';
 import 'package:unity/widgets/profile_modern_share_card.dart';
@@ -818,7 +819,35 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
   ) async {
     try {
       final chatService = ChatService();
-      final chat = await chatService.createOrGetChatWithUser(widget.memberId);
+      Chat chat;
+      try {
+        chat = await chatService.createOrGetChatWithUser(widget.memberId);
+      } catch (_) {
+        await Future.delayed(const Duration(milliseconds: 800));
+        chat = await chatService.createOrGetChatWithUser(widget.memberId);
+      }
+      // Patch otherUser with known avatar/name if API returned null
+      final peerName = member.fullName;
+      final peerAvatarUrl = member.avatar.isNotEmpty ? member.avatar : null;
+      if (chat.otherUser != null &&
+          (chat.otherUser!.profilePhotoUrl == null ||
+              chat.otherUser!.profilePhotoUrl!.isEmpty) &&
+          (peerAvatarUrl != null && peerAvatarUrl.isNotEmpty)) {
+        chat = chat.copyWith(
+          otherUser: chat.otherUser!.copyWith(
+            profilePhotoUrl: peerAvatarUrl,
+            displayName: peerName,
+          ),
+        );
+      } else if (chat.otherUser == null) {
+        chat = chat.copyWith(
+          otherUser: ChatUser(
+            id: widget.memberId,
+            displayName: peerName,
+            profilePhotoUrl: peerAvatarUrl,
+          ),
+        );
+      }
       if (context.mounted) {
         Navigator.of(
           context,

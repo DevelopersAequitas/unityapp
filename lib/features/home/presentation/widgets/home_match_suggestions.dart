@@ -50,7 +50,12 @@ class _HomeMatchSuggestionsState extends State<HomeMatchSuggestions> {
     );
   }
 
-  Future<void> _openChat(BuildContext context, String memberId) async {
+  Future<void> _openChat(
+    BuildContext context,
+    String memberId, {
+    String? peerName,
+    String? peerAvatarUrl,
+  }) async {
     try {
       final chatService = ChatService();
       Chat chat;
@@ -58,10 +63,30 @@ class _HomeMatchSuggestionsState extends State<HomeMatchSuggestions> {
         chat = await chatService.createOrGetChatWithUser(memberId);
       } catch (firstError) {
         debugPrint('[Chat-Retry] First attempt failed: $firstError. Retrying in 1 second...');
-        await Future.delayed(const Duration(milliseconds: 1000));
+        await Future.delayed(const Duration(milliseconds: 800));
         chat = await chatService.createOrGetChatWithUser(memberId);
       }
-
+      // Patch otherUser with known avatar/name if API returned null
+      if (chat.otherUser != null &&
+          (chat.otherUser!.profilePhotoUrl == null ||
+              chat.otherUser!.profilePhotoUrl!.isEmpty) &&
+          (peerAvatarUrl != null && peerAvatarUrl.isNotEmpty)) {
+        chat = chat.copyWith(
+          otherUser: chat.otherUser!.copyWith(
+            profilePhotoUrl: peerAvatarUrl,
+            displayName: peerName ?? chat.otherUser!.displayName,
+          ),
+        );
+      } else if (chat.otherUser == null &&
+          (peerName != null || peerAvatarUrl != null)) {
+        chat = chat.copyWith(
+          otherUser: ChatUser(
+            id: memberId,
+            displayName: peerName ?? '',
+            profilePhotoUrl: peerAvatarUrl,
+          ),
+        );
+      }
       if (context.mounted) {
         Navigator.push(
           context,
@@ -224,7 +249,12 @@ class _HomeMatchSuggestionsState extends State<HomeMatchSuggestions> {
                               ),
                             );
                           },
-                    onMessageTap: () => _openChat(context, member.id),
+                    onMessageTap: () => _openChat(
+                      context,
+                      member.id,
+                      peerName: member.displayName,
+                      peerAvatarUrl: member.profilePhotoUrl,
+                    ),
                   );
                 },
               ),

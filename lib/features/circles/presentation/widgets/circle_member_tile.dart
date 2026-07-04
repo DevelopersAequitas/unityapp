@@ -13,6 +13,7 @@ import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/widgets/user_status_avatar.dart';
 import 'package:unity/services/access_control_service.dart';
 import 'package:unity/widgets/subscription_bottom_sheet.dart';
+import 'package:unity/models/chat_models.dart';
 
 class CircleMemberTile extends StatelessWidget {
   final CircleMemberEntity member;
@@ -179,7 +180,12 @@ class CircleMemberTile extends StatelessWidget {
                               ? null
                               : () async {
                                   if (isConnected) {
-                                    _openChat(context, member.id);
+                                    _openChat(
+                                      context,
+                                      member.id,
+                                      peerName: member.name,
+                                      peerAvatarUrl: member.avatar,
+                                    );
                                   } else {
                                     await AccessControlService.refreshFromServerIfPossible();
                                     if (AccessControlService.isFreePeer) {
@@ -266,10 +272,42 @@ class CircleMemberTile extends StatelessWidget {
     );
   }
 
-  Future<void> _openChat(BuildContext context, String memberId) async {
+  Future<void> _openChat(
+    BuildContext context,
+    String memberId, {
+    String? peerName,
+    String? peerAvatarUrl,
+  }) async {
     try {
       final chatService = ChatService();
-      final chat = await chatService.createOrGetChatWithUser(memberId);
+      Chat chat;
+      try {
+        chat = await chatService.createOrGetChatWithUser(memberId);
+      } catch (_) {
+        await Future.delayed(const Duration(milliseconds: 800));
+        chat = await chatService.createOrGetChatWithUser(memberId);
+      }
+      // Patch otherUser with known avatar/name if API returned null
+      if (chat.otherUser != null &&
+          (chat.otherUser!.profilePhotoUrl == null ||
+              chat.otherUser!.profilePhotoUrl!.isEmpty) &&
+          (peerAvatarUrl != null && peerAvatarUrl.isNotEmpty)) {
+        chat = chat.copyWith(
+          otherUser: chat.otherUser!.copyWith(
+            profilePhotoUrl: peerAvatarUrl,
+            displayName: peerName ?? chat.otherUser!.displayName,
+          ),
+        );
+      } else if (chat.otherUser == null &&
+          (peerName != null || peerAvatarUrl != null)) {
+        chat = chat.copyWith(
+          otherUser: ChatUser(
+            id: memberId,
+            displayName: peerName ?? '',
+            profilePhotoUrl: peerAvatarUrl,
+          ),
+        );
+      }
       if (context.mounted) {
         Navigator.push(
           context,

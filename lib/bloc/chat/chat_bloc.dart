@@ -35,10 +35,16 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
   }
 
   Future<void> _onStarted(ChatStarted event, Emitter<ChatState> emit) async {
-    emit(state.copyWith(status: ChatStatus.loading));
+    final cached = _cacheService.getCachedMessages(event.chatId);
+    if (cached.isNotEmpty) {
+      emit(state.copyWith(status: ChatStatus.loaded, messages: cached));
+    } else {
+      emit(state.copyWith(status: ChatStatus.loading));
+    }
 
     try {
       final messages = await _chatService.getMessages(event.chatId);
+      _cacheService.setCachedMessages(event.chatId, messages);
       emit(state.copyWith(status: ChatStatus.loaded, messages: messages));
 
       await _chatService.markChatRead(event.chatId);
@@ -67,6 +73,7 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
     try {
       await _chatService.sendMessage(chat.id, event.content);
       final messages = await _chatService.getMessages(chat.id);
+      _cacheService.setCachedMessages(chat.id, messages);
       emit(state.copyWith(messages: messages));
     } catch (e) {
       emit(state.copyWith(error: e.toString()));
@@ -76,7 +83,14 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
   Future<void> _onPollMessages(PollMessagesEvent event, Emitter<ChatState> emit) async {
     try {
       final updated = await _chatService.getMessages(chat.id);
+      _cacheService.setCachedMessages(chat.id, updated);
       emit(state.copyWith(messages: updated));
+
+      final currentUserId = chat.otherUser?.id == chat.user1Id ? chat.user2Id : chat.user1Id;
+      final hasUnreadFromOther = updated.any((m) => m.senderId != currentUserId && !m.isRead);
+      if (hasUnreadFromOther) {
+        await _chatService.markChatRead(chat.id);
+      }
     } catch (_) {}
   }
 
