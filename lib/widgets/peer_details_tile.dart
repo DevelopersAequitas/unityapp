@@ -498,6 +498,18 @@ dynamic _getProp(dynamic obj, String propName) {
       return user?[propName] ?? obj[propName];
     }
 
+    if (propName == 'id') {
+      try {
+        try {
+          return obj.memberId;
+        } catch (_) {
+          return obj.id;
+        }
+      } catch (_) {
+        return null;
+      }
+    }
+
     if (propName == 'displayName') {
       try {
         return obj.displayName;

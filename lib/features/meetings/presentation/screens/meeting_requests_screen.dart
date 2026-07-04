@@ -76,7 +76,12 @@ class _SimpleMeetingRequestTile extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(meeting.requester.name, style: AppTypography.titleSmall.bold),
+          Text(
+            meeting.requester.name,
+            style: AppTypography.titleSmall.bold,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
           Text(meeting.requester.companyName ?? 'Independent', style: AppTypography.bodySmall),
           const SizedBox(height: 8),
           if (meeting.message.isNotEmpty) ...[
