@@ -1,44 +1,39 @@
-
 class DateTimeUtils {
-  /// Parses a UTC datetime string from the backend and converts it to local timezone.
-  /// If the string is already formatted with timezone offset (e.g. ends with 'Z', '+', or '-'),
-  /// it is parsed normally and converted to local.
-  /// Otherwise, it is assumed to be UTC, formatted appropriately, and converted to local.
-  static DateTime parseUtcToLocal(String? dateStr) {
-    if (dateStr == null || dateStr.trim().isEmpty) return DateTime.now();
+  /// Parses a datetime string from the backend/cache and forces it to be a UTC DateTime.
+  /// If the string does not have timezone information, it is assumed to be UTC.
+  static DateTime parseToUtc(String? dateStr) {
+    if (dateStr == null || dateStr.trim().isEmpty) {
+      return DateTime.now().toUtc();
+    }
 
     var cleanStr = dateStr.trim();
-
-    // If it doesn't have any timezone info, assume it's UTC
     final hasUtcZ = cleanStr.endsWith('Z');
     final hasPlusOffset = cleanStr.contains('+');
     final hasMinusOffset = RegExp(r'-\d{2}:?\d{2}$').hasMatch(cleanStr);
 
     if (!hasUtcZ && !hasPlusOffset && !hasMinusOffset) {
-      // Replace space with 'T' if present
       if (cleanStr.contains(' ')) {
         cleanStr = cleanStr.replaceFirst(' ', 'T');
       }
-      // Append 'Z' to force UTC parsing
       cleanStr = '${cleanStr}Z';
     }
 
     try {
-      return DateTime.parse(cleanStr).toLocal();
+      return DateTime.parse(cleanStr).toUtc();
     } catch (e) {
       try {
-        return DateTime.parse(dateStr).toLocal();
+        return DateTime.parse(dateStr).toUtc();
       } catch (_) {
-        return DateTime.now();
+        return DateTime.now().toUtc();
       }
     }
   }
 
-  /// Parses a nullable UTC datetime string and converts it to local timezone.
-  static DateTime? parseNullableUtcToLocal(String? dateStr) {
+  /// Parses a nullable datetime string and forces it to be a UTC DateTime.
+  static DateTime? parseNullableToUtc(String? dateStr) {
     if (dateStr == null || dateStr.trim().isEmpty) return null;
     try {
-      return parseUtcToLocal(dateStr);
+      return parseToUtc(dateStr);
     } catch (_) {
       return null;
     }

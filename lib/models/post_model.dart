@@ -309,7 +309,7 @@ class PostModel {
     DateTime timestamp;
     try {
       final createdAt = json['created_at']?.toString() ?? '';
-      timestamp = DateTimeUtils.parseUtcToLocal(createdAt);
+      timestamp = DateTimeUtils.parseToUtc(createdAt);
     } catch (e) {
       timestamp = DateTime.now();
     }
@@ -404,7 +404,7 @@ class PostModel {
 
   String get timeAgo {
     final now = DateTime.now();
-    final difference = now.difference(timestamp);
+    final difference = now.difference(timestamp.toLocal());
 
     if (difference.inDays > 0) {
       return '${difference.inDays} day${difference.inDays > 1 ? 's' : ''} ago';
@@ -472,7 +472,7 @@ class CommentModel {
     DateTime timestamp;
     try {
       final createdAt = json['created_at']?.toString() ?? '';
-      timestamp = DateTimeUtils.parseUtcToLocal(createdAt);
+      timestamp = DateTimeUtils.parseToUtc(createdAt);
     } catch (e) {
       timestamp = DateTime.now();
     }
@@ -516,7 +516,7 @@ class CommentModel {
 
   String get timeAgo {
     final now = DateTime.now();
-    final difference = now.difference(timestamp);
+    final difference = now.difference(timestamp.toLocal());
 
     if (difference.inDays > 0) {
       return '${difference.inDays}d';
@@ -560,7 +560,7 @@ class LikeModel {
     DateTime timestamp;
     try {
       final createdAt = json['created_at']?.toString() ?? '';
-      timestamp = DateTimeUtils.parseUtcToLocal(createdAt);
+      timestamp = DateTimeUtils.parseToUtc(createdAt);
     } catch (e) {
       timestamp = DateTime.now();
     }
@@ -592,7 +592,7 @@ class LikeModel {
 
   String get timeAgo {
     final now = DateTime.now();
-    final difference = now.difference(timestamp);
+    final difference = now.difference(timestamp.toLocal());
 
     if (difference.inDays > 0) {
       return '${difference.inDays}d ago';

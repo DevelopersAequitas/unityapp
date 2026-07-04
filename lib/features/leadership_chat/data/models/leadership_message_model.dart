@@ -72,7 +72,7 @@ class LeadershipMessageModel extends LeadershipMessage {
       senderName: name ?? 'User',
       senderProfilePhoto: MediaUrlUtils.resolveMediaUrl((userData['profile_photo_url'] ?? userData['profile_photo'] ?? json['sender_profile_photo'])?.toString()),
       isMine: json['is_mine'] == true || json['is_mine']?.toString() == '1' || json['is_me'] == true,
-      createdAt: DateTimeUtils.parseUtcToLocal(json['created_at']?.toString()),
+      createdAt: DateTimeUtils.parseToUtc(json['created_at']?.toString()),
     );
   }
 }

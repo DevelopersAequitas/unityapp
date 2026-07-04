@@ -20,7 +20,7 @@ class NotificationTile extends StatelessWidget {
   String _formatTime(String? iso) {
     if (iso == null || iso.trim().isEmpty) return '';
     try {
-      final dt = DateTimeUtils.parseUtcToLocal(iso);
+      final dt = DateTimeUtils.parseToUtc(iso).toLocal();
       return DateFormat('hh:mm a').format(dt);
     } catch (_) {
       return '';

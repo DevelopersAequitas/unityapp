@@ -91,8 +91,8 @@ class CircleChatMessage {
       isMine: json['is_mine'] == true || json['is_me'] == true || json['me'] == true,
       readCount: json['read_count'] is int ? json['read_count'] : int.tryParse(json['read_count']?.toString() ?? '0') ?? 0,
       isReadByMe: json['is_read_by_me'] == true,
-      createdAt: DateTimeUtils.parseUtcToLocal(json['created_at']?.toString()),
-      updatedAt: DateTimeUtils.parseUtcToLocal(json['updated_at']?.toString()),
+      createdAt: DateTimeUtils.parseToUtc(json['created_at']?.toString()),
+      updatedAt: DateTimeUtils.parseToUtc(json['updated_at']?.toString()),
     );
   }
 

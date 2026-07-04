@@ -28,18 +28,49 @@ class ChatService {
   }
 
   Future<Chat> createOrGetChatWithUser(String otherUserId) async {
-    final response = await _apiService.post(
-      '/chats',
-      body: {'user_id': otherUserId},
-      requiresAuth: true,
-    );
+    try {
+      final response = await _apiService.post(
+        '/chats',
+        body: {'user_id': otherUserId},
+        requiresAuth: true,
+      );
 
-    if (response.statusCode == 200 || response.statusCode == 201) {
-      final decoded = jsonDecode(utf8.decode(response.bodyBytes));
-      final chatJson = decoded['data'] ?? decoded['chat'] ?? decoded;
-      return Chat.fromJson(chatJson);
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        final decoded = jsonDecode(utf8.decode(response.bodyBytes));
+        final chatJson = decoded['data'] ?? decoded['chat'] ?? decoded;
+        return Chat.fromJson(chatJson);
+      }
+    } catch (_) {
+      // Ignore first error and try to recover from the backend writing it anyway
     }
-    throw Exception('Failed to start chat: ${_apiService.extractErrorMessage(response)}');
+
+    // Wait 1.0 second and try to find the chat from the existing chats list
+    await Future.delayed(const Duration(milliseconds: 1000));
+    try {
+      final chats = await getChats();
+      final existingChat = chats.firstWhere(
+        (c) =>
+            c.otherUser?.id == otherUserId ||
+            c.user1Id == otherUserId ||
+            c.user2Id == otherUserId,
+      );
+      return existingChat;
+    } catch (_) {
+      // If not found in existing list, try POST one final time
+      final response = await _apiService.post(
+        '/chats',
+        body: {'user_id': otherUserId},
+        requiresAuth: true,
+      );
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        final decoded = jsonDecode(utf8.decode(response.bodyBytes));
+        final chatJson = decoded['data'] ?? decoded['chat'] ?? decoded;
+        return Chat.fromJson(chatJson);
+      }
+      throw Exception(
+        'Failed to start chat: ${_apiService.extractErrorMessage(response)}',
+      );
+    }
   }
 
   Future<List<ChatMessage>> getMessages(String chatId) async {

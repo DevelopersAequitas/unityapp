@@ -285,7 +285,7 @@ class _NotificationScreenState extends State<NotificationScreen> {
   String _formatHeaderDate(String? iso) {
     if (iso == null || iso.trim().isEmpty) return 'Recent';
     try {
-      final dt = DateTimeUtils.parseUtcToLocal(iso);
+      final dt = DateTimeUtils.parseToUtc(iso).toLocal();
       return DateFormat('dd-MMM-yyyy').format(dt);
     } catch (_) {
       return 'Recent';
