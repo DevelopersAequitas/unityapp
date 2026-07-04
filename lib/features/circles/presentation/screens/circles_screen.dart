@@ -18,6 +18,14 @@ import 'package:unity/features/circles/domain/usecases/submit_join_request_useca
 import 'package:unity/features/circles/data/repositories_impl/circle_repository_impl.dart';
 import 'package:unity/features/circles/data/datasources/circle_remote_data_source.dart';
 import 'package:unity/services/api_service.dart';
+import 'package:unity/theme/color/app_color.dart';
+import 'package:unity/theme/typography/app_typography.dart';
+import 'package:unity/features/circle_join/presentation/bloc/circle_join_bloc.dart';
+import 'package:unity/features/circle_join/presentation/widgets/circle_join_dialog.dart';
+import 'package:unity/features/circle_join/data/repositories_impl/circle_join_repository_impl.dart';
+import 'package:unity/services/access_control_service.dart';
+import 'package:unity/widgets/subscription_bottom_sheet.dart';
+import 'package:unity/features/circles/domain/entities/circle_entity.dart';
 
 class CirclesScreen extends StatefulWidget {
   final bool isNestedTab;
@@ -36,6 +44,7 @@ class _CirclesScreenState extends State<CirclesScreen>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
   final TextEditingController _searchController = TextEditingController();
+  bool _isSearching = false;
 
   @override
   void initState() {
@@ -46,6 +55,9 @@ class _CirclesScreenState extends State<CirclesScreen>
     });
 
     _searchController.addListener(() {
+      if (mounted) {
+        setState(() {});
+      }
       context.read<CirclesBloc>().add(
         SearchCirclesEvent(_searchController.text),
       );
@@ -103,16 +115,22 @@ class _CirclesScreenState extends State<CirclesScreen>
       canPop: false,
       onPopInvokedWithResult: (didPop, result) async {
         if (!didPop) {
-          await _onWillPop();
+          if (_isSearching) {
+            setState(() {
+              _isSearching = false;
+              _searchController.clear();
+            });
+            context.read<CirclesBloc>().add(
+              const SearchCirclesEvent(''),
+            );
+          } else {
+            await _onWillPop();
+          }
         }
       },
       child: Container(
         decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [Color(0xFFDDE4FF), Color(0xFFFFF1F1)],
-          ),
+          gradient: AppColor.screenGradient,
         ),
         child: Scaffold(
           backgroundColor: Colors.transparent,
@@ -133,25 +151,10 @@ class _CirclesScreenState extends State<CirclesScreen>
                       horizontalPadding,
                       verticalPadding,
                     ),
-                    // Tab 2: Join a Circle
-                    BlocProvider(
-                      create: (context) {
-                        final repository = CircleRepositoryImpl(
-                          CircleRemoteDataSourceImpl(ApiService()),
-                        );
-                        return CircleJoinRequestBloc(
-                          getCategoriesUseCase: GetCircleCategoriesUseCase(
-                            repository,
-                          ),
-                          getSubCategoriesUseCase: GetSubCategoriesUseCase(
-                            repository,
-                          ),
-                          submitJoinRequestUseCase: SubmitJoinRequestUseCase(
-                            repository,
-                          ),
-                        );
-                      },
-                      child: CircleRequestFormMigrated(scaleFor: scaleFor),
+                    _buildJoinCircleTab(
+                      scaleFor,
+                      horizontalPadding,
+                      verticalPadding,
                     ),
                   ],
                 ),
@@ -167,9 +170,84 @@ class _CirclesScreenState extends State<CirclesScreen>
   PreferredSizeWidget _buildAppBar() {
     return SharedAppBar(
       useRoundedCorners: false,
-      titleText: 'My Circle',
+      isTransparent: true,
+      title: _isSearching
+          ? Container(
+              height: 40,
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: const Color(0xFFF1F5F9),
+                  width: 1.2,
+                ),
+              ),
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: Row(
+                children: [
+                  const Icon(
+                    Iconsax.search_normal_1,
+                    color: Colors.grey,
+                    size: 16,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: TextField(
+                      controller: _searchController,
+                      autofocus: true,
+                      style: const TextStyle(
+                        fontSize: 14,
+                        color: Color(0xFF1E293B),
+                      ),
+                      decoration: const InputDecoration(
+                        hintText: 'Search circles by name or city...',
+                        border: InputBorder.none,
+                        isDense: true,
+                        contentPadding: EdgeInsets.symmetric(vertical: 8),
+                      ),
+                      onChanged: (val) {
+                        setState(() {});
+                      },
+                    ),
+                  ),
+                  GestureDetector(
+                    onTap: () {
+                      setState(() {
+                        _searchController.clear();
+                        _isSearching = false;
+                      });
+                      context.read<CirclesBloc>().add(
+                        const SearchCirclesEvent(''),
+                      );
+                    },
+                    child: const Icon(
+                      Icons.close,
+                      color: Colors.grey,
+                      size: 18,
+                    ),
+                  ),
+                ],
+              ),
+            )
+          : const Text('My Circle'),
       canShowBack: !widget.isNestedTab,
       automaticallyImplyLeading: !widget.isNestedTab,
+      actions: _isSearching
+          ? null
+          : [
+              IconButton(
+                icon: const Icon(
+                  Iconsax.search_normal_1,
+                  color: Color(0xFF64748B),
+                  size: 20,
+                ),
+                onPressed: () {
+                  setState(() {
+                    _isSearching = true;
+                  });
+                },
+              ),
+            ],
     );
   }
 
@@ -227,7 +305,9 @@ class _CirclesScreenState extends State<CirclesScreen>
     }
 
     return ListView.builder(
-      padding: EdgeInsets.symmetric(vertical: verticalPadding),
+      padding: EdgeInsets.symmetric(vertical: verticalPadding).copyWith(
+        bottom: verticalPadding + scaleFor(100),
+      ),
       itemCount: state.filteredCircles.length,
       itemBuilder: (context, index) {
         final circle = state.filteredCircles[index];
@@ -285,5 +365,206 @@ class _CirclesScreenState extends State<CirclesScreen>
         ),
       ),
     );
+  }
+
+  Widget _buildJoinCircleTab(
+    double Function(double) scaleFor,
+    double horizontalPadding,
+    double verticalPadding,
+  ) {
+    return BlocBuilder<CirclesBloc, CirclesState>(
+      builder: (context, state) {
+        if (state is CirclesLoading) {
+          return _buildShimmerLoader(scaleFor, horizontalPadding);
+        } else if (state is CirclesSuccess) {
+          final query = _searchController.text.trim().toLowerCase();
+          final List<CircleEntity> circlesToJoin = state.allCircles.where((circle) {
+            // 1. Filter out already joined circles
+            final isJoinedEffective = circle.isJoined || state.joinRequests.any((r) {
+              if (r.circleId != circle.id) return false;
+              final p = r.paymentStatus.toLowerCase();
+              return p == 'paid' || p == 'success' || p == 'completed';
+            });
+            if (isJoinedEffective) return false;
+
+            // 2. Filter by search query
+            if (query.isNotEmpty) {
+              final matchesName = circle.name.toLowerCase().contains(query);
+              final matchesCity = circle.cityName.toLowerCase().contains(query);
+              final matchesTagline = circle.tagline.toLowerCase().contains(query);
+              return matchesName || matchesCity || matchesTagline;
+            }
+            return true;
+          }).toList();
+
+          if (circlesToJoin.isEmpty) {
+            return Center(
+              child: Text(
+                'No circles available to join',
+                style: AppTypography.bodyMedium.copyWith(color: AppColor.textSecondary),
+              ),
+            );
+          }
+
+          return RefreshIndicator(
+            onRefresh: () async {
+              context.read<CirclesBloc>().add(
+                const FetchCirclesDataEvent(silent: true),
+              );
+            },
+            child: ListView.builder(
+              padding: EdgeInsets.symmetric(vertical: verticalPadding).copyWith(
+                bottom: verticalPadding + scaleFor(100),
+              ),
+              itemCount: circlesToJoin.length,
+              itemBuilder: (context, index) {
+                final circle = circlesToJoin[index];
+                final isPending = state.joinRequests.any(
+                  (r) =>
+                      r.circleId == circle.id &&
+                      r.status.toLowerCase().startsWith('pending'),
+                );
+
+                return Container(
+                  margin: EdgeInsets.symmetric(
+                    horizontal: horizontalPadding,
+                    vertical: scaleFor(6),
+                  ),
+                  padding: EdgeInsets.all(scaleFor(16)),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(16),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.04),
+                        blurRadius: 10,
+                        offset: const Offset(0, 2),
+                      ),
+                    ],
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              circle.name,
+                              style: AppTypography.title.bold.copyWith(
+                                color: AppColor.textHeading,
+                                fontSize: scaleFor(15),
+                              ),
+                              maxLines: 3,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            if (circle.cityName.isNotEmpty || circle.tagline.isNotEmpty) ...[
+                              SizedBox(height: scaleFor(4)),
+                              Text(
+                                circle.cityName.isNotEmpty ? circle.cityName : circle.tagline,
+                                style: AppTypography.bodySmall.copyWith(
+                                  color: AppColor.textSecondary,
+                                  fontSize: scaleFor(12),
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                      SizedBox(width: scaleFor(12)),
+                      if (isPending)
+                        Container(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: scaleFor(12),
+                            vertical: scaleFor(6),
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColor.warning.withValues(alpha: 0.1),
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: Text(
+                            'Pending',
+                            style: AppTypography.labelSmall.copyWith(
+                              color: AppColor.warning,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        )
+                      else
+                        ElevatedButton(
+                          onPressed: () => _triggerJoinFlow(context, circle),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppColor.primary,
+                            foregroundColor: Colors.white,
+                            elevation: 0,
+                            padding: EdgeInsets.symmetric(
+                              horizontal: scaleFor(16),
+                              vertical: scaleFor(8),
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                          ),
+                          child: Text(
+                            'Join',
+                            style: AppTypography.button.copyWith(
+                              fontSize: scaleFor(12),
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                );
+              },
+            ),
+          );
+        } else if (state is CirclesError) {
+          return Center(child: Text(state.message));
+        }
+        return const SizedBox.shrink();
+      },
+    );
+  }
+
+  Future<void> _triggerJoinFlow(BuildContext context, CircleEntity circle) async {
+    await AccessControlService.refreshFromServerIfPossible();
+    if (AccessControlService.isFreePeer) {
+      if (context.mounted) {
+        await showSubscriptionBottomSheet(context);
+      }
+      return;
+    }
+    if (!context.mounted) return;
+    final defaultCat = circle.categories.isNotEmpty ? circle.categories.first : null;
+    final result = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => BlocProvider(
+        create: (dialogContext) =>
+            CircleJoinBloc(CircleJoinRepositoryImpl(ApiService()))..add(
+              FetchCategoriesEvent(
+                circle.id,
+                defaultSectorName: defaultCat != null
+                    ? (defaultCat['category_name'] ?? defaultCat['name'])?.toString()
+                    : null,
+                defaultSectorId: defaultCat != null
+                    ? int.tryParse(defaultCat['id']?.toString() ?? '')
+                    : null,
+              ),
+            ),
+        child: CircleJoinDialog(circleId: circle.id),
+      ),
+    );
+
+    if (result == true) {
+      if (context.mounted) {
+        context.read<CirclesBloc>().add(const FetchCirclesDataEvent(silent: true));
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Circle join request submitted successfully.'),
+          ),
+        );
+      }
+    }
   }
 }

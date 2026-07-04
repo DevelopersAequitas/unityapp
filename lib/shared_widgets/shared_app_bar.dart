@@ -68,9 +68,7 @@ class SharedAppBar extends StatelessWidget implements PreferredSizeWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bgColor = isTransparent
-        ? Colors.transparent
-        : (backgroundColor ?? AppColor.background);
+    final bgColor = backgroundColor ?? Colors.white;
     final contentColor = iconColor ?? AppColor.textPrimary;
     final defaultTitleStyle =
         titleStyle ?? AppTypography.appBarTitle.withColor(contentColor);

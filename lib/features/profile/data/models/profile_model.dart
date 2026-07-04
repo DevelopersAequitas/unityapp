@@ -82,6 +82,7 @@ class ProfileModel extends ProfileEntity {
     super.achievements = const [],
     super.connectionsCount = 0,
     super.followersCount = 0,
+    super.followingCount = 0,
     super.meetingsDoneCount = 0,
     super.connectionStatus,
     super.email,
@@ -91,6 +92,7 @@ class ProfileModel extends ProfileEntity {
     super.media = const [],
     super.coinsBalance = 0,
     super.lifeImpactedCount = 0,
+    super.creativesCount = 0,
     super.category,
   });
 
@@ -451,17 +453,22 @@ class ProfileModel extends ProfileEntity {
       goals: goals,
       achievements: achievements,
       isFollowing: profileData['is_following'] ?? false,
-      connectionsCount: profileData['connections_count'] is int
-          ? profileData['connections_count']
-          : (int.tryParse(
-                  profileData['connections_count']?.toString() ?? '0',
-                ) ??
-                (profileData['connections'] is int
-                    ? profileData['connections']
-                    : 0)),
+      connectionsCount: profileData['connection_count'] is int
+          ? profileData['connection_count']
+          : (profileData['connections_count'] is int
+              ? profileData['connections_count']
+              : (int.tryParse(profileData['connection_count']?.toString() ?? '') ??
+                 int.tryParse(profileData['connections_count']?.toString() ?? '') ??
+                 (profileData['connections'] is int
+                     ? profileData['connections']
+                     : 0))),
       followersCount: profileData['followers_count'] is int
           ? profileData['followers_count']
           : (int.tryParse(profileData['followers_count']?.toString() ?? '0') ??
+                0),
+      followingCount: profileData['following_count'] is int
+          ? profileData['following_count']
+          : (int.tryParse(profileData['following_count']?.toString() ?? '0') ??
                 0),
       meetingsDoneCount: profileData['meetings_done_count'] is int
           ? profileData['meetings_done_count']
@@ -479,6 +486,13 @@ class ProfileModel extends ProfileEntity {
                   profileData['life_impacted_count']?.toString() ?? '0',
                 ) ??
                 0),
+      creativesCount: profileData['creatives_count'] is int
+          ? profileData['creatives_count']
+          : (profileData['creative_count'] is int
+              ? profileData['creative_count']
+              : (int.tryParse(profileData['creatives_count']?.toString() ?? '') ??
+                 int.tryParse(profileData['creative_count']?.toString() ?? '') ??
+                 0)),
       connectionStatus:
           profileData['connection_status']?.toString() ??
           profileData['connectionStatus']?.toString(),

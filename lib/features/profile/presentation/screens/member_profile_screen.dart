@@ -170,14 +170,7 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
 
             return Container(
               decoration: const BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [
-                    Color(0xFFDDE4FF), // More pronounced light indigo
-                    Color(0xFFFFF1F1), // More pronounced light rose
-                  ],
-                ),
+                gradient: AppColor.screenGradient,
               ),
               child: Scaffold(
                 backgroundColor: Colors.transparent,
@@ -268,7 +261,7 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
           children: [
             MemberProfileHeader(
               member: member,
-              postsCount: mediaPosts.length,
+              postsCount: member.creativesCount > 0 ? member.creativesCount : mediaPosts.length,
               isConnecting: state.isConnecting,
               isActionLoading: state.isActionLoading,
               networkConnections: [
