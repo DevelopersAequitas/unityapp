@@ -239,14 +239,7 @@ class HomeScreen extends StatelessWidget {
 
                 return Container(
                   decoration: const BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [
-                        Color(0xFFDDE4FF), // More pronounced light indigo
-                        Color(0xFFFFF1F1), // More pronounced light rose
-                      ],
-                    ),
+                    gradient: AppColor.screenGradient,
                   ),
                   child: Scaffold(
                     backgroundColor: Colors.transparent,

@@ -141,56 +141,12 @@ class MemberProfileHeader extends StatelessWidget {
                       offset: Offset(0, -scaleFor(42)),
                       child: GestureDetector(
                         onTap: onAvatarTap,
-                        child: Stack(
-                          clipBehavior: Clip.none,
-                          children: [
-                            Container(
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                border: Border.all(
-                                  color: Colors.white,
-                                  width: scaleFor(4),
-                                ),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: Colors.black.withValues(alpha: 0.16),
-                                    blurRadius: 16,
-                                    offset: const Offset(0, 6),
-                                  ),
-                                ],
-                              ),
-                              child: UserStatusAvatar(
-                                userId: member.id,
-                                avatarUrl: member.avatar,
-                                userName: member.fullName,
-                                size: avatarRadius * 2,
-                                showRank: false,
-                              ),
-                            ),
-                            // Verification Badge overlay
-                            if (member.badges > 0)
-                              Positioned(
-                                right: scaleFor(1),
-                                bottom: scaleFor(1),
-                                child: Container(
-                                  width: scaleFor(25),
-                                  height: scaleFor(25),
-                                  decoration: BoxDecoration(
-                                    color: AppColor.primary,
-                                    shape: BoxShape.circle,
-                                    border: Border.all(
-                                      color: Colors.white,
-                                      width: scaleFor(3),
-                                    ),
-                                  ),
-                                  child: Icon(
-                                    Icons.check,
-                                    color: Colors.white,
-                                    size: scaleFor(12),
-                                  ),
-                                ),
-                              ),
-                          ],
+                        child: UserStatusAvatar(
+                          userId: member.id,
+                          avatarUrl: member.avatar,
+                          userName: member.fullName,
+                          size: avatarRadius * 2,
+                          showRank: false,
                         ),
                       ),
                     ),
@@ -213,24 +169,16 @@ class MemberProfileHeader extends StatelessWidget {
                         children: [
                           Flexible(
                             child: Text(
-                              member.fullName,
+                              member.fullName.toUpperCase(),
                               style: AppTypography.headingLarge.copyWith(
                                 fontSize: scaleFor(21),
-                                fontWeight: FontWeight.w800,
+                                fontWeight: FontWeight.w500,
                                 height: 1.12,
                               ),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                             ),
                           ),
-                          if (member.badges > 0) ...[
-                            SizedBox(width: scaleFor(6)),
-                            Icon(
-                              Icons.verified,
-                              color: AppColor.primary,
-                              size: scaleFor(19),
-                            ),
-                          ],
                         ],
                       ),
                       if (member.designation != null &&
