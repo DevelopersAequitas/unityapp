@@ -412,7 +412,6 @@ class _LeadershipChatContentState extends State<_LeadershipChatContent> {
               content: dbMessage.messageText,
               time: '${dbMessage.createdAt.hour.toString().padLeft(2, '0')}:${dbMessage.createdAt.minute.toString().padLeft(2, '0')}',
               isMine: dbMessage.isMine,
-              isLeadership: true,
               senderId: dbMessage.senderId,
               senderName: dbMessage.senderName,
               senderAvatar: dbMessage.senderProfilePhoto,
