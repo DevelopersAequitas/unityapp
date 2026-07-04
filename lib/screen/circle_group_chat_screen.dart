@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:image_picker/image_picker.dart';
@@ -48,12 +49,19 @@ class _CircleGroupChatContent extends StatefulWidget {
 class _CircleGroupChatContentState extends State<_CircleGroupChatContent> {
   final ImagePicker _imagePicker = ImagePicker();
   final CircleChatService _chatService = CircleChatService();
+  final MutableChatController _chatController = MutableChatController();
   String _currentUserId = '';
 
   @override
   void initState() {
     super.initState();
     _loadCurrentUserId();
+  }
+
+  @override
+  void dispose() {
+    _chatController.dispose();
+    super.dispose();
   }
 
   Future<void> _loadCurrentUserId() async {
@@ -388,6 +396,13 @@ class _CircleGroupChatContentState extends State<_CircleGroupChatContent> {
           .toList();
       final reversedMessages = mappedMessages.reversed.toList();
 
+      // Keep messages in sync with stable controller if length differs
+      if (_chatController.messages.length != reversedMessages.length) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          _chatController.setMessages(reversedMessages);
+        });
+      }
+
       return Chat(
         key: ValueKey('circle_chat_${widget.circle.id}'),
         currentUserId: currentUserId,
@@ -404,7 +419,7 @@ class _CircleGroupChatContentState extends State<_CircleGroupChatContent> {
             imageSource: sender.profilePhotoUrl,
           );
         },
-        chatController: InMemoryChatController(messages: reversedMessages),
+        chatController: _chatController,
         onMessageSend: (text) {
           context.read<CircleChatBloc>().add(
             SendCircleMessageEvent(
@@ -542,5 +557,30 @@ class _AppBarTitle extends StatelessWidget {
         ),
       ],
     );
+  }
+}
+
+class MutableChatController extends InMemoryChatController {
+  MutableChatController({super.messages});
+
+  @override
+  Future<void> setMessages(List<Message> messages, {bool animated = true}) async {
+    final newIds = messages.map((m) => m.id).toSet();
+    final toRemove = this.messages.where((m) => !newIds.contains(m.id)).toList();
+    for (final msg in toRemove) {
+      await removeMessage(msg);
+    }
+
+    final currentIds = this.messages.map((m) => m.id).toSet();
+    final toInsert = messages.where((m) => !currentIds.contains(m.id)).toList();
+    if (toInsert.isNotEmpty) {
+      if (this.messages.isEmpty) {
+        await insertAllMessages(toInsert);
+      } else {
+        for (final msg in toInsert) {
+          await insertMessage(msg);
+        }
+      }
+    }
   }
 }
