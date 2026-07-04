@@ -5,6 +5,7 @@ import 'package:unity/utils/media_url_utils.dart';
 import 'package:unity/widgets/schedule_meeting_dialog.dart';
 import 'package:unity/screen/chat_screen.dart';
 import 'package:unity/services/chat_service.dart';
+import 'package:unity/models/chat_models.dart';
 
 class PeerDetailsTile extends StatefulWidget {
   final dynamic member;
@@ -352,7 +353,28 @@ class _PeerDetailsTileState extends State<PeerDetailsTile> {
           widget.onMessageTap ??
           () async {
             try {
-              final chat = await ChatService().createOrGetChatWithUser(peerId);
+              var chat = await ChatService().createOrGetChatWithUser(peerId);
+              final peerName = _getProp(m, 'displayName') ?? '';
+              final peerAvatarUrl = _getProp(m, 'profilePhotoUrl');
+              if (chat.otherUser != null &&
+                  (chat.otherUser!.profilePhotoUrl == null ||
+                      chat.otherUser!.profilePhotoUrl!.isEmpty) &&
+                  (peerAvatarUrl != null && peerAvatarUrl.isNotEmpty)) {
+                chat = chat.copyWith(
+                  otherUser: chat.otherUser!.copyWith(
+                    profilePhotoUrl: peerAvatarUrl,
+                    displayName: peerName,
+                  ),
+                );
+              } else if (chat.otherUser == null) {
+                chat = chat.copyWith(
+                  otherUser: ChatUser(
+                    id: peerId,
+                    displayName: peerName,
+                    profilePhotoUrl: peerAvatarUrl,
+                  ),
+                );
+              }
               if (context.mounted) {
                 Navigator.push(
                   context,

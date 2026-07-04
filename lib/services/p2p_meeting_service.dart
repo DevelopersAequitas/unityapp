@@ -18,7 +18,7 @@ class P2PMeetingService {
         '/p2p-meeting-requests',
         body: {
           'to_user_id': inviteeId,
-          'scheduled_at': scheduledAt.toIso8601String(),
+          'scheduled_at': scheduledAt.toUtc().toIso8601String(),
           'place': place,
           'message': message,
         },

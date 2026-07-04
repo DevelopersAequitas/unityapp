@@ -55,7 +55,7 @@ class MeetingRepositoryImpl implements MeetingRepository {
   ) {
     return remoteDataSource.rescheduleMeeting(
       id,
-      newScheduledAt.toIso8601String(),
+      newScheduledAt.toUtc().toIso8601String(),
       newPlace,
       reason,
     );
@@ -75,7 +75,7 @@ class MeetingRepositoryImpl implements MeetingRepository {
   }) {
     return remoteDataSource.createMeeting(
       requesteeId: requesteeId,
-      scheduledAt: scheduledAt.toIso8601String(),
+      scheduledAt: scheduledAt.toUtc().toIso8601String(),
       place: place,
       message: message,
     );

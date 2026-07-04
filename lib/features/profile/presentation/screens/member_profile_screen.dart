@@ -15,6 +15,7 @@ import 'package:unity/features/profile/presentation/bloc/profile_bloc.dart';
 import 'package:unity/features/profile/presentation/bloc/profile_event.dart';
 import 'package:unity/features/profile/presentation/bloc/profile_state.dart';
 import 'package:unity/features/profile/presentation/widgets/member_profile_header.dart';
+import 'package:unity/features/profile/presentation/widgets/profile_connection_buttons.dart';
 import 'package:unity/features/profile/presentation/widgets/member_profile_about_section.dart';
 import 'package:unity/features/profile/presentation/widgets/member_profile_contact_section.dart';
 import 'package:unity/features/profile/presentation/widgets/member_profile_intro_video.dart';
@@ -306,6 +307,18 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
               onFollow: () => _handleFollowAction(context, member),
               onMessage: () => _handleMessage(context, member),
             ),
+            if (!member.isOwnProfile) ...[
+              Padding(
+                padding: EdgeInsets.symmetric(
+                  horizontal: scaleFor(16),
+                  vertical: scaleFor(8),
+                ),
+                child: ProfileConnectionButtons(
+                  profile: member,
+                  scaleFor: scaleFor,
+                ),
+              ),
+            ],
 
             // Intro Video (if exists)
             MemberProfileIntroVideo(member: member, scaleFor: scaleFor),
