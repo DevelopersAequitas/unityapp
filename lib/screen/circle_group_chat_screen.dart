@@ -389,9 +389,7 @@ class _CircleGroupChatContentState extends State<_CircleGroupChatContent> {
       final reversedMessages = mappedMessages.reversed.toList();
 
       return Chat(
-        key: ValueKey(state.messages.isEmpty
-            ? 'empty'
-            : '${state.messages.first.id}_${state.messages.first.updatedAt.millisecondsSinceEpoch}_${state.messages.length}'),
+        key: ValueKey('circle_chat_${widget.circle.id}'),
         currentUserId: currentUserId,
         resolveUser: (userId) async {
           final sender = state.messages

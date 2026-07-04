@@ -1,4 +1,5 @@
 import 'package:intl/intl.dart';
+import 'package:unity/utils/date_time_utils.dart';
 
 class CircleChatSender {
   final String id;
@@ -85,8 +86,8 @@ class CircleChatMessage {
       isMine: json['is_mine'] == true || json['is_me'] == true || json['me'] == true,
       readCount: json['read_count'] is int ? json['read_count'] : int.tryParse(json['read_count']?.toString() ?? '0') ?? 0,
       isReadByMe: json['is_read_by_me'] == true,
-      createdAt: DateTime.tryParse(json['created_at']?.toString() ?? '') ?? DateTime.now(),
-      updatedAt: DateTime.tryParse(json['updated_at']?.toString() ?? '') ?? DateTime.now(),
+      createdAt: DateTimeUtils.parseUtcToLocal(json['created_at']?.toString()),
+      updatedAt: DateTimeUtils.parseUtcToLocal(json['updated_at']?.toString()),
     );
   }
 

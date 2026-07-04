@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:unity/utils/date_time_utils.dart';
 import 'package:unity/features/meetings/presentation/screens/meeting_schedule_screen.dart';
 import 'package:unity/features/notifications/domain/entities/notification_item.dart';
 import 'package:unity/theme/color/app_color.dart';
@@ -284,7 +285,7 @@ class _NotificationScreenState extends State<NotificationScreen> {
   String _formatHeaderDate(String? iso) {
     if (iso == null || iso.trim().isEmpty) return 'Recent';
     try {
-      final dt = DateTime.parse(iso).toLocal();
+      final dt = DateTimeUtils.parseUtcToLocal(iso);
       return DateFormat('dd-MMM-yyyy').format(dt);
     } catch (_) {
       return 'Recent';

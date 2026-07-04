@@ -355,9 +355,7 @@ class _LeadershipChatContentState extends State<_LeadershipChatContent> {
       final reversedMessages = mappedMessages.reversed.toList();
 
       return Chat(
-        key: ValueKey(state.messages.isEmpty
-            ? 'empty'
-            : '${state.messages.first.id}_${state.messages.length}'),
+        key: ValueKey('leadership_chat_${widget.circle.id}'),
         currentUserId: currentUserId,
         resolveUser: (userId) async {
           final msg = state.messages.firstWhere((m) => m.senderId == userId, orElse: () => state.messages.first);

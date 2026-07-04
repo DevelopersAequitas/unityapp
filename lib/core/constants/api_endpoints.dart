@@ -22,6 +22,8 @@ class ApiEndpoints {
   static String markNotificationRead(String id) => '/notifications/$id/read';
   static const String markAllNotificationsRead = '/notifications/read-all';
   static const String clearNotifications = '/notifications/clear';
+  static String clickNotification(String id) => '/notifications/$id/click';
+  static const String notificationPreferences = '/notifications/preferences';
 
   // Follow
   static String followUser(String userId) => '/users/$userId/follow';

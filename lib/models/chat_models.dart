@@ -1,4 +1,5 @@
 import 'package:intl/intl.dart';
+import 'package:unity/utils/date_time_utils.dart';
 
 class ChatUser {
   final String id;
@@ -132,7 +133,7 @@ class ChatMessage {
       senderId: json['sender_id']?.toString() ?? '',
       content: json['content']?.toString() ?? '',
       isRead: json['is_read'] == true || json['is_read']?.toString() == '1',
-      createdAt: DateTime.tryParse(json['created_at']?.toString() ?? '') ?? DateTime.now(),
+      createdAt: DateTimeUtils.parseUtcToLocal(json['created_at']?.toString()),
       sender: json['sender'] != null ? ChatUser.fromJson(json['sender']) : null,
       attachments: attachments,
     );
@@ -174,9 +175,9 @@ class Chat {
       unreadCount: json['unread_count'] is int ? json['unread_count'] : int.tryParse(json['unread_count']?.toString() ?? '0') ?? 0,
       otherUser: json['other_user'] != null ? ChatUser.fromJson(json['other_user']) : null,
       lastMessage: json['last_message'] != null ? ChatMessage.fromJson(json['last_message']) : null,
-      lastMessageAt: DateTime.tryParse(json['last_message_at']?.toString() ?? ''),
-      createdAt: DateTime.tryParse(json['created_at']?.toString() ?? '') ?? DateTime.now(),
-      updatedAt: DateTime.tryParse(json['updated_at']?.toString() ?? '') ?? DateTime.now(),
+      lastMessageAt: DateTimeUtils.parseNullableUtcToLocal(json['last_message_at']?.toString()),
+      createdAt: DateTimeUtils.parseUtcToLocal(json['created_at']?.toString()),
+      updatedAt: DateTimeUtils.parseUtcToLocal(json['updated_at']?.toString()),
     );
   }
 

@@ -1,4 +1,5 @@
 import 'package:unity/utils/media_url_utils.dart';
+import 'package:unity/utils/date_time_utils.dart';
 
 String? _pickNonEmptyString(Map<String, dynamic> m, List<String> keys) {
   for (final k in keys) {
@@ -308,7 +309,7 @@ class PostModel {
     DateTime timestamp;
     try {
       final createdAt = json['created_at']?.toString() ?? '';
-      timestamp = DateTime.parse(createdAt);
+      timestamp = DateTimeUtils.parseUtcToLocal(createdAt);
     } catch (e) {
       timestamp = DateTime.now();
     }
@@ -471,7 +472,7 @@ class CommentModel {
     DateTime timestamp;
     try {
       final createdAt = json['created_at']?.toString() ?? '';
-      timestamp = DateTime.parse(createdAt);
+      timestamp = DateTimeUtils.parseUtcToLocal(createdAt);
     } catch (e) {
       timestamp = DateTime.now();
     }
@@ -559,7 +560,7 @@ class LikeModel {
     DateTime timestamp;
     try {
       final createdAt = json['created_at']?.toString() ?? '';
-      timestamp = DateTime.parse(createdAt);
+      timestamp = DateTimeUtils.parseUtcToLocal(createdAt);
     } catch (e) {
       timestamp = DateTime.now();
     }

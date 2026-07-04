@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:unity/utils/date_time_utils.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import '../../domain/entities/notification_item.dart';
@@ -19,7 +20,7 @@ class NotificationTile extends StatelessWidget {
   String _formatTime(String? iso) {
     if (iso == null || iso.trim().isEmpty) return '';
     try {
-      final dt = DateTime.parse(iso).toLocal();
+      final dt = DateTimeUtils.parseUtcToLocal(iso);
       return DateFormat('hh:mm a').format(dt);
     } catch (_) {
       return '';

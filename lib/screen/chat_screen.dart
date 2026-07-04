@@ -339,9 +339,7 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
                   final mappedMessages = _getMappedMessages(state.messages);
 
                   return Chat(
-                    key: ValueKey(state.messages.isEmpty
-                        ? 'empty'
-                        : '${state.messages.first.id}_${state.messages.length}'),
+                    key: ValueKey('chat_${widget.chat.id}'),
                     currentUserId: _currentUserId,
                     resolveUser: (userId) async {
                       if (userId == widget.chat.otherUser?.id) {
