@@ -14,7 +14,6 @@ class LeadershipChatBloc extends Bloc<LeadershipChatEvent, LeadershipChatState> 
   final GetLeadershipMessages _getMessages;
   final SendLeadershipMessage _sendMessage;
   final DeleteLeadershipMessages _deleteMessages;
-  final GetLeadershipMembership _getMembership;
   final MarkLeadershipMessagesAsRead _markAsRead;
   final VoiceRecordingService _voiceService;
   final LeadershipChatCacheService _cacheService;
@@ -28,14 +27,12 @@ class LeadershipChatBloc extends Bloc<LeadershipChatEvent, LeadershipChatState> 
     required GetLeadershipMessages getMessages,
     required SendLeadershipMessage sendMessage,
     required DeleteLeadershipMessages deleteMessages,
-    required GetLeadershipMembership getMembership,
     required MarkLeadershipMessagesAsRead markAsRead,
     required VoiceRecordingService voiceService,
     required LeadershipChatCacheService cacheService,
   }) : _getMessages = getMessages,
        _sendMessage = sendMessage,
        _deleteMessages = deleteMessages,
-       _getMembership = getMembership,
        _markAsRead = markAsRead,
        _voiceService = voiceService,
        _cacheService = cacheService,
@@ -80,36 +77,19 @@ class LeadershipChatBloc extends Bloc<LeadershipChatEvent, LeadershipChatState> 
     }
 
     try {
-      final membersData = await _getMembership(event.circleId);
-      final currentUser = membersData['current_user'] ?? membersData['user'] ?? membersData['member'] ?? membersData;
-      
-      final bool isLeadershipMember = 
-          currentUser['is_leadership_member'] == true || 
-          currentUser['is_leadership_member']?.toString() == '1' ||
-          currentUser['is_director'] == true ||
-          currentUser['is_director']?.toString() == '1' ||
-          currentUser['is_founder'] == true ||
-          currentUser['is_founder']?.toString() == '1' ||
-          membersData['is_leadership_member'] == true ||
-          membersData['is_leadership_member']?.toString() == '1';
-                                       
-      final bool canSendMessage = 
-          currentUser['can_send_message'] == true || 
-          currentUser['can_send_message']?.toString() == '1' ||
-          currentUser['is_leadership_member'] == true ||
-          currentUser['is_director'] == true ||
-          currentUser['is_founder'] == true ||
-          membersData['can_send_message'] == true ||
-          membersData['can_send_message']?.toString() == '1';
+      _currentUserId ??= await _authStorage.getUserId();
 
-      _currentUserId ??= (currentUser['id'] ?? membersData['id'] ?? membersData['user_id'] ?? await _authStorage.getUserId())?.toString();
-
-      if (!isLeadershipMember) {
-        emit(LeadershipChatNotAuthorized());
-        return;
+      List<LeadershipMessage> freshMessages;
+      try {
+        freshMessages = await _getMessages(event.circleId, page: 1);
+      } catch (e) {
+        final errStr = e.toString().toLowerCase();
+        if (errStr.contains('403') || errStr.contains('forbidden') || errStr.contains('unauthorized') || errStr.contains('401')) {
+          emit(LeadershipChatNotAuthorized());
+          return;
+        }
+        rethrow;
       }
-
-      final freshMessages = await _getMessages(event.circleId, page: 1);
       
       // Patch isMine if we have the current user ID
       final patchedFresh = _currentUserId == null ? freshMessages : freshMessages.map((m) {
@@ -135,8 +115,8 @@ class LeadershipChatBloc extends Bloc<LeadershipChatEvent, LeadershipChatState> 
       emit(LeadershipChatLoaded(
         circleId: event.circleId,
         messages: updatedMessages,
-        isLeadershipMember: isLeadershipMember,
-        canSendMessage: canSendMessage,
+        isLeadershipMember: true,
+        canSendMessage: true,
         currentPage: 1,
         hasReachedMax: freshMessages.length < 20,
         isFetchingMore: false,

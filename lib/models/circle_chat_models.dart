@@ -1,5 +1,6 @@
 import 'package:intl/intl.dart';
 import 'package:unity/utils/date_time_utils.dart';
+import 'package:unity/utils/media_url_utils.dart';
 
 class CircleChatSender {
   final String id;
@@ -26,7 +27,10 @@ class CircleChatSender {
     return CircleChatSender(
       id: json['id']?.toString() ?? '',
       displayName: displayName,
-      profilePhotoUrl: json['profile_photo_url']?.toString(),
+      profilePhotoUrl: MediaUrlUtils.resolveMediaUrl(
+        json['profile_photo_url']?.toString() ??
+            json['profile_photo']?.toString(),
+      ),
       medal: json['medal']?.toString() ?? json['current_medal']?.toString(),
     );
   }

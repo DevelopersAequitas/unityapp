@@ -43,7 +43,6 @@ class LeadershipChatScreen extends StatelessWidget {
         getMessages: GetLeadershipMessages(repository),
         sendMessage: SendLeadershipMessage(repository),
         deleteMessages: DeleteLeadershipMessages(repository),
-        getMembership: GetLeadershipMembership(repository),
         markAsRead: MarkLeadershipMessagesAsRead(repository),
         voiceService: VoiceRecordingService(),
         cacheService: cacheService,
@@ -128,12 +127,23 @@ class _LeadershipChatContentState extends State<_LeadershipChatContent> {
     if (images.isNotEmpty) {
       for (final image in images) {
         if (!mounted) return;
-        context.read<LeadershipChatBloc>().add(SendLeadershipMessageEvent(circleId: widget.circle.id, text: '[Image]'));
-        
+        context.read<LeadershipChatBloc>().add(
+          SendLeadershipMessageEvent(
+            circleId: widget.circle.id,
+            text: '[Image]',
+          ),
+        );
+
         final remote = LeadershipChatRemoteDataSourceImpl(_apiService);
-        await remote.sendMessage(widget.circle.id, '', files: [File(image.path)]);
-        
-        context.read<LeadershipChatBloc>().add(LoadLeadershipMessagesEvent(circleId: widget.circle.id));
+        await remote.sendMessage(
+          widget.circle.id,
+          '',
+          files: [File(image.path)],
+        );
+
+        context.read<LeadershipChatBloc>().add(
+          LoadLeadershipMessagesEvent(circleId: widget.circle.id),
+        );
       }
     }
   }
@@ -142,12 +152,16 @@ class _LeadershipChatContentState extends State<_LeadershipChatContent> {
     final video = await _imagePicker.pickVideo(source: ImageSource.gallery);
     if (video != null) {
       if (!mounted) return;
-      context.read<LeadershipChatBloc>().add(SendLeadershipMessageEvent(circleId: widget.circle.id, text: '[Video]'));
-      
+      context.read<LeadershipChatBloc>().add(
+        SendLeadershipMessageEvent(circleId: widget.circle.id, text: '[Video]'),
+      );
+
       final remote = LeadershipChatRemoteDataSourceImpl(_apiService);
       await remote.sendMessage(widget.circle.id, '', files: [File(video.path)]);
 
-      context.read<LeadershipChatBloc>().add(LoadLeadershipMessagesEvent(circleId: widget.circle.id));
+      context.read<LeadershipChatBloc>().add(
+        LoadLeadershipMessagesEvent(circleId: widget.circle.id),
+      );
     }
   }
 
@@ -155,12 +169,16 @@ class _LeadershipChatContentState extends State<_LeadershipChatContent> {
     final photo = await _imagePicker.pickImage(source: ImageSource.camera);
     if (photo != null) {
       if (!mounted) return;
-      context.read<LeadershipChatBloc>().add(SendLeadershipMessageEvent(circleId: widget.circle.id, text: '[Photo]'));
-      
+      context.read<LeadershipChatBloc>().add(
+        SendLeadershipMessageEvent(circleId: widget.circle.id, text: '[Photo]'),
+      );
+
       final remote = LeadershipChatRemoteDataSourceImpl(_apiService);
       await remote.sendMessage(widget.circle.id, '', files: [File(photo.path)]);
 
-      context.read<LeadershipChatBloc>().add(LoadLeadershipMessagesEvent(circleId: widget.circle.id));
+      context.read<LeadershipChatBloc>().add(
+        LoadLeadershipMessagesEvent(circleId: widget.circle.id),
+      );
     }
   }
 
@@ -209,7 +227,12 @@ class _LeadershipChatContentState extends State<_LeadershipChatContent> {
     );
   }
 
-  Widget _buildOption(IconData icon, String label, Color color, VoidCallback onTap) {
+  Widget _buildOption(
+    IconData icon,
+    String label,
+    Color color,
+    VoidCallback onTap,
+  ) {
     return GestureDetector(
       onTap: onTap,
       child: Column(
@@ -240,11 +263,16 @@ class _LeadershipChatContentState extends State<_LeadershipChatContent> {
             children: [
               ListTile(
                 leading: const Icon(Icons.delete_outline),
-                title: Text('Delete for me (${state.selectedMessageIds.length})'),
+                title: Text(
+                  'Delete for me (${state.selectedMessageIds.length})',
+                ),
                 onTap: () {
                   Navigator.pop(bCtx);
                   context.read<LeadershipChatBloc>().add(
-                    DeleteLeadershipMessagesEvent(state.selectedMessageIds.toList(), forEveryone: false),
+                    DeleteLeadershipMessagesEvent(
+                      state.selectedMessageIds.toList(),
+                      forEveryone: false,
+                    ),
                   );
                 },
               ),
@@ -253,11 +281,17 @@ class _LeadershipChatContentState extends State<_LeadershipChatContent> {
                   .every((m) => m.isMine))
                 ListTile(
                   leading: const Icon(Icons.delete_forever, color: Colors.red),
-                  title: const Text('Delete for everyone', style: TextStyle(color: Colors.red)),
+                  title: const Text(
+                    'Delete for everyone',
+                    style: TextStyle(color: Colors.red),
+                  ),
                   onTap: () {
                     Navigator.pop(bCtx);
                     context.read<LeadershipChatBloc>().add(
-                      DeleteLeadershipMessagesEvent(state.selectedMessageIds.toList(), forEveryone: true),
+                      DeleteLeadershipMessagesEvent(
+                        state.selectedMessageIds.toList(),
+                        forEveryone: true,
+                      ),
                     );
                   },
                 ),
@@ -282,8 +316,11 @@ class _LeadershipChatContentState extends State<_LeadershipChatContent> {
   Widget build(BuildContext context) {
     return BlocBuilder<LeadershipChatBloc, LeadershipChatState>(
       builder: (context, state) {
-        final isSelectionMode = state is LeadershipChatLoaded && state.isSelectionMode;
-        final selectedCount = state is LeadershipChatLoaded ? state.selectedMessageIds.length : 0;
+        final isSelectionMode =
+            state is LeadershipChatLoaded && state.isSelectionMode;
+        final selectedCount = state is LeadershipChatLoaded
+            ? state.selectedMessageIds.length
+            : 0;
 
         return Scaffold(
           backgroundColor: AppColor.chatBackground,
@@ -293,7 +330,9 @@ class _LeadershipChatContentState extends State<_LeadershipChatContent> {
             title: isSelectionMode
                 ? Text(
                     '$selectedCount selected',
-                    style: AppTypography.bodyMedium.semiBold.withColor(AppColor.textPrimary),
+                    style: AppTypography.bodyMedium.semiBold.withColor(
+                      AppColor.textPrimary,
+                    ),
                   )
                 : _AppBarTitle(circle: widget.circle),
             canShowBack: true,
@@ -326,6 +365,47 @@ class _LeadershipChatContentState extends State<_LeadershipChatContent> {
     if (state is LeadershipChatLoading) {
       return const Center(child: CircularProgressIndicator());
     }
+    if (state is LeadershipChatNotAuthorized ||
+        (state is LeadershipChatError && state.message.contains('403'))) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24.0),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: AppColor.secondary.withValues(alpha: 0.1),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  Icons.lock_outline_rounded,
+                  size: 48,
+                  color: AppColor.secondary,
+                ),
+              ),
+              const SizedBox(height: 24),
+              Text(
+                'Leadership Access Only',
+                style: AppTypography.title.semiBold.copyWith(
+                  color: AppColor.textPrimary,
+                ),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 12),
+              Text(
+                'This chat is reserved for Circle Directors, Founders, and Leadership Members.',
+                style: AppTypography.bodyMedium.copyWith(
+                  color: AppColor.textSecondary,
+                ),
+                textAlign: TextAlign.center,
+              ),
+            ],
+          ),
+        ),
+      );
+    }
     if (state is LeadershipChatError) {
       return Center(
         child: Column(
@@ -345,21 +425,30 @@ class _LeadershipChatContentState extends State<_LeadershipChatContent> {
     if (state is LeadershipChatLoaded) {
       final currentUserId = _currentUserId.isNotEmpty
           ? _currentUserId
-          : state.messages.firstWhere((m) => m.isMine, orElse: () => LeadershipMessage(
-              id: '',
-              circleId: '',
-              messageType: '',
-              messageText: '',
-              senderId: '',
-              senderName: '',
-              isMine: true,
-              createdAt: DateTime.now(),
-            ) as dynamic).senderId;
+          : state.messages
+                .firstWhere(
+                  (m) => m.isMine,
+                  orElse: () =>
+                      LeadershipMessage(
+                            id: '',
+                            circleId: '',
+                            messageType: '',
+                            messageText: '',
+                            senderId: '',
+                            senderName: '',
+                            isMine: true,
+                            createdAt: DateTime.now(),
+                          )
+                          as dynamic,
+                )
+                .senderId;
 
       final sortedDbMessages = List<LeadershipMessage>.from(state.messages)
         ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
 
-      final mappedMessages = sortedDbMessages.map(_mapToChatTypesMessage).toList();
+      final mappedMessages = sortedDbMessages
+          .map(_mapToChatTypesMessage)
+          .toList();
       final reversedMessages = mappedMessages.reversed.toList();
 
       // Keep messages in sync with stable controller if length differs
@@ -373,7 +462,10 @@ class _LeadershipChatContentState extends State<_LeadershipChatContent> {
         key: ValueKey('leadership_chat_${widget.circle.id}'),
         currentUserId: currentUserId,
         resolveUser: (userId) async {
-          final msg = state.messages.firstWhere((m) => m.senderId == userId, orElse: () => state.messages.first);
+          final msg = state.messages.firstWhere(
+            (m) => m.senderId == userId,
+            orElse: () => state.messages.first,
+          );
           return User(
             id: userId,
             name: msg.senderName,
@@ -382,57 +474,92 @@ class _LeadershipChatContentState extends State<_LeadershipChatContent> {
         },
         chatController: _chatController,
         onMessageSend: (text) {
-          context.read<LeadershipChatBloc>().add(SendLeadershipMessageEvent(circleId: widget.circle.id, text: text));
+          context.read<LeadershipChatBloc>().add(
+            SendLeadershipMessageEvent(circleId: widget.circle.id, text: text),
+          );
         },
         onAttachmentTap: state.canSendMessage ? _showAttachmentOptions : null,
         theme: ChatTheme.light(),
         builders: Builders(
-          chatMessageBuilder: (context, message, index, animation, child, {isRemoved, required isSentByMe, groupStatus}) {
-            final LeadershipMessage? dbMessage = message.metadata?['dbMessage'] as LeadershipMessage?;
-            if (dbMessage == null) return child;
+          chatMessageBuilder:
+              (
+                context,
+                message,
+                index,
+                animation,
+                child, {
+                isRemoved,
+                required isSentByMe,
+                groupStatus,
+              }) {
+                final LeadershipMessage? dbMessage =
+                    message.metadata?['dbMessage'] as LeadershipMessage?;
+                if (dbMessage == null) return child;
 
-            final List<UnifiedAttachment> unifiedAttachments = [];
-            if (dbMessage.attachment != null && dbMessage.attachment!.isNotEmpty) {
-              ChatAttachmentType attachmentType = ChatAttachmentType.file;
-              final lowerAttr = dbMessage.attachment!.toLowerCase();
-              if (dbMessage.messageType == 'image' || ['jpg', 'jpeg', 'png', 'gif', 'webp'].any((e) => lowerAttr.contains('.$e'))) {
-                attachmentType = ChatAttachmentType.image;
-              } else if (dbMessage.messageType == 'video' || ['mp4', 'mov', 'avi'].any((e) => lowerAttr.contains('.$e'))) {
-                attachmentType = ChatAttachmentType.video;
-              }
-              unifiedAttachments.add(UnifiedAttachment(
-                url: dbMessage.attachment!,
-                name: dbMessage.attachment!.split('/').last,
-                type: attachmentType,
-              ));
-            }
-
-            return UnifiedChatBubble(
-              id: dbMessage.id,
-              content: dbMessage.messageText,
-              time: '${dbMessage.createdAt.hour.toString().padLeft(2, '0')}:${dbMessage.createdAt.minute.toString().padLeft(2, '0')}',
-              isMine: dbMessage.isMine,
-              senderId: dbMessage.senderId,
-              senderName: dbMessage.senderName,
-              senderAvatar: dbMessage.senderProfilePhoto,
-              attachments: unifiedAttachments,
-              isSelectionMode: state.isSelectionMode,
-              isSelected: state.selectedMessageIds.contains(dbMessage.id),
-              onLongPress: () {
-                context.read<LeadershipChatBloc>().add(LeadershipSelectionModeToggled(dbMessage.id));
-              },
-              onTap: () {
-                if (state.isSelectionMode) {
-                  context.read<LeadershipChatBloc>().add(LeadershipMessageSelected(dbMessage.id));
+                final List<UnifiedAttachment> unifiedAttachments = [];
+                if (dbMessage.attachment != null &&
+                    dbMessage.attachment!.isNotEmpty) {
+                  ChatAttachmentType attachmentType = ChatAttachmentType.file;
+                  final lowerAttr = dbMessage.attachment!.toLowerCase();
+                  if (dbMessage.messageType == 'image' ||
+                      [
+                        'jpg',
+                        'jpeg',
+                        'png',
+                        'gif',
+                        'webp',
+                      ].any((e) => lowerAttr.contains('.$e'))) {
+                    attachmentType = ChatAttachmentType.image;
+                  } else if (dbMessage.messageType == 'video' ||
+                      [
+                        'mp4',
+                        'mov',
+                        'avi',
+                      ].any((e) => lowerAttr.contains('.$e'))) {
+                    attachmentType = ChatAttachmentType.video;
+                  }
+                  unifiedAttachments.add(
+                    UnifiedAttachment(
+                      url: dbMessage.attachment!,
+                      name: dbMessage.attachment!.split('/').last,
+                      type: attachmentType,
+                    ),
+                  );
                 }
+
+                return UnifiedChatBubble(
+                  id: dbMessage.id,
+                  content: dbMessage.messageText,
+                  time:
+                      '${dbMessage.createdAt.hour.toString().padLeft(2, '0')}:${dbMessage.createdAt.minute.toString().padLeft(2, '0')}',
+                  isMine: dbMessage.isMine,
+                  senderId: dbMessage.senderId,
+                  senderName: dbMessage.senderName,
+                  senderAvatar: dbMessage.senderProfilePhoto,
+                  attachments: unifiedAttachments,
+                  isSelectionMode: state.isSelectionMode,
+                  isSelected: state.selectedMessageIds.contains(dbMessage.id),
+                  onLongPress: () {
+                    context.read<LeadershipChatBloc>().add(
+                      LeadershipSelectionModeToggled(dbMessage.id),
+                    );
+                  },
+                  onTap: () {
+                    if (state.isSelectionMode) {
+                      context.read<LeadershipChatBloc>().add(
+                        LeadershipMessageSelected(dbMessage.id),
+                      );
+                    }
+                  },
+                  onSelectionTap: () {
+                    context.read<LeadershipChatBloc>().add(
+                      LeadershipMessageSelected(dbMessage.id),
+                    );
+                  },
+                  onShowFullScreenImage: _onShowFullScreenImage,
+                  onPlayVideo: _onPlayVideo,
+                );
               },
-              onSelectionTap: () {
-                context.read<LeadershipChatBloc>().add(LeadershipMessageSelected(dbMessage.id));
-              },
-              onShowFullScreenImage: _onShowFullScreenImage,
-              onPlayVideo: _onPlayVideo,
-            );
-          },
         ),
       );
     }
@@ -468,10 +595,15 @@ class _AppBarTitle extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(circle.name + ' (Leaders)', style: AppTypography.bodyMedium.semiBold),
+              Text(
+                circle.name + ' (Leaders)',
+                style: AppTypography.bodyMedium.semiBold,
+              ),
               Text(
                 circle.tagline,
-                style: AppTypography.captionSmall.withColor(AppColor.textSecondary),
+                style: AppTypography.captionSmall.withColor(
+                  AppColor.textSecondary,
+                ),
               ),
             ],
           ),
@@ -485,9 +617,14 @@ class MutableChatController extends InMemoryChatController {
   MutableChatController({super.messages});
 
   @override
-  Future<void> setMessages(List<Message> messages, {bool animated = true}) async {
+  Future<void> setMessages(
+    List<Message> messages, {
+    bool animated = true,
+  }) async {
     final newIds = messages.map((m) => m.id).toSet();
-    final toRemove = this.messages.where((m) => !newIds.contains(m.id)).toList();
+    final toRemove = this.messages
+        .where((m) => !newIds.contains(m.id))
+        .toList();
     for (final msg in toRemove) {
       await removeMessage(msg);
     }
