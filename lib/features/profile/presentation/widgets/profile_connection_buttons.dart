@@ -8,6 +8,7 @@ import 'package:unity/widgets/subscription_bottom_sheet.dart';
 import 'package:unity/features/profile/presentation/bloc/profile_bloc.dart';
 import 'package:unity/features/profile/presentation/bloc/profile_event.dart';
 import '../../domain/entities/profile_entity.dart';
+import 'package:unity/models/chat_models.dart';
 
 class ProfileConnectionButtons extends StatefulWidget {
   final ProfileEntity profile;
@@ -55,7 +56,35 @@ class _ProfileConnectionButtonsState extends State<ProfileConnectionButtons> {
     setState(() => _isMessaging = true);
     try {
       final chatService = ChatService();
-      final chat = await chatService.createOrGetChatWithUser(widget.profile.id);
+      Chat chat;
+      try {
+        chat = await chatService.createOrGetChatWithUser(widget.profile.id);
+      } catch (_) {
+        await Future.delayed(const Duration(milliseconds: 800));
+        chat = await chatService.createOrGetChatWithUser(widget.profile.id);
+      }
+      // Patch otherUser with known avatar/name if API returned null
+      final peerName = widget.profile.fullName;
+      final peerAvatarUrl = widget.profile.avatar.isNotEmpty ? widget.profile.avatar : null;
+      if (chat.otherUser != null &&
+          (chat.otherUser!.profilePhotoUrl == null ||
+              chat.otherUser!.profilePhotoUrl!.isEmpty) &&
+          (peerAvatarUrl != null && peerAvatarUrl.isNotEmpty)) {
+        chat = chat.copyWith(
+          otherUser: chat.otherUser!.copyWith(
+            profilePhotoUrl: peerAvatarUrl,
+            displayName: peerName,
+          ),
+        );
+      } else if (chat.otherUser == null) {
+        chat = chat.copyWith(
+          otherUser: ChatUser(
+            id: widget.profile.id,
+            displayName: peerName,
+            profilePhotoUrl: peerAvatarUrl,
+          ),
+        );
+      }
       if (context.mounted) {
         Navigator.of(context).push(
           MaterialPageRoute(builder: (context) => ChatScreen(chat: chat)),

@@ -26,6 +26,22 @@ class ChatUser {
     );
   }
 
+  ChatUser copyWith({
+    String? id,
+    String? displayName,
+    String? firstName,
+    String? lastName,
+    String? profilePhotoUrl,
+  }) {
+    return ChatUser(
+      id: id ?? this.id,
+      displayName: displayName ?? this.displayName,
+      firstName: firstName ?? this.firstName,
+      lastName: lastName ?? this.lastName,
+      profilePhotoUrl: profilePhotoUrl ?? this.profilePhotoUrl,
+    );
+  }
+
   Map<String, dynamic> toJson() {
     return {
       'id': id,
@@ -161,6 +177,30 @@ class Chat {
       lastMessageAt: DateTime.tryParse(json['last_message_at']?.toString() ?? ''),
       createdAt: DateTime.tryParse(json['created_at']?.toString() ?? '') ?? DateTime.now(),
       updatedAt: DateTime.tryParse(json['updated_at']?.toString() ?? '') ?? DateTime.now(),
+    );
+  }
+
+  Chat copyWith({
+    String? id,
+    String? user1Id,
+    String? user2Id,
+    int? unreadCount,
+    ChatUser? otherUser,
+    ChatMessage? lastMessage,
+    DateTime? lastMessageAt,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+  }) {
+    return Chat(
+      id: id ?? this.id,
+      user1Id: user1Id ?? this.user1Id,
+      user2Id: user2Id ?? this.user2Id,
+      unreadCount: unreadCount ?? this.unreadCount,
+      otherUser: otherUser ?? this.otherUser,
+      lastMessage: lastMessage ?? this.lastMessage,
+      lastMessageAt: lastMessageAt ?? this.lastMessageAt,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
     );
   }
 
