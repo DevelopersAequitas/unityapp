@@ -74,7 +74,8 @@ class TestimonialDto extends Testimonial {
       }
     }
 
-    if ((otherUserProfilePhotoUrl == null || otherUserProfilePhotoUrl.isEmpty) &&
+    if ((otherUserProfilePhotoUrl == null ||
+            otherUserProfilePhotoUrl.isEmpty) &&
         json.containsKey('other_user') &&
         json['other_user'] is Map) {
       final otherUser = json['other_user'] as Map<String, dynamic>;

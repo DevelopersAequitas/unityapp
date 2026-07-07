@@ -77,7 +77,7 @@ class _MyPeersScreenState extends State<MyPeersScreen> {
       if (mounted) {
         final peersBloc = context.read<PeersBloc>();
         if (peersBloc.state is PeersInitial || peersBloc.state is PeersError) {
-          peersBloc.add(const LoadPeersData(forceRefresh: true));
+          peersBloc.add(const LoadPeersData(forceRefresh: false));
         }
       }
     });

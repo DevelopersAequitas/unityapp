@@ -1,6 +1,11 @@
+import 'package:unity/core/constants/api_endpoints.dart';
+
 class MediaUrlUtils {
   /// Base URL for resolving relative media paths returned by the API.
-  static const String baseUrl = 'https://peersunity.com';
+  static String get baseUrl {
+    final uri = Uri.parse(ApiEndpoints.baseUrl);
+    return '${uri.scheme}://${uri.authority}';
+  }
 
   /// Converts relative media URLs to an absolute URL.
   ///
@@ -13,14 +18,22 @@ class MediaUrlUtils {
     if (raw.isEmpty) return '';
 
     // List of keywords that represent icons/categories rather than actual image paths
-    final keywords = ['project', 'design', 'flame', 'nature', 'book', 'default'];
+    final keywords = [
+      'project',
+      'design',
+      'flame',
+      'nature',
+      'book',
+      'default',
+    ];
     if (keywords.contains(raw.toLowerCase())) {
       return ''; // Return empty so UI can fall back to initials/icons
     }
 
     if (raw.startsWith('http://') || raw.startsWith('https://')) {
-      if (raw.startsWith('http://peersunity.com')) {
-        return raw.replaceFirst('http://', 'https://');
+      if (raw.contains('peersunity.com') &&
+          !raw.contains(Uri.parse(ApiEndpoints.baseUrl).authority)) {
+        return raw.replaceFirst(RegExp(r'https?://peersunity\.com'), baseUrl);
       }
       return raw;
     }

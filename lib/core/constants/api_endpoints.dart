@@ -1,7 +1,9 @@
+import 'app_environment.dart';
+
 class ApiEndpoints {
   ApiEndpoints._();
 
-  static const String baseUrl = 'https://peersunity.com/api/v1';
+  static String get baseUrl => AppEnvironment.baseUrl;
   static const String googleMapsApiKey =
       'AIzaSyA8U8rrNjyb8mESEltLkwXysxUXn6gVPQ4';
 
@@ -15,8 +17,8 @@ class ApiEndpoints {
   static const String circleCategories = '/circle-categories';
   static String subCategories(int id) => '/circle-categories/$id';
   static const String businessCategoriesMain = '/business-categories/main';
-  static String businessCategoriesChildren(dynamic parentId) => '/business-categories/$parentId/children';
-
+  static String businessCategoriesChildren(dynamic parentId) =>
+      '/business-categories/$parentId/children';
 
   // Notifications
   static const String notifications = '/notifications';
@@ -112,7 +114,8 @@ class ApiEndpoints {
   static const String events = '/events';
   static const String eventPopups = '/events/popups';
   static const String allEventsWithLiveStatus = '/events/all-with-live-status';
-  static String registerEvent(String occurrenceId) => '/events/$occurrenceId/register';
+  static String registerEvent(String occurrenceId) =>
+      '/events/$occurrenceId/register';
 
   // Contact Posts
   static const String contactPosts = '/contact-posts';
@@ -120,9 +123,10 @@ class ApiEndpoints {
 
   // Timezone
   static const String updateTimezone = '/profile/timezone';
-  
+
   // Mutual Connections
-  static String mutualConnections(String userId) => '/network/mutual-connections/$userId';
+  static String mutualConnections(String userId) =>
+      '/network/mutual-connections/$userId';
 
   // Ads
   static const String ads = 'https://peersunity.com/api/ads';
@@ -134,5 +138,3 @@ class ApiEndpoints {
   static const String newsletter = '/newsletter/latest';
   static const String activeImpactCycle = '/life-impact/cycles/active';
 }
-
-

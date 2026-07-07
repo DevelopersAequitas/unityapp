@@ -60,6 +60,7 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
   final ChatService _chatService = ChatService();
   final MutableChatController _chatController = MutableChatController();
   int _prevUnreadCount = -1;
+  bool _isUploadingMedia = false;
 
   late String _currentUserId;
 
@@ -145,12 +146,16 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
         if (!mounted) return;
         if (result != null && result['success'] == true) {
           final file = result['file'] as File;
-          bloc.add(MessageSent('[Image]'));
-          await _chatService.sendMessageWithAttachments(
-            widget.chat.id,
-            content: '',
-            files: [file],
-          );
+          setState(() => _isUploadingMedia = true);
+          try {
+            await _chatService.sendMessageWithAttachments(
+              widget.chat.id,
+              content: '',
+              files: [file],
+            );
+          } finally {
+            if (mounted) setState(() => _isUploadingMedia = false);
+          }
           if (!mounted) return;
           bloc.add(ChatStarted(widget.chat.id));
         }
@@ -164,12 +169,16 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
       if (!mounted) return;
       // Capture bloc before async gap
       final bloc = context.read<ChatBloc>();
-      bloc.add(MessageSent('[Video]'));
-      await _chatService.sendMessageWithAttachments(
-        widget.chat.id,
-        content: '',
-        files: [File(video.path)],
-      );
+      setState(() => _isUploadingMedia = true);
+      try {
+        await _chatService.sendMessageWithAttachments(
+          widget.chat.id,
+          content: '',
+          files: [File(video.path)],
+        );
+      } finally {
+        if (mounted) setState(() => _isUploadingMedia = false);
+      }
       if (!mounted) return;
       bloc.add(ChatStarted(widget.chat.id));
     }
@@ -181,12 +190,16 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
       if (!mounted) return;
       // Capture bloc before async gap
       final bloc = context.read<ChatBloc>();
-      bloc.add(MessageSent('[Photo]'));
-      await _chatService.sendMessageWithAttachments(
-        widget.chat.id,
-        content: '',
-        files: [File(photo.path)],
-      );
+      setState(() => _isUploadingMedia = true);
+      try {
+        await _chatService.sendMessageWithAttachments(
+          widget.chat.id,
+          content: '',
+          files: [File(photo.path)],
+        );
+      } finally {
+        if (mounted) setState(() => _isUploadingMedia = false);
+      }
       if (!mounted) return;
       bloc.add(ChatStarted(widget.chat.id));
     }
@@ -358,6 +371,12 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
         ),
         body: Column(
           children: [
+            if (_isUploadingMedia)
+              const LinearProgressIndicator(
+                color: Colors.green,
+                backgroundColor: Colors.transparent,
+                minHeight: 2,
+              ),
             Expanded(
               child: BlocBuilder<ChatBloc, ChatState>(
                 buildWhen: (prev, curr) {

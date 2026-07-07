@@ -5,7 +5,7 @@ import 'package:unity/services/access_control_service.dart';
 import 'package:unity/utils/token_helper.dart';
 
 /// AuthApiService - Handles authentication-related API calls
-/// 
+///
 /// This service provides methods for login and registration.
 /// After successful authentication, tokens are automatically saved to AuthStorage.
 class AuthApiService {
@@ -13,9 +13,9 @@ class AuthApiService {
   final AuthStorage _authStorage = AuthStorage();
 
   /// Registers a new user
-  /// 
+  ///
   /// Sends registration data to the API and saves the token on success.
-  /// 
+  ///
   /// Returns: Map with 'success' boolean and 'message' string
   /// On success, token is automatically saved via AuthStorage
   Future<Map<String, dynamic>> register({
@@ -58,7 +58,7 @@ class AuthApiService {
 
       if (response.statusCode == 200 || response.statusCode == 201) {
         final data = jsonDecode(response.body);
-        
+
         // Extract token from response
         // API response structure: { "data": { "token": { "access_token": "..." } } }
         String? token;
@@ -107,21 +107,12 @@ class AuthApiService {
 
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
-        return {
-          'success': true,
-          'data': data,
-        };
+        return {'success': true, 'data': data};
       } else {
-        return {
-          'success': false,
-          'message': 'Invalid referral code',
-        };
+        return {'success': false, 'message': 'Invalid referral code'};
       }
     } catch (e) {
-      return {
-        'success': false,
-        'message': 'Failed to validate referral code',
-      };
+      return {'success': false, 'message': 'Failed to validate referral code'};
     }
   }
 
@@ -140,10 +131,7 @@ class AuthApiService {
       final trimmedEmail = email?.trim() ?? '';
       final trimmedPhone = phone?.trim() ?? '';
       if (trimmedEmail.isEmpty && trimmedPhone.isEmpty) {
-        return {
-          'success': false,
-          'message': 'Email or phone is required',
-        };
+        return {'success': false, 'message': 'Email or phone is required'};
       }
       if (trimmedEmail.isNotEmpty && trimmedPhone.isNotEmpty) {
         return {
@@ -167,7 +155,7 @@ class AuthApiService {
       // Check if request was successful
       if (response.statusCode == 200 || response.statusCode == 201) {
         final data = jsonDecode(response.body);
-        
+
         return {
           'success': true,
           'data': data,
@@ -178,25 +166,20 @@ class AuthApiService {
         final errorMessage = _apiService.extractErrorMessage(response);
         // Check if error is related to OTP
         String finalErrorMessage = errorMessage;
-        if (errorMessage.toLowerCase().contains('otp') || 
+        if (errorMessage.toLowerCase().contains('otp') ||
             errorMessage.toLowerCase().contains('incorrect')) {
           finalErrorMessage = 'The entered OTP is incorrect. Please try again';
         }
-        return {
-          'success': false,
-          'message': finalErrorMessage,
-        };
+        return {'success': false, 'message': finalErrorMessage};
       }
     } catch (e) {
       // Handle network or parsing errors
       String message = 'Network error. Please check your connection.';
-      if (e.toString().contains('timeout') || e.toString().contains('timed out')) {
+      if (e.toString().contains('timeout') ||
+          e.toString().contains('timed out')) {
         message = 'Request timed out. Please check your network and try again.';
       }
-      return {
-        'success': false,
-        'message': message,
-      };
+      return {'success': false, 'message': message};
     }
   }
 
@@ -207,10 +190,10 @@ class AuthApiService {
   /// one of `email` or `phone` to match how OTP was requested.
   ///
   /// Sends OTP verification to the API and saves the token on success.
-  /// 
+  ///
   /// Demo/Test Mode:
   /// - For email: usera125@gmail.com, bypasses API call and returns mock success
-  /// 
+  ///
   /// Returns: Map with 'success' boolean and 'message' string
   /// On success, token is automatically saved via AuthStorage
   Future<Map<String, dynamic>> verifyOtp({
@@ -223,10 +206,7 @@ class AuthApiService {
       final trimmedEmail = (email?.trim().toLowerCase() ?? '');
       final trimmedPhone = phone?.trim() ?? '';
       if (trimmedEmail.isEmpty && trimmedPhone.isEmpty) {
-        return {
-          'success': false,
-          'message': 'Email or phone is required',
-        };
+        return {'success': false, 'message': 'Email or phone is required'};
       }
       if (trimmedEmail.isNotEmpty && trimmedPhone.isNotEmpty) {
         return {
@@ -238,8 +218,6 @@ class AuthApiService {
       // Demo/Test Mode: For usera125@gmail.com, try multiple demo OTPs to get real token
       // Handle email with or without trailing space
       String otpToUse = otp.trim();
-
-
 
       // Normal flow: Call verify OTP API endpoint: /auth/verify-otp
       // Full URL: https://peersunity.com/api/v1/auth/verify-otp
@@ -263,7 +241,7 @@ class AuthApiService {
       // Check if request was successful
       if (response.statusCode == 200 || response.statusCode == 201) {
         final data = jsonDecode(response.body);
-        
+
         // Extract token from response using TokenHelper
         // This handles multiple API response formats
         String? token = TokenHelper.extractToken(data);
@@ -301,15 +279,16 @@ class AuthApiService {
         if (token != null && token.isNotEmpty && token.trim().isNotEmpty) {
           // Save and verify token was saved correctly
           final saved = await TokenHelper.saveAndVerifyToken(token.trim());
-          
+
           if (!saved) {
             // Token save/verification failed - this is a critical error
             return {
               'success': false,
-              'message': 'Failed to save authentication token. Please try again.',
+              'message':
+                  'Failed to save authentication token. Please try again.',
             };
           }
-          
+
           // Final verification - get token from storage
           final verifiedToken = await TokenHelper.getValidToken();
           if (verifiedToken == null || verifiedToken.isEmpty) {
@@ -335,45 +314,33 @@ class AuthApiService {
               }
             }
           }
-          return {
-            'success': false,
-            'message': msg,
-          };
+          return {'success': false, 'message': msg};
         }
 
         // Persist membership_status from login response so access control
         // works immediately after login, before the profile API is called.
         await _saveMembershipStatusFromLoginData(data);
 
-        return {
-          'success': true,
-          'data': data,
-          'message': 'Login successful',
-        };
+        return {'success': true, 'data': data, 'message': 'Login successful'};
       } else {
         // Handle error response
         final errorMessage = _apiService.extractErrorMessage(response);
         // Check if error is related to OTP
         String finalErrorMessage = errorMessage;
-        if (errorMessage.toLowerCase().contains('otp') || 
+        if (errorMessage.toLowerCase().contains('otp') ||
             errorMessage.toLowerCase().contains('incorrect')) {
           finalErrorMessage = 'The entered OTP is incorrect. Please try again';
         }
-        return {
-          'success': false,
-          'message': finalErrorMessage,
-        };
+        return {'success': false, 'message': finalErrorMessage};
       }
     } catch (e) {
       // Handle network or parsing errors
       String message = 'Network error. Please check your connection.';
-      if (e.toString().contains('timeout') || e.toString().contains('timed out')) {
+      if (e.toString().contains('timeout') ||
+          e.toString().contains('timed out')) {
         message = 'Request timed out. Please check your network and try again.';
       }
-      return {
-        'success': false,
-        'message': message,
-      };
+      return {'success': false, 'message': message};
     }
   }
 
@@ -385,7 +352,8 @@ class AuthApiService {
   ///   { data: { membership_status: "..." } }
   ///   { user: { membership_status: "..." } }
   static Future<void> _saveMembershipStatusFromLoginData(
-      Map<String, dynamic> responseBody) async {
+    Map<String, dynamic> responseBody,
+  ) async {
     try {
       // Walk common nesting paths to find a membership_status value.
       final candidates = <Map<String, dynamic>>[
@@ -402,7 +370,9 @@ class AuthApiService {
       for (final map in candidates) {
         final status = map['membership_status']?.toString().trim();
         if (status != null && status.isNotEmpty) {
-          await AccessControlService.initFromProfile({'membership_status': status});
+          await AccessControlService.initFromProfile({
+            'membership_status': status,
+          });
           return;
         }
       }
@@ -436,7 +406,7 @@ class AuthApiService {
 
       if (response.statusCode == 200 || response.statusCode == 201) {
         final data = jsonDecode(response.body);
-        
+
         // Extract token using TokenHelper
         String? token = TokenHelper.extractToken(data);
 
@@ -469,7 +439,8 @@ class AuthApiService {
           if (!saved) {
             return {
               'success': false,
-              'message': 'Failed to save authentication token. Please try again.',
+              'message':
+                  'Failed to save authentication token. Please try again.',
             };
           }
           final verifiedToken = await TokenHelper.getValidToken();
@@ -488,35 +459,25 @@ class AuthApiService {
 
         await _saveMembershipStatusFromLoginData(data);
 
-        return {
-          'success': true,
-          'data': data,
-          'message': 'Login successful',
-        };
+        return {'success': true, 'data': data, 'message': 'Login successful'};
       } else {
         final errorMessage = _apiService.extractErrorMessage(response);
-        return {
-          'success': false,
-          'message': errorMessage,
-        };
+        return {'success': false, 'message': errorMessage};
       }
     } catch (e) {
       String message = 'Network error. Please check your connection.';
-      if (e.toString().contains('timeout') || e.toString().contains('timed out')) {
+      if (e.toString().contains('timeout') ||
+          e.toString().contains('timed out')) {
         message = 'Request timed out. Please check your network and try again.';
       }
-      return {
-        'success': false,
-        'message': message,
-      };
+      return {'success': false, 'message': message};
     }
   }
 
   /// Logs out the current user
-  /// 
+  ///
   /// Clears the stored token from AuthStorage.
   Future<void> logout() async {
     await _authStorage.clearToken();
   }
 }
-

@@ -436,7 +436,8 @@ class _DealFormScreenState extends State<DealFormScreen> {
   @override
   Widget build(BuildContext context) {
     return FormDiscardBarrier(
-      hasUnsavedChanges: () => _dealAmountController.text.trim().isNotEmpty ||
+      hasUnsavedChanges: () =>
+          _dealAmountController.text.trim().isNotEmpty ||
           _commentController.text.trim().isNotEmpty ||
           _selectedDate != null ||
           _selectedToUserId != null ||
@@ -445,116 +446,116 @@ class _DealFormScreenState extends State<DealFormScreen> {
         backgroundColor: Colors.grey.shade100,
         appBar: SharedAppBar(elevation: 0, titleText: 'Add Business Deal'),
 
-      body: Form(
-        key: _formKey,
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Thank You To Dropdown
-              _buildSectionHeader('Thank You To'),
-              const SizedBox(height: 8),
-              _buildThankYouToDropdown(),
-              const SizedBox(height: 16),
+        body: Form(
+          key: _formKey,
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Thank You To Dropdown
+                _buildSectionHeader('Thank You To'),
+                const SizedBox(height: 8),
+                _buildThankYouToDropdown(),
+                const SizedBox(height: 16),
 
-              // Deal Date
-              _buildSectionHeader('Deal Date'),
-              const SizedBox(height: 8),
-              _buildDateField(),
-              const SizedBox(height: 16),
+                // Deal Date
+                _buildSectionHeader('Deal Date'),
+                const SizedBox(height: 8),
+                _buildDateField(),
+                const SizedBox(height: 16),
 
-              // Deal Amount
-              _buildSectionHeader('Deal Amount'),
-              const SizedBox(height: 8),
-              _buildTextField(
-                controller: _dealAmountController,
-                hint: 'Enter deal amount (e.g., 250000.00)',
-                keyboardType: const TextInputType.numberWithOptions(
-                  decimal: true,
+                // Deal Amount
+                _buildSectionHeader('Deal Amount'),
+                const SizedBox(height: 8),
+                _buildTextField(
+                  controller: _dealAmountController,
+                  hint: 'Enter deal amount (e.g., 250000.00)',
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  validator: (value) {
+                    if (value == null || value.isEmpty) {
+                      return 'Please enter deal amount';
+                    }
+                    final amount = double.tryParse(value);
+                    if (amount == null || amount <= 0) {
+                      return 'Please enter a valid amount';
+                    }
+                    return null;
+                  },
                 ),
-                validator: (value) {
-                  if (value == null || value.isEmpty) {
-                    return 'Please enter deal amount';
-                  }
-                  final amount = double.tryParse(value);
-                  if (amount == null || amount <= 0) {
-                    return 'Please enter a valid amount';
-                  }
-                  return null;
-                },
-              ),
-              const SizedBox(height: 16),
+                const SizedBox(height: 16),
 
-              // Business Type Dropdown
-              _buildSectionHeader('Business Type'),
-              const SizedBox(height: 8),
-              _buildBusinessTypeDropdown(),
-              const SizedBox(height: 16),
+                // Business Type Dropdown
+                _buildSectionHeader('Business Type'),
+                const SizedBox(height: 8),
+                _buildBusinessTypeDropdown(),
+                const SizedBox(height: 16),
 
-              // Comment
-              _buildSectionHeader('Comment'),
-              const SizedBox(height: 8),
-              _buildTextArea(
-                controller: _commentController,
-                hint:
-                    'Enter comment about the deal (e.g., Closed CRM implementation project from the earlier referral.)',
-                validator: (value) {
-                  if (value == null || value.isEmpty) {
-                    return 'Please enter comment';
-                  }
-                  return null;
-                },
-              ),
-              const SizedBox(height: 16),
+                // Comment
+                _buildSectionHeader('Comment'),
+                const SizedBox(height: 8),
+                _buildTextArea(
+                  controller: _commentController,
+                  hint:
+                      'Enter comment about the deal (e.g., Closed CRM implementation project from the earlier referral.)',
+                  validator: (value) {
+                    if (value == null || value.isEmpty) {
+                      return 'Please enter comment';
+                    }
+                    return null;
+                  },
+                ),
+                const SizedBox(height: 16),
 
-              // Completed Business Deal Card Preview
-              _buildSectionHeader('Completed Business Deal Card Preview'),
-              const SizedBox(height: 8),
-              _buildCreativeCardPreview(),
-              const SizedBox(height: 24),
+                // Completed Business Deal Card Preview
+                _buildSectionHeader('Completed Business Deal Card Preview'),
+                const SizedBox(height: 8),
+                _buildCreativeCardPreview(),
+                const SizedBox(height: 24),
 
-              // Submit Button
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton.icon(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColor.buttonbackgroundcolor,
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
+                // Submit Button
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColor.buttonbackgroundcolor,
+                      padding: const EdgeInsets.symmetric(vertical: 16),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    onPressed: (_isSubmitting || _isUploadingCreative)
+                        ? null
+                        : _captureAndSubmitDeal,
+                    icon: (_isSubmitting || _isUploadingCreative)
+                        ? const SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              valueColor: AlwaysStoppedAnimation<Color>(
+                                Colors.white,
+                              ),
+                            ),
+                          )
+                        : const Icon(Icons.add_business, color: Colors.white),
+                    label: Text(
+                      (_isSubmitting || _isUploadingCreative)
+                          ? 'Submitting...'
+                          : 'Add Business Deal',
+                      style: AppTypography.button.withColor(Colors.white),
                     ),
                   ),
-                  onPressed: (_isSubmitting || _isUploadingCreative)
-                      ? null
-                      : _captureAndSubmitDeal,
-                  icon: (_isSubmitting || _isUploadingCreative)
-                      ? const SizedBox(
-                          width: 20,
-                          height: 20,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            valueColor: AlwaysStoppedAnimation<Color>(
-                              Colors.white,
-                            ),
-                          ),
-                        )
-                      : const Icon(Icons.add_business, color: Colors.white),
-                  label: Text(
-                    (_isSubmitting || _isUploadingCreative)
-                        ? 'Submitting...'
-                        : 'Add Business Deal',
-                    style: AppTypography.button.withColor(Colors.white),
-                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
-    ),
-  );
-}
+    );
+  }
 
   String _toTitleCase(String text) {
     if (text.isEmpty) return text;

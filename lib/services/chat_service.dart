@@ -185,8 +185,16 @@ class ChatService {
   }
 
   String getAttachmentUrl(String relativeUrl) {
-    if (relativeUrl.startsWith('http')) return relativeUrl;
-    const fileBaseUrl = 'https://peersunity.com';
-    return relativeUrl.startsWith('/') ? '$fileBaseUrl$relativeUrl' : '$fileBaseUrl/$relativeUrl';
+    String url = relativeUrl;
+    final uri = Uri.parse(ApiService.baseUrl);
+    final fileBaseUrl = '${uri.scheme}://${uri.authority}';
+
+    if (url.startsWith('http://peersunity.com') || url.startsWith('https://peersunity.com')) {
+      if (!uri.authority.contains('dev')) return url; // Let it be if we are on prod
+      url = url.replaceFirst(RegExp(r'https?://peersunity\.com'), fileBaseUrl);
+    }
+
+    if (url.startsWith('http')) return url;
+    return url.startsWith('/') ? '$fileBaseUrl$url' : '$fileBaseUrl/$url';
   }
 }

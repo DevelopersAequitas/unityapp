@@ -65,8 +65,11 @@ class UnifiedChatBubble extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bool hasAttachments = attachments.isNotEmpty;
-    final bool hasContent =
-        content.trim().isNotEmpty && !content.startsWith('[Sending');
+    final bool hasContent = content.trim().isNotEmpty &&
+        !content.startsWith('[Sending') &&
+        !(hasAttachments &&
+            ['[Image]', '[Video]', '[Photo]', '[File]']
+                .contains(content.trim()));
 
     // Premium Brand styles (replacing WhatsApp style)
     final Color bubbleColor = isMine

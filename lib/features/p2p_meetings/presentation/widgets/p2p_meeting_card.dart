@@ -9,11 +9,7 @@ class P2PMeetingCard extends StatelessWidget {
   final P2PMeeting meeting;
   final int index;
 
-  const P2PMeetingCard({
-    super.key,
-    required this.meeting,
-    required this.index,
-  });
+  const P2PMeetingCard({super.key, required this.meeting, required this.index});
 
   String _getInitials(String name) {
     final parts = name.trim().split(RegExp(r'\s+'));
@@ -179,7 +175,9 @@ class P2PMeetingCard extends StatelessWidget {
                       spacing: 12,
                       runSpacing: 12,
                       children: meeting.media!.map((m) {
-                        final mediaUrl = m.url ?? 'https://peersunity.com/api/v1/files/${m.fileId}';
+                        final mediaUrl =
+                            m.url ??
+                            'https://peersunity.com/api/v1/files/${m.fileId}';
                         return GestureDetector(
                           onTap: () => _showFullScreenImage(context, mediaUrl),
                           child: Container(
@@ -194,11 +192,16 @@ class P2PMeetingCard extends StatelessWidget {
                               child: Image.network(
                                 mediaUrl,
                                 fit: BoxFit.cover,
-                                errorBuilder: (context, error, stackTrace) => Container(
-                                  color: Colors.grey.shade100,
-                                  alignment: Alignment.center,
-                                  child: const Icon(Icons.broken_image, color: Colors.grey, size: 24),
-                                ),
+                                errorBuilder: (context, error, stackTrace) =>
+                                    Container(
+                                      color: Colors.grey.shade100,
+                                      alignment: Alignment.center,
+                                      child: const Icon(
+                                        Icons.broken_image,
+                                        color: Colors.grey,
+                                        size: 24,
+                                      ),
+                                    ),
                               ),
                             ),
                           ),
@@ -220,10 +223,7 @@ class P2PMeetingCard extends StatelessWidget {
       MaterialPageRoute(
         builder: (context) => Scaffold(
           backgroundColor: Colors.black,
-          appBar: SharedAppBar(
-            backgroundColor: Colors.black,
-            elevation: 0,
-          ),
+          appBar: SharedAppBar(backgroundColor: Colors.black, elevation: 0),
           body: SizedBox.expand(
             child: InteractiveViewer(
               minScale: 0.5,

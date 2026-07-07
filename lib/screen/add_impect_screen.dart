@@ -108,10 +108,10 @@ class _AddImpectScreenState extends State<AddImpectScreen>
     WidgetsBinding.instance.addObserver(this);
     _tabController = TabController(length: 2, vsync: this);
     _tabController.addListener(_handleTabChange);
-    
+
     // Warm load from cache for instant availability
     _loadMembersFromCache();
-    
+
     _bootstrap();
     _peerController.addListener(_filterMembers);
   }

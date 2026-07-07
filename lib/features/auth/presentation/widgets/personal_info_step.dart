@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:unity/features/auth/presentation/bloc/register_bloc.dart';
@@ -473,6 +474,7 @@ class _PersonalInfoStepState extends State<PersonalInfoStep> {
             label: 'Phone Number',
             hint: 'Enter your phone number',
             keyboardType: TextInputType.phone,
+            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
             onTap: _handlePhoneTap,
             prefixIcon: GestureDetector(
               onTap: _showCountryCodePicker,

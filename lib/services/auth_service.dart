@@ -4,13 +4,16 @@ class AuthService {
   final Dio _dio;
   final String baseUrl = 'https://peersunity.com/api/v1';
 
-  AuthService({Dio? dio}) 
-      : _dio = dio ??
-            Dio(BaseOptions(
+  AuthService({Dio? dio})
+    : _dio =
+          dio ??
+          Dio(
+            BaseOptions(
               connectTimeout: const Duration(seconds: 30),
               receiveTimeout: const Duration(seconds: 30),
               sendTimeout: const Duration(seconds: 30),
-            ));
+            ),
+          );
 
   Future<Map<String, dynamic>> register({
     required String firstName,
@@ -73,7 +76,8 @@ class AuthService {
         final errorData = e.response?.data;
         return {
           'success': false,
-          'message': errorData['message'] ??
+          'message':
+              errorData['message'] ??
               errorData['error'] ??
               'Registration failed. Please try again.',
         };
@@ -81,7 +85,8 @@ class AuthService {
         // Network or other error
         return {
           'success': false,
-          'message': e.message ?? 'Network error. Please check your connection.',
+          'message':
+              e.message ?? 'Network error. Please check your connection.',
         };
       }
     } catch (e) {
@@ -106,10 +111,7 @@ class AuthService {
       );
 
       if (response.statusCode == 200) {
-        return {
-          'success': true,
-          'data': response.data,
-        };
+        return {'success': true, 'data': response.data};
       } else {
         return {
           'success': false,
@@ -117,11 +119,7 @@ class AuthService {
         };
       }
     } catch (e) {
-      return {
-        'success': false,
-        'message': 'Failed to validate referral code',
-      };
+      return {'success': false, 'message': 'Failed to validate referral code'};
     }
   }
 }
-
