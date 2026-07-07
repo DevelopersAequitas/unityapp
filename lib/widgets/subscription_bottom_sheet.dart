@@ -128,8 +128,13 @@ class _SubscriptionSheetState extends State<_SubscriptionSheet> {
 
       if (response.statusCode == 200) {
         final body = jsonDecode(response.body) as Map<String, dynamic>;
-        final data = body['data'] as Map<String, dynamic>?;
-        final plans = data?['plans'] as List<dynamic>? ?? [];
+        final rawData = body['data'];
+        List<dynamic> plans = [];
+        if (rawData is List) {
+          plans = rawData;
+        } else if (rawData is Map && rawData['plans'] is List) {
+          plans = rawData['plans'] as List;
+        }
 
         final fetched = plans
             .whereType<Map<String, dynamic>>()
