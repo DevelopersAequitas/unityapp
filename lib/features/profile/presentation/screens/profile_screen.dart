@@ -35,7 +35,6 @@ import 'package:unity/bloc/post_feed/post_feed_event.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/models/post_model.dart';
 import 'package:unity/widgets/comment_bottom_sheet.dart';
-import 'package:flutter_animate/flutter_animate.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:unity/models/profile_model.dart';
 import 'package:iconsax/iconsax.dart';

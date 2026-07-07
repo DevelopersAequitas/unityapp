@@ -1,8 +1,10 @@
 import 'package:dio/dio.dart';
+import 'package:unity/core/constants/app_environment.dart';
+import 'package:unity/core/constants/api_endpoints.dart';
 
 class AuthService {
   final Dio _dio;
-  final String baseUrl = 'https://peersunity.com/api/v1';
+  final String baseUrl = ApiEndpoints.baseUrl;
 
   AuthService({Dio? dio})
     : _dio =
@@ -71,6 +73,9 @@ class AuthService {
         };
       }
     } on DioException catch (e) {
+      if (AppEnvironment.flavor == Flavor.dev) {
+        return {'success': false, 'message': 'DioException: ${e.response?.statusCode} ${e.response?.data ?? e.message}'};
+      }
       if (e.response != null) {
         // Server responded with error
         final errorData = e.response?.data;
@@ -90,6 +95,9 @@ class AuthService {
         };
       }
     } catch (e) {
+      if (AppEnvironment.flavor == Flavor.dev) {
+        return {'success': false, 'message': e.toString()};
+      }
       return {
         'success': false,
         'message': 'An unexpected error occurred. Please try again.',
@@ -119,6 +127,9 @@ class AuthService {
         };
       }
     } catch (e) {
+      if (AppEnvironment.flavor == Flavor.dev) {
+        return {'success': false, 'message': e.toString()};
+      }
       return {'success': false, 'message': 'Failed to validate referral code'};
     }
   }

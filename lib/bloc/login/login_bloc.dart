@@ -6,6 +6,7 @@ import 'package:unity/services/auth_api_service.dart';
 import 'package:unity/services/auth_storage.dart';
 import 'package:unity/services/access_control_service.dart';
 import 'package:unity/utils/token_helper.dart';
+import 'package:unity/core/constants/app_environment.dart';
 import 'package:unity/services/page_sense_service.dart';
 import 'package:unity/services/firebase_analytics_service.dart';
 import 'package:unity/services/crashlytics_service.dart';
@@ -82,7 +83,11 @@ class LoginBloc extends Bloc<LoginEvent, LoginState> {
       }
     } catch (e) {
       // Emit failure state with exception message
-      emit(LoginFailure('Network error. Please check your connection.'));
+      if (AppEnvironment.flavor == Flavor.dev) {
+        emit(LoginFailure(e.toString()));
+      } else {
+        emit(const LoginFailure('Network error. Please check your connection.'));
+      }
     }
   }
 
@@ -201,7 +206,11 @@ class LoginBloc extends Bloc<LoginEvent, LoginState> {
       }
     } catch (e) {
       // Emit failure state with exception message
-      emit(LoginFailure('Network error. Please check your connection.'));
+      if (AppEnvironment.flavor == Flavor.dev) {
+        emit(LoginFailure(e.toString()));
+      } else {
+        emit(const LoginFailure('Network error. Please check your connection.'));
+      }
     }
   }
 
@@ -280,7 +289,11 @@ class LoginBloc extends Bloc<LoginEvent, LoginState> {
         emit(LoginFailure(result['message'] ?? 'Login failed'));
       }
     } catch (e) {
-      emit(const LoginFailure('Network error. Please check your connection.'));
+      if (AppEnvironment.flavor == Flavor.dev) {
+        emit(LoginFailure(e.toString()));
+      } else {
+        emit(const LoginFailure('Network error. Please check your connection.'));
+      }
     }
   }
 
