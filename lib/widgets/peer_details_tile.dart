@@ -95,7 +95,6 @@ class _PeerDetailsTileState extends State<PeerDetailsTile> {
     final String? city = _getProp(m, 'cityName') ?? _getProp(m, 'city');
     final int lifeImpacted =
         int.tryParse((_getProp(m, 'lifeImpactedCount') ?? '0').toString()) ?? 0;
-    final bool isVerified = lifeImpacted > 0;
 
     // category chip (first segment only)
     String? chipLabel;

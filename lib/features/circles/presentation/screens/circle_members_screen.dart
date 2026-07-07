@@ -14,7 +14,6 @@ import 'package:unity/features/circles/data/datasources/circle_remote_data_sourc
 import 'package:unity/features/circles/data/repositories_impl/circle_repository_impl.dart';
 import 'package:unity/features/circles/domain/usecases/get_circle_members_usecase.dart';
 import '../bloc/circle_members_bloc.dart';
-import '../widgets/circle_member_tile.dart';
 import 'package:unity/widgets/peer_details_tile.dart';
 import 'package:unity/services/access_control_service.dart';
 import 'package:unity/widgets/subscription_bottom_sheet.dart';

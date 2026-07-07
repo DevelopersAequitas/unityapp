@@ -23,6 +23,44 @@
           "other_platform_oauth_client": []
         }
       }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1064828045029:android:b78714c3b401c6c542f60c",
+        "android_client_info": {
+          "package_name": "com.peers.peersunity.dev"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAA9_nl067JKS7Nbj4nDoJ07Xv5Pc3jb3g"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1064828045029:android:e3471a7941cd2e5a42f60c",
+        "android_client_info": {
+          "package_name": "com.unity.greenpreneur"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAA9_nl067JKS7Nbj4nDoJ07Xv5Pc3jb3g"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
     }
   ],
   "configuration_version": "1"

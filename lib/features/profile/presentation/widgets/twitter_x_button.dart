@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
-import 'package:flutter_animate/flutter_animate.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:url_launcher/url_launcher.dart';
 
