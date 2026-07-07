@@ -48,6 +48,19 @@ android {
         versionName = flutter.versionName
     }
 
+    flavorDimensions += "env"
+    productFlavors {
+        create("dev") {
+            dimension = "env"
+            applicationIdSuffix = ".dev"
+            resValue("string", "app_name", "Unity Dev")
+        }
+        create("prod") {
+            dimension = "env"
+            resValue("string", "app_name", "Unity")
+        }
+    }
+
     signingConfigs {
         val keyAlias = keystoreProperties.getProperty("keyAlias")
         val keyPassword = keystoreProperties.getProperty("keyPassword")

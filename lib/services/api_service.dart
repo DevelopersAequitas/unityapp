@@ -17,7 +17,7 @@ import 'package:unity/services/auth_storage.dart';
 /// 4. On 401 Unauthorized, token should be cleared and user redirected to login
 class ApiService {
   // Base URL for the API
-  static const String baseUrl = ApiEndpoints.baseUrl;
+  static String get baseUrl => ApiEndpoints.baseUrl;
   
   final AuthStorage _authStorage = AuthStorage();
 
