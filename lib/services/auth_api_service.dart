@@ -3,6 +3,7 @@ import 'package:unity/services/api_service.dart';
 import 'package:unity/services/auth_storage.dart';
 import 'package:unity/services/access_control_service.dart';
 import 'package:unity/utils/token_helper.dart';
+import 'package:unity/core/constants/app_environment.dart';
 
 /// AuthApiService - Handles authentication-related API calls
 ///
@@ -93,7 +94,7 @@ class AuthApiService {
     } catch (e) {
       return {
         'success': false,
-        'message': 'Network error. Please check your connection.',
+        'message': AppEnvironment.flavor == Flavor.dev ? e.toString() : 'Network error. Please check your connection.',
       };
     }
   }
@@ -112,7 +113,7 @@ class AuthApiService {
         return {'success': false, 'message': 'Invalid referral code'};
       }
     } catch (e) {
-      return {'success': false, 'message': 'Failed to validate referral code'};
+      return {'success': false, 'message': AppEnvironment.flavor == Flavor.dev ? e.toString() : 'Failed to validate referral code'};
     }
   }
 
@@ -174,6 +175,9 @@ class AuthApiService {
       }
     } catch (e) {
       // Handle network or parsing errors
+      if (AppEnvironment.flavor == Flavor.dev) {
+        return {'success': false, 'message': e.toString()};
+      }
       String message = 'Network error. Please check your connection.';
       if (e.toString().contains('timeout') ||
           e.toString().contains('timed out')) {
@@ -335,6 +339,9 @@ class AuthApiService {
       }
     } catch (e) {
       // Handle network or parsing errors
+      if (AppEnvironment.flavor == Flavor.dev) {
+        return {'success': false, 'message': e.toString()};
+      }
       String message = 'Network error. Please check your connection.';
       if (e.toString().contains('timeout') ||
           e.toString().contains('timed out')) {
@@ -465,6 +472,9 @@ class AuthApiService {
         return {'success': false, 'message': errorMessage};
       }
     } catch (e) {
+      if (AppEnvironment.flavor == Flavor.dev) {
+        return {'success': false, 'message': e.toString()};
+      }
       String message = 'Network error. Please check your connection.';
       if (e.toString().contains('timeout') ||
           e.toString().contains('timed out')) {
