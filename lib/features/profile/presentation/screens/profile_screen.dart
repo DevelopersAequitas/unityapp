@@ -79,7 +79,7 @@ class _ProfileScreenState extends State<ProfileScreen>
   int _selectedTemplateIndex = 0; // 0: Professional, 1: Modern
   bool _isDownloading = false;
   bool _isExiting = false;
-  final bool _isNavigatingAway = false;
+  bool _isNavigatingAway = false;
 
   List<dynamic> _creatives = [];
   bool _isLoadingCreatives = false;
@@ -248,61 +248,64 @@ class _ProfileScreenState extends State<ProfileScreen>
 
         return PopScope(
           canPop: !isIncomplete || _isNavigatingAway,
-          onPopInvokedWithResult: (didPop, result) {
+          onPopInvokedWithResult: (didPop, result) async {
             if (didPop) return;
             if (_isExiting || _isNavigatingAway) return;
 
-            WidgetsBinding.instance.addPostFrameCallback((_) async {
-              if (!mounted) return;
-
-              final bool? shouldExit = await showDialog<bool>(
-                context: context,
-                builder: (context) => AlertDialog(
-                  backgroundColor: AppColor.background,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  title: const Text(
-                    'Your Peers Are Looking For You',
-                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 20),
-                  ),
-                  content: const Text(
-                    'A complete profile helps the right entrepreneurs find you, trust you, and collaborate with you. It takes 2 minutes and it could change your next business conversation.',
-                    style: TextStyle(fontWeight: FontWeight.w200, fontSize: 16),
-                  ),
-                  actions: [
-                    Row(
-                      children: [
-                        PrimaryPillButton(
-                          onPressed: () => Navigator.pop(context, false),
-                          label: 'Complete Now',
-                        ),
-                        Spacer(),
-                        TextButton(
-                          onPressed: () => Navigator.pop(context, true),
-                          child: const Text(
-                            'Later',
-                            style: TextStyle(color: AppColor.textSecondary),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
+            final bool? shouldExit = await showDialog<bool>(
+              context: context,
+              builder: (context) => AlertDialog(
+                backgroundColor: AppColor.background,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
                 ),
-              );
+                title: const Text(
+                  'Your Peers Are Looking For You',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 20),
+                ),
+                content: const Text(
+                  'A complete profile helps the right entrepreneurs find you, trust you, and collaborate with you. It takes 2 minutes and it could change your next business conversation.',
+                  style: TextStyle(fontWeight: FontWeight.w200, fontSize: 16),
+                ),
+                actions: [
+                  Row(
+                    children: [
+                      PrimaryPillButton(
+                        onPressed: () => Navigator.pop(context, false),
+                        label: 'Complete Now',
+                      ),
+                      Spacer(),
+                      TextButton(
+                        onPressed: () {
+                          setState(() {
+                            _isExiting = true;
+                            _isNavigatingAway = true;
+                          });
+                          Navigator.pop(context, true);
+                        },
+                        child: const Text(
+                          'Later',
+                          style: TextStyle(color: AppColor.textSecondary),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            );
 
-              if (!context.mounted) return;
+            if (!context.mounted) return;
 
-              if (shouldExit == true) {
-                _isExiting = true;
+            if (shouldExit == true) {
+              if (context.mounted) {
                 Navigator.pop(context);
-              } else if (shouldExit == false) {
-                // User clicked "Complete Profile"
-                if (currentState is ProfileSuccess) {
-                  _onEditProfile(currentState.profile);
-                }
               }
-            });
+            } else if (shouldExit == false) {
+              // User clicked "Complete Profile"
+              if (currentState is ProfileSuccess) {
+                _onEditProfile(currentState.profile);
+              }
+            }
           },
           child: Container(
             decoration: const BoxDecoration(gradient: AppColor.screenGradient),

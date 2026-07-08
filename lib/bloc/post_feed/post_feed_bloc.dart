@@ -184,8 +184,10 @@ class PostFeedBloc extends Bloc<PostFeedEvent, PostFeedState> {
         final lastPage = pagination['last_page'] as int? ?? 1;
         final hasMore = currentPage < lastPage;
 
+        final combinedPosts = [...currentState.posts, ...newPosts];
+
         emit(PostFeedLoaded(
-          posts: [...currentState.posts, ...newPosts],
+          posts: combinedPosts,
           currentPage: currentPage,
           lastPage: lastPage,
           hasMore: hasMore,
