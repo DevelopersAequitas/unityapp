@@ -129,7 +129,12 @@ class ApiEndpoints {
       '/network/mutual-connections/$userId';
 
   // Ads
-  static const String ads = 'https://peersunity.com/api/ads';
+  static String get ads {
+    if (AppEnvironment.flavor == Flavor.dev) {
+      return 'https://dev.peersunity.com/api/ads';
+    }
+    return 'https://peersunity.com/api/ads';
+  }
 
   // Notification API Extensions
   static const String dailySummary = '/activities/daily-summary';

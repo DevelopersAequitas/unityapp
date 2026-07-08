@@ -146,7 +146,7 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
 
       return model;
     }
-    throw Exception('Failed to fetch profile: ${result['error']}');
+    throw Exception(result['message'] ?? result['error'] ?? 'Failed to fetch profile');
   }
 
   @override

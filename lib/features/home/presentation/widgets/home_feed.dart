@@ -188,7 +188,7 @@ class HomeFeedState extends State<HomeFeed> {
                 child: ListView.builder(
                   controller: _scrollController,
                   physics: const AlwaysScrollableScrollPhysics(),
-                  padding: const EdgeInsets.only(bottom: 16),
+                  padding: const EdgeInsets.only(bottom: 200),
                   itemCount: items.length + (state.isLoadingMore ? 1 : 0),
                   itemBuilder: (context, index) {
                     if (state.isLoadingMore && index == items.length) {

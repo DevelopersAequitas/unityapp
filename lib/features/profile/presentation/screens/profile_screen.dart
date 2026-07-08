@@ -49,7 +49,7 @@ import 'package:unity/widgets/profile_share_card.dart';
 import 'package:unity/widgets/profile_modern_share_card.dart';
 import 'package:file_saver/file_saver.dart';
 import 'package:unity/widgets/full_screen_image_viewer.dart';
-import 'package:unity/widgets/subscription_bottom_sheet.dart';
+import 'package:unity/features/subscription/presentation/screens/subscription_screen.dart';
 import 'package:unity/services/access_control_service.dart';
 import 'package:unity/services/firebase_analytics_service.dart';
 
@@ -1126,15 +1126,16 @@ class _ProfileScreenState extends State<ProfileScreen>
   }
 
   void _showSubscriptionPlans(BuildContext context) {
-    showSubscriptionBottomSheet(
-      context,
-      onPurchased: (planCode) async {
-        // Reload profile after purchase
-        context.read<ProfileBloc>().add(
-          const LoadProfileEvent(isOwnProfile: true),
-        );
-        await AccessControlService.refreshFromServerIfPossible();
-      },
+    Navigator.of(context).push(
+      SubscriptionScreen.route(
+        onPurchased: (planCode) async {
+          // Reload profile after purchase
+          context.read<ProfileBloc>().add(
+            const LoadProfileEvent(isOwnProfile: true),
+          );
+          await AccessControlService.refreshFromServerIfPossible();
+        },
+      ),
     );
   }
 

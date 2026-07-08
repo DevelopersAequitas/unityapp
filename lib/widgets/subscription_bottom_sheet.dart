@@ -1,26 +1,13 @@
-import 'dart:convert';
-
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
-import 'package:unity/services/api_service.dart';
+import 'package:unity/features/subscription/domain/entities/subscription_plan.dart';
+import 'package:unity/features/subscription/presentation/bloc/subscription_bloc.dart';
+import 'package:unity/features/subscription/presentation/bloc/subscription_event.dart';
+import 'package:unity/features/subscription/presentation/bloc/subscription_state.dart';
+import 'package:unity/shared_widgets/app_snackbar.dart';
 import 'package:url_launcher/url_launcher.dart';
-
-/// Lightweight, design-only representation of a subscription plan.
-/// This is purely for UI; it has no backend or payment integration.
-class _SubscriptionPlan {
-  final String code;
-  final String name;
-  final double price;
-  final String description;
-
-  const _SubscriptionPlan({
-    required this.code,
-    required this.name,
-    required this.price,
-    required this.description,
-  });
-}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Public entry-point
@@ -34,7 +21,10 @@ Future<void> showSubscriptionBottomSheet(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
-    builder: (_) => _SubscriptionSheet(onPurchased: onPurchased),
+    builder: (_) => BlocProvider(
+      create: (_) => SubscriptionBloc.create()..add(const FetchSubscriptionPlansEvent()),
+      child: _SubscriptionSheet(onPurchased: onPurchased),
+    ),
   );
 }
 
@@ -42,20 +32,10 @@ Future<void> showSubscriptionBottomSheet(
 // Sheet widget
 // ─────────────────────────────────────────────────────────────────────────────
 
-class _SubscriptionSheet extends StatefulWidget {
+class _SubscriptionSheet extends StatelessWidget {
   final void Function(String planCode)? onPurchased;
+
   const _SubscriptionSheet({this.onPurchased});
-
-  @override
-  State<_SubscriptionSheet> createState() => _SubscriptionSheetState();
-}
-
-class _SubscriptionSheetState extends State<_SubscriptionSheet> {
-  final ApiService _apiService = ApiService();
-
-  List<_SubscriptionPlan> _plans = [];
-  bool _isLoadingPlans = true;
-  String? _plansError;
 
   static const _inclusions = [
     'Unlimited access to Peer Profiles',
@@ -68,240 +48,107 @@ class _SubscriptionSheetState extends State<_SubscriptionSheet> {
   ];
 
   @override
-  void initState() {
-    super.initState();
-    _fetchPlans();
-  }
-
-  // ── Build ──────────────────────────────────────────────────────────────────
-
-  @override
   Widget build(BuildContext context) {
     final mq = MediaQuery.of(context);
 
-    return Container(
-      constraints: BoxConstraints(maxHeight: mq.size.height * 0.90),
-      decoration: const BoxDecoration(
-        color: AppColor.background,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          _buildHandle(),
-          _buildHeader(context),
-          Flexible(
-            child: SingleChildScrollView(
-              padding: EdgeInsets.only(
-                left: 20,
-                right: 20,
-                bottom: mq.viewInsets.bottom + 24,
+    return BlocConsumer<SubscriptionBloc, SubscriptionState>(
+      listener: (context, state) async {
+        if (state is SubscriptionCheckoutSuccess) {
+          final uri = Uri.tryParse(state.checkoutUrl);
+          if (uri != null) {
+            final canOpen = await canLaunchUrl(uri);
+            if (canOpen) {
+              final launched = await launchUrl(
+                uri,
+                mode: LaunchMode.externalApplication,
+              );
+              if (launched) {
+                onPurchased?.call('');
+              } else {
+                if (context.mounted) {
+                  AppSnackBar.showError(context, 'Unable to open checkout page.');
+                }
+              }
+            } else {
+              if (context.mounted) {
+                AppSnackBar.showError(context, 'No browser app available to open checkout page.');
+              }
+            }
+          } else {
+            AppSnackBar.showError(context, 'Invalid checkout URL.');
+          }
+        } else if (state is SubscriptionCheckoutError) {
+          AppSnackBar.showError(context, state.message);
+        } else if (state is SubscriptionError) {
+          AppSnackBar.showError(context, state.message);
+        }
+      },
+      builder: (context, state) {
+        final plans = _getPlansFromState(state);
+        final isLoadingPlans = state is SubscriptionLoading;
+        final isCheckingOut = state is SubscriptionCheckoutLoading;
+
+        return Stack(
+          children: [
+            Container(
+              constraints: BoxConstraints(maxHeight: mq.size.height * 0.90),
+              decoration: const BoxDecoration(
+                color: AppColor.background,
+                borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
               ),
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  _buildSubtitle(),
-                  const SizedBox(height: 16),
-                  _buildInclusionsCard(),
-                  const SizedBox(height: 24),
-                  _buildPlansSection(),
-                  const SizedBox(height: 8),
+                  _buildHandle(),
+                  _buildHeader(context),
+                  Flexible(
+                     child: SingleChildScrollView(
+                      padding: EdgeInsets.only(
+                        left: 20,
+                        right: 20,
+                        bottom: mq.viewInsets.bottom + 24,
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _buildSubtitle(),
+                          const SizedBox(height: 16),
+                          _buildInclusionsCard(),
+                          const SizedBox(height: 24),
+                          _buildPlansSection(context, plans, isLoadingPlans, state),
+                          const SizedBox(height: 8),
+                        ],
+                      ),
+                    ),
+                  ),
                 ],
               ),
             ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Future<void> _fetchPlans() async {
-    const allowedPlanCodes = {'012', '013', '014', '015'};
-
-    setState(() {
-      _isLoadingPlans = true;
-      _plansError = null;
-    });
-
-    try {
-      final response = await _apiService.get('/zoho/plans', requiresAuth: true);
-
-      if (response.statusCode == 200) {
-        final body = jsonDecode(response.body) as Map<String, dynamic>;
-        final rawData = body['data'];
-        List<dynamic> plans = [];
-        if (rawData is List) {
-          plans = rawData;
-        } else if (rawData is Map && rawData['plans'] is List) {
-          plans = rawData['plans'] as List;
-        }
-
-        final fetched = plans
-            .whereType<Map<String, dynamic>>()
-            .where(
-              (p) =>
-                  (p['status'] ?? '').toString().toLowerCase() == 'active' &&
-                  allowedPlanCodes.contains(
-                    p['plan_code']?.toString().trim() ?? '',
+            if (isCheckingOut)
+              Positioned.fill(
+                child: Container(
+                  decoration: const BoxDecoration(
+                    color: Colors.black38,
+                    borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
                   ),
-            )
-            .map(
-              (p) => _SubscriptionPlan(
-                code: p['plan_code']?.toString() ?? '',
-                name: p['name']?.toString() ?? '',
-                price: (p['price'] is num)
-                    ? (p['price'] as num).toDouble()
-                    : double.tryParse(p['price']?.toString() ?? '0') ?? 0,
-                description: p['description']?.toString() ?? '',
+                  child: const Center(
+                    child: CircularProgressIndicator(),
+                  ),
+                ),
               ),
-            )
-            .toList();
-
-        setState(() {
-          _plans = fetched;
-          _isLoadingPlans = false;
-        });
-      } else {
-        setState(() {
-          _isLoadingPlans = false;
-          _plansError = 'Unable to load plans. Please try again.';
-        });
-      }
-    } catch (_) {
-      setState(() {
-        _isLoadingPlans = false;
-        _plansError = 'Unable to load plans. Please check your connection.';
-      });
-    }
-  }
-
-  Future<void> _startCheckout(_SubscriptionPlan plan) async {
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          'Opening checkout for ${plan.name}...',
-          style: AppTypography.body.withColor(Colors.white),
-        ),
-        duration: const Duration(seconds: 2),
-        backgroundColor: AppColor.textHeading,
-      ),
+          ],
+        );
+      },
     );
-
-    try {
-      final response = await _apiService.post(
-        '/billing/checkout',
-        requiresAuth: true,
-        body: {'plan_code': plan.code},
-      );
-
-      if (!mounted) return;
-
-      // Helpful for debugging in console.
-      // ignore: avoid_print
-      print('Checkout response: ${response.statusCode} ${response.body}');
-
-      if (response.statusCode == 200 || response.statusCode == 201) {
-        final body = jsonDecode(response.body) as Map<String, dynamic>;
-        final data = body['data'] as Map<String, dynamic>?;
-        final checkoutUrlRaw = data?['checkout_url']?.toString();
-        final checkoutUrl = checkoutUrlRaw?.trim();
-
-        if (checkoutUrl == null || checkoutUrl.isEmpty) {
-          if (!mounted) return;
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                'Checkout URL missing. Please try again.',
-                style: AppTypography.body.withColor(Colors.white),
-              ),
-              backgroundColor: AppColor.error,
-            ),
-          );
-          return;
-        }
-
-        Uri uri;
-        try {
-          uri = Uri.parse(checkoutUrl);
-        } catch (_) {
-          if (!mounted) return;
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                'Invalid checkout URL. Please try again.',
-                style: AppTypography.body.withColor(Colors.white),
-              ),
-              backgroundColor: AppColor.error,
-            ),
-          );
-          return;
-        }
-
-        // ignore: avoid_print
-        print('Opening checkout URL: $checkoutUrl');
-
-        final canOpen = await canLaunchUrl(uri);
-        if (!mounted) return;
-        if (!canOpen) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                'No app available to open checkout URL.',
-                style: AppTypography.body.withColor(Colors.white),
-              ),
-              backgroundColor: AppColor.error,
-            ),
-          );
-          return;
-        }
-
-        final launched = await launchUrl(
-          uri,
-          mode: LaunchMode.externalApplication,
-        );
-        if (!mounted) return;
-        if (!launched) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                'Unable to open checkout. Please try again.',
-                style: AppTypography.body.withColor(Colors.white),
-              ),
-              backgroundColor: AppColor.error,
-            ),
-          );
-        } else {
-          widget.onPurchased?.call(plan.code);
-        }
-      } else {
-        if (!mounted) return;
-        final errorMessage = _apiService.extractErrorMessage(response);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              errorMessage,
-              style: AppTypography.body.withColor(Colors.white),
-            ),
-            backgroundColor: AppColor.error,
-          ),
-        );
-      }
-    } catch (_) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Network error while starting checkout.',
-            style: AppTypography.body.withColor(Colors.white),
-          ),
-          backgroundColor: AppColor.error,
-        ),
-      );
-    }
   }
 
-  // ── Internal builders ──────────────────────────────────────────────────────
+  List<SubscriptionPlan> _getPlansFromState(SubscriptionState state) {
+    if (state is SubscriptionPlansLoaded) return state.plans;
+    if (state is SubscriptionCheckoutLoading) return state.plans;
+    if (state is SubscriptionCheckoutSuccess) return state.plans;
+    if (state is SubscriptionCheckoutError) return state.plans;
+    return const [];
+  }
 
   Widget _buildHandle() {
     return Padding(
@@ -437,7 +284,12 @@ class _SubscriptionSheetState extends State<_SubscriptionSheet> {
     );
   }
 
-  Widget _buildPlansSection() {
+  Widget _buildPlansSection(
+    BuildContext context,
+    List<SubscriptionPlan> plans,
+    bool isLoadingPlans,
+    SubscriptionState state,
+  ) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -446,22 +298,22 @@ class _SubscriptionSheetState extends State<_SubscriptionSheet> {
           style: AppTypography.title.bold,
         ),
         const SizedBox(height: 14),
-        if (_isLoadingPlans)
+        if (isLoadingPlans)
           const Center(
             child: Padding(
               padding: EdgeInsets.symmetric(vertical: 24),
               child: CircularProgressIndicator(strokeWidth: 2.6),
             ),
           )
-        else if (_plansError != null)
+        else if (plans.isEmpty && state is SubscriptionError)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 8),
             child: Text(
-              _plansError!,
+              state.message,
               style: AppTypography.bodySmall.withColor(AppColor.error),
             ),
           )
-        else if (_plans.isEmpty)
+        else if (plans.isEmpty)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 8),
             child: Text(
@@ -470,23 +322,23 @@ class _SubscriptionSheetState extends State<_SubscriptionSheet> {
             ),
           )
         else
-          _buildPlanCards(),
+          _buildPlanCards(context, plans),
       ],
     );
   }
 
-  Widget _buildPlanCards() {
+  Widget _buildPlanCards(BuildContext context, List<SubscriptionPlan> plans) {
     return LayoutBuilder(
       builder: (context, constraints) {
         const double spacing = 16.0;
 
         final List<Widget> rows = [];
-        for (int i = 0; i < _plans.length; i += 2) {
+        for (int i = 0; i < plans.length; i += 2) {
           final rowChildren = <Widget>[];
           for (int j = 0; j < 2; j++) {
-            if (i + j < _plans.length) {
+            if (i + j < plans.length) {
               final index = i + j;
-              final plan = _plans[index];
+              final plan = plans[index];
               rowChildren.add(
                 Expanded(
                   child: TweenAnimationBuilder<double>(
@@ -505,7 +357,9 @@ class _SubscriptionSheetState extends State<_SubscriptionSheet> {
                     child: _PlanCard(
                       plan: plan,
                       onChoose: () {
-                        _startCheckout(plan);
+                        context.read<SubscriptionBloc>().add(
+                              StartCheckoutEvent(plan.code),
+                            );
                       },
                     ),
                   ),
@@ -528,7 +382,7 @@ class _SubscriptionSheetState extends State<_SubscriptionSheet> {
             ),
           );
 
-          if (i + 2 < _plans.length) {
+          if (i + 2 < plans.length) {
             rows.add(const SizedBox(height: spacing));
           }
         }
@@ -544,33 +398,28 @@ class _SubscriptionSheetState extends State<_SubscriptionSheet> {
 // ─────────────────────────────────────────────────────────────────────────────
 
 class _PlanCard extends StatelessWidget {
-  final _SubscriptionPlan plan;
+  final SubscriptionPlan plan;
   final VoidCallback onChoose;
 
   const _PlanCard({required this.plan, required this.onChoose});
 
   String get _formattedPrice {
-    // Format price in rupees without trailing decimal zeros.
-    // Examples: 3600 -> ₹ 3,600 ; 3600.5 -> ₹ 3,600.50
     final rounded = plan.price.roundToDouble();
     if (plan.price == rounded) {
-      // No paise – show as whole rupees with grouping.
       final rupees = rounded.toInt().toString().replaceAllMapped(
         RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
         (m) => '${m[1]},',
       );
       return '₹ $rupees';
     }
-    // Has paise – keep two decimals.
     return '₹ ${plan.price.toStringAsFixed(2)}';
   }
-  
+
   String get _durationText {
     final lowerName = plan.name.toLowerCase();
     if (lowerName.contains('1-month')) return '1 Month';
     if (lowerName.contains('1-year')) return '1 Year';
     if (lowerName.contains('2-year')) return '2 Years';
-    // Fallback parsing just in case
     final regex = RegExp(r'(\d+)\s*-\s*(month|year)', caseSensitive: false);
     final match = regex.firstMatch(lowerName);
     if (match != null) {
@@ -618,7 +467,6 @@ class _PlanCard extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: Stack(
         children: [
-          // If premium, add a very subtle gradient background glow
           if (isPremium)
             Positioned(
               top: -50,
@@ -641,7 +489,6 @@ class _PlanCard extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // Header section
               Container(
                 padding: const EdgeInsets.only(
                   top: 20,
@@ -681,10 +528,7 @@ class _PlanCard extends StatelessWidget {
                           style: TextStyle(
                             fontSize: 24,
                             fontWeight: FontWeight.w900,
-                            color: isPremium
-                                ? Colors.white
-                                : AppColor
-                                      .textHeading, // White needed for ShaderMask correctly
+                            color: isPremium ? Colors.white : AppColor.textHeading,
                             height: 1.1,
                             letterSpacing: -1.0,
                           ),
@@ -717,8 +561,6 @@ class _PlanCard extends StatelessWidget {
                   ],
                 ),
               ),
-
-              // Body section
               Expanded(
                 child: Padding(
                   padding: const EdgeInsets.symmetric(
@@ -748,7 +590,6 @@ class _PlanCard extends StatelessWidget {
                         const SizedBox(height: 4),
                       ],
                       const Spacer(),
-
                       Container(
                         width: double.infinity,
                         decoration: BoxDecoration(
@@ -814,7 +655,6 @@ class _PlanCard extends StatelessWidget {
               ),
             ],
           ),
-          // Subtle top border highlight that respects the new shape
           Positioned(
             top: 0,
             left: 0,

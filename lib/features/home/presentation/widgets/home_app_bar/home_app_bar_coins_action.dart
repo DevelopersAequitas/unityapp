@@ -6,7 +6,7 @@ import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/features/leaderboard/presentation/screens/leaderboard_screen.dart';
 import 'package:unity/services/access_control_service.dart';
-import 'package:unity/widgets/subscription_bottom_sheet.dart';
+import 'package:unity/features/subscription/presentation/screens/subscription_screen.dart';
 
 class HomeAppBarCoinsAction extends StatelessWidget {
   const HomeAppBarCoinsAction({super.key});
@@ -43,7 +43,7 @@ class HomeAppBarCoinsAction extends StatelessWidget {
                 await AccessControlService.refreshFromServerIfPossible();
                 if (!context.mounted) return;
                 if (AccessControlService.isFreePeer) {
-                  showSubscriptionBottomSheet(context);
+                  Navigator.of(context).push(SubscriptionScreen.route());
                   return;
                 }
 
