@@ -4,7 +4,7 @@ import 'package:unity/features/subscription/data/models/subscription_plan_model.
 
 abstract class SubscriptionRemoteDataSource {
   Future<List<SubscriptionPlanModel>> getSubscriptionPlans();
-  Future<String> startCheckout(String planCode);
+  Future<String> startCheckout(String planCode, {String? phone});
 }
 
 class SubscriptionRemoteDataSourceImpl implements SubscriptionRemoteDataSource {
@@ -46,11 +46,25 @@ class SubscriptionRemoteDataSourceImpl implements SubscriptionRemoteDataSource {
   }
 
   @override
-  Future<String> startCheckout(String planCode) async {
+  Future<String> startCheckout(String planCode, {String? phone}) async {
+    // If a phone is supplied, try updating the user profile in background
+    if (phone != null && phone.isNotEmpty) {
+      try {
+        await apiService.put(
+          '/profile',
+          requiresAuth: true,
+          body: {'phone': phone},
+        );
+      } catch (_) {}
+    }
+
     final response = await apiService.post(
       '/billing/checkout',
       requiresAuth: true,
-      body: {'plan_code': planCode},
+      body: {
+        'plan_code': planCode,
+        if (phone != null && phone.isNotEmpty) 'phone': phone,
+      },
     );
 
     if (response.statusCode == 200 || response.statusCode == 201) {

@@ -28,9 +28,9 @@ class SubscriptionRepositoryImpl implements SubscriptionRepository {
   }
 
   @override
-  Future<String> startCheckout(String planCode) async {
+  Future<String> startCheckout(String planCode, {String? phone}) async {
     try {
-      return await remoteDataSource.startCheckout(planCode);
+      return await remoteDataSource.startCheckout(planCode, phone: phone);
     } on http.Response catch (response) {
       final extracted = _apiService.extractErrorMessage(response);
       throw Exception(extracted);
