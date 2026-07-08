@@ -11,7 +11,7 @@ class GetIncomingRequestsUseCase {
       return ConnectionRequestModel(
         id: req.id,
         name: req.requester.displayName,
-        avatar: req.requester.profilePhotoUrl ?? 'assets/peersuser.png',
+        avatar: req.requester.profilePhotoUrl ?? '',
         message: 'Would like to connect with you!',
         timestamp: req.createdAt,
         memberId: req.requester.id,

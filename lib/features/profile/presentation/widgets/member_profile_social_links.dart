@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
-import 'package:flutter_animate/flutter_animate.dart';
 import 'package:unity/features/profile/domain/entities/profile_entity.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
@@ -170,13 +169,6 @@ class MemberProfileSocialLinks extends StatelessWidget {
                   child: link['icon'] as Widget,
                 ),
               ),
-            )
-            .animate(onPlay: (controller) => controller.repeat(reverse: true))
-            .scale(
-              begin: const Offset(1.0, 1.0),
-              end: const Offset(1.03, 1.03),
-              duration: 2000.ms,
-              curve: Curves.easeInOut,
             );
           }).toList(),
         ),

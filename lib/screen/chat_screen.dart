@@ -1,35 +1,35 @@
 import 'dart:io';
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:lottie/lottie.dart';
+import 'package:photo_view/photo_view.dart';
+import 'package:flutter_chat_ui/flutter_chat_ui.dart';
+import 'package:flutter_chat_core/flutter_chat_core.dart';
+
 import 'package:unity/features/home/presentation/widgets/post_card/optimized_video_player.dart';
 import 'package:unity/features/profile/presentation/bloc/user_status/user_status_bloc.dart';
 import 'package:unity/features/profile/presentation/bloc/user_status/user_status_state.dart';
-import 'package:unity/models/chat_models.dart';
-import 'package:unity/bloc/chat/bloc/chat_bloc.dart';
-import 'package:unity/bloc/chat/bloc/chat_event.dart';
-import 'package:unity/bloc/chat/bloc/chat_state.dart';
+import 'package:unity/models/chat_models.dart' as models;
+import 'package:unity/bloc/chat/chat_bloc.dart';
+import 'package:unity/bloc/chat/chat_event.dart';
+import 'package:unity/bloc/chat/chat_state.dart';
 import 'package:unity/screen/image_editor_screen.dart';
 import 'package:unity/services/chat_cache_service.dart';
 import 'package:unity/services/chat_service.dart';
-import 'package:unity/services/peer_service.dart';
 import 'package:unity/services/realtime_service.dart';
-import 'package:unity/services/voice_recording_service.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/theme/avatar/app_avatar_sizes.dart';
 import 'package:unity/shared_widgets/shared_app_bar.dart';
-import 'package:unity/widgets/chat_widgets/chat_input_bar.dart';
-import 'package:unity/widgets/chat_widgets/chat_emoji_picker.dart';
-import 'package:unity/widgets/chat_widgets/message_list_view.dart';
-import 'package:photo_view/photo_view.dart';
 import 'package:unity/widgets/user_status_avatar.dart';
 import 'package:unity/features/notifications/presentation/bloc/notification_bloc.dart';
 import 'package:unity/features/notifications/presentation/bloc/notification_event.dart';
+import 'package:unity/shared_widgets/unified_chat_bubble.dart';
 
 class ChatScreen extends StatelessWidget {
-  final Chat chat;
+  final models.Chat chat;
 
   const ChatScreen({super.key, required this.chat});
 
@@ -40,8 +40,6 @@ class ChatScreen extends StatelessWidget {
         chatService: ChatService(),
         cacheService: ChatCacheService(),
         realtimeService: RealtimeService(),
-        voiceRecordingService: VoiceRecordingService(),
-        peerService: PeerService(),
         chat: chat,
       )..add(ChatStarted(chat.id)),
       child: _ChatScreenContent(chat: chat),
@@ -50,7 +48,7 @@ class ChatScreen extends StatelessWidget {
 }
 
 class _ChatScreenContent extends StatefulWidget {
-  final Chat chat;
+  final models.Chat chat;
   const _ChatScreenContent({required this.chat});
 
   @override
@@ -58,43 +56,40 @@ class _ChatScreenContent extends StatefulWidget {
 }
 
 class _ChatScreenContentState extends State<_ChatScreenContent> {
-  final TextEditingController _messageController = TextEditingController();
-  final ScrollController _scrollController = ScrollController();
-  final FocusNode _inputFocusNode = FocusNode();
   final ImagePicker _imagePicker = ImagePicker();
-  final Map<String, GlobalKey> _messageKeys = {};
   final ChatService _chatService = ChatService();
-  Offset _recordingSwipeOffset = Offset.zero;
+  final MutableChatController _chatController = MutableChatController();
   int _prevUnreadCount = -1;
+  bool _isUploadingMedia = false;
+
+  late String _currentUserId;
 
   @override
   void initState() {
     super.initState();
-    _messageController.addListener(_onMessageChanged);
+    _currentUserId = _resolveCurrentUserId();
   }
 
   @override
   void dispose() {
-    _messageController.removeListener(_onMessageChanged);
-    _messageController.dispose();
-    _scrollController.dispose();
-    _inputFocusNode.dispose();
+    _chatController.dispose();
     super.dispose();
   }
 
-  void _onMessageChanged() {
-    final isTyping = _messageController.text.trim().isNotEmpty;
-    context.read<ChatBloc>().add(TypingStatusChanged(isTyping));
+  String _resolveCurrentUserId() {
+    return widget.chat.otherUser?.id == widget.chat.user1Id
+        ? widget.chat.user2Id
+        : widget.chat.user1Id;
   }
 
-  void _scrollToBottom() {
-    if (_scrollController.hasClients) {
-      _scrollController.animateTo(
-        0,
-        duration: const Duration(milliseconds: 200),
-        curve: Curves.easeOut,
-      );
-    }
+  List<Message> _getMappedMessages(List<models.ChatMessage> messages) {
+    final sorted = List<models.ChatMessage>.from(messages)
+      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    return sorted
+        .map((m) => _mapToChatTypesMessage(m))
+        .toList()
+        .reversed
+        .toList();
   }
 
   void _onShowFullScreenImage(String url, String name) {
@@ -137,6 +132,8 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
     if (images.isNotEmpty) {
       for (final image in images) {
         if (!mounted) return;
+        // Capture bloc before async gap
+        final bloc = context.read<ChatBloc>();
         final result = await Navigator.of(context).push<Map<String, dynamic>>(
           MaterialPageRoute(
             builder: (context) => ImageEditorScreen(
@@ -148,7 +145,19 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
         );
         if (!mounted) return;
         if (result != null && result['success'] == true) {
-          context.read<ChatBloc>().add(FilesPicked([result['file'] as File]));
+          final file = result['file'] as File;
+          setState(() => _isUploadingMedia = true);
+          try {
+            await _chatService.sendMessageWithAttachments(
+              widget.chat.id,
+              content: '',
+              files: [file],
+            );
+          } finally {
+            if (mounted) setState(() => _isUploadingMedia = false);
+          }
+          if (!mounted) return;
+          bloc.add(ChatStarted(widget.chat.id));
         }
       }
     }
@@ -158,7 +167,20 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
     final video = await _imagePicker.pickVideo(source: ImageSource.gallery);
     if (video != null) {
       if (!mounted) return;
-      context.read<ChatBloc>().add(FilesPicked([File(video.path)]));
+      // Capture bloc before async gap
+      final bloc = context.read<ChatBloc>();
+      setState(() => _isUploadingMedia = true);
+      try {
+        await _chatService.sendMessageWithAttachments(
+          widget.chat.id,
+          content: '',
+          files: [File(video.path)],
+        );
+      } finally {
+        if (mounted) setState(() => _isUploadingMedia = false);
+      }
+      if (!mounted) return;
+      bloc.add(ChatStarted(widget.chat.id));
     }
   }
 
@@ -166,7 +188,20 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
     final photo = await _imagePicker.pickImage(source: ImageSource.camera);
     if (photo != null) {
       if (!mounted) return;
-      context.read<ChatBloc>().add(FilesPicked([File(photo.path)]));
+      // Capture bloc before async gap
+      final bloc = context.read<ChatBloc>();
+      setState(() => _isUploadingMedia = true);
+      try {
+        await _chatService.sendMessageWithAttachments(
+          widget.chat.id,
+          content: '',
+          files: [File(photo.path)],
+        );
+      } finally {
+        if (mounted) setState(() => _isUploadingMedia = false);
+      }
+      if (!mounted) return;
+      bloc.add(ChatStarted(widget.chat.id));
     }
   }
 
@@ -236,7 +271,7 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
     );
   }
 
-  void _showBulkDeleteOptions(List<ChatMessage> selectedMessages) {
+  void _showBulkDeleteOptions(List<models.ChatMessage> selectedMessages) {
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
@@ -279,180 +314,208 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
     );
   }
 
-  String _resolveOtherAvatarUrl(ChatState state, String currentUserId) {
+  String _resolveOtherAvatarUrl(ChatState state) {
     final fromChat = widget.chat.otherUser?.profilePhotoUrl;
     if (fromChat != null && fromChat.trim().isNotEmpty) {
       return fromChat;
     }
-
     for (final msg in state.messages) {
       final sender = msg.sender;
-      if (sender == null) continue;
-      if (sender.id == currentUserId) continue;
-      final url = sender.profilePhotoUrl;
-      if (url != null && url.trim().isNotEmpty) {
-        return url;
+      if (sender == null || sender.id == _currentUserId) continue;
+      if (sender.profilePhotoUrl != null &&
+          sender.profilePhotoUrl!.trim().isNotEmpty) {
+        return sender.profilePhotoUrl!;
       }
     }
-
     return '';
   }
 
-  PreferredSizeWidget _buildAppBar(ChatState state, String currentUserId) {
-    if (state.isSelectionMode) {
-      return SharedAppBar(
-        backgroundColor: Colors.black,
-        iconColor: AppColor.textPrimary,
-        elevation: 0,
-        canShowBack: true,
-        // leading: IconButton(
-        //   icon: const Icon(Icons.close, color: AppColor.textPrimary),
-        //   onPressed: () =>
-        //       context.read<ChatBloc>().add(const SelectionModeToggled()),
-        // ),
-        title: Text(
-          state.selectedMessageIds.length == 1
-              ? '1 selected'
-              : '${state.selectedMessageIds.length} selected',
-          style: AppTypography.title.withColor(AppColor.textPrimary),
-        ),
-        actions: [
-          IconButton(
-            icon: const Icon(
-              Icons.delete_outlined,
-              color: AppColor.textPrimary,
-            ),
-            onPressed: state.selectedMessageIds.isEmpty
-                ? null
-                : () {
-                    final selected = state.messages
-                        .where((m) => state.selectedMessageIds.contains(m.id))
-                        .toList();
-                    _showBulkDeleteOptions(selected);
-                  },
-          ),
-        ],
-      );
-    }
-
-    final other = widget.chat.otherUser;
-    final title = other?.displayName ?? 'Chat';
-
-    final avatarUrl = _resolveOtherAvatarUrl(state, currentUserId);
-
-    return SharedAppBar(
-      title: Row(
-        children: [
-          UserStatusAvatar(
-            userId: other?.id ?? '',
-            avatarUrl: avatarUrl,
-            userName: title,
-            size: AppAvatarSizes.getDiameter(AppAvatarSizes.medium),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  title,
-                  style: AppTypography.appBarTitle.withColor(
-                    AppColor.textPrimary,
-                  ),
-                  overflow: TextOverflow.ellipsis,
-                ),
-                BlocBuilder<UserStatusBloc, UserStatusState>(
-                  builder: (context, statusState) {
-                    final isOnline =
-                        statusState.onlineUsers[other?.id] ?? false;
-
-                    return Text(
-                      state.otherIsTyping
-                          ? 'Typing...'
-                          : (isOnline ? 'Online' : 'Offline'),
-                      style: AppTypography.captionSmall.copyWith(
-                        color: state.otherIsTyping
-                            ? AppColor.primary
-                            : AppColor.textSecondary,
-                        fontWeight: state.otherIsTyping
-                            ? FontWeight.bold
-                            : FontWeight.normal,
-                      ),
-                      overflow: TextOverflow.ellipsis,
-                    );
-                  },
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
+  Message _mapToChatTypesMessage(models.ChatMessage msg) {
+    return Message.text(
+      id: msg.id,
+      authorId: msg.senderId,
+      text: msg.content,
+      createdAt: msg.createdAt,
+      metadata: {'dbMessage': msg},
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    return BlocConsumer<ChatBloc, ChatState>(
+    return BlocListener<ChatBloc, ChatState>(
+      listenWhen: (prev, curr) =>
+          (curr.status == ChatStatus.loaded &&
+              curr.unreadFromOtherCount != prev.unreadFromOtherCount) ||
+          prev.messages != curr.messages ||
+          (curr.status == ChatStatus.loaded &&
+              prev.status != ChatStatus.loaded),
       listener: (context, state) {
-        if (state.status == ChatStatus.loaded &&
-            state.firstUnreadMessageId != null) {
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            final key = _messageKeys[state.firstUnreadMessageId];
-            if (key?.currentContext != null) {
-              Scrollable.ensureVisible(key!.currentContext!, alignment: 0.1);
-            }
-          });
-        }
-        if (state.status == ChatStatus.loaded &&
-            state.unreadFromOtherCount != _prevUnreadCount) {
+        if (state.unreadFromOtherCount != _prevUnreadCount) {
           _prevUnreadCount = state.unreadFromOtherCount;
           if (state.unreadFromOtherCount >= 0) {
-            // Even if 0, we might want to clear existing ones if it just changed
             context.read<NotificationBloc>().add(
               MarkNotificationsByChatIdEvent(widget.chat.id),
             );
           }
         }
+        final mappedMessages = _getMappedMessages(state.messages);
+        _chatController.setMessages(mappedMessages);
       },
-      builder: (context, state) {
-        final currentUserId = widget.chat.otherUser?.id == widget.chat.user1Id
-            ? widget.chat.user2Id
-            : widget.chat.user1Id;
-
-        return Scaffold(
-          backgroundColor: AppColor.chatBackground,
-          appBar: _buildAppBar(state, currentUserId),
-          body: Column(
-            children: [
-              Expanded(
-                child: MessageListView(
-                  messages: state.messages,
-                  isLoading: state.status == ChatStatus.loading,
-                  error: state.error,
-                  scrollController: _scrollController,
-                  currentUserId: currentUserId,
-                  isSelectionMode: state.isSelectionMode,
-                  selectedMessageIds: state.selectedMessageIds,
-                  firstUnreadMessageId: state.firstUnreadMessageId,
-                  unreadCount: state.unreadFromOtherCount,
-                  messageKeys: _messageKeys,
-                  chatService: _chatService,
-                  onLongPress: (id) =>
-                      context.read<ChatBloc>().add(SelectionModeToggled(id)),
-                  onTap: (id) {
-                    if (state.isSelectionMode) {
-                      context.read<ChatBloc>().add(MessageSelected(id));
-                    }
-                  },
-                  onSelectionTap: (id) =>
-                      context.read<ChatBloc>().add(MessageSelected(id)),
-                  onShowFullScreenImage: _onShowFullScreenImage,
-                  onPlayVideo: _onPlayVideo,
-                ),
+      child: Scaffold(
+        backgroundColor: AppColor.chatBackground,
+        appBar: _AppBarWrapper(
+          chat: widget.chat,
+          currentUserId: _currentUserId,
+          resolveAvatarUrl: _resolveOtherAvatarUrl,
+          showBulkDeleteOptions: _showBulkDeleteOptions,
+        ),
+        body: Column(
+          children: [
+            if (_isUploadingMedia)
+              const LinearProgressIndicator(
+                color: Colors.green,
+                backgroundColor: Colors.transparent,
+                minHeight: 2,
               ),
-              if (!state.isSelectionMode && state.otherIsTyping)
-                Padding(
+            Expanded(
+              child: BlocBuilder<ChatBloc, ChatState>(
+                buildWhen: (prev, curr) {
+                  if (prev.status != curr.status) {
+                    return true;
+                  }
+                  if (prev.isSelectionMode != curr.isSelectionMode ||
+                      prev.selectedMessageIds != curr.selectedMessageIds) {
+                    return true;
+                  }
+                  if (prev.messages.length != curr.messages.length) {
+                    return true;
+                  }
+                  for (int i = 0; i < prev.messages.length; i++) {
+                    if (prev.messages[i].id != curr.messages[i].id ||
+                        prev.messages[i].isRead != curr.messages[i].isRead ||
+                        prev.messages[i].content != curr.messages[i].content) {
+                      return true;
+                    }
+                  }
+                  return false;
+                },
+                builder: (context, state) {
+                  if (state.messages.isEmpty &&
+                      (state.status == ChatStatus.initial ||
+                          state.status == ChatStatus.loading)) {
+                    return const Center(child: CircularProgressIndicator());
+                  }
+                  final mappedMessages = _getMappedMessages(state.messages);
+
+                  // Keep messages in sync with stable controller if length differs
+                  if (_chatController.messages.length !=
+                      mappedMessages.length) {
+                    WidgetsBinding.instance.addPostFrameCallback((_) {
+                      _chatController.setMessages(mappedMessages);
+                    });
+                  }
+
+                  return Chat(
+                    key: ValueKey('chat_${widget.chat.id}'),
+                    currentUserId: _currentUserId,
+                    resolveUser: (userId) async {
+                      if (userId == widget.chat.otherUser?.id) {
+                        return User(
+                          id: widget.chat.otherUser!.id,
+                          name: widget.chat.otherUser!.displayName,
+                          imageSource: widget.chat.otherUser!.profilePhotoUrl,
+                        );
+                      }
+                      return User(id: userId);
+                    },
+                    chatController: _chatController,
+                    onMessageSend: (text) {
+                      context.read<ChatBloc>().add(MessageSent(text));
+                    },
+                    onAttachmentTap: _showAttachmentOptions,
+                    theme: ChatTheme.light(),
+                    builders: Builders(
+                      chatMessageBuilder:
+                          (
+                            context,
+                            message,
+                            index,
+                            animation,
+                            child, {
+                            isRemoved,
+                            required isSentByMe,
+                            groupStatus,
+                          }) {
+                            final models.ChatMessage? dbMessage =
+                                message.metadata?['dbMessage']
+                                    as models.ChatMessage?;
+                            if (dbMessage == null) return child;
+                            final isMine = dbMessage.senderId == _currentUserId;
+
+                            final List<UnifiedAttachment> unifiedAttachments =
+                                dbMessage.attachments.map((a) {
+                                  ChatAttachmentType type =
+                                      ChatAttachmentType.file;
+                                  if (a.isImage) {
+                                    type = ChatAttachmentType.image;
+                                  } else if (a.isVideo) {
+                                    type = ChatAttachmentType.video;
+                                  } else if (a.isAudio) {
+                                    type = ChatAttachmentType.voice;
+                                  }
+                                  return UnifiedAttachment(
+                                    url: _chatService.getAttachmentUrl(a.url),
+                                    name: a.name,
+                                    type: type,
+                                  );
+                                }).toList();
+
+                            return UnifiedChatBubble(
+                              id: dbMessage.id,
+                              content: dbMessage.content,
+                              time: dbMessage.formattedTime(),
+                              isMine: isMine,
+                              isRead: dbMessage.isRead,
+                              attachments: unifiedAttachments,
+                              isSelectionMode: state.isSelectionMode,
+                              isSelected: state.selectedMessageIds.contains(
+                                dbMessage.id,
+                              ),
+                              onLongPress: () {
+                                context.read<ChatBloc>().add(
+                                  SelectionModeToggled(dbMessage.id),
+                                );
+                              },
+                              onTap: () {
+                                if (state.isSelectionMode) {
+                                  context.read<ChatBloc>().add(
+                                    MessageSelected(dbMessage.id),
+                                  );
+                                }
+                              },
+                              onSelectionTap: () {
+                                context.read<ChatBloc>().add(
+                                  MessageSelected(dbMessage.id),
+                                );
+                              },
+                              onShowFullScreenImage: _onShowFullScreenImage,
+                              onPlayVideo: _onPlayVideo,
+                            );
+                          },
+                    ),
+                  );
+                },
+              ),
+            ),
+            BlocBuilder<ChatBloc, ChatState>(
+              buildWhen: (prev, curr) =>
+                  prev.otherIsTyping != curr.otherIsTyping ||
+                  prev.isSelectionMode != curr.isSelectionMode,
+              builder: (context, state) {
+                if (state.isSelectionMode || !state.otherIsTyping) {
+                  return const SizedBox.shrink();
+                }
+                return Padding(
                   padding: const EdgeInsets.only(left: 20, bottom: 4),
                   child: Align(
                     alignment: Alignment.centerLeft,
@@ -462,89 +525,162 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
                       child: Lottie.asset('assets/typing.json'),
                     ),
                   ),
+                );
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Separate widget for the AppBar so it only rebuilds on selection/typing changes,
+/// never on new messages arriving.
+class _AppBarWrapper extends StatelessWidget implements PreferredSizeWidget {
+  final models.Chat chat;
+  final String currentUserId;
+  final String Function(ChatState) resolveAvatarUrl;
+  final void Function(List<models.ChatMessage>) showBulkDeleteOptions;
+
+  const _AppBarWrapper({
+    required this.chat,
+    required this.currentUserId,
+    required this.resolveAvatarUrl,
+    required this.showBulkDeleteOptions,
+  });
+
+  @override
+  Size get preferredSize => const Size.fromHeight(kToolbarHeight);
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocBuilder<ChatBloc, ChatState>(
+      buildWhen: (prev, curr) =>
+          prev.isSelectionMode != curr.isSelectionMode ||
+          prev.selectedMessageIds != curr.selectedMessageIds ||
+          prev.otherIsTyping != curr.otherIsTyping,
+      builder: (context, state) {
+        if (state.isSelectionMode) {
+          return SharedAppBar(
+            backgroundColor: Colors.black,
+            iconColor: AppColor.textPrimary,
+            elevation: 0,
+            canShowBack: true,
+            title: Text(
+              '${state.selectedMessageIds.length} selected',
+              style: AppTypography.title.withColor(AppColor.textPrimary),
+            ),
+            actions: [
+              IconButton(
+                icon: const Icon(
+                  Icons.delete_outlined,
+                  color: AppColor.textPrimary,
                 ),
-              if (!state.isSelectionMode) ...[
-                ChatInputBar(
-                  messageController: _messageController,
-                  focusNode: _inputFocusNode,
-                  selectedFiles: state.selectedFiles,
-                  isRecordingVoice: state.isRecordingVoice,
-                  isEmojiPickerVisible: state.isEmojiPickerVisible,
-                  isBlockedByMe: state.isBlockedByMe,
-                  hasBlockedMe: state.hasBlockedMe,
-                  onUnblock: () {
-                    context.read<ChatBloc>().add(const PeerUnblocked());
-                  },
-                  onTextChanged: (val) {
-                    context.read<ChatBloc>().add(
-                      TypingStatusChanged(val.trim().isNotEmpty),
-                    );
-                  },
-                  onToggleEmoji: () {
-                    context.read<ChatBloc>().add(const EmojiPickerToggled());
-                    if (!state.isEmojiPickerVisible) {
-                      _inputFocusNode.unfocus();
-                    } else {
-                      _inputFocusNode.requestFocus();
-                    }
-                  },
-                  onShowAttachments: _showAttachmentOptions,
-                  onTakePhoto: _takePhoto,
-                  onSend: () {
-                    context.read<ChatBloc>().add(
-                      MessageSent(_messageController.text),
-                    );
-                    _messageController.clear();
-                    _scrollToBottom();
-                  },
-                  onToggleVoice: () {
-                    if (state.isRecordingVoice) {
-                      context.read<ChatBloc>().add(
-                        const VoiceRecordingStopped(),
-                      );
-                    } else {
-                      context.read<ChatBloc>().add(
-                        const VoiceRecordingStarted(),
-                      );
-                    }
-                  },
-                  onRemoveFile: (idx) =>
-                      context.read<ChatBloc>().add(FileRemoved(idx)),
-                  recordingDuration: state.recordingDurationSeconds,
-                  recordingSwipeOffset: _recordingSwipeOffset,
-                  onRecordingDragUpdate: (details) {
-                    setState(() {
-                      _recordingSwipeOffset = Offset(
-                        (_recordingSwipeOffset.dx + details.delta.dx).clamp(
-                          0,
-                          200,
-                        ),
-                        0,
-                      );
-                    });
-                  },
-                  onRecordingDragEnd: (details) {
-                    if (_recordingSwipeOffset.dx > 80) {
-                      context.read<ChatBloc>().add(
-                        const VoiceRecordingCancelled(),
-                      );
-                    }
-                    setState(() {
-                      _recordingSwipeOffset = Offset.zero;
-                    });
-                  },
+                onPressed: state.selectedMessageIds.isEmpty
+                    ? null
+                    : () {
+                        final selected = state.messages
+                            .where(
+                              (m) => state.selectedMessageIds.contains(m.id),
+                            )
+                            .toList();
+                        showBulkDeleteOptions(selected);
+                      },
+              ),
+            ],
+          );
+        }
+
+        final other = chat.otherUser;
+        final title = other?.displayName ?? 'Chat';
+        final avatarUrl = resolveAvatarUrl(state);
+
+        return SharedAppBar(
+          title: Row(
+            children: [
+              UserStatusAvatar(
+                userId: other?.id ?? '',
+                avatarUrl: avatarUrl,
+                userName: title,
+                size: AppAvatarSizes.getDiameter(AppAvatarSizes.medium),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      title,
+                      style: AppTypography.appBarTitle.withColor(
+                        AppColor.textPrimary,
+                      ),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    BlocBuilder<UserStatusBloc, UserStatusState>(
+                      builder: (context, statusState) {
+                        final isOnline =
+                            statusState.onlineUsers[other?.id] ?? false;
+                        return BlocBuilder<ChatBloc, ChatState>(
+                          buildWhen: (prev, curr) =>
+                              prev.otherIsTyping != curr.otherIsTyping,
+                          builder: (context, chatState) {
+                            return Text(
+                              chatState.otherIsTyping
+                                  ? 'Typing...'
+                                  : (isOnline ? 'Online' : 'Offline'),
+                              style: AppTypography.captionSmall.copyWith(
+                                color: chatState.otherIsTyping
+                                    ? AppColor.primary
+                                    : AppColor.textSecondary,
+                                fontWeight: chatState.otherIsTyping
+                                    ? FontWeight.bold
+                                    : FontWeight.normal,
+                              ),
+                              overflow: TextOverflow.ellipsis,
+                            );
+                          },
+                        );
+                      },
+                    ),
+                  ],
                 ),
-                if (state.isEmojiPickerVisible)
-                  ChatEmojiPicker(
-                    onEmojiSelected: (emoji) {
-                      _messageController.text += emoji;
-                    },
-                  ),
-              ],
+              ),
             ],
           ),
         );
       },
     );
+  }
+}
+
+class MutableChatController extends InMemoryChatController {
+  MutableChatController({super.messages});
+
+  @override
+  Future<void> setMessages(
+    List<Message> messages, {
+    bool animated = true,
+  }) async {
+    final newIds = messages.map((m) => m.id).toSet();
+    final toRemove = this.messages
+        .where((m) => !newIds.contains(m.id))
+        .toList();
+    for (final msg in toRemove) {
+      await removeMessage(msg);
+    }
+
+    final currentIds = this.messages.map((m) => m.id).toSet();
+    final toInsert = messages.where((m) => !currentIds.contains(m.id)).toList();
+    if (toInsert.isNotEmpty) {
+      if (this.messages.isEmpty) {
+        await insertAllMessages(toInsert);
+      } else {
+        for (final msg in toInsert) {
+          await insertMessage(msg);
+        }
+      }
+    }
   }
 }

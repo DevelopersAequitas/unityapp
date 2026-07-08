@@ -15,6 +15,7 @@ import 'package:unity/features/profile/presentation/bloc/profile_bloc.dart';
 import 'package:unity/features/profile/presentation/bloc/profile_event.dart';
 import 'package:unity/features/profile/presentation/bloc/profile_state.dart';
 import 'package:unity/features/profile/presentation/widgets/member_profile_header.dart';
+
 import 'package:unity/features/profile/presentation/widgets/member_profile_about_section.dart';
 import 'package:unity/features/profile/presentation/widgets/member_profile_contact_section.dart';
 import 'package:unity/features/profile/presentation/widgets/member_profile_intro_video.dart';
@@ -37,6 +38,7 @@ import 'package:unity/screen/chat_screen.dart';
 import 'package:unity/services/access_control_service.dart';
 import 'package:unity/widgets/subscription_bottom_sheet.dart';
 import 'package:unity/services/chat_service.dart';
+import 'package:unity/models/chat_models.dart';
 import 'package:unity/features/profile/domain/entities/profile_entity.dart';
 import 'package:unity/widgets/profile_share_card.dart';
 import 'package:unity/widgets/profile_modern_share_card.dart';
@@ -82,7 +84,9 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
   void _loadMutualConnections() async {
     if (!mounted) return;
     try {
-      final response = await ConnectionService().getMutualConnections(widget.memberId);
+      final response = await ConnectionService().getMutualConnections(
+        widget.memberId,
+      );
       if (response['success'] == true && mounted) {
         final data = response['data'] as Map<String, dynamic>?;
         if (data != null) {
@@ -170,14 +174,7 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
 
             return Container(
               decoration: const BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [
-                    Color(0xFFDDE4FF), // More pronounced light indigo
-                    Color(0xFFFFF1F1), // More pronounced light rose
-                  ],
-                ),
+                gradient: AppColor.screenGradient,
               ),
               child: Scaffold(
                 backgroundColor: Colors.transparent,
@@ -268,7 +265,9 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
           children: [
             MemberProfileHeader(
               member: member,
-              postsCount: mediaPosts.length,
+              postsCount: member.creativesCount > 0
+                  ? member.creativesCount
+                  : mediaPosts.length,
               isConnecting: state.isConnecting,
               isActionLoading: state.isActionLoading,
               networkConnections: [
@@ -320,10 +319,7 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
             MemberProfileAboutSection(member: member),
 
             // Contact Card (masked/unmasked connections)
-            MemberProfileContactSection(
-              member: member,
-              ownProfile: ownProfile,
-            ),
+            MemberProfileContactSection(member: member, ownProfile: ownProfile),
 
             // Professional Experience Row Card
             MemberProfileExperience(member: member),
@@ -818,7 +814,35 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
   ) async {
     try {
       final chatService = ChatService();
-      final chat = await chatService.createOrGetChatWithUser(widget.memberId);
+      Chat chat;
+      try {
+        chat = await chatService.createOrGetChatWithUser(widget.memberId);
+      } catch (_) {
+        await Future.delayed(const Duration(milliseconds: 800));
+        chat = await chatService.createOrGetChatWithUser(widget.memberId);
+      }
+      // Patch otherUser with known avatar/name if API returned null
+      final peerName = member.fullName;
+      final peerAvatarUrl = member.avatar.isNotEmpty ? member.avatar : null;
+      if (chat.otherUser != null &&
+          (chat.otherUser!.profilePhotoUrl == null ||
+              chat.otherUser!.profilePhotoUrl!.isEmpty) &&
+          (peerAvatarUrl != null && peerAvatarUrl.isNotEmpty)) {
+        chat = chat.copyWith(
+          otherUser: chat.otherUser!.copyWith(
+            profilePhotoUrl: peerAvatarUrl,
+            displayName: peerName,
+          ),
+        );
+      } else if (chat.otherUser == null) {
+        chat = chat.copyWith(
+          otherUser: ChatUser(
+            id: widget.memberId,
+            displayName: peerName,
+            profilePhotoUrl: peerAvatarUrl,
+          ),
+        );
+      }
       if (context.mounted) {
         Navigator.of(
           context,
@@ -919,9 +943,6 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
                 _buildFollowIconButton(context, state, member, scaleFor),
               ],
             ),
-            SizedBox(height: scaleFor(7)),
-            // Hint Text Below Row
-            _buildHintText(status, member, scaleFor),
           ],
         ),
       ),
@@ -1036,73 +1057,6 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
         onPressed: () => _handleFollowAction(context, member),
       ),
     );
-  }
-
-  Widget _buildHintText(
-    String status,
-    ProfileEntity member,
-    double Function(double) scaleFor,
-  ) {
-    final isConnected = status == 'connected';
-    final isPending = status == 'pending' || status == 'requested';
-
-    if (isConnected) {
-      return Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(Icons.check_circle, color: AppColor.success, size: scaleFor(13)),
-          SizedBox(width: scaleFor(4)),
-          Text(
-            'Connected · full collaboration unlocked',
-            style: TextStyle(
-              fontSize: scaleFor(10.5),
-              fontWeight: FontWeight.w600,
-              color: Colors.grey.shade500,
-            ),
-          ),
-        ],
-      );
-    } else if (isPending) {
-      return Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(Icons.schedule, color: AppColor.warning, size: scaleFor(13)),
-          SizedBox(width: scaleFor(4)),
-          Flexible(
-            child: Text(
-              'Waiting for ${member.firstName ?? member.fullName} to accept · you can still message & follow',
-              style: TextStyle(
-                fontSize: scaleFor(10.5),
-                fontWeight: FontWeight.w600,
-                color: Colors.grey.shade500,
-              ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-        ],
-      );
-    } else {
-      return Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(
-            Icons.lock_outline_rounded,
-            color: Colors.grey.shade400,
-            size: scaleFor(13),
-          ),
-          SizedBox(width: scaleFor(4)),
-          Text(
-            'Connect to unlock contact details & collaboration',
-            style: TextStyle(
-              fontSize: scaleFor(10.5),
-              fontWeight: FontWeight.w600,
-              color: Colors.grey.shade500,
-            ),
-          ),
-        ],
-      );
-    }
   }
 
   Widget _actionButton({

@@ -146,7 +146,7 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
 
       return model;
     }
-    throw Exception('Failed to fetch profile: ${result['error']}');
+    throw Exception(result['message'] ?? result['error'] ?? 'Failed to fetch profile');
   }
 
   @override
@@ -237,7 +237,7 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
       username: detail.publicProfileSlug,
       bio: detail.bio ?? '',
       avatar: detail.profilePhotoUrl ?? '',
-      posts: 0,
+      posts: detail.creativesCount,
       connections: detail.connectionsCount,
       badges: detail.connectionsCount,
       isOwnProfile: false,
@@ -271,7 +271,11 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
       experienceSummary: detail.experienceSummary,
       connectionsCount: detail.connectionsCount,
       followersCount: detail.followersCount,
+      followingCount: detail.followingCount,
       meetingsDoneCount: detail.meetingsDoneCount,
+      coinsBalance: detail.coinsBalance,
+      contactVisibility: detail.contactVisibility,
+      creativesCount: detail.creativesCount,
       connectionStatus: status ?? 'none',
       coverPhotoId: detail.coverPhotoUrl,
       email: detail.email,

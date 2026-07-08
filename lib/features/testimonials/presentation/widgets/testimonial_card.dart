@@ -1,3 +1,4 @@
+import 'package:unity/core/constants/api_endpoints.dart';
 import 'package:flutter/material.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
@@ -67,12 +68,14 @@ class TestimonialCard extends StatelessWidget {
                         child: CircleAvatar(
                           radius: AppAvatarSizes.medium,
                           backgroundColor: AppColor.primaryUltraLight,
-                          backgroundImage: photoUrl != null &&
+                          backgroundImage:
+                              photoUrl != null &&
                                   photoUrl.isNotEmpty &&
                                   photoUrl.startsWith('http')
                               ? NetworkImage(photoUrl) as ImageProvider
                               : null,
-                          child: photoUrl == null ||
+                          child:
+                              photoUrl == null ||
                                   photoUrl.isEmpty ||
                                   !photoUrl.startsWith('http')
                               ? Icon(
@@ -156,7 +159,7 @@ class TestimonialCard extends StatelessWidget {
                     GestureDetector(
                       onTap: () {
                         final mediaUrl =
-                            'https://peersunity.com/api/v1/files/${testimonial.mediaItems.first['id']}';
+                            '${ApiEndpoints.baseUrl}/files/${testimonial.mediaItems.first['id']}';
                         onImageTap(mediaUrl);
                       },
                       child: ClipRRect(
@@ -167,32 +170,34 @@ class TestimonialCard extends StatelessWidget {
                             fit: StackFit.expand,
                             children: [
                               Image.network(
-                                'https://peersunity.com/api/v1/files/${testimonial.mediaItems.first['id']}',
+                                '${ApiEndpoints.baseUrl}/files/${testimonial.mediaItems.first['id']}',
                                 fit: BoxFit.cover,
                                 loadingBuilder:
                                     (context, child, loadingProgress) {
-                                  if (loadingProgress == null) return child;
-                                  return Container(
-                                    color: AppColor.backgroundLight,
-                                    child: Center(
-                                      child: CircularProgressIndicator(
-                                        value: loadingProgress
-                                                    .expectedTotalBytes !=
-                                                null
-                                            ? loadingProgress
-                                                    .cumulativeBytesLoaded /
+                                      if (loadingProgress == null) return child;
+                                      return Container(
+                                        color: AppColor.backgroundLight,
+                                        child: Center(
+                                          child: CircularProgressIndicator(
+                                            value:
                                                 loadingProgress
-                                                    .expectedTotalBytes!
-                                            : null,
-                                        strokeWidth: 2.5,
-                                        valueColor:
-                                            AlwaysStoppedAnimation<Color>(
-                                          AppColor.buttonbackgroundcolor,
+                                                        .expectedTotalBytes !=
+                                                    null
+                                                ? loadingProgress
+                                                          .cumulativeBytesLoaded /
+                                                      loadingProgress
+                                                          .expectedTotalBytes!
+                                                : null,
+                                            strokeWidth: 2.5,
+                                            valueColor:
+                                                AlwaysStoppedAnimation<Color>(
+                                                  AppColor
+                                                      .buttonbackgroundcolor,
+                                                ),
+                                          ),
                                         ),
-                                      ),
-                                    ),
-                                  );
-                                },
+                                      );
+                                    },
                                 errorBuilder: (context, error, stackTrace) {
                                   return Container(
                                     color: AppColor.backgroundLight,

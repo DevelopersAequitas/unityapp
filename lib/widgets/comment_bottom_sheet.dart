@@ -100,7 +100,7 @@ class _CommentBottomSheetState extends State<CommentBottomSheet> {
       id: 'temp_${DateTime.now().millisecondsSinceEpoch}',
       userId: 'current_user',
       userName: 'You', // Will be replaced with actual user name from API
-      userAvatar: 'assets/peersuser.png', // Will be replaced with actual avatar from API
+      userAvatar: '', // Will be replaced with actual avatar from API
       content: commentText,
       timestamp: DateTime.now(),
       likes: 0,

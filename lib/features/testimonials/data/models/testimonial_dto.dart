@@ -1,3 +1,4 @@
+import 'package:unity/core/constants/api_endpoints.dart';
 import '../../domain/entities/testimonial.dart';
 
 class TestimonialDto extends Testimonial {
@@ -74,7 +75,8 @@ class TestimonialDto extends Testimonial {
       }
     }
 
-    if ((otherUserProfilePhotoUrl == null || otherUserProfilePhotoUrl.isEmpty) &&
+    if ((otherUserProfilePhotoUrl == null ||
+            otherUserProfilePhotoUrl.isEmpty) &&
         json.containsKey('other_user') &&
         json['other_user'] is Map) {
       final otherUser = json['other_user'] as Map<String, dynamic>;
@@ -103,7 +105,7 @@ class TestimonialDto extends Testimonial {
         !otherUserProfilePhotoUrl.startsWith('http://') &&
         !otherUserProfilePhotoUrl.startsWith('https://')) {
       otherUserProfilePhotoUrl =
-          'https://peersunity.com/api/v1/files/$otherUserProfilePhotoUrl';
+          '${ApiEndpoints.baseUrl}/files/$otherUserProfilePhotoUrl';
     }
 
     return TestimonialDto(

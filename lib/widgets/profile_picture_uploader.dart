@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:iconsax/iconsax.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/services/profile_service.dart';
@@ -205,16 +206,15 @@ class _ProfilePictureUploaderState extends State<ProfilePictureUploader> {
                             widget.currentImageUrl!,
                             fit: BoxFit.cover,
                             errorBuilder: (context, error, stackTrace) {
-                              // If network image fails, fall back to default peer image
-                              return Image.asset(
-                                'assets/peersuser.png',
-                                fit: BoxFit.cover,
+                              return Container(
+                                color: Colors.grey[200],
+                                child: const Icon(Iconsax.user, size: 60, color: Colors.grey),
                               );
                             },
                           )
-                        : Image.asset(
-                            'assets/peersuser.png',
-                            fit: BoxFit.cover,
+                        : Container(
+                            color: Colors.grey[200],
+                            child: const Icon(Iconsax.user, size: 60, color: Colors.grey),
                           ),
               ),
             ),

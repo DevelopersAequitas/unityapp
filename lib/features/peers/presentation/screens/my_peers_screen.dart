@@ -77,7 +77,7 @@ class _MyPeersScreenState extends State<MyPeersScreen> {
       if (mounted) {
         final peersBloc = context.read<PeersBloc>();
         if (peersBloc.state is PeersInitial || peersBloc.state is PeersError) {
-          peersBloc.add(const LoadPeersData(forceRefresh: true));
+          peersBloc.add(const LoadPeersData(forceRefresh: false));
         }
       }
     });
@@ -227,11 +227,7 @@ class _MyPeersScreenState extends State<MyPeersScreen> {
       },
       child: Container(
         decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [Color(0xFFDDE4FF), Color(0xFFFFF1F1)],
-          ),
+          gradient: AppColor.screenGradient,
         ),
         child: Scaffold(
           backgroundColor: Colors.transparent,

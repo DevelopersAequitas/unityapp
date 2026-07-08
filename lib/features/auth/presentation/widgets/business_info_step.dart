@@ -19,11 +19,15 @@ class BusinessInfoStep extends StatefulWidget {
 class _BusinessInfoStepState extends State<BusinessInfoStep> {
   final _formKey = GlobalKey<FormState>();
   CategoryModel? _selectedMainCategory;
-  CategoryModel? _selectedSubCategory;
+  CategoryModel? _selectedLevel4Category;
+
   late final TextEditingController _businessNameController;
   late final TextEditingController _mainCategoryController;
-  late final TextEditingController _subCategoryController;
+  late final TextEditingController _level4CategoryController;
   late final TextEditingController _referralController;
+
+  List<CategoryModel> _level4Categories = [];
+  bool _isLoadingLevel4 = false;
 
   @override
   void initState() {
@@ -31,7 +35,7 @@ class _BusinessInfoStepState extends State<BusinessInfoStep> {
     final params = context.read<RegisterBloc>().state.params;
     _businessNameController = TextEditingController(text: params.businessName);
     _mainCategoryController = TextEditingController();
-    _subCategoryController = TextEditingController();
+    _level4CategoryController = TextEditingController();
     _referralController = TextEditingController(text: params.referralCode);
 
     // Fetch main categories if not already fetched
@@ -42,9 +46,34 @@ class _BusinessInfoStepState extends State<BusinessInfoStep> {
   void dispose() {
     _businessNameController.dispose();
     _mainCategoryController.dispose();
-    _subCategoryController.dispose();
+    _level4CategoryController.dispose();
     _referralController.dispose();
     super.dispose();
+  }
+
+  Future<void> _fetchLevel4CategoriesForMain(int mainCategoryId) async {
+    setState(() {
+      _isLoadingLevel4 = true;
+      _level4Categories = [];
+      _selectedLevel4Category = null;
+      _level4CategoryController.clear();
+    });
+
+    try {
+      final registerBloc = context.read<RegisterBloc>();
+      final result = await registerBloc.getSubCategoriesUseCase(mainCategoryId);
+      if (result.isSuccess && result.successData != null && mounted) {
+        setState(() {
+          _level4Categories = result.successData ?? [];
+        });
+      }
+    } catch (_) {}
+    
+    if (mounted) {
+      setState(() {
+        _isLoadingLevel4 = false;
+      });
+    }
   }
 
   void _onRegister() {
@@ -53,7 +82,7 @@ class _BusinessInfoStepState extends State<BusinessInfoStep> {
         UpdateBusinessInfo(
           businessName: _businessNameController.text.trim(),
           mainBusinessCategoryId: _selectedMainCategory?.id.toString() ?? '',
-          businessCategoryId: _selectedSubCategory?.id.toString() ?? '',
+          businessCategoryId: _selectedLevel4Category?.id.toString() ?? '',
           referralCode: _referralController.text.trim(),
         ),
       );
@@ -112,12 +141,8 @@ class _BusinessInfoStepState extends State<BusinessInfoStep> {
                       setState(() {
                         _selectedMainCategory = category;
                         _mainCategoryController.text = category.name;
-                        _selectedSubCategory = null;
-                        _subCategoryController.clear();
                       });
-                      context.read<RegisterBloc>().add(
-                        FetchSubCategories(category.id),
-                      );
+                      _fetchLevel4CategoriesForMain(category.id);
                     },
                   );
                 },
@@ -130,23 +155,25 @@ class _BusinessInfoStepState extends State<BusinessInfoStep> {
                 label: 'Sub Business Category',
                 hint: _selectedMainCategory == null
                     ? 'Select Main Category first'
-                    : 'Select Sub Category',
-                controller: _subCategoryController,
-                enabled: _selectedMainCategory != null,
+                    : (_isLoadingLevel4
+                          ? 'Loading...'
+                          : 'Select Sub Business Category'),
+                controller: _level4CategoryController,
+                enabled: _selectedMainCategory != null && !_isLoadingLevel4,
                 onTap: () {
                   _showSearchableSelectionBottomSheet(
                     title: 'Select Sub Business Category',
                     isSubCategory: true,
-                    items: state.subCategories,
+                    items: _level4Categories,
                     onSelected: (category) {
                       setState(() {
-                        _selectedSubCategory = category;
-                        _subCategoryController.text = category.name;
+                        _selectedLevel4Category = category;
+                        _level4CategoryController.text = category.name;
                       });
                     },
                   );
                 },
-                validator: (val) => _selectedSubCategory == null
+                validator: (val) => _selectedLevel4Category == null
                     ? 'Sub category is required'
                     : null,
               ),
@@ -419,30 +446,7 @@ class _SearchBottomSheetState extends State<_SearchBottomSheet> {
             ),
           ),
           const SizedBox(height: 16),
-          Expanded(
-            child: widget.isSubCategory
-                ? BlocBuilder<RegisterBloc, RegisterState>(
-                    builder: (context, blocState) {
-                      final query = _searchController.text.toLowerCase();
-                      final filtered = blocState.subCategories
-                          .where(
-                            (item) => item.name.toLowerCase().contains(query),
-                          )
-                          .toList();
-
-                      if (blocState.subCategories.isEmpty) {
-                        return const Center(
-                          child: CircularProgressIndicator(
-                            color: AppColor.buttonbackgroundcolor,
-                          ),
-                        );
-                      }
-
-                      return _buildList(filtered);
-                    },
-                  )
-                : _buildList(_filteredItems),
-          ),
+          Expanded(child: _buildList(_filteredItems)),
         ],
       ),
     );

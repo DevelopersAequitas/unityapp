@@ -162,7 +162,8 @@ class _RecommendPeerFormScreenState extends State<RecommendPeerFormScreen> {
   @override
   Widget build(BuildContext context) {
     return FormDiscardBarrier(
-      hasUnsavedChanges: () => _peerNameController.text.trim().isNotEmpty ||
+      hasUnsavedChanges: () =>
+          _peerNameController.text.trim().isNotEmpty ||
           _peerMobileController.text.trim().isNotEmpty ||
           _peerEmailController.text.trim().isNotEmpty ||
           _peerCityCountryController.text.trim().isNotEmpty ||
@@ -174,264 +175,262 @@ class _RecommendPeerFormScreenState extends State<RecommendPeerFormScreen> {
           _isAware != null,
       child: Scaffold(
         backgroundColor: AppColor.backgroundLight,
-      appBar: SharedAppBar(
-       
-        title: Text(
-          'Recommend A Peer',
+        appBar: SharedAppBar(
+          title: Text('Recommend A Peer'),
+          centerTitle: true,
+          actions: [
+            IconButton(
+              icon: const Icon(
+                Icons.history_rounded,
+                color: AppColor.textPrimary,
+                size: 22,
+              ),
+              tooltip: 'We keep your applications safe.',
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => const RecommendPeerHistoryScreen(),
+                  ),
+                );
+              },
             ),
-        centerTitle: true,
-        actions: [
-          IconButton(
-            icon: const Icon(
-              Icons.history_rounded,
-              color: AppColor.textPrimary,
-              size: 22,
-            ),
-            tooltip: 'We keep your applications safe.',
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => const RecommendPeerHistoryScreen(),
+          ],
+        ),
+        body: Form(
+          key: _formKey,
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _sectionCard(
+                  title: 'Who are you referring?',
+                  child: _input(
+                    controller: _peerNameController,
+                    label: 'Friend\'s Full Name',
+                    hint: 'Enter full name',
+                    validator: (v) =>
+                        (v == null || v.trim().isEmpty) ? 'Enter name' : null,
+                  ),
                 ),
-              );
-            },
-          ),
-        ],
-      ),
-      body: Form(
-        key: _formKey,
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _sectionCard(
-                title: 'Who are you referring?',
-                child: _input(
-                  controller: _peerNameController,
-                  label: 'Friend\'s Full Name',
-                  hint: 'Enter full name',
-                  validator: (v) =>
-                      (v == null || v.trim().isEmpty) ? 'Enter name' : null,
+                const SizedBox(height: 16),
+                _sectionCard(
+                  title: 'Friend\'s Mobile Number',
+                  subtitle: 'WhatsApp preferred',
+                  child: _input(
+                    controller: _peerMobileController,
+                    label: 'Mobile number',
+                    hint: '10-digit number',
+                    keyboardType: TextInputType.phone,
+                    validator: (v) {
+                      if (v == null || v.trim().isEmpty) return 'Enter mobile';
+                      if (v.trim().length < 10) return 'Valid 10-digit number';
+                      return null;
+                    },
+                  ),
                 ),
-              ),
-              const SizedBox(height: 16),
-              _sectionCard(
-                title: 'Friend\'s Mobile Number',
-                subtitle: 'WhatsApp preferred',
-                child: _input(
-                  controller: _peerMobileController,
-                  label: 'Mobile number',
-                  hint: '10-digit number',
-                  keyboardType: TextInputType.phone,
-                  validator: (v) {
-                    if (v == null || v.trim().isEmpty) return 'Enter mobile';
-                    if (v.trim().length < 10) return 'Valid 10-digit number';
-                    return null;
-                  },
+                const SizedBox(height: 16),
+                _sectionCard(
+                  title: 'Friend\'s Email ID',
+                  subtitle: 'Optional but recommended',
+                  child: _input(
+                    controller: _peerEmailController,
+                    label: 'Email',
+                    hint: 'e.g. friend@example.com',
+                    keyboardType: TextInputType.emailAddress,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 16),
-              _sectionCard(
-                title: 'Friend\'s Email ID',
-                subtitle: 'Optional but recommended',
-                child: _input(
-                  controller: _peerEmailController,
-                  label: 'Email',
-                  hint: 'e.g. friend@example.com',
-                  keyboardType: TextInputType.emailAddress,
+                const SizedBox(height: 16),
+                _sectionCard(
+                  title: 'Friend\'s City & Country',
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('City & Country', style: AppTypography.inputLabel),
+                      const SizedBox(height: 6),
+                      TextFormField(
+                        controller: _peerCityCountryController,
+                        readOnly: true,
+                        decoration: _decoration(hint: 'Select city & country'),
+                        onTap: () {
+                          showModalBottomSheet(
+                            context: context,
+                            isScrollControlled: true,
+                            backgroundColor: Colors.transparent,
+                            builder: (context) => CitySearchBottomSheet(
+                              onCitySelected: (city, countryName) {
+                                _peerCityCountryController.text =
+                                    '${city.name}, $countryName';
+                              },
+                            ),
+                          );
+                        },
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              const SizedBox(height: 16),
-              _sectionCard(
-                title: 'Friend\'s City & Country',
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('City & Country', style: AppTypography.inputLabel),
-                    const SizedBox(height: 6),
-                    TextFormField(
-                      controller: _peerCityCountryController,
-                      readOnly: true,
-                      decoration: _decoration(hint: 'Select city & country'),
-                      onTap: () {
-                        showModalBottomSheet(
-                          context: context,
-                          isScrollControlled: true,
-                          backgroundColor: Colors.transparent,
-                          builder: (context) => CitySearchBottomSheet(
-                            onCitySelected: (city, countryName) {
-                              _peerCityCountryController.text = '${city.name}, $countryName';
-                            },
-                          ),
-                        );
-                      },
-                    ),
-                  ],
+                const SizedBox(height: 16),
+                _sectionCard(
+                  title: 'Friend\'s Business / Profession',
+                  subtitle: 'Short text',
+                  child: _input(
+                    controller: _peerBusinessController,
+                    label: 'Business / Profession',
+                    hint: 'e.g. Software Engineer',
+                  ),
                 ),
-              ),
-              const SizedBox(height: 16),
-              _sectionCard(
-                title: 'Friend\'s Business / Profession',
-                subtitle: 'Short text',
-                child: _input(
-                  controller: _peerBusinessController,
-                  label: 'Business / Profession',
-                  hint: 'e.g. Software Engineer',
-                ),
-              ),
-              const SizedBox(height: 16),
-              _sectionCard(
-                title: 'Friend\'s Industry / Domain',
-                child: DropdownButtonFormField<String>(
-                  initialValue: _peerIndustry,
-                  dropdownColor: Colors.white,
-                  style: AppTypography.body.withColor(AppColor.textPrimary),
-                  decoration: _decoration(hint: 'Select industry'),
-                  items: _industryOptions
-                      .map(
-                        (o) => DropdownMenuItem<String>(
-                          value: o['value']!,
-                          child: Text(
-                            o['label']!,
-                            style: AppTypography.body.withColor(
-                              AppColor.textPrimary,
+                const SizedBox(height: 16),
+                _sectionCard(
+                  title: 'Friend\'s Industry / Domain',
+                  child: DropdownButtonFormField<String>(
+                    initialValue: _peerIndustry,
+                    dropdownColor: Colors.white,
+                    style: AppTypography.body.withColor(AppColor.textPrimary),
+                    decoration: _decoration(hint: 'Select industry'),
+                    items: _industryOptions
+                        .map(
+                          (o) => DropdownMenuItem<String>(
+                            value: o['value']!,
+                            child: Text(
+                              o['label']!,
+                              style: AppTypography.body.withColor(
+                                AppColor.textPrimary,
+                              ),
                             ),
                           ),
-                        ),
-                      )
-                      .toList(),
-                  onChanged: (v) => setState(() => _peerIndustry = v),
-                ),
-              ),
-              const SizedBox(height: 16),
-              _sectionCard(
-                title:
-                    'Why do you think Peers Global will be valuable for them?',
-                subtitle: 'One line / short answer',
-                child: TextFormField(
-                  controller: _whyValuableController,
-                  maxLines: 2,
-                  decoration: _decoration(hint: 'Share your thoughts'),
-                  validator: (v) => (v == null || v.trim().isEmpty)
-                      ? 'Please share your thoughts'
-                      : null,
-                ),
-              ),
-              const SizedBox(height: 16),
-              _sectionCard(
-                title: 'How well do you know this person?',
-                child: Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: _howWellKnownOptions.map((o) {
-                    final value = o['value']!;
-                    return _chip(
-                      label: o['label']!,
-                      selected: _howWellKnown == value,
-                      onTap: () => setState(() => _howWellKnown = value),
-                    );
-                  }).toList(),
-                ),
-              ),
-              const SizedBox(height: 16),
-              _sectionCard(
-                title: 'Are they aware that you are referring them?',
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: _choiceRow(
-                        selected: _isAware == true,
-                        label: 'Yes',
-                        onTap: () => setState(() => _isAware = true),
-                        centerLabel: true,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: _choiceRow(
-                        selected: _isAware == false,
-                        label: 'Not yet',
-                        onTap: () => setState(() => _isAware = false),
-                        centerLabel: true,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 16),
-              _sectionCard(
-                title: 'Any note for the Peers Global team?',
-                subtitle: 'Optional',
-                child: TextFormField(
-                  controller: _noteController,
-                  maxLines: 3,
-                  decoration: _decoration(
-                    hint: 'Any note you\'d like to share',
-                  ),
-                ),
-              ),
-              const SizedBox(height: 24),
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton(
-                  onPressed: _isLoading ? null : _handleSubmit,
-                  style: FilledButton.styleFrom(
-                    backgroundColor: AppColor.buttonPrimary,
-                    foregroundColor: AppColor.textOnPrimary,
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    elevation: 0,
-                  ),
-                  child: _isLoading
-                      ? const SizedBox(
-                          height: 22,
-                          width: 22,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: Colors.white,
-                          ),
                         )
-                      : Text('Submit', style: AppTypography.button),
+                        .toList(),
+                    onChanged: (v) => setState(() => _peerIndustry = v),
+                  ),
                 ),
-              ),
-            ],
+                const SizedBox(height: 16),
+                _sectionCard(
+                  title:
+                      'Why do you think Peers Global will be valuable for them?',
+                  subtitle: 'One line / short answer',
+                  child: TextFormField(
+                    controller: _whyValuableController,
+                    maxLines: 2,
+                    decoration: _decoration(hint: 'Share your thoughts'),
+                    validator: (v) => (v == null || v.trim().isEmpty)
+                        ? 'Please share your thoughts'
+                        : null,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                _sectionCard(
+                  title: 'How well do you know this person?',
+                  child: Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: _howWellKnownOptions.map((o) {
+                      final value = o['value']!;
+                      return _chip(
+                        label: o['label']!,
+                        selected: _howWellKnown == value,
+                        onTap: () => setState(() => _howWellKnown = value),
+                      );
+                    }).toList(),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                _sectionCard(
+                  title: 'Are they aware that you are referring them?',
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: _choiceRow(
+                          selected: _isAware == true,
+                          label: 'Yes',
+                          onTap: () => setState(() => _isAware = true),
+                          centerLabel: true,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: _choiceRow(
+                          selected: _isAware == false,
+                          label: 'Not yet',
+                          onTap: () => setState(() => _isAware = false),
+                          centerLabel: true,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 16),
+                _sectionCard(
+                  title: 'Any note for the Peers Global team?',
+                  subtitle: 'Optional',
+                  child: TextFormField(
+                    controller: _noteController,
+                    maxLines: 3,
+                    decoration: _decoration(
+                      hint: 'Any note you\'d like to share',
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 24),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton(
+                    onPressed: _isLoading ? null : _handleSubmit,
+                    style: FilledButton.styleFrom(
+                      backgroundColor: AppColor.buttonPrimary,
+                      foregroundColor: AppColor.textOnPrimary,
+                      padding: const EdgeInsets.symmetric(vertical: 16),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      elevation: 0,
+                    ),
+                    child: _isLoading
+                        ? const SizedBox(
+                            height: 22,
+                            width: 22,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : Text('Submit', style: AppTypography.button),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
+        // bottomNavigationBar: BottomNavBar(
+        //   currentIndex: 0,
+        //   onTap: (index) {
+        //     switch (index) {
+        //       case 0:
+        //         Navigator.pushReplacement(context, MaterialPageRoute(builder: (context) => const HomeScreen()));
+        //         break;
+        //       case 1:
+        //         Navigator.pushReplacement(context, MaterialPageRoute(builder: (context) => const MyConnectionsScreen()));
+        //         break;
+        //       case 2:
+        //         showActivitiesBottomSheet(context);
+        //         break;
+        //       case 3:
+        //         Navigator.pushReplacement(context, MaterialPageRoute(builder: (context) => const MyActivityScreen()));
+        //         break;
+        //       case 4:
+        //         Navigator.pushReplacement(
+        //           context,
+        //           MaterialPageRoute(
+        //             builder: (context) => const HighlightsScreen(),
+        //           ),
+        //         );
+        //         break;
+        //     }
+        //   },
+        // ),
       ),
-      // bottomNavigationBar: BottomNavBar(
-      //   currentIndex: 0,
-      //   onTap: (index) {
-      //     switch (index) {
-      //       case 0:
-      //         Navigator.pushReplacement(context, MaterialPageRoute(builder: (context) => const HomeScreen()));
-      //         break;
-      //       case 1:
-      //         Navigator.pushReplacement(context, MaterialPageRoute(builder: (context) => const MyConnectionsScreen()));
-      //         break;
-      //       case 2:
-      //         showActivitiesBottomSheet(context);
-      //         break;
-      //       case 3:
-      //         Navigator.pushReplacement(context, MaterialPageRoute(builder: (context) => const MyActivityScreen()));
-      //         break;
-      //       case 4:
-      //         Navigator.pushReplacement(
-      //           context,
-      //           MaterialPageRoute(
-      //             builder: (context) => const HighlightsScreen(),
-      //           ),
-      //         );
-      //         break;
-      //     }
-      //   },
-      // ),
-    ),
-  );
-}
+    );
+  }
 
   Widget _sectionCard({
     required String title,

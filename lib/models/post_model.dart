@@ -1,4 +1,5 @@
 import 'package:unity/utils/media_url_utils.dart';
+import 'package:unity/utils/date_time_utils.dart';
 
 String? _pickNonEmptyString(Map<String, dynamic> m, List<String> keys) {
   for (final k in keys) {
@@ -308,7 +309,7 @@ class PostModel {
     DateTime timestamp;
     try {
       final createdAt = json['created_at']?.toString() ?? '';
-      timestamp = DateTime.parse(createdAt);
+      timestamp = DateTimeUtils.parseToUtc(createdAt);
     } catch (e) {
       timestamp = DateTime.now();
     }
@@ -337,7 +338,7 @@ class PostModel {
       id: json['id']?.toString() ?? '',
       userId: authorId,
       userName: displayName,
-      userAvatar: profilePhotoUrl ?? 'assets/peersuser.png',
+      userAvatar: profilePhotoUrl ?? '',
       content: contentText,
       timestamp: timestamp,
       type: postType,
@@ -403,7 +404,7 @@ class PostModel {
 
   String get timeAgo {
     final now = DateTime.now();
-    final difference = now.difference(timestamp);
+    final difference = now.difference(timestamp.toLocal());
 
     if (difference.inDays > 0) {
       return '${difference.inDays} day${difference.inDays > 1 ? 's' : ''} ago';
@@ -471,7 +472,7 @@ class CommentModel {
     DateTime timestamp;
     try {
       final createdAt = json['created_at']?.toString() ?? '';
-      timestamp = DateTime.parse(createdAt);
+      timestamp = DateTimeUtils.parseToUtc(createdAt);
     } catch (e) {
       timestamp = DateTime.now();
     }
@@ -483,7 +484,7 @@ class CommentModel {
       id: json['id']?.toString() ?? '',
       userId: userId,
       userName: displayName,
-      userAvatar: profilePhotoUrl ?? 'assets/peersuser.png',
+      userAvatar: profilePhotoUrl ?? '',
       content: contentText,
       timestamp: timestamp,
       likes: 0, // API doesn't provide likes for comments in the response
@@ -515,7 +516,7 @@ class CommentModel {
 
   String get timeAgo {
     final now = DateTime.now();
-    final difference = now.difference(timestamp);
+    final difference = now.difference(timestamp.toLocal());
 
     if (difference.inDays > 0) {
       return '${difference.inDays}d';
@@ -559,7 +560,7 @@ class LikeModel {
     DateTime timestamp;
     try {
       final createdAt = json['created_at']?.toString() ?? '';
-      timestamp = DateTime.parse(createdAt);
+      timestamp = DateTimeUtils.parseToUtc(createdAt);
     } catch (e) {
       timestamp = DateTime.now();
     }
@@ -568,7 +569,7 @@ class LikeModel {
       id: json['id']?.toString() ?? '',
       userId: userId,
       userName: displayName,
-      userAvatar: profilePhotoUrl ?? 'assets/peersuser.png',
+      userAvatar: profilePhotoUrl ?? '',
       timestamp: timestamp,
     );
   }
@@ -591,7 +592,7 @@ class LikeModel {
 
   String get timeAgo {
     final now = DateTime.now();
-    final difference = now.difference(timestamp);
+    final difference = now.difference(timestamp.toLocal());
 
     if (difference.inDays > 0) {
       return '${difference.inDays}d ago';

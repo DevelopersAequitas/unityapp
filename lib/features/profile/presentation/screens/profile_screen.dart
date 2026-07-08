@@ -35,7 +35,6 @@ import 'package:unity/bloc/post_feed/post_feed_event.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/models/post_model.dart';
 import 'package:unity/widgets/comment_bottom_sheet.dart';
-import 'package:flutter_animate/flutter_animate.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:unity/models/profile_model.dart';
 import 'package:iconsax/iconsax.dart';
@@ -50,7 +49,7 @@ import 'package:unity/widgets/profile_share_card.dart';
 import 'package:unity/widgets/profile_modern_share_card.dart';
 import 'package:file_saver/file_saver.dart';
 import 'package:unity/widgets/full_screen_image_viewer.dart';
-import 'package:unity/widgets/subscription_bottom_sheet.dart';
+import 'package:unity/features/subscription/presentation/screens/subscription_screen.dart';
 import 'package:unity/services/access_control_service.dart';
 import 'package:unity/services/firebase_analytics_service.dart';
 
@@ -498,238 +497,230 @@ class _ProfileScreenState extends State<ProfileScreen>
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             ProfileHeader(
-                  coverUrl: profile.coverPhotoId,
-                  userId: profile.id,
-                  avatarUrl: profile.avatar,
-                  fullName: profile.fullName,
-                  designation: profile.designation,
-                  companyName: profile.companyName,
-                  completionPercentage: profile.completionPercentage,
-                  medalRank: profile.medalRank,
-                  posts: mediaPosts.length + (widget.isOwnProfile ? _creatives.length : 0),
-                  connections: state.totalConnections,
-                  followers: state.totalFollowers,
-                  badges: profile.badges,
-                  referrals:
-                      state.activitySummary?.activities
-                          .firstWhere(
-                            (a) => a.key == 'referrals',
-                            orElse: () => const ActivityItemEntity(
-                              key: 'referrals',
-                              label: 'Referrals',
-                              count: 0,
-                            ),
-                          )
-                          .count ??
-                      0,
-                  p2pMeetings:
-                      state.activitySummary?.activities
-                          .firstWhere(
-                            (a) => a.key.toLowerCase().contains('p2p') ||
-                                   a.label.toLowerCase().contains('p2p') ||
-                                   a.key.toLowerCase().contains('meeting') ||
-                                   a.label.toLowerCase().contains('meeting'),
-                            orElse: () => const ActivityItemEntity(
-                              key: 'p2p_meetings',
-                              label: 'P2P Meetings',
-                              count: 0,
-                            ),
-                          )
-                          .count ??
-                      0,
-                  businessDeals:
-                      state.activitySummary?.activities
-                          .firstWhere(
-                            (a) => a.key.toLowerCase().contains('business') ||
-                                   a.label.toLowerCase().contains('business') ||
-                                   a.key.toLowerCase().contains('deal') ||
-                                   a.label.toLowerCase().contains('deal') ||
-                                   a.key.toLowerCase().contains('thank') ||
-                                   a.label.toLowerCase().contains('thank'),
-                            orElse: () => const ActivityItemEntity(
-                              key: 'business_deals',
-                              label: 'Business Deals',
-                              count: 0,
-                            ),
-                          )
-                          .count ??
-                      0,
-                  testimonials:
-                      state.activitySummary?.activities
-                          .firstWhere(
-                            (a) => a.key.toLowerCase().contains('testimonial') ||
-                                   a.label.toLowerCase().contains('testimonial'),
-                            orElse: () => const ActivityItemEntity(
-                              key: 'testimonials',
-                              label: 'Testimonials',
-                              count: 0,
-                            ),
-                          )
-                          .count ??
-                      0,
-                  location: profile.location,
-                  city: profile.city,
-                  state: profile.state,
-                  country: profile.country,
-                  timezone: profile.timezone,
-                  horizontalPadding: _kHorizontalPadding,
-                  scaleFor: _scaleFor,
-                  isLoadingConnections: state.isLoadingConnections,
-                  isOwnProfile: widget.isOwnProfile,
-                  onEditProfile: () => _onEditProfile(profile),
-                  onShareProfile: () =>
-                      _showShareCardDialog(profile, state.totalConnections),
-                  onFollowersTap: () {
-                    // Log followers button press
-                    FirebaseAnalyticsService.logButtonPress(
-                      buttonId: 'followers_button',
-                      screenName: 'ProfileScreen',
-                    );
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => FollowersListScreen(
-                          userId: profile.id,
-                          userName: profile.fullName,
+              coverUrl: profile.coverPhotoId,
+              userId: profile.id,
+              avatarUrl: profile.avatar,
+              fullName: profile.fullName,
+              designation: profile.designation,
+              companyName: profile.companyName,
+              completionPercentage: profile.completionPercentage,
+              medalRank: profile.medalRank,
+              posts:
+                  mediaPosts.length +
+                  (widget.isOwnProfile ? _creatives.length : 0),
+              connections: state.totalConnections,
+              followers: state.totalFollowers,
+              badges: profile.badges,
+              referrals:
+                  state.activitySummary?.activities
+                      .firstWhere(
+                        (a) => a.key == 'referrals',
+                        orElse: () => const ActivityItemEntity(
+                          key: 'referrals',
+                          label: 'Referrals',
+                          count: 0,
                         ),
+                      )
+                      .count ??
+                  0,
+              p2pMeetings:
+                  state.activitySummary?.activities
+                      .firstWhere(
+                        (a) =>
+                            a.key.toLowerCase().contains('p2p') ||
+                            a.label.toLowerCase().contains('p2p') ||
+                            a.key.toLowerCase().contains('meeting') ||
+                            a.label.toLowerCase().contains('meeting'),
+                        orElse: () => const ActivityItemEntity(
+                          key: 'p2p_meetings',
+                          label: 'P2P Meetings',
+                          count: 0,
+                        ),
+                      )
+                      .count ??
+                  0,
+              businessDeals:
+                  state.activitySummary?.activities
+                      .firstWhere(
+                        (a) =>
+                            a.key.toLowerCase().contains('business') ||
+                            a.label.toLowerCase().contains('business') ||
+                            a.key.toLowerCase().contains('deal') ||
+                            a.label.toLowerCase().contains('deal') ||
+                            a.key.toLowerCase().contains('thank') ||
+                            a.label.toLowerCase().contains('thank'),
+                        orElse: () => const ActivityItemEntity(
+                          key: 'business_deals',
+                          label: 'Business Deals',
+                          count: 0,
+                        ),
+                      )
+                      .count ??
+                  0,
+              testimonials:
+                  state.activitySummary?.activities
+                      .firstWhere(
+                        (a) =>
+                            a.key.toLowerCase().contains('testimonial') ||
+                            a.label.toLowerCase().contains('testimonial'),
+                        orElse: () => const ActivityItemEntity(
+                          key: 'testimonials',
+                          label: 'Testimonials',
+                          count: 0,
+                        ),
+                      )
+                      .count ??
+                  0,
+              location: profile.location,
+              city: profile.city,
+              state: profile.state,
+              country: profile.country,
+              timezone: profile.timezone,
+              horizontalPadding: _kHorizontalPadding,
+              scaleFor: _scaleFor,
+              isLoadingConnections: state.isLoadingConnections,
+              isOwnProfile: widget.isOwnProfile,
+              onEditProfile: () => _onEditProfile(profile),
+              onShareProfile: () =>
+                  _showShareCardDialog(profile, state.totalConnections),
+              onFollowersTap: () {
+                // Log followers button press
+                FirebaseAnalyticsService.logButtonPress(
+                  buttonId: 'followers_button',
+                  screenName: 'ProfileScreen',
+                );
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => FollowersListScreen(
+                      userId: profile.id,
+                      userName: profile.fullName,
+                    ),
+                  ),
+                );
+              },
+              onConnectionsTap: () {
+                // Log connections button press
+                FirebaseAnalyticsService.logButtonPress(
+                  buttonId: 'connections_button',
+                  screenName: 'ProfileScreen',
+                );
+                final peersState = context.read<PeersBloc>().state;
+                final connections = (peersState is PeersLoaded)
+                    ? peersState.connections
+                    : <dynamic>[];
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (newContext) => BlocProvider.value(
+                      value: context.read<PeersBloc>(),
+                      child: PeersListScreen(
+                        title: 'My Connections',
+                        items: connections,
                       ),
-                    );
-                  },
-                  onConnectionsTap: () {
-                    // Log connections button press
-                    FirebaseAnalyticsService.logButtonPress(
-                      buttonId: 'connections_button',
-                      screenName: 'ProfileScreen',
-                    );
-                    final peersState = context.read<PeersBloc>().state;
-                    final connections = (peersState is PeersLoaded)
-                        ? peersState.connections
-                        : <dynamic>[];
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (newContext) => BlocProvider.value(
-                          value: context.read<PeersBloc>(),
-                          child: PeersListScreen(
-                            title: 'My Connections',
-                            items: connections,
-                          ),
-                        ),
+                    ),
+                  ),
+                );
+              },
+              onAvatarTap: () {
+                // Log avatar tap button press
+                FirebaseAnalyticsService.logButtonPress(
+                  buttonId: 'avatar_tap',
+                  screenName: 'ProfileScreen',
+                );
+                if (profile.avatar.isNotEmpty) {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => FullScreenImageViewer(
+                        imageUrl: profile.avatar,
+                        heroTag: 'profile_${profile.id}',
                       ),
-                    );
-                  },
-                  onAvatarTap: () {
-                    // Log avatar tap button press
-                    FirebaseAnalyticsService.logButtonPress(
-                      buttonId: 'avatar_tap',
-                      screenName: 'ProfileScreen',
-                    );
-                    if (profile.avatar.isNotEmpty) {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => FullScreenImageViewer(
-                            imageUrl: profile.avatar,
-                            heroTag: 'profile_${profile.id}',
-                          ),
-                        ),
-                      );
-                    }
-                  },
-                )
-                .animate()
-                .fade(duration: 500.ms)
-                .slideY(begin: 0.2, end: 0, duration: 500.ms),
+                    ),
+                  );
+                }
+              },
+            ),
             Padding(
               padding: const EdgeInsets.symmetric(
                 horizontal: _kHorizontalPadding,
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
-                children:
-                    [
-                          // ProfileInfoSection(
-                          //   profile: profile,
-                          //   scaleFor: _scaleFor,
-                          // ),
-                          // SizedBox(height: _scaleFor(16)),
-                          if (widget.isOwnProfile &&
-                              profile.completionPercentage < 100) ...[
-                            SizedBox(height: _scaleFor(16)),
-                            ProfileCompletionBanner(
-                              completionPercentage:
-                                  profile.completionPercentage,
-                              scaleFor: _scaleFor,
-                              onCompletePressed: () => _onEditProfile(profile),
-                            ),
-                          ],
-                          if (widget.isOwnProfile) ...[
-                            SizedBox(height: _scaleFor(16)),
-                            ProfileReferralSection(
-                              referralCode:
-                                  state.referralCode ?? profile.referralCode,
-                              scaleFor: _scaleFor,
-                            ),
-                          ],
-                          SizedBox(height: _scaleFor(16)),
-                          ProfileMembershipRow(
-                            profile: profile,
-                            scaleFor: _scaleFor,
-                            onRenewPressed: widget.isOwnProfile
-                                ? () => _showSubscriptionPlans(context)
-                                : null,
-                          ),
-                          if (profile.joinedCircles.isNotEmpty) ...[
-                            SizedBox(height: _scaleFor(16)),
-                            ProfileCirclesSection(
-                              circles: profile.joinedCircles,
-                              scaleFor: _scaleFor,
-                            ),
-                          ],
-                          SizedBox(height: _scaleFor(16)),
-                          ProfileExtensiveInfo(
-                            profile: profile,
-                            scaleFor: _scaleFor,
-                          ),
-                          if (profile.willingToMentor ||
-                              profile.openToCrossCityCollaboration ||
-                              profile.openToSpeakingAtEvents) ...[
-                            SizedBox(height: _scaleFor(16)),
-                            ProfileCollabPreferences(
-                              willingToMentor: profile.willingToMentor,
-                              openToCrossCityCollaboration:
-                                  profile.openToCrossCityCollaboration,
-                              openToSpeakingAtEvents:
-                                  profile.openToSpeakingAtEvents,
-                              scaleFor: _scaleFor,
-                            ),
-                          ],
-                          if (!widget.isOwnProfile) ...[
-                            SizedBox(height: _scaleFor(16)),
-                            ProfileConnectionButtons(
-                              profile: profile,
-                              scaleFor: _scaleFor,
-                            ),
-                          ],
-                          SizedBox(height: _scaleFor(16)),
-                          ProfileSocialLinksSection(
-                            profile: profile,
-                            scaleFor: _scaleFor,
-                          ),
-                          SizedBox(height: _scaleFor(24)),
-                          Text(
-                            'Posts'.toUpperCase(),
-                            style: AppTypography.caption.copyWith(
-                              color: AppColor.textTertiary,
-                              letterSpacing: 1.2,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          SizedBox(height: _scaleFor(12)),
-                        ]
-                        .animate(interval: 50.ms)
-                        .fade(duration: 500.ms)
-                        .slideY(begin: 0.1, end: 0, curve: Curves.easeOutQuad),
+                children: [
+                  // ProfileInfoSection(
+                  //   profile: profile,
+                  //   scaleFor: _scaleFor,
+                  // ),
+                  // SizedBox(height: _scaleFor(16)),
+                  if (widget.isOwnProfile &&
+                      profile.completionPercentage < 100) ...[
+                    SizedBox(height: _scaleFor(16)),
+                    ProfileCompletionBanner(
+                      completionPercentage: profile.completionPercentage,
+                      scaleFor: _scaleFor,
+                      onCompletePressed: () => _onEditProfile(profile),
+                    ),
+                  ],
+                  if (widget.isOwnProfile) ...[
+                    SizedBox(height: _scaleFor(16)),
+                    ProfileReferralSection(
+                      referralCode: state.referralCode ?? profile.referralCode,
+                      scaleFor: _scaleFor,
+                    ),
+                  ],
+                  SizedBox(height: _scaleFor(16)),
+                  ProfileMembershipRow(
+                    profile: profile,
+                    scaleFor: _scaleFor,
+                    onRenewPressed: widget.isOwnProfile
+                        ? () => _showSubscriptionPlans(context)
+                        : null,
+                  ),
+                  if (profile.joinedCircles.isNotEmpty) ...[
+                    SizedBox(height: _scaleFor(16)),
+                    ProfileCirclesSection(
+                      circles: profile.joinedCircles,
+                      scaleFor: _scaleFor,
+                    ),
+                  ],
+                  SizedBox(height: _scaleFor(16)),
+                  ProfileExtensiveInfo(profile: profile, scaleFor: _scaleFor),
+                  if (profile.willingToMentor ||
+                      profile.openToCrossCityCollaboration ||
+                      profile.openToSpeakingAtEvents) ...[
+                    SizedBox(height: _scaleFor(16)),
+                    ProfileCollabPreferences(
+                      willingToMentor: profile.willingToMentor,
+                      openToCrossCityCollaboration:
+                          profile.openToCrossCityCollaboration,
+                      openToSpeakingAtEvents: profile.openToSpeakingAtEvents,
+                      scaleFor: _scaleFor,
+                    ),
+                  ],
+                  if (!widget.isOwnProfile) ...[
+                    SizedBox(height: _scaleFor(16)),
+                    ProfileConnectionButtons(
+                      profile: profile,
+                      scaleFor: _scaleFor,
+                    ),
+                  ],
+                  SizedBox(height: _scaleFor(16)),
+                  ProfileSocialLinksSection(
+                    profile: profile,
+                    scaleFor: _scaleFor,
+                  ),
+                  SizedBox(height: _scaleFor(24)),
+                  Text(
+                    'Posts'.toUpperCase(),
+                    style: AppTypography.caption.copyWith(
+                      color: AppColor.textTertiary,
+                      letterSpacing: 1.2,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  SizedBox(height: _scaleFor(12)),
+                ],
               ),
             ),
             if (state.isLoadingPosts ||
@@ -1135,15 +1126,16 @@ class _ProfileScreenState extends State<ProfileScreen>
   }
 
   void _showSubscriptionPlans(BuildContext context) {
-    showSubscriptionBottomSheet(
-      context,
-      onPurchased: (planCode) async {
-        // Reload profile after purchase
-        context.read<ProfileBloc>().add(
-          const LoadProfileEvent(isOwnProfile: true),
-        );
-        await AccessControlService.refreshFromServerIfPossible();
-      },
+    Navigator.of(context).push(
+      SubscriptionScreen.route(
+        onPurchased: (planCode) async {
+          // Reload profile after purchase
+          context.read<ProfileBloc>().add(
+            const LoadProfileEvent(isOwnProfile: true),
+          );
+          await AccessControlService.refreshFromServerIfPossible();
+        },
+      ),
     );
   }
 

@@ -157,7 +157,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
           // Use default values if API call fails
           setState(() {
             _userName = 'User';
-            _profileImageUrl = 'assets/peersuser.png';
+            _profileImageUrl = '';
             _isLoadingProfile = false;
           });
         }
@@ -167,7 +167,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
       if (mounted) {
         setState(() {
           _userName = 'User';
-          _profileImageUrl = 'assets/peersuser.png';
+          _profileImageUrl = '';
           _isLoadingProfile = false;
         });
       }
@@ -195,7 +195,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
     }
 
     // Default fallback
-    return 'assets/peersuser.png';
+    return '';
   }
 
   Widget _buildInitialAvatar(double radius) {
@@ -1024,7 +1024,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                                                 'http',
                                               ) &&
                                               _profileImageUrl !=
-                                                  'assets/peersuser.png' &&
+                                                  '' &&
                                               _profileImageUrl !=
                                                   'assets/images/peersuser.png')
                                           ? CircleAvatar(
@@ -1038,7 +1038,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                                                   (exception, stackTrace) {
                                                     setState(() {
                                                       _profileImageUrl =
-                                                          'assets/peersuser.png';
+                                                          '';
                                                     });
                                                   },
                                             )

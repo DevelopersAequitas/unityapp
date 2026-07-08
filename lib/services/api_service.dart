@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:async';
 import 'package:http/http.dart' as http;
 import 'package:unity/core/constants/api_endpoints.dart';
+import 'package:unity/core/constants/app_environment.dart';
 import 'package:unity/services/auth_storage.dart';
 
 /// ApiService - Centralized API service with automatic token injection
@@ -17,7 +18,7 @@ import 'package:unity/services/auth_storage.dart';
 /// 4. On 401 Unauthorized, token should be cleared and user redirected to login
 class ApiService {
   // Base URL for the API
-  static const String baseUrl = ApiEndpoints.baseUrl;
+  static String get baseUrl => ApiEndpoints.baseUrl;
   
   final AuthStorage _authStorage = AuthStorage();
 
@@ -267,10 +268,17 @@ class ApiService {
                            data['error'] ?? 
                            data['errors']?.toString();
             if (rawMsg != null) {
+              if (AppEnvironment.flavor == Flavor.dev) {
+                return rawMsg.toString();
+              }
               return _cleanTechnicalErrorMessage(rawMsg.toString());
             }
           }
         } catch (_) {}
+      }
+
+      if (AppEnvironment.flavor == Flavor.dev) {
+        return 'Status ${response.statusCode}: ${response.body}';
       }
 
       if (response.statusCode == 403) {
@@ -288,6 +296,9 @@ class ApiService {
       
       return 'An error occurred. Please try again.';
     } catch (e) {
+      if (AppEnvironment.flavor == Flavor.dev) {
+        return 'Parse error: ${e.toString()}';
+      }
       return 'An error occurred. Please try again.';
     }
   }
@@ -320,6 +331,9 @@ class ApiService {
   }
 
   Exception _handleException(dynamic e) {
+    if (AppEnvironment.flavor == Flavor.dev) {
+      return Exception(e.toString());
+    }
     final errStr = e.toString().toLowerCase();
     if (errStr.contains('socketexception') ||
         errStr.contains('network') ||

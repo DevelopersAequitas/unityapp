@@ -13,6 +13,11 @@ import 'package:unity/features/circle_details/presentation/screens/circle_detail
 import '../../domain/entities/circle_entity.dart';
 import 'package:unity/features/peers/presentation/screens/events_screen.dart'
     as events_view;
+import 'package:unity/features/circle_join/presentation/bloc/circle_join_bloc.dart';
+import 'package:unity/features/circle_join/presentation/widgets/circle_join_dialog.dart';
+import 'package:unity/features/circle_join/data/repositories_impl/circle_join_repository_impl.dart';
+import 'package:unity/services/access_control_service.dart';
+import 'package:unity/widgets/subscription_bottom_sheet.dart';
 
 class CircleCard extends StatelessWidget {
   final CircleEntity circle;
@@ -52,11 +57,19 @@ class CircleCard extends StatelessWidget {
         color: Colors.transparent,
         child: InkWell(
           borderRadius: BorderRadius.circular(20),
-          onTap: () async {
-            // Navigate to details
-            await _navigateToDetails(context);
-            onRefresh();
-          },
+          onTap: isJoinedEffective
+              ? () async {
+                  // Navigate to details
+                  await _navigateToDetails(context);
+                  onRefresh();
+                }
+              : () {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Please join the circle to view details.'),
+                    ),
+                  );
+                },
           child: Padding(
             padding: EdgeInsets.all(scaleFor(16)),
             child: Column(
@@ -229,16 +242,37 @@ class CircleCard extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: 8),
-                    PrimaryPillButton(
-                      onPressed: () =>
-                          _navigateToDetails(context).then((_) => onRefresh()),
-                      label: 'View Circle',
-                      textStyle: AppTypography.labelSmall.copyWith(
-                        color: Colors.white,
-                        fontWeight: FontWeight.bold,
-                        fontSize: scaleFor(12),
+                    if (isJoinedEffective)
+                      PrimaryPillButton(
+                        onPressed: () =>
+                            _navigateToDetails(context).then((_) => onRefresh()),
+                        label: 'View Circle',
+                        textStyle: AppTypography.labelSmall.copyWith(
+                          color: Colors.white,
+                          fontWeight: FontWeight.bold,
+                          fontSize: scaleFor(12),
+                        ),
+                      )
+                    else if (isPending)
+                      PrimaryPillButton(
+                        onPressed: null,
+                        label: 'Pending',
+                        textStyle: AppTypography.labelSmall.copyWith(
+                          color: Colors.white,
+                          fontWeight: FontWeight.bold,
+                          fontSize: scaleFor(12),
+                        ),
+                      )
+                    else
+                      PrimaryPillButton(
+                        onPressed: () => _triggerJoinFlow(context),
+                        label: 'Join Now',
+                        textStyle: AppTypography.labelSmall.copyWith(
+                          color: Colors.white,
+                          fontWeight: FontWeight.bold,
+                          fontSize: scaleFor(12),
+                        ),
                       ),
-                    ),
                   ],
                 ),
               ],
@@ -388,5 +422,39 @@ class CircleCard extends StatelessWidget {
   String _capitalize(String s) {
     if (s.isEmpty) return s;
     return s[0].toUpperCase() + s.substring(1).toLowerCase();
+  }
+
+  Future<void> _triggerJoinFlow(BuildContext context) async {
+    await AccessControlService.refreshFromServerIfPossible();
+    if (AccessControlService.isFreePeer) {
+      if (context.mounted) {
+        await showSubscriptionBottomSheet(context);
+      }
+      return;
+    }
+    if (!context.mounted) return;
+    final defaultCat = circle.categories.isNotEmpty ? circle.categories.first : null;
+    final result = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => BlocProvider(
+        create: (dialogContext) =>
+            CircleJoinBloc(CircleJoinRepositoryImpl(ApiService()))..add(
+              FetchCategoriesEvent(
+                circle.id,
+                defaultSectorName: defaultCat != null
+                    ? (defaultCat['category_name'] ?? defaultCat['name'])?.toString()
+                    : null,
+                defaultSectorId: defaultCat != null
+                    ? int.tryParse(defaultCat['id']?.toString() ?? '')
+                    : null,
+              ),
+            ),
+        child: CircleJoinDialog(circleId: circle.id),
+      ),
+    );
+
+    if (result == true) {
+      onRefresh();
+    }
   }
 }

@@ -56,10 +56,10 @@ class PeersAppBar extends StatelessWidget implements PreferredSizeWidget {
       child: Text(
         'My Peers',
         style: TextStyle(
-          fontSize: 22,
-          fontWeight: FontWeight.w800,
+          fontSize: 18,
+          // fontWeight: FontWeight.w800,
           color: Color(0xFF0F172A),
-          letterSpacing: -0.4,
+          // letterSpacing: -0.4,
         ),
       ),
     );
@@ -77,20 +77,13 @@ class PeersAppBar extends StatelessWidget implements PreferredSizeWidget {
       padding: const EdgeInsets.symmetric(horizontal: 12),
       child: Row(
         children: [
-          const Icon(
-            Iconsax.search_normal_1,
-            color: Colors.grey,
-            size: 16,
-          ),
+          const Icon(Iconsax.search_normal_1, color: Colors.grey, size: 16),
           const SizedBox(width: 8),
           Expanded(
             child: TextField(
               controller: searchController,
               autofocus: true,
-              style: const TextStyle(
-                fontSize: 14,
-                color: Color(0xFF1E293B),
-              ),
+              style: const TextStyle(fontSize: 14, color: Color(0xFF1E293B)),
               decoration: const InputDecoration(
                 hintText: 'Search peers by name, city or industry',
                 border: InputBorder.none,
@@ -123,17 +116,11 @@ class PeersAppBar extends StatelessWidget implements PreferredSizeWidget {
       ),
       // 🏆 Leaderboard
       IconButton(
-        icon: const Icon(
-          Iconsax.cup,
-          color: Color(0xFFF97316),
-          size: 20,
-        ),
+        icon: const Icon(Iconsax.cup, color: Color(0xFFF97316), size: 20),
         onPressed: () {
           Navigator.push(
             context,
-            MaterialPageRoute(
-              builder: (_) => const LeaderboardScreen(),
-            ),
+            MaterialPageRoute(builder: (_) => const LeaderboardScreen()),
           );
         },
       ),
@@ -168,10 +155,9 @@ class _UserAvatarButton extends StatelessWidget {
         String initials = '?';
         if (name.isNotEmpty) {
           final parts = name.trim().split(RegExp(r'\s+'));
-          initials =
-              parts.length > 1
-                  ? (parts[0][0] + parts[parts.length - 1][0]).toUpperCase()
-                  : parts[0][0].toUpperCase();
+          initials = parts.length > 1
+              ? (parts[0][0] + parts[parts.length - 1][0]).toUpperCase()
+              : parts[0][0].toUpperCase();
         }
 
         return GestureDetector(

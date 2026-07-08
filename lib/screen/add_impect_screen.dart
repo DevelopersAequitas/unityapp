@@ -1,3 +1,4 @@
+import 'package:unity/core/constants/api_endpoints.dart';
 import 'dart:convert';
 import 'dart:async';
 
@@ -108,10 +109,10 @@ class _AddImpectScreenState extends State<AddImpectScreen>
     WidgetsBinding.instance.addObserver(this);
     _tabController = TabController(length: 2, vsync: this);
     _tabController.addListener(_handleTabChange);
-    
+
     // Warm load from cache for instant availability
     _loadMembersFromCache();
-    
+
     _bootstrap();
     _peerController.addListener(_filterMembers);
   }
@@ -446,13 +447,13 @@ class _AddImpectScreenState extends State<AddImpectScreen>
     url = url?.trim();
     if (url != null && url.isNotEmpty) {
       if (url.startsWith('http://') || url.startsWith('https://')) return url;
-      return 'https://peersunity.com/api/v1/files/$url';
+      return '${ApiEndpoints.baseUrl}/files/$url';
     }
 
     final alt = member['profile_photo']?.toString().trim();
     if (alt != null && alt.isNotEmpty) {
       if (alt.startsWith('http://') || alt.startsWith('https://')) return alt;
-      return 'https://peersunity.com/api/v1/files/$alt';
+      return '${ApiEndpoints.baseUrl}/files/$alt';
     }
 
     return '';

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:unity/screen/main_layout_screen.dart';
 import 'package:unity/services/auth_api_service.dart';
 import 'package:unity/services/push_notification_service.dart';
@@ -313,6 +314,7 @@ class _RegisterScreenNewState extends State<RegisterScreenNew> {
                     label: "Phone Number",
                     hint: "Enter your phone number",
                     keyboardType: TextInputType.phone,
+                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                     validator: _validatePhone,
                     focusNode: _phoneFocus,
                     onSubmitted: (value) {

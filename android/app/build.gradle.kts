@@ -61,13 +61,7 @@ android {
             storePassword != null && storePassword.isNotBlank() &&
             ksFile != null && ksFile.exists()
 
-        // println("DEBUG: keyAlias: $keyAlias")
-        // println("DEBUG: storeFile: $storeFile")
-        // println("DEBUG: hasValidKeystore: $hasValidKeystore")
-
         if (hasValidKeystore) {
-            // println("DEBUG: Keystore file exists at destination: ${ksFile.exists()} (${ksFile.absolutePath})")
-            
             create("release") {
                 this.keyAlias = keyAlias
                 this.keyPassword = keyPassword
@@ -82,12 +76,15 @@ android {
 
     buildTypes {
         debug {
+            applicationIdSuffix = ".dev"
+            manifestPlaceholders["appName"] = "Unity Dev"
             // Use release keystore for debug too - enables update without uninstall (like Play Store apps)
             if (signingConfigs.findByName("release") != null) {
                 signingConfig = signingConfigs.getByName("release")
             }
         }
         release {
+            manifestPlaceholders["appName"] = "Peers Global Unity"
             if (signingConfigs.findByName("release") != null) {
                 signingConfig = signingConfigs.getByName("release")
             } else {

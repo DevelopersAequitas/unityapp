@@ -183,12 +183,15 @@ class MemberDetail {
   final List<CircleJoinEntity> joinedCircles;
   final int connectionsCount;
   final int followersCount;
+  final int followingCount;
   final int meetingsDoneCount;
   final int? experienceYears;
   final String? experienceSummary;
   final bool isFollowing;
   final String? connectionStatus;
   final ProfileMatchModel? profileMatch;
+  final String? contactVisibility;
+  final int creativesCount;
   
   // New fields
   final String? state;
@@ -257,6 +260,7 @@ class MemberDetail {
     this.joinedCircles = const [],
     this.connectionsCount = 0,
     this.followersCount = 0,
+    this.followingCount = 0,
     this.meetingsDoneCount = 0,
     this.experienceYears,
     this.experienceSummary,
@@ -292,6 +296,8 @@ class MemberDetail {
     this.openToSpeakingAtEvents = false,
     this.media = const [],
     this.profileMatch,
+    this.contactVisibility,
+    this.creativesCount = 0,
   });
 
   factory MemberDetail.fromJson(Map<String, dynamic> json) {
@@ -386,11 +392,15 @@ class MemberDetail {
       skills: parseList(json['skills']),
       interests: parseList(json['interests']),
       connectionsCount:
-          json['connections_count'] as int? ?? json['connections'] as int? ?? 0,
+          json['connection_count'] as int? ?? json['connections_count'] as int? ?? json['connections'] as int? ?? 0,
       followersCount:
           json['followers_count'] as int? ??
           json['followers'] as int? ??
           json['follower_count'] as int? ??
+          0,
+      followingCount:
+          json['following_count'] as int? ??
+          json['following'] as int? ??
           0,
       meetingsDoneCount:
           json['meetings_done_count'] as int? ??
@@ -399,6 +409,13 @@ class MemberDetail {
           json['meetings_done'] as int? ??
           0,
       isFollowing: json['is_following'] as bool? ?? false,
+      contactVisibility: json['contact_visibility']?.toString(),
+      creativesCount:
+          json['creatives_count'] as int? ??
+          json['creative_count'] as int? ??
+          json['posts_count'] as int? ??
+          json['posts'] as int? ??
+          0,
       joinedCircles: (json['joined_circles'] is List)
           ? (json['joined_circles'] as List).map((c) {
               final cMap = c as Map<String, dynamic>;

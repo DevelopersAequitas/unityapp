@@ -1,5 +1,40 @@
 import 'package:intl/intl.dart';
+import 'package:unity/utils/date_time_utils.dart';
 import 'package:unity/utils/media_url_utils.dart';
+
+class CircleChatSender {
+  final String id;
+  final String displayName;
+  final String? profilePhotoUrl;
+  final String? medal;
+
+  CircleChatSender({
+    required this.id,
+    required this.displayName,
+    this.profilePhotoUrl,
+    this.medal,
+  });
+
+  String get name => displayName;
+
+  factory CircleChatSender.fromJson(Map<String, dynamic> json) {
+    var displayName = json['display_name']?.toString() ??
+        json['name']?.toString() ??
+        '${json['first_name'] ?? ''} ${json['last_name'] ?? ''}'.trim();
+    if (displayName.isEmpty) {
+      displayName = 'Member';
+    }
+    return CircleChatSender(
+      id: json['id']?.toString() ?? '',
+      displayName: displayName,
+      profilePhotoUrl: MediaUrlUtils.resolveMediaUrl(
+        json['profile_photo_url']?.toString() ??
+            json['profile_photo']?.toString(),
+      ),
+      medal: json['medal']?.toString() ?? json['current_medal']?.toString(),
+    );
+  }
+}
 
 class CircleChatMessage {
   final String id;
@@ -7,7 +42,6 @@ class CircleChatMessage {
   final String messageType;
   final String messageText;
   final String? attachment;
-  final String? replyToMessage;
   final CircleChatSender sender;
   final bool isMine;
   final int readCount;
@@ -21,7 +55,6 @@ class CircleChatMessage {
     required this.messageType,
     required this.messageText,
     this.attachment,
-    this.replyToMessage,
     required this.sender,
     required this.isMine,
     required this.readCount,
@@ -31,6 +64,8 @@ class CircleChatMessage {
   });
 
   factory CircleChatMessage.fromJson(Map<String, dynamic> json) {
+    var messageType = json['message_type']?.toString() ?? 'text';
+    final messageText = json['message_text']?.toString() ?? json['content']?.toString() ?? json['message']?.toString() ?? '';
     final attachmentObj = json['attachment'];
     String? attachment;
     if (attachmentObj is Map) {
@@ -39,25 +74,13 @@ class CircleChatMessage {
       attachment = attachmentObj?.toString();
     }
 
-    // Resolve attachment path to full URL
-    attachment = MediaUrlUtils.resolveMediaUrl(attachment);
-
-    var messageType = json['message_type']?.toString() ?? 'text';
-    final messageText =
-        json['message_text']?.toString() ??
-        json['content']?.toString() ??
-        json['message']?.toString() ??
-        '';
-
-    // If it's a generic type but has an attachment, try to be more specific
-    if ((messageType == 'text' || messageType.isEmpty) &&
-        (attachment.isNotEmpty)) {
+    if ((messageType == 'text' || messageType.isEmpty) && attachment != null && attachment.isNotEmpty) {
       final ext = attachment.split('.').last.toLowerCase().split('?').first;
       if (['jpg', 'jpeg', 'png', 'gif', 'webp'].contains(ext)) {
         messageType = 'image';
       } else if (['mp4', 'mov', 'avi', 'webm'].contains(ext)) {
         messageType = 'video';
-      } else if (['m4a', 'mp3', 'wav', 'aac', 'opus'].contains(ext)){
+      } else if (['m4a', 'mp3', 'wav', 'aac', 'opus'].contains(ext)) {
         messageType = 'voice';
       }
     }
@@ -67,26 +90,13 @@ class CircleChatMessage {
       circleId: json['circle_id']?.toString() ?? '',
       messageType: messageType,
       messageText: messageText,
-      attachment: attachment.isEmpty ? null : attachment,
-      replyToMessage: json['reply_to_message']?.toString(),
+      attachment: attachment != null && attachment.isEmpty ? null : attachment,
       sender: CircleChatSender.fromJson(json['sender'] ?? {}),
-      isMine:
-          json['is_mine'] == true ||
-          json['is_mine']?.toString() == '1' ||
-          json['is_me'] == true ||
-          json['is_my'] == true ||
-          json['is_own'] == true ||
-          json['me'] == true,
-      readCount: json['read_count'] is int
-          ? json['read_count']
-          : int.tryParse(json['read_count']?.toString() ?? '0') ?? 0,
+      isMine: json['is_mine'] == true || json['is_me'] == true || json['me'] == true,
+      readCount: json['read_count'] is int ? json['read_count'] : int.tryParse(json['read_count']?.toString() ?? '0') ?? 0,
       isReadByMe: json['is_read_by_me'] == true,
-      createdAt:
-          DateTime.tryParse(json['created_at']?.toString() ?? '') ??
-          DateTime.now(),
-      updatedAt:
-          DateTime.tryParse(json['updated_at']?.toString() ?? '') ??
-          DateTime.now(),
+      createdAt: DateTimeUtils.parseToUtc(json['created_at']?.toString()),
+      updatedAt: DateTimeUtils.parseToUtc(json['updated_at']?.toString()),
     );
   }
 
@@ -100,7 +110,6 @@ class CircleChatMessage {
     String? messageType,
     String? messageText,
     String? attachment,
-    String? replyToMessage,
     CircleChatSender? sender,
     bool? isMine,
     int? readCount,
@@ -114,7 +123,6 @@ class CircleChatMessage {
       messageType: messageType ?? this.messageType,
       messageText: messageText ?? this.messageText,
       attachment: attachment ?? this.attachment,
-      replyToMessage: replyToMessage ?? this.replyToMessage,
       sender: sender ?? this.sender,
       isMine: isMine ?? this.isMine,
       readCount: readCount ?? this.readCount,
@@ -125,115 +133,16 @@ class CircleChatMessage {
   }
 }
 
-class CircleChatSender {
-  final String id;
-  final String name;
-  final String? companyName;
-  final String? profilePhotoUrl;
-  final String? medalRank;
-
-  CircleChatSender({
-    required this.id,
-    required this.name,
-    this.companyName,
-    this.profilePhotoUrl,
-    this.medalRank,
-  });
-
-  factory CircleChatSender.fromJson(Map<String, dynamic> json) {
-    // Handle nested user object if present
-    final userData = json['user'] is Map
-        ? json['user'] as Map<String, dynamic>
-        : json;
-
-    String? name;
-    if (userData['name'] != null) {
-      name = userData['name'].toString();
-    } else if (userData['first_name'] != null) {
-      name = userData['first_name'].toString();
-      if (userData['last_name'] != null) {
-        name += ' ${userData['last_name']}';
-      }
-    } else if (userData['full_name'] != null) {
-      name = userData['full_name'].toString();
-    } else if (userData['username'] != null) {
-      name = userData['username'].toString();
-    } else if (userData['display_name'] != null) {
-      name = userData['display_name'].toString();
-    }
-
-    return CircleChatSender(
-      id: (userData['id'] ?? json['id'] ?? '').toString(),
-      name: name ?? 'User',
-      companyName: (userData['company_name'] ?? json['company_name'])
-          ?.toString(),
-      profilePhotoUrl: MediaUrlUtils.resolveMediaUrl(
-        (userData['profile_photo_url'] ??
-                json['profile_photo_url'] ??
-                userData['profile_photo'])
-            ?.toString(),
-      ),
-      medalRank:
-          (userData['medal_rank'] ??
-                  userData['rank'] ??
-                  json['medal_rank'] ??
-                  json['rank'])
-              ?.toString(),
-    );
-  }
-}
-
 class CircleChatReadDetail {
-  final String messageId;
-  final int readCount;
-  final List<CircleChatReader> readers;
+  final List<String> readBy;
+  final List<String> unreadBy;
 
-  CircleChatReadDetail({
-    required this.messageId,
-    required this.readCount,
-    required this.readers,
-  });
+  CircleChatReadDetail({required this.readBy, required this.unreadBy});
 
   factory CircleChatReadDetail.fromJson(Map<String, dynamic> json) {
     return CircleChatReadDetail(
-      messageId: json['message_id']?.toString() ?? '',
-      readCount: json['read_count'] is int
-          ? json['read_count']
-          : int.tryParse(json['read_count']?.toString() ?? '0') ?? 0,
-      readers: (json['readers'] as List? ?? [])
-          .map((e) => CircleChatReader.fromJson(e))
-          .toList(),
-    );
-  }
-}
-
-class CircleChatReader {
-  final String id;
-  final String name;
-  final String? companyName;
-  final String? profilePhotoUrl;
-  final String? medalRank;
-  final DateTime readAt;
-
-  CircleChatReader({
-    required this.id,
-    required this.name,
-    this.companyName,
-    this.profilePhotoUrl,
-    this.medalRank,
-    required this.readAt,
-  });
-
-  factory CircleChatReader.fromJson(Map<String, dynamic> json) {
-    return CircleChatReader(
-      id: json['id']?.toString() ?? '',
-      name: json['name']?.toString() ?? 'User',
-      companyName: json['company_name']?.toString(),
-      profilePhotoUrl: json['profile_photo_url']?.toString(),
-      medalRank: (json['medal_rank'] ?? json['rank'])?.toString(),
-      readAt:
-          DateTime.tryParse(json['read_at']?.toString() ?? '') ??
-          DateTime.now(),
+      readBy: List<String>.from(json['read_by'] ?? []),
+      unreadBy: List<String>.from(json['unread_by'] ?? []),
     );
   }
 }

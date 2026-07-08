@@ -14,6 +14,7 @@ import '../bloc/collaborations_event.dart';
 import '../bloc/collaborations_state.dart';
 import '../widgets/collaboration_form.dart';
 import 'package:unity/shared_widgets/app_snackbar.dart';
+import 'package:unity/theme/color/app_color.dart';
 
 class FindBuildCollaborationsScreen extends StatelessWidget {
   const FindBuildCollaborationsScreen({super.key});
@@ -35,14 +36,7 @@ class FindBuildCollaborationsScreen extends StatelessWidget {
       },
       child: Container(
         decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              Color(0xFFDDE4FF), // More pronounced light indigo
-              Color(0xFFFFF1F1), // More pronounced light rose
-            ],
-          ),
+          gradient: AppColor.screenGradient,
         ),
         child: Scaffold(
           backgroundColor: Colors.transparent,

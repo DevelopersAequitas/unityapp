@@ -15,6 +15,7 @@ import 'package:unity/screen/chat_screen.dart';
 import 'package:unity/services/access_control_service.dart';
 import 'package:unity/widgets/subscription_bottom_sheet.dart';
 import 'package:unity/services/auth_storage.dart';
+import 'package:unity/models/chat_models.dart';
 
 class PeersListScreen extends StatefulWidget {
   final String title;
@@ -224,6 +225,17 @@ class _PeersListScreenState extends State<PeersListScreen> {
           return null;
         }
       }
+      if (propName == 'profilePhotoUrl') {
+        try {
+          return obj.profilePhotoUrl;
+        } catch (_) {
+          try {
+            return obj.avatar;
+          } catch (_) {
+            return null;
+          }
+        }
+      }
       return null;
     } catch (e) {
       return null;
@@ -234,11 +246,7 @@ class _PeersListScreenState extends State<PeersListScreen> {
   Widget build(BuildContext context) {
     return Container(
       decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xFFDDE4FF), Color(0xFFFFF1F1)],
-        ),
+        gradient: AppColor.screenGradient,
       ),
       child: Scaffold(
         backgroundColor: Colors.transparent,
@@ -412,7 +420,12 @@ class _PeersListScreenState extends State<PeersListScreen> {
                       member: item,
                       isConnected: isConnected,
                       isFollowing: isFollowing,
-                      onMessageTap: () => _openChat(context, memberId),
+                      onMessageTap: () => _openChat(
+                        context,
+                        memberId,
+                        peerName: _getProp(item, 'displayName') as String?,
+                        peerAvatarUrl: _getProp(item, 'profilePhotoUrl') as String?,
+                      ),
                       onTap: () {
                         final bool? isFollowing = (state is PeersLoaded)
                             ? state.followedUserIds.contains(memberId)
@@ -491,10 +504,42 @@ class _PeersListScreenState extends State<PeersListScreen> {
     );
   }
 
-  Future<void> _openChat(BuildContext context, String memberId) async {
+  Future<void> _openChat(
+    BuildContext context,
+    String memberId, {
+    String? peerName,
+    String? peerAvatarUrl,
+  }) async {
     try {
       final chatService = ChatService();
-      final chat = await chatService.createOrGetChatWithUser(memberId);
+      Chat chat;
+      try {
+        chat = await chatService.createOrGetChatWithUser(memberId);
+      } catch (_) {
+        await Future.delayed(const Duration(milliseconds: 800));
+        chat = await chatService.createOrGetChatWithUser(memberId);
+      }
+      // Patch otherUser with known avatar/name if API returned null
+      if (chat.otherUser != null &&
+          (chat.otherUser!.profilePhotoUrl == null ||
+              chat.otherUser!.profilePhotoUrl!.isEmpty) &&
+          (peerAvatarUrl != null && peerAvatarUrl.isNotEmpty)) {
+        chat = chat.copyWith(
+          otherUser: chat.otherUser!.copyWith(
+            profilePhotoUrl: peerAvatarUrl,
+            displayName: peerName ?? chat.otherUser!.displayName,
+          ),
+        );
+      } else if (chat.otherUser == null &&
+          (peerName != null || peerAvatarUrl != null)) {
+        chat = chat.copyWith(
+          otherUser: ChatUser(
+            id: memberId,
+            displayName: peerName ?? '',
+            profilePhotoUrl: peerAvatarUrl,
+          ),
+        );
+      }
       if (context.mounted) {
         Navigator.push(
           context,

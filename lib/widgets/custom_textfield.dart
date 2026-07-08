@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 
@@ -23,6 +24,7 @@ class CustomTextField extends StatefulWidget {
   final Widget? prefixIcon;
   final Widget? suffixIcon;
   final EdgeInsets scrollPadding;
+  final List<TextInputFormatter>? inputFormatters;
 
   const CustomTextField({
     super.key,
@@ -42,6 +44,7 @@ class CustomTextField extends StatefulWidget {
     this.prefixIcon,
     this.suffixIcon,
     this.scrollPadding = const EdgeInsets.all(20.0),
+    this.inputFormatters,
   });
 
   @override
@@ -78,6 +81,7 @@ class _CustomTextFieldState extends State<CustomTextField> {
           obscureText: _obscureText,
           keyboardType: widget.keyboardType,
           textCapitalization: widget.textCapitalization,
+          inputFormatters: widget.inputFormatters,
           validator: widget.validator,
           onFieldSubmitted: widget.onSubmitted,
           maxLines: widget.maxLines,

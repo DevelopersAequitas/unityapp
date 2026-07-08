@@ -6,9 +6,11 @@ import 'package:unity/services/auth_api_service.dart';
 import 'package:unity/services/auth_storage.dart';
 import 'package:unity/services/access_control_service.dart';
 import 'package:unity/utils/token_helper.dart';
+import 'package:unity/core/constants/app_environment.dart';
 import 'package:unity/services/page_sense_service.dart';
 import 'package:unity/services/firebase_analytics_service.dart';
 import 'package:unity/services/crashlytics_service.dart';
+import 'package:flutter/foundation.dart';
 
 /// LoginBloc - Business Logic Component for Login
 /// 
@@ -82,7 +84,11 @@ class LoginBloc extends Bloc<LoginEvent, LoginState> {
       }
     } catch (e) {
       // Emit failure state with exception message
-      emit(LoginFailure('Network error. Please check your connection.'));
+      if (AppEnvironment.flavor == Flavor.dev) {
+        emit(LoginFailure(e.toString()));
+      } else {
+        emit(const LoginFailure('Network error. Please check your connection.'));
+      }
     }
   }
 
@@ -136,25 +142,18 @@ class LoginBloc extends Bloc<LoginEvent, LoginState> {
       );
 
       if (result['success'] == true) {
-        // Get token from AuthStorage (AuthApiService already saved it)
-        // This is more reliable than extracting from response
-        String? finalToken;
-        try {
-          // Wait a moment to ensure token is saved
-          await Future.delayed(const Duration(milliseconds: 200));
-          finalToken = await TokenHelper.getValidToken();
-        } catch (e) {
-          // If that fails, try direct extraction
-          finalToken = TokenHelper.extractToken(result['data']);
-        }
+        // Try direct extraction from response first (most reliable for dev/prod login formats)
+        String? finalToken = TokenHelper.extractToken(result['data']);
         
-        // If still no token, try to get it directly from storage
+        if (finalToken == null || finalToken.isEmpty) {
+          try {
+            finalToken = await TokenHelper.getValidToken();
+          } catch (_) {}
+        }
         if (finalToken == null || finalToken.isEmpty) {
           try {
             finalToken = await _authStorage.getToken();
-          } catch (e) {
-            // Ignore error
-          }
+          } catch (_) {}
         }
         
         // Verify token exists before emitting success
@@ -201,7 +200,11 @@ class LoginBloc extends Bloc<LoginEvent, LoginState> {
       }
     } catch (e) {
       // Emit failure state with exception message
-      emit(LoginFailure('Network error. Please check your connection.'));
+      if (AppEnvironment.flavor == Flavor.dev) {
+        emit(LoginFailure(e.toString()));
+      } else {
+        emit(const LoginFailure('Network error. Please check your connection.'));
+      }
     }
   }
 
@@ -229,12 +232,14 @@ class LoginBloc extends Bloc<LoginEvent, LoginState> {
       );
 
       if (result['success'] == true) {
-        // Retrieve token
-        String? finalToken = await TokenHelper.getValidToken();
-        if (finalToken == null || finalToken.isEmpty) {
-          finalToken = TokenHelper.extractToken(result['data']);
-        }
+        // Try direct extraction from response first (most reliable for dev/prod login formats)
+        String? finalToken = TokenHelper.extractToken(result['data']);
         
+        if (finalToken == null || finalToken.isEmpty) {
+          try {
+            finalToken = await TokenHelper.getValidToken();
+          } catch (_) {}
+        }
         if (finalToken == null || finalToken.isEmpty) {
           try {
             finalToken = await _authStorage.getToken();
@@ -279,8 +284,13 @@ class LoginBloc extends Bloc<LoginEvent, LoginState> {
       } else {
         emit(LoginFailure(result['message'] ?? 'Login failed'));
       }
-    } catch (e) {
-      emit(const LoginFailure('Network error. Please check your connection.'));
+    } catch (e, stackTrace) {
+      debugPrint('LoginBloc._onLoginSubmitted Exception: $e\n$stackTrace');
+      if (AppEnvironment.flavor == Flavor.dev) {
+        emit(LoginFailure(e.toString()));
+      } else {
+        emit(const LoginFailure('Network error. Please check your connection.'));
+      }
     }
   }
 

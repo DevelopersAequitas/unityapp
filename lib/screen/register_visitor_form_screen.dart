@@ -153,7 +153,8 @@ class _RegisterVisitorFormScreenState extends State<RegisterVisitorFormScreen> {
   @override
   Widget build(BuildContext context) {
     return FormDiscardBarrier(
-      hasUnsavedChanges: () => _eventNameController.text.trim().isNotEmpty ||
+      hasUnsavedChanges: () =>
+          _eventNameController.text.trim().isNotEmpty ||
           _visitorFullNameController.text.trim().isNotEmpty ||
           _visitorMobileController.text.trim().isNotEmpty ||
           _visitorEmailController.text.trim().isNotEmpty ||
@@ -163,319 +164,326 @@ class _RegisterVisitorFormScreenState extends State<RegisterVisitorFormScreen> {
           _eventDate != null,
       child: Scaffold(
         backgroundColor: AppColor.backgroundLight,
-      appBar: SharedAppBar(
-        title: Text('Register A Visitor'),
+        appBar: SharedAppBar(
+          title: Text('Register A Visitor'),
 
-        actions: [
-          IconButton(
-            icon: const Icon(
-              Icons.history_rounded,
-              color: AppColor.textPrimary,
-              size: 22,
+          actions: [
+            IconButton(
+              icon: const Icon(
+                Icons.history_rounded,
+                color: AppColor.textPrimary,
+                size: 22,
+              ),
+              tooltip: 'We keep your applications safe.',
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => const RegisterVisitorHistoryScreen(),
+                  ),
+                );
+              },
             ),
-            tooltip: 'We keep your applications safe.',
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => const RegisterVisitorHistoryScreen(),
-                ),
-              );
-            },
-          ),
-        ],
-      ),
-      body: Form(
-        key: _formKey,
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _sectionCard(
-                title: 'Event type',
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: _choiceRow(
-                        selected: _eventType == 'physical',
-                        label: 'Physical',
-                        onTap: () => setState(() => _eventType = 'physical'),
-                        centerLabel: true,
+          ],
+        ),
+        body: Form(
+          key: _formKey,
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _sectionCard(
+                  title: 'Event type',
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: _choiceRow(
+                          selected: _eventType == 'physical',
+                          label: 'Physical',
+                          onTap: () => setState(() => _eventType = 'physical'),
+                          centerLabel: true,
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: _choiceRow(
-                        selected: _eventType == 'online',
-                        label: 'Online',
-                        onTap: () => setState(() => _eventType = 'online'),
-                        centerLabel: true,
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: _choiceRow(
+                          selected: _eventType == 'online',
+                          label: 'Online',
+                          onTap: () => setState(() => _eventType = 'online'),
+                          centerLabel: true,
+                        ),
                       ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 16),
-              _sectionCard(
-                title: 'Event name',
-                child: _input(
-                  controller: _eventNameController,
-                  label: 'Event name',
-                  hint: 'e.g. Unity Meetup',
-                  validator: (v) => (v == null || v.trim().isEmpty)
-                      ? 'Enter event name'
-                      : null,
-                ),
-              ),
-              const SizedBox(height: 16),
-              _sectionCard(
-                title: 'Event date',
-                child: InkWell(
-                  onTap: _pickEventDate,
-                  borderRadius: BorderRadius.circular(12),
-                  child: InputDecorator(
-                    decoration: _decoration(
-                      hint: _eventDate == null ? 'Select date' : null,
-                    ),
-                    child: Text(
-                      _eventDate == null
-                          ? 'Select date'
-                          : DateFormat('MMM d, y').format(_eventDate!),
-                      style: _eventDate == null
-                          ? AppTypography.inputHint
-                          : AppTypography.body.withColor(AppColor.textPrimary),
-                    ),
+                    ],
                   ),
                 ),
-              ),
-              const SizedBox(height: 16),
-              _sectionCard(
-                title: 'Visitor full name',
-                child: _input(
-                  controller: _visitorFullNameController,
-                  label: 'Full name',
-                  hint: 'Enter visitor full name',
-                  validator: (v) => (v == null || v.trim().isEmpty)
-                      ? 'Enter full name'
-                      : null,
+                const SizedBox(height: 16),
+                _sectionCard(
+                  title: 'Event name',
+                  child: _input(
+                    controller: _eventNameController,
+                    label: 'Event name',
+                    hint: 'e.g. Unity Meetup',
+                    validator: (v) => (v == null || v.trim().isEmpty)
+                        ? 'Enter event name'
+                        : null,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 16),
-              _sectionCard(
-                title: 'Visitor mobile number',
-                subtitle: 'WhatsApp preferred',
-                child: _input(
-                  controller: _visitorMobileController,
-                  label: 'Mobile number',
-                  hint: '10-digit number',
-                  keyboardType: TextInputType.phone,
-                  validator: (v) {
-                    if (v == null || v.trim().isEmpty) return 'Enter mobile';
-                    if (v.trim().length < 10) return 'Valid 10-digit number';
-                    return null;
-                  },
-                ),
-              ),
-              const SizedBox(height: 16),
-              _sectionCard(
-                title: 'Visitor email',
-                child: _input(
-                  controller: _visitorEmailController,
-                  label: 'Email',
-                  hint: 'visitor@example.com',
-                  keyboardType: TextInputType.emailAddress,
-                  validator: (v) {
-                    if (v == null || v.trim().isEmpty) {
-                      return 'Enter email';
-                    }
-                    final value = v.trim();
-                    final emailRegex = RegExp(
-                      r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$',
-                    );
-                    if (!emailRegex.hasMatch(value)) {
-                      return 'Enter valid email';
-                    }
-                    return null;
-                  },
-                ),
-              ),
-              const SizedBox(height: 16),
-              _sectionCard(
-                title: 'Visitor city',
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('City', style: AppTypography.inputLabel),
-                    const SizedBox(height: 6),
-                    TextFormField(
-                      controller: _visitorCityController,
-                      readOnly: true,
-                      decoration: _decoration(hint: 'Select city'),
-                      onTap: () {
-                        showModalBottomSheet(
-                          context: context,
-                          isScrollControlled: true,
-                          backgroundColor: Colors.transparent,
-                          builder: (context) => CitySearchBottomSheet(
-                            onCitySelected: (city, countryName) {
-                              _visitorCityController.text = city.name;
-                            },
-                          ),
-                        );
-                      },
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 16),
-              _sectionCard(
-                title: 'Visitor business / profession',
-                child: _input(
-                  controller: _visitorBusinessController,
-                  label: 'Business / Profession',
-                  hint: 'e.g. Textile, IT',
-                ),
-              ),
-              const SizedBox(height: 16),
-              _sectionCard(
-                title: 'How do you know this visitor?',
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Select one option',
-                      style: AppTypography.caption.withColor(
-                        AppColor.textSecondary,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    DropdownButtonFormField<String>(
-                      initialValue: _howKnown,
-                      decoration: _decoration(hint: 'Select how you know them'),
-                      items: const [
-                        DropdownMenuItem(
-                          value: 'friend',
-                          child: Text('Friend'),
-                        ),
-                        DropdownMenuItem(
-                          value: 'family',
-                          child: Text('Family'),
-                        ),
-                        DropdownMenuItem(
-                          value: 'colleague',
-                          child: Text('Colleague / Business contact'),
-                        ),
-                        DropdownMenuItem(
-                          value: 'social_media',
-                          child: Text('Social media'),
-                        ),
-                        DropdownMenuItem(value: 'other', child: Text('Other')),
-                      ],
-                      onChanged: (value) => setState(() => _howKnown = value),
-                      validator: (value) {
-                        if (value == null || value.isEmpty) {
-                          return 'Please select how you know this visitor';
-                        }
-                        return null;
-                      },
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 16),
-              _sectionCard(
-                title: 'Note for the Unity team',
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Anything we should know?',
-                      style: AppTypography.caption.withColor(
-                        AppColor.textSecondary,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    TextFormField(
-                      controller: _noteController,
-                      maxLines: 4,
+                const SizedBox(height: 16),
+                _sectionCard(
+                  title: 'Event date',
+                  child: InkWell(
+                    onTap: _pickEventDate,
+                    borderRadius: BorderRadius.circular(12),
+                    child: InputDecorator(
                       decoration: _decoration(
-                        hint: 'e.g. Please welcome this visitor.',
+                        hint: _eventDate == null ? 'Select date' : null,
+                      ),
+                      child: Text(
+                        _eventDate == null
+                            ? 'Select date'
+                            : DateFormat('MMM d, y').format(_eventDate!),
+                        style: _eventDate == null
+                            ? AppTypography.inputHint
+                            : AppTypography.body.withColor(
+                                AppColor.textPrimary,
+                              ),
                       ),
                     ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 24),
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton(
-                  onPressed: _isLoading ? null : _handleSubmit,
-                  style: FilledButton.styleFrom(
-                    backgroundColor: AppColor.buttonPrimary,
-                    foregroundColor: AppColor.textOnPrimary,
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    elevation: 0,
                   ),
-                  child: _isLoading
-                      ? const SizedBox(
-                          height: 22,
-                          width: 22,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: Colors.white,
-                          ),
-                        )
-                      : Text('Submit', style: AppTypography.button),
                 ),
-              ),
-            ],
+                const SizedBox(height: 16),
+                _sectionCard(
+                  title: 'Visitor full name',
+                  child: _input(
+                    controller: _visitorFullNameController,
+                    label: 'Full name',
+                    hint: 'Enter visitor full name',
+                    validator: (v) => (v == null || v.trim().isEmpty)
+                        ? 'Enter full name'
+                        : null,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                _sectionCard(
+                  title: 'Visitor mobile number',
+                  subtitle: 'WhatsApp preferred',
+                  child: _input(
+                    controller: _visitorMobileController,
+                    label: 'Mobile number',
+                    hint: '10-digit number',
+                    keyboardType: TextInputType.phone,
+                    validator: (v) {
+                      if (v == null || v.trim().isEmpty) return 'Enter mobile';
+                      if (v.trim().length < 10) return 'Valid 10-digit number';
+                      return null;
+                    },
+                  ),
+                ),
+                const SizedBox(height: 16),
+                _sectionCard(
+                  title: 'Visitor email',
+                  child: _input(
+                    controller: _visitorEmailController,
+                    label: 'Email',
+                    hint: 'visitor@example.com',
+                    keyboardType: TextInputType.emailAddress,
+                    validator: (v) {
+                      if (v == null || v.trim().isEmpty) {
+                        return 'Enter email';
+                      }
+                      final value = v.trim();
+                      final emailRegex = RegExp(
+                        r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$',
+                      );
+                      if (!emailRegex.hasMatch(value)) {
+                        return 'Enter valid email';
+                      }
+                      return null;
+                    },
+                  ),
+                ),
+                const SizedBox(height: 16),
+                _sectionCard(
+                  title: 'Visitor city',
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('City', style: AppTypography.inputLabel),
+                      const SizedBox(height: 6),
+                      TextFormField(
+                        controller: _visitorCityController,
+                        readOnly: true,
+                        decoration: _decoration(hint: 'Select city'),
+                        onTap: () {
+                          showModalBottomSheet(
+                            context: context,
+                            isScrollControlled: true,
+                            backgroundColor: Colors.transparent,
+                            builder: (context) => CitySearchBottomSheet(
+                              onCitySelected: (city, countryName) {
+                                _visitorCityController.text = city.name;
+                              },
+                            ),
+                          );
+                        },
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 16),
+                _sectionCard(
+                  title: 'Visitor business / profession',
+                  child: _input(
+                    controller: _visitorBusinessController,
+                    label: 'Business / Profession',
+                    hint: 'e.g. Textile, IT',
+                  ),
+                ),
+                const SizedBox(height: 16),
+                _sectionCard(
+                  title: 'How do you know this visitor?',
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Select one option',
+                        style: AppTypography.caption.withColor(
+                          AppColor.textSecondary,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      DropdownButtonFormField<String>(
+                        initialValue: _howKnown,
+                        decoration: _decoration(
+                          hint: 'Select how you know them',
+                        ),
+                        items: const [
+                          DropdownMenuItem(
+                            value: 'friend',
+                            child: Text('Friend'),
+                          ),
+                          DropdownMenuItem(
+                            value: 'family',
+                            child: Text('Family'),
+                          ),
+                          DropdownMenuItem(
+                            value: 'colleague',
+                            child: Text('Colleague / Business contact'),
+                          ),
+                          DropdownMenuItem(
+                            value: 'social_media',
+                            child: Text('Social media'),
+                          ),
+                          DropdownMenuItem(
+                            value: 'other',
+                            child: Text('Other'),
+                          ),
+                        ],
+                        onChanged: (value) => setState(() => _howKnown = value),
+                        validator: (value) {
+                          if (value == null || value.isEmpty) {
+                            return 'Please select how you know this visitor';
+                          }
+                          return null;
+                        },
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 16),
+                _sectionCard(
+                  title: 'Note for the Unity team',
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Anything we should know?',
+                        style: AppTypography.caption.withColor(
+                          AppColor.textSecondary,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      TextFormField(
+                        controller: _noteController,
+                        maxLines: 4,
+                        decoration: _decoration(
+                          hint: 'e.g. Please welcome this visitor.',
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 24),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton(
+                    onPressed: _isLoading ? null : _handleSubmit,
+                    style: FilledButton.styleFrom(
+                      backgroundColor: AppColor.buttonPrimary,
+                      foregroundColor: AppColor.textOnPrimary,
+                      padding: const EdgeInsets.symmetric(vertical: 16),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      elevation: 0,
+                    ),
+                    child: _isLoading
+                        ? const SizedBox(
+                            height: 22,
+                            width: 22,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : Text('Submit', style: AppTypography.button),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
-      ),
-      // bottomNavigationBar: BottomNavBar(
-      //   currentIndex: 0,
-      //   onTap: (index) {
-      //     switch (index) {
-      //       case 0:
-      //         Navigator.pushReplacement(
-      //           context,
-      //           MaterialPageRoute(builder: (context) => const HomeScreen()),
-      //         );
-      //         break;
-      //       case 1:
-      //         Navigator.pushReplacement(
-      //           context,
-      //           MaterialPageRoute(
-      //             builder: (context) => const MyConnectionsScreen(),
-      //           ),
-      //         );
-      //         break;
-      //       case 2:
-      //         showActivitiesBottomSheet(context);
-      //         break;
-      //       case 3:
-      //         Navigator.pushReplacement(
-      //           context,
-      //           MaterialPageRoute(
-      //             builder: (context) => const MyActivityScreen(),
-      //           ),
-      //         );
-      //         break;
-      //       case 4:
-      //         Navigator.pushReplacement(
-      //           context,
-      //           MaterialPageRoute(
-      //             builder: (context) => const HighlightsScreen(),
-      //           ),
-      //         );
-      //         break;
-      //     }
-      //   },
-      // ),
+        // bottomNavigationBar: BottomNavBar(
+        //   currentIndex: 0,
+        //   onTap: (index) {
+        //     switch (index) {
+        //       case 0:
+        //         Navigator.pushReplacement(
+        //           context,
+        //           MaterialPageRoute(builder: (context) => const HomeScreen()),
+        //         );
+        //         break;
+        //       case 1:
+        //         Navigator.pushReplacement(
+        //           context,
+        //           MaterialPageRoute(
+        //             builder: (context) => const MyConnectionsScreen(),
+        //           ),
+        //         );
+        //         break;
+        //       case 2:
+        //         showActivitiesBottomSheet(context);
+        //         break;
+        //       case 3:
+        //         Navigator.pushReplacement(
+        //           context,
+        //           MaterialPageRoute(
+        //             builder: (context) => const MyActivityScreen(),
+        //           ),
+        //         );
+        //         break;
+        //       case 4:
+        //         Navigator.pushReplacement(
+        //           context,
+        //           MaterialPageRoute(
+        //             builder: (context) => const HighlightsScreen(),
+        //           ),
+        //         );
+        //         break;
+        //     }
+        //   },
+        // ),
       ),
     );
   }

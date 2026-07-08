@@ -43,7 +43,7 @@
     
     <application
         android:name="com.unity.unity.MyApplication"
-        android:label="Peers Global Unity"
+        android:label="${appName}"
         android:icon="@mipmap/ic_launcher"
         android:usesCleartextTraffic="true"
         android:networkSecurityConfig="@xml/network_security_config"

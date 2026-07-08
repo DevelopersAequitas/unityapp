@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:unity/core/constants/app_environment.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity/bloc/login/login_bloc.dart';
 import 'package:unity/bloc/login/login_event.dart';
@@ -52,19 +53,40 @@ class LoginScreen extends StatefulWidget {
 class _LoginScreenState extends State<LoginScreen> {
   bool _isDemoUser = false;
 
+  final List<String> _demoEmails = [
+    'usera125@gmail.com',
+    'hardik@gmail.com',
+    'harsh@gmail.com',
+    'urvashi@gmail.com',
+    'dhruvil@gmail.com',
+    'jay@gmail.com',
+    'chirag@gmail.com',
+    'mohit@gmail.com',
+    'rahul@gmail.com',
+  ];
+
+  static Flavor? _originalFlavor;
+
   @override
   void initState() {
     super.initState();
+    _originalFlavor ??= AppEnvironment.flavor;
     _emailController.addListener(_onEmailChanged);
   }
 
   void _onEmailChanged() {
     final email = _emailController.text.trim().toLowerCase();
-    final isDemo = email == 'usera125@gmail.com';
+    final isDemo = _demoEmails.contains(email);
     if (isDemo != _isDemoUser) {
       setState(() {
         _isDemoUser = isDemo;
       });
+      // Switch environment dynamically based on email
+      if (isDemo) {
+        AppEnvironment.flavor = Flavor.dev;
+      } else {
+        AppEnvironment.flavor = _originalFlavor ?? AppEnvironment.flavor;
+      }
     }
   }
 

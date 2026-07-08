@@ -1,3 +1,4 @@
+import 'package:unity/core/constants/api_endpoints.dart';
 import 'package:flutter/material.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
@@ -225,10 +226,14 @@ class _ReferralsScreenState extends State<ReferralsScreen>
             setState(() {
               _referralsGivenCount = counts['referrals_given'] is int
                   ? counts['referrals_given'] as int
-                  : int.tryParse(counts['referrals_given']?.toString() ?? '') ?? 0;
+                  : int.tryParse(counts['referrals_given']?.toString() ?? '') ??
+                        0;
               _referralsReceivedCount = counts['referrals_received'] is int
                   ? counts['referrals_received'] as int
-                  : int.tryParse(counts['referrals_received']?.toString() ?? '') ?? 0;
+                  : int.tryParse(
+                          counts['referrals_received']?.toString() ?? '',
+                        ) ??
+                        0;
             });
           }
         }
@@ -362,7 +367,7 @@ class _ReferralsScreenState extends State<ReferralsScreen>
           !otherUserProfilePhotoUrl.startsWith('http://') &&
           !otherUserProfilePhotoUrl.startsWith('https://')) {
         otherUserProfilePhotoUrl =
-            'https://peersunity.com/api/v1/files/$otherUserProfilePhotoUrl';
+            '${ApiEndpoints.baseUrl}/files/$otherUserProfilePhotoUrl';
       }
 
       return ReferralModel(
@@ -1017,11 +1022,7 @@ class _ReferralsScreenState extends State<ReferralsScreen>
                 ),
                 SizedBox(height: 14.0),
                 // Divider
-                Divider(
-                  height: 1,
-                  thickness: 1.0,
-                  color: Colors.grey.shade200,
-                ),
+                Divider(height: 1, thickness: 1.0, color: Colors.grey.shade200),
                 SizedBox(height: 14.0),
                 // Referral Type
                 Padding(
@@ -1230,4 +1231,3 @@ class _ReferralsScreenState extends State<ReferralsScreen>
     );
   }
 }
-

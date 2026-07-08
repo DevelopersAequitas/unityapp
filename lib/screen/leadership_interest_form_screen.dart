@@ -183,299 +183,299 @@ class _LeadershipInterestFormScreenState
     return FormDiscardBarrier(
       hasUnsavedChanges: () => _applyingFor == 'referring_friend'
           ? (_referredNameController.text.trim().isNotEmpty ||
-             _referredMobileController.text.trim().isNotEmpty)
+                _referredMobileController.text.trim().isNotEmpty)
           : (_selectedLeadershipRole != null ||
-             _contributeCityController.text.trim().isNotEmpty ||
-             _primaryDomainController.text.trim().isNotEmpty ||
-             _whyInterestedController.text.trim().isNotEmpty ||
-             _excitement != null ||
-             _ownership != null ||
-             _timeCommitment != null ||
-             _hasLedBefore != null ||
-             _messageController.text.trim().isNotEmpty),
+                _contributeCityController.text.trim().isNotEmpty ||
+                _primaryDomainController.text.trim().isNotEmpty ||
+                _whyInterestedController.text.trim().isNotEmpty ||
+                _excitement != null ||
+                _ownership != null ||
+                _timeCommitment != null ||
+                _hasLedBefore != null ||
+                _messageController.text.trim().isNotEmpty),
       child: Scaffold(
-      backgroundColor: AppColor.backgroundLight,
-      appBar: SharedAppBar(
-        backgroundColor: AppColor.background,
-        elevation: 0,
+        backgroundColor: AppColor.backgroundLight,
+        appBar: SharedAppBar(
+          backgroundColor: AppColor.background,
+          elevation: 0,
 
-        title: Text('Leadership Interest'),
-        centerTitle: true,
-        actions: [
-          IconButton(
-            icon: const Icon(
-              Icons.history_rounded,
-              color: AppColor.textPrimary,
-              size: 22,
-            ),
-            tooltip: 'We keep your applications safe.',
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => const LeadershipFormHistoryScreen(),
-                ),
-              );
-            },
-          ),
-        ],
-      ),
-      body: Form(
-        key: _formKey,
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // —— Applying for ——
-              _sectionCard(
-                title: 'Are you applying for',
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _choiceRow(
-                      selected: _applyingFor == 'myself',
-                      label: 'Myself',
-                      onTap: () => setState(() => _applyingFor = 'myself'),
-                    ),
-                    const SizedBox(height: 10),
-                    _choiceRow(
-                      selected: _applyingFor == 'referring_friend',
-                      label: 'Referring a friend / connection',
-                      onTap: () =>
-                          setState(() => _applyingFor = 'referring_friend'),
-                    ),
-                  ],
-                ),
+          title: Text('Leadership Interest'),
+          centerTitle: true,
+          actions: [
+            IconButton(
+              icon: const Icon(
+                Icons.history_rounded,
+                color: AppColor.textPrimary,
+                size: 22,
               ),
-              const SizedBox(height: 16),
-
-              if (_applyingFor == 'referring_friend') ...[
+              tooltip: 'We keep your applications safe.',
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => const LeadershipFormHistoryScreen(),
+                  ),
+                );
+              },
+            ),
+          ],
+        ),
+        body: Form(
+          key: _formKey,
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // —— Applying for ——
                 _sectionCard(
-                  title: 'Person you\'re referring',
+                  title: 'Are you applying for',
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      _input(
-                        controller: _referredNameController,
-                        label: 'Full name',
-                        hint: 'Enter name',
-                        validator: (v) => (v == null || v.trim().isEmpty)
-                            ? 'Enter name'
-                            : null,
+                      _choiceRow(
+                        selected: _applyingFor == 'myself',
+                        label: 'Myself',
+                        onTap: () => setState(() => _applyingFor = 'myself'),
                       ),
-                      const SizedBox(height: 16),
-                      _input(
-                        controller: _referredMobileController,
-                        label: 'Mobile number',
-                        hint: '10-digit number',
-                        keyboardType: TextInputType.phone,
-                        validator: (v) {
-                          if (v == null || v.trim().isEmpty) {
-                            return 'Enter mobile number';
-                          }
-                          if (v.trim().length < 10) {
-                            return 'Enter valid 10-digit number';
-                          }
-                          return null;
-                        },
+                      const SizedBox(height: 10),
+                      _choiceRow(
+                        selected: _applyingFor == 'referring_friend',
+                        label: 'Referring a friend / connection',
+                        onTap: () =>
+                            setState(() => _applyingFor = 'referring_friend'),
                       ),
                     ],
                   ),
                 ),
-                const SizedBox(height: 24),
-              ],
+                const SizedBox(height: 16),
 
-              if (_applyingFor == 'myself') ...[
-                _sectionCard(
-                  title: 'Leadership role',
-                  child: DropdownButtonFormField<String>(
-                    initialValue: _selectedLeadershipRole,
-                    dropdownColor: Colors.white,
-                    style: AppTypography.body.withColor(AppColor.textPrimary),
-                    decoration: _decoration(hint: 'Select role'),
-                    items: _leadershipRoles
-                        .map(
-                          (r) => DropdownMenuItem<String>(
-                            value: r['code']!,
-                            child: Text(
-                              r['label']!,
-                              style: AppTypography.body.withColor(
-                                AppColor.textPrimary,
+                if (_applyingFor == 'referring_friend') ...[
+                  _sectionCard(
+                    title: 'Person you\'re referring',
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _input(
+                          controller: _referredNameController,
+                          label: 'Full name',
+                          hint: 'Enter name',
+                          validator: (v) => (v == null || v.trim().isEmpty)
+                              ? 'Enter name'
+                              : null,
+                        ),
+                        const SizedBox(height: 16),
+                        _input(
+                          controller: _referredMobileController,
+                          label: 'Mobile number',
+                          hint: '10-digit number',
+                          keyboardType: TextInputType.phone,
+                          validator: (v) {
+                            if (v == null || v.trim().isEmpty) {
+                              return 'Enter mobile number';
+                            }
+                            if (v.trim().length < 10) {
+                              return 'Enter valid 10-digit number';
+                            }
+                            return null;
+                          },
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+                ],
+
+                if (_applyingFor == 'myself') ...[
+                  _sectionCard(
+                    title: 'Leadership role',
+                    child: DropdownButtonFormField<String>(
+                      initialValue: _selectedLeadershipRole,
+                      dropdownColor: Colors.white,
+                      style: AppTypography.body.withColor(AppColor.textPrimary),
+                      decoration: _decoration(hint: 'Select role'),
+                      items: _leadershipRoles
+                          .map(
+                            (r) => DropdownMenuItem<String>(
+                              value: r['code']!,
+                              child: Text(
+                                r['label']!,
+                                style: AppTypography.body.withColor(
+                                  AppColor.textPrimary,
+                                ),
                               ),
                             ),
-                          ),
-                        )
-                        .toList(),
-                    onChanged: (v) =>
-                        setState(() => _selectedLeadershipRole = v),
-                    validator: (v) =>
-                        v == null ? 'Select a leadership role' : null,
-                  ),
-                ),
-                const SizedBox(height: 16),
-
-                _sectionCard(
-                  title: 'Location & domain',
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      _input(
-                        controller: _contributeCityController,
-                        label: 'City / region you want to contribute to',
-                        hint: 'e.g. Ahmedabad, Mumbai',
-                        validator: (v) => (v == null || v.trim().isEmpty)
-                            ? 'Enter city or region'
-                            : null,
-                      ),
-                      const SizedBox(height: 16),
-                      _input(
-                        controller: _primaryDomainController,
-                        label: 'Industry or domain',
-                        hint: 'e.g. IT Services, Healthcare',
-                        validator: (v) => (v == null || v.trim().isEmpty)
-                            ? 'Enter industry or domain'
-                            : null,
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 16),
-
-                _sectionCard(
-                  title: 'Why leadership at Peers Global?',
-                  subtitle: '2–3 lines',
-                  child: TextFormField(
-                    controller: _whyInterestedController,
-                    maxLines: 3,
-                    decoration: _decoration(hint: 'Share your motivation'),
-                    validator: (v) => (v == null || v.trim().isEmpty)
-                        ? 'Please share your reason'
-                        : null,
-                  ),
-                ),
-                const SizedBox(height: 16),
-
-                _sectionCard(
-                  title: 'What excites you most?',
-                  child: Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: _excitementOptions.map((e) {
-                      final value = e['value']!;
-                      return _chip(
-                        label: e['label']!,
-                        selected: _excitement == value,
-                        onTap: () => setState(() => _excitement = value),
-                      );
-                    }).toList(),
-                  ),
-                ),
-                const SizedBox(height: 16),
-
-                _sectionCard(
-                  title: 'Ownership of responsibilities',
-                  child: Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: _ownershipOptions.map((o) {
-                      final value = o['value']!;
-                      return _chip(
-                        label: o['label']!,
-                        selected: _ownership == value,
-                        onTap: () => setState(() => _ownership = value),
-                      );
-                    }).toList(),
-                  ),
-                ),
-                const SizedBox(height: 16),
-
-                _sectionCard(
-                  title: 'Time you can commit per month',
-                  child: Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: _timeOptions.map((t) {
-                      final value = t['value']!;
-                      return _chip(
-                        label: t['label']!,
-                        selected: _timeCommitment == value,
-                        onTap: () => setState(() => _timeCommitment = value),
-                      );
-                    }).toList(),
-                  ),
-                ),
-                const SizedBox(height: 16),
-
-                _sectionCard(
-                  title: 'Led a team or community before?',
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: _choiceRow(
-                          selected: _hasLedBefore == true,
-                          label: 'Yes',
-                          onTap: () => setState(() => _hasLedBefore = true),
-                          centerLabel: true,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: _choiceRow(
-                          selected: _hasLedBefore == false,
-                          label: 'No',
-                          onTap: () => setState(() => _hasLedBefore = false),
-                          centerLabel: true,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 16),
-
-                _sectionCard(
-                  title: 'Message to leadership (optional)',
-                  child: TextFormField(
-                    controller: _messageController,
-                    maxLines: 3,
-                    decoration: _decoration(
-                      hint: 'Any note you\'d like to share',
+                          )
+                          .toList(),
+                      onChanged: (v) =>
+                          setState(() => _selectedLeadershipRole = v),
+                      validator: (v) =>
+                          v == null ? 'Select a leadership role' : null,
                     ),
                   ),
+                  const SizedBox(height: 16),
+
+                  _sectionCard(
+                    title: 'Location & domain',
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _input(
+                          controller: _contributeCityController,
+                          label: 'City / region you want to contribute to',
+                          hint: 'e.g. Ahmedabad, Mumbai',
+                          validator: (v) => (v == null || v.trim().isEmpty)
+                              ? 'Enter city or region'
+                              : null,
+                        ),
+                        const SizedBox(height: 16),
+                        _input(
+                          controller: _primaryDomainController,
+                          label: 'Industry or domain',
+                          hint: 'e.g. IT Services, Healthcare',
+                          validator: (v) => (v == null || v.trim().isEmpty)
+                              ? 'Enter industry or domain'
+                              : null,
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+
+                  _sectionCard(
+                    title: 'Why leadership at Peers Global?',
+                    subtitle: '2–3 lines',
+                    child: TextFormField(
+                      controller: _whyInterestedController,
+                      maxLines: 3,
+                      decoration: _decoration(hint: 'Share your motivation'),
+                      validator: (v) => (v == null || v.trim().isEmpty)
+                          ? 'Please share your reason'
+                          : null,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+
+                  _sectionCard(
+                    title: 'What excites you most?',
+                    child: Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: _excitementOptions.map((e) {
+                        final value = e['value']!;
+                        return _chip(
+                          label: e['label']!,
+                          selected: _excitement == value,
+                          onTap: () => setState(() => _excitement = value),
+                        );
+                      }).toList(),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+
+                  _sectionCard(
+                    title: 'Ownership of responsibilities',
+                    child: Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: _ownershipOptions.map((o) {
+                        final value = o['value']!;
+                        return _chip(
+                          label: o['label']!,
+                          selected: _ownership == value,
+                          onTap: () => setState(() => _ownership = value),
+                        );
+                      }).toList(),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+
+                  _sectionCard(
+                    title: 'Time you can commit per month',
+                    child: Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: _timeOptions.map((t) {
+                        final value = t['value']!;
+                        return _chip(
+                          label: t['label']!,
+                          selected: _timeCommitment == value,
+                          onTap: () => setState(() => _timeCommitment = value),
+                        );
+                      }).toList(),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+
+                  _sectionCard(
+                    title: 'Led a team or community before?',
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: _choiceRow(
+                            selected: _hasLedBefore == true,
+                            label: 'Yes',
+                            onTap: () => setState(() => _hasLedBefore = true),
+                            centerLabel: true,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: _choiceRow(
+                            selected: _hasLedBefore == false,
+                            label: 'No',
+                            onTap: () => setState(() => _hasLedBefore = false),
+                            centerLabel: true,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+
+                  _sectionCard(
+                    title: 'Message to leadership (optional)',
+                    child: TextFormField(
+                      controller: _messageController,
+                      maxLines: 3,
+                      decoration: _decoration(
+                        hint: 'Any note you\'d like to share',
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+                ],
+
+                // Submit
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton(
+                    onPressed: _isLoading ? null : _handleSubmit,
+                    style: FilledButton.styleFrom(
+                      backgroundColor: AppColor.buttonPrimary,
+                      foregroundColor: AppColor.textOnPrimary,
+                      padding: const EdgeInsets.symmetric(vertical: 16),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      elevation: 0,
+                    ),
+                    child: _isLoading
+                        ? const SizedBox(
+                            height: 22,
+                            width: 22,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : Text('Submit', style: AppTypography.button),
+                  ),
                 ),
-                const SizedBox(height: 24),
               ],
-
-              // Submit
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton(
-                  onPressed: _isLoading ? null : _handleSubmit,
-                  style: FilledButton.styleFrom(
-                    backgroundColor: AppColor.buttonPrimary,
-                    foregroundColor: AppColor.textOnPrimary,
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    elevation: 0,
-                  ),
-                  child: _isLoading
-                      ? const SizedBox(
-                          height: 22,
-                          width: 22,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: Colors.white,
-                          ),
-                        )
-                      : Text('Submit', style: AppTypography.button),
-                ),
-              ),
-            ],
+            ),
           ),
         ),
-      ),
       ),
     );
   }

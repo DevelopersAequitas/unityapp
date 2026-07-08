@@ -151,7 +151,12 @@ class EditProfileImagesSection extends StatelessWidget {
     if (profilePhotoUrl != null && profilePhotoUrl!.isNotEmpty) {
       return Image.network(profilePhotoUrl!, fit: BoxFit.cover);
     }
-    return Image.asset('assets/peersuser.png', fit: BoxFit.cover);
+    return Container(
+      color: Colors.grey[200],
+      child: const Center(
+        child: Icon(Iconsax.user, size: 60, color: Colors.grey),
+      ),
+    );
   }
 
   Widget _buildLoader() {

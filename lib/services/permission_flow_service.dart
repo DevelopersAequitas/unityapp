@@ -1,16 +1,15 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
-import 'package:flutter_animate/flutter_animate.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:iconsax/iconsax.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:unity/core/constants/api_endpoints.dart';
+import 'package:unity/core/constants/app_environment.dart';
 import 'package:unity/services/api_service.dart';
 import 'package:unity/services/contacts_service.dart';
 import 'package:unity/services/push_notification_service.dart';
 import 'package:unity/theme/color/app_color.dart';
-import 'package:unity/theme/typography/app_typography.dart';
 
 /// Service to orchestrate a centralized permission onboarding dashboard on login/register.
 class PermissionFlowService {
@@ -22,9 +21,13 @@ class PermissionFlowService {
 
   /// Check if the onboarding should be shown and invoke it if necessary.
   Future<void> checkAndShowOnboarding(BuildContext context, {bool force = false}) async {
+    const bool debugAlwaysShow = false; // Set to true to test the permission flow on every restart
+
     final prefs = await SharedPreferences.getInstance();
     final completed = prefs.getBool(_onboardingCompletedKey) ?? false;
-    if (completed) return;
+    if (completed && !force && !debugAlwaysShow) {
+      return;
+    }
 
     // Check if contacts are already uploaded from the API
     bool contactsAlreadySynced = false;
@@ -54,25 +57,24 @@ class PermissionFlowService {
     final loc = await Geolocator.checkPermission();
     final hasLocation = loc == LocationPermission.whileInUse || loc == LocationPermission.always;
     final hasContacts = await Permission.contacts.status.isGranted;
-    final hasCamera = await Permission.camera.status.isGranted;
+    await Permission.camera.status.isGranted;
 
     // If all required permissions are already granted or contacts are synced, and other permissions are met, mark as completed
-    if (hasNotification && hasLocation && (hasContacts || contactsAlreadySynced) && hasCamera) {
+    if (!debugAlwaysShow && hasNotification && hasLocation && (hasContacts || contactsAlreadySynced)) {
       await prefs.setBool(_onboardingCompletedKey, true);
       return;
     }
 
     if (!context.mounted) return;
 
-    // Show the bottom sheet with all permissions dashboard
-    await showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      isDismissible: false,
-      enableDrag: false,
-      backgroundColor: Colors.transparent,
-      builder: (context) => PermissionDashboardBottomSheet(
-        contactsAlreadySynced: contactsAlreadySynced,
+    // Show the full screen dashboard
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => PermissionDashboardScreen(
+          contactsAlreadySynced: contactsAlreadySynced,
+        ),
+        fullscreenDialog: true,
       ),
     );
   }
@@ -84,21 +86,21 @@ class PermissionFlowService {
   }
 }
 
-class PermissionDashboardBottomSheet extends StatefulWidget {
+class PermissionDashboardScreen extends StatefulWidget {
   final bool contactsAlreadySynced;
 
-  const PermissionDashboardBottomSheet({
+  const PermissionDashboardScreen({
     super.key,
     required this.contactsAlreadySynced,
   });
 
   @override
-  State<PermissionDashboardBottomSheet> createState() =>
-      _PermissionDashboardBottomSheetState();
+  State<PermissionDashboardScreen> createState() =>
+      _PermissionDashboardScreenState();
 }
 
-class _PermissionDashboardBottomSheetState
-    extends State<PermissionDashboardBottomSheet> {
+class _PermissionDashboardScreenState
+    extends State<PermissionDashboardScreen> {
   bool _notificationsGranted = false;
   bool _locationGranted = false;
   bool _contactsGranted = false;
@@ -147,13 +149,48 @@ class _PermissionDashboardBottomSheetState
 
     try {
       if (type == 'notification') {
-        await PushNotificationService.instance.init();
+        final status = await Permission.notification.status;
+        if (status.isPermanentlyDenied) {
+          await _showSettingsDialog("Notifications");
+        } else {
+          await PushNotificationService.instance.init();
+          final newStatus = await Permission.notification.status;
+          if (newStatus.isPermanentlyDenied) {
+            await _showSettingsDialog("Notifications");
+          }
+        }
       } else if (type == 'location') {
-        await Geolocator.requestPermission();
+        final status = await Permission.location.status;
+        if (status.isPermanentlyDenied) {
+          await _showSettingsDialog("Location");
+        } else {
+          await Geolocator.requestPermission();
+          final newStatus = await Permission.location.status;
+          if (newStatus.isPermanentlyDenied) {
+            await _showSettingsDialog("Location");
+          }
+        }
       } else if (type == 'contacts') {
-        await ContactsService.requestPermission();
+        final status = await Permission.contacts.status;
+        if (status.isPermanentlyDenied) {
+          await _showSettingsDialog("Contacts");
+        } else {
+          await ContactsService.requestPermission();
+          final newStatus = await Permission.contacts.status;
+          if (newStatus.isPermanentlyDenied) {
+            await _showSettingsDialog("Contacts");
+          }
+        }
       } else if (type == 'camera') {
-        await Permission.camera.request();
+        final status = await Permission.camera.status;
+        if (status.isPermanentlyDenied) {
+          await _showSettingsDialog("Camera");
+        } else {
+          final newStatus = await Permission.camera.request();
+          if (newStatus.isPermanentlyDenied) {
+            await _showSettingsDialog("Camera");
+          }
+        }
       }
     } catch (e) {
       debugPrint('[PermissionDashboard] Error requesting $type: $e');
@@ -167,135 +204,149 @@ class _PermissionDashboardBottomSheetState
     }
   }
 
+  Future<void> _showSettingsDialog(String permissionName) async {
+    if (!mounted) return;
+    await showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: Text('$permissionName Required', style: const TextStyle(fontWeight: FontWeight.bold)),
+        content: Text('You have permanently denied the $permissionName permission. Please go to app settings to enable it.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text('Cancel', style: TextStyle(color: Colors.grey.shade600)),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              Navigator.pop(context);
+              openAppSettings();
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColor.primary,
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('Open Settings'),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final double keyboardPadding = MediaQuery.of(context).viewInsets.bottom;
-    final double bottomPadding = MediaQuery.of(context).padding.bottom;
 
-    return Container(
-      padding: EdgeInsets.only(
-        left: 24,
-        right: 24,
-        top: 20,
-        bottom: bottomPadding + 24 + keyboardPadding,
-      ),
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.only(
-          topLeft: Radius.circular(32),
-          topRight: Radius.circular(32),
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black12,
-            blurRadius: 20,
-            spreadRadius: 5,
-            offset: Offset(0, -5),
-          ),
-        ],
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          // Drag handle
-          Center(
-            child: Container(
-              width: 48,
-              height: 5,
-              decoration: BoxDecoration(
-                color: Colors.grey.shade300,
-                borderRadius: BorderRadius.circular(10),
-              ),
-            ),
-          ),
-          const SizedBox(height: 24),
+    final allGranted = _notificationsGranted &&
+        _locationGranted &&
+        _contactsGranted;
 
-          // Header Title
-          Text(
-            "Permissions Portal",
-            textAlign: TextAlign.center,
-            style: AppTypography.headingLarge.copyWith(
-              color: AppColor.textHeading,
-              fontWeight: FontWeight.w900,
-            ),
-          ).animate().fadeIn(duration: 300.ms).slideY(begin: 0.1, end: 0),
-          const SizedBox(height: 8),
-
-          // Header Subtitle
-          Text(
-            "Enable permissions to get the full Peers Unity experience. You can customize these details at any time.",
-            textAlign: TextAlign.center,
-            style: AppTypography.bodySmall.copyWith(
-              color: AppColor.textSecondary,
-              height: 1.4,
-            ),
-          ).animate().fadeIn(delay: 100.ms, duration: 300.ms),
-          const SizedBox(height: 28),
-
-          // Permission Dashboard Cards List
-          Column(
+    return Scaffold(
+      backgroundColor: Colors.white,
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 8.0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              _buildPermissionCard(
-                title: "Stay Updated",
-                description: "Allow notifications to receive messages, meetings, and circle updates.",
-                icon: Iconsax.notification5,
-                isGranted: _notificationsGranted,
-                onTap: () => _handlePermissionRequest('notification'),
+              const SizedBox(height: 20),
+              // Header Title
+              const Text(
+                "Permissions Setup",
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 24,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.black87,
+                ),
               ),
-              _buildPermissionCard(
-                title: "Find Nearby Peers",
-                description: "Enable location services to discover members and events near you.",
-                icon: Iconsax.location5,
-                isGranted: _locationGranted,
-                onTap: () => _handlePermissionRequest('location'),
+              const SizedBox(height: 12),
+              // Header Description
+              Text(
+                "Enable these permissions to unlock the full potential of our app. You must grant them to continue.",
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: Colors.grey.shade600,
+                  fontSize: 16,
+                  height: 1.5,
+                ),
               ),
-              _buildPermissionCard(
-                title: "Connect Easily",
-                description: "Grant contact permission to find colleagues and build your business network.",
-                icon: Iconsax.people5,
-                isGranted: _contactsGranted,
-                onTap: () => _handlePermissionRequest('contacts'),
-                isSyncedStatus: widget.contactsAlreadySynced,
+              const SizedBox(height: 20),
+              
+              // Permission Settings List
+              Expanded(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    _buildPermissionCard(
+                      title: "Push Notifications",
+                      description: "Stay updated with important alerts, messages, and app updates.",
+                      icon: Iconsax.notification5,
+                      isGranted: _notificationsGranted,
+                      onTap: () => _handlePermissionRequest('notification'),
+                    ),
+                    _buildPermissionCard(
+                      title: "Location Services",
+                      description: "Required to find nearby events and connect with community members.",
+                      icon: Iconsax.location5,
+                      isGranted: _locationGranted,
+                      onTap: () => _handlePermissionRequest('location'),
+                    ),
+                    _buildPermissionCard(
+                      title: "Contact Access",
+                      description: "Sync your contacts to easily connect and network with your peers.",
+                      icon: Iconsax.people5,
+                      isGranted: _contactsGranted,
+                      onTap: () => _handlePermissionRequest('contacts'),
+                      isSyncedStatus: widget.contactsAlreadySynced,
+                    ),
+                    _buildPermissionCard(
+                      title: "Camera Permission",
+                      description: "Used for scanning QR codes and taking profile pictures.",
+                      icon: Iconsax.camera5,
+                      isGranted: _cameraGranted,
+                      onTap: () => _handlePermissionRequest('camera'),
+                    ),
+                  ],
+                ),
               ),
-              _buildPermissionCard(
-                title: "Scan QR Profiles",
-                description: "Allow camera access to scan member QR codes and view cards.",
-                icon: Iconsax.camera5,
-                isGranted: _cameraGranted,
-                onTap: () => _handlePermissionRequest('camera'),
+              
+              // Continue Button
+              Container(
+                padding: const EdgeInsets.all(24),
+                child: SizedBox(
+                  height: 56,
+                  width: double.infinity,
+                  child: ElevatedButton(
+                    onPressed: (allGranted || AppEnvironment.flavor == Flavor.dev)
+                        ? () {
+                            PermissionFlowService.instance.markCompleted();
+                            Navigator.of(context).pop();
+                          }
+                        : null,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColor.primary,
+                      disabledBackgroundColor: Colors.grey.shade300,
+                      foregroundColor: Colors.white,
+                      disabledForegroundColor: Colors.grey.shade500,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      elevation: 0,
+                    ),
+                    child: const Text(
+                      "CONTINUE",
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                        letterSpacing: 1,
+                      ),
+                    ),
+                  ),
+                ),
               ),
             ],
-          ).animate().fadeIn(delay: 200.ms, duration: 400.ms),
-          const SizedBox(height: 24),
-
-          // Primary Get Started Button
-          SizedBox(
-            height: 56,
-            child: ElevatedButton(
-              onPressed: () {
-                PermissionFlowService.instance.markCompleted();
-                Navigator.of(context).pop();
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColor.primary,
-                foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                elevation: 0,
-              ),
-              child: const Text(
-                "CONTINUE TO APP",
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: 1,
-                ),
-              ),
-            ),
           ),
-        ],
+        ),
       ),
     );
   }
@@ -308,120 +359,49 @@ class _PermissionDashboardBottomSheetState
     required VoidCallback onTap,
     bool isSyncedStatus = false,
   }) {
-    final bool showSynced = isSyncedStatus && isGranted;
 
-    return InkWell(
-      onTap: isGranted ? null : onTap,
-      borderRadius: BorderRadius.circular(20),
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 12),
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: AppColor.backgroundLight,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-            color: isGranted ? AppColor.success.withValues(alpha: 0.2) : AppColor.borderLight,
-            width: 1,
+    return Column(
+      children: [
+        ListTile(
+          contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+          leading: Icon(
+            icon,
+            color: isGranted ? AppColor.primary : Colors.grey.shade400,
+            size: 28,
+          ),
+          title: Text(
+            title,
+            style: const TextStyle(
+              color: Colors.black87,
+              fontWeight: FontWeight.bold,
+              fontSize: 16,
+            ),
+          ),
+          subtitle: Padding(
+            padding: const EdgeInsets.only(top: 4.0),
+            child: Text(
+              description,
+              style: TextStyle(
+                color: Colors.grey.shade600,
+                fontSize: 13,
+                height: 1.4,
+              ),
+            ),
+          ),
+          trailing: Switch(
+            value: isGranted,
+            activeThumbColor: AppColor.primary,
+            activeTrackColor: AppColor.primary.withValues(alpha: 0.5),
+            onChanged: _isRequesting
+                ? null
+                : (val) {
+                    if (val && !isGranted) {
+                      onTap();
+                    }
+                  },
           ),
         ),
-        child: Row(
-          children: [
-            // Icon in colored container
-            Container(
-              width: 44,
-              height: 44,
-              decoration: BoxDecoration(
-                color: isGranted
-                    ? AppColor.success.withValues(alpha: 0.1)
-                    : AppColor.primary.withValues(alpha: 0.1),
-                shape: BoxShape.circle,
-              ),
-              child: Icon(
-                icon,
-                color: isGranted ? AppColor.success : AppColor.primary,
-                size: 20,
-              ),
-            ),
-            const SizedBox(width: 16),
-
-            // Content text
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: AppTypography.label.copyWith(
-                      color: AppColor.textHeading,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    description,
-                    style: AppTypography.caption.copyWith(
-                      color: AppColor.textSecondary,
-                      fontSize: 12,
-                      height: 1.3,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 12),
-
-            // Trailing action / badge
-            if (isGranted)
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                decoration: BoxDecoration(
-                  color: AppColor.successLight,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(
-                      Icons.check,
-                      size: 14,
-                      color: AppColor.success,
-                    ),
-                    const SizedBox(width: 4),
-                    Text(
-                      showSynced ? "Synced" : "Enabled",
-                      style: AppTypography.caption.copyWith(
-                        color: AppColor.success,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 11,
-                      ),
-                    ),
-                  ],
-                ),
-              )
-            else
-              ElevatedButton(
-                onPressed: _isRequesting ? null : onTap,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColor.primary.withValues(alpha: 0.1),
-                  foregroundColor: AppColor.primary,
-                  elevation: 0,
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
-                child: Text(
-                  "Enable",
-                  style: AppTypography.buttonSmall.copyWith(
-                    color: AppColor.primary,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 12,
-                  ),
-                ),
-              ),
-          ],
-        ),
-      ),
+      ],
     );
   }
 }

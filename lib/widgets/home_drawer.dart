@@ -134,7 +134,7 @@ class _HomeDrawerState extends State<HomeDrawer> {
     if (url != null && url.isNotEmpty && url.startsWith('http')) {
       return url;
     }
-    return 'assets/peersuser.png';
+    return '';
   }
 
   Future<void> _loadMeetingRequestsCount() async {

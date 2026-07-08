@@ -1,3 +1,4 @@
+import 'package:unity/core/constants/api_endpoints.dart';
 import 'package:flutter/material.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
@@ -26,7 +27,7 @@ class RequirementAttachments extends StatelessWidget {
             itemBuilder: (context, index) {
               final item = media[index];
               final imageUrl =
-                  item.url ?? 'https://peersunity.com/api/v1/files/${item.id}';
+                  item.url ?? '${ApiEndpoints.baseUrl}/files/${item.id}';
               return Container(
                 margin: const EdgeInsets.only(right: 12),
                 width: 150,

@@ -98,11 +98,13 @@ class ProfileEntity {
   final List<String> achievements;
   final int connectionsCount;
   final int followersCount;
+  final int followingCount;
   final int meetingsDoneCount;
   final String? connectionStatus;
   final List<ProfileMediaEntity> media;
   final int coinsBalance;
   final int lifeImpactedCount;
+  final int creativesCount;
   final String? category;
 
   ProfileEntity({
@@ -185,6 +187,7 @@ class ProfileEntity {
     this.achievements = const [],
     this.connectionsCount = 0,
     this.followersCount = 0,
+    this.followingCount = 0,
     this.meetingsDoneCount = 0,
     this.connectionStatus,
     this.email,
@@ -194,6 +197,7 @@ class ProfileEntity {
     this.media = const [],
     this.coinsBalance = 0,
     this.lifeImpactedCount = 0,
+    this.creativesCount = 0,
     this.category,
   });
 
@@ -325,6 +329,7 @@ class ProfileEntity {
     List<String>? achievements,
     int? connectionsCount,
     int? followersCount,
+    int? followingCount,
     int? meetingsDoneCount,
     String? connectionStatus,
     String? email,
@@ -334,6 +339,7 @@ class ProfileEntity {
     List<ProfileMediaEntity>? media,
     int? coinsBalance,
     int? lifeImpactedCount,
+    int? creativesCount,
     String? category,
   }) {
     return ProfileEntity(
@@ -420,6 +426,7 @@ class ProfileEntity {
       achievements: achievements ?? this.achievements,
       connectionsCount: connectionsCount ?? this.connectionsCount,
       followersCount: followersCount ?? this.followersCount,
+      followingCount: followingCount ?? this.followingCount,
       meetingsDoneCount: meetingsDoneCount ?? this.meetingsDoneCount,
       connectionStatus: connectionStatus ?? this.connectionStatus,
       email: email ?? this.email,
@@ -429,6 +436,7 @@ class ProfileEntity {
       media: media ?? this.media,
       coinsBalance: coinsBalance ?? this.coinsBalance,
       lifeImpactedCount: lifeImpactedCount ?? this.lifeImpactedCount,
+      creativesCount: creativesCount ?? this.creativesCount,
       category: category ?? this.category,
     );
   }

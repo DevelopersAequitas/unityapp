@@ -31,13 +31,7 @@ import 'package:unity/screen/circulars_screen.dart';
 import 'package:unity/screen/event_gallery_screen.dart';
 import 'package:unity/screen/event_videos_screen.dart';
 import 'package:unity/features/meetings/presentation/screens/meeting_schedule_screen.dart';
-import 'package:unity/screen/invoice_list_screen.dart';
-import 'package:unity/screen/blocked_users_screen.dart';
 import 'package:unity/features/welcome_creative/presentation/screens/welcome_creative_template_screen.dart';
-import 'package:unity/screen/settings_screen.dart';
-import 'package:unity/features/feedback/presentation/screens/feedback_screen.dart';
-import 'package:unity/features/support/presentation/screens/submit_ticket_screen.dart';
-import 'package:unity/utils/app_sharing_utils.dart';
 import 'package:unity/utils/dialog_utils.dart';
 import 'package:unity/features/peers/presentation/screens/events_screen.dart';
 
@@ -121,17 +115,17 @@ class HighlightHelper {
             onTap: () => navigate(const EventsScreen()),
           ),
           GridItemDefinition(
-            icon: Icons.people_rounded,
+            icon: Iconsax.people,
             title: 'My Referrals',
             onTap: () => navigate(const MyNetworkScreen()),
           ),
           GridItemDefinition(
-            icon: Iconsax.heart5,
+            icon: Iconsax.heart,
             title: 'Gratitude Script',
             onTap: () => navigate(const GratitudeScriptScreen()),
           ),
           GridItemDefinition(
-            icon: Icons.forum_rounded,
+            icon: Iconsax.messages_1,
             title: 'Circle chat',
             onTap: () async {
               await AccessControlService.refreshFromServerIfPossible();
@@ -145,12 +139,12 @@ class HighlightHelper {
             },
           ),
           GridItemDefinition(
-            icon: Icons.assignment_rounded,
+            icon: Iconsax.document_text,
             title: 'Open Requirement',
             onTap: () => navigate(const IncompletedRequirementsScreen()),
           ),
           GridItemDefinition(
-            icon: Icons.link_rounded,
+            icon: Iconsax.link,
             title: 'Collaborations',
             onTap: () async {
               await AccessControlService.refreshFromServerIfPossible();
@@ -164,22 +158,22 @@ class HighlightHelper {
             },
           ),
           GridItemDefinition(
-            icon: Icons.leaderboard_rounded,
+            icon: Iconsax.teacher,
             title: 'Leadership role',
             onTap: openLeadership,
           ),
           GridItemDefinition(
-            icon: Icons.person_add_rounded,
+            icon: Iconsax.user_add,
             title: 'Recommend a peer',
             onTap: openRecommendPeer,
           ),
           GridItemDefinition(
-            icon: Icons.school_rounded,
+            icon: Iconsax.award,
             title: 'Become a mentor',
             onTap: () => launchUrl('https://peersglobal.com/become-a-mentor/'),
           ),
           GridItemDefinition(
-            icon: Icons.mic_rounded,
+            icon: Iconsax.microphone,
             title: 'Become a speaker',
             onTap: () async {
               await AccessControlService.refreshFromServerIfPossible();
@@ -191,19 +185,19 @@ class HighlightHelper {
             },
           ),
           GridItemDefinition(
-            icon: Icons.handshake_rounded,
+            icon: Iconsax.hierarchy,
             title: 'Partner with us',
             onTap: () => launchUrl('https://peersglobal.com/partner-with-us/'),
           ),
           GridItemDefinition(
-            icon: Icons.article_rounded,
+            icon: Iconsax.story,
             title: 'Share your SME story',
             onTap: () => launchUrl(
               'https://docs.google.com/forms/d/e/1FAIpQLScK3L0G9tUslszQ-bu4WT_ITQ0ntbtQbeURHYV9704RH0ux9A/viewform',
             ),
           ),
           GridItemDefinition(
-            icon: Icons.workspace_premium_rounded,
+            icon: Iconsax.award,
             title: 'Leadership certificate',
             onTap: () async {
               await AccessControlService.refreshFromServerIfPossible();
@@ -215,7 +209,7 @@ class HighlightHelper {
             },
           ),
           GridItemDefinition(
-            icon: Icons.emoji_events_rounded,
+            icon: Iconsax.award,
             title: 'Entrepreneur certificate',
             onTap: () async {
               await AccessControlService.refreshFromServerIfPossible();
@@ -232,52 +226,52 @@ class HighlightHelper {
         title: 'Core Collaboration Actions',
         items: [
           GridItemDefinition(
-            icon: Icons.person_add_outlined,
+            icon: Iconsax.user_tick,
             title: 'Referral',
             onTap: () => lockableNavigate(const ReferralsScreen(), 'Referral', refreshCoins: true),
           ),
           GridItemDefinition(
-            icon: Icons.business_center_outlined,
+            icon: Iconsax.briefcase,
             title: 'Business Deal',
             onTap: () => lockableNavigate(const BusinessDealsScreen(), 'Business Deal', refreshCoins: true),
           ),
           GridItemDefinition(
-            icon: Icons.people_outline_rounded,
+            icon: Iconsax.people,
             title: 'P2P Meeting',
             onTap: () => lockableNavigate(const P2PMeetingsScreen(), 'P2P Meeting'),
           ),
           GridItemDefinition(
-            icon: Icons.rate_review_outlined,
+            icon: Iconsax.like_dislike,
             title: 'Testimonial',
             onTap: () => lockableNavigate(const TestimonialsScreen(), 'Testimonial', refreshCoins: true),
           ),
           GridItemDefinition(
-            icon: Icons.campaign_outlined,
+            icon: Iconsax.message_add,
             title: 'Post an Ask',
             onTap: () => lockableNavigate(const MyRequirementsScreen(), 'Post an Ask', refreshCoins: true),
           ),
           GridItemDefinition(
-            icon: Icons.handshake_outlined,
+            icon: Iconsax.refresh,
             title: 'Apply Collaboration',
             onTap: () => lockableNavigate(const FindBuildCollaborationsScreen(), 'Apply Collaboration'),
           ),
           GridItemDefinition(
-            icon: Icons.group_add_outlined,
+            icon: Iconsax.people,
             title: 'Collaboration Ask',
             onTap: () => lockableNavigate(const AskFormScreen(), 'Collaboration Ask', refreshCoins: true),
           ),
           GridItemDefinition(
-            icon: Icons.person_pin_circle_outlined,
+            icon: Iconsax.profile_add,
             title: 'Register Visitor',
             onTap: () => lockableNavigate(const RegisterVisitorFormScreen(), 'Register Visitor', refreshCoins: true),
           ),
           GridItemDefinition(
-            icon: Icons.add_task_outlined,
+            icon: Iconsax.activity,
             title: 'Add Impact',
             onTap: () => lockableNavigate(const AddImpectScreen(), 'Add Impact', refreshCoins: true),
           ),
           GridItemDefinition(
-            icon: Icons.circle,
+            icon: Iconsax.coin,
             title: 'Claim Coins',
             assetIconPath: 'assets/coin.png',
             onTap: () => lockableNavigate(const ClaimYourCoinScreen(), 'Claim Coins', refreshCoins: true),
@@ -288,32 +282,32 @@ class HighlightHelper {
         title: 'Impact Dashboard',
         items: [
           GridItemDefinition(
-            icon: Icons.favorite_outline_rounded,
+            icon: Iconsax.status,
             title: 'My Impact Score',
             onTap: () => navigate(const LifeImpactHistoryScreen()),
           ),
           GridItemDefinition(
-            icon: Icons.emoji_events_outlined,
+            icon: Iconsax.medal,
             title: 'My Badges',
             onTap: () => navigate(const CoinMilestonesScreen()),
           ),
           GridItemDefinition(
-            icon: Icons.monetization_on_outlined,
+            icon: Iconsax.empty_wallet,
             title: 'My Coins',
             onTap: () => navigate(const CoinsScreen(), refreshCoins: true),
           ),
           GridItemDefinition(
-            icon: Icons.history_rounded,
+            icon: Iconsax.clock,
             title: 'Collaboration History',
             onTap: () => navigate(const CollaborationHistoryScreen()),
           ),
           GridItemDefinition(
-            icon: Icons.share_location_outlined,
+            icon: Iconsax.share,
             title: 'My Referrals',
             onTap: () => navigate(const ReferralsScreen(), refreshCoins: true),
           ),
           GridItemDefinition(
-            icon: Icons.volunteer_activism_outlined,
+            icon: Iconsax.heart,
             title: 'Gratitude Score',
             onTap: () {
               AppSnackBar.show(context, message: 'Gratitude Score feature coming soon!');
@@ -345,16 +339,6 @@ class HighlightHelper {
             onTap: () => navigate(const MeetingScheduleScreen()),
           ),
           GridItemDefinition(
-            icon: Iconsax.receipt_2,
-            title: 'Invoices',
-            onTap: () => navigate(const InvoiceListScreen()),
-          ),
-          GridItemDefinition(
-            icon: Iconsax.user_minus,
-            title: 'Blocked Users',
-            onTap: () => navigate(const BlockedUsersScreen()),
-          ),
-          GridItemDefinition(
             icon: Iconsax.magicpen,
             title: 'Welcome Creative',
             onTap: () {
@@ -372,31 +356,6 @@ class HighlightHelper {
                 ),
               );
             },
-          ),
-          GridItemDefinition(
-            icon: Iconsax.star,
-            title: 'Rate App',
-            onTap: () => AppSharingUtils.rateApp(context),
-          ),
-          GridItemDefinition(
-            icon: Iconsax.share,
-            title: 'Share App',
-            onTap: () => AppSharingUtils.shareApp(),
-          ),
-          GridItemDefinition(
-            icon: Iconsax.setting_2,
-            title: 'Settings',
-            onTap: () => navigate(const SettingsScreen()),
-          ),
-          GridItemDefinition(
-            icon: Iconsax.message_question,
-            title: 'Submit Feedback',
-            onTap: () => navigate(const FeedbackScreen(), refreshCoins: true),
-          ),
-          GridItemDefinition(
-            icon: Iconsax.info_circle,
-            title: 'Help & Support',
-            onTap: () => navigate(const SubmitTicketScreen()),
           ),
           GridItemDefinition(
             icon: Iconsax.link,

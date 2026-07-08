@@ -92,28 +92,28 @@ class MemberProfileContactSection extends StatelessWidget {
             child: Column(
               children: [
                 // Email Row
-                if (showEmail && canShowContact)
+                if (showEmail)
                   _buildContactRow(
                     icon: Icons.mail_outline_rounded,
                     label: 'Email',
-                    value: member.email!,
-                    actionIcon: Icons.send_rounded,
+                    value: canShowContact ? member.email! : _maskEmail(member.email!),
+                    actionIcon: canShowContact ? Icons.send_rounded : null,
                     actionTooltip: 'Send Email',
-                    onAction: () => _launchUrl('mailto:${member.email}'),
-                    isLocked: false,
+                    onAction: canShowContact ? () => _launchUrl('mailto:${member.email}') : null,
+                    isLocked: !canShowContact,
                     scaleFor: scaleFor,
                   ),
 
                 // Phone Row
-                if (showPhone && canShowContact)
+                if (showPhone)
                   _buildContactRow(
                     icon: Icons.call_outlined,
                     label: 'Phone',
-                    value: member.phone!,
-                    actionIcon: Icons.call,
+                    value: canShowContact ? member.phone! : _maskPhone(member.phone!),
+                    actionIcon: canShowContact ? Icons.call : null,
                     actionTooltip: 'Call Phone',
-                    onAction: () => _launchUrl('tel:${member.phone}'),
-                    isLocked: false,
+                    onAction: canShowContact ? () => _launchUrl('tel:${member.phone}') : null,
+                    isLocked: !canShowContact,
                     scaleFor: scaleFor,
                   ),
 
@@ -124,64 +124,6 @@ class MemberProfileContactSection extends StatelessWidget {
                     label: 'Location',
                     value: locationLabel,
                     scaleFor: scaleFor,
-                  ),
-
-                // Locked Banner if not allowed
-                if (!canShowContact)
-                  Container(
-                    width: double.infinity,
-                    padding: EdgeInsets.all(scaleFor(12)),
-                    decoration: BoxDecoration(
-                      color: AppColor.primaryUltraLight,
-                      borderRadius: BorderRadius.only(
-                        bottomLeft: Radius.circular(scaleFor(11)),
-                        bottomRight: Radius.circular(scaleFor(11)),
-                      ),
-                      border: Border(
-                        top: BorderSide(color: AppColor.primary.withValues(alpha: 0.1)),
-                      ),
-                    ),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Icon(
-                          Icons.lock_outline_rounded,
-                          size: scaleFor(16),
-                          color: AppColor.primary,
-                        ),
-                        SizedBox(width: scaleFor(10)),
-                        Expanded(
-                          child: RichText(
-                            text: TextSpan(
-                              style: TextStyle(
-                                fontSize: scaleFor(11.5),
-                                color: AppColor.primary,
-                                fontWeight: FontWeight.w600,
-                                height: 1.35,
-                                fontFamily: 'Manrope',
-                              ),
-                              children: [
-                                TextSpan(
-                                  text: visibility == 'circle_only'
-                                      ? 'Join a common circle to view contact details. '
-                                      : visibility == 'hidden'
-                                          ? 'Contact details are private. '
-                                          : 'Connect to view full contact details. ',
-                                  style: const TextStyle(fontWeight: FontWeight.w700),
-                                ),
-                                TextSpan(
-                                  text: visibility == 'circle_only'
-                                      ? 'Become part of the same circles to see the email and phone.'
-                                      : visibility == 'hidden'
-                                          ? 'The user has hidden their contact information.'
-                                          : 'Email & phone are shared once ${member.firstName ?? member.fullName} accepts.',
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
                   ),
               ],
             ),
@@ -306,5 +248,29 @@ class MemberProfileContactSection extends StatelessWidget {
     } catch (_) {
       // Catch exceptions silently if launching fails (e.g. no mail application or dialer available)
     }
+  }
+
+  String _maskEmail(String email) {
+    if (!email.contains('@')) return email.replaceAll(RegExp(r'.'), '*');
+    final parts = email.split('@');
+    final local = parts[0];
+    final domain = parts[1];
+    if (local.length <= 2) {
+      return '${local[0]}*@$domain';
+    }
+    return '${local[0]}${'*' * (local.length - 2)}${local[local.length - 1]}@$domain';
+  }
+
+  String _maskPhone(String phone) {
+    final cleanPhone = phone.replaceAll(' ', '');
+    if (cleanPhone.length <= 6) {
+      return '*' * phone.length;
+    }
+    final keepStart = cleanPhone.startsWith('+') ? 3 : 2;
+    final keepEnd = 3;
+    final start = phone.substring(0, keepStart);
+    final end = phone.substring(phone.length - keepEnd);
+    final stars = '*' * (phone.length - keepStart - keepEnd);
+    return '$start$stars$end';
   }
 }

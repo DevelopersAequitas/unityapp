@@ -1,5 +1,6 @@
 import 'package:unity/features/leadership_chat/domain/entities/leadership_message.dart';
 import 'package:unity/utils/media_url_utils.dart';
+import 'package:unity/utils/date_time_utils.dart';
 
 class LeadershipMessageModel extends LeadershipMessage {
   const LeadershipMessageModel({
@@ -71,7 +72,7 @@ class LeadershipMessageModel extends LeadershipMessage {
       senderName: name ?? 'User',
       senderProfilePhoto: MediaUrlUtils.resolveMediaUrl((userData['profile_photo_url'] ?? userData['profile_photo'] ?? json['sender_profile_photo'])?.toString()),
       isMine: json['is_mine'] == true || json['is_mine']?.toString() == '1' || json['is_me'] == true,
-      createdAt: DateTime.tryParse(json['created_at']?.toString() ?? '') ?? DateTime.now(),
+      createdAt: DateTimeUtils.parseToUtc(json['created_at']?.toString()),
     );
   }
 }

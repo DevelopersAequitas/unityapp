@@ -88,7 +88,7 @@ class PostCardHeader extends StatelessWidget {
             ),
             const SizedBox(height: 2),
             Text(
-              DateFormat('dd MMM yyyy, hh:mm a').format(post.timestamp),
+              DateFormat('dd MMM yyyy, hh:mm a').format(post.timestamp.toLocal()),
               style: TextStyle(color: Colors.grey.shade700, fontSize: 11),
             ),
           ],

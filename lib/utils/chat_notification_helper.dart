@@ -182,6 +182,7 @@ class ChatNotificationHelper {
             id: '',
             user1Id: '',
             user2Id: '',
+            unreadCount: 0,
             createdAt: DateTime.now(),
             updatedAt: DateTime.now(),
           ),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:unity/utils/date_time_utils.dart';
 import 'package:unity/features/meetings/presentation/screens/meeting_schedule_screen.dart';
 import 'package:unity/features/notifications/domain/entities/notification_item.dart';
 import 'package:unity/theme/color/app_color.dart';
@@ -18,7 +19,6 @@ import 'package:unity/features/peers/presentation/screens/my_peers_screen.dart';
 import 'package:intl/intl.dart';
 import 'package:unity/models/circle_model.dart';
 import 'package:unity/screen/circle_group_chat_screen.dart';
-import 'package:unity/screen/circle_leadership_chat_screen.dart';
 import '../bloc/notification_bloc.dart';
 import '../bloc/notification_event.dart';
 import '../bloc/notification_state.dart';
@@ -97,13 +97,13 @@ class _NotificationScreenState extends State<NotificationScreen> {
           payload['chat_type']?.toString().toLowerCase() == 'leadership';
 
       if (isLeadership) {
-        target = CircleLeadershipChatScreen(
-          circle: CircleModel(
-            id: circleId,
-            name: circleName,
-            tagline: '', bannerColor: '', icon: '', memberCount: 0, activityFrequency: '', description: '', activities: const [], members: const [], leaders: const [],
-          ),
-        );
+        // target = LeadershipChatScreen(
+        //   circle: CircleModel(
+        //     id: circleId,
+        //     name: circleName,
+        //     tagline: '', bannerColor: '', icon: '', memberCount: 0, activityFrequency: '', description: '', activities: const [], members: const [], leaders: const [],
+        //   ),
+        // );
       } else {
         target = CircleGroupChatScreen(
           circle: CircleModel(
@@ -285,7 +285,7 @@ class _NotificationScreenState extends State<NotificationScreen> {
   String _formatHeaderDate(String? iso) {
     if (iso == null || iso.trim().isEmpty) return 'Recent';
     try {
-      final dt = DateTime.parse(iso).toLocal();
+      final dt = DateTimeUtils.parseToUtc(iso).toLocal();
       return DateFormat('dd-MMM-yyyy').format(dt);
     } catch (_) {
       return 'Recent';
@@ -296,11 +296,7 @@ class _NotificationScreenState extends State<NotificationScreen> {
   Widget build(BuildContext context) {
     return Container(
       decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xFFDDE4FF), Color(0xFFFFF1F1)],
-        ),
+        gradient: AppColor.screenGradient,
       ),
       child: Scaffold(
         backgroundColor: Colors.transparent,

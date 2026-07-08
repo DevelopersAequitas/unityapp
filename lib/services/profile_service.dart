@@ -17,7 +17,7 @@ import 'package:intl/intl.dart';
 class ProfileService {
   final ApiService _apiService = ApiService();
   final AuthStorage _authStorage = AuthStorage();
-  static const String baseUrl = 'https://peersunity.com/api/v1';
+  static String get baseUrl => ApiEndpoints.baseUrl;
 
   /// Downloads an image from a URL and saves it to a temporary file
   Future<File?> downloadImageFromUrl(String url) async {
@@ -423,7 +423,10 @@ class ProfileService {
           default:
             contentType = 'image/jpeg';
         }
-        _debugUploaddebugPrint(uploadId, '🖼️ IMAGE_CONTENT_TYPE: $contentType');
+        _debugUploaddebugPrint(
+          uploadId,
+          '🖼️ IMAGE_CONTENT_TYPE: $contentType',
+        );
       }
 
       // Create multipart file
@@ -682,14 +685,18 @@ class ProfileService {
   /// this attempts to update the timezone field on the user profile via PATCH or PUT /profile.
   Future<Map<String, dynamic>> updateTimezone(String timezone) async {
     try {
-      debugPrint('[TimezoneUpdate] Attempting to update timezone to "$timezone" via PATCH /profile...');
+      debugPrint(
+        '[TimezoneUpdate] Attempting to update timezone to "$timezone" via PATCH /profile...',
+      );
       final patchResponse = await _apiService.patch(
         '/profile',
         body: {'timezone': timezone},
         requiresAuth: true,
       );
-      
-      debugPrint('[TimezoneUpdate] PATCH /profile status: ${patchResponse.statusCode}');
+
+      debugPrint(
+        '[TimezoneUpdate] PATCH /profile status: ${patchResponse.statusCode}',
+      );
       debugPrint('[TimezoneUpdate] PATCH /profile body: ${patchResponse.body}');
 
       if (patchResponse.statusCode == 200 || patchResponse.statusCode == 201) {
@@ -701,14 +708,18 @@ class ProfileService {
       }
 
       // If PATCH is not supported (404/405/400) or returns validation error, try PUT
-      debugPrint('[TimezoneUpdate] Attempting to update timezone via PUT /profile...');
+      debugPrint(
+        '[TimezoneUpdate] Attempting to update timezone via PUT /profile...',
+      );
       final putResponse = await _apiService.put(
         '/profile',
         body: {'timezone': timezone},
         requiresAuth: true,
       );
-      
-      debugPrint('[TimezoneUpdate] PUT /profile status: ${putResponse.statusCode}');
+
+      debugPrint(
+        '[TimezoneUpdate] PUT /profile status: ${putResponse.statusCode}',
+      );
       debugPrint('[TimezoneUpdate] PUT /profile body: ${putResponse.body}');
 
       if (putResponse.statusCode == 200 || putResponse.statusCode == 201) {

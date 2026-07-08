@@ -1,7 +1,13 @@
 import 'dart:io';
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:photo_view/photo_view.dart';
+import 'package:flutter_chat_ui/flutter_chat_ui.dart';
+import 'package:flutter_chat_core/flutter_chat_core.dart';
+import 'package:unity/services/auth_storage.dart';
+
 import 'package:unity/bloc/circle_chat/circle_chat_bloc.dart';
 import 'package:unity/bloc/circle_chat/circle_chat_event.dart';
 import 'package:unity/bloc/circle_chat/circle_chat_state.dart';
@@ -12,12 +18,7 @@ import 'package:unity/services/circle_chat_service.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/shared_widgets/shared_app_bar.dart';
-import 'package:unity/widgets/chat_widgets/chat_input_bar.dart';
-import 'package:unity/screen/image_editor_screen.dart';
-import 'package:unity/widgets/chat_widgets/chat_emoji_picker.dart';
-import 'package:unity/services/voice_recording_service.dart';
 import 'package:unity/services/circle_chat_cache_service.dart';
-import 'package:photo_view/photo_view.dart';
 import 'package:unity/shared_widgets/unified_chat_bubble.dart';
 
 class CircleGroupChatScreen extends StatelessWidget {
@@ -29,454 +30,102 @@ class CircleGroupChatScreen extends StatelessWidget {
     return BlocProvider(
       create: (context) => CircleChatBloc(
         chatService: CircleChatService(),
-        voiceService: VoiceRecordingService(),
         cacheService: CircleChatCacheService(),
       )..add(LoadCircleMessagesEvent(circleId: circle.id)),
-      child: BlocBuilder<CircleChatBloc, CircleChatState>(
-        builder: (context, state) {
-          final isSelectionMode =
-              state is CircleChatLoaded && state.isSelectionMode;
-          final selectedCount = state is CircleChatLoaded
-              ? state.selectedMessageIds.length
-              : 0;
-
-          return Scaffold(
-            backgroundColor: AppColor.chatBackground,
-            appBar: SharedAppBar(
-              backgroundColor: Colors.white,
-              iconColor: AppColor.textPrimary,
-              title: isSelectionMode
-                  ? Text(
-                      '$selectedCount selected',
-                      style: AppTypography.bodyMedium.semiBold.withColor(
-                        AppColor.textPrimary,
-                      ),
-                    )
-                  : _AppBarTitle(circle: circle),
-              canShowBack: true,
-              leading: isSelectionMode
-                  ? IconButton(
-                      icon: const Icon(Icons.close),
-                      onPressed: () => context.read<CircleChatBloc>().add(
-                        const CircleChatSelectionModeToggled(),
-                      ),
-                    )
-                  : null,
-              actions: isSelectionMode
-                  ? [
-                      IconButton(
-                        icon: const Icon(Icons.delete_outline),
-                        onPressed: selectedCount > 0
-                            ? () => _showDeleteOptions(context, state)
-                            : null,
-                      ),
-                    ]
-                  : null,
-            ),
-            body: Column(
-              children: [
-                Expanded(child: _MessageList(circleId: circle.id)),
-                if (!isSelectionMode) _CircleChatInput(circleId: circle.id),
-              ],
-            ),
-          );
-        },
-      ),
-    );
-  }
-
-  void _showDeleteOptions(BuildContext context, CircleChatLoaded state) {
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: Colors.transparent,
-      builder: (bCtx) => Container(
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
-        ),
-        child: SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              ListTile(
-                leading: const Icon(Icons.delete_outline),
-                title: Text(
-                  'Delete for me (${state.selectedMessageIds.length})',
-                ),
-                onTap: () {
-                  Navigator.pop(bCtx);
-                  context.read<CircleChatBloc>().add(
-                    DeleteCircleMessagesEvent(
-                      state.selectedMessageIds.toList(),
-                      forEveryone: false,
-                    ),
-                  );
-                },
-              ),
-              // Only allow delete for everyone if all selected messages are mine
-              if (state.messages
-                  .where((m) => state.selectedMessageIds.contains(m.id))
-                  .every((m) => m.isMine))
-                ListTile(
-                  leading: const Icon(Icons.delete_forever, color: Colors.red),
-                  title: const Text(
-                    'Delete for everyone',
-                    style: TextStyle(color: Colors.red),
-                  ),
-                  onTap: () {
-                    Navigator.pop(bCtx);
-                    context.read<CircleChatBloc>().add(
-                      DeleteCircleMessagesEvent(
-                        state.selectedMessageIds.toList(),
-                        forEveryone: true,
-                      ),
-                    );
-                  },
-                ),
-            ],
-          ),
-        ),
-      ),
+      child: _CircleGroupChatContent(circle: circle),
     );
   }
 }
 
-class _AppBarTitle extends StatelessWidget {
+class _CircleGroupChatContent extends StatefulWidget {
   final CircleModel circle;
-  const _AppBarTitle({required this.circle});
+  const _CircleGroupChatContent({required this.circle});
 
   @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Container(
-          width: 40,
-          height: 40,
-          decoration: BoxDecoration(
-            color: AppColor.primary.withValues(alpha: 0.1),
-            shape: BoxShape.circle,
-          ),
-          child: ClipOval(
-            child: Padding(
-              padding: const EdgeInsets.all(8.0),
-              child: Image.asset('assets/circlelogo.png', fit: BoxFit.contain),
-            ),
-          ),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(circle.name, style: AppTypography.bodyMedium.semiBold),
-              Text(
-                circle.tagline,
-                style: AppTypography.captionSmall.withColor(
-                  AppColor.textSecondary,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
+  State<_CircleGroupChatContent> createState() =>
+      _CircleGroupChatContentState();
 }
 
-class _MessageList extends StatefulWidget {
-  final String circleId;
-  const _MessageList({required this.circleId});
-
-  @override
-  State<_MessageList> createState() => _MessageListState();
-}
-
-class _MessageListState extends State<_MessageList> {
-  final ScrollController _scrollController = ScrollController();
-
-  void _onScroll() {
-    if (_scrollController.position.pixels >=
-        _scrollController.position.maxScrollExtent * 0.8) {
-      final state = context.read<CircleChatBloc>().state;
-      if (state is CircleChatLoaded) {
-        context.read<CircleChatBloc>().add(
-          LoadMoreCircleMessagesEvent(circleId: widget.circleId),
-        );
-      }
-    }
-  }
+class _CircleGroupChatContentState extends State<_CircleGroupChatContent> {
+  final ImagePicker _imagePicker = ImagePicker();
+  final CircleChatService _chatService = CircleChatService();
+  final MutableChatController _chatController = MutableChatController();
+  String _currentUserId = '';
 
   @override
   void initState() {
     super.initState();
-    _scrollController.addListener(_onScroll);
+    _loadCurrentUserId();
   }
 
   @override
   void dispose() {
-    _scrollController.dispose();
+    _chatController.dispose();
     super.dispose();
   }
 
-  @override
-  Widget build(BuildContext context) {
-    return BlocConsumer<CircleChatBloc, CircleChatState>(
-      listener: (context, state) {
-        if (state is CircleChatLoaded && state.error != null) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(state.error!), backgroundColor: Colors.red),
-          );
-        }
-      },
-      builder: (context, state) {
-        if (state is CircleChatLoading) {
-          return const Center(child: CircularProgressIndicator());
-        }
-        if (state is CircleChatError) {
-          return _ErrorState(circleId: widget.circleId, message: state.message);
-        }
-        if (state is CircleChatLoaded) {
-          if (state.messages.isEmpty) return const _EmptyState();
-          return ListView.builder(
-            controller: _scrollController,
-            reverse: true, // Newest messages at the bottom
-            padding: const EdgeInsets.all(16),
-            itemCount: state.hasReachedMax
-                ? state.messages.length
-                : state.messages.length + 1,
-            itemBuilder: (ctx, i) {
-              if (i >= state.messages.length) {
-                return const Center(
-                  child: Padding(
-                    padding: EdgeInsets.symmetric(vertical: 16),
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  ),
-                );
-              }
-              final message = state.messages[i];
-              final isSelected = state.selectedMessageIds.contains(message.id);
-              return _MessageBubble(
-                message: message,
-                isSelectionMode: state.isSelectionMode,
-                isSelected: isSelected,
-              );
-            },
-          );
-        }
-        return const SizedBox.shrink();
-      },
-    );
-  }
-}
-
-class _MessageBubble extends StatelessWidget {
-  final CircleChatMessage message;
-  final bool isSelectionMode;
-  final bool isSelected;
-
-  const _MessageBubble({
-    required this.message,
-    this.isSelectionMode = false,
-    this.isSelected = false,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    // Map attachment if exists
-    final List<UnifiedAttachment> unifiedAttachments = [];
-    if (message.attachment != null && message.attachment!.isNotEmpty) {
-      ChatAttachmentType type = ChatAttachmentType.file;
-      final lowerAttr = message.attachment!.toLowerCase();
-
-      if (message.messageType == 'image' ||
-          [
-            'jpg',
-            'jpeg',
-            'png',
-            'gif',
-            'webp',
-          ].any((e) => lowerAttr.contains('.$e'))) {
-        type = ChatAttachmentType.image;
-      } else if (message.messageType == 'video' ||
-          ['mp4', 'mov', 'avi', 'webm'].any((e) => lowerAttr.contains('.$e'))) {
-        // Special check for audio hidden as video
-        final isActuallyAudio =
-            lowerAttr.contains('audio') || lowerAttr.contains('voice');
-        type = isActuallyAudio
-            ? ChatAttachmentType.voice
-            : ChatAttachmentType.video;
-      } else if (message.messageType == 'voice' ||
-          message.messageType == 'audio' ||
-          [
-            'm4a',
-            'mp3',
-            'wav',
-            'aac',
-            'opus',
-          ].any((e) => lowerAttr.contains('.$e'))) {
-        type = ChatAttachmentType.voice;
-      }
-
-      unifiedAttachments.add(
-        UnifiedAttachment(
-          url: message.attachment!,
-          name: 'Attachment',
-          type: type,
-        ),
-      );
+  Future<void> _loadCurrentUserId() async {
+    final userId = await AuthStorage().getUserId();
+    if (mounted && userId != null) {
+      setState(() {
+        _currentUserId = userId;
+      });
     }
-
-    return UnifiedChatBubble(
-      id: message.id,
-      content: message.messageText,
-      time: message.formattedTime(),
-      isMine: message.isMine,
-      senderId: message.sender.id,
-      senderName: message.isMine ? null : message.sender.name,
-      senderAvatar: message.isMine ? null : message.sender.profilePhotoUrl,
-      senderMedal: message.isMine ? null : message.sender.medalRank,
-      isRead: message.readCount > 0,
-      attachments: unifiedAttachments,
-      isSelectionMode: isSelectionMode,
-      isSelected: isSelected,
-      onLongPress: () {
-        if (!isSelectionMode) {
-          context.read<CircleChatBloc>().add(
-            CircleChatSelectionModeToggled(message.id),
-          );
-        }
-      },
-      onTap: () {
-        if (isSelectionMode) {
-          context.read<CircleChatBloc>().add(
-            CircleChatMessageSelected(message.id),
-          );
-        }
-      },
-      onSelectionTap: () {
-        context.read<CircleChatBloc>().add(
-          CircleChatMessageSelected(message.id),
-        );
-      },
-      onShowFullScreenImage: (url, name) => _showFullScreenImage(context, url),
-      onPlayVideo: (url) => _playVideo(context, url),
-    );
   }
 
-  void _showFullScreenImage(BuildContext context, String url) {
+  void _onShowFullScreenImage(String url, String name) {
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (context) => Scaffold(
-          backgroundColor: Colors.black,
           appBar: AppBar(
+            title: Text(name),
             backgroundColor: Colors.black,
-            iconTheme: const IconThemeData(color: Colors.white),
+            foregroundColor: Colors.white,
           ),
-          body: Center(
-            child: PhotoView(
-              imageProvider: NetworkImage(url),
-              minScale: PhotoViewComputedScale.contained,
-            ),
+          backgroundColor: Colors.black,
+          body: PhotoView(
+            imageProvider: NetworkImage(url),
+            minScale: PhotoViewComputedScale.contained,
+            maxScale: PhotoViewComputedScale.covered * 2,
           ),
         ),
       ),
     );
   }
 
-  void _playVideo(BuildContext context, String url) {
+  void _onPlayVideo(String url) {
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (context) => Scaffold(
-          backgroundColor: Colors.black,
           appBar: AppBar(
             backgroundColor: Colors.black,
-            iconTheme: const IconThemeData(color: Colors.white),
+            foregroundColor: Colors.white,
           ),
+          backgroundColor: Colors.black,
           body: Center(child: OptimizedVideoPlayer(videoUrl: url)),
         ),
       ),
     );
   }
-}
-
-class _CircleChatInput extends StatefulWidget {
-  final String circleId;
-  const _CircleChatInput({required this.circleId});
-
-  @override
-  State<_CircleChatInput> createState() => _CircleChatInputState();
-}
-
-class _CircleChatInputState extends State<_CircleChatInput> {
-  final _controller = TextEditingController();
-  final _focusNode = FocusNode();
-  final _imagePicker = ImagePicker();
-
-  bool _isEmojiPickerVisible = false;
-  Offset _recordingSwipeOffset = Offset.zero;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller.addListener(() => setState(() {}));
-  }
-
-  void _onEmojiSelected(String emoji) {
-    final text = _controller.text;
-    final selection = _controller.selection;
-    if (selection.start >= 0) {
-      final newText = text.replaceRange(selection.start, selection.end, emoji);
-      _controller.text = newText;
-      _controller.selection = TextSelection.collapsed(
-        offset: selection.start + emoji.length,
-      );
-    } else {
-      _controller.text = text + emoji;
-    }
-  }
 
   Future<void> _pickImageFromGallery() async {
+    final bloc = context.read<CircleChatBloc>();
     final images = await _imagePicker.pickMultiImage(imageQuality: 80);
     if (images.isNotEmpty) {
       for (final image in images) {
         if (!mounted) return;
-        final result = await Navigator.of(context).push<Map<String, dynamic>>(
-          MaterialPageRoute(
-            builder: (context) => ImageEditorScreen(
-              imageFile: File(image.path),
-              editType: ImageEditType.chatMedia,
-              title: 'Edit Chat Media',
-            ),
+        bloc.add(
+          SendCircleMessageEvent(
+            circleId: widget.circle.id,
+            messageText: '[Image]',
           ),
         );
+        await _chatService.sendCircleMessageWithFiles(widget.circle.id, '', [
+          File(image.path),
+        ]);
         if (!mounted) return;
-        if (result != null && result['success'] == true) {
-          context.read<CircleChatBloc>().add(
-            FilesPickedEvent([result['file'] as File]),
-          );
-        }
-      }
-    }
-  }
-
-  Future<void> _takePhoto() async {
-    final photo = await _imagePicker.pickImage(source: ImageSource.camera);
-    if (photo != null) {
-      if (!mounted) return;
-      final result = await Navigator.of(context).push<Map<String, dynamic>>(
-        MaterialPageRoute(
-          builder: (context) => ImageEditorScreen(
-            imageFile: File(photo.path),
-            editType: ImageEditType.chatMedia,
-            title: 'Edit Chat Media',
-          ),
-        ),
-      );
-      if (!mounted) return;
-      if (result != null && result['success'] == true) {
-        context.read<CircleChatBloc>().add(
-          FilesPickedEvent([result['file'] as File]),
+        bloc.add(
+          LoadCircleMessagesEvent(circleId: widget.circle.id),
         );
       }
     }
@@ -486,7 +135,41 @@ class _CircleChatInputState extends State<_CircleChatInput> {
     final video = await _imagePicker.pickVideo(source: ImageSource.gallery);
     if (video != null) {
       if (!mounted) return;
-      context.read<CircleChatBloc>().add(FilesPickedEvent([File(video.path)]));
+      final bloc = context.read<CircleChatBloc>();
+      bloc.add(
+        SendCircleMessageEvent(
+          circleId: widget.circle.id,
+          messageText: '[Video]',
+        ),
+      );
+      await _chatService.sendCircleMessageWithFiles(widget.circle.id, '', [
+        File(video.path),
+      ]);
+      if (!mounted) return;
+      bloc.add(
+        LoadCircleMessagesEvent(circleId: widget.circle.id),
+      );
+    }
+  }
+
+  Future<void> _takePhoto() async {
+    final photo = await _imagePicker.pickImage(source: ImageSource.camera);
+    if (photo != null) {
+      if (!mounted) return;
+      final bloc = context.read<CircleChatBloc>();
+      bloc.add(
+        SendCircleMessageEvent(
+          circleId: widget.circle.id,
+          messageText: '[Photo]',
+        ),
+      );
+      await _chatService.sendCircleMessageWithFiles(widget.circle.id, '', [
+        File(photo.path),
+      ]);
+      if (!mounted) return;
+      bloc.add(
+        LoadCircleMessagesEvent(circleId: widget.circle.id),
+      );
     }
   }
 
@@ -556,128 +239,364 @@ class _CircleChatInputState extends State<_CircleChatInput> {
     );
   }
 
+  void _showDeleteOptions(BuildContext context, CircleChatLoaded state) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (bCtx) => Container(
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+        ),
+        child: SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                leading: const Icon(Icons.delete_outline),
+                title: Text(
+                  'Delete for me (${state.selectedMessageIds.length})',
+                ),
+                onTap: () {
+                  Navigator.pop(bCtx);
+                  context.read<CircleChatBloc>().add(
+                    DeleteCircleMessagesEvent(
+                      state.selectedMessageIds.toList(),
+                      forEveryone: false,
+                    ),
+                  );
+                },
+              ),
+              if (state.messages
+                  .where((m) => state.selectedMessageIds.contains(m.id))
+                  .every((m) => m.isMine))
+                ListTile(
+                  leading: const Icon(Icons.delete_forever, color: Colors.red),
+                  title: const Text(
+                    'Delete for everyone',
+                    style: TextStyle(color: Colors.red),
+                  ),
+                  onTap: () {
+                    Navigator.pop(bCtx);
+                    context.read<CircleChatBloc>().add(
+                      DeleteCircleMessagesEvent(
+                        state.selectedMessageIds.toList(),
+                        forEveryone: true,
+                      ),
+                    );
+                  },
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Message _mapToChatTypesMessage(CircleChatMessage msg) {
+    return Message.text(
+      id: msg.id,
+      authorId: msg.sender.id,
+      text: msg.messageText,
+      createdAt: msg.createdAt,
+      metadata: {'dbMessage': msg},
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    return BlocBuilder<CircleChatBloc, CircleChatState>(
-      builder: (context, state) {
-        if (state is! CircleChatLoaded) return const SizedBox.shrink();
-
-        return Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ChatInputBar(
-              messageController: _controller,
-              focusNode: _focusNode,
-              selectedFiles: state.selectedFiles,
-              isRecordingVoice: state.isRecordingVoice,
-              isEmojiPickerVisible: _isEmojiPickerVisible,
-              isBlockedByMe: false,
-              hasBlockedMe: false,
-              onUnblock: () {},
-              onToggleEmoji: () {
-                setState(() {
-                  _isEmojiPickerVisible = !_isEmojiPickerVisible;
-                  if (_isEmojiPickerVisible) {
-                    _focusNode.unfocus();
-                  } else {
-                    _focusNode.requestFocus();
-                  }
-                });
-              },
-              onShowAttachments: _showAttachmentOptions,
-              onTakePhoto: _takePhoto,
-              onSend: () {
-                final text = _controller.text.trim();
-                context.read<CircleChatBloc>().add(
-                  SendCircleMessageEvent(circleId: widget.circleId, text: text),
-                );
-                _controller.clear();
-                setState(() => _isEmojiPickerVisible = false);
-              },
-              onToggleVoice: () {
-                if (state.isRecordingVoice) {
-                  context.read<CircleChatBloc>().add(
-                    const VoiceRecordingStoppedEvent(),
-                  );
-                } else {
-                  context.read<CircleChatBloc>().add(
-                    const VoiceRecordingStartedEvent(),
-                  );
-                }
-              },
-              onRemoveFile: (index) =>
-                  context.read<CircleChatBloc>().add(FileRemovedEvent(index)),
-              recordingDuration: state.recordingDurationSeconds,
-              recordingSwipeOffset: _recordingSwipeOffset,
-              onRecordingDragUpdate: (details) {
-                setState(() {
-                  _recordingSwipeOffset = Offset(
-                    (_recordingSwipeOffset.dx + details.delta.dx).clamp(
-                      0.0,
-                      200.0,
-                    ),
-                    0,
-                  );
-                });
-              },
-              onRecordingDragEnd: (details) {
-                if (_recordingSwipeOffset.dx > 80) {
-                  context.read<CircleChatBloc>().add(
-                    const VoiceRecordingCancelledEvent(),
-                  );
-                }
-                setState(() => _recordingSwipeOffset = Offset.zero);
-              },
+    return BlocConsumer<CircleChatBloc, CircleChatState>(
+      listener: (context, state) {
+        if (state is CircleChatLoaded && state.error != null) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(state.error!),
+              backgroundColor: Colors.red,
             ),
-            if (_isEmojiPickerVisible)
-              ChatEmojiPicker(onEmojiSelected: _onEmojiSelected),
-          ],
+          );
+        }
+      },
+      builder: (context, state) {
+        final isSelectionMode =
+            state is CircleChatLoaded && state.isSelectionMode;
+        final selectedCount = state is CircleChatLoaded
+            ? state.selectedMessageIds.length
+            : 0;
+
+        return Scaffold(
+          backgroundColor: AppColor.chatBackground,
+          appBar: SharedAppBar(
+            backgroundColor: Colors.white,
+            iconColor: AppColor.textPrimary,
+            title: isSelectionMode
+                ? Text(
+                    '$selectedCount selected',
+                    style: AppTypography.bodyMedium.semiBold.withColor(
+                      AppColor.textPrimary,
+                    ),
+                  )
+                : _AppBarTitle(circle: widget.circle),
+            canShowBack: true,
+            leading: isSelectionMode
+                ? IconButton(
+                    icon: const Icon(Icons.close),
+                    onPressed: () => context.read<CircleChatBloc>().add(
+                      const CircleChatSelectionModeToggled(),
+                    ),
+                  )
+                : null,
+            actions: isSelectionMode
+                ? [
+                    IconButton(
+                      icon: const Icon(Icons.delete_outline),
+                      onPressed: selectedCount > 0
+                          ? () => _showDeleteOptions(context, state)
+                          : null,
+                    ),
+                  ]
+                : null,
+          ),
+          body: _buildBody(state),
         );
       },
     );
   }
 
-  @override
-  void dispose() {
-    _controller.dispose();
-    _focusNode.dispose();
-    super.dispose();
-  }
-}
-
-class _ErrorState extends StatelessWidget {
-  final String circleId;
-  final String message;
-  const _ErrorState({required this.circleId, required this.message});
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Text(message),
-          TextButton(
-            onPressed: () => context.read<CircleChatBloc>().add(
-              LoadCircleMessagesEvent(circleId: circleId),
+  Widget _buildBody(CircleChatState state) {
+    if (state is CircleChatLoading) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (state is CircleChatError) {
+      return Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Text(state.message),
+            TextButton(
+              onPressed: () => context.read<CircleChatBloc>().add(
+                LoadCircleMessagesEvent(circleId: widget.circle.id),
+              ),
+              child: const Text('Retry'),
             ),
-            child: const Text('Retry'),
+          ],
+        ),
+      );
+    }
+    if (state is CircleChatLoaded) {
+      final currentUserId = _currentUserId.isNotEmpty
+          ? _currentUserId
+          : state.messages
+              .firstWhere(
+                (m) => m.isMine,
+                orElse: () => CircleChatMessage(
+                  id: '',
+                  circleId: '',
+                  messageType: '',
+                  messageText: '',
+                  sender: CircleChatSender(id: '', displayName: ''),
+                  isMine: true,
+                  readCount: 0,
+                  isReadByMe: true,
+                  createdAt: DateTime.now(),
+                  updatedAt: DateTime.now(),
+                ),
+              )
+              .sender
+              .id;
+
+      final sortedDbMessages = List<CircleChatMessage>.from(state.messages)
+        ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+
+      final mappedMessages = sortedDbMessages
+          .map(_mapToChatTypesMessage)
+          .toList();
+      final reversedMessages = mappedMessages.reversed.toList();
+
+      // Keep messages in sync with stable controller if length differs
+      if (_chatController.messages.length != reversedMessages.length) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          _chatController.setMessages(reversedMessages);
+        });
+      }
+
+      return Chat(
+        key: ValueKey('circle_chat_${widget.circle.id}'),
+        currentUserId: currentUserId,
+        resolveUser: (userId) async {
+          final sender = state.messages
+              .firstWhere(
+                (m) => m.sender.id == userId,
+                orElse: () => state.messages.first,
+              )
+              .sender;
+          return User(
+            id: userId,
+            name: sender.displayName,
+            imageSource: sender.profilePhotoUrl,
+          );
+        },
+        chatController: _chatController,
+        onMessageSend: (text) {
+          context.read<CircleChatBloc>().add(
+            SendCircleMessageEvent(
+              circleId: widget.circle.id,
+              messageText: text,
+            ),
+          );
+        },
+        onAttachmentTap: _showAttachmentOptions,
+        theme: ChatTheme.light(),
+        builders: Builders(
+          chatMessageBuilder:
+              (
+                context,
+                message,
+                index,
+                animation,
+                child, {
+                isRemoved,
+                required isSentByMe,
+                groupStatus,
+              }) {
+                final CircleChatMessage? dbMessage =
+                    message.metadata?['dbMessage'] as CircleChatMessage?;
+                if (dbMessage == null) return child;
+
+                final List<UnifiedAttachment> unifiedAttachments = [];
+                if (dbMessage.attachment != null &&
+                    dbMessage.attachment!.isNotEmpty) {
+                  ChatAttachmentType attachmentType = ChatAttachmentType.file;
+                  final lowerAttr = dbMessage.attachment!.toLowerCase();
+                  if (dbMessage.messageType == 'image' ||
+                      [
+                        'jpg',
+                        'jpeg',
+                        'png',
+                        'gif',
+                        'webp',
+                      ].any((e) => lowerAttr.contains('.$e'))) {
+                    attachmentType = ChatAttachmentType.image;
+                  } else if (dbMessage.messageType == 'video' ||
+                      [
+                        'mp4',
+                        'mov',
+                        'avi',
+                      ].any((e) => lowerAttr.contains('.$e'))) {
+                    attachmentType = ChatAttachmentType.video;
+                  }
+                  unifiedAttachments.add(
+                    UnifiedAttachment(
+                      url: dbMessage.attachment!,
+                      name: dbMessage.attachment!.split('/').last,
+                      type: attachmentType,
+                    ),
+                  );
+                }
+
+                return UnifiedChatBubble(
+                  id: dbMessage.id,
+                  content: dbMessage.messageText,
+                  time: dbMessage.formattedTime(),
+                  isMine: dbMessage.isMine,
+                  senderId: dbMessage.sender.id,
+                  senderName: dbMessage.sender.displayName,
+                  senderAvatar: dbMessage.sender.profilePhotoUrl,
+                  senderMedal: dbMessage.sender.medal,
+                  attachments: unifiedAttachments,
+                  isSelectionMode: state.isSelectionMode,
+                  isSelected: state.selectedMessageIds.contains(dbMessage.id),
+                  onLongPress: () {
+                    context.read<CircleChatBloc>().add(
+                      CircleChatSelectionModeToggled(dbMessage.id),
+                    );
+                  },
+                  onTap: () {
+                    if (state.isSelectionMode) {
+                      context.read<CircleChatBloc>().add(
+                        CircleChatMessageSelected(dbMessage.id),
+                      );
+                    }
+                  },
+                  onSelectionTap: () {
+                    context.read<CircleChatBloc>().add(
+                      CircleChatMessageSelected(dbMessage.id),
+                    );
+                  },
+                  onShowFullScreenImage: _onShowFullScreenImage,
+                  onPlayVideo: _onPlayVideo,
+                );
+              },
+        ),
+      );
+    }
+    return const SizedBox.shrink();
+  }
+}
+
+class _AppBarTitle extends StatelessWidget {
+  final CircleModel circle;
+  const _AppBarTitle({required this.circle});
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Container(
+          width: 40,
+          height: 40,
+          decoration: BoxDecoration(
+            color: AppColor.primary.withValues(alpha: 0.1),
+            shape: BoxShape.circle,
           ),
-        ],
-      ),
+          child: ClipOval(
+            child: Padding(
+              padding: const EdgeInsets.all(8.0),
+              child: Image.asset('assets/circlelogo.png', fit: BoxFit.contain),
+            ),
+          ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(circle.name, style: AppTypography.bodyMedium.semiBold),
+              Text(
+                circle.tagline,
+                style: AppTypography.captionSmall.withColor(
+                  AppColor.textSecondary,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }
 
-class _EmptyState extends StatelessWidget {
-  const _EmptyState();
+class MutableChatController extends InMemoryChatController {
+  MutableChatController({super.messages});
+
   @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Text(
-        'No messages yet',
-        style: AppTypography.bodyMedium.withColor(AppColor.textSecondary),
-      ),
-    );
+  Future<void> setMessages(List<Message> messages, {bool animated = true}) async {
+    final newIds = messages.map((m) => m.id).toSet();
+    final toRemove = this.messages.where((m) => !newIds.contains(m.id)).toList();
+    for (final msg in toRemove) {
+      await removeMessage(msg);
+    }
+
+    final currentIds = this.messages.map((m) => m.id).toSet();
+    final toInsert = messages.where((m) => !currentIds.contains(m.id)).toList();
+    if (toInsert.isNotEmpty) {
+      if (this.messages.isEmpty) {
+        await insertAllMessages(toInsert);
+      } else {
+        for (final msg in toInsert) {
+          await insertMessage(msg);
+        }
+      }
+    }
   }
 }

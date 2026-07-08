@@ -56,10 +56,14 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
       if (data is Map && data['data'] != null) {
         final dataObject = data['data'];
         if (dataObject is Map) {
-          items = dataObject['items'] ?? dataObject['categories'];
+          items = dataObject['items'] ?? dataObject['categories'] ?? dataObject['main_categories'];
         } else if (dataObject is List) {
           items = dataObject;
         }
+      } else if (data is List) {
+        items = data;
+      } else if (data is Map) {
+        items = data['items'] ?? data['categories'] ?? data['main_categories'];
       }
       
       if (items == null) return [];
@@ -81,19 +85,17 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
       final data = jsonDecode(response.body);
       
       List? items;
-      
-      // Try root level4_categories (per user snippet)
-      if (data is Map && data.containsKey('level4_categories')) {
-        items = data['level4_categories'];
-      } 
-      // Try nested data -> level4_categories or items
-      else if (data is Map && data['data'] != null) {
+      if (data is Map && data['data'] != null) {
         final dataObject = data['data'];
         if (dataObject is Map) {
-          items = dataObject['level4_categories'] ?? dataObject['items'];
+          items = dataObject['items'] ?? dataObject['categories'] ?? dataObject['children'] ?? dataObject['sub_categories'] ?? dataObject['level4_categories'];
         } else if (dataObject is List) {
           items = dataObject;
         }
+      } else if (data is List) {
+        items = data;
+      } else if (data is Map) {
+        items = data['items'] ?? data['categories'] ?? data['children'] ?? data['sub_categories'] ?? data['level4_categories'];
       }
       
       if (items == null) return [];

@@ -14,6 +14,7 @@ import 'package:unity/widgets/subscription_bottom_sheet.dart';
 import 'package:unity/widgets/shimmer/peer_list_shimmer.dart';
 import 'package:unity/features/peers/presentation/bloc/peers_state.dart';
 import 'package:unity/widgets/peer_details_tile.dart';
+import 'package:unity/models/chat_models.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // PEER LIST BODY
@@ -138,9 +139,41 @@ class PeersListBody extends StatelessWidget {
                         );
                       },
                 onMessageTap: () async {
+                  final chatService = ChatService();
+                  // Extract known name/avatar from the item for profile photo fallback
+                  String? peerName;
+                  String? peerAvatarUrl;
+                  try { peerName = item.displayName as String?; } catch (_) {}
+                  try { peerAvatarUrl = item.profilePhotoUrl as String?; } catch (_) {}
                   try {
-                    final chat = await ChatService()
-                        .createOrGetChatWithUser(memberId);
+                    Chat chat;
+                    try {
+                      chat = await chatService.createOrGetChatWithUser(memberId);
+                    } catch (_) {
+                      await Future.delayed(const Duration(milliseconds: 800));
+                      chat = await chatService.createOrGetChatWithUser(memberId);
+                    }
+                    // Patch otherUser avatar if API returned null
+                    if (chat.otherUser != null &&
+                        (chat.otherUser!.profilePhotoUrl == null ||
+                            chat.otherUser!.profilePhotoUrl!.isEmpty) &&
+                        (peerAvatarUrl != null && peerAvatarUrl.isNotEmpty)) {
+                      chat = chat.copyWith(
+                        otherUser: chat.otherUser!.copyWith(
+                          profilePhotoUrl: peerAvatarUrl,
+                          displayName: peerName ?? chat.otherUser!.displayName,
+                        ),
+                      );
+                    } else if (chat.otherUser == null &&
+                        (peerName != null || peerAvatarUrl != null)) {
+                      chat = chat.copyWith(
+                        otherUser: ChatUser(
+                          id: memberId,
+                          displayName: peerName ?? '',
+                          profilePhotoUrl: peerAvatarUrl,
+                        ),
+                      );
+                    }
                     if (context.mounted) {
                       Navigator.push(
                         context,
