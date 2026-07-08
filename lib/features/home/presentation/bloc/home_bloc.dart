@@ -255,7 +255,7 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
           profileData['avatar']?.toString();
 
     if (url == null || url.isEmpty) {
-      return 'assets/peersuser.png';
+      return '';
     }
 
     // Use MediaUrlUtils to resolve relative or absolute URLs

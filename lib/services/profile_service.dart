@@ -17,7 +17,7 @@ import 'package:intl/intl.dart';
 class ProfileService {
   final ApiService _apiService = ApiService();
   final AuthStorage _authStorage = AuthStorage();
-  static const String baseUrl = 'https://peersunity.com/api/v1';
+  static String get baseUrl => ApiEndpoints.baseUrl;
 
   /// Downloads an image from a URL and saves it to a temporary file
   Future<File?> downloadImageFromUrl(String url) async {

@@ -38,7 +38,7 @@ class _CommentDialogState extends State<CommentDialog> {
       id: DateTime.now().millisecondsSinceEpoch.toString(),
       userId: 'current_user',
       userName: 'You',
-      userAvatar: 'assets/peersuser.png',
+      userAvatar: '',
       content: _commentController.text.trim(),
       timestamp: DateTime.now(),
       likes: 0,

@@ -1,3 +1,4 @@
+import 'package:unity/core/constants/api_endpoints.dart';
 import 'dart:io';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
@@ -164,7 +165,7 @@ class _DealFormScreenState extends State<DealFormScreen> {
     if (token == null || token.isEmpty) return;
 
     // Use the correct endpoint for activity creatives
-    final uri = Uri.parse('https://peersunity.com/api/v1/activity-creatives');
+    final uri = Uri.parse('${ApiEndpoints.baseUrl}/activity-creatives');
     try {
       final request = http.MultipartRequest('POST', uri);
       request.headers['Authorization'] = 'Bearer $token';

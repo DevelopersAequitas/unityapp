@@ -1,3 +1,4 @@
+import 'package:unity/core/constants/api_endpoints.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:unity/theme/color/app_color.dart';
@@ -149,7 +150,7 @@ class MyRequirementCard extends StatelessWidget {
                 ClipRRect(
                   borderRadius: BorderRadius.circular(12),
                   child: Image.network(
-                    'https://peersunity.com/api/v1/files/${requirement.media.first.id}',
+                    '${ApiEndpoints.baseUrl}/files/${requirement.media.first.id}',
                     height: 120,
                     width: double.infinity,
                     fit: BoxFit.cover,

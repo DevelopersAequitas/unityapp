@@ -338,7 +338,7 @@ class PostModel {
       id: json['id']?.toString() ?? '',
       userId: authorId,
       userName: displayName,
-      userAvatar: profilePhotoUrl ?? 'assets/peersuser.png',
+      userAvatar: profilePhotoUrl ?? '',
       content: contentText,
       timestamp: timestamp,
       type: postType,
@@ -484,7 +484,7 @@ class CommentModel {
       id: json['id']?.toString() ?? '',
       userId: userId,
       userName: displayName,
-      userAvatar: profilePhotoUrl ?? 'assets/peersuser.png',
+      userAvatar: profilePhotoUrl ?? '',
       content: contentText,
       timestamp: timestamp,
       likes: 0, // API doesn't provide likes for comments in the response
@@ -569,7 +569,7 @@ class LikeModel {
       id: json['id']?.toString() ?? '',
       userId: userId,
       userName: displayName,
-      userAvatar: profilePhotoUrl ?? 'assets/peersuser.png',
+      userAvatar: profilePhotoUrl ?? '',
       timestamp: timestamp,
     );
   }

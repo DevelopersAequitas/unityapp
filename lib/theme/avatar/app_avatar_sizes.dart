@@ -76,7 +76,7 @@ class AppAvatarSizes {
   /// Create a CircleAvatar with network image support and fallback
   static Widget createWithFallback({
     String? imageUrl,
-    String defaultAsset = 'assets/peersuser.png',
+    String defaultAsset = '',
     double? size,
     Widget? child,
     Color? backgroundColor,

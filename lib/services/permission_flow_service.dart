@@ -5,6 +5,7 @@ import 'package:iconsax/iconsax.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:unity/core/constants/api_endpoints.dart';
+import 'package:unity/core/constants/app_environment.dart';
 import 'package:unity/services/api_service.dart';
 import 'package:unity/services/contacts_service.dart';
 import 'package:unity/services/push_notification_service.dart';
@@ -20,11 +21,13 @@ class PermissionFlowService {
 
   /// Check if the onboarding should be shown and invoke it if necessary.
   Future<void> checkAndShowOnboarding(BuildContext context, {bool force = false}) async {
-    const bool debugAlwaysShow = true; // Set to true to test the permission flow on every restart
+    const bool debugAlwaysShow = false; // Set to true to test the permission flow on every restart
 
     final prefs = await SharedPreferences.getInstance();
     final completed = prefs.getBool(_onboardingCompletedKey) ?? false;
-    if (completed && !force && !debugAlwaysShow) return;
+    if (completed && !force && !debugAlwaysShow) {
+      return;
+    }
 
     // Check if contacts are already uploaded from the API
     bool contactsAlreadySynced = false;
@@ -54,10 +57,10 @@ class PermissionFlowService {
     final loc = await Geolocator.checkPermission();
     final hasLocation = loc == LocationPermission.whileInUse || loc == LocationPermission.always;
     final hasContacts = await Permission.contacts.status.isGranted;
-    final hasCamera = await Permission.camera.status.isGranted;
+    await Permission.camera.status.isGranted;
 
     // If all required permissions are already granted or contacts are synced, and other permissions are met, mark as completed
-    if (!debugAlwaysShow && hasNotification && hasLocation && (hasContacts || contactsAlreadySynced) && hasCamera) {
+    if (!debugAlwaysShow && hasNotification && hasLocation && (hasContacts || contactsAlreadySynced)) {
       await prefs.setBool(_onboardingCompletedKey, true);
       return;
     }
@@ -235,8 +238,7 @@ class _PermissionDashboardScreenState
 
     final allGranted = _notificationsGranted &&
         _locationGranted &&
-        _contactsGranted &&
-        _cameraGranted;
+        _contactsGranted;
 
     return Scaffold(
       backgroundColor: Colors.white,
@@ -315,7 +317,7 @@ class _PermissionDashboardScreenState
                   height: 56,
                   width: double.infinity,
                   child: ElevatedButton(
-                    onPressed: allGranted
+                    onPressed: (allGranted || AppEnvironment.flavor == Flavor.dev)
                         ? () {
                             PermissionFlowService.instance.markCompleted();
                             Navigator.of(context).pop();
@@ -357,7 +359,6 @@ class _PermissionDashboardScreenState
     required VoidCallback onTap,
     bool isSyncedStatus = false,
   }) {
-    final bool showSynced = isSyncedStatus && isGranted;
 
     return Column(
       children: [
@@ -389,7 +390,7 @@ class _PermissionDashboardScreenState
           ),
           trailing: Switch(
             value: isGranted,
-            activeColor: AppColor.primary,
+            activeThumbColor: AppColor.primary,
             activeTrackColor: AppColor.primary.withValues(alpha: 0.5),
             onChanged: _isRequesting
                 ? null

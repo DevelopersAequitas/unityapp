@@ -45,7 +45,7 @@ class CircleChatBloc extends Bloc<CircleChatEvent, CircleChatState> {
     final s = state;
     if (s is! CircleChatLoaded) return;
     try {
-      final newMsg = await _chatService.sendMessage(event.circleId, event.messageText);
+      await _chatService.sendMessage(event.circleId, event.messageText);
       final result = await _chatService.getMessages(event.circleId);
       final messages = result['messages'] as List<CircleChatMessage>;
       emit(s.copyWith(messages: messages));

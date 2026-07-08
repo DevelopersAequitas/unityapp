@@ -16,7 +16,7 @@ class BlockedUserCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final name = peer['display_name'] ?? peer['full_name'] ?? 'User';
-    final avatar = peer['profile_photo_url'] ?? 'assets/peersuser.png';
+    final avatar = peer['profile_photo_url'] ?? '';
 
     return ListTile(
       contentPadding: const EdgeInsets.symmetric(vertical: 8),

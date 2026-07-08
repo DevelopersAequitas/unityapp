@@ -1,3 +1,4 @@
+import 'package:unity/core/constants/api_endpoints.dart';
 import 'package:flutter/material.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
@@ -177,7 +178,7 @@ class P2PMeetingCard extends StatelessWidget {
                       children: meeting.media!.map((m) {
                         final mediaUrl =
                             m.url ??
-                            'https://peersunity.com/api/v1/files/${m.fileId}';
+                            '${ApiEndpoints.baseUrl}/files/${m.fileId}';
                         return GestureDetector(
                           onTap: () => _showFullScreenImage(context, mediaUrl),
                           child: Container(

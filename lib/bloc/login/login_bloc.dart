@@ -288,7 +288,8 @@ class LoginBloc extends Bloc<LoginEvent, LoginState> {
       } else {
         emit(LoginFailure(result['message'] ?? 'Login failed'));
       }
-    } catch (e) {
+    } catch (e, stackTrace) {
+      print('LoginBloc._onLoginSubmitted Exception: $e\n$stackTrace');
       if (AppEnvironment.flavor == Flavor.dev) {
         emit(LoginFailure(e.toString()));
       } else {

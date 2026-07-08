@@ -1,3 +1,4 @@
+import 'package:unity/core/constants/api_endpoints.dart';
 import 'package:flutter/material.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
@@ -366,7 +367,7 @@ class _ReferralsScreenState extends State<ReferralsScreen>
           !otherUserProfilePhotoUrl.startsWith('http://') &&
           !otherUserProfilePhotoUrl.startsWith('https://')) {
         otherUserProfilePhotoUrl =
-            'https://peersunity.com/api/v1/files/$otherUserProfilePhotoUrl';
+            '${ApiEndpoints.baseUrl}/files/$otherUserProfilePhotoUrl';
       }
 
       return ReferralModel(

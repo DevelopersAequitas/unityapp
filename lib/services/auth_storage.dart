@@ -16,7 +16,7 @@ class AuthStorage {
   static const String _userIdKey = 'user_id';
 
   final FlutterSecureStorage _secureStorage = const FlutterSecureStorage(
-    aOptions: AndroidOptions(), // Uses Keychain/Keystore - persists across updates
+    aOptions: AndroidOptions(encryptedSharedPreferences: true), // Fixes Android Keystore random wipe/logout issues
   );
 
   /// Saves the user ID to SharedPreferences

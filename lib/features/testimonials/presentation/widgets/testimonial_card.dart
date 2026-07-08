@@ -1,3 +1,4 @@
+import 'package:unity/core/constants/api_endpoints.dart';
 import 'package:flutter/material.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
@@ -158,7 +159,7 @@ class TestimonialCard extends StatelessWidget {
                     GestureDetector(
                       onTap: () {
                         final mediaUrl =
-                            'https://peersunity.com/api/v1/files/${testimonial.mediaItems.first['id']}';
+                            '${ApiEndpoints.baseUrl}/files/${testimonial.mediaItems.first['id']}';
                         onImageTap(mediaUrl);
                       },
                       child: ClipRRect(
@@ -169,7 +170,7 @@ class TestimonialCard extends StatelessWidget {
                             fit: StackFit.expand,
                             children: [
                               Image.network(
-                                'https://peersunity.com/api/v1/files/${testimonial.mediaItems.first['id']}',
+                                '${ApiEndpoints.baseUrl}/files/${testimonial.mediaItems.first['id']}',
                                 fit: BoxFit.cover,
                                 loadingBuilder:
                                     (context, child, loadingProgress) {

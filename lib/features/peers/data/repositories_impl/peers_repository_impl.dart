@@ -69,7 +69,7 @@ class PeersRepositoryImpl implements PeersRepository {
       return ConnectionRequestModel(
         id: req.id,
         name: req.requester.displayName,
-        avatar: req.requester.profilePhotoUrl ?? 'assets/peersuser.png',
+        avatar: req.requester.profilePhotoUrl ?? '',
         message: 'Would like to connect with you!',
         timestamp: req.createdAt,
         memberId: req.requester.id,
@@ -105,7 +105,7 @@ class PeersRepositoryImpl implements PeersRepository {
           id: item['id']?.toString() ?? '',
           name: member['display_name']?.toString() ?? '',
           avatar:
-              member['profile_photo_url']?.toString() ?? 'assets/peersuser.png',
+              member['profile_photo_url']?.toString() ?? '',
           status: item['status']?.toString() ?? 'Pending',
           timestamp:
               DateTime.tryParse(item['created_at']?.toString() ?? '') ??

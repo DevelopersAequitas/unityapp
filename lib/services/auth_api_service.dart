@@ -468,10 +468,12 @@ class AuthApiService {
 
         return {'success': true, 'data': data, 'message': 'Login successful'};
       } else {
+        print('loginWithPassword HTTP Error: ${response.statusCode} - ${response.body}');
         final errorMessage = _apiService.extractErrorMessage(response);
         return {'success': false, 'message': errorMessage};
       }
-    } catch (e) {
+    } catch (e, stackTrace) {
+      print('loginWithPassword Exception: $e\n$stackTrace');
       if (AppEnvironment.flavor == Flavor.dev) {
         return {'success': false, 'message': e.toString()};
       }
