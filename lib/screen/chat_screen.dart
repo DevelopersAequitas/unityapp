@@ -27,6 +27,7 @@ import 'package:unity/widgets/user_status_avatar.dart';
 import 'package:unity/features/notifications/presentation/bloc/notification_bloc.dart';
 import 'package:unity/features/notifications/presentation/bloc/notification_event.dart';
 import 'package:unity/shared_widgets/unified_chat_bubble.dart';
+import 'package:unity/features/profile/presentation/screens/member_profile_screen.dart';
 
 class ChatScreen extends StatelessWidget {
   final models.Chat chat;
@@ -597,57 +598,69 @@ class _AppBarWrapper extends StatelessWidget implements PreferredSizeWidget {
         final avatarUrl = resolveAvatarUrl(state);
 
         return SharedAppBar(
-          title: Row(
-            children: [
-              UserStatusAvatar(
-                userId: other?.id ?? '',
-                avatarUrl: avatarUrl,
-                userName: title,
-                size: AppAvatarSizes.getDiameter(AppAvatarSizes.medium),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      title,
-                      style: AppTypography.appBarTitle.withColor(
-                        AppColor.textPrimary,
-                      ),
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    BlocBuilder<UserStatusBloc, UserStatusState>(
-                      builder: (context, statusState) {
-                        final isOnline =
-                            statusState.onlineUsers[other?.id] ?? false;
-                        return BlocBuilder<ChatBloc, ChatState>(
-                          buildWhen: (prev, curr) =>
-                              prev.otherIsTyping != curr.otherIsTyping,
-                          builder: (context, chatState) {
-                            return Text(
-                              chatState.otherIsTyping
-                                  ? 'Typing...'
-                                  : (isOnline ? 'Online' : 'Offline'),
-                              style: AppTypography.captionSmall.copyWith(
-                                color: chatState.otherIsTyping
-                                    ? AppColor.primary
-                                    : AppColor.textSecondary,
-                                fontWeight: chatState.otherIsTyping
-                                    ? FontWeight.bold
-                                    : FontWeight.normal,
-                              ),
-                              overflow: TextOverflow.ellipsis,
-                            );
-                          },
-                        );
-                      },
-                    ),
-                  ],
+          title: InkWell(
+            onTap: () {
+              if (other?.id != null && other!.id.isNotEmpty) {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => MemberProfileScreen(memberId: other.id),
+                  ),
+                );
+              }
+            },
+            child: Row(
+              children: [
+                UserStatusAvatar(
+                  userId: other?.id ?? '',
+                  avatarUrl: avatarUrl,
+                  userName: title,
+                  size: AppAvatarSizes.getDiameter(AppAvatarSizes.medium),
                 ),
-              ),
-            ],
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        title,
+                        style: AppTypography.appBarTitle.withColor(
+                          AppColor.textPrimary,
+                        ),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      BlocBuilder<UserStatusBloc, UserStatusState>(
+                        builder: (context, statusState) {
+                          final isOnline =
+                              statusState.onlineUsers[other?.id] ?? false;
+                          return BlocBuilder<ChatBloc, ChatState>(
+                            buildWhen: (prev, curr) =>
+                                prev.otherIsTyping != curr.otherIsTyping,
+                            builder: (context, chatState) {
+                              return Text(
+                                chatState.otherIsTyping
+                                    ? 'Typing...'
+                                    : (isOnline ? 'Online' : 'Offline'),
+                                style: AppTypography.captionSmall.copyWith(
+                                  color: chatState.otherIsTyping
+                                      ? AppColor.primary
+                                      : AppColor.textSecondary,
+                                  fontWeight: chatState.otherIsTyping
+                                      ? FontWeight.bold
+                                      : FontWeight.normal,
+                                ),
+                                overflow: TextOverflow.ellipsis,
+                              );
+                            },
+                          );
+                        },
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
         );
       },
