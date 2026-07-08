@@ -13,9 +13,10 @@ class FetchSubscriptionPlansEvent extends SubscriptionEvent {
 
 class StartCheckoutEvent extends SubscriptionEvent {
   final String planCode;
+  final String? phone;
 
-  const StartCheckoutEvent(this.planCode);
+  const StartCheckoutEvent(this.planCode, {this.phone});
 
   @override
-  List<Object?> get props => [planCode];
+  List<Object?> get props => [planCode, phone];
 }

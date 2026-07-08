@@ -58,7 +58,7 @@ class SubscriptionBloc extends Bloc<SubscriptionEvent, SubscriptionState> {
 
     emit(SubscriptionCheckoutLoading(currentPlans));
     try {
-      final checkoutUrl = await startCheckoutUseCase(event.planCode);
+      final checkoutUrl = await startCheckoutUseCase(event.planCode, phone: event.phone);
       emit(SubscriptionCheckoutSuccess(checkoutUrl: checkoutUrl, plans: currentPlans));
     } catch (e) {
       final message = e.toString().replaceAll('Exception: ', '').trim();

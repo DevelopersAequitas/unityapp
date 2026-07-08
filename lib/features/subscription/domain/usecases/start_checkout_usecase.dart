@@ -5,7 +5,7 @@ class StartCheckoutUseCase {
 
   StartCheckoutUseCase(this.repository);
 
-  Future<String> call(String planCode) async {
-    return await repository.startCheckout(planCode);
+  Future<String> call(String planCode, {String? phone}) async {
+    return await repository.startCheckout(planCode, phone: phone);
   }
 }
