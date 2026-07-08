@@ -177,19 +177,7 @@ class UserProfile {
 
   // Check if profile is complete
   bool get isComplete {
-    return firstName != null &&
-        lastName != null &&
-        companyName != null &&
-        designation != null &&
-        about != null &&
-        about!.isNotEmpty &&
-        gender != null &&
-        dob != null &&
-        experienceYears != null &&
-        experienceSummary != null &&
-        experienceSummary!.isNotEmpty &&
-        skills.isNotEmpty &&
-        interests.isNotEmpty;
+    return completionPercentage == 100;
   }
 
   // Calculate profile completion percentage

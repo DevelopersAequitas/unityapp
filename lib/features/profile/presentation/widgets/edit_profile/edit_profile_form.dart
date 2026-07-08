@@ -856,8 +856,15 @@ class _EditProfileFormState extends State<EditProfileForm> {
           _checkAndClaimProfileCompletionCoins(context).then((_) {
             if (context.mounted) {
               final nav = Navigator.of(context);
-              if (nav.canPop()) nav.pop(true);
-              if (nav.canPop()) nav.pop(true);
+              final is100Percent = _profileCompletionPercentage() == 100;
+              if (is100Percent) {
+                if (nav.canPop()) nav.pop(true);
+                if (nav.canPop()) nav.pop(true);
+                if (nav.canPop()) nav.pop(true);
+              } else {
+                if (nav.canPop()) nav.pop(true);
+                if (nav.canPop()) nav.pop(true);
+              }
             }
           });
         } else if (state is EditProfileError) {

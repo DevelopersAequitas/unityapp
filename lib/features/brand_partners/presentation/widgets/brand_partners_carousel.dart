@@ -106,7 +106,7 @@ class _BrandPartnersCarouselState extends State<BrandPartnersCarousel> {
   void _startAutoScroll() {
     if (_partners.length <= 1) return;
     _autoScrollTimer?.cancel();
-    _autoScrollTimer = Timer.periodic(const Duration(seconds: 4), (timer) {
+    _autoScrollTimer = Timer.periodic(const Duration(seconds: 7), (timer) {
       if (_partners.isEmpty) return;
       if (_pageController.hasClients) {
         _pageController.animateToPage(
