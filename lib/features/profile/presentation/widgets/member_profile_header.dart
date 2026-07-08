@@ -242,7 +242,6 @@ class MemberProfileHeader extends StatelessWidget {
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                           children: [
-                            _buildStatItem('Posts', postsCount, scaleFor),
                             _buildStatItem(
                               'Connections',
                               member.connectionsCount,

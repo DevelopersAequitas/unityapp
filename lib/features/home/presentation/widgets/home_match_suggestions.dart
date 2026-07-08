@@ -25,7 +25,11 @@ class HomeMatchSuggestions extends StatefulWidget {
   State<HomeMatchSuggestions> createState() => _HomeMatchSuggestionsState();
 }
 
-class _HomeMatchSuggestionsState extends State<HomeMatchSuggestions> {
+class _HomeMatchSuggestionsState extends State<HomeMatchSuggestions>
+    with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
+
   static List<String>? _shuffledMatchIds;
   static final Set<String> _dismissedIds = {};
 
@@ -104,6 +108,7 @@ class _HomeMatchSuggestionsState extends State<HomeMatchSuggestions> {
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     return BlocBuilder<PeersBloc, PeersState>(
       builder: (context, state) {
         if (state is PeersLoading || state is PeersInitial) {

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity/bloc/post_feed/post_feed_bloc.dart';
 import 'package:unity/bloc/post_feed/post_feed_event.dart';
@@ -138,7 +139,9 @@ class HomeFeedState extends State<HomeFeed> {
               items.add('activity_shortcuts');
               items.add('brand_partners');
 
-              final random = Random(42); // Seeded random to ensure layout stability on rebuilds
+              final random = Random(
+                42,
+              ); // Seeded random to ensure layout stability on rebuilds
               int postCount = 0;
               int adIndex = 0;
               int suggestionsOffset = 0;
@@ -153,11 +156,19 @@ class HomeFeedState extends State<HomeFeed> {
                 if (postCount == nextSuggestionPostCount) {
                   items.add('match_suggestions_$suggestionsOffset');
                   suggestionsOffset += 5;
-                  
+
                   if (postCount == 1) {
-                    nextSuggestionPostCount = 1 + 20 + random.nextInt(11); // 20 to 30 posts after post 1
+                    nextSuggestionPostCount =
+                        1 +
+                        20 +
+                        random.nextInt(11); // 20 to 30 posts after post 1
                   } else {
-                    nextSuggestionPostCount = postCount + 20 + random.nextInt(11); // 20 to 30 posts after the current block
+                    nextSuggestionPostCount =
+                        postCount +
+                        20 +
+                        random.nextInt(
+                          11,
+                        ); // 20 to 30 posts after the current block
                   }
                 }
 
@@ -187,6 +198,7 @@ class HomeFeedState extends State<HomeFeed> {
                 },
                 child: ListView.builder(
                   controller: _scrollController,
+                  scrollCacheExtent: const ScrollCacheExtent.pixels(2000.0),
                   physics: const AlwaysScrollableScrollPhysics(),
                   padding: const EdgeInsets.only(bottom: 200),
                   itemCount: items.length + (state.isLoadingMore ? 1 : 0),

@@ -103,9 +103,7 @@ class AnimatedRankAvatar extends StatelessWidget {
             height: avatarRadius * 2,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color:
-                  backgroundColor ??
-                  (isDefault ? Colors.white : AppColor.primary),
+              color: backgroundColor ?? AppColor.primary,
               image: !isDefault
                   ? DecorationImage(image: _resolveImage()!, fit: BoxFit.cover)
                   : null,
@@ -115,10 +113,10 @@ class AnimatedRankAvatar extends StatelessWidget {
                     child: Text(
                       initials,
                       style: TextStyle(
-                        color: initialsTextColor ?? AppColor.primary,
+                        color: initialsTextColor ?? Colors.white,
                         fontSize:
                             avatarRadius * (initials.length > 1 ? 0.6 : 0.8),
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w500,
                       ),
                     ),
                   )

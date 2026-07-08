@@ -232,12 +232,6 @@ class ProfileHeader extends StatelessWidget {
                       mainAxisAlignment: MainAxisAlignment.spaceAround,
                       children: [
                         _buildStatItem(
-                          'Posts',
-                          NumberFormat.compact().format(posts),
-                          null,
-                        ),
-                        _buildStatDivider(),
-                        _buildStatItem(
                           'Connections',
                           isLoadingConnections
                               ? '...'

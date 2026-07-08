@@ -63,6 +63,10 @@ class _LoginScreenState extends State<LoginScreen> {
     'chirag@gmail.com',
     'mohit@gmail.com',
     'rahul@gmail.com',
+    'vinit@gmail.com',
+    'dev1@gmail.com',
+    'dev2@gmail.com',
+    'dev3@gmail.com',
   ];
 
   static Flavor? _originalFlavor;

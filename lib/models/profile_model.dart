@@ -1,4 +1,4 @@
- import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:unity/features/profile/domain/entities/profile_entity.dart';
 
 class UserProfile {
@@ -13,7 +13,7 @@ class UserProfile {
   final int connections;
   final int badges;
   final bool isOwnProfile;
-  
+
   // New professional fields
   final String? firstName;
   final String? lastName;
@@ -30,7 +30,7 @@ class UserProfile {
   final String? country;
   final String? preferredLanguage;
   final String? timezone;
-  
+
   // Business details
   final String? businessLogoId;
   final String? businessCategoryId;
@@ -41,7 +41,7 @@ class UserProfile {
   final String? numberOfEmployees;
   final String? gstNumber;
   final String? businessWebsite;
-  
+
   // Professional Details
   final String? superpower;
   final List<String> iCanHelpWith;
@@ -49,7 +49,7 @@ class UserProfile {
   final List<String> businessKeywords;
   final String? productsServicesOffered;
   final String? secondaryMobile;
-  
+
   // Social/Contact Visibility
   final String? linkedinProfile;
   final String? instagramHandle;
@@ -58,7 +58,7 @@ class UserProfile {
   final String? youtubeChannel;
   final String? otherWebsite;
   final String? contactVisibility;
-  
+
   // Business Address
   final String? businessAddress;
   final String? businessCity;
@@ -67,7 +67,7 @@ class UserProfile {
   final String? businessCountry;
   final double? googleMapsLatitude;
   final double? googleMapsLongitude;
-  
+
   // Interests/Goals
   final List<String> industriesOfInterest;
   final List<String> collaborationGoals;
@@ -75,7 +75,7 @@ class UserProfile {
   final bool willingToMentor;
   final bool openToCrossCityCollaboration;
   final bool openToSpeakingAtEvents;
-  
+
   final List<String> skills;
   final List<String> interests;
   final SocialLinks? socialLinks;
@@ -84,11 +84,13 @@ class UserProfile {
   final List<ProfileMediaEntity> media;
   final int coinsBalance;
   final int lifeImpactedCount;
-  
+
   /// From API `membership_status` (e.g. `free_peer`, `member`).
   final String? membershipStatus;
+
   /// From API `membership_starts_at` (ISO-8601).
   final DateTime? membershipStartsAt;
+
   /// From API `membership_ends_at` (ISO-8601).
   final DateTime? membershipEndsAt;
 
@@ -177,19 +179,7 @@ class UserProfile {
 
   // Check if profile is complete
   bool get isComplete {
-    return firstName != null &&
-        lastName != null &&
-        companyName != null &&
-        designation != null &&
-        about != null &&
-        about!.isNotEmpty &&
-        gender != null &&
-        dob != null &&
-        experienceYears != null &&
-        experienceSummary != null &&
-        experienceSummary!.isNotEmpty &&
-        skills.isNotEmpty &&
-        interests.isNotEmpty;
+    return completionPercentage >= 75;
   }
 
   // Calculate profile completion percentage
@@ -205,7 +195,9 @@ class UserProfile {
     if (gender != null) personalCompleted++;
     if (dob != null) personalCompleted++;
     if (experienceYears != null) personalCompleted++;
-    if (experienceSummary != null && experienceSummary!.isNotEmpty) personalCompleted++;
+    if (experienceSummary != null && experienceSummary!.isNotEmpty) {
+      personalCompleted++;
+    }
     final double personalPct = (personalCompleted / personalTotal) * 100;
 
     // 2. Business completion
@@ -213,18 +205,26 @@ class UserProfile {
     const int businessTotal = 5;
     if (businessType != null && businessType!.isNotEmpty) businessCompleted++;
     if (yearOfEstablishment != null) businessCompleted++;
-    if (annualRevenueRange != null && annualRevenueRange!.isNotEmpty) businessCompleted++;
+    if (annualRevenueRange != null && annualRevenueRange!.isNotEmpty) {
+      businessCompleted++;
+    }
     if (superpower != null && superpower!.isNotEmpty) businessCompleted++;
-    if (productsServicesOffered != null && productsServicesOffered!.isNotEmpty) businessCompleted++;
+    if (productsServicesOffered != null && productsServicesOffered!.isNotEmpty) {
+      businessCompleted++;
+    }
     final double businessPct = (businessCompleted / businessTotal) * 100;
 
     // 3. Interests completion
-    final double interestsPct = (skills.isNotEmpty || interests.isNotEmpty) ? 100.0 : 0.0;
+    final double interestsPct = (skills.isNotEmpty || interests.isNotEmpty)
+        ? 100.0
+        : 0.0;
 
     // 4. Privacy completion
     final double privacyPct = (contactVisibility != null) ? 100.0 : 0.0;
 
-    return ((personalPct + businessPct + interestsPct + privacyPct) / 4).round().clamp(0, 100);
+    return ((personalPct + businessPct + interestsPct + privacyPct) / 4)
+        .round()
+        .clamp(0, 100);
   }
 
   UserProfile copyWith({
@@ -341,7 +341,8 @@ class UserProfile {
       iCanHelpWith: iCanHelpWith ?? this.iCanHelpWith,
       iAmLookingFor: iAmLookingFor ?? this.iAmLookingFor,
       businessKeywords: businessKeywords ?? this.businessKeywords,
-      productsServicesOffered: productsServicesOffered ?? this.productsServicesOffered,
+      productsServicesOffered:
+          productsServicesOffered ?? this.productsServicesOffered,
       secondaryMobile: secondaryMobile ?? this.secondaryMobile,
       linkedinProfile: linkedinProfile ?? this.linkedinProfile,
       instagramHandle: instagramHandle ?? this.instagramHandle,
@@ -359,10 +360,13 @@ class UserProfile {
       googleMapsLongitude: googleMapsLongitude ?? this.googleMapsLongitude,
       industriesOfInterest: industriesOfInterest ?? this.industriesOfInterest,
       collaborationGoals: collaborationGoals ?? this.collaborationGoals,
-      preferredMeetingFormat: preferredMeetingFormat ?? this.preferredMeetingFormat,
+      preferredMeetingFormat:
+          preferredMeetingFormat ?? this.preferredMeetingFormat,
       willingToMentor: willingToMentor ?? this.willingToMentor,
-      openToCrossCityCollaboration: openToCrossCityCollaboration ?? this.openToCrossCityCollaboration,
-      openToSpeakingAtEvents: openToSpeakingAtEvents ?? this.openToSpeakingAtEvents,
+      openToCrossCityCollaboration:
+          openToCrossCityCollaboration ?? this.openToCrossCityCollaboration,
+      openToSpeakingAtEvents:
+          openToSpeakingAtEvents ?? this.openToSpeakingAtEvents,
       skills: skills ?? this.skills,
       interests: interests ?? this.interests,
       socialLinks: socialLinks ?? this.socialLinks,
@@ -386,12 +390,7 @@ class SocialLinks {
   final String? instagram;
   final String? website;
 
-  SocialLinks({
-    this.linkedin,
-    this.facebook,
-    this.instagram,
-    this.website,
-  });
+  SocialLinks({this.linkedin, this.facebook, this.instagram, this.website});
 
   SocialLinks copyWith({
     String? linkedin,

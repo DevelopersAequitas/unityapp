@@ -15,7 +15,11 @@ class BrandPartnersCarousel extends StatefulWidget {
   State<BrandPartnersCarousel> createState() => _BrandPartnersCarouselState();
 }
 
-class _BrandPartnersCarouselState extends State<BrandPartnersCarousel> {
+class _BrandPartnersCarouselState extends State<BrandPartnersCarousel>
+    with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
+
   final ApiService _apiService = ApiService();
   final PageController _pageController = PageController();
   Timer? _autoScrollTimer;
@@ -138,6 +142,7 @@ class _BrandPartnersCarouselState extends State<BrandPartnersCarousel> {
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     if (_isLoading) {
       return _buildShimmerLoading();
     }
