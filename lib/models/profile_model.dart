@@ -81,6 +81,8 @@ class UserProfile {
   final SocialLinks? socialLinks;
   final String? profilePhotoId;
   final String? coverPhotoId;
+  final String? introVideoId;
+  final String? introVideoUrl;
   final List<ProfileMediaEntity> media;
   final int coinsBalance;
   final int lifeImpactedCount;
@@ -167,6 +169,8 @@ class UserProfile {
     this.socialLinks,
     this.profilePhotoId,
     this.coverPhotoId,
+    this.introVideoId,
+    this.introVideoUrl,
     this.membershipStatus,
     this.membershipStartsAt,
     this.membershipEndsAt,
@@ -293,6 +297,8 @@ class UserProfile {
     SocialLinks? socialLinks,
     String? profilePhotoId,
     String? coverPhotoId,
+    String? introVideoId,
+    String? introVideoUrl,
     String? membershipStatus,
     DateTime? membershipStartsAt,
     DateTime? membershipEndsAt,
@@ -372,6 +378,8 @@ class UserProfile {
       socialLinks: socialLinks ?? this.socialLinks,
       profilePhotoId: profilePhotoId ?? this.profilePhotoId,
       coverPhotoId: coverPhotoId ?? this.coverPhotoId,
+      introVideoId: introVideoId ?? this.introVideoId,
+      introVideoUrl: introVideoUrl ?? this.introVideoUrl,
       membershipStatus: membershipStatus ?? this.membershipStatus,
       membershipStartsAt: membershipStartsAt ?? this.membershipStartsAt,
       membershipEndsAt: membershipEndsAt ?? this.membershipEndsAt,

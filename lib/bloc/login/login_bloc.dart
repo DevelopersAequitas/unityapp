@@ -175,6 +175,9 @@ class LoginBloc extends Bloc<LoginEvent, LoginState> {
           CrashlyticsService.setUserId(userIdStr);
         }
 
+        // Save email to storage
+        await _authStorage.saveUserEmail(event.email);
+
         // Emit success state with token
         emit(LoginSuccess(
           data: result['data'],
@@ -262,6 +265,9 @@ class LoginBloc extends Bloc<LoginEvent, LoginState> {
           FirebaseAnalyticsService.setUserId(userIdStr);
           CrashlyticsService.setUserId(userIdStr);
         }
+
+        // Save email to storage
+        await _authStorage.saveUserEmail(event.email);
 
         emit(LoginSuccess(
           data: result['data'],

@@ -207,16 +207,17 @@ class _RequirementDetailScreenState extends State<RequirementDetailScreen> {
       body: Stack(
         children: [
           // Hidden share card for Image generation
-          Positioned(
-            left: -9999,
-            child: RepaintBoundary(
-              key: _shareKey,
-              child: Padding(
-                padding: const EdgeInsets.all(40.0),
-                child: RequirementShareCard(requirement: requirement),
+          if (_isProcessing)
+            Positioned(
+              left: -9999,
+              child: RepaintBoundary(
+                key: _shareKey,
+                child: Padding(
+                  padding: const EdgeInsets.all(40.0),
+                  child: RequirementShareCard(requirement: requirement),
+                ),
               ),
             ),
-          ),
 
           SingleChildScrollView(
             padding: const EdgeInsets.all(20),

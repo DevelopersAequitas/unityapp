@@ -338,7 +338,9 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
         var cached = getCachedProfileUseCase();
         if (cached == null) {
           try {
-            final profileData = await DatabaseService.instance.get('current_user_profile');
+            final profileData = await DatabaseService.instance.get(
+              'current_user_profile',
+            );
             if (profileData != null && profileData is Map<String, dynamic>) {
               cached = ProfileModel.fromJson(profileData, isOwnProfile: true);
             }
@@ -348,11 +350,12 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
           final currentState = state;
           String? existingCode;
           ActivitySummaryEntity? existingSummary;
-          if (currentState is ProfileSuccess && currentState.profile.id == cached.id) {
+          if (currentState is ProfileSuccess &&
+              currentState.profile.id == cached.id) {
             existingCode = currentState.referralCode;
             existingSummary = currentState.activitySummary;
           }
-          
+
           // Use persistent code if no state code
           existingCode ??= persistentCode;
 
@@ -404,7 +407,8 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
       final currentState = state;
       String? existingCode;
       ActivitySummaryEntity? existingSummary;
-      if (currentState is ProfileSuccess && currentState.profile.id == profile.id) {
+      if (currentState is ProfileSuccess &&
+          currentState.profile.id == profile.id) {
         existingCode = currentState.referralCode;
         existingSummary = currentState.activitySummary;
         profile = profile.copyWith(
@@ -413,7 +417,7 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
           connectionStatus: currentState.profile.connectionStatus,
         );
       }
-      
+
       // Use persistent code if no state code
       existingCode ??= persistentCode;
 
@@ -492,12 +496,14 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
         }
 
         // Fetch referral code if not already present
-        if (state is ProfileSuccess && (state as ProfileSuccess).referralCode == null) {
+        if (state is ProfileSuccess &&
+            (state as ProfileSuccess).referralCode == null) {
           add(const LoadReferralEvent());
         }
 
         // Fetch activity summary if not already present
-        if (state is ProfileSuccess && (state as ProfileSuccess).activitySummary == null) {
+        if (state is ProfileSuccess &&
+            (state as ProfileSuccess).activitySummary == null) {
           add(FetchActivitySummaryEvent(profile.id));
         }
       } else {
@@ -507,6 +513,7 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
           final currentState = state as ProfileSuccess;
           emit(currentState.copyWith(profile: detail));
         }
+        add(FetchActivitySummaryEvent(profile.id));
       }
     } catch (e) {
       emit(ProfileError(e.toString()));
@@ -544,7 +551,8 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
     final currentState = state as ProfileSuccess;
 
     // Skip if already loaded and not null
-    if (currentState.referralCode != null && currentState.referralCode!.isNotEmpty) {
+    if (currentState.referralCode != null &&
+        currentState.referralCode!.isNotEmpty) {
       return;
     }
 

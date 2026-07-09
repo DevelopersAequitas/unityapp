@@ -194,7 +194,7 @@ class HighlightHelper {
             ),
           ),
           GridItemDefinition(
-            icon: Iconsax.award,
+            icon: Iconsax.verify,
             title: 'Leadership certificate',
             onTap: () async {
               await AccessControlService.refreshFromServerIfPossible();
@@ -206,7 +206,7 @@ class HighlightHelper {
             },
           ),
           GridItemDefinition(
-            icon: Iconsax.award,
+            icon: Iconsax.cup,
             title: 'Entrepreneur certificate',
             onTap: () async {
               await AccessControlService.refreshFromServerIfPossible();
@@ -241,7 +241,7 @@ class HighlightHelper {
             ),
           ),
           GridItemDefinition(
-            icon: Iconsax.people,
+            icon: Iconsax.profile_2user,
             title: 'P2P Meeting',
             onTap: () =>
                 lockableNavigate(const P2PMeetingsScreen(), 'P2P Meeting'),
@@ -273,7 +273,7 @@ class HighlightHelper {
             ),
           ),
           GridItemDefinition(
-            icon: Iconsax.people,
+            icon: Iconsax.message_question,
             title: 'Collaboration Ask',
             onTap: () => lockableNavigate(
               const AskFormScreen(),
@@ -339,23 +339,13 @@ class HighlightHelper {
             title: 'My Referrals',
             onTap: () => navigate(const ReferralsScreen(), refreshCoins: true),
           ),
-          GridItemDefinition(
-            icon: Iconsax.heart,
-            title: 'Gratitude Score',
-            onTap: () {
-              AppSnackBar.show(
-                context,
-                message: 'Gratitude Score feature coming soon!',
-              );
-            },
-          ),
         ],
       ),
       GridSectionDefinition(
         title: 'Menu / More Options',
         items: [
           GridItemDefinition(
-            icon: Iconsax.document_text,
+            icon: Iconsax.notification,
             title: 'Circulars',
             onTap: () => navigate(const CircularsScreen()),
           ),
@@ -395,11 +385,6 @@ class HighlightHelper {
                 ),
               );
             },
-          ),
-          GridItemDefinition(
-            icon: Iconsax.link,
-            title: 'Collaborations',
-            onTap: () => navigate(const CollaborationHistoryScreen()),
           ),
           if (includeLogout)
             GridItemDefinition(

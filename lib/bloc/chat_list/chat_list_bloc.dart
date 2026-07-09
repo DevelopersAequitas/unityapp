@@ -8,10 +8,14 @@ import 'package:unity/services/chat_cache_service.dart';
 import 'package:unity/services/chat_service.dart';
 import 'package:unity/services/connection_service.dart';
 
+import 'package:unity/services/event_bus_service.dart';
+
 class ChatListBloc extends Bloc<ChatListEvent, ChatListState> {
   final ChatService _chatService;
   final ConnectionService _connectionService;
   final ChatCacheService _cacheService;
+  Timer? _heartbeatTimer;
+  StreamSubscription<AppEvent>? _eventSubscription;
 
   ChatListBloc({
     required ChatService chatService,
@@ -31,8 +35,15 @@ class ChatListBloc extends Bloc<ChatListEvent, ChatListState> {
     add(const FetchChatList());
 
     // Start background heartbeat (WhatsApp style)
-    Timer.periodic(const Duration(seconds: 30), (_) {
+    _heartbeatTimer = Timer.periodic(const Duration(seconds: 30), (_) {
       add(RefreshChatListSilently());
+    });
+
+    // Automatically refresh chat list when a new chat event occurs
+    _eventSubscription = EventBusService.instance.eventStream.listen((event) {
+      if (event.type == AppEventType.newChat || event.type == AppEventType.refreshAll) {
+        add(const FetchChatList(showLoading: false));
+      }
     });
   }
 
@@ -130,7 +141,29 @@ class ChatListBloc extends Bloc<ChatListEvent, ChatListState> {
         }
       }
 
-      final sortedUsers = _sortUsersByChatActivity(connections, chatByUserId);
+      final List<MemberListItem> baseUsers = page == 1
+          ? connections
+          : (state is ChatListLoaded ? (state as ChatListLoaded).users : connections);
+
+      final List<MemberListItem> mergedUsers = List<MemberListItem>.from(baseUsers);
+      final existingUserIds = baseUsers.map((u) => u.id).toSet();
+
+      for (final chat in allChats) {
+        final otherId = chat.otherUser?.id ?? chat.user2Id;
+        if (otherId.isNotEmpty && !existingUserIds.contains(otherId)) {
+          mergedUsers.add(
+            MemberListItem(
+              id: otherId,
+              displayName: chat.otherUser?.displayName ?? 'User',
+              profilePhotoUrl: chat.otherUser?.profilePhotoUrl,
+              companyName: chat.lastMessage?.content ?? '',
+            ),
+          );
+          existingUserIds.add(otherId);
+        }
+      }
+
+      final sortedUsers = _sortUsersByChatActivity(mergedUsers, chatByUserId);
       final String currentQuery = state is ChatListLoaded
           ? (state as ChatListLoaded).searchQuery
           : '';
@@ -328,5 +361,12 @@ class ChatListBloc extends Bloc<ChatListEvent, ChatListState> {
       chats: chats.values.toList(),
       messagesByChat: messagesByChat,
     );
+  }
+
+  @override
+  Future<void> close() {
+    _heartbeatTimer?.cancel();
+    _eventSubscription?.cancel();
+    return super.close();
   }
 }

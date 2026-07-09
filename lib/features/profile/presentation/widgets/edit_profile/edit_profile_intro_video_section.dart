@@ -189,4 +189,3 @@ class EditProfileIntroVideoSection extends StatelessWidget {
     );
   }
 }
-

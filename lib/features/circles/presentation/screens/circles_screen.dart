@@ -19,6 +19,7 @@ import 'package:unity/features/circle_join/data/repositories_impl/circle_join_re
 import 'package:unity/services/access_control_service.dart';
 import 'package:unity/widgets/subscription_bottom_sheet.dart';
 import 'package:unity/features/circles/domain/entities/circle_entity.dart';
+import 'package:unity/shared_widgets/app_snackbar.dart';
 
 class CirclesScreen extends StatefulWidget {
   final bool isNestedTab;
@@ -38,6 +39,7 @@ class _CirclesScreenState extends State<CirclesScreen>
   late TabController _tabController;
   final TextEditingController _searchController = TextEditingController();
   bool _isSearching = false;
+  int _selectedJoinSubTab = 0;
 
   @override
   void initState() {
@@ -193,7 +195,7 @@ class _CirclesScreenState extends State<CirclesScreen>
                         color: Color(0xFF1E293B),
                       ),
                       decoration: const InputDecoration(
-                        hintText: 'Search circles by name or city...',
+                        hintText: 'Search circles...',
                         border: InputBorder.none,
                         isDense: true,
                         contentPadding: EdgeInsets.symmetric(vertical: 8),
@@ -311,6 +313,7 @@ class _CirclesScreenState extends State<CirclesScreen>
         );
         final isJoinedEffective =
             circle.isJoined ||
+            state.myCircles.any((c) => c.id == circle.id) ||
             state.joinRequests.any((r) {
               if (r.circleId != circle.id) return false;
               final p = r.paymentStatus.toLowerCase();
@@ -371,13 +374,16 @@ class _CirclesScreenState extends State<CirclesScreen>
           return _buildShimmerLoader(scaleFor, horizontalPadding);
         } else if (state is CirclesSuccess) {
           final query = _searchController.text.trim().toLowerCase();
-          final List<CircleEntity> circlesToJoin = state.allCircles.where((circle) {
+          final List<CircleEntity> allCirclesToJoin = state.allCircles.where((circle) {
             // 1. Filter out already joined circles
-            final isJoinedEffective = circle.isJoined || state.joinRequests.any((r) {
-              if (r.circleId != circle.id) return false;
-              final p = r.paymentStatus.toLowerCase();
-              return p == 'paid' || p == 'success' || p == 'completed';
-            });
+            final isJoinedEffective =
+                circle.isJoined ||
+                state.myCircles.any((c) => c.id == circle.id) ||
+                state.joinRequests.any((r) {
+                  if (r.circleId != circle.id) return false;
+                  final p = r.paymentStatus.toLowerCase();
+                  return p == 'paid' || p == 'success' || p == 'completed';
+                });
             if (isJoinedEffective) return false;
 
             // 2. Filter by search query
@@ -390,127 +396,271 @@ class _CirclesScreenState extends State<CirclesScreen>
             return true;
           }).toList();
 
-          if (circlesToJoin.isEmpty) {
-            return Center(
-              child: Text(
-                'No circles available to join',
-                style: AppTypography.bodyMedium.copyWith(color: AppColor.textSecondary),
-              ),
-            );
-          }
+          // 3. Filter by selected sub-tab
+          final List<CircleEntity> circlesToJoin = allCirclesToJoin.where((circle) {
+            final typeLower = circle.type.toLowerCase();
+            final isIndustry = typeLower.contains('industry');
+            final isInterest = typeLower.contains('interest');
 
-          return RefreshIndicator(
-            onRefresh: () async {
-              context.read<CirclesBloc>().add(
-                const FetchCirclesDataEvent(silent: true),
-              );
-            },
-            child: ListView.builder(
-              padding: EdgeInsets.symmetric(vertical: verticalPadding).copyWith(
-                bottom: verticalPadding + scaleFor(100),
-              ),
-              itemCount: circlesToJoin.length,
-              itemBuilder: (context, index) {
-                final circle = circlesToJoin[index];
-                final isPending = state.joinRequests.any(
-                  (r) =>
-                      r.circleId == circle.id &&
-                      r.status.toLowerCase().startsWith('pending'),
-                );
+            if (_selectedJoinSubTab == 0) {
+              return isIndustry;
+            } else if (_selectedJoinSubTab == 1) {
+              return isInterest;
+            } else {
+              return !isIndustry && !isInterest;
+            }
+          }).toList();
 
-                return Container(
-                  margin: EdgeInsets.symmetric(
-                    horizontal: horizontalPadding,
-                    vertical: scaleFor(6),
-                  ),
-                  padding: EdgeInsets.all(scaleFor(16)),
+          return Column(
+            children: [
+              Padding(
+                padding: EdgeInsets.symmetric(
+                  horizontal: horizontalPadding,
+                  vertical: scaleFor(10),
+                ),
+                child: Container(
+                  height: scaleFor(44),
+                  padding: const EdgeInsets.all(4),
                   decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(16),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.04),
-                        blurRadius: 10,
-                        offset: const Offset(0, 2),
-                      ),
-                    ],
+                    color: AppColor.backgroundSecondary,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: AppColor.borderLight,
+                      width: 0.8,
+                    ),
                   ),
                   child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              circle.name,
-                              style: AppTypography.title.bold.copyWith(
-                                color: AppColor.textHeading,
-                                fontSize: scaleFor(15),
-                              ),
-                              maxLines: 3,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            if (circle.cityName.isNotEmpty || circle.tagline.isNotEmpty) ...[
-                              SizedBox(height: scaleFor(4)),
-                              Text(
-                                circle.cityName.isNotEmpty ? circle.cityName : circle.tagline,
-                                style: AppTypography.bodySmall.copyWith(
-                                  color: AppColor.textSecondary,
-                                  fontSize: scaleFor(12),
-                                ),
-                              ),
-                            ],
-                          ],
-                        ),
-                      ),
-                      SizedBox(width: scaleFor(12)),
-                      if (isPending)
-                        Container(
-                          padding: EdgeInsets.symmetric(
-                            horizontal: scaleFor(12),
-                            vertical: scaleFor(6),
-                          ),
-                          decoration: BoxDecoration(
-                            color: AppColor.warning.withValues(alpha: 0.1),
-                            borderRadius: BorderRadius.circular(20),
-                          ),
-                          child: Text(
-                            'Pending',
-                            style: AppTypography.labelSmall.copyWith(
-                              color: AppColor.warning,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        )
-                      else
-                        ElevatedButton(
-                          onPressed: () => _triggerJoinFlow(context, circle),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: AppColor.primary,
-                            foregroundColor: Colors.white,
-                            elevation: 0,
-                            padding: EdgeInsets.symmetric(
-                              horizontal: scaleFor(16),
-                              vertical: scaleFor(8),
-                            ),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                          ),
-                          child: Text(
-                            'Join',
-                            style: AppTypography.button.copyWith(
-                              fontSize: scaleFor(12),
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ),
+                      _buildJoinSubTab(0, 'Industry Specific', scaleFor),
+                      _buildJoinSubTab(1, 'Interest Specific', scaleFor),
+                      _buildJoinSubTab(2, 'Other', scaleFor),
                     ],
                   ),
-                );
-              },
-            ),
+                ),
+              ),
+              Expanded(
+                child: RefreshIndicator(
+                  onRefresh: () async {
+                    context.read<CirclesBloc>().add(
+                      const FetchCirclesDataEvent(silent: true),
+                    );
+                  },
+                  child: circlesToJoin.isEmpty
+                      ? ListView(
+                          children: [
+                            SizedBox(height: scaleFor(100)),
+                            Center(
+                              child: Text(
+                                'No circles available to join',
+                                style: AppTypography.bodyMedium.copyWith(
+                                  color: AppColor.textSecondary,
+                                ),
+                              ),
+                            ),
+                          ],
+                        )
+                      : ListView.builder(
+                          padding: EdgeInsets.symmetric(vertical: verticalPadding).copyWith(
+                            bottom: verticalPadding + scaleFor(100),
+                          ),
+                          itemCount: circlesToJoin.length,
+                          itemBuilder: (context, index) {
+                            final circle = circlesToJoin[index];
+                            final isPending = state.joinRequests.any(
+                              (r) =>
+                                  r.circleId == circle.id &&
+                                  r.status.toLowerCase().startsWith('pending'),
+                            );
+
+                            return Container(
+                              margin: EdgeInsets.symmetric(
+                                horizontal: horizontalPadding,
+                                vertical: scaleFor(6),
+                              ),
+                              padding: EdgeInsets.all(scaleFor(16)),
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(16),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: Colors.black.withValues(alpha: 0.04),
+                                    blurRadius: 10,
+                                    offset: const Offset(0, 2),
+                                  ),
+                                ],
+                              ),
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.center,
+                                children: [
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          circle.name,
+                                          style: AppTypography.title.bold.copyWith(
+                                            color: AppColor.textHeading,
+                                            fontSize: scaleFor(15),
+                                          ),
+                                          maxLines: 3,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                        const SizedBox(height: 6),
+                                        Wrap(
+                                          spacing: scaleFor(6),
+                                          runSpacing: scaleFor(6),
+                                          children: [
+                                            if (circle.ranking.isNotEmpty)
+                                              Container(
+                                                padding: EdgeInsets.symmetric(
+                                                  horizontal: scaleFor(8),
+                                                  vertical: scaleFor(3),
+                                                ),
+                                                decoration: BoxDecoration(
+                                                  color: AppColor.warningLight,
+                                                  borderRadius: BorderRadius.circular(scaleFor(6)),
+                                                ),
+                                                child: Text(
+                                                  circle.ranking,
+                                                  style: TextStyle(
+                                                    color: AppColor.warning,
+                                                    fontSize: scaleFor(10),
+                                                    fontWeight: FontWeight.w600,
+                                                  ),
+                                                ),
+                                              ),
+                                            if (circle.founderName.isNotEmpty)
+                                              Container(
+                                                padding: EdgeInsets.symmetric(
+                                                  horizontal: scaleFor(8),
+                                                  vertical: scaleFor(3),
+                                                ),
+                                                decoration: BoxDecoration(
+                                                  color: AppColor.backgroundLight,
+                                                  borderRadius: BorderRadius.circular(scaleFor(6)),
+                                                  border: Border.all(
+                                                    color: AppColor.borderLight,
+                                                    width: 0.5,
+                                                  ),
+                                                ),
+                                                child: Text(
+                                                  'Founder: ${circle.founderName}',
+                                                  style: TextStyle(
+                                                    color: AppColor.textSecondary,
+                                                    fontSize: scaleFor(10),
+                                                    fontWeight: FontWeight.w600,
+                                                  ),
+                                                ),
+                                              )
+                                            else
+                                              Container(
+                                                padding: EdgeInsets.symmetric(
+                                                  horizontal: scaleFor(8),
+                                                  vertical: scaleFor(3),
+                                                ),
+                                                decoration: BoxDecoration(
+                                                  color: AppColor.backgroundLight,
+                                                  borderRadius: BorderRadius.circular(scaleFor(6)),
+                                                  border: Border.all(
+                                                    color: AppColor.borderLight,
+                                                    width: 0.5,
+                                                  ),
+                                                ),
+                                                child: Text(
+                                                  'Unity Circle',
+                                                  style: TextStyle(
+                                                    color: AppColor.textSecondary,
+                                                    fontSize: scaleFor(10),
+                                                    fontWeight: FontWeight.w600,
+                                                  ),
+                                                ),
+                                              ),
+                                            if (circle.type.isNotEmpty)
+                                              Container(
+                                                padding: EdgeInsets.symmetric(
+                                                  horizontal: scaleFor(8),
+                                                  vertical: scaleFor(3),
+                                                ),
+                                                decoration: BoxDecoration(
+                                                  color: AppColor.primaryUltraLight,
+                                                  borderRadius: BorderRadius.circular(scaleFor(6)),
+                                                ),
+                                                child: Text(
+                                                  circle.type[0].toUpperCase() + circle.type.substring(1).toLowerCase(),
+                                                  style: TextStyle(
+                                                    color: AppColor.primary,
+                                                    fontSize: scaleFor(10),
+                                                    fontWeight: FontWeight.w600,
+                                                  ),
+                                                ),
+                                              ),
+                                          ],
+                                        ),
+                                        if (circle.tagline.isNotEmpty) ...[
+                                          SizedBox(height: scaleFor(6)),
+                                          Text(
+                                            circle.tagline,
+                                            style: AppTypography.bodySmall.copyWith(
+                                              color: AppColor.textSecondary,
+                                              fontSize: scaleFor(12),
+                                            ),
+                                            maxLines: 2,
+                                            overflow: TextOverflow.ellipsis,
+                                          ),
+                                        ],
+                                      ],
+                                    ),
+                                  ),
+                                  SizedBox(width: scaleFor(12)),
+                                  if (isPending)
+                                    Container(
+                                      padding: EdgeInsets.symmetric(
+                                        horizontal: scaleFor(12),
+                                        vertical: scaleFor(6),
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: AppColor.warning.withValues(alpha: 0.1),
+                                        borderRadius: BorderRadius.circular(20),
+                                      ),
+                                      child: Text(
+                                        'Pending',
+                                        style: AppTypography.labelSmall.copyWith(
+                                          color: AppColor.warning,
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
+                                    )
+                                  else
+                                    ElevatedButton(
+                                      onPressed: () => _triggerJoinFlow(context, circle),
+                                      style: ElevatedButton.styleFrom(
+                                        backgroundColor: AppColor.primary,
+                                        foregroundColor: Colors.white,
+                                        elevation: 0,
+                                        padding: EdgeInsets.symmetric(
+                                          horizontal: scaleFor(16),
+                                          vertical: scaleFor(8),
+                                        ),
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius: BorderRadius.circular(12),
+                                        ),
+                                      ),
+                                      child: Text(
+                                        'Join',
+                                        style: AppTypography.button.copyWith(
+                                          fontSize: scaleFor(12),
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            );
+                          },
+                        ),
+                ),
+              ),
+            ],
           );
         } else if (state is CirclesError) {
           return Center(child: Text(state.message));
@@ -552,12 +702,56 @@ class _CirclesScreenState extends State<CirclesScreen>
     if (result == true) {
       if (context.mounted) {
         context.read<CirclesBloc>().add(const FetchCirclesDataEvent(silent: true));
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Circle join request submitted successfully.'),
-          ),
-        );
+        AppSnackBar.showSuccess(context, 'Circle join request submitted successfully.');
       }
     }
+  }
+
+  Widget _buildJoinSubTab(int index, String label, double Function(double) scaleFor) {
+    final isSelected = _selectedJoinSubTab == index;
+    return Expanded(
+      child: GestureDetector(
+        onTap: () {
+          setState(() {
+            _selectedJoinSubTab = index;
+          });
+        },
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          curve: Curves.easeInOut,
+          decoration: BoxDecoration(
+            color: isSelected ? Colors.white : Colors.transparent,
+            borderRadius: BorderRadius.circular(8),
+            border: isSelected
+                ? Border.all(
+                    color: AppColor.borderLight,
+                    width: 0.5,
+                  )
+                : null,
+            boxShadow: isSelected
+                ? [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.06),
+                      blurRadius: 6,
+                      offset: const Offset(0, 2),
+                    ),
+                  ]
+                : [],
+          ),
+          child: Center(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: isSelected ? AppColor.primary : AppColor.textSecondary,
+                fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
+                fontSize: scaleFor(12),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }

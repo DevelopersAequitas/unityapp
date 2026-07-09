@@ -86,6 +86,8 @@ class ProfileEntity {
   final ProfileSocialLinks? socialLinks;
   final String? profilePhotoId;
   final String? coverPhotoId;
+  final String? introVideoId;
+  final String? introVideoUrl;
   final String? membershipStatus;
   final DateTime? membershipStartsAt;
   final DateTime? membershipEndsAt;
@@ -175,6 +177,8 @@ class ProfileEntity {
     this.socialLinks,
     this.profilePhotoId,
     this.coverPhotoId,
+    this.introVideoId,
+    this.introVideoUrl,
     this.membershipStatus,
     this.membershipStartsAt,
     this.membershipEndsAt,

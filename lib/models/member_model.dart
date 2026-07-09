@@ -73,7 +73,8 @@ class MemberListItem {
     }
 
     // Handle display_name with fallback to first_name + last_name
-    String displayName = json['display_name']?.toString() ?? json['name']?.toString() ?? '';
+    String displayName =
+        json['display_name']?.toString() ?? json['name']?.toString() ?? '';
     if (displayName.isEmpty) {
       final firstName = json['first_name']?.toString() ?? '';
       final lastName = json['last_name']?.toString() ?? '';
@@ -92,10 +93,12 @@ class MemberListItem {
           json['company']?.toString() ??
           json['business_name']?.toString(),
     );
-    
+
     String formattedCityName = StringUtils.capitalizeEachWord(cityName ?? '');
-    String formattedCountryName = StringUtils.capitalizeEachWord(countryName ?? '');
-    
+    String formattedCountryName = StringUtils.capitalizeEachWord(
+      countryName ?? '',
+    );
+
     if (formattedCountryName.isNotEmpty) {
       if (formattedCityName.isNotEmpty) {
         formattedCityName = '$formattedCityName, $formattedCountryName';
@@ -113,7 +116,8 @@ class MemberListItem {
         json['photo_url']?.toString();
 
     int? lifeImpactedCount;
-    final lifeImpactValue = json['life_impacted_count'] ?? json['total_life_impact'];
+    final lifeImpactValue =
+        json['life_impacted_count'] ?? json['total_life_impact'];
     if (lifeImpactValue != null) {
       if (lifeImpactValue is num) {
         lifeImpactedCount = lifeImpactValue.toInt();
@@ -137,11 +141,14 @@ class MemberListItem {
               json['profile_match'] as Map<String, dynamic>,
             )
           : null,
-      designation: json['designation']?.toString() ?? json['professional_summary']?.toString(),
-      category: json['category']?.toString() ?? 
-               json['business_type']?.toString() ?? 
-               json['business_sub_category']?.toString() ??
-               json['industry']?.toString(),
+      designation:
+          json['designation']?.toString() ??
+          json['professional_summary']?.toString(),
+      category:
+          json['category']?.toString() ??
+          json['business_type']?.toString() ??
+          json['business_sub_category']?.toString() ??
+          json['industry']?.toString(),
       lifeImpactedCount: lifeImpactedCount,
     );
   }
@@ -192,7 +199,7 @@ class MemberDetail {
   final ProfileMatchModel? profileMatch;
   final String? contactVisibility;
   final int creativesCount;
-  
+
   // New fields
   final String? state;
   final String? country;
@@ -304,20 +311,22 @@ class MemberDetail {
     List<String> parseList(dynamic raw) {
       if (raw == null) return const [];
       final List<String> result = [];
-      
+
       if (raw is List) {
         for (final item in raw) {
           if (item != null) {
             // Split by comma in case items are grouped in a single string within the list
             final parts = item.toString().split(',');
-            result.addAll(parts.map((e) => e.trim()).where((s) => s.isNotEmpty));
+            result.addAll(
+              parts.map((e) => e.trim()).where((s) => s.isNotEmpty),
+            );
           }
         }
       } else if (raw is String && raw.isNotEmpty) {
         final parts = raw.split(',');
         result.addAll(parts.map((e) => e.trim()).where((s) => s.isNotEmpty));
       }
-      
+
       // Remove duplicates and maintain clean list
       return result.toSet().toList();
     }
@@ -392,16 +401,17 @@ class MemberDetail {
       skills: parseList(json['skills']),
       interests: parseList(json['interests']),
       connectionsCount:
-          json['connection_count'] as int? ?? json['connections_count'] as int? ?? json['connections'] as int? ?? 0,
+          json['connection_count'] as int? ??
+          json['connections_count'] as int? ??
+          json['connections'] as int? ??
+          0,
       followersCount:
           json['followers_count'] as int? ??
           json['followers'] as int? ??
           json['follower_count'] as int? ??
           0,
       followingCount:
-          json['following_count'] as int? ??
-          json['following'] as int? ??
-          0,
+          json['following_count'] as int? ?? json['following'] as int? ?? 0,
       meetingsDoneCount:
           json['meetings_done_count'] as int? ??
           json['meeting_count'] as int? ??
@@ -448,13 +458,17 @@ class MemberDetail {
       connectionStatus:
           json['connection_status']?.toString() ??
           json['connectionStatus']?.toString(),
-      state: json['state'] is Map ? json['state']['name']?.toString() : json['state']?.toString(),
-      country: json['country'] is Map ? json['country']['name']?.toString() : json['country']?.toString(),
+      state: json['state'] is Map
+          ? json['state']['name']?.toString()
+          : json['state']?.toString(),
+      country: json['country'] is Map
+          ? json['country']['name']?.toString()
+          : json['country']?.toString(),
       preferredLanguage: json['preferred_language']?.toString(),
       businessSubCategory: json['business_sub_category']?.toString(),
       companyType: json['company_type']?.toString(),
-      yearOfEstablishment: json['year_of_establishment'] is int 
-          ? json['year_of_establishment'] 
+      yearOfEstablishment: json['year_of_establishment'] is int
+          ? json['year_of_establishment']
           : int.tryParse(json['year_of_establishment']?.toString() ?? ''),
       annualRevenueRange: json['annual_revenue_range']?.toString(),
       numberOfEmployees: json['number_of_employees']?.toString(),
@@ -470,23 +484,32 @@ class MemberDetail {
       businessState: json['business_state']?.toString(),
       businessPincode: json['business_pincode']?.toString(),
       businessCountry: json['business_country']?.toString(),
-      googleMapsLatitude: json['google_maps_latitude'] is num 
-          ? (json['google_maps_latitude'] as num).toDouble() 
+      googleMapsLatitude: json['google_maps_latitude'] is num
+          ? (json['google_maps_latitude'] as num).toDouble()
           : double.tryParse(json['google_maps_latitude']?.toString() ?? ''),
-      googleMapsLongitude: json['google_maps_longitude'] is num 
-          ? (json['google_maps_longitude'] as num).toDouble() 
+      googleMapsLongitude: json['google_maps_longitude'] is num
+          ? (json['google_maps_longitude'] as num).toDouble()
           : double.tryParse(json['google_maps_longitude']?.toString() ?? ''),
-      industriesOfInterest: parseList(json['industries_of_interest'] ?? json['interested_industries']),
-      collaborationGoals: parseList(json['collaboration_goals'] ?? json['collaboration_preferences']),
+      industriesOfInterest: parseList(
+        json['industries_of_interest'] ?? json['interested_industries'],
+      ),
+      collaborationGoals: parseList(
+        json['collaboration_goals'] ?? json['collaboration_preferences'],
+      ),
       preferredMeetingFormat: json['preferred_meeting_format']?.toString(),
-      willingToMentor: json['willing_to_mentor'] == 1 || json['willing_to_mentor'] == true,
-      openToCrossCityCollaboration: json['open_to_cross_city_collaboration'] == 1 || json['open_to_cross_city_collaboration'] == true,
-      openToSpeakingAtEvents: json['open_to_speaking_at_events'] == 1 || json['open_to_speaking_at_events'] == true,
+      willingToMentor:
+          json['willing_to_mentor'] == 1 || json['willing_to_mentor'] == true,
+      openToCrossCityCollaboration:
+          json['open_to_cross_city_collaboration'] == 1 ||
+          json['open_to_cross_city_collaboration'] == true,
+      openToSpeakingAtEvents:
+          json['open_to_speaking_at_events'] == 1 ||
+          json['open_to_speaking_at_events'] == true,
       media: (json['media'] is List)
           ? (json['media'] as List)
-              .whereType<Map<String, dynamic>>()
-              .map((e) => ProfileMediaEntity.fromJson(e))
-              .toList()
+                .whereType<Map<String, dynamic>>()
+                .map((e) => ProfileMediaEntity.fromJson(e))
+                .toList()
           : const [],
       profileMatch: json['profile_match'] != null
           ? ProfileMatchModel.fromJson(

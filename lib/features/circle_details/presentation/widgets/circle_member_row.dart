@@ -45,7 +45,9 @@ class CircleMembersAvatarRow extends StatelessWidget {
               width: 1.5,
             ),
           ),
-          child: ListView.separated(
+          child: Material(
+            color: Colors.transparent,
+            child: ListView.separated(
             shrinkWrap: true,
             padding: EdgeInsets.zero,
             physics: const NeverScrollableScrollPhysics(),
@@ -240,6 +242,7 @@ class CircleMembersAvatarRow extends StatelessWidget {
                 ),
               );
             },
+          ),
           ),
         ),
       ),

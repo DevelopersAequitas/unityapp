@@ -25,6 +25,7 @@ class UpdateProfileUseCase {
     String? website,
     String? profilePhotoId,
     String? coverPhotoId,
+    String? introVideoId,
     
     // New fields
     String? businessType,
@@ -85,6 +86,7 @@ class UpdateProfileUseCase {
       website: website,
       profilePhotoId: profilePhotoId,
       coverPhotoId: coverPhotoId,
+      introVideoId: introVideoId,
       businessType: businessType,
       state: state,
       country: country,

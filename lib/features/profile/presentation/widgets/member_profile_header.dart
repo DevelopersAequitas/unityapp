@@ -252,6 +252,16 @@ class MemberProfileHeader extends StatelessWidget {
                               member.followersCount,
                               scaleFor,
                             ),
+                            _buildStatItem(
+                              'Lives Impact',
+                              member.lifeImpactedCount,
+                              scaleFor,
+                            ),
+                            _buildStatItem(
+                              'Coins',
+                              member.coinsBalance,
+                              scaleFor,
+                            ),
                           ],
                         ),
                       ),

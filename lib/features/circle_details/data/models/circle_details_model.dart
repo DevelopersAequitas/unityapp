@@ -103,10 +103,15 @@ class CircleDetailsModel extends CircleDetailsEntity {
               .toString(),
       description: (json['description'] ?? json['details'] ?? '').toString(),
       isJoined: json['is_member'] == true ||
-          (json['member_status']?.toString().toLowerCase() == 'approved') ||
-          (json['memberStatus']?.toString().toLowerCase() == 'approved') ||
+          json['is_member']?.toString() == 'true' ||
+          json['is_member']?.toString() == '1' ||
           json['is_joined'] == true ||
-          json['isJoined'] == true,
+          json['is_joined']?.toString() == 'true' ||
+          json['is_joined']?.toString() == '1' ||
+          json['isJoined'] == true ||
+          json['isJoined']?.toString() == 'true' ||
+          json['isJoined']?.toString() == '1' ||
+          (json['member_status']?.toString().toLowerCase() == 'approved'),
       type: (json['type'] ?? '').toString(),
       country: (json['country'] ?? '').toString(),
       industryTag: industryTags.isNotEmpty

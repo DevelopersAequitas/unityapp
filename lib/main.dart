@@ -4,6 +4,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/services.dart';
 
+import 'package:unity/core/constants/app_environment.dart';
 import 'package:unity/services/deep_link_service.dart';
 import 'package:unity/services/crashlytics_service.dart';
 import 'package:unity/services/firebase_analytics_service.dart';
@@ -42,6 +43,24 @@ Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   http_overrides.initHttpOverrides();
+
+  // Initialize flavor based on logged-in email
+  try {
+    final authStorage = AuthStorage();
+    if (await authStorage.isLoggedIn()) {
+      final email = await authStorage.getUserEmail();
+      if (email != null && AppEnvironment.devEmails.contains(email.trim().toLowerCase())) {
+        AppEnvironment.flavor = Flavor.dev;
+      } else {
+        AppEnvironment.flavor = Flavor.prod;
+      }
+    } else {
+      AppEnvironment.flavor = Flavor.prod;
+    }
+  } catch (e) {
+    debugPrint('Failed to load flavor configuration: $e');
+    AppEnvironment.flavor = Flavor.prod;
+  }
 
   // Initialize Firebase FIRST - required before registering background handler
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);

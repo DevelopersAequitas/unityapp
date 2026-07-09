@@ -240,6 +240,10 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
       membershipStatus: profileData['membership_status']?.toString() ?? 'visitor',
       membershipStartsAt: membershipDateFromProfileMap(profileData, isEnd: false),
       membershipEndsAt: membershipDateFromProfileMap(profileData, isEnd: true),
+      profilePhotoId: profileData['profile_photo_id']?.toString(),
+      coverPhotoId: profileData['cover_photo_id']?.toString(),
+      introVideoId: profileData['intro_video_id']?.toString(),
+      introVideoUrl: profileData['intro_video_url']?.toString(),
     );
   }
 
