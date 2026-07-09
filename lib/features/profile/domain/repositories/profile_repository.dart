@@ -35,6 +35,7 @@ abstract class ProfileRepository {
     String? website,
     String? profilePhotoId,
     String? coverPhotoId,
+    String? introVideoId,
     
     // New fields
     String? businessType,

@@ -45,6 +45,7 @@ abstract class ProfileRemoteDataSource {
     String? website,
     String? profilePhotoId,
     String? coverPhotoId,
+    String? introVideoId,
 
     // New fields
     String? businessType,
@@ -438,6 +439,7 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
     String? website,
     String? profilePhotoId,
     String? coverPhotoId,
+    String? introVideoId,
     String? businessType,
     String? state,
     String? country,
@@ -496,6 +498,7 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
       website: website,
       profilePhotoId: profilePhotoId,
       coverPhotoId: coverPhotoId,
+      introVideoId: introVideoId,
       businessType: businessType,
       state: state,
       country: country,

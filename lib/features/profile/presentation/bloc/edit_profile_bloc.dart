@@ -33,6 +33,7 @@ class SubmitProfileEvent extends EditProfileEvent {
   final String? website;
   final String? profilePhotoId;
   final String? coverPhotoId;
+  final String? introVideoId;
 
   // New fields
   final String? businessType;
@@ -93,6 +94,7 @@ class SubmitProfileEvent extends EditProfileEvent {
     this.website,
     this.profilePhotoId,
     this.coverPhotoId,
+    this.introVideoId,
     this.businessType,
     this.state,
     this.country,
@@ -172,6 +174,14 @@ class DownloadAndUploadImageEvent extends EditProfileEvent {
   List<Object?> get props => [url, isProfilePhoto];
 }
 
+class UploadVideoEvent extends EditProfileEvent {
+  final File file;
+  const UploadVideoEvent({required this.file});
+
+  @override
+  List<Object?> get props => [file];
+}
+
 // States
 abstract class EditProfileState extends Equatable {
   const EditProfileState();
@@ -220,6 +230,24 @@ class ImageUploadError extends EditProfileState {
   List<Object?> get props => [message, isProfilePhoto];
 }
 
+class VideoUploading extends EditProfileState {
+  const VideoUploading();
+}
+
+class VideoUploadSuccess extends EditProfileState {
+  final String fileId;
+  const VideoUploadSuccess({required this.fileId});
+  @override
+  List<Object?> get props => [fileId];
+}
+
+class VideoUploadError extends EditProfileState {
+  final String message;
+  const VideoUploadError({required this.message});
+  @override
+  List<Object?> get props => [message];
+}
+
 // Bloc
 class EditProfileBloc extends Bloc<EditProfileEvent, EditProfileState> {
   final UpdateProfileUseCase updateProfileUseCase;
@@ -234,6 +262,7 @@ class EditProfileBloc extends Bloc<EditProfileEvent, EditProfileState> {
     on<SubmitProfileEvent>(_onSubmitProfile);
     on<UploadImageEvent>(_onUploadImage);
     on<DownloadAndUploadImageEvent>(_onDownloadAndUploadImage);
+    on<UploadVideoEvent>(_onUploadVideo);
   }
 
   Future<void> _onSubmitProfile(
@@ -261,6 +290,7 @@ class EditProfileBloc extends Bloc<EditProfileEvent, EditProfileState> {
         website: event.website,
         profilePhotoId: _sanitizeId(event.profilePhotoId),
         coverPhotoId: _sanitizeId(event.coverPhotoId),
+        introVideoId: _sanitizeId(event.introVideoId),
         businessType: event.businessType,
         state: event.state,
         country: event.country,
@@ -342,6 +372,19 @@ class EditProfileBloc extends Bloc<EditProfileEvent, EditProfileState> {
       emit(ImageUploadSuccess(fileId: fileId, isProfilePhoto: event.isProfilePhoto));
     } catch (e) {
       emit(ImageUploadError(message: e.toString(), isProfilePhoto: event.isProfilePhoto));
+    }
+  }
+
+  Future<void> _onUploadVideo(
+    UploadVideoEvent event,
+    Emitter<EditProfileState> emit,
+  ) async {
+    emit(const VideoUploading());
+    try {
+      final fileId = await uploadProfileFileUseCase(event.file);
+      emit(VideoUploadSuccess(fileId: fileId));
+    } catch (e) {
+      emit(VideoUploadError(message: e.toString()));
     }
   }
 

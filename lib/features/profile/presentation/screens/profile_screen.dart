@@ -499,6 +499,8 @@ class _ProfileScreenState extends State<ProfileScreen>
               connections: state.totalConnections,
               followers: state.totalFollowers,
               badges: profile.badges,
+              coinsBalance: profile.coinsBalance,
+              lifeImpactedCount: profile.lifeImpactedCount,
               referrals:
                   state.activitySummary?.activities
                       .firstWhere(

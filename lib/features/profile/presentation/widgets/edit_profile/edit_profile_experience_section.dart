@@ -27,11 +27,17 @@ class EditProfileExperienceSection extends StatelessWidget {
       children: [
         Row(
           children: [
-            Icon(Iconsax.briefcase, color: AppColor.buttonbackgroundcolor, size: 22.0),
+            Icon(
+              Iconsax.briefcase,
+              color: AppColor.buttonbackgroundcolor,
+              size: 22.0,
+            ),
             SizedBox(width: 8.0),
             Text(
               'Professional Experience',
-              style: AppTypography.titleSmall.medium.withColor(AppColor.headingtext),
+              style: AppTypography.titleSmall.medium.withColor(
+                AppColor.headingtext,
+              ),
             ),
           ],
         ),
@@ -55,26 +61,47 @@ class EditProfileExperienceSection extends StatelessWidget {
                 children: [
                   Text(
                     'Date of Birth',
-                    style: AppTypography.inputLabel.withColor(Colors.grey.shade700),
+                    style: AppTypography.inputLabel.withColor(
+                      Colors.grey.shade700,
+                    ),
                   ),
                   const SizedBox(height: 8),
                   InkWell(
                     onTap: onSelectDate,
                     child: Container(
                       height: 52, // Match CustomTextField height roughly
-                      padding: EdgeInsets.symmetric(horizontal: 16),
+                      padding: EdgeInsets.symmetric(horizontal: 6.0),
                       decoration: BoxDecoration(
-                        border: Border.all(color: Colors.grey.shade300, width: 1.5),
+                        border: Border.all(
+                          color: Colors.grey.shade300,
+                          width: 1.5,
+                        ),
                         borderRadius: BorderRadius.circular(10),
                         color: Colors.white,
                       ),
                       child: Row(
                         children: [
-                          Icon(Iconsax.calendar_1, color: Colors.grey.shade600, size: 20),
-                          SizedBox(width: 12),
-                          Text(
-                            selectedDate != null ? DateFormat('dd MMM yyyy').format(selectedDate!) : 'Select Date',
-                            style: AppTypography.body.withColor(selectedDate != null ? Colors.black87 : Colors.grey.shade400),
+                          Icon(
+                            Iconsax.calendar_1,
+                            color: Colors.grey.shade600,
+                            size: 18,
+                          ),
+                          SizedBox(width: 4),
+                          Expanded(
+                            child: Text(
+                              selectedDate != null
+                                  ? DateFormat(
+                                      'dd MMM yyyy',
+                                    ).format(selectedDate!)
+                                  : 'Select Date',
+                              style: AppTypography.body.withColor(
+                                selectedDate != null
+                                    ? Colors.black87
+                                    : Colors.grey.shade400,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
                           ),
                         ],
                       ),
@@ -97,4 +124,3 @@ class EditProfileExperienceSection extends StatelessWidget {
     );
   }
 }
-
