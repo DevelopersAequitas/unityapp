@@ -629,23 +629,8 @@ class CircleService {
       // from city + type or fall back to description.
       String tagline = (json['tagline'] ?? json['subtitle'] ?? '').toString();
 
-      final dynamic cityJson = json['city'];
-      final String cityName = cityJson is Map<String, dynamic>
-          ? (cityJson['name'] ?? '').toString()
-          : '';
-      final String type = (json['type'] ?? '').toString();
       final String description = (json['description'] ?? json['details'] ?? '')
           .toString();
-
-      if (tagline.isEmpty) {
-        final List<String> parts = [];
-        if (cityName.isNotEmpty) parts.add(cityName);
-        if (type.isNotEmpty) {
-          final t = type[0].toUpperCase() + type.substring(1);
-          parts.add(t);
-        }
-        tagline = parts.join(' • ');
-      }
 
       if (tagline.isEmpty) {
         tagline = description;
@@ -669,6 +654,14 @@ class CircleService {
 
       final bool isJoined =
           json['is_member'] == true ||
+          json['is_member']?.toString() == 'true' ||
+          json['is_member']?.toString() == '1' ||
+          json['is_joined'] == true ||
+          json['is_joined']?.toString() == 'true' ||
+          json['is_joined']?.toString() == '1' ||
+          json['isJoined'] == true ||
+          json['isJoined']?.toString() == 'true' ||
+          json['isJoined']?.toString() == '1' ||
           (json['member_status']?.toString().toLowerCase() == 'approved');
 
       final dynamic founderJson = json['founder'];

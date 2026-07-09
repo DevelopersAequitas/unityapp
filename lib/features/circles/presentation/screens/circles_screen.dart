@@ -193,7 +193,7 @@ class _CirclesScreenState extends State<CirclesScreen>
                         color: Color(0xFF1E293B),
                       ),
                       decoration: const InputDecoration(
-                        hintText: 'Search circles by name or city...',
+                        hintText: 'Search circles...',
                         border: InputBorder.none,
                         isDense: true,
                         contentPadding: EdgeInsets.symmetric(vertical: 8),
@@ -311,6 +311,7 @@ class _CirclesScreenState extends State<CirclesScreen>
         );
         final isJoinedEffective =
             circle.isJoined ||
+            state.myCircles.any((c) => c.id == circle.id) ||
             state.joinRequests.any((r) {
               if (r.circleId != circle.id) return false;
               final p = r.paymentStatus.toLowerCase();
@@ -373,11 +374,14 @@ class _CirclesScreenState extends State<CirclesScreen>
           final query = _searchController.text.trim().toLowerCase();
           final List<CircleEntity> circlesToJoin = state.allCircles.where((circle) {
             // 1. Filter out already joined circles
-            final isJoinedEffective = circle.isJoined || state.joinRequests.any((r) {
-              if (r.circleId != circle.id) return false;
-              final p = r.paymentStatus.toLowerCase();
-              return p == 'paid' || p == 'success' || p == 'completed';
-            });
+            final isJoinedEffective =
+                circle.isJoined ||
+                state.myCircles.any((c) => c.id == circle.id) ||
+                state.joinRequests.any((r) {
+                  if (r.circleId != circle.id) return false;
+                  final p = r.paymentStatus.toLowerCase();
+                  return p == 'paid' || p == 'success' || p == 'completed';
+                });
             if (isJoinedEffective) return false;
 
             // 2. Filter by search query
@@ -451,14 +455,107 @@ class _CirclesScreenState extends State<CirclesScreen>
                               maxLines: 3,
                               overflow: TextOverflow.ellipsis,
                             ),
-                            if (circle.cityName.isNotEmpty || circle.tagline.isNotEmpty) ...[
-                              SizedBox(height: scaleFor(4)),
+                            const SizedBox(height: 6),
+                            Wrap(
+                              spacing: scaleFor(6),
+                              runSpacing: scaleFor(6),
+                              children: [
+                                if (circle.ranking.isNotEmpty)
+                                  Container(
+                                    padding: EdgeInsets.symmetric(
+                                      horizontal: scaleFor(8),
+                                      vertical: scaleFor(3),
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: AppColor.warningLight,
+                                      borderRadius: BorderRadius.circular(scaleFor(6)),
+                                    ),
+                                    child: Text(
+                                      circle.ranking,
+                                      style: TextStyle(
+                                        color: AppColor.warning,
+                                        fontSize: scaleFor(10),
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ),
+                                if (circle.founderName.isNotEmpty)
+                                  Container(
+                                    padding: EdgeInsets.symmetric(
+                                      horizontal: scaleFor(8),
+                                      vertical: scaleFor(3),
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: AppColor.backgroundLight,
+                                      borderRadius: BorderRadius.circular(scaleFor(6)),
+                                      border: Border.all(
+                                        color: AppColor.borderLight,
+                                        width: 0.5,
+                                      ),
+                                    ),
+                                    child: Text(
+                                      'Founder: ${circle.founderName}',
+                                      style: TextStyle(
+                                        color: AppColor.textSecondary,
+                                        fontSize: scaleFor(10),
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  )
+                                else
+                                  Container(
+                                    padding: EdgeInsets.symmetric(
+                                      horizontal: scaleFor(8),
+                                      vertical: scaleFor(3),
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: AppColor.backgroundLight,
+                                      borderRadius: BorderRadius.circular(scaleFor(6)),
+                                      border: Border.all(
+                                        color: AppColor.borderLight,
+                                        width: 0.5,
+                                      ),
+                                    ),
+                                    child: Text(
+                                      'Unity Circle',
+                                      style: TextStyle(
+                                        color: AppColor.textSecondary,
+                                        fontSize: scaleFor(10),
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ),
+                                if (circle.type.isNotEmpty)
+                                  Container(
+                                    padding: EdgeInsets.symmetric(
+                                      horizontal: scaleFor(8),
+                                      vertical: scaleFor(3),
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: AppColor.primaryUltraLight,
+                                      borderRadius: BorderRadius.circular(scaleFor(6)),
+                                    ),
+                                    child: Text(
+                                      circle.type[0].toUpperCase() + circle.type.substring(1).toLowerCase(),
+                                      style: TextStyle(
+                                        color: AppColor.primary,
+                                        fontSize: scaleFor(10),
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                            if (circle.tagline.isNotEmpty) ...[
+                              SizedBox(height: scaleFor(6)),
                               Text(
-                                circle.cityName.isNotEmpty ? circle.cityName : circle.tagline,
+                                circle.tagline,
                                 style: AppTypography.bodySmall.copyWith(
                                   color: AppColor.textSecondary,
                                   fontSize: scaleFor(12),
                                 ),
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
                               ),
                             ],
                           ],

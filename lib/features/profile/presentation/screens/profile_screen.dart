@@ -38,16 +38,8 @@ import 'package:unity/widgets/comment_bottom_sheet.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:unity/models/profile_model.dart';
 import 'package:iconsax/iconsax.dart';
-import 'dart:ui' as ui;
-import 'dart:io';
-import 'dart:typed_data';
-import 'package:flutter/rendering.dart';
-import 'package:path_provider/path_provider.dart';
-import 'package:pdf/pdf.dart';
-import 'package:pdf/widgets.dart' as pw;
 import 'package:unity/widgets/profile_share_card.dart';
-import 'package:unity/widgets/profile_modern_share_card.dart';
-import 'package:file_saver/file_saver.dart';
+import 'package:unity/features/profile/presentation/screens/digital_id_card_screen.dart';
 import 'package:unity/widgets/full_screen_image_viewer.dart';
 import 'package:unity/features/subscription/presentation/screens/subscription_screen.dart';
 import 'package:unity/services/access_control_service.dart';
@@ -76,7 +68,6 @@ class _ProfileScreenState extends State<ProfileScreen>
   static const double _kHorizontalPadding = 16.0;
   final GlobalKey _shareKey = GlobalKey();
 
-  int _selectedTemplateIndex = 0; // 0: Professional, 1: Modern
   bool _isDownloading = false;
   bool _isExiting = false;
   bool _isNavigatingAway = false;
@@ -422,29 +413,23 @@ class _ProfileScreenState extends State<ProfileScreen>
                   if (state is ProfileSuccess) {
                     return Stack(
                       children: [
-                        // Hidden share card for image generation
-                        Positioned(
-                          left: -9999, // Off-screen
-                          child: RepaintBoundary(
-                            key: _shareKey,
-                            child: Padding(
-                              padding: const EdgeInsets.all(
-                                40.0,
-                              ), // Prevent shadow cutoff
-                              child: _selectedTemplateIndex == 0
-                                  ? ProfileShareCard(
-                                      profile: state.profile,
-                                      connectionsOverride:
-                                          state.totalConnections,
-                                    )
-                                  : ProfileModernShareCard(
-                                      profile: state.profile,
-                                      connectionsOverride:
-                                          state.totalConnections,
-                                    ),
+                        if (state.isDownloadingImage || _isDownloading)
+                          Positioned(
+                            left: -9999, // Off-screen
+                            child: RepaintBoundary(
+                              key: _shareKey,
+                              child: Padding(
+                                padding: const EdgeInsets.all(
+                                  40.0,
+                                ), // Prevent shadow cutoff
+                                child: ProfileShareCard(
+                                  profile: state.profile,
+                                  connectionsOverride: state.totalConnections,
+                                  isSimplified: true,
+                                ),
+                              ),
                             ),
                           ),
-                        ),
                         _buildProfileContent(context, state),
                         if (state.isDownloadingImage || _isDownloading)
                           Container(
@@ -888,146 +873,68 @@ class _ProfileScreenState extends State<ProfileScreen>
       buttonId: 'share_profile_button',
       screenName: 'ProfileScreen',
     );
-    showDialog(
-      context: context,
-      builder: (dialogContext) {
-        return StatefulBuilder(
-          builder: (context, setDialogState) {
-            return Dialog(
-              backgroundColor: Colors.transparent,
-              insetPadding: const EdgeInsets.symmetric(
-                horizontal: 16,
-                vertical: 24,
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  // Template Selector
-                  Container(
-                    margin: const EdgeInsets.only(bottom: 16),
-                    padding: const EdgeInsets.all(4),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        _buildTemplateTab(
-                          label: 'Professional',
-                          isSelected: _selectedTemplateIndex == 0,
-                          onTap: () {
-                            setState(() => _selectedTemplateIndex = 0);
-                            setDialogState(() {});
-                          },
-                        ),
-                        _buildTemplateTab(
-                          label: 'Modern',
-                          isSelected: _selectedTemplateIndex == 1,
-                          onTap: () {
-                            setState(() => _selectedTemplateIndex = 1);
-                            setDialogState(() {});
-                          },
-                        ),
-                      ],
-                    ),
-                  ),
 
-                  Flexible(
-                    child: SingleChildScrollView(
-                      child: _selectedTemplateIndex == 0
-                          ? ProfileShareCard(
-                              profile: profile,
-                              connectionsOverride: totalConnections,
-                            )
-                          : ProfileModernShareCard(
-                              profile: profile,
-                              connectionsOverride: totalConnections,
-                            ),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                    children: [
-                      ElevatedButton.icon(
-                        onPressed: () {
-                          Navigator.pop(context);
-                          _saveProfilePdfToDevice(profile);
-                        },
-                        icon: const Icon(Iconsax.document_download, size: 20),
-                        label: const Text('Save PDF'),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.white,
-                          foregroundColor: AppColor.buttonbackgroundcolor,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 12,
-                          ),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                        ),
-                      ),
-                      ElevatedButton.icon(
-                        onPressed: () {
-                          Navigator.pop(context);
-                          _shareProfilePdf(profile);
-                        },
-                        icon: const Icon(Iconsax.share, size: 20),
-                        label: const Text('Share'),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColor.buttonbackgroundcolor,
-                          foregroundColor: Colors.white,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 12,
-                          ),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            );
-          },
-        );
-      },
-    );
-  }
+    int p2pMeetings = 0;
+    int businessDeals = 0;
+    int testimonials = 0;
 
-  Widget _buildTemplateTab({
-    required String label,
-    required bool isSelected,
-    required VoidCallback onTap,
-  }) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        decoration: BoxDecoration(
-          color: isSelected ? Colors.white : Colors.transparent,
-          borderRadius: BorderRadius.circular(8),
-          boxShadow: isSelected
-              ? [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.1),
-                    blurRadius: 4,
-                    offset: const Offset(0, 2),
-                  ),
-                ]
-              : null,
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            color: isSelected ? AppColor.buttonbackgroundcolor : Colors.white70,
-            fontWeight: FontWeight.bold,
-            fontSize: 12,
-          ),
+    final state = context.read<ProfileBloc>().state;
+    if (state is ProfileSuccess && state.activitySummary != null) {
+      p2pMeetings = state.activitySummary!.activities
+          .firstWhere(
+            (a) =>
+                a.key.toLowerCase().contains('p2p') ||
+                a.label.toLowerCase().contains('p2p') ||
+                a.key.toLowerCase().contains('meeting') ||
+                a.label.toLowerCase().contains('meeting'),
+            orElse: () => const ActivityItemEntity(
+              key: 'p2p_meetings',
+              label: 'P2P Meetings',
+              count: 0,
+            ),
+          )
+          .count;
+
+      businessDeals = state.activitySummary!.activities
+          .firstWhere(
+            (a) =>
+                a.key.toLowerCase().contains('business') ||
+                a.label.toLowerCase().contains('business') ||
+                a.key.toLowerCase().contains('deal') ||
+                a.label.toLowerCase().contains('deal') ||
+                a.key.toLowerCase().contains('thank') ||
+                a.label.toLowerCase().contains('thank'),
+            orElse: () => const ActivityItemEntity(
+              key: 'business_deals',
+              label: 'Business Deals',
+              count: 0,
+            ),
+          )
+          .count;
+
+      testimonials = state.activitySummary!.activities
+          .firstWhere(
+            (a) =>
+                a.key.toLowerCase().contains('testimonial') ||
+                a.label.toLowerCase().contains('testimonial'),
+            orElse: () => const ActivityItemEntity(
+              key: 'testimonials',
+              label: 'Testimonials',
+              count: 0,
+            ),
+          )
+          .count;
+    }
+
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => DigitalIdCardScreen(
+          profile: profile,
+          connectionsCount: totalConnections,
+          p2pMeetings: p2pMeetings,
+          businessDeals: businessDeals,
+          testimonials: testimonials,
         ),
       ),
     );
@@ -1140,132 +1047,5 @@ class _ProfileScreenState extends State<ProfileScreen>
         },
       ),
     );
-  }
-
-  Future<Uint8List> _generatePdfBytes() async {
-    // Delay to ensure the off-screen widget is rendered
-    await Future.delayed(const Duration(milliseconds: 600));
-
-    final boundary =
-        _shareKey.currentContext?.findRenderObject() as RenderRepaintBoundary?;
-    if (boundary == null) {
-      throw Exception('Could not find share card boundary');
-    }
-
-    // Convert boundary to image with high pixel ratio for quality
-    final image = await boundary.toImage(pixelRatio: 3.5);
-    final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
-    if (byteData == null) {
-      throw Exception('Could not generate image data');
-    }
-
-    final buffer = byteData.buffer.asUint8List();
-
-    // Create a PDF document and add the image to it
-    final pdf = pw.Document();
-    final pdfImage = pw.MemoryImage(buffer);
-
-    // Make the PDF page exactly the size of the high-res image
-    final imageWidth = image.width.toDouble();
-    final imageHeight = image.height.toDouble();
-
-    pdf.addPage(
-      pw.Page(
-        pageFormat: PdfPageFormat(imageWidth, imageHeight),
-        margin: pw.EdgeInsets.zero,
-        build: (pw.Context context) {
-          return pw.Center(child: pw.Image(pdfImage, fit: pw.BoxFit.contain));
-        },
-      ),
-    );
-
-    return await pdf.save();
-  }
-
-  Future<void> _saveProfilePdfToDevice(ProfileEntity profile) async {
-    if (_isDownloading) return;
-
-    setState(() {
-      _isDownloading = true;
-    });
-
-    try {
-      final pdfBytes = await _generatePdfBytes();
-
-      final fileName =
-          'profile_${profile.fullName.replaceAll(' ', '_')}_${DateTime.now().millisecondsSinceEpoch}';
-
-      // Use file_saver to correctly interact with MediaStore/Downloads on Android 10+
-      // saveAs() opens the system file picker so the user can save exactly where they want (e.g. Downloads)
-      await FileSaver.instance.saveAs(
-        name: fileName,
-        bytes: pdfBytes,
-        fileExtension: 'pdf',
-        mimeType: MimeType.pdf,
-      );
-
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('PDF downloaded successfully!'),
-            duration: Duration(seconds: 4),
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
-      }
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error saving PDF: ${e.toString()}')),
-        );
-      }
-    } finally {
-      if (mounted) {
-        setState(() {
-          _isDownloading = false;
-        });
-      }
-    }
-  }
-
-  Future<void> _shareProfilePdf(ProfileEntity profile) async {
-    if (_isDownloading) return;
-
-    setState(() {
-      _isDownloading = true;
-    });
-
-    try {
-      final pdfBytes = await _generatePdfBytes();
-
-      // Get temporary directory for sharing
-      final tempDir = await getTemporaryDirectory();
-      final fileName =
-          'profile_${profile.fullName.replaceAll(' ', '_')}_${DateTime.now().millisecondsSinceEpoch}.pdf';
-      final file = await File('${tempDir.path}/$fileName').create();
-
-      // Write bytes to file
-      await file.writeAsBytes(pdfBytes);
-
-      // Share the file
-      await SharePlus.instance.share(
-        ShareParams(
-          text: 'Connect with ${profile.fullName} on Peers Global Unity!',
-          files: [XFile(file.path)],
-        ),
-      );
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Error: ${e.toString()}')));
-      }
-    } finally {
-      if (mounted) {
-        setState(() {
-          _isDownloading = false;
-        });
-      }
-    }
   }
 }

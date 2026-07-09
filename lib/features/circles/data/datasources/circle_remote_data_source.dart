@@ -56,8 +56,10 @@ class CircleRemoteDataSourceImpl implements CircleRemoteDataSource {
           .whereType<Map<String, dynamic>>()
           .map((json) {
             final Map<String, dynamic> circleJson = (json.containsKey('circle') && json['circle'] is Map<String, dynamic>)
-                ? json['circle'] as Map<String, dynamic>
-                : json;
+                ? Map<String, dynamic>.from(json['circle'] as Map<String, dynamic>)
+                : Map<String, dynamic>.from(json);
+            circleJson['is_member'] = true;
+            circleJson['member_status'] = 'approved';
             if (json.containsKey('role')) {
               circleJson['role'] = json['role'];
             }

@@ -109,10 +109,6 @@ class CircleHeroBackground extends StatelessWidget {
               runSpacing: 8,
               children: [
                 _buildPill(
-                  Icons.location_on_rounded,
-                  circle.cityState.isNotEmpty ? circle.cityState : 'Global',
-                ),
-                _buildPill(
                   Icons.lock_rounded,
                   circle.type.isNotEmpty ? circle.type : 'Private',
                 ),

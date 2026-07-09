@@ -14,10 +14,25 @@ class AuthStorage {
   static const String _tokenKey = 'auth_token';
   static const String _isLoggedInKey = 'is_logged_in';
   static const String _userIdKey = 'user_id';
+  static const String _userEmailKey = 'user_email';
 
   final FlutterSecureStorage _secureStorage = const FlutterSecureStorage(
-    aOptions: AndroidOptions(encryptedSharedPreferences: true), // Fixes Android Keystore random wipe/logout issues
+    aOptions: AndroidOptions(
+      encryptedSharedPreferences: true,
+    ), // Fixes Android Keystore random wipe/logout issues
   );
+
+  /// Saves the user email to SharedPreferences
+  Future<void> saveUserEmail(String email) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_userEmailKey, email.trim().toLowerCase());
+  }
+
+  /// Retrieves the saved user email
+  Future<String?> getUserEmail() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString(_userEmailKey);
+  }
 
   /// Saves the user ID to SharedPreferences
   Future<void> saveUserId(String userId) async {
@@ -98,6 +113,7 @@ class AuthStorage {
     await prefs.remove(_tokenKey);
     await prefs.remove('locally_followed_ids');
     await prefs.setBool(_isLoggedInKey, false);
+    await prefs.remove(_userEmailKey);
   }
 
   /// Checks if user is logged in
