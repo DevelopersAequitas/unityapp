@@ -10,6 +10,7 @@ import 'package:unity/models/member_model.dart';
 import 'package:unity/features/peers/domain/usecases/get_current_user_id_usecase.dart';
 import 'package:unity/features/peers/domain/usecases/get_following_user_ids_usecase.dart';
 import 'package:unity/features/profile/domain/usecases/follow_user_usecase.dart';
+import 'package:unity/features/profile/domain/usecases/unfollow_user_usecase.dart';
 import 'package:unity/services/event_bus_service.dart';
 import 'dart:async';
 
@@ -18,6 +19,7 @@ class PeersBloc extends Bloc<PeersEvent, PeersState> {
   final GetCurrentUserIdUseCase getCurrentUserIdUseCase;
   final GetFollowingUserIdsUseCase getFollowingUserIdsUseCase;
   final FollowUserUseCase followUserUseCase;
+  final UnfollowUserUseCase unfollowUserUseCase;
   StreamSubscription? _eventSubscription;
 
   PeersBloc({
@@ -25,6 +27,7 @@ class PeersBloc extends Bloc<PeersEvent, PeersState> {
     required this.getCurrentUserIdUseCase,
     required this.getFollowingUserIdsUseCase,
     required this.followUserUseCase,
+    required this.unfollowUserUseCase,
   }) : super(PeersInitial()) {
     on<LoadPeersData>(_onLoadPeersData);
     on<LoadMoreDiscoverPeers>(_onLoadMoreDiscoverPeers);
@@ -36,6 +39,7 @@ class PeersBloc extends Bloc<PeersEvent, PeersState> {
     on<UnblockPeerEvent>(_onUnblockPeer);
     on<SyncPeerStatusLocally>(_onSyncPeerStatusLocally);
     on<FollowPeerEvent>(_onFollowPeer);
+    on<UnfollowPeerEvent>(_onUnfollowPeer);
     on<DismissMatchEvent>(_onDismissMatch);
 
     _eventSubscription = EventBusService.instance.eventStream.listen((event) {
@@ -77,29 +81,49 @@ class PeersBloc extends Bloc<PeersEvent, PeersState> {
       }
     }
 
-    if (event.isFollowing == true) {
+    if (event.isFollowing != null) {
       Set<String> updatedFollowedUserIds = Set.from(
         currentState.followedUserIds,
       );
-      updatedFollowedUserIds.add(event.memberId);
-
-      SharedPreferences.getInstance()
-          .then((prefs) {
-            final followedList =
-                prefs.getStringList('locally_followed_ids') ?? [];
-            if (!followedList.contains(event.memberId)) {
-              followedList.add(event.memberId);
-              prefs.setStringList('locally_followed_ids', followedList);
+      if (event.isFollowing == true) {
+        updatedFollowedUserIds.add(event.memberId);
+        SharedPreferences.getInstance()
+            .then((prefs) {
+              final followedList =
+                  prefs.getStringList('locally_followed_ids') ?? [];
+              if (!followedList.contains(event.memberId)) {
+                followedList.add(event.memberId);
+                prefs.setStringList('locally_followed_ids', followedList);
+                debugPrint(
+                  'DEBUG: Saved follow user ID ${event.memberId} to locally_followed_ids from SyncPeerStatusLocally',
+                );
+              }
+            })
+            .catchError((e) {
               debugPrint(
-                'DEBUG: Saved follow user ID ${event.memberId} to locally_followed_ids from SyncPeerStatusLocally',
+                'DEBUG: Error saving followed ID from SyncPeerStatusLocally: $e',
               );
-            }
-          })
-          .catchError((e) {
-            debugPrint(
-              'DEBUG: Error saving followed ID from SyncPeerStatusLocally: $e',
-            );
-          });
+            });
+      } else {
+        updatedFollowedUserIds.remove(event.memberId);
+        SharedPreferences.getInstance()
+            .then((prefs) {
+              final followedList =
+                  prefs.getStringList('locally_followed_ids') ?? [];
+              if (followedList.contains(event.memberId)) {
+                followedList.remove(event.memberId);
+                prefs.setStringList('locally_followed_ids', followedList);
+                debugPrint(
+                  'DEBUG: Removed follow user ID ${event.memberId} from locally_followed_ids from SyncPeerStatusLocally',
+                );
+              }
+            })
+            .catchError((e) {
+              debugPrint(
+                'DEBUG: Error removing followed ID from SyncPeerStatusLocally: $e',
+              );
+            });
+      }
 
       emit(
         currentState.copyWith(
@@ -340,21 +364,49 @@ class PeersBloc extends Bloc<PeersEvent, PeersState> {
       return;
     }
 
-    final filteredResults = currentState.discoverMembers.where((m) {
-      if (currentState.currentUserId != null &&
-          m.id == currentState.currentUserId) {
-        return false;
-      }
-      final name = m.displayName.toLowerCase();
-      final company = (m.companyName ?? '').toLowerCase();
-      final city = (m.city ?? '').toLowerCase();
-      final q = query.toLowerCase();
-      return name.contains(q) || company.contains(q) || city.contains(q);
-    }).toList();
+    emit(currentState.copyWith(isSearching: true));
 
-    emit(
-      currentState.copyWith(isSearching: false, searchResults: filteredResults),
-    );
+    try {
+      final results = await repository.searchPeers(query);
+      final filteredResults = results.where((m) {
+        if (currentState.currentUserId != null &&
+            m.id == currentState.currentUserId) {
+          return false;
+        }
+        final q = query.toLowerCase();
+        
+        if (event.isLocationSearch) {
+          final city = (m.city ?? '').toLowerCase();
+          return city.contains(q) || q.contains(city);
+        } else {
+          final name = m.displayName.toLowerCase();
+          final company = (m.companyName ?? '').toLowerCase();
+          final city = (m.city ?? '').toLowerCase();
+          final designation = (m.designation ?? '').toLowerCase();
+          final category = (m.category ?? '').toLowerCase();
+          return name.contains(q) ||
+              company.contains(q) ||
+              city.contains(q) ||
+              designation.contains(q) ||
+              category.contains(q);
+        }
+      }).toList();
+
+      emit(
+        currentState.copyWith(
+          isSearching: false,
+          searchResults: filteredResults,
+        ),
+      );
+    } catch (e) {
+      debugPrint('Error searching peers in bloc: $e');
+      emit(
+        currentState.copyWith(
+          isSearching: false,
+          errorMessage: e.toString(),
+        ),
+      );
+    }
   }
 
   Future<void> _onAcceptConnectionRequest(
@@ -473,6 +525,48 @@ class PeersBloc extends Bloc<PeersEvent, PeersState> {
         currentState.copyWith(
           followedUserIds: rollbackFollowed,
           errorMessage: 'Failed to follow user: $e',
+        ),
+      );
+    }
+  }
+
+  Future<void> _onUnfollowPeer(
+    UnfollowPeerEvent event,
+    Emitter<PeersState> emit,
+  ) async {
+    debugPrint('DEBUG: UnfollowPeerEvent for userId: ${event.userId}');
+    if (state is! PeersLoaded) {
+      debugPrint('DEBUG: State is not PeersLoaded, ignoring unfollow event');
+      return;
+    }
+    final currentState = state as PeersLoaded;
+
+    if (!currentState.followedUserIds.contains(event.userId)) {
+      debugPrint('DEBUG: User not followed, ignoring unfollow event');
+      return;
+    }
+
+    // Optimistic update
+    debugPrint(
+      'DEBUG: Performing optimistic unfollow update for ${event.userId}',
+    );
+    final updatedFollowed = Set<String>.from(currentState.followedUserIds)
+      ..remove(event.userId);
+    emit(currentState.copyWith(followedUserIds: updatedFollowed));
+
+    try {
+      debugPrint('DEBUG: Calling Unfollow API for ${event.userId}');
+      await unfollowUserUseCase(event.userId);
+      debugPrint('DEBUG: Unfollow API success for ${event.userId}');
+    } catch (e) {
+      debugPrint('DEBUG: Unfollow API FAILED for ${event.userId}: $e');
+      // Rollback on error
+      final rollbackFollowed = Set<String>.from(currentState.followedUserIds)
+        ..add(event.userId);
+      emit(
+        currentState.copyWith(
+          followedUserIds: rollbackFollowed,
+          errorMessage: 'Failed to unfollow user: $e',
         ),
       );
     }

@@ -827,7 +827,6 @@ class ProfileService {
       };
     }
   }
-
   /// Sends a follow request for another user.
   Future<Map<String, dynamic>> followUser(String userId) async {
     debugPrint('DEBUG: ProfileService.followUser called for userId: $userId');
@@ -839,13 +838,21 @@ class ProfileService {
       debugPrint('DEBUG: Follow API Response Status: ${response.statusCode}');
       debugPrint('DEBUG: Follow API Response Body: ${response.body}');
 
-      if (response.statusCode == 200 || response.statusCode == 201) {
-        final data = jsonDecode(response.body);
+      if (response.statusCode >= 200 && response.statusCode < 300) {
+        dynamic data;
+        try {
+          if (response.body.isNotEmpty) {
+            data = jsonDecode(response.body);
+          }
+        } catch (e) {
+          debugPrint('DEBUG: JSON decode exception (non-fatal): $e');
+        }
+        final mapData = (data is Map) ? data : {};
         return {
           'success': true,
           'status': true,
-          'data': data['data'],
-          'message': data['message'] ?? 'Follow request sent successfully',
+          'data': mapData['data'],
+          'message': mapData['message'] ?? 'Follow request sent successfully',
         };
       }
 
@@ -854,6 +861,48 @@ class ProfileService {
       return {'success': false, 'status': false, 'message': errorMsg};
     } catch (e) {
       debugPrint('DEBUG: ProfileService.followUser EXCEPTION: $e');
+      return {
+        'success': false,
+        'status': false,
+        'message': 'Network error. Please check your connection.',
+      };
+    }
+  }
+
+  /// Sends an unfollow request for another user.
+  Future<Map<String, dynamic>> unfollowUser(String userId) async {
+    debugPrint('DEBUG: ProfileService.unfollowUser called for userId: $userId');
+    try {
+      final url = ApiEndpoints.unfollowUser(userId);
+      debugPrint('DEBUG: POST Request to: $url');
+      final response = await _apiService.post(url, requiresAuth: true);
+
+      debugPrint('DEBUG: Unfollow API Response Status: ${response.statusCode}');
+      debugPrint('DEBUG: Unfollow API Response Body: ${response.body}');
+
+      if (response.statusCode >= 200 && response.statusCode < 300) {
+        dynamic data;
+        try {
+          if (response.body.isNotEmpty) {
+            data = jsonDecode(response.body);
+          }
+        } catch (e) {
+          debugPrint('DEBUG: JSON decode exception (non-fatal): $e');
+        }
+        final mapData = (data is Map) ? data : {};
+        return {
+          'success': true,
+          'status': true,
+          'data': mapData['data'],
+          'message': mapData['message'] ?? 'Unfollowed successfully',
+        };
+      }
+
+      final errorMsg = _apiService.extractErrorMessage(response);
+      debugPrint('DEBUG: Unfollow API Error Message: $errorMsg');
+      return {'success': false, 'status': false, 'message': errorMsg};
+    } catch (e) {
+      debugPrint('DEBUG: ProfileService.unfollowUser EXCEPTION: $e');
       return {
         'success': false,
         'status': false,

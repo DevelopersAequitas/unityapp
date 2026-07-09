@@ -92,6 +92,7 @@ abstract class ProfileRemoteDataSource {
   Future<void> updateOnlineStatus(bool isOnline);
   Future<List<Map<String, dynamic>>> getConnectionsOnlineStatus();
   Future<void> followUser(String userId);
+  Future<void> unfollowUser(String userId);
   Future<void> connectUser(String userId);
   Future<void> blockUser(String userId);
   Future<void> unblockUser(String userId);
@@ -580,6 +581,14 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
     final result = await _profileService.followUser(userId);
     if (result['status'] != true && result['success'] != true) {
       throw Exception(result['message'] ?? 'Failed to follow user');
+    }
+  }
+
+  @override
+  Future<void> unfollowUser(String userId) async {
+    final result = await _profileService.unfollowUser(userId);
+    if (result['status'] != true && result['success'] != true) {
+      throw Exception(result['message'] ?? 'Failed to unfollow user');
     }
   }
 

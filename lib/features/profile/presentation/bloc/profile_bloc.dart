@@ -14,6 +14,7 @@ import 'package:unity/features/profile/domain/usecases/generate_referral_code_us
 import 'package:unity/features/profile/domain/usecases/get_cached_profile_usecase.dart';
 import 'package:unity/features/profile/domain/usecases/get_joined_circles_usecase.dart';
 import 'package:unity/features/profile/domain/usecases/follow_user_usecase.dart';
+import 'package:unity/features/profile/domain/usecases/unfollow_user_usecase.dart';
 import 'package:unity/features/profile/domain/usecases/connect_user_usecase.dart';
 import 'package:unity/features/profile/domain/usecases/block_user_usecase.dart';
 import 'package:unity/features/profile/domain/usecases/unblock_user_usecase.dart';
@@ -46,6 +47,7 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
       getJoinedCirclesUseCase: GetJoinedCirclesUseCase(repository: repository),
       getMyFollowersCountUseCase: GetMyFollowersCountUseCase(repository),
       followUserUseCase: FollowUserUseCase(repository),
+      unfollowUserUseCase: UnfollowUserUseCase(repository),
       connectUserUseCase: ConnectUserUseCase(repository),
       blockUserUseCase: BlockUserUseCase(repository),
       unblockUserUseCase: UnblockUserUseCase(repository),
@@ -69,6 +71,7 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
   final GetJoinedCirclesUseCase getJoinedCirclesUseCase;
   final GetMyFollowersCountUseCase getMyFollowersCountUseCase;
   final FollowUserUseCase followUserUseCase;
+  final UnfollowUserUseCase unfollowUserUseCase;
   final ConnectUserUseCase connectUserUseCase;
   final BlockUserUseCase blockUserUseCase;
   final UnblockUserUseCase unblockUserUseCase;
@@ -89,6 +92,7 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
     required this.getJoinedCirclesUseCase,
     required this.getMyFollowersCountUseCase,
     required this.followUserUseCase,
+    required this.unfollowUserUseCase,
     required this.connectUserUseCase,
     required this.blockUserUseCase,
     required this.unblockUserUseCase,
@@ -97,6 +101,7 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
     required this.getFollowersUseCase,
     required this.getActivitySummaryUseCase,
   }) : super(ProfileInitial()) {
+    debugPrint('DEBUG: ProfileBloc constructed: $hashCode');
     on<LoadProfileEvent>(_onLoadProfile);
     on<RefreshMembershipEvent>(_onRefreshMembership);
     on<LoadReferralEvent>(_onLoadReferral);
@@ -146,48 +151,66 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
     Emitter<ProfileState> emit,
   ) async {
     debugPrint(
-      'DEBUG: ProfileBloc ToggleFollowEvent for userId: ${event.userId}',
+      'DEBUG: ProfileBloc(${hashCode}) ToggleFollowEvent for userId: ${event.userId}',
     );
     final currentState = state;
-    final isTargetingCurrentProfile =
-        currentState is ProfileSuccess &&
-        currentState.profile.id == event.userId;
+    if (currentState is! ProfileSuccess) {
+      debugPrint('DEBUG: State is not ProfileSuccess, ignoring toggle follow event');
+      return;
+    }
+    final isTargetingCurrentProfile = currentState.profile.id == event.userId;
 
-    // If already following, do nothing to avoid accidental unfollow (as requested: "only follow things not un follow")
-    if (isTargetingCurrentProfile && currentState.profile.isFollowing) {
-      debugPrint(
-        'DEBUG: Profile already followed, ignoring toggle follow event',
-      );
+    if (!isTargetingCurrentProfile) {
+      debugPrint('DEBUG: Target ID does not match current profile, ignoring toggle follow');
       return;
     }
 
-    // Only proceed with optimistic update if targeting current profile and not already following
-    if (isTargetingCurrentProfile && !currentState.profile.isFollowing) {
-      debugPrint('DEBUG: Performing optimistic follow update in ProfileBloc');
-      final updatedProfile = currentState.profile.copyWith(
-        isFollowing: true,
-        followersCount: currentState.profile.followersCount + 1,
-      );
-      emit(
-        currentState.copyWith(profile: updatedProfile, isActionLoading: true),
-      );
-    }
+    final wasFollowing = currentState.profile.isFollowing;
+
+    // Optimistic update
+    debugPrint('DEBUG: Performing optimistic follow toggle update in ProfileBloc');
+    final updatedProfile = currentState.profile.copyWith(
+      isFollowing: !wasFollowing,
+      followersCount: wasFollowing
+          ? (currentState.profile.followersCount - 1).clamp(0, 999999)
+          : currentState.profile.followersCount + 1,
+    );
+    emit(
+      currentState.copyWith(profile: updatedProfile, isActionLoading: true),
+    );
 
     try {
-      debugPrint(
-        'DEBUG: Calling Follow API from ProfileBloc for ${event.userId}',
-      );
-      await followUserUseCase(event.userId);
-      debugPrint('DEBUG: Follow API success in ProfileBloc');
+      if (wasFollowing) {
+        debugPrint(
+          'DEBUG: Calling Unfollow API from ProfileBloc for ${event.userId}',
+        );
+        await unfollowUserUseCase(event.userId);
+        debugPrint('DEBUG: Unfollow API success in ProfileBloc');
+      } else {
+        debugPrint(
+          'DEBUG: Calling Follow API from ProfileBloc for ${event.userId}',
+        );
+        await followUserUseCase(event.userId);
+        debugPrint('DEBUG: Follow API success in ProfileBloc');
+      }
       final s = state;
-      if (isTargetingCurrentProfile && s is ProfileSuccess) {
+      if (s is ProfileSuccess && s.profile.id == event.userId) {
         emit(s.copyWith(isActionLoading: false));
       }
     } catch (e) {
-      debugPrint('DEBUG: Follow API FAILED in ProfileBloc: $e');
-      final s = state;
-      if (isTargetingCurrentProfile && s is ProfileSuccess) {
-        emit(s.copyWith(isActionLoading: false));
+      debugPrint('DEBUG: Follow/Unfollow API FAILED in ProfileBloc: $e');
+      // Rollback on error
+      final rollbackState = state;
+      if (rollbackState is ProfileSuccess && rollbackState.profile.id == event.userId) {
+        final rolledBackProfile = rollbackState.profile.copyWith(
+          isFollowing: wasFollowing,
+          followersCount: wasFollowing
+              ? rollbackState.profile.followersCount + 1
+              : (rollbackState.profile.followersCount - 1).clamp(0, 999999),
+        );
+        emit(
+          rollbackState.copyWith(profile: rolledBackProfile, isActionLoading: false),
+        );
       }
     }
   }
@@ -302,6 +325,9 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
     LoadProfileEvent event,
     Emitter<ProfileState> emit,
   ) async {
+    debugPrint(
+      'DEBUG: ProfileBloc(${hashCode}) _onLoadProfile. isOwnProfile: ${event.isOwnProfile}, userId: ${event.userId}, initialIsFollowing: ${event.initialIsFollowing}',
+    );
     try {
       // 0. Try to get referral code from persistent storage early
       final prefs = await SharedPreferences.getInstance();
@@ -381,6 +407,11 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
       if (currentState is ProfileSuccess && currentState.profile.id == profile.id) {
         existingCode = currentState.referralCode;
         existingSummary = currentState.activitySummary;
+        profile = profile.copyWith(
+          isFollowing: currentState.profile.isFollowing,
+          followersCount: currentState.profile.followersCount,
+          connectionStatus: currentState.profile.connectionStatus,
+        );
       }
       
       // Use persistent code if no state code

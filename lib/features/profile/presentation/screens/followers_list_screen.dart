@@ -122,7 +122,17 @@ class _FollowersListScreenState extends State<FollowersListScreen> {
                           isFollowing: isFollowing,
                           isConnected: isConnected,
                           onFollowTap: () {
-                            context.read<PeersBloc>().add(FollowPeerEvent(user.id));
+                            if (isFollowing) {
+                              context.read<PeersBloc>().add(UnfollowPeerEvent(user.id));
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(content: Text('Unfollowed')),
+                              );
+                            } else {
+                              context.read<PeersBloc>().add(FollowPeerEvent(user.id));
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(content: Text('Following')),
+                              );
+                            }
                           },
                           onConnectTap: () async {
                             await AccessControlService.refreshFromServerIfPossible();

@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart'; 
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:iconsax/iconsax.dart';
 import 'package:unity/shared_widgets/app_snackbar.dart';
 import 'package:unity/services/access_control_service.dart';
@@ -55,10 +55,7 @@ class GridSectionDefinition {
   final String title;
   final List<GridItemDefinition> items;
 
-  const GridSectionDefinition({
-    required this.title,
-    required this.items,
-  });
+  const GridSectionDefinition({required this.title, required this.items});
 }
 
 class HighlightHelper {
@@ -116,7 +113,7 @@ class HighlightHelper {
           ),
           GridItemDefinition(
             icon: Iconsax.people,
-            title: 'My Referrals',
+            title: 'Reafer A Friend',
             onTap: () => navigate(const MyNetworkScreen()),
           ),
           GridItemDefinition(
@@ -228,53 +225,89 @@ class HighlightHelper {
           GridItemDefinition(
             icon: Iconsax.user_tick,
             title: 'Referral',
-            onTap: () => lockableNavigate(const ReferralsScreen(), 'Referral', refreshCoins: true),
+            onTap: () => lockableNavigate(
+              const ReferralsScreen(),
+              'Referral',
+              refreshCoins: true,
+            ),
           ),
           GridItemDefinition(
             icon: Iconsax.briefcase,
             title: 'Business Deal',
-            onTap: () => lockableNavigate(const BusinessDealsScreen(), 'Business Deal', refreshCoins: true),
+            onTap: () => lockableNavigate(
+              const BusinessDealsScreen(),
+              'Business Deal',
+              refreshCoins: true,
+            ),
           ),
           GridItemDefinition(
             icon: Iconsax.people,
             title: 'P2P Meeting',
-            onTap: () => lockableNavigate(const P2PMeetingsScreen(), 'P2P Meeting'),
+            onTap: () =>
+                lockableNavigate(const P2PMeetingsScreen(), 'P2P Meeting'),
           ),
           GridItemDefinition(
             icon: Iconsax.like_dislike,
             title: 'Testimonial',
-            onTap: () => lockableNavigate(const TestimonialsScreen(), 'Testimonial', refreshCoins: true),
+            onTap: () => lockableNavigate(
+              const TestimonialsScreen(),
+              'Testimonial',
+              refreshCoins: true,
+            ),
           ),
           GridItemDefinition(
             icon: Iconsax.message_add,
             title: 'Post an Ask',
-            onTap: () => lockableNavigate(const MyRequirementsScreen(), 'Post an Ask', refreshCoins: true),
+            onTap: () => lockableNavigate(
+              const MyRequirementsScreen(),
+              'Post an Ask',
+              refreshCoins: true,
+            ),
           ),
           GridItemDefinition(
             icon: Iconsax.refresh,
             title: 'Apply Collaboration',
-            onTap: () => lockableNavigate(const FindBuildCollaborationsScreen(), 'Apply Collaboration'),
+            onTap: () => lockableNavigate(
+              const FindBuildCollaborationsScreen(),
+              'Apply Collaboration',
+            ),
           ),
           GridItemDefinition(
             icon: Iconsax.people,
             title: 'Collaboration Ask',
-            onTap: () => lockableNavigate(const AskFormScreen(), 'Collaboration Ask', refreshCoins: true),
+            onTap: () => lockableNavigate(
+              const AskFormScreen(),
+              'Collaboration Ask',
+              refreshCoins: true,
+            ),
           ),
           GridItemDefinition(
             icon: Iconsax.profile_add,
             title: 'Register Visitor',
-            onTap: () => lockableNavigate(const RegisterVisitorFormScreen(), 'Register Visitor', refreshCoins: true),
+            onTap: () => lockableNavigate(
+              const RegisterVisitorFormScreen(),
+              'Register Visitor',
+              refreshCoins: true,
+            ),
           ),
           GridItemDefinition(
             icon: Iconsax.activity,
             title: 'Add Impact',
-            onTap: () => lockableNavigate(const AddImpectScreen(), 'Add Impact', refreshCoins: true),
+            onTap: () => lockableNavigate(
+              const AddImpectScreen(),
+              'Add Impact',
+              refreshCoins: true,
+            ),
           ),
           GridItemDefinition(
             icon: Iconsax.coin,
             title: 'Claim Coins',
             assetIconPath: 'assets/coin.png',
-            onTap: () => lockableNavigate(const ClaimYourCoinScreen(), 'Claim Coins', refreshCoins: true),
+            onTap: () => lockableNavigate(
+              const ClaimYourCoinScreen(),
+              'Claim Coins',
+              refreshCoins: true,
+            ),
           ),
         ],
       ),
@@ -310,7 +343,10 @@ class HighlightHelper {
             icon: Iconsax.heart,
             title: 'Gratitude Score',
             onTap: () {
-              AppSnackBar.show(context, message: 'Gratitude Score feature coming soon!');
+              AppSnackBar.show(
+                context,
+                message: 'Gratitude Score feature coming soon!',
+              );
             },
           ),
         ],
@@ -343,7 +379,10 @@ class HighlightHelper {
             title: 'Welcome Creative',
             onTap: () {
               if (profile == null) {
-                AppSnackBar.show(context, message: 'Profile details loading...');
+                AppSnackBar.show(
+                  context,
+                  message: 'Profile details loading...',
+                );
                 return;
               }
               navigate(

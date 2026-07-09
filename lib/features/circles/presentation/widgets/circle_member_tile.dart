@@ -221,21 +221,20 @@ class CircleMemberTile extends StatelessWidget {
                           bgColor: const Color(0xFFF5F3FF),
                           onTap: () {
                             if (isFollowing) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text(
-                                    'You are already following this user',
-                                  ),
-                                ),
+                              context.read<PeersBloc>().add(
+                                UnfollowPeerEvent(member.id),
                               );
-                              return;
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(content: Text('Unfollowed')),
+                              );
+                            } else {
+                              context.read<PeersBloc>().add(
+                                FollowPeerEvent(member.id),
+                              );
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(content: Text('Following')),
+                              );
                             }
-                            context.read<PeersBloc>().add(
-                              FollowPeerEvent(member.id),
-                            );
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(content: Text('Following')),
-                            );
                           },
                         ),
                       ],

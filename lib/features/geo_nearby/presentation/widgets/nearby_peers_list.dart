@@ -165,14 +165,20 @@ class NearbyPeersList extends StatelessWidget {
                                 peerAvatarUrl: peer.profilePhotoUrl,
                               )
                             : null,
-                        onFollowTap: followedIds.contains(memberId)
-                            ? null
-                            : () {
-                                context.read<PeersBloc>().add(FollowPeerEvent(memberId));
-                                ScaffoldMessenger.of(
-                                  context,
-                                ).showSnackBar(const SnackBar(content: Text('Following')));
-                              },
+                        onFollowTap: () {
+                          final isFollowing = followedIds.contains(memberId);
+                          if (isFollowing) {
+                            context.read<PeersBloc>().add(UnfollowPeerEvent(memberId));
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(content: Text('Unfollowed')),
+                            );
+                          } else {
+                            context.read<PeersBloc>().add(FollowPeerEvent(memberId));
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(content: Text('Following')),
+                            );
+                          }
+                        },
                         onTap: () {
                           context.read<GeoNearbyBloc>().add(
                             SelectPeerEvent(peer),

@@ -657,16 +657,12 @@ class _ReferralsScreenState extends State<ReferralsScreen>
                 Row(
                   children: [
                     Expanded(
-                      child: _buildCustomTab(
-                        'Referrals Given',
-                        _getGivenCount(),
-                        0,
-                      ),
+                      child: _buildCustomTab('Given', _getGivenCount(), 0),
                     ),
                     SizedBox(width: 8.0),
                     Expanded(
                       child: _buildCustomTab(
-                        'Referrals Received',
+                        'Received',
                         _getReceivedCount(),
                         1,
                       ),

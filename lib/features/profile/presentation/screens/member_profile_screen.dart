@@ -104,11 +104,9 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
     double scaleFor(double val) => val;
 
     final peersState = context.read<PeersBloc>().state;
-    final bool? isFollowing =
-        widget.initialIsFollowing ??
-        ((peersState is PeersLoaded)
-            ? peersState.followedUserIds.contains(widget.memberId)
-            : null);
+    final bool? isFollowing = (peersState is PeersLoaded)
+        ? peersState.followedUserIds.contains(widget.memberId)
+        : widget.initialIsFollowing;
 
     // Retrieve the logged-in user's own profile from the root ProfileBloc
     ProfileEntity? ownProfile;
@@ -873,17 +871,24 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
     BuildContext context,
     ProfileEntity member,
   ) async {
-    if (member.isFollowing) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('You are already following this user')),
-      );
-      return;
-    }
-    context.read<ProfileBloc>().add(ToggleFollowEvent(widget.memberId));
+    final nextFollowStatus = !member.isFollowing;
+    debugPrint('DEBUG: _handleFollowAction called. member.isFollowing = ${member.isFollowing}, nextFollowStatus = $nextFollowStatus');
+    final bloc = context.read<ProfileBloc>();
+    debugPrint('DEBUG: _handleFollowAction resolving ProfileBloc: ${bloc.hashCode}');
+    bloc.add(ToggleFollowEvent(widget.memberId));
     context.read<PeersBloc>().add(
-      SyncPeerStatusLocally(memberId: widget.memberId, isFollowing: true),
+      SyncPeerStatusLocally(
+        memberId: widget.memberId,
+        isFollowing: nextFollowStatus,
+      ),
     );
-    widget.onConnectionStatusChanged?.call();
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          nextFollowStatus ? 'Following user' : 'Unfollowed user',
+        ),
+      ),
+    );
   }
 
   Widget _buildStickyActions(

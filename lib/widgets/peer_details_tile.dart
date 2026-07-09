@@ -289,10 +289,24 @@ class _PeerDetailsTileState extends State<PeerDetailsTile> {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
+        if (widget.onFollowTap != null) ...[
+          _buildFollowBtn(context),
+          const SizedBox(width: 8),
+        ],
         _buildConnectBtn(context),
         const SizedBox(width: 8),
         _buildMsgBtn(context),
       ],
+    );
+  }
+
+  Widget _buildFollowBtn(BuildContext context) {
+    return _pillBtn(
+      label: widget.isFollowing ? 'Unfollow' : 'Follow',
+      icon: widget.isFollowing ? Icons.check_circle : Icons.person_add_outlined,
+      onTap: widget.onFollowTap,
+      color: widget.isFollowing ? AppColor.primary : const Color(0xFF64748B),
+      outlined: !widget.isFollowing,
     );
   }
 

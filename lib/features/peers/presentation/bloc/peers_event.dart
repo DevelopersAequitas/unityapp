@@ -19,10 +19,11 @@ class LoadMoreDiscoverPeers extends PeersEvent {}
 
 class SearchPeers extends PeersEvent {
   final String query;
-  const SearchPeers(this.query);
+  final bool isLocationSearch;
+  const SearchPeers(this.query, {this.isLocationSearch = false});
 
   @override
-  List<Object?> get props => [query];
+  List<Object?> get props => [query, isLocationSearch];
 }
 
 class AcceptConnectionRequestEvent extends PeersEvent {
@@ -87,6 +88,14 @@ class SyncPeerStatusLocally extends PeersEvent {
 class FollowPeerEvent extends PeersEvent {
   final String userId;
   const FollowPeerEvent(this.userId);
+
+  @override
+  List<Object?> get props => [userId];
+}
+
+class UnfollowPeerEvent extends PeersEvent {
+  final String userId;
+  const UnfollowPeerEvent(this.userId);
 
   @override
   List<Object?> get props => [userId];

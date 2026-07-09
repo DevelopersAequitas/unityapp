@@ -228,6 +228,22 @@ class ProfileRepositoryImpl implements ProfileRepository {
   }
 
   @override
+  Future<void> unfollowUser(String userId) async {
+    await remoteDataSource.unfollowUser(userId);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final followedList = prefs.getStringList('locally_followed_ids') ?? [];
+      if (followedList.contains(userId)) {
+        followedList.remove(userId);
+        await prefs.setStringList('locally_followed_ids', followedList);
+        debugPrint('DEBUG: Removed follow user ID $userId from locally_followed_ids');
+      }
+    } catch (e) {
+      debugPrint('DEBUG: Error removing followed ID locally: $e');
+    }
+  }
+
+  @override
   Future<void> connectUser(String userId) async {
     await remoteDataSource.connectUser(userId);
   }
