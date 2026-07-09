@@ -216,9 +216,9 @@ class CircleMemberTile extends StatelessWidget {
                         ),
                         const SizedBox(height: 8),
                         _buildCircularButton(
-                          icon: isFollowing ? Icons.thumb_up : Iconsax.like_1,
-                          color: const Color(0xFF8B5CF6),
-                          bgColor: const Color(0xFFF5F3FF),
+                          icon: isFollowing ? Icons.check_circle : Icons.person_add_outlined,
+                          color: isFollowing ? Colors.white : const Color(0xFF8B5CF6),
+                          bgColor: isFollowing ? const Color(0xFF8B5CF6) : const Color(0xFFF5F3FF),
                           onTap: () {
                             if (isFollowing) {
                               context.read<PeersBloc>().add(

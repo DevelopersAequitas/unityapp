@@ -225,11 +225,21 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
     }
 
     bool isFollowing = detail.isFollowing;
+    int followersCount = detail.followersCount;
     try {
       final prefs = await SharedPreferences.getInstance();
       final locallyFollowed = prefs.getStringList('locally_followed_ids') ?? [];
+      final locallyUnfollowed = prefs.getStringList('locally_unfollowed_ids') ?? [];
       if (locallyFollowed.contains(id)) {
-        isFollowing = true;
+        if (!detail.isFollowing) {
+          isFollowing = true;
+          followersCount = followersCount + 1;
+        }
+      } else if (locallyUnfollowed.contains(id)) {
+        if (detail.isFollowing) {
+          isFollowing = false;
+          followersCount = (followersCount - 1).clamp(0, 999999);
+        }
       }
     } catch (_) {}
 
@@ -272,7 +282,7 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
       experienceYears: detail.experienceYears,
       experienceSummary: detail.experienceSummary,
       connectionsCount: detail.connectionsCount,
-      followersCount: detail.followersCount,
+      followersCount: followersCount,
       followingCount: detail.followingCount,
       meetingsDoneCount: detail.meetingsDoneCount,
       coinsBalance: detail.coinsBalance,

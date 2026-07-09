@@ -98,6 +98,15 @@ class PeersBloc extends Bloc<PeersEvent, PeersState> {
                   'DEBUG: Saved follow user ID ${event.memberId} to locally_followed_ids from SyncPeerStatusLocally',
                 );
               }
+              final unfollowedList =
+                  prefs.getStringList('locally_unfollowed_ids') ?? [];
+              if (unfollowedList.contains(event.memberId)) {
+                unfollowedList.remove(event.memberId);
+                prefs.setStringList('locally_unfollowed_ids', unfollowedList);
+                debugPrint(
+                  'DEBUG: Removed follow user ID ${event.memberId} from locally_unfollowed_ids from SyncPeerStatusLocally',
+                );
+              }
             })
             .catchError((e) {
               debugPrint(
@@ -115,6 +124,15 @@ class PeersBloc extends Bloc<PeersEvent, PeersState> {
                 prefs.setStringList('locally_followed_ids', followedList);
                 debugPrint(
                   'DEBUG: Removed follow user ID ${event.memberId} from locally_followed_ids from SyncPeerStatusLocally',
+                );
+              }
+              final unfollowedList =
+                  prefs.getStringList('locally_unfollowed_ids') ?? [];
+              if (!unfollowedList.contains(event.memberId)) {
+                unfollowedList.add(event.memberId);
+                prefs.setStringList('locally_unfollowed_ids', unfollowedList);
+                debugPrint(
+                  'DEBUG: Saved unfollow user ID ${event.memberId} to locally_unfollowed_ids from SyncPeerStatusLocally',
                 );
               }
             })

@@ -224,6 +224,11 @@ class PeersRepositoryImpl implements PeersRepository {
             // );
             ids.addAll(locallyFollowed);
           }
+          final locallyUnfollowed =
+              prefs.getStringList('locally_unfollowed_ids') ?? [];
+          if (locallyUnfollowed.isNotEmpty) {
+            ids.removeAll(locallyUnfollowed);
+          }
         } catch (e) {
           debugPrint('DEBUG: Error reading locally followed IDs: $e');
         }
