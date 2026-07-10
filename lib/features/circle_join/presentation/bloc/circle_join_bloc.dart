@@ -9,7 +9,11 @@ class FetchCategoriesEvent extends CircleJoinEvent {
   final String circleId;
   final String? defaultSectorName;
   final int? defaultSectorId;
-  FetchCategoriesEvent(this.circleId, {this.defaultSectorName, this.defaultSectorId});
+  FetchCategoriesEvent(
+    this.circleId, {
+    this.defaultSectorName,
+    this.defaultSectorId,
+  });
 }
 
 class SelectSectorEvent extends CircleJoinEvent {
@@ -80,7 +84,9 @@ class CircleJoinState {
       error: error,
       sectors: sectors ?? this.sectors,
       selectedSector: selectedSector ?? this.selectedSector,
-      selectedIndustry: clearIndustry ? null : (selectedIndustry ?? this.selectedIndustry),
+      selectedIndustry: clearIndustry
+          ? null
+          : (selectedIndustry ?? this.selectedIndustry),
       selectedRole: clearRole ? null : (selectedRole ?? this.selectedRole),
       isSectorLocked: isSectorLocked ?? this.isSectorLocked,
       circleBaseCategory: circleBaseCategory ?? this.circleBaseCategory,
@@ -93,19 +99,23 @@ class CircleJoinBloc extends Bloc<CircleJoinEvent, CircleJoinState> {
 
   CircleJoinBloc(this._repository) : super(CircleJoinState()) {
     on<FetchCategoriesEvent>((event, emit) async {
-      emit(state.copyWith(
-        isLoading: true,
-        selectedSector: null,
-        clearIndustry: true,
-        clearRole: true,
-      ));
-      
+      emit(
+        state.copyWith(
+          isLoading: true,
+          selectedSector: null,
+          clearIndustry: true,
+          clearRole: true,
+        ),
+      );
+
       List<CircleCategoryEntity> categories = [];
       CircleCategoryEntity? selectedSector;
 
       // 1. If we have a specific category ID from the circle, fetch its details/children directly
       if (event.defaultSectorId != null) {
-        final subCats = await _repository.getSubCategories(event.defaultSectorId!);
+        final subCats = await _repository.getSubCategories(
+          event.defaultSectorId!,
+        );
         if (subCats.isNotEmpty) {
           // If the API returned Level 4s directly, we use them
           if (subCats.first.level == 4) {
@@ -114,10 +124,12 @@ class CircleJoinBloc extends Bloc<CircleJoinEvent, CircleJoinState> {
             // Otherwise, we treat them as the top level for this circle
             categories = subCats;
           }
-          
+
           // Try to find the sector in the returned list or use the list as children
           try {
-            selectedSector = categories.firstWhere((s) => s.id == event.defaultSectorId);
+            selectedSector = categories.firstWhere(
+              (s) => s.id == event.defaultSectorId,
+            );
           } catch (_) {
             // If not found in list, maybe the list IS the children of the sector
             // We create a dummy sector to hold these children
@@ -134,52 +146,58 @@ class CircleJoinBloc extends Bloc<CircleJoinEvent, CircleJoinState> {
       // 2. Fallback to global categories if needed or to find the sector object
       if (categories.isEmpty) {
         categories = await _repository.getAvailableCategories(event.circleId);
-        
+
         // Try matching by ID
         if (selectedSector == null && event.defaultSectorId != null) {
           try {
-            selectedSector = categories.firstWhere((s) => s.id == event.defaultSectorId);
+            selectedSector = categories.firstWhere(
+              (s) => s.id == event.defaultSectorId,
+            );
           } catch (_) {}
         }
 
         // Try matching by Name
-        if (selectedSector == null && event.defaultSectorName != null && event.defaultSectorName!.isNotEmpty) {
+        if (selectedSector == null &&
+            event.defaultSectorName != null &&
+            event.defaultSectorName!.isNotEmpty) {
           final query = event.defaultSectorName!.toLowerCase();
           try {
             selectedSector = categories.firstWhere(
-              (s) => s.name.toLowerCase().contains(query) ||
-                     query.contains(s.name.toLowerCase()) ||
-                     s.slug?.toLowerCase() == query ||
-                     s.circleKey?.toLowerCase() == query,
+              (s) =>
+                  s.name.toLowerCase().contains(query) ||
+                  query.contains(s.name.toLowerCase()) ||
+                  s.slug?.toLowerCase() == query ||
+                  s.circleKey?.toLowerCase() == query,
             );
           } catch (_) {}
         }
       }
 
-      emit(state.copyWith(
-        isLoading: false, 
-        sectors: categories,
-        selectedSector: selectedSector,
-        isSectorLocked: selectedSector != null,
-        circleBaseCategory: event.defaultSectorName,
-        clearIndustry: true,
-        clearRole: true,
-      ));
+      emit(
+        state.copyWith(
+          isLoading: false,
+          sectors: categories,
+          selectedSector: selectedSector,
+          isSectorLocked: selectedSector != null,
+          circleBaseCategory: event.defaultSectorName,
+          clearIndustry: true,
+          clearRole: true,
+        ),
+      );
     });
 
     on<SelectSectorEvent>((event, emit) {
-      emit(state.copyWith(
-        selectedSector: event.sector,
-        clearIndustry: true,
-        clearRole: true,
-      ));
+      emit(
+        state.copyWith(
+          selectedSector: event.sector,
+          clearIndustry: true,
+          clearRole: true,
+        ),
+      );
     });
 
     on<SelectIndustryEvent>((event, emit) {
-      emit(state.copyWith(
-        selectedIndustry: event.industry,
-        clearRole: true,
-      ));
+      emit(state.copyWith(selectedIndustry: event.industry, clearRole: true));
     });
 
     on<SelectRoleEvent>((event, emit) {

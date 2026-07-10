@@ -4,6 +4,8 @@ import '../../domain/entities/circle_entity.dart';
 import '../../domain/usecases/get_my_circles_usecase.dart';
 import '../../domain/usecases/get_my_join_requests_usecase.dart';
 import '../../domain/usecases/get_all_circles_usecase.dart';
+import '../../data/datasources/circle_remote_data_source.dart';
+import 'package:unity/models/notification_payload_models.dart';
 import 'circles_event.dart';
 import 'circles_state.dart';
 
@@ -11,12 +13,14 @@ class CirclesBloc extends Bloc<CirclesEvent, CirclesState> {
   final GetMyCirclesUseCase getMyCirclesUseCase;
   final GetMyJoinRequestsUseCase getMyJoinRequestsUseCase;
   final GetAllCirclesUseCase getAllCirclesUseCase;
+  final CircleRemoteDataSource circleRemoteDataSource;
   final EventService _eventService;
 
   CirclesBloc({
     required this.getMyCirclesUseCase,
     required this.getMyJoinRequestsUseCase,
     required this.getAllCirclesUseCase,
+    required this.circleRemoteDataSource,
     EventService? eventService,
   })  : _eventService = eventService ?? EventService(),
         super(CirclesInitial()) {
@@ -37,11 +41,13 @@ class CirclesBloc extends Bloc<CirclesEvent, CirclesState> {
         getMyCirclesUseCase(),
         getMyJoinRequestsUseCase(),
         getAllCirclesUseCase(),
+        circleRemoteDataSource.getCategories(),
       ]);
 
       final myCircles = results[0] as List<CircleEntity>;
       final joinRequests = results[1] as List<CircleJoinRequestEntity>;
       final allCircles = results[2] as List<CircleEntity>;
+      final categories = results[3] as List<CircleCategoryModel>;
 
       // Fetch specific events counts for each of My Circles in parallel
       final enrichedMyCircles = await Future.wait(myCircles.map((circle) async {
@@ -69,6 +75,7 @@ class CirclesBloc extends Bloc<CirclesEvent, CirclesState> {
         joinRequests: joinRequests,
         allCircles: allCircles,
         filteredCircles: enrichedMyCircles,
+        categories: categories,
       ));
     } catch (e) {
       emit(CirclesError(e.toString()));

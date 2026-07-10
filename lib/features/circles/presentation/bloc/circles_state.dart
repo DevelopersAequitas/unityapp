@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import 'package:unity/models/notification_payload_models.dart';
 import '../../domain/entities/circle_entity.dart';
 
 abstract class CirclesState extends Equatable {
@@ -17,6 +18,7 @@ class CirclesSuccess extends CirclesState {
   final List<CircleJoinRequestEntity> joinRequests;
   final List<CircleEntity> allCircles;
   final List<CircleEntity> filteredCircles;
+  final List<CircleCategoryModel> categories;
   final String searchQuery;
 
   const CirclesSuccess({
@@ -24,17 +26,19 @@ class CirclesSuccess extends CirclesState {
     required this.joinRequests,
     required this.allCircles,
     required this.filteredCircles,
+    this.categories = const [],
     this.searchQuery = '',
   });
 
   @override
-  List<Object?> get props => [myCircles, joinRequests, allCircles, filteredCircles, searchQuery];
+  List<Object?> get props => [myCircles, joinRequests, allCircles, filteredCircles, categories, searchQuery];
 
   CirclesSuccess copyWith({
     List<CircleEntity>? myCircles,
     List<CircleJoinRequestEntity>? joinRequests,
     List<CircleEntity>? allCircles,
     List<CircleEntity>? filteredCircles,
+    List<CircleCategoryModel>? categories,
     String? searchQuery,
   }) {
     return CirclesSuccess(
@@ -42,6 +46,7 @@ class CirclesSuccess extends CirclesState {
       joinRequests: joinRequests ?? this.joinRequests,
       allCircles: allCircles ?? this.allCircles,
       filteredCircles: filteredCircles ?? this.filteredCircles,
+      categories: categories ?? this.categories,
       searchQuery: searchQuery ?? this.searchQuery,
     );
   }

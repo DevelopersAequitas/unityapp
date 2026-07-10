@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:unity/services/api_service.dart';
 import 'package:unity/core/constants/api_endpoints.dart';
+import 'package:unity/models/notification_payload_models.dart';
 import '../models/circle_model.dart';
 
 abstract class CircleRemoteDataSource {
@@ -15,6 +16,7 @@ abstract class CircleRemoteDataSource {
   Future<List<Map<String, dynamic>>> getAvailableCategories(String circleId);
   Future<List<Map<String, dynamic>>> getSubCategories(int categoryId);
   Future<List<Map<String, dynamic>>> getCircleMembers(String circleId);
+  Future<List<CircleCategoryModel>> getCategories();
 }
 
 class CircleRemoteDataSourceImpl implements CircleRemoteDataSource {
@@ -125,6 +127,7 @@ class CircleRemoteDataSourceImpl implements CircleRemoteDataSource {
     };
 
     if (level4CategoryId != null) {
+      body['category_id'] = level4CategoryId;
       body['level4_category_id'] = level4CategoryId;
     }
 
@@ -231,5 +234,27 @@ class CircleRemoteDataSourceImpl implements CircleRemoteDataSource {
       }
     }
     return [];
+  }
+
+  @override
+  Future<List<CircleCategoryModel>> getCategories() async {
+    final response = await apiService.get(
+      ApiEndpoints.circleCategories,
+      requiresAuth: true,
+    );
+
+    if (response.statusCode == 200 || response.statusCode == 201) {
+      final dynamic decoded = jsonDecode(response.body);
+      final dynamic root = decoded is Map<String, dynamic> ? (decoded['data'] ?? decoded) : decoded;
+      final dynamic itemsDynamic = root is Map<String, dynamic> ? (root['items'] ?? root['categories']) : root;
+      final List<dynamic> items = (itemsDynamic as List<dynamic>?) ?? const <dynamic>[];
+
+      return items
+          .whereType<Map<String, dynamic>>()
+          .map((json) => CircleCategoryModel.fromJson(json))
+          .toList();
+    } else {
+      throw Exception('Failed to load categories');
+    }
   }
 }

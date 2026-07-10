@@ -34,7 +34,8 @@ class CircleModel extends CircleEntity {
         ? (cityJson['name'] ?? '').toString()
         : '';
     final String type = (json['type'] ?? '').toString();
-    final String description = (json['description'] ?? json['details'] ?? '').toString();
+    final String description = (json['description'] ?? json['details'] ?? '')
+        .toString();
 
     if (tagline.isEmpty) {
       final List<String> parts = [];
@@ -47,31 +48,38 @@ class CircleModel extends CircleEntity {
     }
     if (tagline.isEmpty) tagline = description;
 
-    final String bannerColor = (json['banner_color'] ?? json['color'] ?? 'purple').toString();
+    final String bannerColor =
+        (json['banner_color'] ?? json['color'] ?? 'purple').toString();
     final String icon = (json['icon'] ?? 'project').toString();
 
-    final int memberCount = _parseInt(json['member_count']) ??
+    final int memberCount =
+        _parseInt(json['member_count']) ??
         _parseInt(json['members_count']) ??
         _parseInt(json['members']) ??
         0;
 
-    final String activityFrequency = (json['meeting_frequency'] ??
-            json['activity_frequency'] ??
-            json['activity'] ??
-            '')
-        .toString();
+    final String activityFrequency =
+        (json['meeting_frequency'] ??
+                json['activity_frequency'] ??
+                json['activity'] ??
+                '')
+            .toString();
 
-    final bool isJoined = json['is_member'] == true ||
+    final bool isJoined =
+        json['is_member'] == true ||
         (json['member_status']?.toString().toLowerCase() == 'approved');
 
-    final List<dynamic> industryTags = json['industry_tags'] is List ? json['industry_tags'] : [];
+    final List<dynamic> industryTags = json['industry_tags'] is List
+        ? json['industry_tags']
+        : [];
 
     final dynamic founderJson = json['founder'];
     final dynamic rankingJson = json['circle_ranking'];
 
     final int liveEventsCount = _parseInt(json['live_events_count']) ?? 0;
     final int todayEventsCount = _parseInt(json['today_events_count']) ?? 0;
-    final int upcomingEventsCount = _parseInt(json['upcoming_events_count']) ?? 0;
+    final int upcomingEventsCount =
+        _parseInt(json['upcoming_events_count']) ?? 0;
 
     return CircleModel(
       id: id,
@@ -94,11 +102,13 @@ class CircleModel extends CircleEntity {
       ranking: rankingJson is Map<String, dynamic>
           ? (rankingJson['rank'] ?? '').toString()
           : (json['ranking'] ?? '').toString(),
-      isLeadershipMember: (json['current_user']?['is_leadership_member'] == true ||
+      isLeadershipMember:
+          (json['current_user']?['is_leadership_member'] == true ||
           json['current_user']?['is_leadership_member']?.toString() == '1' ||
           json['is_leadership_member'] == true ||
           json['is_leadership_member']?.toString() == '1'),
-      categories: (json['categories'] as List<dynamic>?)
+      categories:
+          (json['categories'] as List<dynamic>?)
               ?.whereType<Map<String, dynamic>>()
               .toList() ??
           const [],
@@ -133,13 +143,16 @@ class CircleJoinRequestModel extends CircleJoinRequestEntity {
   factory CircleJoinRequestModel.fromJson(Map<String, dynamic> json) {
     final String id = (json['id'] ?? '').toString();
     final String circleId = (json['circle_id'] ?? '').toString();
-    final String reasonForJoining = (json['reason_for_joining'] ?? '').toString();
+    final String reasonForJoining = (json['reason_for_joining'] ?? '')
+        .toString();
     final String status = (json['status'] ?? '').toString();
     final String statusLabel = (json['status_label'] ?? '').toString();
-    final String displayStatus = (json['display_status'] ?? statusLabel).toString();
+    final String displayStatus = (json['display_status'] ?? statusLabel)
+        .toString();
     final String paymentStatus = (json['payment_status'] ?? '').toString();
 
-    final String requestedAtRaw = (json['requested_at'] ?? json['created_at'] ?? '').toString();
+    final String requestedAtRaw =
+        (json['requested_at'] ?? json['created_at'] ?? '').toString();
     DateTime requestedAt;
     try {
       requestedAt = DateTime.parse(requestedAtRaw);

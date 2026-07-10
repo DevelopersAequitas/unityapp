@@ -194,13 +194,13 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
       const SizedBox.shrink(), // Index 2 is the exact placeholder for the Plus icon
       BlocProvider(
         create: (context) {
-          final repository = CircleRepositoryImpl(
-            CircleRemoteDataSourceImpl(ApiService()),
-          );
+          final remoteDataSource = CircleRemoteDataSourceImpl(ApiService());
+          final repository = CircleRepositoryImpl(remoteDataSource);
           return CirclesBloc(
             getMyCirclesUseCase: GetMyCirclesUseCase(repository),
             getMyJoinRequestsUseCase: GetMyJoinRequestsUseCase(repository),
             getAllCirclesUseCase: GetAllCirclesUseCase(repository),
+            circleRemoteDataSource: remoteDataSource,
           );
         },
         child: CirclesScreen(

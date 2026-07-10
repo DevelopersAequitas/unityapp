@@ -11,18 +11,16 @@ import 'package:unity/features/circles/domain/entities/circle_entity.dart';
 class CategoryCirclesScreen extends StatefulWidget {
   final CircleCategoryModel category;
 
-  const CategoryCirclesScreen({
-    super.key,
-    required this.category,
-  });
+  const CategoryCirclesScreen({super.key, required this.category});
 
   @override
   State<CategoryCirclesScreen> createState() => _CategoryCirclesScreenState();
 }
 
 class _CategoryCirclesScreenState extends State<CategoryCirclesScreen> {
-  final CircleRemoteDataSource _dataSource =
-      CircleRemoteDataSourceImpl(ApiService());
+  final CircleRemoteDataSource _dataSource = CircleRemoteDataSourceImpl(
+    ApiService(),
+  );
 
   bool _isLoading = true;
   String? _errorMessage;
@@ -56,7 +54,8 @@ class _CategoryCirclesScreenState extends State<CategoryCirclesScreen> {
       _matchingCircles = allCircles.where((circle) {
         return circle.categories.any((c) {
           final cId = c['id']?.toString() ?? '';
-          final cName = c['name']?.toString() ?? c['category_name']?.toString() ?? '';
+          final cName =
+              c['name']?.toString() ?? c['category_name']?.toString() ?? '';
           return cId == widget.category.categoryId ||
               cName.trim().toLowerCase() ==
                   widget.category.name.trim().toLowerCase();
@@ -80,14 +79,10 @@ class _CategoryCirclesScreenState extends State<CategoryCirclesScreen> {
     double scaleFor(double base) => base * (width / 375).clamp(0.85, 1.3);
 
     return Container(
-      decoration: const BoxDecoration(
-        gradient: AppColor.screenGradient,
-      ),
+      decoration: const BoxDecoration(gradient: AppColor.screenGradient),
       child: Scaffold(
         backgroundColor: Colors.transparent,
-        appBar: SharedAppBar(
-          titleText: widget.category.name,
-        ),
+        appBar: SharedAppBar(titleText: widget.category.name),
         body: _buildBody(scaleFor),
       ),
     );
@@ -165,12 +160,16 @@ class _CategoryCirclesScreenState extends State<CategoryCirclesScreen> {
               const SizedBox(height: 24),
               Text(
                 'No Circles Found',
-                style: AppTypography.title.copyWith(fontWeight: FontWeight.bold),
+                style: AppTypography.title.copyWith(
+                  fontWeight: FontWeight.bold,
+                ),
               ),
               const SizedBox(height: 8),
               Text(
                 'There are no active circles in this category at the moment. Please explore other categories.',
-                style: AppTypography.bodyMedium.copyWith(color: AppColor.textSecondary),
+                style: AppTypography.bodyMedium.copyWith(
+                  color: AppColor.textSecondary,
+                ),
                 textAlign: TextAlign.center,
               ),
             ],
@@ -188,8 +187,10 @@ class _CategoryCirclesScreenState extends State<CategoryCirclesScreen> {
         itemBuilder: (context, index) {
           final circle = _matchingCircles[index];
           final isJoinedEffective = _myCircles.any((c) => c.id == circle.id);
-          final isPending = _joinRequests.any((r) =>
-              r.circleId == circle.id && r.status.toLowerCase() == 'pending');
+          final isPending = _joinRequests.any(
+            (r) =>
+                r.circleId == circle.id && r.status.toLowerCase() == 'pending',
+          );
 
           return CircleCard(
             circle: circle,

@@ -39,13 +39,17 @@ class CirclesEmptyState extends StatelessWidget {
                   SizedBox(height: scaleFor(16)),
                   Text(
                     title,
-                    style: AppTypography.title.bold.withColor(AppColor.textHeading),
+                    style: AppTypography.title.bold.withColor(
+                      AppColor.textHeading,
+                    ),
                   ),
                   SizedBox(height: scaleFor(8)),
                   Text(
                     subtext,
                     textAlign: TextAlign.center,
-                    style: AppTypography.bodySmall.withColor(AppColor.textSecondary),
+                    style: AppTypography.bodySmall.withColor(
+                      AppColor.textSecondary,
+                    ),
                   ),
                   SizedBox(height: scaleFor(24)),
                   ElevatedButton(

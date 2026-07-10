@@ -596,7 +596,7 @@ class _AppBarTitle extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                circle.name + ' (Leaders)',
+                '${circle.name} (Leaders)',
                 style: AppTypography.bodyMedium.semiBold,
               ),
               Text(
