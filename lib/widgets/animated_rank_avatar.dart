@@ -104,23 +104,75 @@ class AnimatedRankAvatar extends StatelessWidget {
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               color: backgroundColor ?? AppColor.primary,
-              image: !isDefault
-                  ? DecorationImage(image: _resolveImage()!, fit: BoxFit.cover)
-                  : null,
             ),
-            child: isDefault
-                ? Center(
-                    child: Text(
-                      initials,
-                      style: TextStyle(
-                        color: initialsTextColor ?? Colors.white,
-                        fontSize:
-                            avatarRadius * (initials.length > 1 ? 0.6 : 0.8),
-                        fontWeight: FontWeight.w500,
+            child: ClipOval(
+              child: !isDefault
+                  ? (() {
+                      final resolvedUrl = _getResolvedUrl();
+                      final bool isNetwork = resolvedUrl.startsWith('http');
+                      final bool isAsset = resolvedUrl.startsWith('assets/');
+                      if (isNetwork) {
+                        return Image.network(
+                          resolvedUrl,
+                          width: avatarRadius * 2,
+                          height: avatarRadius * 2,
+                          fit: BoxFit.cover,
+                          errorBuilder: (context, error, stackTrace) => Center(
+                            child: Text(
+                              initials,
+                              style: TextStyle(
+                                color: initialsTextColor ?? Colors.white,
+                                fontSize:
+                                    avatarRadius * (initials.length > 1 ? 0.6 : 0.8),
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ),
+                        );
+                      } else if (isAsset) {
+                        return Image.asset(
+                          resolvedUrl,
+                          width: avatarRadius * 2,
+                          height: avatarRadius * 2,
+                          fit: BoxFit.cover,
+                          errorBuilder: (context, error, stackTrace) => Center(
+                            child: Text(
+                              initials,
+                              style: TextStyle(
+                                color: initialsTextColor ?? Colors.white,
+                                fontSize:
+                                    avatarRadius * (initials.length > 1 ? 0.6 : 0.8),
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ),
+                        );
+                      } else {
+                        return Center(
+                          child: Text(
+                            initials,
+                            style: TextStyle(
+                              color: initialsTextColor ?? Colors.white,
+                              fontSize:
+                                  avatarRadius * (initials.length > 1 ? 0.6 : 0.8),
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        );
+                      }
+                    })()
+                  : Center(
+                      child: Text(
+                        initials,
+                        style: TextStyle(
+                          color: initialsTextColor ?? Colors.white,
+                          fontSize:
+                              avatarRadius * (initials.length > 1 ? 0.6 : 0.8),
+                          fontWeight: FontWeight.w500,
+                        ),
                       ),
                     ),
-                  )
-                : null,
+            ),
           ),
 
           // Online Status Indicator (Larger & More Prominent)

@@ -107,7 +107,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   title: 'PRIVACY SETTINGS',
                   children: [
                     _buildSettingSwitch(
-                      'Mobile Number Privacy',
+                      'Hide mobile number from others',
                       _mobileNumberPrivacy,
                       (v) async {
                         setState(() => _mobileNumberPrivacy = v);
@@ -117,7 +117,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       },
                     ),
                     _divider(),
-                    _buildSettingSwitch('Email ID Privacy', _emailIdPrivacy, (
+                    _buildSettingSwitch('Hide email ID from others', _emailIdPrivacy, (
                       v,
                     ) async {
                       setState(() => _emailIdPrivacy = v);

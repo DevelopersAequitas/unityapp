@@ -51,10 +51,16 @@ import 'package:unity/services/app_navigation_service.dart';
 import 'package:unity/services/permission_flow_service.dart';
 import 'package:unity/services/contacts_service.dart'; 
 import 'package:unity/services/notification_navigation_service.dart';
+import 'package:unity/widgets/update_dialogs.dart';
+import 'package:unity/services/version_check_service.dart';
+
 
 /// Set to `true` to show the welcome creative dialog on every app
 /// restart (debug/testing only). Set to `false` for production.
 const bool _kDebugShowWelcomeCreative = false;
+
+/// Set to `true` to force show the premium update dialog on app start for testing.
+const bool _kDebugForceUpdateDialog = false;
 
 /// Set to `true` to force the 'Charter Investor' theme/tier for testing
 /// the welcome creative visuals.
@@ -82,6 +88,9 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
   late int _currentIndex;
   StreamSubscription<Map<String, dynamic>>? _eventPopupSubscription;
   bool _hasShownWelcomeDialog = false;
+  bool _isPermissionFlowActive = false;
+  bool _isEventPopupPending = false;
+  EventPopupModel? _pendingEventPopup;
   StreamSubscription<dynamic>? _eventSubscription;
   late HomeBloc _homeBloc;
   late ProfileBloc _profileBloc;
@@ -96,8 +105,21 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
   /// Fires the sub-tab index whenever we want the Circles tab to switch to a specific sub-tab.
   final ValueNotifier<int?> _circlesSubTabNotifier = ValueNotifier<int?>(null);
 
-  /// Fires a search query whenever we want the MyPeers tab to trigger a location search.
+  void _showEventPopupIfReady(EventPopupModel popup) {
+    if (_isPermissionFlowActive) {
+      _isEventPopupPending = true;
+      _pendingEventPopup = popup;
+      return;
+    }
 
+    if (!mounted) return;
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => EventPopupBottomSheet(popup: popup, onClose: () {}),
+    );
+  }
 
   /// Handles incoming real‑time event popup payloads.
   void _handleEventPopup(Map<String, dynamic> payload) async {
@@ -111,13 +133,7 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
       // final alreadySeen = prefs.getBool(popup.seenKey) ?? false;
       // if (alreadySeen) return;
 
-      if (!mounted) return;
-      showModalBottomSheet(
-        context: context,
-        isScrollControlled: true,
-        backgroundColor: Colors.transparent,
-        builder: (_) => EventPopupBottomSheet(popup: popup, onClose: () {}),
-      );
+      _showEventPopupIfReady(popup);
     } catch (e) {
       debugPrint('[MainLayoutScreen] _handleEventPopup error: $e');
     }
@@ -161,13 +177,7 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
           );
 
           if (mounted) {
-            showModalBottomSheet(
-              context: context,
-              isScrollControlled: true,
-              backgroundColor: Colors.transparent,
-              builder: (_) =>
-                  EventPopupBottomSheet(popup: popupToShow, onClose: () {}),
-            );
+            _showEventPopupIfReady(popupToShow);
           }
         }
       } else {
@@ -258,13 +268,22 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
       3: 'CirclesScreen',
       4: 'HighlightsScreen',
     };
-    WidgetsBinding.instance.addPostFrameCallback((_) {
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
       final screenName = tabNames[_currentIndex] ?? 'UnknownTab';
       FirebaseAnalyticsService.logScreenView(screenName: screenName);
 
       // Trigger the sequential permission onboarding flow
       if (mounted) {
-        PermissionFlowService.instance.checkAndShowOnboarding(context);
+        setState(() {
+          _isPermissionFlowActive = true;
+        });
+        await PermissionFlowService.instance.checkAndShowOnboarding(context);
+        if (mounted) {
+          setState(() {
+            _isPermissionFlowActive = false;
+          });
+          _triggerWelcomeDialogIfReady();
+        }
       }
 
       // Mark app as ready to handle pending/incoming notification redirects
@@ -279,6 +298,9 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
           ContactsService.uploadContacts();
         }
       });
+
+      // Trigger the premium force update check after app loads on home tab
+      _checkForForceUpdateOnHome();
     });
   }
 
@@ -309,18 +331,77 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
     });
   }
 
+  void _triggerWelcomeDialogIfReady() {
+    if (_isPermissionFlowActive) return;
+
+    final currentState = _profileBloc.state;
+    if (currentState is ProfileSuccess && !_hasShownWelcomeDialog) {
+      _hasShownWelcomeDialog = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _showWelcomeDialogFromProfile(currentState.profile);
+      });
+    }
+
+    // Also trigger pending event popup if onboarding finished
+    if (_isEventPopupPending && _pendingEventPopup != null) {
+      _isEventPopupPending = false;
+      final popup = _pendingEventPopup!;
+      _pendingEventPopup = null;
+
+      // Delay showing the event popup slightly so it doesn't overlap welcome dialog transition
+      Future.delayed(const Duration(seconds: 4), () {
+        if (mounted) {
+          showModalBottomSheet(
+            context: context,
+            isScrollControlled: true,
+            backgroundColor: Colors.transparent,
+            builder: (_) => EventPopupBottomSheet(popup: popup, onClose: () {}),
+          );
+        }
+      });
+    }
+  }
+
+  void _checkForForceUpdateOnHome() async {
+    // If the debug override flag is enabled, delay slightly and show the dialog immediately
+    if (_kDebugForceUpdateDialog) {
+      await Future.delayed(const Duration(seconds: 5));
+      if (!mounted) return;
+      await UpdateDialogs.showForceUpdateDialog(
+        context,
+        title: 'Update Required',
+        message: 'For a better, faster, and more secure experience, install the latest version.',
+        appStoreUrl: null,
+        playStoreUrl: null,
+      );
+      return;
+    }
+
+    try {
+      final updateInfo = await VersionCheckService.getUpdateInfo();
+      if (updateInfo != null && updateInfo.isForceUpdateRequired && mounted) {
+        await UpdateDialogs.showForceUpdateDialog(
+          context,
+          title: 'Update Required',
+          message: 'For a better, faster, and more secure experience, install the latest version.',
+          appStoreUrl: updateInfo.appStoreUrl,
+          playStoreUrl: updateInfo.playStoreUrl,
+        );
+      }
+    } catch (e) {
+      debugPrint('[MainLayoutScreen] _checkForForceUpdateOnHome error: $e');
+    }
+  }
+
   /// Waits for [ProfileBloc] to emit [ProfileSuccess], then shows the
   /// welcome creative dialog with the real user's data.
   void _showWelcomeDialogWhenProfileReady() {
     // Listen for profile loaded state
     final currentState = _profileBloc.state;
 
-    // If profile is already loaded, show immediately
+    // If profile is already loaded, show immediately if permission flow is not active
     if (currentState is ProfileSuccess && !_hasShownWelcomeDialog) {
-      _hasShownWelcomeDialog = true;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _showWelcomeDialogFromProfile(currentState.profile);
-      });
+      _triggerWelcomeDialogIfReady();
       return;
     }
 
@@ -328,9 +409,14 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
     late StreamSubscription<ProfileState> sub;
     sub = _profileBloc.stream.listen((state) {
       if (state is ProfileSuccess && !_hasShownWelcomeDialog && mounted) {
-        _hasShownWelcomeDialog = true;
-        _showWelcomeDialogFromProfile(state.profile);
-        sub.cancel();
+        if (!_isPermissionFlowActive) {
+          _hasShownWelcomeDialog = true;
+          _showWelcomeDialogFromProfile(state.profile);
+          sub.cancel();
+        } else {
+          // Cancel sub because onboarding flow completion will trigger it later
+          sub.cancel();
+        }
       }
     });
   }
@@ -340,10 +426,10 @@ class MainLayoutScreenState extends State<MainLayoutScreen>
   ) async {
     final status = profile.membershipStatus;
 
-    // 1. Filter: Don't show anything for free or trial users
-    if (status == null ||
+    // 1. Filter: Don't show anything for free or trial users (unless debug is enabled)
+    if (!_kDebugShowWelcomeCreative && (status == null ||
         status.toLowerCase().contains('free') ||
-        status.toLowerCase().contains('trial')) {
+        status.toLowerCase().contains('trial'))) {
       return;
     }
 

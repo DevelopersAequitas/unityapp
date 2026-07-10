@@ -5,6 +5,7 @@ import 'package:unity/features/geo_nearby/presentation/bloc/geo_nearby_event.dar
 import 'package:unity/features/geo_nearby/presentation/bloc/geo_nearby_state.dart';
 import 'package:unity/widgets/peer_details_tile.dart';
 import 'package:unity/features/profile/presentation/screens/member_profile_screen.dart';
+import 'package:unity/features/profile/presentation/screens/profile_screen.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:unity/features/geo_nearby/domain/entities/geo_peer.dart';
@@ -16,6 +17,7 @@ import 'package:unity/features/peers/presentation/bloc/peers_event.dart';
 import 'package:unity/features/peers/presentation/bloc/peers_state.dart';
 import 'package:unity/features/profile/presentation/bloc/profile_bloc.dart';
 import 'package:unity/features/profile/presentation/bloc/profile_event.dart';
+import 'package:unity/features/profile/presentation/bloc/profile_state.dart';
 import 'package:unity/screen/chat_screen.dart';
 import 'package:unity/services/chat_service.dart';
 import 'package:unity/services/access_control_service.dart';
@@ -322,6 +324,32 @@ class NearbyPeersList extends StatelessWidget {
               Expanded(
                 child: OutlinedButton.icon(
                   onPressed: () {
+                    String? currentUserId;
+                    try {
+                      final peersState = context.read<PeersBloc>().state;
+                      if (peersState is PeersLoaded) {
+                        currentUserId = peersState.currentUserId;
+                      }
+                    } catch (_) {}
+                    try {
+                      if (currentUserId == null) {
+                        final profileState = context.read<ProfileBloc>().state;
+                        if (profileState is ProfileSuccess) {
+                          currentUserId = profileState.profile.id;
+                        }
+                      }
+                    } catch (_) {}
+
+                    if (currentUserId != null && peer.id == currentUserId) {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => const ProfileScreen(isOwnProfile: true),
+                        ),
+                      );
+                      return;
+                    }
+
                     Navigator.push(
                       context,
                       MaterialPageRoute(

@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:unity/shared_widgets/primary_pill_button.dart';
 import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
@@ -7,12 +9,14 @@ import '../../domain/entities/profile_entity.dart';
 
 class ProfileMembershipRow extends StatelessWidget {
   final ProfileEntity profile;
+  final String? referralCode;
   final double Function(double) scaleFor;
   final VoidCallback? onRenewPressed;
 
   const ProfileMembershipRow({
     super.key,
     required this.profile,
+    this.referralCode,
     required this.scaleFor,
     this.onRenewPressed,
   });
@@ -271,11 +275,161 @@ class ProfileMembershipRow extends StatelessWidget {
                       ),
                   ],
                 ),
+                if (profile.isOwnProfile) ...[
+                  SizedBox(height: scaleFor(14)),
+                  Divider(height: 1, color: AppColor.borderLight),
+                  SizedBox(height: scaleFor(14)),
+                  Row(
+                    children: [
+                      Container(
+                        padding: EdgeInsets.all(scaleFor(6)),
+                        decoration: BoxDecoration(
+                          color: AppColor.primary.withValues(alpha: 0.1),
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(
+                          Icons.share_outlined,
+                          size: scaleFor(12),
+                          color: AppColor.primary,
+                        ),
+                      ),
+                      SizedBox(width: scaleFor(8)),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Referral Code',
+                              style: AppTypography.bodySmall.copyWith(
+                                color: AppColor.textHeading,
+                                fontWeight: FontWeight.w700,
+                                fontSize: scaleFor(13),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  SizedBox(height: scaleFor(10)),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Container(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: scaleFor(12),
+                            vertical: scaleFor(10),
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColor.backgroundSecondary,
+                            borderRadius: BorderRadius.circular(scaleFor(8)),
+                            border: Border.all(color: AppColor.borderLight),
+                          ),
+                          child: referralCode == null
+                              ? Row(
+                                  children: [
+                                    SizedBox(
+                                      width: scaleFor(12),
+                                      height: scaleFor(12),
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        color: AppColor.primary,
+                                      ),
+                                    ),
+                                    SizedBox(width: scaleFor(8)),
+                                    Text(
+                                      'Fetching...',
+                                      style: AppTypography.bodySmall.copyWith(
+                                        color: AppColor.textSecondary,
+                                        fontSize: scaleFor(11),
+                                      ),
+                                    ),
+                                  ],
+                                )
+                              : Row(
+                                  children: [
+                                    Icon(
+                                      Icons.confirmation_number_outlined,
+                                      size: scaleFor(13),
+                                      color: AppColor.primary,
+                                    ),
+                                    SizedBox(width: scaleFor(6)),
+                                    Text(
+                                      referralCode!,
+                                      style: AppTypography.titleSmall.copyWith(
+                                        color: AppColor.textHeading,
+                                        fontWeight: FontWeight.w800,
+                                        letterSpacing: 1.5,
+                                        fontSize: scaleFor(12),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                        ),
+                      ),
+                      SizedBox(width: scaleFor(8)),
+                      _buildIconBtn(
+                        Icons.copy_outlined,
+                        context,
+                        () {
+                          if (referralCode != null) {
+                            Clipboard.setData(ClipboardData(text: referralCode!));
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(content: Text('Referral code copied!')),
+                            );
+                          }
+                        },
+                      ),
+                      SizedBox(width: scaleFor(8)),
+                      _buildIconBtn(
+                        Icons.share_outlined,
+                        context,
+                        () {
+                          if (referralCode != null) {
+                            SharePlus.instance.share(
+                              ShareParams(
+                                text:
+                                    "Just joined Peers Global - A powerful community where entrepreneurs grow together through collaboration.\n\nIt's World's first AI-powered Community of Collaboration.\nJoin me inside. Use my personal invite link:\nhttps://peersunity.com/register?ref=$referralCode\nSee you there",
+                              ),
+                            );
+                          }
+                        },
+                      ),
+                    ],
+                  ),
+                ],
               ],
-            ],
+      ]),
+          ),
+        
+      ],
+    );
+  }
+
+  Widget _buildIconBtn(
+    IconData icon,
+    BuildContext context,
+    VoidCallback onTap,
+  ) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(scaleFor(8)),
+        child: Container(
+          padding: EdgeInsets.all(scaleFor(10)),
+          decoration: BoxDecoration(
+            color: AppColor.backgroundSecondary,
+            borderRadius: BorderRadius.circular(scaleFor(8)),
+            border: Border.all(color: AppColor.borderLight),
+          ),
+          child: Icon(
+            icon,
+            size: scaleFor(16),
+            color: AppColor.primary,
           ),
         ),
-      ],
+      ),
     );
   }
 

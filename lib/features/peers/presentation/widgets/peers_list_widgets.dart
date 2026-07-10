@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:unity/features/profile/presentation/screens/member_profile_screen.dart';
+import 'package:unity/features/profile/presentation/screens/profile_screen.dart';
 import 'package:unity/models/connection_model.dart';
 import 'package:unity/screen/chat_screen.dart';
 import 'package:unity/services/access_control_service.dart';
@@ -96,6 +97,16 @@ class PeersListBody extends StatelessWidget {
                 connectButtonText: isPending ? 'Requested' : null,
                 onTap: () {
                   final peersBloc = context.read<PeersBloc>();
+                  final resolvedUserId = currentUserId ?? state.currentUserId;
+                  if (resolvedUserId != null && memberId == resolvedUserId) {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => const ProfileScreen(isOwnProfile: true),
+                      ),
+                    );
+                    return;
+                  }
                   Navigator.push(
                     context,
                     MaterialPageRoute(

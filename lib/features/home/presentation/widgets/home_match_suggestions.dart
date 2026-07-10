@@ -6,6 +6,7 @@ import 'package:unity/features/peers/presentation/bloc/peers_state.dart';
 import 'package:unity/features/peers/presentation/screens/matches_screen.dart';
 import 'package:unity/features/profile/presentation/bloc/profile_bloc.dart';
 import 'package:unity/features/profile/presentation/bloc/profile_event.dart';
+import 'package:unity/features/profile/presentation/bloc/profile_state.dart';
 import 'package:unity/models/member_model.dart';
 import 'package:unity/models/chat_models.dart';
 import 'package:unity/theme/color/app_color.dart';
@@ -14,6 +15,7 @@ import 'package:unity/services/access_control_service.dart';
 import 'package:unity/services/chat_service.dart';
 import 'package:unity/screen/chat_screen.dart';
 import 'package:unity/features/profile/presentation/screens/member_profile_screen.dart';
+import 'package:unity/features/profile/presentation/screens/profile_screen.dart';
 import 'package:unity/widgets/subscription_bottom_sheet.dart';
 import 'package:unity/widgets/peer_details_tile.dart';
 
@@ -46,6 +48,32 @@ class _HomeMatchSuggestionsState extends State<HomeMatchSuggestions>
   }
 
   void _navigateToProfile(BuildContext context, String memberId) {
+    String? currentUserId;
+    try {
+      final peersState = context.read<PeersBloc>().state;
+      if (peersState is PeersLoaded) {
+        currentUserId = peersState.currentUserId;
+      }
+    } catch (_) {}
+    try {
+      if (currentUserId == null) {
+        final profileState = context.read<ProfileBloc>().state;
+        if (profileState is ProfileSuccess) {
+          currentUserId = profileState.profile.id;
+        }
+      }
+    } catch (_) {}
+
+    if (currentUserId != null && memberId == currentUserId) {
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (context) => const ProfileScreen(isOwnProfile: true),
+        ),
+      );
+      return;
+    }
+
     Navigator.push(
       context,
       MaterialPageRoute(

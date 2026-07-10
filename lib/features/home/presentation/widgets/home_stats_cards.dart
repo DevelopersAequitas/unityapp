@@ -5,6 +5,10 @@ import 'package:unity/theme/color/app_color.dart';
 import 'package:unity/theme/typography/app_typography.dart';
 import 'package:intl/intl.dart';
 
+import 'package:unity/features/profile/presentation/screens/profile_screen.dart';
+import 'package:unity/services/permission_flow_service.dart';
+import 'package:unity/services/app_navigation_service.dart';
+
 class HomeStatsCards extends StatelessWidget {
   final int livesImpacted;
   final int coins;
@@ -17,6 +21,10 @@ class HomeStatsCards extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (livesImpacted == 0 && coins == 0) {
+      return const GetStartedChecklistCard();
+    }
+
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 6, 12, 6),
       child: Row(
@@ -106,6 +114,156 @@ class HomeStatsCards extends StatelessWidget {
               ],
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class GetStartedChecklistCard extends StatelessWidget {
+  const GetStartedChecklistCard({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.04),
+            blurRadius: 16,
+            offset: const Offset(0, 2),
+          ),
+        ],
+        border: Border.all(
+          color: AppColor.borderLight.withValues(alpha: 0.6),
+          width: 0.8,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // Header
+          Container(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+            decoration: BoxDecoration(
+              color: AppColor.primaryUltraLight.withValues(alpha: 0.4),
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
+            ),
+            child: Row(
+              children: [
+                const Icon(
+                  Icons.playlist_add_check_rounded,
+                  color: AppColor.primary,
+                  size: 22,
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  'Get Started Checklist',
+                  style: AppTypography.bodyMedium.bold.copyWith(
+                    color: AppColor.textHeading,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          
+          // Checklist items
+          _buildChecklistItem(
+            context,
+            icon: Icons.person_outline_rounded,
+            title: 'Complete Your Profile',
+            subtitle: 'Add details about your background & company',
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => const ProfileScreen(isOwnProfile: true),
+                ),
+              );
+            },
+          ),
+          const Divider(height: 1, indent: 56, endIndent: 16),
+          _buildChecklistItem(
+            context,
+            icon: Icons.people_outline_rounded,
+            title: 'Find Your Peers',
+            subtitle: 'Sync contacts to discover familiar faces',
+            onTap: () {
+              PermissionFlowService.instance.checkAndShowOnboarding(context, force: true);
+            },
+          ),
+          const Divider(height: 1, indent: 56, endIndent: 16),
+          _buildChecklistItem(
+            context,
+            icon: Icons.groups_3_outlined,
+            title: 'Explore Circles',
+            subtitle: 'Join communities and engage in discussions',
+            onTap: () {
+              AppNavigationService.instance.switchTab(3);
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildChecklistItem(
+    BuildContext context, {
+    required IconData icon,
+    required String title,
+    required String subtitle,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        child: Row(
+          children: [
+            // Left Status Icon (uncompleted indicator)
+            Container(
+              width: 24,
+              height: 24,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(color: Colors.grey.shade300, width: 2),
+              ),
+              child: const Center(
+                child: Icon(Icons.check, size: 14, color: Colors.transparent),
+              ),
+            ),
+            const SizedBox(width: 16),
+            // Text Details
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: AppTypography.bodySmall.bold.copyWith(
+                      color: AppColor.textHeading,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    style: AppTypography.caption.copyWith(
+                      color: AppColor.textSecondary,
+                      fontSize: 11,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const Icon(
+              Icons.chevron_right_rounded,
+              color: Colors.grey,
+              size: 20,
+            ),
+          ],
         ),
       ),
     );

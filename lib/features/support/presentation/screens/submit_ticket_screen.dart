@@ -37,6 +37,16 @@ class _SubmitTicketScreenState extends State<SubmitTicketScreen> {
   final _subjectController = TextEditingController();
   final _descController = TextEditingController();
 
+  String? _selectedCategory;
+  final List<String> _categories = [
+    'Technical Issue',
+    'Billing & Payments',
+    'Profile & Membership',
+    'Report a User/Content',
+    'Feature Request / Suggestion',
+    'Other',
+  ];
+
   final ImagePicker _imagePicker = ImagePicker();
   final List<XFile> _attachments = [];
   final List<String> _uploadedMediaIds = [];
@@ -51,7 +61,12 @@ class _SubmitTicketScreenState extends State<SubmitTicketScreen> {
     _cubit = SubmitTicketCubit(SupportService());
     _prefillFromProfile();
     if (widget.initialSubject != null) {
-      _subjectController.text = widget.initialSubject!;
+      if (_categories.contains(widget.initialSubject)) {
+        _selectedCategory = widget.initialSubject;
+      } else {
+        _selectedCategory = 'Other';
+        _subjectController.text = widget.initialSubject!;
+      }
     }
     if (widget.initialDescription != null) {
       _descController.text = widget.initialDescription!;
@@ -273,10 +288,14 @@ class _SubmitTicketScreenState extends State<SubmitTicketScreen> {
   void _onSubmit() {
     if (!_formKey.currentState!.validate()) return;
 
+    final category = _selectedCategory ?? 'Other';
+    final details = _subjectController.text.trim();
+    final subject = details.isNotEmpty ? '$category - $details' : category;
+
     final payload = {
       'contact_name': _nameController.text.trim(),
       'email': _emailController.text.trim(),
-      'subject': _subjectController.text.trim(),
+      'subject': subject,
       'description': _descController.text.trim(),
       if (_uploadedMediaIds.isNotEmpty && _uploadedMediaIds.first.isNotEmpty) ...{
         'media_file_id': _uploadedMediaIds.first,
@@ -469,6 +488,7 @@ class _SubmitTicketScreenState extends State<SubmitTicketScreen> {
               _subjectController.clear();
               _descController.clear();
               setState(() {
+                _selectedCategory = null;
                 _attachments.clear();
                 _uploadedMediaIds.clear();
               });
@@ -604,15 +624,33 @@ class _SubmitTicketScreenState extends State<SubmitTicketScreen> {
                     ),
                     const SizedBox(height: 16),
 
-                    // Subject
-                    Text('Subject *', style: AppTypography.body),
+                    // Subject Category (Required Dropdown)
+                    Text('Category *', style: AppTypography.body),
+                    const SizedBox(height: 8),
+                    DropdownButtonFormField<String>(
+                      value: _selectedCategory,
+                      decoration: _fieldDecoration('Select Category'),
+                      items: _categories.map((cat) {
+                        return DropdownMenuItem<String>(
+                          value: cat,
+                          child: Text(cat, style: AppTypography.bodyMedium),
+                        );
+                      }).toList(),
+                      onChanged: (val) {
+                        setState(() {
+                          _selectedCategory = val;
+                        });
+                      },
+                      validator: (v) => v == null ? 'Please select a category' : null,
+                    ),
+                    const SizedBox(height: 16),
+
+                    // Subject Details (Optional Free-text)
+                    Text('Subject Details (Optional)', style: AppTypography.body),
                     const SizedBox(height: 8),
                     TextFormField(
                       controller: _subjectController,
-                      decoration: _fieldDecoration(''),
-                      validator: (v) => v == null || v.trim().isEmpty
-                          ? 'Enter subject'
-                          : null,
+                      decoration: _fieldDecoration('Enter details/subject line'),
                     ),
                     const SizedBox(height: 16),
 

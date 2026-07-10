@@ -37,10 +37,11 @@ import 'package:unity/features/peers/presentation/screens/events_screen.dart';
 import 'package:unity/screen/deal_form_screen.dart';
 import 'package:unity/features/testimonials/presentation/screens/testimonial_form_screen.dart';
 import 'package:unity/screen/add_impect_screen.dart';
-import 'package:unity/features/collaborations/presentation/screens/find_build_collaborations_screen.dart';
+import 'package:unity/features/collaborations/presentation/screens/collaborations_hub_screen.dart';
 import 'package:unity/screen/event_gallery_screen.dart';
 import 'package:unity/screen/leadership_interest_form_screen.dart';
 import 'package:unity/features/profile/presentation/screens/member_profile_screen.dart';
+import 'package:unity/features/profile/presentation/screens/profile_screen.dart';
 import 'package:unity/screen/recommend_peer_form_screen.dart';
 import 'package:unity/services/app_navigation_service.dart';
 import 'package:unity/services/api_service.dart';
@@ -202,7 +203,7 @@ class NotificationNavigationService {
             : '/$rawScreen';
         debugPrint('[FCM-Nav] Found navigation_screen path: $cleanScreen');
 
-        if (_handleNavigationScreenRoute(navigator, cleanScreen, payload)) {
+        if (await _handleNavigationScreenRoute(navigator, cleanScreen, payload)) {
           return;
         }
       }
@@ -324,11 +325,11 @@ class NotificationNavigationService {
   }
 
   /// Maps explicit navigation routes to their respective screens.
-  bool _handleNavigationScreenRoute(
+  Future<bool> _handleNavigationScreenRoute(
     NavigatorState navigator,
     String route,
     Map<String, dynamic> data,
-  ) {
+  ) async {
     switch (route.toLowerCase()) {
       case '/home':
         // Pop all dynamic pages to return to main IndexedStack, then switch to Tab 0 (Home Feed)
@@ -426,7 +427,7 @@ class NotificationNavigationService {
       case '/collaboration':
         navigator.push(
           MaterialPageRoute(
-            builder: (_) => const FindBuildCollaborationsScreen(),
+            builder: (_) => const CollaborationsHubScreen(initialTabIndex: 0),
           ),
         );
         return true;
@@ -470,11 +471,21 @@ class NotificationNavigationService {
             data['user_id']?.toString() ??
             data['id']?.toString();
         if (leaderId != null && leaderId.isNotEmpty) {
-          navigator.push(
-            MaterialPageRoute(
-              builder: (_) => MemberProfileScreen(memberId: leaderId),
-            ),
-          );
+          final authStorage = AuthStorage();
+          final currentUserId = await authStorage.getUserId();
+          if (currentUserId != null && leaderId == currentUserId) {
+            navigator.push(
+              MaterialPageRoute(
+                builder: (_) => const ProfileScreen(isOwnProfile: true),
+              ),
+            );
+          } else {
+            navigator.push(
+              MaterialPageRoute(
+                builder: (_) => MemberProfileScreen(memberId: leaderId),
+              ),
+            );
+          }
         } else {
           debugPrint(
             '[FCM-Nav] Missing leader/member identifier for /leader-profile, showing notifications.',

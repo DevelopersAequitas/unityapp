@@ -20,11 +20,104 @@ import '../widgets/collaboration_card.dart';
 import 'collaboration_detail_screen.dart';
 
 class IncompletedCollaborationsScreen extends StatelessWidget {
-  const IncompletedCollaborationsScreen({super.key});
+  final bool showAppBar;
+  const IncompletedCollaborationsScreen({super.key, this.showAppBar = true});
 
   @override
   Widget build(BuildContext context) {
-    return BlocProvider(
+    Widget buildBody(BuildContext context) {
+      return BlocBuilder<CollaborationsBloc, CollaborationsState>(
+        builder: (context, state) {
+          if (state is CollaborationsLoading) {
+            return const Center(child: CircularProgressIndicator());
+          }
+
+          if (state is CollaborationHistoryLoaded) {
+            final collaborations = state.collaborations;
+            if (collaborations.isEmpty) {
+              return Center(
+                child: Text(
+                  'No open collaborations found.',
+                  style: AppTypography.body.withColor(
+                    AppColor.textSecondary,
+                  ),
+                ),
+              );
+            }
+
+            return RefreshIndicator(
+              onRefresh: () async {
+                context.read<CollaborationsBloc>().add(
+                  const FetchCollaborationHistoryEvent(),
+                );
+              },
+              child: BlocBuilder<ProfileBloc, ProfileState>(
+                builder: (context, profileState) {
+                  final currentUserId = profileState is ProfileSuccess
+                      ? profileState.profile.id
+                      : null;
+
+                  return ListView.builder(
+                    padding: const EdgeInsets.all(16),
+                    itemCount: collaborations.length,
+                    itemBuilder: (context, index) {
+                      final collaboration = collaborations[index];
+                      return CollaborationCard(
+                        collaboration: collaboration,
+                        onTap: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (ctx) => BlocProvider.value(
+                                value: context.read<CollaborationsBloc>(),
+                                child: CollaborationDetailScreen(
+                                  collaboration: collaboration,
+                                ),
+                              ),
+                            ),
+                          );
+                        },
+                        onAccept: (collaboration.user.id != currentUserId)
+                            ? () {
+                                context.read<CollaborationsBloc>().add(
+                                  AcceptCollaborationEvent(
+                                    collaboration.id,
+                                  ),
+                                );
+                              }
+                            : null,
+                      );
+                    },
+                  );
+                },
+              ),
+            );
+          }
+
+          if (state is CollaborationsError) {
+            return Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(state.message, style: AppTypography.body),
+                  const SizedBox(height: 16),
+                  ElevatedButton(
+                    onPressed: () => context.read<CollaborationsBloc>().add(
+                      const FetchCollaborationHistoryEvent(),
+                    ),
+                    child: const Text('Retry'),
+                  ),
+                ],
+              ),
+            );
+          }
+
+          return const SizedBox.shrink();
+        },
+      );
+    }
+
+    final provider = BlocProvider(
       create: (context) {
         final repository = CollaborationsRepositoryImpl(
           CollaborationsRemoteDataSource(ApiService()),
@@ -37,107 +130,27 @@ class IncompletedCollaborationsScreen extends StatelessWidget {
           acceptCollaboration: AcceptCollaborationUseCase(repository),
         )..add(const FetchCollaborationHistoryEvent());
       },
-      child: Container(
-        decoration: const BoxDecoration(
-          gradient: AppColor.screenGradient,
+      child: Builder(
+        builder: (context) => buildBody(context),
+      ),
+    );
+
+    if (!showAppBar) {
+      return provider;
+    }
+
+    return Container(
+      decoration: const BoxDecoration(
+        gradient: AppColor.screenGradient,
+      ),
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: const SharedAppBar(
+          titleText: 'Open Collaboration',
+          isTransparent: true,
+          useRoundedCorners: false,
         ),
-        child: Scaffold(
-          backgroundColor: Colors.transparent,
-          appBar: const SharedAppBar(
-            titleText: 'Open Collaboration',
-            isTransparent: true,
-            useRoundedCorners: false,
-          ),
-          body: BlocBuilder<CollaborationsBloc, CollaborationsState>(
-            builder: (context, state) {
-              if (state is CollaborationsLoading) {
-                return const Center(child: CircularProgressIndicator());
-              }
-
-              if (state is CollaborationHistoryLoaded) {
-                final collaborations = state.collaborations;
-                if (collaborations.isEmpty) {
-                  return Center(
-                    child: Text(
-                      'No open collaborations found.',
-                      style: AppTypography.body.withColor(
-                        AppColor.textSecondary,
-                      ),
-                    ),
-                  );
-                }
-
-                return RefreshIndicator(
-                  onRefresh: () async {
-                    context.read<CollaborationsBloc>().add(
-                      const FetchCollaborationHistoryEvent(),
-                    );
-                  },
-                  child: BlocBuilder<ProfileBloc, ProfileState>(
-                    builder: (context, profileState) {
-                      final currentUserId = profileState is ProfileSuccess
-                          ? profileState.profile.id
-                          : null;
-
-                      return ListView.builder(
-                        padding: const EdgeInsets.all(16),
-                        itemCount: collaborations.length,
-                        itemBuilder: (context, index) {
-                          final collaboration = collaborations[index];
-                          return CollaborationCard(
-                            collaboration: collaboration,
-                            onTap: () {
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (ctx) => BlocProvider.value(
-                                    value: context.read<CollaborationsBloc>(),
-                                    child: CollaborationDetailScreen(
-                                      collaboration: collaboration,
-                                    ),
-                                  ),
-                                ),
-                              );
-                            },
-                            onAccept: (collaboration.user.id != currentUserId)
-                                ? () {
-                                    context.read<CollaborationsBloc>().add(
-                                      AcceptCollaborationEvent(
-                                        collaboration.id,
-                                      ),
-                                    );
-                                  }
-                                : null,
-                          );
-                        },
-                      );
-                    },
-                  ),
-                );
-              }
-
-              if (state is CollaborationsError) {
-                return Center(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(state.message, style: AppTypography.body),
-                      const SizedBox(height: 16),
-                      ElevatedButton(
-                        onPressed: () => context.read<CollaborationsBloc>().add(
-                          const FetchCollaborationHistoryEvent(),
-                        ),
-                        child: const Text('Retry'),
-                      ),
-                    ],
-                  ),
-                );
-              }
-
-              return const SizedBox.shrink();
-            },
-          ),
-        ),
+        body: provider,
       ),
     );
   }
